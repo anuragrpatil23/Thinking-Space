@@ -30,13 +30,16 @@ export default function GithubReposSettingsBlock() {
   const [branch, setBranch] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Which row the last failure belongs to; null is the add-a-repo row.
+  const [errorAt, setErrorAt] = useState<string | null>(null)
 
   const load = useCallback(async () => { setState(await loadGithubReposOrch()) }, [])
   useEffect(() => { void load().catch((err: Error) => setError(err.message)) }, [load])
 
-  const run = async (work: () => Promise<void>, done?: () => void) => {
+  const run = async (work: () => Promise<void>, done?: () => void, at: string | null = null) => {
     setBusy(true)
     setError(null)
+    setErrorAt(at)
     try {
       await work()
       done?.()
@@ -62,7 +65,9 @@ export default function GithubReposSettingsBlock() {
       <SettingsRowBlock
         stacked
         label="Access token"
-        description={saved ? `A token is saved${state?.token.hint ? ` (${state.token.hint})` : ''}. Removing it also deletes what was downloaded.` : 'Paste a GitHub token that can read the repos.'}
+        description={error && errorAt === 'token'
+          ? <span className="text-red-600 dark:text-red-400">{error}</span>
+          : saved ? `A token is saved${state?.token.hint ? ` (${state.token.hint})` : ''}. Removing it also deletes what was downloaded.` : 'Paste a GitHub token that can read the repos.'}
       >
         <div className="flex items-center gap-2">
           <input
@@ -77,19 +82,24 @@ export default function GithubReposSettingsBlock() {
             onChange={event => setToken(event.target.value)}
             className={input}
           />
-          <Button size="sm" disabled={busy || !token.trim()} onClick={() => { void run(() => saveGithubTokenOrch(token), () => setToken('')) }}>Save</Button>
-          {saved && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(clearGithubTokenOrch) }}>Remove</Button>}
+          <Button size="sm" disabled={busy || !token.trim()} onClick={() => { void run(() => saveGithubTokenOrch(token), () => setToken(''), 'token') }}>Save</Button>
+          {saved && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(clearGithubTokenOrch, undefined, 'token') }}>Remove</Button>}
         </div>
       </SettingsRowBlock>
       {state?.repos.map(repo => (
         <SettingsRowBlock
           key={repo.id}
           label={`${repo.owner}/${repo.repo}`}
-          description={`${repo.branch} · ${repo.auto ? 'from a linked folder on your Mac' : 'added by hand'} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
+          description={(
+            <>
+              {`${repo.branch} · ${repo.auto ? 'from a linked folder on your Mac' : 'added by hand'} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
+              {error && errorAt === repo.id && <span className="block text-red-600 dark:text-red-400">{error}</span>}
+            </>
+          )}
           control={(
             <div className="flex shrink-0 items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={busy || !saved} onClick={() => { void run(() => refreshGithubRepoOrch(repo.id)) }}>Check now</Button>
-              {!repo.auto && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id)) }}>Remove</Button>}
+              <Button size="sm" variant="ghost" disabled={busy || !saved} onClick={() => { void run(() => refreshGithubRepoOrch(repo.id), undefined, repo.id) }}>Check now</Button>
+              {!repo.auto && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id), undefined, repo.id) }}>Remove</Button>}
             </div>
           )}
         />
@@ -97,7 +107,7 @@ export default function GithubReposSettingsBlock() {
       <SettingsRowBlock
         stacked
         label="Add another repo"
-        description={error ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
+        description={error && errorAt === null ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
       >
         <div className="flex flex-wrap items-center gap-2">
           <input
