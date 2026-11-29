@@ -15,6 +15,7 @@ import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNam
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { logDebug, logWarn } from '@/services/lego_blocks/units/debugLogBlock'
+import { IS_STATIC_WEB_BUILD_BLOCK } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import {
   base64ToBytesBlock,
   bytesToBase64Block,
@@ -57,6 +58,9 @@ function invalidVaultPathReasonBlock(path: string, options?: { allowEmpty?: bool
   const normalized = normalizeVaultPathForValidationBlock(path)
   if (!normalized) return options?.allowEmpty ? null : 'empty path'
   if (normalized === '.md') return `invalid normalized path "${normalized}"`
+  // A linked folder is never a vault path. Its reads are routed before this check, so whatever
+  // arrives here is a write, a listing or a platform with no linked folders, and is refused.
+  if (isLinkedDocumentPathBlock(normalized)) return 'linked folders are read-only and are not vault paths'
 
   const segments = normalized.split('/').filter(Boolean)
   if (segments.some(segment => segment.trim() === '' || segment.trim() === '.')) return 'contains invalid empty path segment'
@@ -582,8 +586,31 @@ export interface VaultFS {
 
 // ── WebVaultFS (calls Python backend) ──
 
+// Outside the desktop app a linked code folder is a GitHub repo, read through
+// githubRepoSourceBlock under the desktop's rules (docs/contracts/SECURITY.md).
+// These route the reads; every write is refused by the path check above.
+function remoteLinkedCodeTargetBlock(path: string): { folderId: string; relPath: string } | null {
+  if (!isLinkedDocumentPathBlock(path)) return null
+  const target = parseLinkedDocumentPathBlock(path)
+  if (!target || target.kind !== 'code' || IS_STATIC_WEB_BUILD_BLOCK) throw new Error('Linked folders open in the desktop app.')
+  return target
+}
+
+async function remoteLinkedCodeSourceBlock() {
+  return (await import('@/services/lego_blocks/integrations/githubRepoSourceBlock')).getGithubRepoSourceBlock()
+}
+
+const remoteLinkedCodeReadBlock = async (target: { folderId: string; relPath: string }) =>
+  (await remoteLinkedCodeSourceBlock()).readText(target.folderId, target.relPath, 'text')
+const remoteLinkedCodeReadBytesBlock = async (target: { folderId: string; relPath: string }) =>
+  (await remoteLinkedCodeSourceBlock()).readBytes(target.folderId, target.relPath, 'image')
+const remoteLinkedCodeStatBlock = async (target: { folderId: string; relPath: string }): Promise<VaultStat> =>
+  (await remoteLinkedCodeSourceBlock()).stat(target.folderId, target.relPath)
+
 class WebVaultFS implements VaultFS {
   async read(path: string): Promise<string> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeReadBlock(linked)
     const safePath = assertValidVaultPathBlock('read', path)
     const res = await fetch(`/api/tools/file-content?path=${encodeURIComponent(safePath)}`)
     if (!res.ok) {
@@ -613,6 +640,8 @@ class WebVaultFS implements VaultFS {
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeReadBytesBlock(linked)
     assertValidVaultPathBlock('readBytes', path)
     const res = await fetch(`/api/tools/vault/read-bytes?path=${encodeURIComponent(path)}`)
     if (!res.ok) {
@@ -679,6 +708,8 @@ class WebVaultFS implements VaultFS {
   }
 
   async stat(path: string): Promise<VaultStat> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeStatBlock(linked)
     assertValidVaultPathBlock('stat', path)
     const res = await fetch(`/api/tools/vault/stat?path=${encodeURIComponent(path)}`)
     if (!res.ok) throw new Error(`Failed to stat: ${path}`)
@@ -692,6 +723,7 @@ class WebVaultFS implements VaultFS {
   }
 
   async exists(path: string): Promise<boolean> {
+    if (isLinkedDocumentPathBlock(path)) return this.stat(path).then(() => true, () => false)
     if (!isValidVaultPathBlock(path)) return false
     try {
       await this.stat(path)
@@ -954,6 +986,8 @@ class CapacitorVaultFS implements VaultFS {
   }
 
   async read(path: string): Promise<string> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeReadBlock(linked)
     const safePath = assertValidVaultPathBlock('read', path)
     const { Filesystem, Encoding } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
@@ -1014,6 +1048,8 @@ class CapacitorVaultFS implements VaultFS {
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeReadBytesBlock(linked)
     const safePath = assertValidVaultPathBlock('readBytes', path)
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
@@ -1173,6 +1209,8 @@ class CapacitorVaultFS implements VaultFS {
   }
 
   async stat(path: string): Promise<VaultStat> {
+    const linked = remoteLinkedCodeTargetBlock(path)
+    if (linked) return remoteLinkedCodeStatBlock(linked)
     const safePath = assertValidVaultPathBlock('stat', path)
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
@@ -1185,6 +1223,7 @@ class CapacitorVaultFS implements VaultFS {
   }
 
   async exists(path: string): Promise<boolean> {
+    if (isLinkedDocumentPathBlock(path)) return this.stat(path).then(() => true, () => false)
     const safePath = vaultPathOrNullBlock('exists', path, { allowEmpty: true })
     if (safePath === null) return false
     if (!safePath) return true
@@ -1309,6 +1348,8 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async read(filePath: string): Promise<string> {
+    const linked = remoteLinkedCodeTargetBlock(filePath)
+    if (linked) return remoteLinkedCodeReadBlock(linked)
     const handle = await this.resolveFile(filePath)
     const file = await handle.getFile()
     return file.text()
@@ -1323,6 +1364,8 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async readBytes(filePath: string): Promise<Uint8Array> {
+    const linked = remoteLinkedCodeTargetBlock(filePath)
+    if (linked) return remoteLinkedCodeReadBytesBlock(linked)
     const handle = await this.resolveFile(filePath)
     const file = await handle.getFile()
     const buffer = await file.arrayBuffer()
@@ -1402,6 +1445,8 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async stat(filePath: string): Promise<VaultStat> {
+    const linked = remoteLinkedCodeTargetBlock(filePath)
+    if (linked) return remoteLinkedCodeStatBlock(linked)
     assertValidVaultPathBlock('stat', filePath)
     // Try as file first, then as directory
     try {
@@ -1421,6 +1466,7 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async exists(filePath: string): Promise<boolean> {
+    if (isLinkedDocumentPathBlock(filePath)) return this.stat(filePath).then(() => true, () => false)
     if (!isValidVaultPathBlock(filePath, { allowEmpty: true })) return false
     try {
       await this.stat(filePath)

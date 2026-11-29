@@ -50,6 +50,9 @@ export const STORAGE_KEYS = {
   aiManualCredentials: 'ltm-ai-manual-credentials',
   aiOauthCredentials: 'ltm-ai-oauth-credentials',
   googleDriveAuth: 'ltm-google-drive-auth',
+  // GitHub repos read as linked code folders outside the desktop app. The token is a secret: it never roams.
+  githubSourceToken: 'ltm-github-source-token',
+  githubSourceRepos: 'ltm-github-source-repos',
   googleDriveOauthClientId: 'ltm-google-drive-oauth-client-id',
   rssFeedConfigs: 'ltm-rss-feed-configs',
   rssReadItemIds: 'ltm-rss-read-item-ids',
@@ -92,6 +95,7 @@ const STATIC_WEB_SECRET_KEYS_BLOCK: ReadonlySet<StorageKey> = new Set<StorageKey
   STORAGE_KEYS.aiManualCredentials,
   STORAGE_KEYS.aiOauthCredentials,
   STORAGE_KEYS.googleDriveAuth,
+  STORAGE_KEYS.githubSourceToken,
 ])
 
 function isStaticWebSecretKeyBlock(key: StorageKey): boolean {

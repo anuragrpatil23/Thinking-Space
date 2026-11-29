@@ -25,20 +25,22 @@ export type LinkedCodeEntryBlock =
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const TEXT_EXTENSIONS = new Set(['.md', '.txt']);
 const DOCUMENT_TEXT_EXTENSIONS = new Set(['.md', '.txt', '.html']);
-const DOCUMENT_BYTE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
+export const DOCUMENT_BYTE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const MAX_DOCUMENT_BYTES = 200 * 1024 * 1024;
+// The code-folder rules below are exported for one reason: the renderer keeps its own copy for
+// repos read from GitHub (linkedCodeRulesBlock.ts), and tests/linkedCodeRulesBlock.test.ts holds the two equal.
 // Generated folders, left out of a code folder's listing.
-const GENERATED_FOLDERS = new Set(['__pycache__', 'node_modules']);
-const MAX_CODE_TEXT_BYTES = 512 * 1024;
+export const GENERATED_FOLDERS = new Set(['__pycache__', 'node_modules']);
+export const MAX_CODE_TEXT_BYTES = 512 * 1024;
 // Shown as text only. A script here is something to read; nothing in a code folder is ever launched.
-const CODE_TEXT_EXTENSIONS = new Set([
+export const CODE_TEXT_EXTENSIONS = new Set([
   '.md', '.txt', '.rst', '.log', '.out', '.err', '.json', '.jsonl', '.yaml', '.yml', '.toml', '.csv', '.tsv', '.ipynb',
   '.py', '.sh', '.bash', '.zsh', '.r', '.jl', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.css', '.sql', '.slurm', '.lsf',
 ]);
 // experiment_id: labbook's one-line copy of an experiment's id, which the si-research page checks against the vault's.
-const CODE_TEXT_NAMES = new Set(['readme', 'license', 'makefile', 'dockerfile', 'requirements', 'experiment_id']);
+export const CODE_TEXT_NAMES = new Set(['readme', 'license', 'makefile', 'dockerfile', 'requirements', 'experiment_id']);
 // Keys pasted into an otherwise ordinary file, such as a run's saved config.
-const SECRET_CONTENT = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-ant-[\w-]{20,}|sk-[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{40,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|xox[baprs]-[\w-]{20,})/;
+export const SECRET_CONTENT = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-ant-[\w-]{20,}|sk-[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{40,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|xox[baprs]-[\w-]{20,})/;
 // Documents only. Anything that can run (.app, .command, .sh, .pkg, .py, ...) is refused by not being listed.
 const OPENABLE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.md', '.txt', '.html', '.pptx', '.docx', '.xlsx', '.csv']);
 
@@ -169,8 +171,8 @@ export async function readLinkedCodeTextBlock(root: string, relPath: unknown, ma
 }
 
 // Data a page reads rather than shows: a run's records, labels and drawn panels.
-const CODE_DATA_EXTENSIONS = new Set(['.jsonl', '.json', '.html']);
-const MAX_CODE_DATA_BYTES = 16 * 1024 * 1024;
+export const CODE_DATA_EXTENSIONS = new Set(['.jsonl', '.json', '.html']);
+export const MAX_CODE_DATA_BYTES = 16 * 1024 * 1024;
 
 /** A run's data file as text (.jsonl, .json, .html), with a larger limit and the same checks. */
 export async function readLinkedCodeDataBlock(root: string, relPath: unknown): Promise<string> {
