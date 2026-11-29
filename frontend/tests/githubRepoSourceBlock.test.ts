@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { GithubSourceStoreBlock, GithubTreeRowBlock } from '../src/services/lego_blocks/integrations/githubRepoCacheBlock'
-import { githubCacheEvictionsBlock } from '../src/services/lego_blocks/integrations/githubRepoCacheBlock'
-import { createGithubRepoSourceBlock, parseGithubLinkedReposBlock, type GithubLinkedRepoBlock } from '../src/services/lego_blocks/integrations/githubRepoSourceBlock'
+import { createGithubRepoSourceBlock, githubCacheEvictionsBlock, parseGithubLinkedReposBlock, type GithubLinkedRepoBlock, type GithubSourceStoreBlock, type GithubTreeRowBlock } from '../electron/src/lego_blocks/githubRepoSourceCoreBlock'
 
 const sha = (n: number) => String(n).padStart(40, '0')
 const b64 = (text: string) => Buffer.from(text).toString('base64').replace(/(.{60})/g, '$1\n')
@@ -83,6 +81,7 @@ function setup(options: { token?: string | null } = {}) {
     fetch: github.fetch,
     store: memory.store,
     token: () => token,
+    decodeBase64: text => new Uint8Array(Buffer.from(text, 'base64')),
     repos: () => repos,
     saveRepos: (next) => { repos = next },
     now: () => now,
@@ -92,6 +91,7 @@ function setup(options: { token?: string | null } = {}) {
     source, github, memory, shown,
     wait: (ms: number) => { now += ms },
     setToken: (next: string | null) => { token = next },
+    dropRepos: () => { repos = [] },
     callsTo: (part: string) => github.state.calls.filter(call => call.url.includes(part)).length,
   }
 }
@@ -212,5 +212,17 @@ describe('githubRepoSourceBlock', () => {
     const meta = [{ sha: 'old', size: 60, usedAt: 1 }, { sha: 'mid', size: 30, usedAt: 2 }, { sha: 'new', size: 30, usedAt: 3 }]
     expect(githubCacheEvictionsBlock(meta, 200)).toEqual([])
     expect(githubCacheEvictionsBlock(meta, 100)).toEqual(['old'])
+  })
+  it('forgets downloads from a repo that left the list on another device', async () => {
+    await t.source.readText(ID, 'README.md', 'text')
+    t.dropRepos()
+    await t.source.forgetUnlisted()
+    expect(t.memory.trees.size).toBe(0)
+    expect(t.memory.blobs.size).toBe(0)
+  })
+
+  it('keeps the mark on a repo the desktop found, and nothing else from a saved row', () => {
+    expect(parseGithubLinkedReposBlock([{ owner: 'a', repo: 'b', branch: 'main', auto: true, url: 'https://evil.example' }, { owner: 'c', repo: 'd', branch: 'dev', auto: 'yes' }]))
+      .toEqual([{ owner: 'a', repo: 'b', branch: 'main', auto: true }, { owner: 'c', repo: 'd', branch: 'dev' }])
   })
 })

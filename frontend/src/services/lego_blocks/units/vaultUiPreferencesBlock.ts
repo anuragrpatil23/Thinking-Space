@@ -87,6 +87,29 @@ export interface VaultUiPreferencesBlock {
    *  most users won't have. */
   showDailyHighlights: boolean
   aiActivityPrefs: AiActivityRoamingPrefsBlock
+  /** The GitHub repos read as linked code folders, so a repo found on the desktop shows up on the iPad. Null until
+   *  some device has written a list. Never holds the access token. */
+  githubSourceRepos: GithubSourceRepoPreferenceBlock[] | null
+}
+
+export interface GithubSourceRepoPreferenceBlock {
+  owner: string
+  repo: string
+  branch: string
+  /** True when the desktop found the repo from a linked folder's git remote. */
+  auto?: boolean
+}
+
+/** Names only, each checked: this file is in the vault, so nothing in it is trusted. The source checks them again. */
+export function normalizeGithubSourceReposPreferenceBlock(value: unknown): GithubSourceRepoPreferenceBlock[] | null {
+  if (!Array.isArray(value)) return null
+  return value.flatMap((raw): GithubSourceRepoPreferenceBlock[] => {
+    const row = raw as Partial<GithubSourceRepoPreferenceBlock> | null
+    if (!row || typeof row.owner !== 'string' || typeof row.repo !== 'string' || typeof row.branch !== 'string') return []
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(row.owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(row.repo) || row.repo === '.' || row.repo === '..') return []
+    if (!/^(?!\/)(?!.*\/\/)(?!.*\.\.)[\w./-]{1,200}$/.test(row.branch)) return []
+    return [{ owner: row.owner, repo: row.repo, branch: row.branch, ...(row.auto === true ? { auto: true } : {}) }]
+  }).slice(0, 50)
 }
 
 /** Original hardcoded selected-row highlight; the default when unset. */
@@ -135,6 +158,7 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
     restDays: null,
     spawnPatterns: null,
   },
+  githubSourceRepos: null,
 }
 
 export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock {
@@ -153,6 +177,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     moonSceneIdleAnimationsEnabled: true,
     showDailyHighlights: false,
     aiActivityPrefs: createDefaultAiActivityRoamingPrefsBlock(),
+    githubSourceRepos: null,
   }
 }
 
@@ -323,6 +348,7 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
       ? record.showDailyHighlights
       : DEFAULT_VAULT_UI_PREFERENCES_BLOCK.showDailyHighlights,
     aiActivityPrefs: normalizeAiActivityRoamingPrefsBlock(record.aiActivityPrefs),
+    githubSourceRepos: normalizeGithubSourceReposPreferenceBlock(record.githubSourceRepos),
   }
 }
 

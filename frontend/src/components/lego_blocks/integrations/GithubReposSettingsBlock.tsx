@@ -12,9 +12,10 @@ import {
   type GithubReposStateOrch,
 } from '@/services/orchestrators/githubReposOrch'
 
-// Settings for code repos read from GitHub, where the desktop's linked folders
-// on disk cannot be reached. A repo joins only here, typed by the person, so a
-// note or a link can never add one.
+// Settings for code repos read from GitHub: always on the iPad, and on the
+// desktop when a linked folder cannot be reached. The desktop finds the repos
+// itself from its linked code folders and shares the list, so here a person
+// mostly pastes a token, once per device.
 
 const held = (repo: GithubReposStateOrch['repos'][number]) => {
   if (!repo.commitSha) return 'not read yet'
@@ -53,8 +54,10 @@ export default function GithubReposSettingsBlock() {
   return (
     <SettingsGroupBlock
       heading="GitHub repos"
-      description="Code repos this device reads from GitHub, so records can open their code and runs here. Records find a repo by its name."
-      footnote="Read only, and only from api.github.com. Files show as text inside the app and nothing in them is ever run. Hidden files and likely secrets are never read or shown. The token stays on this device: it is not synced and not written to the vault. Use a fine-grained token with read-only Contents access to just these repos."
+      description={state?.desktop
+        ? 'The GitHub repos your linked code folders were cloned from. A folder on this Mac is always read first. GitHub stands in when its drive is not mounted, and is how your other devices read the same code.'
+        : 'Code repos this device reads from GitHub, so records can open their code and runs here. Repos linked as folders on your Mac appear on their own.'}
+      footnote="Read only, and only from api.github.com. Files show as text inside the app and nothing in them is ever run. Hidden files and likely secrets are never read or shown. The list of repos is shared between your devices. The token is not: each device keeps its own, and it is never written to the vault. Use a fine-grained token with read-only Contents access to just these repos."
     >
       <SettingsRowBlock
         stacked
@@ -82,19 +85,19 @@ export default function GithubReposSettingsBlock() {
         <SettingsRowBlock
           key={repo.id}
           label={`${repo.owner}/${repo.repo}`}
-          description={`${repo.branch} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
+          description={`${repo.branch} · ${repo.auto ? 'from a linked folder on your Mac' : 'added by hand'} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
           control={(
             <div className="flex shrink-0 items-center gap-1">
               <Button size="sm" variant="ghost" disabled={busy || !saved} onClick={() => { void run(() => refreshGithubRepoOrch(repo.id)) }}>Check now</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id)) }}>Remove</Button>
+              {!repo.auto && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id)) }}>Remove</Button>}
             </div>
           )}
         />
       ))}
       <SettingsRowBlock
         stacked
-        label="Add a repo"
-        description={error ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'Its owner and name. Leave the branch empty for the default one.'}
+        label="Add another repo"
+        description={error ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
       >
         <div className="flex flex-wrap items-center gap-2">
           <input

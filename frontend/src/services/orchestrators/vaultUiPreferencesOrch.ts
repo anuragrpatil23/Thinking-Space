@@ -15,11 +15,15 @@ import {
   type MoonSceneMessagePreferenceBlock,
   type NewThoughtQuickDestinationPreferenceBlock,
   type AiActivityRoamingPrefsBlock,
+  normalizeGithubSourceReposPreferenceBlock,
+  type GithubSourceRepoPreferenceBlock,
   type VaultSchedulerTaskPreferenceBlock,
   type VaultUiPreferencesBlock,
 } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
 import {
   STORAGE_KEYS,
+  getJsonStorageItem,
+  setJsonStorageItem,
   getAiActivityAiTitlesEnabled,
   getAiActivityCalendarMode,
   getAiActivityRestDays,
@@ -309,6 +313,7 @@ function applyRoamedAiActivityPrefsOrch(prefs: AiActivityRoamingPrefsBlock): voi
 export async function initAiActivityPrefsRoamingOrch(): Promise<void> {
   registerStorageWriteListenerBlock((key) => {
     if (applyingRoamingPullOrch) return
+    if (key === STORAGE_KEYS.githubSourceRepos) { scheduleGithubSourceReposPushOrch(); return }
     if (!AI_ACTIVITY_ROAMING_STORAGE_KEYS_ORCH.has(key)) return
     scheduleAiActivityPrefsPushOrch()
   })
@@ -317,7 +322,50 @@ export async function initAiActivityPrefsRoamingOrch(): Promise<void> {
   try {
     const preferences = await readVaultUiPreferencesOrch()
     applyRoamedAiActivityPrefsOrch(preferences.aiActivityPrefs)
+    applyRoamedGithubSourceReposOrch(preferences.githubSourceRepos)
   } catch (error) {
     console.warn('[vaultUiPreferencesOrch] AI-activity prefs pull failed:', error)
+  }
+}
+
+// ── Linked GitHub repos roaming (added 2026-11-29) ──
+//
+// The list of GitHub repos read as linked code folders roams the same way, so a
+// repo the desktop found from a linked folder shows up on the iPad. Only names
+// roam. The access token never does: it is not in this file's reach at all on
+// the desktop (main holds it), and its storage key is not mirrored here.
+
+const readLocalGithubSourceReposOrch = () => normalizeGithubSourceReposPreferenceBlock(getJsonStorageItem<unknown>(STORAGE_KEYS.githubSourceRepos, [])) ?? []
+let githubReposPushTimerOrch: ReturnType<typeof setTimeout> | null = null
+
+function scheduleGithubSourceReposPushOrch(): void {
+  if (githubReposPushTimerOrch !== null) clearTimeout(githubReposPushTimerOrch)
+  githubReposPushTimerOrch = setTimeout(() => {
+    githubReposPushTimerOrch = null
+    void updateVaultUiPreferencesOrch({ githubSourceRepos: readLocalGithubSourceReposOrch() }).catch((error: unknown) => {
+      console.warn('[vaultUiPreferencesOrch] GitHub repo list push failed:', error)
+    })
+  }, 1500)
+}
+
+/** Takes the vault's list when it differs. True when the local list changed. */
+function applyRoamedGithubSourceReposOrch(repos: GithubSourceRepoPreferenceBlock[] | null): boolean {
+  if (repos === null || JSON.stringify(repos) === JSON.stringify(readLocalGithubSourceReposOrch())) return false
+  applyingRoamingPullOrch = true
+  try {
+    setJsonStorageItem(STORAGE_KEYS.githubSourceRepos, repos)
+  } finally {
+    applyingRoamingPullOrch = false
+  }
+  return true
+}
+
+/** Reads the vault's list of linked GitHub repos again, for a device that was open when another one changed it. */
+export async function pullRoamedGithubSourceReposOrch(): Promise<boolean> {
+  if (!getStoredVaultRoot()?.trim()) return false
+  try {
+    return applyRoamedGithubSourceReposOrch((await readVaultUiPreferencesOrch()).githubSourceRepos)
+  } catch {
+    return false
   }
 }

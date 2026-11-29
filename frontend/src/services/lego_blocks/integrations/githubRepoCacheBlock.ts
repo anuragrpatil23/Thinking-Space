@@ -1,54 +1,16 @@
 import Dexie, { type Table } from 'dexie'
-import type { GithubTreeFileBlock } from '@/services/lego_blocks/units/githubRepoTreeBlock'
+import { githubCacheEvictionsBlock, type GithubSourceStoreBlock, type GithubTreeRowBlock } from '../../../../electron/src/lego_blocks/githubRepoSourceCoreBlock'
 
-// What has been downloaded from linked GitHub repos, kept on the device so a
+// What the iPad has downloaded from linked GitHub repos, kept on the device so a
 // repo opens without a connection. It is a cache and nothing else: every row
 // can be fetched again, and removing a repo removes its rows. A file is stored
 // under its git blob sha, which names its content, so a stored file never goes
 // stale and an unchanged file is never downloaded twice.
 
-export interface GithubTreeRowBlock {
-  /** The linked folder id, `github~owner~repo`. */
-  id: string
-  branch: string
-  commitSha: string
-  /** When the branch's newest commit was made, in milliseconds. */
-  committedAt: number
-  /** GitHub's ETag for the branch, sent back so an unchanged branch costs nothing to check. */
-  etag: string | null
-  files: GithubTreeFileBlock[]
-}
-
-export interface GithubSourceStoreBlock {
-  getTree(id: string): Promise<GithubTreeRowBlock | null>
-  putTree(row: GithubTreeRowBlock): Promise<void>
-  deleteTree(id: string): Promise<void>
-  listTrees(): Promise<GithubTreeRowBlock[]>
-  getBlob(sha: string): Promise<Uint8Array | null>
-  putBlob(sha: string, bytes: Uint8Array): Promise<void>
-  deleteBlobs(shas: string[]): Promise<void>
-  clear(): Promise<void>
-}
-
 interface BlobRow { sha: string; bytes: Uint8Array }
 interface BlobMetaRow { sha: string; size: number; usedAt: number }
 
-// Past this, the files opened longest ago are dropped until the cache is back under four fifths of it.
-export const GITHUB_CACHE_MAX_BYTES_BLOCK = 400 * 1024 * 1024
 const USED_AT_STEP_MS = 60 * 60 * 1000
-
-/** The blob shas to drop, oldest use first, so the total fits again. Empty when it already fits. */
-export function githubCacheEvictionsBlock(meta: Array<{ sha: string; size: number; usedAt: number }>, maxBytes = GITHUB_CACHE_MAX_BYTES_BLOCK): string[] {
-  let total = meta.reduce((sum, row) => sum + row.size, 0)
-  if (total <= maxBytes) return []
-  const drop: string[] = []
-  for (const row of [...meta].sort((a, b) => a.usedAt - b.usedAt)) {
-    if (total <= maxBytes * 0.8) break
-    drop.push(row.sha)
-    total -= row.size
-  }
-  return drop
-}
 
 class GithubSourceDB extends Dexie {
   trees!: Table<GithubTreeRowBlock>

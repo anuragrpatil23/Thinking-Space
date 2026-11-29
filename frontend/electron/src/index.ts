@@ -70,6 +70,8 @@ import {
   statLinkedDocumentBlock,
   writeLinkedFoldersBlock,
 } from './lego_blocks/linkedFoldersBlock';
+import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlock';
+import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
   readAiPlanUsageBlock,
   readClaudeUsageLogBlock,
@@ -2005,6 +2007,25 @@ ipcMain.handle('linkedFolders:codeWatch', async (event, id: unknown, relPath: un
 ipcMain.handle('linkedFolders:codeUnwatch', async (_event, watchId: unknown) => {
   if (typeof watchId === 'string') linkedCodeWatches.get(watchId)?.();
 });
+// The GitHub repo each linked code folder was cloned from, so it can be read from GitHub where the folder
+// cannot be reached. Takes no arguments: main reads its own list, and returns only owner, name and branch.
+ipcMain.handle('linkedFolders:codeRemotes', async () => {
+  const folders = (await readLinkedFoldersBlock(linkedFoldersFile())).filter(folder => folder.kind === 'code');
+  const remotes = await Promise.all(folders.map(folder => readLinkedFolderGitRemoteBlock(folder.path)));
+  return remotes.filter((remote): remote is NonNullable<typeof remote> => remote !== null);
+});
+// -- Linked GitHub repos: main holds the token, makes every request and applies the code-folder rules --
+ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlock.tokenStatus());
+ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));
+ipcMain.handle('githubSource:tokenClear', async () => githubLinkedSourceMainBlock.tokenClear());
+ipcMain.handle('githubSource:resolve', async (_event, name: unknown, branch: unknown) => githubLinkedSourceMainBlock.resolve(name, branch));
+ipcMain.handle('githubSource:keepOnly', async (_event, repos: unknown) => githubLinkedSourceMainBlock.keepOnly(repos));
+ipcMain.handle('githubSource:describe', async (_event, repo: unknown, relPath: unknown) => githubLinkedSourceMainBlock.describe(repo, relPath));
+ipcMain.handle('githubSource:readText', async (_event, repo: unknown, relPath: unknown, kind: unknown) => githubLinkedSourceMainBlock.readText(repo, relPath, kind));
+ipcMain.handle('githubSource:readBytes', async (_event, repo: unknown, relPath: unknown) => githubLinkedSourceMainBlock.readBytes(repo, relPath));
+ipcMain.handle('githubSource:stat', async (_event, repo: unknown, relPath: unknown) => githubLinkedSourceMainBlock.stat(repo, relPath));
+ipcMain.handle('githubSource:refresh', async (_event, repo: unknown) => githubLinkedSourceMainBlock.refresh(repo));
+ipcMain.handle('githubSource:status', async (_event, repo: unknown) => githubLinkedSourceMainBlock.status(repo));
 ipcMain.handle('linkedFolders:docRead', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentTextBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docReadBytes', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentBytesBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docStat', async (_event, id: unknown, relPath: unknown) => statLinkedDocumentBlock((await linkedPapersFolder(id)).path, relPath));

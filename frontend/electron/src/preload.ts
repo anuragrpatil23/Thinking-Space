@@ -537,6 +537,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('linkedFolders:codeChanged', listener);
     return () => { ipcRenderer.removeListener('linkedFolders:codeChanged', listener); };
   },
+  linkedFoldersCodeRemotes: () => ipcRenderer.invoke('linkedFolders:codeRemotes'),
+  // Linked GitHub repos: main holds the token and makes every request; a repo is { owner, repo, branch }, never a URL
+  githubSourceTokenStatus: () => ipcRenderer.invoke('githubSource:tokenStatus'),
+  githubSourceTokenSave: (token: string) => ipcRenderer.invoke('githubSource:tokenSave', token),
+  githubSourceTokenClear: () => ipcRenderer.invoke('githubSource:tokenClear'),
+  githubSourceResolve: (name: string, branch: string) => ipcRenderer.invoke('githubSource:resolve', name, branch),
+  githubSourceKeepOnly: (repos: unknown) => ipcRenderer.invoke('githubSource:keepOnly', repos),
+  githubSourceDescribe: (repo: unknown, relPath: string) => ipcRenderer.invoke('githubSource:describe', repo, relPath),
+  githubSourceReadText: (repo: unknown, relPath: string, kind: 'text' | 'data') => ipcRenderer.invoke('githubSource:readText', repo, relPath, kind),
+  githubSourceReadBytes: (repo: unknown, relPath: string) => ipcRenderer.invoke('githubSource:readBytes', repo, relPath),
+  githubSourceStat: (repo: unknown, relPath: string) => ipcRenderer.invoke('githubSource:stat', repo, relPath),
+  githubSourceRefresh: (repo: unknown) => ipcRenderer.invoke('githubSource:refresh', repo),
+  githubSourceStatus: (repo: unknown) => ipcRenderer.invoke('githubSource:status', repo),
   linkedFoldersDocRead: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docRead', id, relPath),
   linkedFoldersDocReadBytes: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docReadBytes', id, relPath),
   linkedFoldersDocStat: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docStat', id, relPath),

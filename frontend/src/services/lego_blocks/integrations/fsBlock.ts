@@ -134,6 +134,9 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 
 // ── Electron API type declaration ──
 
+/** A linked GitHub repo as the desktop's main process is told of it: names only, never an address. */
+interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string }
+
 interface ElectronAPI {
   isElectron: true
   terminalSupported?: boolean
@@ -389,6 +392,18 @@ interface ElectronAPI {
   linkedFoldersCodeReadBytes?(id: string, relPath: string): Promise<string>
   linkedFoldersCodeReadData?(id: string, relPath: string): Promise<string>
   linkedFoldersCodeStat?(id: string, relPath: string): Promise<VaultStat>
+  linkedFoldersCodeRemotes?(): Promise<Array<{ owner: string; repo: string; branch: string }>>
+  githubSourceTokenStatus?(): Promise<{ saved: boolean; hint: string }>
+  githubSourceTokenSave?(token: string): Promise<{ saved: boolean; hint: string }>
+  githubSourceTokenClear?(): Promise<{ saved: boolean; hint: string }>
+  githubSourceResolve?(name: string, branch: string): Promise<ElectronGithubRepoBlock>
+  githubSourceKeepOnly?(repos: ElectronGithubRepoBlock[]): Promise<void>
+  githubSourceDescribe?(repo: ElectronGithubRepoBlock, relPath: string): Promise<{ type: 'file'; size: number } | { type: 'folder'; folders: string[]; files: Array<{ name: string; size: number }> }>
+  githubSourceReadText?(repo: ElectronGithubRepoBlock, relPath: string, kind: 'text' | 'data'): Promise<string>
+  githubSourceReadBytes?(repo: ElectronGithubRepoBlock, relPath: string): Promise<string>
+  githubSourceStat?(repo: ElectronGithubRepoBlock, relPath: string): Promise<{ mtime: number; ctime: number; size: number }>
+  githubSourceRefresh?(repo: ElectronGithubRepoBlock): Promise<{ commitSha: string | null; committedAt: number | null; problem: string | null }>
+  githubSourceStatus?(repo: ElectronGithubRepoBlock): Promise<{ commitSha: string | null; committedAt: number | null; problem: string | null }>
   linkedFoldersDocRead?(id: string, relPath: string): Promise<string>
   linkedFoldersDocReadBytes?(id: string, relPath: string): Promise<string>
   linkedFoldersDocStat?(id: string, relPath: string): Promise<VaultStat>
@@ -586,8 +601,9 @@ export interface VaultFS {
 
 // ── WebVaultFS (calls Python backend) ──
 
-// Outside the desktop app a linked code folder is a GitHub repo, read through
-// githubRepoSourceBlock under the desktop's rules (docs/contracts/SECURITY.md).
+// A linked code folder can be a GitHub repo: always outside the desktop app, and in it when no
+// reachable folder has the repo's name. It is read through githubRepoSourceBlock under the
+// code-folder rules (docs/contracts/SECURITY.md).
 // These route the reads; every write is refused by the path check above.
 function remoteLinkedCodeTargetBlock(path: string): { folderId: string; relPath: string } | null {
   if (!isLinkedDocumentPathBlock(path)) return null
@@ -597,8 +613,13 @@ function remoteLinkedCodeTargetBlock(path: string): { folderId: string; relPath:
 }
 
 async function remoteLinkedCodeSourceBlock() {
-  return (await import('@/services/lego_blocks/integrations/githubRepoSourceBlock')).getGithubRepoSourceBlock()
+  const source = (await import('@/services/lego_blocks/integrations/githubRepoSourceBlock')).getGithubRepoSourceBlock()
+  if (!source) throw new Error('Linked folders open in the desktop app.')
+  return source
 }
+
+/** A linked code folder that is a GitHub repo, on any platform. In the desktop app main still does the reading. */
+const isGithubLinkedTargetBlock = (target: { folderId: string; kind: LinkedDocumentKindBlock }) => target.kind === 'code' && target.folderId.startsWith('github~')
 
 const remoteLinkedCodeReadBlock = async (target: { folderId: string; relPath: string }) =>
   (await remoteLinkedCodeSourceBlock()).readText(target.folderId, target.relPath, 'text')
@@ -786,6 +807,7 @@ class ElectronVaultFS implements VaultFS {
 
   async read(path: string): Promise<string> {
     const linked = this.linkedTarget(path)
+    if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeReadBlock(linked)
     if (linked) {
       const reader = linked.kind === 'code' ? this.api.linkedFoldersCodeRead : this.api.linkedFoldersDocRead
       return reader!(linked.folderId, linked.relPath).catch((err) => { throw plainLinkedErrorBlock(err) })
@@ -808,6 +830,7 @@ class ElectronVaultFS implements VaultFS {
 
   async readBytes(path: string): Promise<Uint8Array> {
     const linked = this.linkedTarget(path)
+    if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeReadBytesBlock(linked)
     if (linked) {
       const reader = linked.kind === 'code' ? this.api.linkedFoldersCodeReadBytes : this.api.linkedFoldersDocReadBytes
       return base64ToBytesBlock(await reader!(linked.folderId, linked.relPath).catch((err) => { throw plainLinkedErrorBlock(err) }))
@@ -854,6 +877,7 @@ class ElectronVaultFS implements VaultFS {
 
   async stat(path: string): Promise<VaultStat> {
     const linked = this.linkedTarget(path)
+    if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeStatBlock(linked)
     if (linked) {
       const reader = linked.kind === 'code' ? this.api.linkedFoldersCodeStat : this.api.linkedFoldersDocStat
       return reader!(linked.folderId, linked.relPath).catch((err) => { throw plainLinkedErrorBlock(err) })
