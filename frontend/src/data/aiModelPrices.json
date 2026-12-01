@@ -57,7 +57,7 @@
     "  cacheCreation1h cache write, 1-hour TTL (Anthropic: 2.0x input).",
     "                  Equal to the 5m figure where a provider has no TTL split."
   ],
-  "refreshed_at": "2026-11-24",
+  "refreshed_at": "2026-12-01",
   "exact_source": "LiteLLM model_prices_and_context_window.json",
   "overrides": {
     "claude-fable-5-1": {
@@ -631,18 +631,18 @@
       "cacheCreation1h": 0.1
     },
     "gpt-5.6": {
-      "input": 4,
-      "output": 20,
-      "cacheRead": 0.4,
-      "cacheCreation5m": 5,
-      "cacheCreation1h": 4
+      "input": 5,
+      "output": 30,
+      "cacheRead": 0.5,
+      "cacheCreation5m": 6.25,
+      "cacheCreation1h": 5
     },
     "gpt-5.6-sol": {
-      "input": 4,
-      "output": 20,
-      "cacheRead": 0.4,
-      "cacheCreation5m": 5,
-      "cacheCreation1h": 4
+      "input": 5,
+      "output": 30,
+      "cacheRead": 0.5,
+      "cacheCreation5m": 6.25,
+      "cacheCreation1h": 5
     },
     "gpt-5.6-terra": {
       "input": 2,
@@ -673,11 +673,11 @@
       "cacheCreation1h": 12.5
     },
     "gpt-daybreak-blue-latest": {
-      "input": 4,
-      "output": 20,
-      "cacheRead": 0.4,
-      "cacheCreation5m": 5,
-      "cacheCreation1h": 4
+      "input": 5,
+      "output": 30,
+      "cacheRead": 0.5,
+      "cacheCreation5m": 6.25,
+      "cacheCreation1h": 5
     },
     "gpt-5.5": {
       "input": 5,
