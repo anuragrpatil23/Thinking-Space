@@ -14,17 +14,18 @@ import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock } from './modelDiagramFormatBlock'
 
 /** The fixed list of part kinds; each has one standard shape (methodDiagramPartsBlock). */
-export const METHOD_PART_KINDS = ['text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'combine', 'update'] as const
+export const METHOD_PART_KINDS = ['text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'share', 'combine', 'update'] as const
 export type MethodPartKind = (typeof METHOD_PART_KINDS)[number]
 
 /**
  * How a mark is worked out, word by word:
  *  surprise   -ln(p)            reads one pick
+ *  log        ln(p)             reads one pick
  *  log_ratio  ln(p) - ln(q)     reads two picks, in that order
  *  scale      m x a             reads a word number and an attempt number
  *  given      saved as it is    (what the saved numbers cannot rebuild, such as a sum over the whole vocabulary)
  */
-export const METHOD_MARK_RULES = ['surprise', 'log_ratio', 'scale', 'given'] as const
+export const METHOD_MARK_RULES = ['surprise', 'log', 'log_ratio', 'scale', 'given'] as const
 export type MethodMarkRule = (typeof METHOD_MARK_RULES)[number]
 
 /** One term of a verdict: `times` multiplied by each named input of the attempt. A verdict is the sum of its terms. */
@@ -58,6 +59,8 @@ export interface MethodPartBlock {
   plus?: number
   /** update: plain steps can be checked; any other way of stepping is given as it is. */
   step?: 'plain' | 'given'
+  /** update: a plain step takes the number down (the default, for a loss) or up (for a score). */
+  direction?: 'down' | 'up'
   note?: string
 }
 
@@ -107,7 +110,7 @@ export interface MethodPartValuesBlock {
   /** chances: attempt -> marked word -> its likeliest next words; pick, mark: attempt -> marked word -> number. */
   words?: unknown[][]
   rank?: number[][]
-  /** verdict, standing, and a combine over words: one number per attempt. */
+  /** verdict, standing, share, and a combine over words: one number per attempt. */
   attempts?: number[]
   /** verdict: the inputs its terms name, one number per attempt each. */
   inputs?: Record<string, number[]>
@@ -144,7 +147,7 @@ export function methodPartGivesBlock(part: MethodPartBlock): Gives {
     case 'model': return 'model'
     case 'chances': return 'chances'
     case 'pick': case 'mark': return 'words'
-    case 'verdict': case 'standing': return 'attempts'
+    case 'verdict': case 'standing': case 'share': return 'attempts'
     case 'update': return 'weights'
     case 'combine': return part.over === 'attempts' ? 'one' : 'attempts'
   }
@@ -160,13 +163,14 @@ function readsProblem(part: MethodPartBlock, gives: Gives[]): string | null {
     case 'chances': return only(['model']) === null ? null : `chances come from one model; ${said}`
     case 'pick': return only(['chances', 'model'], ['text']) === null ? null : `a pick reads chances (or a model, when its likeliest words are not shown) and the text, in that order; ${said}`
     case 'mark': {
-      if (part.rule === 'surprise') return only(['words']) === null ? null : `a surprise mark reads one pick; ${said}`
+      if (part.rule === 'surprise' || part.rule === 'log') return only(['words']) === null ? null : `a ${part.rule} mark reads one pick; ${said}`
       if (part.rule === 'log_ratio') return only(['words'], ['words']) === null ? null : `a log-ratio mark reads two picks; ${said}`
       if (part.rule === 'scale') return only(['words'], ['attempts']) === null ? null : `a scaled mark reads a number per word and a number per attempt; ${said}`
       return gives.length ? null : 'a given mark names what it was worked out from'
     }
     case 'verdict': return only(['text']) === null ? null : `a verdict reads the text; ${said}`
     case 'standing': return only(['attempts']) === null ? null : `a standing reads one number per attempt; ${said}`
+    case 'share': return only(['attempts']) === null ? null : `a share divides one number per attempt by that attempt's words; ${said}`
     case 'combine': return only([part.over === 'attempts' ? 'attempts' : 'words']) === null ? null : `a combine over ${part.over} reads one number per ${part.over === 'attempts' ? 'attempt' : 'word'}; ${said}`
     case 'update': return gives.length === 1 && (gives[0] === 'one' || gives[0] === 'attempts') ? null : `an update reads the final number; ${said}`
   }
@@ -198,6 +202,7 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     if (part.kind === 'combine' && !(part.how === 'mean' || part.how === 'sum')) bad(at, 'has to say how: mean or sum')
     if (part.kind === 'standing' && !(part.spread === 'population' || part.spread === 'sample')) bad(at, 'has to say spread: population or sample')
     if (part.kind === 'update' && !(part.step === 'plain' || part.step === 'given')) bad(at, 'has to say step: plain or given')
+    if (part.direction !== undefined && (part.kind !== 'update' || part.step !== 'plain' || !(part.direction === 'down' || part.direction === 'up'))) bad(at, 'only a plain update has a direction, and it is down or up')
     if (part.kind === 'text' && !text(part.by)) bad(at, 'has to say who wrote it (by)')
     if (part.kind === 'model' && (!text(part.role) || !text(part.model))) bad(at, 'has to name its role and its model')
     if (part.kind === 'verdict') {
@@ -304,7 +309,7 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
       rows.forEach((r, k) => r.forEach((m, j) => {
         const x = a?.[k]?.[j]
         if (x === undefined) return
-        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : x * (factor?.[k] ?? NaN)
+        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log' ? Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : x * (factor?.[k] ?? NaN)
         if (!agrees(want, m, Math.max(1, Math.abs(want)))) bad(at, `says ${m} for word ${j + 1} of attempt ${k + 1}; its rule gives ${want.toPrecision(6)}`)
       }))
       continue
@@ -319,9 +324,9 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
       if (part.step === 'plain') {
         if (!isNumber(u.rate)) { bad(at, 'a plain step needs its rate'); continue }
         u.before.forEach((r, i) => r.forEach((x, j) => {
-          const want = x - u.rate! * u.slope[i][j]
+          const want = x + (part.direction === 'up' ? 1 : -1) * u.rate! * u.slope[i][j]
           // weights are stored as 32-bit numbers, so a step is only exact to their rounding
-          if (Math.abs(want - u.after[i][j]) > Math.abs(x) * 2 ** -22 + 1e-9) bad(at, `row ${i + 1}, column ${j + 1}: ${x} less ${u.rate} x ${u.slope[i][j]} is not ${u.after[i][j]}`)
+          if (Math.abs(want - u.after[i][j]) > Math.abs(x) * 2 ** -22 + 1e-9) bad(at, `row ${i + 1}, column ${j + 1}: ${x} ${part.direction === 'up' ? 'plus' : 'less'} ${u.rate} x ${u.slope[i][j]} is not ${u.after[i][j]}`)
         }))
       }
       const from = part.in[0], saved = partsIn[from]?.value
@@ -347,6 +352,8 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
         if (sd > 0) want = xs.map((x) => (x - m) / sd)
         else if (got.some((x) => x !== 0)) bad(at, 'every attempt scored the same, so every standing has to be 0')
       } else bad(at, 'needs at least two attempts to compare')
+    } else if (part.kind === 'share') {
+      want = perAttempt(part.in[0])?.map((x, k) => x / marked[k]) ?? null
     } else if (part.kind === 'verdict') {
       const inputs: Record<string, number[] | undefined> = { ...(v.inputs ?? {}), cut_off: attempts.map((x) => (x.ended === 'cut_off' ? 1 : 0)) }
       for (const name of new Set((part.terms ?? []).flatMap((t) => t.of))) {

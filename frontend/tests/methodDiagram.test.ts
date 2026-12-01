@@ -157,6 +157,54 @@ steps:`) + '  - {id: m_after, text: a, with: [s_after, p_after, one_after]}\n'
   })
 })
 
+// The same checker, as a score to raise: three attempts, two of them wrong, one of those cut off and longer.
+function scoreValues() {
+  const pick = [[0.5, 0.25], [0.5], [0.5, 0.5, 0.125, 0.25]]
+  const after = [[0.6, 0.3], [0.4], [0.4, 0.5, 0.1, 0.2]]
+  const log = (rows: number[][]) => rows.map((r) => r.map((p) => Math.log(p)))
+  const mean = (r: number[]) => r.reduce((s, x) => s + x, 0) / r.length
+  const verdict = [1, 0, 0], m = mean(verdict)
+  const sd = Math.sqrt(verdict.reduce((s, x) => s + (x - m) ** 2, 0) / 2) + 0.0001
+  const standing = verdict.map((x) => (x - m) / sd)
+  const scaled = log(pick).map((r, k) => r.map((x) => x * standing[k]))
+  const per = scaled.map(mean)
+  return {
+    ...head,
+    attempts: pick.map((r, k) => ({ id: `${k + 1}`, words: ['Q', ...r.map((_, j) => `w${j}`)], first_marked: 1, ended: k === 2 ? 'cut_off' : 'stopped' })),
+    parts: {
+      verdict: { attempts: verdict, inputs: { right: verdict } }, standing: { attempts: standing }, share: { attempts: standing.map((x, k) => x / pick[k].length) },
+      pick: { words: pick }, log: { words: log(pick) }, typical: { attempts: log(pick).map(mean) }, scaled: { words: scaled },
+      per_attempt: { attempts: per }, one: { value: mean(per) },
+      update: { ...corner, rate: 0.01, after: [[1.1, 1.9]] },
+      pick_after: { words: after }, log_after: { words: log(after) }, typical_after: { attempts: log(after).map(mean) },
+    },
+  }
+}
+
+describe('a score to raise', () => {
+  it('adds up, with a share for each word and a step up', () => {
+    good('checker-score', scoreValues())
+    const share = scoreValues(); share.parts.share.attempts[2] *= 2
+    expect(problems('checker-score', share).join()).toContain('parts.share')
+    const down = scoreValues(); down.parts.update.after = [[0.9, 2.1]]
+    expect(problems('checker-score', down).join()).toContain('plus 0.01')
+    const log = scoreValues(); log.parts.log.words[0][0] *= -1
+    expect(problems('checker-score', log).join()).toContain('parts.log')
+  })
+  it('writes each attempt\'s division on the card, and the step with its sign', () => {
+    const values = good('checker-score', scoreValues())
+    const said = (focus: string) => JSON.stringify(layoutMethodDiagramBlock(spec('checker-score'), values, { ...start, focus }))
+    expect(said('share')).toContain('÷ 1 words')
+    expect(said('share')).toContain('÷ 4 words')
+    expect(said('update')).toContain('+ 0.01 x')
+    expect(said('update')).not.toContain('− 0.01 x')
+  })
+  it('refuses a direction anywhere but on a plain update', () => {
+    const p = parseMethodSpecBlock(source('checker-score').replace('step: plain, direction: up', 'step: given, direction: up'))
+    expect(!p.ok && p.problems.map((x) => x.message).join()).toContain('only a plain update')
+  })
+})
+
 describe('what is said about the numbers', () => {
   it('gives a chance near 1 enough digits for its logarithm to come out by hand', () => {
     for (const p of [0.993534, 0.999196, 0.6, 0.0402448, 0.00000406562]) {

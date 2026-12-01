@@ -251,12 +251,12 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
       const row = Math.floor(c.cell / nC), col = c.cell % nC
       if (c.focus && rows[row]?.[col] !== undefined) label([gx, cy - size.h / 2 - 0.9, 0], 'pill on', [['', key === 'slope' ? methodExactBlock(rows[row][col], 3) : rows[row][col].toFixed(7)]], 60, { mode: 'fixed' })
     })
-    label([cx - step / 2, cy, 0], 'pu', [['nm', part.step === 'plain' && u.rate !== undefined ? `− ${u.rate} x` : 'then']], 50, { mode: 'fixed' })
+    label([cx - step / 2, cy, 0], 'pu', [['nm', part.step === 'plain' && u.rate !== undefined ? `${part.direction === 'up' ? '+' : '−'} ${u.rate} x` : 'then']], 50, { mode: 'fixed' })
     label([cx + step / 2, cy, 0], 'pu', [['nm', '=']], 50, { mode: 'fixed' })
     return
   }
 
-  // ---- one number for each attempt, or one number: a verdict, a standing, a combine
+  // ---- one number for each attempt, or one number: a verdict, a standing, a share, a combine
   const xs = numbersOf(c, part.id)
   const size = methodPartSizeBlock(part, c)
   if (!xs) { slab(cx, cy, 0, size.w, size.h, 0.4, 'slab', 0.5); return }
@@ -337,6 +337,7 @@ export function methodPartCardBlock(part: MethodPartBlock, c: MethodPartContextB
     out.push({ t: 'h3', text: `${which} ${c.at.word + 1}: “${word}”` })
     const from = part.in.map((id) => wordRows(c, id)?.[c.at.attempt]?.[j])
     if (part.rule === 'surprise') out.push({ t: 'formula', text: `mark = −ln(chance) = −ln(${methodChanceInSumBlock(from[0]!)}) = ${methodNumberBlock(v)}` })
+    else if (part.rule === 'log') out.push({ t: 'formula', text: `mark = ln(chance) = ln(${methodChanceInSumBlock(from[0]!)}) = ${methodNumberBlock(v)}` })
     else if (part.rule === 'log_ratio') out.push({ t: 'formula', text: `mark = ln(${methodChanceInSumBlock(from[0]!)}) − ln(${methodChanceInSumBlock(from[1]!)}) = ${methodNumberBlock(v)}` })
     else if (part.rule === 'scale') out.push({ t: 'formula', text: `mark = ${methodNumberBlock(from[0]!)} x ${methodNumberBlock(numbersOf(c, part.in[1])?.[c.at.attempt] ?? NaN)} = ${methodNumberBlock(v)}` })
     else out.push({ t: 'formula', text: `mark = ${methodNumberBlock(v)}` })
@@ -352,7 +353,7 @@ export function methodPartCardBlock(part: MethodPartBlock, c: MethodPartContextB
     const nC = u.before[0].length, r = Math.floor(c.cell / nC), k = c.cell % nC
     out.push({ t: 'h3', text: `Row ${r + 1}, column ${k + 1} of ${u.weight}` })
     const b = u.before[r]?.[k], s = u.slope[r]?.[k], f = u.after[r]?.[k]
-    if (b !== undefined) out.push({ t: 'formula', text: part.step === 'plain' ? `${b.toFixed(7)} − ${u.rate} x ${s < 0 ? `(${methodExactBlock(s, 3)})` : methodExactBlock(s, 3)} = ${f.toFixed(7)}` : `${b.toFixed(7)} → ${f.toFixed(7)}` })
+    if (b !== undefined) out.push({ t: 'formula', text: part.step === 'plain' ? `${b.toFixed(7)} ${part.direction === 'up' ? '+' : '−'} ${u.rate} x ${s < 0 ? `(${methodExactBlock(s, 3)})` : methodExactBlock(s, 3)} = ${f.toFixed(7)}` : `${b.toFixed(7)} → ${f.toFixed(7)}` })
     const lines = [`drawn: ${u.before.length} x ${nC} of this weight’s ${fmt(u.shape[0])} x ${fmt(u.shape[1])} numbers`]
     if (u.weights_changed) lines.push(`the step was taken on all ${fmt(u.weights_changed)} of the student’s weights`)
     if (u.result) lines.push(`the same text, read again after the step: ${methodNumberBlock(u.result.before)} before, ${methodNumberBlock(u.result.after)} after`)
@@ -366,6 +367,9 @@ export function methodPartCardBlock(part: MethodPartBlock, c: MethodPartContextB
   } else if (xs && part.kind === 'standing') {
     const from = numbersOf(c, part.in[0])
     if (from) { const m = from.reduce((s, x) => s + x, 0) / from.length; out.push({ t: 'formula', text: `(score − ${methodNumberBlock(m)}) ÷ spread` }, { t: 'sizes', lines: from.map((x, k) => `attempt ${k + 1}: ${methodNumberBlock(x)} gives ${methodNumberBlock(xs[k])}`) }) }
+  } else if (xs && part.kind === 'share') {
+    const from = numbersOf(c, part.in[0])
+    if (from) out.push({ t: 'formula', text: 'number ÷ words' }, { t: 'sizes', lines: from.map((x, k) => `attempt ${k + 1}: ${methodNumberBlock(x)} ÷ ${fmt(values.attempts[k].words.length - values.attempts[k].first_marked)} words = ${methodNumberBlock(xs[k])} on each word`) })
   } else if (xs && part.kind === 'verdict') {
     out.push({ t: 'formula', text: (part.terms ?? []).map((t) => [methodNumberBlock(t.times), ...t.of.map((x) => x.replace(/_/g, ' '))].join(' x ')).join(' + ') })
     const inputs = values.parts[part.id].inputs ?? {}
