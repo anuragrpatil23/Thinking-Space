@@ -35,6 +35,11 @@ export function registerExplorerFolderLabelProviderBlock(provider: ExplorerFolde
   }
 }
 
+/** Whether any module adds labels, so the explorer only offers to hide them when there can be some. */
+export function hasExplorerFolderLabelProvidersBlock(): boolean {
+  return providers.size > 0
+}
+
 /** The first label any provider has for a folder, or null. */
 export function explorerFolderLabelBlock(folderPath: string): string | null {
   for (const { provider } of providers.values()) {

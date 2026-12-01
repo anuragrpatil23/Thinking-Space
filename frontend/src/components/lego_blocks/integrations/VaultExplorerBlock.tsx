@@ -21,6 +21,7 @@ function ExcalidrawIcon({ className = 'h-4 w-4' }: { className?: string }) {
   )
 }
 import {
+  Captions,
   ChevronRight,
   Folder,
   FolderOpen,
@@ -505,6 +506,9 @@ function VaultExplorerBlockInner({
   const [compactNumbering, setCompactNumbering] = useState<boolean>(
     () => initialPersistedState?.compactNumbering === true,
   )
+  const [hideFolderLabels, setHideFolderLabels] = useState<boolean>(
+    () => initialPersistedState?.hideFolderLabels === true,
+  )
   // In compact view the filter collapses to a toolbar button; this reveals it.
   const [compactSearchOpen, setCompactSearchOpen] = useState(false)
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
@@ -604,6 +608,7 @@ function VaultExplorerBlockInner({
     )
     setViewMode(normalizeExplorerViewMode(persisted?.viewMode))
     setCompactNumbering(persisted?.compactNumbering === true)
+    setHideFolderLabels(persisted?.hideFolderLabels === true)
     setNodes({})
     void loadPath('', true)
   }, [loadPath, storageKey])
@@ -633,12 +638,13 @@ function VaultExplorerBlockInner({
         selectedFilePath,
         viewMode,
         compactNumbering,
+        hideFolderLabels,
       }
       window.localStorage.setItem(storageKey, JSON.stringify(payload))
     } catch {
       // Ignore persistence failures; explorer should still work in-memory.
     }
-  }, [compactNumbering, expandedPaths, selectedFilePath, selectedFolderPath, storageKey, viewMode])
+  }, [compactNumbering, expandedPaths, hideFolderLabels, selectedFilePath, selectedFolderPath, storageKey, viewMode])
 
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
 
@@ -1287,7 +1293,7 @@ function VaultExplorerBlockInner({
   }, [inlineRenameSession])
 
 
-  const folderLabel = useExplorerFolderLabelsBlock()
+  const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useCallback(
     (path: string, depth: number): JSX.Element[] => {
       const node = getNode(path)
@@ -1439,15 +1445,15 @@ function VaultExplorerBlockInner({
             >
               <ChevronRight
                 className={cn(
-                  'h-3.5 w-3.5 text-muted-foreground transition-transform',
+                  'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
                   expanded && 'rotate-90',
                   inSelectionTrail && 'text-foreground/75',
                 )}
               />
               {expanded ? (
-                <FolderOpen className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
+                <FolderOpen className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
               ) : (
-                <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
+                <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
               )}
               {renderGuides(depth, folderPath)}
               <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
@@ -1911,6 +1917,7 @@ function VaultExplorerBlockInner({
             { key: 'compact', label: 'Outline view', checked: viewMode === 'compact', onClick: () => setViewMode('compact') },
             { key: 'grid', label: 'Grid view', checked: viewMode === 'grid', onClick: () => setViewMode('grid') },
             { key: 'sep', kind: 'separator' },
+            ...(folderLabelsAvailable ? [{ key: 'folder-titles', label: 'Show folder titles', checked: !hideFolderLabels, onClick: () => setHideFolderLabels(prev => !prev) }] : []),
             {
               key: 'info',
               label: showInfoPanel ? 'Hide file info' : 'Show file info',
@@ -2134,6 +2141,14 @@ function VaultExplorerBlockInner({
                       label={compactNumbering ? 'Hide numbers' : 'Number files (per folder)'}
                       active={compactNumbering}
                       onClick={() => setCompactNumbering(prev => !prev)}
+                    />
+                  )}
+                  {folderLabelsAvailable && !collapseSearchToButton && (
+                    <ToolbarBtn
+                      icon={Captions}
+                      label={hideFolderLabels ? 'Show folder titles' : 'Hide folder titles'}
+                      active={!hideFolderLabels}
+                      onClick={() => setHideFolderLabels(prev => !prev)}
                     />
                   )}
                   {/* File-info panel is desktop-only chrome: on iPhone the

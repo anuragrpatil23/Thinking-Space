@@ -9,6 +9,8 @@ export interface PersistedExplorerState {
   viewMode?: 'tree' | 'compact' | 'grid' | 'list'
   /** Per-folder file numbering toggle, only meaningful in compact mode. */
   compactNumbering?: boolean
+  /** Hides the text that extensions show beside folder names. */
+  hideFolderLabels?: boolean
 }
 
 export type ExplorerPathKindBlock = 'file' | 'folder'
