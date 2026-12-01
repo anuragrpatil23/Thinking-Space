@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
+import { methodEquationBlock, methodLongSumBlock } from '../src/services/lego_blocks/units/methodDiagramEquationBlock'
 import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
 
 const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
@@ -269,6 +270,96 @@ describe('a teacher marks the student\'s own words', () => {
     expect(bad('kind: mark, rule: log, in', 'kind: mark, scale: log, rule: log, in')).toContain('only a pick has a scale')
     expect(bad('names: [the student, the teacher]}\n  - {id: mark', 'names: [the student]}\n  - {id: mark')).toContain('names are two words')
     expect(bad('scale: log, in: [teacher, text]', 'in: [teacher, text]')).toContain('stands beside')
+  })
+})
+
+describe('a sum written out', () => {
+  // a typeset minus sign and a bracketed number, read back as a number
+  const num = (s: string) => Number(s.replace(/[()]/g, '').replace('−', '-').replace(/ x 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (_, e: string) => `e${[...e].map((c) => (c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join('')}`))
+  const sumOf = (name: string, values: MethodValues, id: string, at = { attempt: 0, word: 1 }, cell = 0) => {
+    const sp = spec(name)
+    return methodEquationBlock(sp.parts.find((p) => p.id === id)!, { values, parts: new Map(sp.parts.map((p) => [p.id, p])), at, cell })
+  }
+  it('starts in symbols, puts the numbers in, and comes to the result on the page', () => {
+    const values = good('checker-score', scoreValues())
+    const log = sumOf('checker-score', values, 'log')
+    expect(log[0]).toContain('m = ln(p)')
+    expect(log.at(-1)).toBe('m = ln(0.500) = −0.69')
+    const scaled = sumOf('checker-score', values, 'scaled', { attempt: 2, word: 1 })
+    const [, a, b, r] = /^m = (\S+) × (\S+) = (\S+)$/.exec(scaled.at(-1)!)!
+    expect(methodNumberBlock(num(a) * num(b))).toBe(r)
+    const stands = sumOf('checker-score', values, 'standing').at(-1)!
+    const [, x, avg, sd, z] = /^s = \((\S+) − (\S+)\) ÷ (\S+) = (\S+)$/.exec(stands)!
+    expect(methodNumberBlock((num(x) - num(avg)) / num(sd))).toBe(z)
+    expect(sumOf('checker-score', values, 'share', { attempt: 2, word: 1 }).at(-1)).toMatch(/÷ 4 = /)
+    expect(sumOf('checker-score', values, 'update')[0]).toContain('new w = w + 0.01 × g')
+    expect(sumOf('checker-score', values, 'update').at(-2)).toMatch(/= 1\.1000000$/)
+  })
+  it('has nothing to write out for a word of the question, or a part that works nothing out', () => {
+    const values = good('checker-score', scoreValues())
+    expect(sumOf('checker-score', values, 'log', { attempt: 0, word: 0 })).toEqual([])
+    expect(sumOf('checker-score', values, 'pick')).toEqual([])
+  })
+  it('keeps a long sum adding up as written: its first terms, the rest, the total, and the average', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const xs = Array.from({ length: 137 }, (_, i) => Math.abs(Math.sin((i + 1) * seed * 12.9898)) ** 3 * 12)
+      const mean = xs.reduce((s, x) => s + x, 0) / xs.length
+      const said = methodLongSumBlock(xs, 8, xs.length, mean), d = said.first.split('.')[1].length
+      expect(said.terms.reduce((s, t) => s + num(t), 0).toFixed(d)).toBe(said.first)
+      expect((num(said.first) + num(said.rest)).toFixed(d)).toBe(said.total)
+      expect(methodNumberBlock(num(said.total) / xs.length)).toBe(methodNumberBlock(mean))
+    }
+  })
+  it('stands in the corner of the step it is for, and on no other', () => {
+    const scene = layoutMethodDiagramBlock(spec('checker-score'), good('checker-score', scoreValues()), { ...start, t: 1, focus: 'scaled' })
+    expect(scene.labels.filter((l) => l.mode === 'dock').map((l) => l.tag)).toEqual(['step:scaled'])
+    const whole = layoutMethodDiagramBlock(spec('checker-score'), good('checker-score', scoreValues()), start)
+    expect(whole.labels.some((l) => l.mode === 'dock')).toBe(false)
+  })
+})
+
+describe('who wrote the text, the loop, and a check', () => {
+  const looped = (more = '') => source('checker-score')
+    .replace('name: RL with a checker, as a score', 'name: RL with a checker, as a score\nknown_as: its usual name\nloop: {from: student_after, to: question, label: The next step, note: The later steps were not run.}')
+    .replace('parts:\n  - {id: text, kind: text, by: student}', `parts:\n  - {id: question, kind: question}\n  - {id: writer, kind: model, closed: true, role: student, model: Test, in: [question]${more || ', note: Copied from a saved run.'}}\n  - {id: text, kind: text, by: student, in: [writer]}`)
+    .replace('steps:\n', 'steps:\n  - {id: writer, text: a, with: [question]}\n')
+    .replace('- {id: typical_after, text: a, with: [student_after, pick_after, log_after]}', '- {id: student_after, text: a}\n  - {id: typical_after, text: a, check: true, with: [pick_after, log_after]}')
+  const parsed = (s: string) => { const p = parseMethodSpecBlock(s); if (!p.ok) throw new Error(JSON.stringify(p.problems)); return p.value }
+  const refused = (s: string) => { const p = parseMethodSpecBlock(s); return p.ok ? '' : p.problems.map((x) => `${x.at}: ${x.message}`).join() }
+  it('draws the line back with words and no numbers, and outlines the check', () => {
+    const sp = parsed(looped())
+    expect(sp.known_as).toBe('its usual name')
+    const v = parseMethodValuesBlock(JSON.stringify(scoreValues()), 'run', sp)
+    if (!v.ok) throw new Error(JSON.stringify(v.problems))
+    const scene = layoutMethodDiagramBlock(sp, v.value, start)
+    const labels = scene.labels.filter((l) => l.tag === '*').map((l) => l.parts.map((x) => x[1]).join(' '))
+    const line = labels.find((l) => l.includes('The next step'))!
+    expect(line).toContain('were not run')
+    expect(line).not.toMatch(/\d/)
+    expect(labels).toContain('a check, not part of the loop')
+    expect(labels).toContain('Test the student, closed')
+    // the whole loop is inside the view
+    const lefts = scene.rods.flatMap((r) => [r.a[0], r.b[0]])
+    expect(Math.min(...lefts)).toBeGreaterThan(scene.all.cx - scene.all.hw)
+  })
+  it('joins parts in different rows without a line going down through the shapes between them', () => {
+    const sp = parsed(looped())
+    const v = parseMethodValuesBlock(JSON.stringify(scoreValues()), 'run', sp)
+    if (!v.ok) throw new Error(JSON.stringify(v.problems))
+    const scene = layoutMethodDiagramBlock(sp, v.value, start)
+    const down = scene.rods.filter((r) => r.r === 0.1 && r.a[0] === r.b[0] && r.a[1] !== r.b[1])
+    expect(down.length).toBeGreaterThan(0)
+    for (const r of down) for (const b of scene.slabs) {
+      const beside = Math.abs(r.a[0] - b.c[0]) >= b.w / 2
+      const apart = Math.max(r.a[1], r.b[1]) <= b.c[1] - b.h / 2 || Math.min(r.a[1], r.b[1]) >= b.c[1] + b.h / 2
+      expect(beside || apart).toBe(true)
+    }
+  })
+  it('refuses a closed model that does not say where its text came from, and a loop from a check', () => {
+    expect(refused(looped(' '))).toContain('parts.writer: is closed')
+    expect(refused(looped().replace('- {id: student_after, text: a}\n  ', '').replace('with: [pick_after, log_after]', 'with: [student_after, pick_after, log_after]'))).toContain('starts inside a check')
+    expect(refused(looped().replace('to: question', 'to: text'))).toContain('back to the first part')
+    expect(refused(looped().replace('from: student_after', 'from: student,'.replace(',', '')))).toContain('has to start from a model')
   })
 })
 

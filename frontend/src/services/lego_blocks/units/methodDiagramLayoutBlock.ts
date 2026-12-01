@@ -9,6 +9,7 @@ import type { MethodPartBlock, MethodSpec, MethodValues } from './methodDiagramF
 import type {
   ModelDiagramCardItemBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
+import { methodEquationBlock } from './methodDiagramEquationBlock'
 import {
   drawMethodPartBlock, methodFieldBlock, methodPartCardBlock, methodPartSizeBlock, methodPartTableBlock, type MethodPartContextBlock,
 } from './methodDiagramPartsBlock'
@@ -30,6 +31,24 @@ const GAP_X = 16
 const GAP_Y = 22
 /** Extra space on each side of a model: its name is wider than its box. */
 const MODEL_ROOM = 14
+/** The loop's line: how far it runs outside the parts, the room for its words beside it, and its dashes. */
+const LOOP_OUT = 14
+const LOOP_WORDS = 50
+/** A taller drawing is shown smaller, so its words need more of its own room: this much of its height, if that is more. */
+const LOOP_WORDS_TALL = 0.26
+const DASH = 2.6
+const DASH_GAP = 1.7
+
+/** Short lines of words, for a label that has to stay narrow. */
+function wrap(text: string, most = 20): string[] {
+  const lines: string[] = []
+  for (const word of text.split(' ')) {
+    const last = lines[lines.length - 1]
+    if (last !== undefined && last.length + word.length < most) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  return lines
+}
 
 const nameOf = (p: MethodPartBlock) => p.name ?? p.id
 
@@ -92,12 +111,15 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   while (values && t >= values.attempts[attempt].words.length) t -= values.attempts[attempt++].words.length
   const context = (p: MethodPartBlock): MethodPartContextBlock => {
     const grid = values?.parts[p.id]?.before
-    return { values, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: stopOf(p.id) === focus, stop: stopOf(p.id), framed: framed.has(p.id) }
+    return { values, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: stopOf(p.id) === focus, aside: !!focus && stopOf(p.id) !== focus, stop: stopOf(p.id), framed: framed.has(p.id) }
   }
 
   // ---- the lines that join each part to what it reads
   const paths = new Map<string, [V3, V3][]>()
   let over = 0
+  // a line to a row further down runs beside the rows between, never through them
+  const channel = Math.max(...[...boxes.values()].map((b) => b.x + b.w / 2)) + 5
+  let farRight = channel - 5
   for (const p of spec.parts) {
     const to = boxes.get(p.id)!
     const mine: [V3, V3][] = []
@@ -112,7 +134,13 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
         // past other parts in the same row, over the top of them; to a later row, through the space above it
         const lane = (over++ % 4) * 1.3
         const y = rowY[to.row] + rows[to.row].h / 2 + (from.row === to.row ? 5 : 10) + lane
-        route.push([a[0] + 2 + lane, a[1], 0], [a[0] + 2 + lane, y, 0], [b[0] - 2 - lane, y, 0], [b[0] - 2 - lane, b[1], 0])
+        const out = a[0] + 2 + lane
+        if (to.row > from.row + 1) {
+          const below = rowY[from.row + 1] + rows[from.row + 1].h / 2 + 10 + lane, side = channel + lane
+          route.push([out, a[1], 0], [out, below, 0], [side, below, 0], [side, y, 0])
+          farRight = Math.max(farRight, side)
+        } else route.push([out, a[1], 0], [out, y, 0])
+        route.push([b[0] - 2 - lane, y, 0], [b[0] - 2 - lane, b[1], 0])
       }
       route.push(b)
       for (let n = 0; n + 1 < route.length; n++) mine.push([route[n], route[n + 1]])
@@ -135,6 +163,8 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
     const mine = [s.id, ...(s.with ?? [])].filter((id) => framed.has(id)).map((id) => boxes.get(id)!)
     const [l, r, lo, hi] = [Math.min(...mine.map((m) => m.x - m.w / 2)), Math.max(...mine.map((m) => m.x + m.w / 2)), Math.min(...mine.map((m) => m.y - m.h / 2)), Math.max(...mine.map((m) => m.y + m.h / 2))]
     const frame: ModelDiagramFrameBlock = { cx: (l + r) / 2, cy: (lo + hi) / 2 + 0.6, hw: Math.max(13, (r - l) / 2 + 3), hh: Math.max(9, (hi - lo) / 2 + 4) }
+    // the sum written out sits in the top left corner, so the parts stand lower, clear of it
+    if (methodEquationBlock(p, context(p)).length) { const room = frame.hh * 0.3; frame.hh += room; frame.cy += room }
     const line = [s.id, ...(s.with ?? [])].flatMap((id) => paths.get(id)!)
     const end: V3 = [b.x + b.w / 2, b.y, 0]
     const stop: ModelDiagramStopBlock = {
@@ -149,21 +179,59 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   }
 
   const all = [...boxes.values()]
-  const x0 = Math.min(...all.map((b) => b.x - b.w / 2)), x1 = Math.max(...all.map((b) => b.x + b.w / 2))
+  const x0 = Math.min(...all.map((b) => b.x - b.w / 2))
   const y0 = Math.min(...all.map((b) => b.y - b.h / 2)), y1 = Math.max(...all.map((b) => b.y + b.h / 2))
-  scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 2, hw: (x1 - x0) / 2 + 5, hh: (y1 - y0) / 2 + 8 }
+  const dashes = (a: V3, b: V3, r: number, color: 'fg' | 'muted') => {
+    const far = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const on = (d: number): V3 => [a[0] + ((b[0] - a[0]) * d) / far, a[1] + ((b[1] - a[1]) * d) / far, 0]
+    for (let d = 0; d < far; d += DASH + DASH_GAP) scene.rods.push({ a: on(d), b: on(Math.min(d + DASH, far)), r, color, opacity: 1 })
+  }
+
+  // ---- a check: an outline round its parts in each row, which says it is not part of the loop
+  for (const s of spec.steps.filter((x) => x.check)) {
+    const mine = [s.id, ...(s.with ?? [])].map((id) => boxes.get(id)!)
+    for (const [n, row] of [...new Set(mine.map((m) => m.row))].entries()) {
+      const here = mine.filter((m) => m.row === row)
+      const [l, r] = [Math.min(...here.map((m) => m.x - m.w / 2)) - 5, Math.max(...here.map((m) => m.x + m.w / 2)) + 5]
+      const [lo, hi] = [Math.min(...here.map((m) => m.y - m.h / 2)) - 5, Math.max(...here.map((m) => m.y + m.h / 2)) + 2]
+      const corner: V3[] = [[l, lo, 0], [r, lo, 0], [r, hi, 0], [l, hi, 0]]
+      corner.forEach((c, k) => dashes(c, corner[(k + 1) % 4], 0.12, 'muted'))
+      if (!n) scene.labels.push({ p: [(l + r) / 2, lo - 6, 0], cls: 'sec', parts: [['nm', 'a check, not part of the loop']], tag: '*', rank: 60, mode: 'nudge' })
+    }
+  }
+
+  // ---- the loop: from the model after the update, round the outside, back to the first part
+  let left = x0
+  if (spec.loop) {
+    const from = boxes.get(spec.loop.from)!, to = boxes.get(spec.loop.to)!
+    const wide = Math.max(LOOP_WORDS, (y1 - y0) * LOOP_WORDS_TALL)
+    const side = x0 - LOOP_OUT, out = from.x - from.w / 2 - MODEL_ROOM - 2, under = rowY[from.row] - rows[from.row].h / 2 - 7
+    const route: V3[] = [[from.x - from.w / 2, from.y - from.h / 4, 0], [out, from.y - from.h / 4, 0], [out, under, 0], [side, under, 0], [side, to.y, 0], [to.x - to.w / 2 - 1.2, to.y, 0]]
+    for (let n = 0; n + 1 < route.length; n++) dashes(route[n], route[n + 1], 0.3, 'fg')
+    const tip = route[route.length - 1]
+    for (const dy of [1.8, -1.8]) scene.rods.push({ a: tip, b: [tip[0] - 2.6, tip[1] + dy, 0], r: 0.3, color: 'fg', opacity: 1 })
+    scene.labels.push({ p: [side - wide / 2, (to.y + under) / 2, 0], cls: 'sec', parts: [...wrap(spec.loop.label).map((l) => ['nm', l] as [string, string]), ...wrap(spec.loop.note).map((l) => ['', l] as [string, string])], tag: '*', rank: 85, mode: 'fixed' })
+    left = side - wide
+  }
+  scene.all = { cx: (left + farRight) / 2, cy: (y0 + y1) / 2 + 2, hw: (farRight - left) / 2 + 5, hh: (y1 - y0) / 2 + 8 }
 
   // ---- the words under the drawing
   const part = focus ? parts.get(focus)! : null
   if (part) {
     const step = spec.steps[stepOf.get(part.id)!]
     const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
+    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training step went. It is not part of the training loop.' })
+    if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
     if (part.note) items.push({ t: 'note', text: part.note })
     // a model shown along with the step's own part still opens its page from here
     const models = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.kind === 'model')
-    scene.what = [...items, ...methodPartCardBlock(part, context(part)), ...models.flatMap((p) => methodPartCardBlock(p, context(p)))]
+    const shown = (p: MethodPartBlock): ModelDiagramCardItemBlock[] => [...(p.note ? [{ t: 'note' as const, text: p.note }] : []), ...methodPartCardBlock(p, context(p))]
+    // the sum written out has one home, the stage's top left corner, as on a model's page
+    const sum = methodEquationBlock(part, context(part))
+    if (sum.length) scene.labels.push({ p: [boxes.get(part.id)!.x, boxes.get(part.id)!.y, 0.4], cls: 'pu eqn', parts: sum.map((l) => ['', l] as [string, string]), tag: `step:${step.id}`, rank: 900, mode: 'dock' })
+    scene.what = [...items, ...methodPartCardBlock(part, context(part)), ...(sum.length ? [{ t: 'h3' as const, text: 'The sum, written out' }, ...sum.map((text) => ({ t: 'formula' as const, text }))] : []), ...models.flatMap(shown)]
     if (state.open) scene.open = methodPartTableBlock(part, context(part)) ?? methodPartCardBlock(part, context(part))
-  } else scene.what = [{ t: 'h2', text: spec.name }, { t: 'p', text: spec.summary }, ...(values ? runOf(values) : [])]
+  } else scene.what = [{ t: 'h2', text: spec.name }, { t: 'p', text: spec.summary }, ...(spec.loop ? [{ t: 'note' as const, text: `${spec.loop.label}. ${spec.loop.note}` }] : []), ...(values ? runOf(values) : [])]
   return scene
 }
 
@@ -180,7 +248,7 @@ function runOf(values: MethodValues): ModelDiagramCardItemBlock[] {
 /** The stretch of the method a part belongs to, when its step does not say. */
 function groupOf(p: MethodPartBlock, given: string | undefined): string {
   if (given) return given
-  if (p.kind === 'text') return 'The text'
+  if (p.kind === 'question' || p.kind === 'text' || p.closed) return 'The text'
   if (p.kind === 'model' || p.kind === 'chances' || p.kind === 'pick') return 'The reading'
   return p.kind === 'update' ? 'The change' : 'The marks'
 }

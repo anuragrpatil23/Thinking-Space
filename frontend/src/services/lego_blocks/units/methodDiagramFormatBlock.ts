@@ -14,7 +14,7 @@ import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock } from './modelDiagramFormatBlock'
 
 /** The fixed list of part kinds; each has one standard shape (methodDiagramPartsBlock). */
-export const METHOD_PART_KINDS = ['text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'share', 'combine', 'update'] as const
+export const METHOD_PART_KINDS = ['question', 'text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'share', 'combine', 'update'] as const
 export type MethodPartKind = (typeof METHOD_PART_KINDS)[number]
 
 /**
@@ -44,6 +44,10 @@ export interface MethodPartBlock {
   role?: string
   model?: string
   page?: string
+  /** model: a closed box that wrote the text. It reads the question, nothing inside it is drawn, and its note says where the text came from. */
+  closed?: boolean
+  /** model: how it was run, such as "thinking on", said beside its role. */
+  setting?: string
   /** pick: the word whose chance it is. Left out, it is the word in the text. */
   word?: string
   /** pick: a log scale, for chances too small to see on an ordinary one. Picks of the same word share it. */
@@ -76,16 +80,31 @@ export interface MethodStepBlock {
   group?: string
   /** Other parts this step shows along with its own, as one stop. */
   with?: string[]
+  /** A look at how the step went, and not part of training. Its parts get an outline that says so. */
+  check?: boolean
+}
+
+/** Training goes round: from the model after the update, back to the first part. Drawn as a line with words, never with numbers. */
+export interface MethodLoopBlock {
+  from: string
+  to: string
+  /** What comes round next. */
+  label: string
+  /** Which step of training this is, and that the others were not run. */
+  note: string
 }
 
 export interface MethodSpec {
   /** Tells this spec from a model's. */
   format: 'method'
   name: string
+  /** The method's regular name, shown under its plain one. */
+  known_as?: string
   summary: string
   parts: MethodPartBlock[]
   /** The walk-through, in order: every part belongs to exactly one step. */
   steps: MethodStepBlock[]
+  loop?: MethodLoopBlock
 }
 
 /** One text the method reads: the question and the answer, as the student's own words (tokens). Attempts may differ in length. */
@@ -144,12 +163,13 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v.tri
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** What a part gives to the parts that read it. */
-type Gives = 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'weights'
+type Gives = 'question' | 'writer' | 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'weights'
 /** Whether a part gives a number per word, a number per attempt, or one number. */
 export function methodPartGivesBlock(part: MethodPartBlock): Gives {
   switch (part.kind) {
+    case 'question': return 'question'
     case 'text': return 'text'
-    case 'model': return 'model'
+    case 'model': return part.closed ? 'writer' : 'model'
     case 'chances': return 'chances'
     case 'pick': case 'mark': return 'words'
     case 'verdict': case 'standing': case 'share': return 'attempts'
@@ -163,8 +183,10 @@ function readsProblem(part: MethodPartBlock, gives: Gives[]): string | null {
   const only = (...want: Gives[][]) => (gives.length === want.length && want.every((w, i) => w.includes(gives[i])) ? null : undefined)
   const said = `it reads ${gives.length ? gives.join(', ') : 'nothing'}`
   switch (part.kind) {
-    case 'text': return gives.length ? `a text is written, not worked out; ${said}` : null
-    case 'model': return only(['text']) === null || only(['text'], ['weights']) === null ? null : `a model reads one text, and may read it with the weights an update made; ${said}`
+    case 'question': return gives.length ? `a question is given, not worked out; ${said}` : null
+    case 'text': return !gives.length || only(['writer']) === null ? null : `a text is written, not worked out: it reads nothing, or the closed model that wrote it; ${said}`
+    case 'model': if (part.closed) return only(['question']) === null ? null : `a closed model reads the question; ${said}`
+      return only(['text']) === null || only(['text'], ['weights']) === null ? null : `a model reads one text, and may read it with the weights an update made; ${said}`
     case 'chances': return only(['model']) === null ? null : `chances come from one model; ${said}`
     case 'pick': return only(['chances', 'model'], ['text']) === null ? null : `a pick reads chances (or a model, when its likeliest words are not shown) and the text, in that order; ${said}`
     case 'mark': {
@@ -192,6 +214,8 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
   const name = text(raw.name), summary = text(raw.summary)
   if (!name) bad('name', 'is missing')
   if (!summary) bad('summary', 'is missing')
+  const knownAs = text(raw.known_as)
+  if (raw.known_as !== undefined && !knownAs) bad('known_as', 'has to be the name the method usually goes by')
 
   const parts: MethodPartBlock[] = []
   const byId = new Map<string, MethodPartBlock>()
@@ -211,6 +235,9 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     if (part.direction !== undefined && (part.kind !== 'update' || part.step !== 'plain' || !(part.direction === 'down' || part.direction === 'up'))) bad(at, 'only a plain update has a direction, and it is down or up')
     if (part.kind === 'text' && !text(part.by)) bad(at, 'has to say who wrote it (by)')
     if (part.kind === 'model' && (!text(part.role) || !text(part.model))) bad(at, 'has to name its role and its model')
+    if (part.closed !== undefined && (part.kind !== 'model' || typeof part.closed !== 'boolean')) bad(at, 'only a model is closed, and it is true or false')
+    if (part.setting !== undefined && (part.kind !== 'model' || !text(part.setting))) bad(at, 'only a model has a setting, and it is words')
+    if (part.kind === 'model' && part.closed && !text(part.note)) bad(at, 'is closed, so its note has to say where its text came from')
     if (part.kind === 'verdict') {
       if (!text(part.by)) bad(at, 'has to say who gave it (by)')
       if (!Array.isArray(part.terms) || !part.terms.length || !part.terms.every((t) => isObject(t) && isNumber(t.times) && Array.isArray(t.of) && t.of.every((x) => typeof x === 'string'))) {
@@ -245,10 +272,21 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     for (const x of shown) if (!byId.has(x)) bad(`steps.${id}`, `shows "${x}", which is not a part`)
     const twice = [id, ...shown].find((x, k, all) => all.indexOf(x) !== k || steps.some((y) => y.id === x || y.with?.includes(x)))
     if (twice) { bad(`steps.${id}`, `shows "${twice}", which a step shows already`); continue }
-    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group), ...(shown.length ? { with: shown } : {}) })
+    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group), ...(shown.length ? { with: shown } : {}), ...((s as Record<string, unknown>).check === true ? { check: true } : {}) })
   }
   for (const p of parts) if (!steps.some((s) => s.id === p.id || s.with?.includes(p.id))) bad(`parts.${p.id}`, 'has no step')
-  return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, summary: summary!, parts, steps } }
+  let loop: MethodLoopBlock | undefined
+  if (raw.loop !== undefined) {
+    const l = isObject(raw.loop) ? raw.loop : {}
+    const from = byId.get(String(l.from)), label = text(l.label), note = text(l.note)
+    if (!from || from.kind !== 'model' || from.in.length < 2) bad('loop', 'has to start from a model that reads with the weights an update made')
+    if (!parts.length || l.to !== parts[0].id) bad('loop', 'has to go back to the first part')
+    if (!label || !note) bad('loop', 'has to say what comes round next (label), and which step this is (note)')
+    // a check is not part of training, so the loop cannot start inside one
+    if (steps.some((s) => s.check && (s.id === l.from || s.with?.includes(String(l.from))))) bad('loop', 'starts inside a check')
+    loop = { from: String(l.from), to: String(l.to), label: label ?? '', note: note ?? '' }
+  }
+  return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, ...(knownAs ? { known_as: knownAs } : {}), summary: summary!, parts, steps, ...(loop ? { loop } : {}) } }
 }
 
 /** Two numbers agree when they differ by no more than the saved precision (6 significant digits) can explain. */
@@ -287,7 +325,7 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
   for (const part of spec.parts) {
     const at = `parts.${part.id}`
     const v = partsIn[part.id]
-    if (part.kind === 'text' || part.kind === 'model') continue
+    if (part.kind === 'question' || part.kind === 'text' || part.kind === 'model') continue
     if (!v) { bad(at, 'has no numbers'); continue }
     if (part.kind === 'chances') {
       const ok = Array.isArray(v.words) && v.words.length === attempts.length && v.words.every((row, k) => Array.isArray(row) && row.length === marked[k] && row.every((place) =>
