@@ -6,6 +6,7 @@
 // triangles, and memory across ten open-and-close rounds).
 //
 //   node scripts/model-diagram-check.mjs [--spec <model.yaml>] [--values <input.json>] [--weights <weights.json>] [--name <label>]
+//        (a <method>.method.yaml is drawn the same way, with the values file of one run)
 //        [--ref <reference.html>] [--out <dir>] [--chrome <binary>]
 //
 // With --ref (the hand-built gpt-with-sparse-network.html) the reference page is
@@ -56,14 +57,22 @@ const esbuild = require('esbuild')
 writeFileSync(join(work, 'entry.ts'), `
 import { mountModelDiagram } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/integrations/modelDiagramMountBlock.ts'))}
 import { parseModelSpecBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/modelDiagramFormatBlock.ts'))}
+import { parseMethodSpecBlock, parseMethodValuesBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/methodDiagramFormatBlock.ts'))}
 const w = window as any
-const p = parseModelSpecBlock(w.__SPEC__)
+const method = ${JSON.stringify(specPath.endsWith('.method.yaml'))}
+const p: any = method ? parseMethodSpecBlock(w.__SPEC__) : parseModelSpecBlock(w.__SPEC__)
 if (!p.ok) throw new Error(JSON.stringify(p.problems))
+if (method) {
+  const v: any = parseMethodValuesBlock(JSON.stringify(w.__VALUES__), 'input', p.value)
+  if (!v.ok) throw new Error(JSON.stringify(v.problems))
+  w.__VALUES__ = v.value
+}
 w.__mount = () => {
   w.__ready = null
   w.__md = mountModelDiagram(document.getElementById('host')!, {
     spec: p.value, inputs: w.__VALUES__ ? ['input'] : [], step: 0, appearance: w.__APP__ ? 'app' : 'page',
     loadValues: async () => { w.__valuesAt = performance.now(); return w.__VALUES__ },
+    onOpenModel: () => {},
     loadPicture: async () => (w.__PICTURE__ ? '/picture' : null),
     onReady: (i: any) => { w.__ready = i },
   })
@@ -163,6 +172,8 @@ try {
       await shot('.mdg .stageframe', join(outDir, `engine-${theme}-${pad(n)}.png`))
       const over = await js(`(() => { const r = window.__md.labelRects(), out = []; for (let a = 0; a < r.length; a++) for (let b = a + 1; b < r.length; b++) { const p = r[a], q = r[b]; const ox = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), oy = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0); const idx = p.text.length <= 16 && q.text.length <= 16; /* row names and table indices: their line boxes touch, their letters do not, as on the reference */ if (ox > 1 && oy > (idx ? 6 : 1)) out.push(p.text.slice(0, 28) + ' | ' + q.text.slice(0, 28)) } return out })()`)
       if (over.length) report.overlaps[`${theme}-${pad(n)}`] = over
+      const gone = await js('[...document.querySelectorAll(".mdg .lab.word.cell")].filter((e) => e.style.visibility === "hidden").map((e) => e.textContent)')
+      if (gone.length) (report.hiddenWords ??= {})[`${theme}-${pad(n)}`] = gone
     }
     // full screen (headless Chrome refuses the display's own, so this is the laid-over form): the drawing alone, then with the side panel
     if (!onlySteps || onlySteps.includes(0)) {
@@ -227,8 +238,11 @@ try {
 } catch (e) { if (e !== 'quick') throw e
 } finally {
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
+  const gone = new Promise((done) => { chrome.once('exit', done) })
   ws.close(); chrome.kill(); server.close()
-  await sleep(300); rmSync(work, { recursive: true, force: true })
+  await Promise.race([gone, sleep(5000)]); await sleep(300)
+  // Chrome's helpers may still be writing its profile as it closes: a leftover temporary folder is not a failed check
+  try { rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch (error) { console.warn(`left behind: ${work} (${error.code})`) }
 }
 console.log(JSON.stringify(report, null, 2))
 if (errors.length) process.exitCode = 1

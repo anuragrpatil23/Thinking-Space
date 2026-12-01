@@ -115,6 +115,7 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg .tag.nr{border:1.5px solid var(--neuron);color:var(--neuron);background:var(--bg)}
 .mdg .lab .nm{color:var(--fg);font-family:var(--sans);font-weight:600;font-size:13px}
 .mdg .lab.word{color:var(--tgreen)} .mdg .lab.word.on{font-weight:600;color:var(--fg)} .mdg .lab.word.ans{color:var(--neuron)} .mdg .lab.word.pic{color:var(--bar)}
+.mdg .lab.word.cell{font-size:9.5px} .mdg .lab.word.cell.ask{color:var(--muted)} .mdg .lab.word.cell.on{color:var(--fg)}
 .mdg .lab.pill{font-size:11px;padding:1px 6px;border:1.5px solid var(--neuron);border-radius:3px;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
 .mdg .lab.pill.w{border-style:dashed}
 .mdg .lab.eqn{font-size:10.5px;line-height:1.45;gap:1px;align-items:flex-start;text-align:left;z-index:2;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}

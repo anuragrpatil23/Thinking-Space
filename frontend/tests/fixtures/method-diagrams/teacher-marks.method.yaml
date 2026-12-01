@@ -1,0 +1,28 @@
+# Made-up numbers, small enough to check by hand. A test of the parts, never a page.
+format: method
+name: A teacher marking the student's own words
+summary: Test fixture.
+parts:
+  - {id: text, kind: text, by: student}
+  - {id: student, kind: model, role: student, model: Small, in: [text]}
+  - {id: s_chances, kind: chances, in: [student]}
+  - {id: s_pick, kind: pick, in: [s_chances, text]}
+  - {id: teacher, kind: model, role: teacher, model: Large, in: [text]}
+  - {id: t_chances, kind: chances, in: [teacher]}
+  - {id: t_pick, kind: pick, in: [t_chances, text]}
+  - {id: t_close, kind: pick, word: </think>, in: [t_chances, text]}
+  - {id: mark, kind: mark, rule: log_ratio, in: [s_pick, t_pick]}
+  - {id: one, kind: combine, over: words, how: mean, in: [mark]}
+  - {id: update, kind: update, step: plain, in: [one]}
+steps:
+  - {id: text, text: a}
+  - {id: student, text: a}
+  - {id: s_chances, text: a}
+  - {id: s_pick, text: a}
+  - {id: teacher, text: a}
+  - {id: t_chances, text: a}
+  - {id: t_pick, text: a}
+  - {id: t_close, text: a}
+  - {id: mark, text: a}
+  - {id: one, text: a}
+  - {id: update, text: a}

@@ -1,0 +1,35 @@
+# Made-up numbers, small enough to check by hand. A test of the parts, never a page.
+# The checker's number as a score to raise: ln(chance), a share of the standing for each word, a step up, and a second reading.
+format: method
+name: RL with a checker, as a score
+summary: Test fixture.
+parts:
+  - {id: text, kind: text, by: student}
+  - {id: verdict, kind: verdict, by: checker, in: [text], terms: [{times: 1, of: [right]}]}
+  - {id: standing, kind: standing, spread: sample, plus: 0.0001, in: [verdict]}
+  - {id: share, kind: share, in: [standing]}
+  - {id: student, kind: model, role: student, model: Test, in: [text]}
+  - {id: pick, kind: pick, in: [student, text]}
+  - {id: log, kind: mark, rule: log, in: [pick]}
+  - {id: typical, kind: combine, over: words, how: mean, in: [log]}
+  - {id: scaled, kind: mark, rule: scale, in: [log, standing]}
+  - {id: per_attempt, kind: combine, over: words, how: mean, in: [scaled]}
+  - {id: one, kind: combine, over: attempts, how: mean, in: [per_attempt]}
+  - {id: update, kind: update, step: plain, direction: up, in: [one]}
+  - {id: student_after, kind: model, role: student, model: Test, in: [text, update]}
+  - {id: pick_after, kind: pick, in: [student_after, text]}
+  - {id: log_after, kind: mark, rule: log, in: [pick_after], beside: log}
+  - {id: typical_after, kind: combine, over: words, how: mean, in: [log_after], beside: typical}
+steps:
+  - {id: text, text: a}
+  - {id: verdict, text: a}
+  - {id: standing, text: a}
+  - {id: share, text: a}
+  - {id: student, text: a}
+  - {id: pick, text: a}
+  - {id: log, text: a, with: [typical]}
+  - {id: scaled, text: a}
+  - {id: per_attempt, text: a}
+  - {id: one, text: a}
+  - {id: update, text: a}
+  - {id: typical_after, text: a, with: [student_after, pick_after, log_after]}

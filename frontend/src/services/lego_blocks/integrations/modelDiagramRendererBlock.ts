@@ -41,6 +41,8 @@ export interface ModelDiagramRendererBlock {
 export interface ModelDiagramRendererEventsBlock {
   /** A tile was clicked: which grid, and its row and column. */
   onPick(grid: ModelDiagramSceneBlock['grids'][number], row: number, col: number): void
+  /** A slab that stands for something was clicked. */
+  onPickSlab?(pick: NonNullable<ModelDiagramSceneBlock['slabs'][number]['pick']>): void
   onStop(stop: string): void
   onFirstFrame?(): void
   /** Things laid over the drawing (buttons, a legend), in the stage's own pixels: labels keep clear of them. */
@@ -114,6 +116,8 @@ export function createModelDiagramRendererBlock(
   let focus: string | null = null
   let tiles: THREE.InstancedMesh | null = null
   let tileStarts: number[] = []
+  // Slabs that can be clicked, as they sit in their instanced meshes; a model has none.
+  let pickable: { mesh: THREE.InstancedMesh; slabs: ModelDiagramSceneBlock['slabs'] }[] = []
   let sprites: { stop: string; s: THREE.Sprite }[] = []
   let pulses: THREE.Mesh[] = []
   let plines: [THREE.Vector3, THREE.Vector3, boolean][] = []
@@ -188,7 +192,7 @@ export function createModelDiagramRendererBlock(
   }
 
   const build = () => {
-    wipe(root); sprites = []; tiles = null; tileStarts = []
+    wipe(root); sprites = []; tiles = null; tileStarts = []; pickable = []
     if (!scene) return
     scene3.background = K.bg
     const s = scene
@@ -203,6 +207,7 @@ export function createModelDiagramRendererBlock(
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true
       im.frustumCulled = false
       root.add(im)
+      if (list.some((x) => x.pick)) pickable.push({ mesh: im, slabs: list })
     }
     const segs: number[] = [], cols: number[] = []
     const seg = (a: V3, b: V3, c: THREE.Color, o: number) => { segs.push(a[0], a[1], a[2], b[0], b[1], b[2]); cols.push(c.r, c.g, c.b, o, c.r, c.g, c.b, o) }
@@ -416,10 +421,16 @@ export function createModelDiagramRendererBlock(
   const onUp = (e: PointerEvent) => {
     if (!down) return
     const d = Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]); down = null
-    if (d > 6 || !tiles || !scene) return
+    if (d > 6 || !scene || (!tiles && !pickable.length)) return
     const r = canvas.getBoundingClientRect()
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera)
-    const hit = ray.intersectObject(tiles)[0]
+    const hit = tiles ? ray.intersectObject(tiles)[0] : undefined
+    if (pickable.length) {
+      // the nearest clickable slab, unless a tile stands in front of it
+      const near = pickable.flatMap(({ mesh, slabs }) => ray.intersectObject(mesh).map((h) => ({ d: h.distance, pick: slabs[h.instanceId ?? -1]?.pick })))
+        .filter((h) => h.pick).sort((a, b) => a.d - b.d)[0]
+      if (near?.pick && !(hit && hit.distance < near.d)) { events.onPickSlab?.(near.pick); return }
+    }
     if (!hit || hit.instanceId === undefined) return
     let g = 0
     while (g + 1 < tileStarts.length && tileStarts[g + 1] <= hit.instanceId) g++

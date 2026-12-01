@@ -1,0 +1,36 @@
+# Made-up numbers, small enough to check by hand. A test of the parts, never a page.
+# A teacher's marks held fixed, times ln(the student's chance), as a score to raise; and both models' chance of one
+# named word at every place, on a log scale.
+format: method
+name: A teacher marks the student's own words
+summary: Test fixture.
+parts:
+  - {id: text, kind: text, by: student}
+  - {id: student, kind: model, role: student, model: Small, in: [text]}
+  - {id: s_chances, kind: chances, in: [student]}
+  - {id: s_pick, kind: pick, in: [s_chances, text]}
+  - {id: teacher, kind: model, role: teacher, model: Large, in: [text]}
+  - {id: t_chances, kind: chances, in: [teacher]}
+  - {id: t_pick, kind: pick, in: [t_chances, text], beside: s_pick, names: [the student, the teacher]}
+  - {id: mark, kind: mark, rule: log_ratio, in: [t_pick, s_pick]}
+  - {id: s_close, kind: pick, word: </think>, scale: log, in: [student, text]}
+  - {id: t_close, kind: pick, word: </think>, scale: log, in: [teacher, text], beside: s_close, names: [the student, the teacher]}
+  - {id: s_log, kind: mark, rule: log, in: [s_pick]}
+  - {id: push, kind: mark, rule: product, in: [mark, s_log]}
+  - {id: one, kind: combine, over: words, how: mean, in: [push]}
+  - {id: update, kind: update, step: plain, direction: up, in: [one]}
+  - {id: student_after, kind: model, role: student, model: Small, in: [text, update]}
+  - {id: s_pick_after, kind: pick, in: [student_after, text]}
+  - {id: mark_after, kind: mark, rule: log_ratio, in: [t_pick, s_pick_after], beside: mark}
+  - {id: s_close_after, kind: pick, word: </think>, scale: log, in: [student_after, text], beside: s_close}
+steps:
+  - {id: text, text: a}
+  - {id: s_pick, text: a, with: [student, s_chances]}
+  - {id: t_pick, text: a, with: [teacher, t_chances]}
+  - {id: mark, text: a}
+  - {id: t_close, text: a, with: [s_close]}
+  - {id: push, text: a, with: [s_log]}
+  - {id: one, text: a}
+  - {id: update, text: a}
+  - {id: mark_after, text: a, with: [student_after, s_pick_after]}
+  - {id: s_close_after, text: a}
