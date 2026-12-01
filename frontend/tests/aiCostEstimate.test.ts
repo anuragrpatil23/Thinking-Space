@@ -159,7 +159,7 @@ describe('codex normalizes into the same disjoint buckets claude uses', () => {
   // codex-mini by 5x. The GPT-5 line is not one price tier.
   it.each([
     ['gpt-5.6-terra', 2, 12],
-    ['gpt-5.6-sol', 4, 20],
+    ['gpt-5.6-sol', 5, 30],
     ['gpt-5.5', 5, 30],
     ['gpt-5.4', 2.5, 15],
     ['gpt-5.3-codex', 1.75, 14],
