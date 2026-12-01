@@ -6,6 +6,7 @@
 // triangles, and memory across ten open-and-close rounds).
 //
 //   node scripts/model-diagram-check.mjs [--spec <model.yaml>] [--values <input.json>] [--weights <weights.json>] [--name <label>]
+//        (a <method>.method.yaml is drawn the same way, with the values file of one run)
 //        [--ref <reference.html>] [--out <dir>] [--chrome <binary>]
 //
 // With --ref (the hand-built gpt-with-sparse-network.html) the reference page is
@@ -56,14 +57,22 @@ const esbuild = require('esbuild')
 writeFileSync(join(work, 'entry.ts'), `
 import { mountModelDiagram } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/integrations/modelDiagramMountBlock.ts'))}
 import { parseModelSpecBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/modelDiagramFormatBlock.ts'))}
+import { parseMethodSpecBlock, parseMethodValuesBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/methodDiagramFormatBlock.ts'))}
 const w = window as any
-const p = parseModelSpecBlock(w.__SPEC__)
+const method = ${JSON.stringify(specPath.endsWith('.method.yaml'))}
+const p: any = method ? parseMethodSpecBlock(w.__SPEC__) : parseModelSpecBlock(w.__SPEC__)
 if (!p.ok) throw new Error(JSON.stringify(p.problems))
+if (method) {
+  const v: any = parseMethodValuesBlock(JSON.stringify(w.__VALUES__), 'input', p.value)
+  if (!v.ok) throw new Error(JSON.stringify(v.problems))
+  w.__VALUES__ = v.value
+}
 w.__mount = () => {
   w.__ready = null
   w.__md = mountModelDiagram(document.getElementById('host')!, {
     spec: p.value, inputs: w.__VALUES__ ? ['input'] : [], step: 0, appearance: w.__APP__ ? 'app' : 'page',
     loadValues: async () => { w.__valuesAt = performance.now(); return w.__VALUES__ },
+    onOpenModel: () => {},
     loadPicture: async () => (w.__PICTURE__ ? '/picture' : null),
     onReady: (i: any) => { w.__ready = i },
   })

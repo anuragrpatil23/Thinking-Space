@@ -29,9 +29,9 @@ export interface ModelDiagramGridBlock {
   heights: number[]
   colors: Col[]
   /** What a click on a tile means. */
-  pick: { stop: string; rows?: number[] } | null
+  pick: { stop: string; rows?: number[]; /** A click picks one tile, counted row by row (a method's weights). */ cells?: boolean } | null
 }
-export interface ModelDiagramSlabBlock { c: V3; w: number; h: number; d: number; color: Col; opacity: number; edge: Col; edgeOpacity: number }
+export interface ModelDiagramSlabBlock { c: V3; w: number; h: number; d: number; color: Col; opacity: number; edge: Col; edgeOpacity: number; /** What a click on it means, for a slab that stands for a word. */ pick?: { stop: string; t?: number } }
 export interface ModelDiagramRodBlock { a: V3; b: V3; r: number; color: Col; opacity: number }
 export interface ModelDiagramLineBlock { a: V3; b: V3; color: Col; opacity: number }
 export interface ModelDiagramSpriteBlock { p: V3; text: string; stop: string }
@@ -61,6 +61,7 @@ export interface ModelDiagramLabelBlock {
 export type ModelDiagramCardItemBlock =
   | { t: 'h2' | 'h3' | 'p' | 'note' | 'formula'; text: string }
   | { t: 'sizes'; lines: string[] }
+  | { t: 'link'; text: string; /** The model page it opens, by name. */ model: string }
   | { t: 'table'; cls: string; /** The neuron each body row stands for: a click on the row picks it, as a click on the drawn table does. */ pickRows?: number[]; rows: { cells: string[]; on?: boolean; /** 0 to 1 per cell: how strongly to tint it. */ shade?: number[] }[] }
 
 export interface ModelDiagramStopBlock {

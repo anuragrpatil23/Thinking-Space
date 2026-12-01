@@ -4,14 +4,16 @@
 // full content width; it sets its own height.
 import { useEffect, useRef } from 'react'
 import type { ModelSpec, ModelValues } from '../../../services/lego_blocks/units/modelDiagramFormatBlock'
+import type { MethodSpec, MethodValues } from '../../../services/lego_blocks/units/methodDiagramFormatBlock'
 import type { ModelDiagramHandleBlock } from '../../../services/lego_blocks/integrations/modelDiagramMountBlock'
 
 export interface ModelDiagramBlockProps {
-  spec: ModelSpec
+  /** A model, or a training method. */
+  spec: ModelSpec | MethodSpec
   /** Names of the values files, in order. */
   inputs: string[]
   /** Called only when the drawing needs an input's values. */
-  loadValues: (input: string) => Promise<ModelValues>
+  loadValues: (input: string) => Promise<ModelValues | MethodValues>
   /** An address an <img> can show for the picture that went in with this input; null when it has none. */
   loadPicture?: (input: string) => Promise<string | null>
   /** 1-based index into spec.steps; 0 is the whole model. */
@@ -20,6 +22,8 @@ export interface ModelDiagramBlockProps {
   part?: string
   onStep: (step: number, part?: string) => void
   onPickBlock?: (id: string) => void
+  /** A method's model was opened: its model page, by name. */
+  onOpenModel?: (model: string) => void
   theme?: 'light' | 'dark'
   onReady?: (info: { firstFrameMs: number }) => void
   className?: string
@@ -44,6 +48,7 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
         loadPicture: (input) => latest.current.loadPicture?.(input) ?? Promise.resolve(null),
         onStep: (step, part) => latest.current.onStep(step, part),
         onPickBlock: (id) => latest.current.onPickBlock?.(id),
+        onOpenModel: p.onOpenModel ? (model) => latest.current.onOpenModel?.(model) : undefined,
         onReady: (info) => latest.current.onReady?.(info),
       })
     })

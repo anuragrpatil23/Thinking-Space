@@ -4,6 +4,8 @@
 // export shows is what the app shows. It lays the model out (pure), hands the
 // scene to the renderer, and reports steps and picks back to its host.
 import type { ModelSpec, ModelValues } from '../units/modelDiagramFormatBlock'
+import { isMethodSpecBlock, type MethodSpec, type MethodValues } from '../units/methodDiagramFormatBlock'
+import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../units/methodDiagramLayoutBlock'
 import {
   layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
 } from '../units/modelDiagramLayoutBlock'
@@ -12,13 +14,14 @@ import { MODEL_DIAGRAM_CSS_BLOCK } from '../units/modelDiagramStyleBlock'
 import { createModelDiagramRendererBlock, type ModelDiagramRendererBlock, type ModelDiagramRendererStatsBlock } from './modelDiagramRendererBlock'
 
 export interface ModelDiagramMountPropsBlock {
-  spec: ModelSpec
+  /** A model, or a training method: both are drawn by the same renderer, each with its own layout. */
+  spec: ModelSpec | MethodSpec
   /** Names of the values files, in order. */
   inputs: string[]
   /** Values already in hand (the export inlines them). */
-  values?: Record<string, ModelValues>
+  values?: Record<string, ModelValues | MethodValues>
   /** Called only when an input's values are needed and not in hand. */
-  loadValues?: (input: string) => Promise<ModelValues>
+  loadValues?: (input: string) => Promise<ModelValues | MethodValues>
   /** An address an <img> can show for the picture that went in with this input; null when it has none. */
   loadPicture?: (input: string) => Promise<string | null>
   /** 1-based index into spec.steps; 0 is the whole model. */
@@ -30,6 +33,8 @@ export interface ModelDiagramMountPropsBlock {
   appearance?: 'page' | 'app'
   onStep?: (step: number, part?: string) => void
   onPickBlock?: (id: string) => void
+  /** A method's model was opened: its model page, by name. */
+  onOpenModel?: (model: string) => void
   onReady?: (info: { firstFrameMs: number }) => void
 }
 
@@ -69,8 +74,10 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   sheet(FONTS_ID, MODEL_DIAGRAM_FONTS_CSS_BLOCK)
 
   const { spec } = props
-  const stops = modelDiagramStopsBlock(spec)
-  const values = new Map<string, ModelValues>(Object.entries(props.values ?? {}))
+  const method = isMethodSpecBlock(spec) ? spec : null
+  const stops = method ? methodDiagramStopsBlock(method) : modelDiagramStopsBlock(spec as ModelSpec)
+  const wholeName = method ? 'The whole method' : 'The whole model'
+  const values = new Map<string, ModelValues | MethodValues>(Object.entries(props.values ?? {}))
   const loading = new Set<string>()
   let input: string | null = props.inputs[0] ?? null
   let themeProp = props.theme
@@ -105,7 +112,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const sp = el('span', 'li'); sp.appendChild(el('b', '', k)); sp.appendChild(doc.createTextNode(text)); legend.appendChild(sp)
     }
   }
-  const hint = el('p', 'hint', 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
+  const hint = el('p', 'hint', method ? 'This is one drawing of one training step. Click a step name or a part to fly to it. A word stands in the same place in every part, so click one to follow it from part to part. Drag to turn, right-drag to slide.' : 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
   const under = el('section', 'under'), what = el('div', 'card'), weights = el('div', 'card w')
   // In the app the numbers are not a card under the page: they open over the drawing, when asked for, and stay until closed.
   const pop = el('div', 'pop'), appLook = props.appearance === 'app'
@@ -153,7 +160,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     const key = JSON.stringify([v ? input : null, state.focus, state.t, state.sel, state.pass, state.showNew, state.head, state.example, state.open, state.stage])
     let s = scenes.get(key)
     if (!s) {
-      s = layoutModelDiagramBlock(spec, v, state)
+      s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state) : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
       if (scenes.size >= 6) scenes.delete(scenes.keys().next().value as string)
       scenes.set(key, s)
     }
@@ -181,7 +188,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
 
   // ---- strip and buttons
   const chip = new Map<string, HTMLButtonElement>()
-  const allChip = button('The whole model', () => focus(null))
+  const allChip = button(wholeName, () => focus(null))
   {
     const g = el('div', 'grp'); g.appendChild(el('span', 'gl', 'Overview'))
     const c = el('div', 'chips'); c.appendChild(allChip); g.appendChild(c); strip.appendChild(g)
@@ -199,7 +206,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   const prev = button('Previous step', () => stepBy(-1)), next = button('Next step', () => stepBy(1))
   // in the app the page-level buttons (notes, full screen) sit at the end of the navigator's row, off the drawing
   const navTools = el('div', 'navtools')
-  const wholeBtn = button('The whole model', () => focus(null)), runBtn = button('Run', () => renderer?.run())
+  const wholeBtn = button(wholeName, () => focus(null)), runBtn = button('Run', () => renderer?.run())
   for (const b of [wholeBtn, prev, next]) b.classList.add('walk')
   stepBtns.append(wholeBtn, prev, next, runBtn)
 
@@ -209,7 +216,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   if (props.appearance === 'app') {
     const nav = el('div', 'nav'), row = el('div', 'navrow'), track = el('div', 'track'), list = el('div', 'navlist'), bubble = el('div', 'bubble')
     list.hidden = true; bubble.hidden = true
-    const home = button('Whole model', () => focus(null)); home.className = 'navhome'
+    const home = button(method ? 'Whole method' : 'Whole model', () => focus(null)); home.className = 'navhome'
     const pv = button('‹', () => stepBy(-1)), nx = button('›', () => stepBy(1))
     pv.className = nx.className = 'navarrow'; pv.setAttribute('aria-label', 'Previous step'); nx.setAttribute('aria-label', 'Next step')
     const cur = button('', () => { list.hidden = !list.hidden; cur.setAttribute('aria-expanded', list.hidden ? 'false' : 'true') }); cur.className = 'navcur'
@@ -248,7 +255,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     navUpdate = () => {
       const n = state.focus ? stops.findIndex((x) => x.id === state.focus) : -1, at = n >= 0 ? scene.stops[n] : null
       count.textContent = at ? `${n + 1} / ${stops.length}` : `${stops.length} steps`
-      name.textContent = at ? at.chip : 'The whole model'
+      name.textContent = at ? at.chip : wholeName
       sec.textContent = at ? at.group : ''
       pv.disabled = n <= 0; nx.disabled = n === stops.length - 1
       home.setAttribute('aria-pressed', at ? 'false' : 'true')
@@ -357,7 +364,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   const passLabel = el('span', 'l'), writtenEl = el('b', 'mono'), nextEl = el('b', 'mono nxt')
   const setPass = (n: number) => {
     state.pass = Math.max(0, n); state.sel = {}
-    const v = input ? values.get(input) : undefined
+    const v = input && !method ? values.get(input) as ModelValues | undefined : undefined
     const rows = v ? Math.min(v.tokens.length, (v.prompt_tokens ?? v.tokens.length) + state.pass) : 1
     state.t = state.pass === 0 ? Math.min(5, rows - 1) : rows - 1
     draw()
@@ -386,7 +393,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   const closeBtn = button('Close', () => { state.open = null; showN = false; draw() })
   openCard.append(closeBtn, openBody); openCard.hidden = true
   if (props.inputs.length) {
-    const g = el('div', 'g join'); g.appendChild(el('span', 'l', inApp ? 'Prompt' : 'Prompt at the front'))
+    const g = el('div', 'g join'); g.appendChild(el('span', 'l', method ? 'Run' : inApp ? 'Prompt' : 'Prompt at the front'))
     for (const name of props.inputs) { const b = button(name, () => setInput(name)); inputBtns.set(name, b); g.appendChild(b) }
     if (inApp) {
       // one word at a time, forwards or back: the same stepper as the heads
@@ -421,7 +428,8 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     for (const it of items) {
       // the sum written out already has its place in the drawing's corner
       if (split) { if (it.t === 'h3' && it.text === 'The sum, written out') { skipSum = true; continue } if (skipSum && it.t === 'formula') continue; skipSum = false }
-      if (it.t === 'sizes') { const d = el('div', 'sizes'); for (const l of it.lines) d.appendChild(el('span', '', l)); dest(it.t).appendChild(d) }
+      if (it.t === 'link') { const open = props.onOpenModel; if (open) { const b = button(it.text, () => open(it.model)); b.classList.add('more'); dest('p').appendChild(b) } }
+      else if (it.t === 'sizes') { const d = el('div', 'sizes'); for (const l of it.lines) d.appendChild(el('span', '', l)); dest(it.t).appendChild(d) }
       else if (it.t === 'table') {
         const t = el('table', it.cls)
         it.rows.forEach((r, n) => {
@@ -482,7 +490,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     }
     {
       // the picture is fetched once per input, and only for an input that has one
-      const v = input ? values.get(input) : undefined, name = input
+      const v = input && !method ? values.get(input) as ModelValues | undefined : undefined, name = input
       if (name && v?.picture && props.loadPicture && !pics.has(name)) {
         pics.set(name, null)
         props.loadPicture(name).then((url) => { if (disposed) return; pics.set(name, url); if (url && name === input) draw() }, () => {})
@@ -495,7 +503,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
         picCap.textContent = Array.isArray(g) && g.length >= 2 ? `the picture that went in \u00B7 ${g[g.length - 2]} x ${g[g.length - 1]} patches` : 'the picture that went in'
       }
     }
-    card(what, scene.what, false, [state.focus ? 'This step' : 'The model', state.focus ? 'what it does, in words and numbers' : 'what the drawing shows']); card(weights, scene.weights, true, [state.focus ? 'This step\u2019s weights' : 'Weights', state.focus ? 'click a row to show that neuron in the drawing' : 'learned in training; the same for every prompt'])
+    card(what, scene.what, false, [state.focus ? 'This step' : method ? 'The method' : 'The model', state.focus ? 'what it does, in words and numbers' : 'what the drawing shows']); card(weights, scene.weights, true, [state.focus ? 'This step\u2019s weights' : 'Weights', state.focus ? 'click a row to show that neuron in the drawing' : 'learned in training; the same for every prompt'])
     if (inApp) {
       const hasTable = scene.weights.some((x) => x.t === 'table')
       // whatever the engine has to say about this step's weights, table or not, is in the inspector
@@ -505,6 +513,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const insp = showN && Boolean(state.focus)
       if (insp !== root.classList.contains('inspect')) { root.classList.toggle('inspect', insp); refit() }
     }
+    if (method) weights.hidden = true
     renderer?.setScene(scene, state.focus)
   }
 
@@ -516,21 +525,33 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       loading.delete(name)
       if (disposed) return
       values.set(name, v)
-      if (name === input) { state.t = Math.min(state.t, Math.max(0, (v.prompt_tokens ?? v.tokens.length) - 1)); draw() }
+      if (method) {
+        // the parts take the size of this run's text, so the same step is framed again
+        if (name === input) { state.t = methodStartWordBlock(method, v as MethodValues); draw(); renderer?.flyTo(state.focus ? scene.stops.find((s) => s.id === state.focus)!.frame : scene.all, true) }
+        return
+      }
+      if (name === input) { state.t = Math.min(state.t, Math.max(0, ((v as ModelValues).prompt_tokens ?? (v as ModelValues).tokens.length) - 1)); draw() }
     }, () => { loading.delete(name) })
   }
-  function setInput(name: string) { input = name; state.sel = {}; state.pass = 0; need(name); draw() }
+  function setInput(name: string) { input = name; state.sel = {}; state.pass = 0; const v = method ? values.get(name) as MethodValues | undefined : undefined; if (method && v) state.t = methodStartWordBlock(method, v); need(name); draw() }
 
   try {
     renderer = createModelDiagramRendererBlock(stage, labels, root, {
       onPick(grid, row, col) {
         if (!grid.pick) return
         const id = grid.pick.stop
-        if (grid.pick.rows) state.sel[id] = grid.pick.rows[row]
+        if (grid.pick.cells) state.sel[id] = row * grid.nC + col
+        else if (grid.pick.rows) state.sel[id] = grid.pick.rows[row]
         else if (state.focus) { state.t = row; state.sel[id] = col }
         const s = stops.find((x) => x.id === id)
         if (s) props.onPickBlock?.(s.opId)
         focus(id, true, grid.key)
+        setNotes(true)
+      },
+      onPickSlab(pick) {
+        if (pick.t !== undefined) state.t = pick.t
+        props.onPickBlock?.(pick.stop)
+        focus(pick.stop)
         setNotes(true)
       },
       onStop: (id) => { focus(id); setNotes(true) },
