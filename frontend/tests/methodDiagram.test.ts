@@ -142,10 +142,10 @@ steps:`) + '  - {id: m_after, text: a, with: [s_after, p_after, one_after]}\n'
     const p = parseMethodValuesBlock(JSON.stringify(values), 'run', parsed.value)
     if (!p.ok) throw new Error(JSON.stringify(p.problems))
     const scene = layoutMethodDiagramBlock(parsed.value, p.value, { ...start, focus: 'm_after', t: 1 })
-    expect(scene.stops.at(-1)!.id).toBe('m_after')
+    expect(scene.stops.slice(-1)[0]!.id).toBe('m_after')
     expect(scene.stops).toHaveLength(12)
     // the view frames the marks and the average beside them, not the second field of words
-    const f = scene.stops.at(-1)!.frame
+    const f = scene.stops.slice(-1)[0]!.frame
     expect(f.hw * 2).toBeLessThan(methodFieldBlock(values.attempts as never).w * 1.8)
     expect(scene.labels.some((l) => l.parts[0][1] === '0.69 → 0.47')).toBe(true)
     expect(scene.labels.filter((l) => ['before', 'after'].includes(l.parts[0][1])).length).toBe(2)
@@ -284,16 +284,16 @@ describe('a sum written out', () => {
     const values = good('checker-score', scoreValues())
     const log = sumOf('checker-score', values, 'log')
     expect(log[0]).toContain('m = ln(p)')
-    expect(log.at(-1)).toBe('m = ln(0.500) = −0.69')
+    expect(log.slice(-1)[0]).toBe('m = ln(0.500) = −0.69')
     const scaled = sumOf('checker-score', values, 'scaled', { attempt: 2, word: 1 })
-    const [, a, b, r] = /^m = (\S+) × (\S+) = (\S+)$/.exec(scaled.at(-1)!)!
+    const [, a, b, r] = /^m = (\S+) × (\S+) = (\S+)$/.exec(scaled.slice(-1)[0]!)!
     expect(methodNumberBlock(num(a) * num(b))).toBe(r)
-    const stands = sumOf('checker-score', values, 'standing').at(-1)!
+    const stands = sumOf('checker-score', values, 'standing').slice(-1)[0]!
     const [, x, avg, sd, z] = /^s = \((\S+) − (\S+)\) ÷ (\S+) = (\S+)$/.exec(stands)!
     expect(methodNumberBlock((num(x) - num(avg)) / num(sd))).toBe(z)
-    expect(sumOf('checker-score', values, 'share', { attempt: 2, word: 1 }).at(-1)).toMatch(/÷ 4 = /)
+    expect(sumOf('checker-score', values, 'share', { attempt: 2, word: 1 }).slice(-1)[0]).toMatch(/÷ 4 = /)
     expect(sumOf('checker-score', values, 'update')[0]).toContain('new w = w + 0.01 × g')
-    expect(sumOf('checker-score', values, 'update').at(-2)).toMatch(/= 1\.1000000$/)
+    expect(sumOf('checker-score', values, 'update').slice(-2)[0]).toMatch(/= 1\.1000000$/)
   })
   it('has nothing to write out for a word of the question, or a part that works nothing out', () => {
     const values = good('checker-score', scoreValues())
