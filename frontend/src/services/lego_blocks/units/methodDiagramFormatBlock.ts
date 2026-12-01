@@ -22,10 +22,11 @@ export type MethodPartKind = (typeof METHOD_PART_KINDS)[number]
  *  surprise   -ln(p)            reads one pick
  *  log        ln(p)             reads one pick
  *  log_ratio  ln(p) - ln(q)     reads two picks, in that order
+ *  product    m x n             reads two word numbers
  *  scale      m x a             reads a word number and an attempt number
  *  given      saved as it is    (what the saved numbers cannot rebuild, such as a sum over the whole vocabulary)
  */
-export const METHOD_MARK_RULES = ['surprise', 'log', 'log_ratio', 'scale', 'given'] as const
+export const METHOD_MARK_RULES = ['surprise', 'log', 'log_ratio', 'product', 'scale', 'given'] as const
 export type MethodMarkRule = (typeof METHOD_MARK_RULES)[number]
 
 /** One term of a verdict: `times` multiplied by each named input of the attempt. A verdict is the sum of its terms. */
@@ -45,12 +46,16 @@ export interface MethodPartBlock {
   page?: string
   /** pick: the word whose chance it is. Left out, it is the word in the text. */
   word?: string
+  /** pick: a log scale, for chances too small to see on an ordinary one. Picks of the same word share it. */
+  scale?: 'log'
   /** mark */
   rule?: MethodMarkRule
   /** verdict: what it adds up. `cut_off` (1 when the attempt was cut off, else 0) is always available as an input. */
   terms?: MethodVerdictTermBlock[]
-  /** mark, combine: an earlier part of the same kind, drawn beside this one (before the update and after it). */
+  /** pick, mark, combine: an earlier part of the same kind, drawn beside this one (such as before the update and after it). */
   beside?: string
+  /** What the two are called, the earlier one first. Left out, they are "before" and "after". */
+  names?: [string, string]
   /** combine */
   over?: 'words' | 'attempts'
   how?: 'mean' | 'sum'
@@ -164,6 +169,7 @@ function readsProblem(part: MethodPartBlock, gives: Gives[]): string | null {
     case 'pick': return only(['chances', 'model'], ['text']) === null ? null : `a pick reads chances (or a model, when its likeliest words are not shown) and the text, in that order; ${said}`
     case 'mark': {
       if (part.rule === 'surprise' || part.rule === 'log') return only(['words']) === null ? null : `a ${part.rule} mark reads one pick; ${said}`
+      if (part.rule === 'product') return only(['words'], ['words']) === null ? null : `a product reads two numbers per word; ${said}`
       if (part.rule === 'log_ratio') return only(['words'], ['words']) === null ? null : `a log-ratio mark reads two picks; ${said}`
       if (part.rule === 'scale') return only(['words'], ['attempts']) === null ? null : `a scaled mark reads a number per word and a number per attempt; ${said}`
       return gives.length ? null : 'a given mark names what it was worked out from'
@@ -218,10 +224,12 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
       if (!source2) { bad(at, `reads "${from}", which is not a part listed before it`); known = false } else gives.push(methodPartGivesBlock(source2))
     }
     if (known) { const problem = readsProblem(part, gives); if (problem) bad(at, problem) }
+    if (part.scale !== undefined && (part.kind !== 'pick' || part.scale !== 'log')) bad(at, 'only a pick has a scale, and it is log')
+    if (part.names !== undefined && (part.beside === undefined || !Array.isArray(part.names) || part.names.length !== 2 || !part.names.every((n) => text(n)))) bad(at, 'names are two words, for a part that stands beside another')
     if (part.beside !== undefined) {
       const other = byId.get(part.beside)
-      if (part.kind !== 'mark' && part.kind !== 'combine') bad(at, 'only a mark or a combine can stand beside another')
-      else if (!other || other.kind !== part.kind || (part.kind === 'mark' ? other.rule !== part.rule : other.over !== part.over || other.how !== part.how)) bad(at, `stands beside "${part.beside}", which is not an earlier part worked out the same way`)
+      if (part.kind !== 'pick' && part.kind !== 'mark' && part.kind !== 'combine') bad(at, 'only a pick, a mark or a combine can stand beside another')
+      else if (!other || other.kind !== part.kind || (part.kind === 'pick' ? other.word !== part.word || other.scale !== part.scale : part.kind === 'mark' ? other.rule !== part.rule : other.over !== part.over || other.how !== part.how)) bad(at, `stands beside "${part.beside}", which is not an earlier part worked out the same way`)
     }
     byId.set(id, part); parts.push(part)
   }
@@ -303,13 +311,13 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
         }))
         continue
       }
-      const a = wordsOf(part.in[0]), b = part.rule === 'log_ratio' ? wordsOf(part.in[1]) : undefined
+      const a = wordsOf(part.in[0]), b = part.rule === 'log_ratio' || part.rule === 'product' ? wordsOf(part.in[1]) : undefined
       const factor = part.rule === 'scale' ? perAttempt(part.in[1]) : undefined
       if (part.rule === 'given') continue
       rows.forEach((r, k) => r.forEach((m, j) => {
         const x = a?.[k]?.[j]
         if (x === undefined) return
-        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log' ? Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : x * (factor?.[k] ?? NaN)
+        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log' ? Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : part.rule === 'product' ? x * (b?.[k]?.[j] ?? NaN) : x * (factor?.[k] ?? NaN)
         if (!agrees(want, m, Math.max(1, Math.abs(want)))) bad(at, `says ${m} for word ${j + 1} of attempt ${k + 1}; its rule gives ${want.toPrecision(6)}`)
       }))
       continue

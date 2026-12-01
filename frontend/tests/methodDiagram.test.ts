@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
-import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodNumberBlock, methodPairBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
+import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
 
 const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
 const spec = (name: string): MethodSpec => {
@@ -209,6 +209,58 @@ describe('a score to raise', () => {
   it('refuses a direction anywhere but on a plain update', () => {
     const p = parseMethodSpecBlock(source('checker-score').replace('step: plain, direction: up', 'step: given, direction: up'))
     expect(!p.ok && p.problems.map((x) => x.message).join()).toContain('only a plain update')
+  })
+})
+
+// One student attempt, read by the teacher: two words, with both models' chance of </think> at each place.
+function fixedValues() {
+  const s = [[0.5, 0.8]], t = [[0.25, 0.1]], after = [[0.4, 0.7]]
+  const ln = (r: number[][]) => r.map((x) => x.map((p) => Math.log(p)))
+  const mark = t.map((r, k) => r.map((p, j) => Math.log(p) - Math.log(s[k][j])))
+  const push = mark.map((r, k) => r.map((m, j) => m * Math.log(s[k][j])))
+  return {
+    ...head, models: { student: { model: 'Small' }, teacher: { model: 'Large' } },
+    attempts: [{ id: 'a', words: ['Q', 'x', 'y'], first_marked: 1, ended: 'cut_off' }],
+    parts: {
+      s_chances: { words: [[[['x', 0.5]], [['y', 0.8]]]] }, s_pick: { words: s },
+      t_chances: { words: [[[['x', 0.25]], [['y', 0.1]]]] }, t_pick: { words: t },
+      mark: { words: mark }, s_close: { words: [[0.001, 0.02]] }, t_close: { words: [[0.000003, 0.00005]] },
+      s_log: { words: ln(s) }, push: { words: push }, one: { value: (push[0][0] + push[0][1]) / 2 },
+      update: { ...corner, rate: 0.01, after: [[1.1, 1.9]] },
+      s_pick_after: { words: after }, mark_after: { words: t.map((r, k) => r.map((p, j) => Math.log(p) - Math.log(after[k][j]))) },
+      s_close_after: { words: [[0.002, 0.03]] },
+    },
+  }
+}
+
+describe('a teacher marks the student\'s own words', () => {
+  it('adds up, with each fixed mark times ln(chance)', () => {
+    good('teacher-fixed', fixedValues())
+    const push = fixedValues(); push.parts.push.words[0][1] *= 2
+    expect(problems('teacher-fixed', push).join()).toContain('parts.push')
+  })
+  it('draws tiny chances on one shared log scale, and says what its ends are', () => {
+    const values = good('teacher-fixed', fixedValues())
+    const sp = spec('teacher-fixed')
+    const c = { values, parts: new Map(sp.parts.map((p) => [p.id, p])) }
+    // the lowest chance on either strip, 0.000003, starts the scale at 10 to the -6; it is shared by the two
+    expect(methodLogFloorBlock(sp.parts.find((p) => p.id === 't_close')!, c)).toBe(-6)
+    expect(methodLogFloorBlock(sp.parts.find((p) => p.id === 's_close')!, c)).toBe(-6)
+    const labels = layoutMethodDiagramBlock(sp, values, { ...start, focus: 't_close' }).labels.map((l) => l.parts.map((x) => x[1]).join(' '))
+    expect(labels.some((l) => l.includes('log scale: no bar is') && l.includes('grey is the student, the colour is the teacher'))).toBe(true)
+  })
+  it('says student and teacher, not before and after, when the two are not a before and an after', () => {
+    const values = good('teacher-fixed', fixedValues())
+    const said = (focus: string) => JSON.stringify(layoutMethodDiagramBlock(spec('teacher-fixed'), values, { ...start, t: 1, focus }).what)
+    expect(said('t_close')).toContain('the student: 0.00100;  the teacher: 3.00 x 10⁻⁶')
+    expect(said('t_close')).not.toContain('before')
+    expect(said('mark_after')).toContain(' before, ')
+  })
+  it('refuses a scale where there is none, and names without a pair', () => {
+    const bad = (from: string, to: string) => { const p = parseMethodSpecBlock(source('teacher-fixed').replace(from, to)); return p.ok ? '' : p.problems.map((x) => x.message).join() }
+    expect(bad('kind: mark, rule: log, in', 'kind: mark, scale: log, rule: log, in')).toContain('only a pick has a scale')
+    expect(bad('names: [the student, the teacher]}\n  - {id: mark', 'names: [the student]}\n  - {id: mark')).toContain('names are two words')
+    expect(bad('scale: log, in: [teacher, text]', 'in: [teacher, text]')).toContain('stands beside')
   })
 })
 
