@@ -159,7 +159,9 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
     const step = spec.steps[stepOf.get(part.id)!]
     const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
     if (part.note) items.push({ t: 'note', text: part.note })
-    scene.what = [...items, ...methodPartCardBlock(part, context(part))]
+    // a model shown along with the step's own part still opens its page from here
+    const models = (step.with ?? []).map((id) => parts.get(id)!).filter((p) => p.kind === 'model')
+    scene.what = [...items, ...methodPartCardBlock(part, context(part)), ...models.flatMap((p) => methodPartCardBlock(p, context(p)))]
     if (state.open) scene.open = methodPartTableBlock(part, context(part)) ?? methodPartCardBlock(part, context(part))
   } else scene.what = [{ t: 'h2', text: spec.name }, { t: 'p', text: spec.summary }, ...(values ? runOf(values) : [])]
   return scene

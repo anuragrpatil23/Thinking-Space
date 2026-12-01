@@ -258,6 +258,12 @@ describe('a teacher marks the student\'s own words', () => {
     expect(said('t_close')).not.toContain('before')
     expect(said('mark_after')).toContain(' before, ')
   })
+  it('opens the page of a model that a step shows along with its own part', () => {
+    const sp = parseMethodSpecBlock(source('teacher-fixed').replace('model: Large, in', 'model: Large, page: large-model, in'))
+    if (!sp.ok) throw new Error('the fixture does not parse')
+    const what = layoutMethodDiagramBlock(sp.value, good('teacher-fixed', fixedValues()), { ...start, t: 1, focus: 't_pick' }).what
+    expect(what).toContainEqual(expect.objectContaining({ t: 'link', model: 'large-model' }))
+  })
   it('refuses a scale where there is none, and names without a pair', () => {
     const bad = (from: string, to: string) => { const p = parseMethodSpecBlock(source('teacher-fixed').replace(from, to)); return p.ok ? '' : p.problems.map((x) => x.message).join() }
     expect(bad('kind: mark, rule: log, in', 'kind: mark, scale: log, rule: log, in')).toContain('only a pick has a scale')
