@@ -58,7 +58,8 @@ export function methodDiagramStopsBlock(spec: MethodSpec): { id: string; opId: s
 
 /** The word to start on: the one with the largest mark, so the first thing shown is something to see. */
 export function methodStartWordBlock(spec: MethodSpec, values: MethodValues): number {
-  const mark = spec.parts.find((p) => p.kind === 'mark')
+  // a given mark may be about anything, so one that is worked out comes first
+  const mark = spec.parts.find((p) => p.kind === 'mark' && p.rule !== 'given') ?? spec.parts.find((p) => p.kind === 'mark')
   const rows = mark ? values.parts[mark.id]?.words as number[][] | undefined : undefined
   let best = -1, at = values.attempts[0].first_marked, base = 0
   values.attempts.forEach((a, k) => {
@@ -262,6 +263,7 @@ function legendOf(spec: MethodSpec): [string, string][] {
     rows = [
       ...(has('chances') ? [['Chances ', 'a full bar is 1; each colour is one likely word']] as [string, string][] : []),
       ...(has('mark') ? [['Marks ', 'the tallest bar is the largest mark; red is above 0, blue is below']] as [string, string][] : []),
+      ...(spec.parts.some((p) => p.rule === 'ratio') ? [['Ratios ', 'a bar starts at 1; red is above it, blue is below, all on one scale']] as [string, string][] : []),
       ...(has('update') ? [['Weights ', 'the stronger the colour, the further from 0; red is above, blue is below']] as [string, string][] : []),
     ]
     legends.set(spec, rows)
