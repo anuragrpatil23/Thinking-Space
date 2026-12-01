@@ -37,6 +37,7 @@ import UniversalSearchBlock from '@/components/lego_blocks/integrations/Universa
 import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
 import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
+import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
 import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
@@ -1286,6 +1287,7 @@ function VaultExplorerBlockInner({
   }, [inlineRenameSession])
 
 
+  const folderLabel = useExplorerFolderLabelsBlock()
   const renderPath = useCallback(
     (path: string, depth: number): JSX.Element[] => {
       const node = getNode(path)
@@ -1448,7 +1450,8 @@ function VaultExplorerBlockInner({
                 <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
               )}
               {renderGuides(depth, folderPath)}
-              <HighlightedNameBlock className="truncate" text={folderName} tokens={filterActive ? searchTokens : []} />
+              <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
+              {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
               {activeTelemetry?.folders.has(folderPath) && (
                 <span
                   aria-hidden="true"
@@ -1745,6 +1748,7 @@ function VaultExplorerBlockInner({
       filterActive,
       isInMatchedFolder,
       searchCollapsed,
+      folderLabel,
       searchListing,
       searchTokens,
       pendingRename,
