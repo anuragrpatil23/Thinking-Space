@@ -51,7 +51,10 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   const parts = new Map(spec.parts.map((p) => [p.id, p]))
   // Before the numbers are in, the parts stand in the size of an ordinary text.
   const field = methodFieldBlock(values?.attempts ?? [{ id: '', words: new Array(176).fill(''), first_marked: 0, ended: 'stopped' }])
-  const focus = state.focus && parts.has(state.focus) ? state.focus : null
+  const focus = state.focus && spec.steps.some((s) => s.id === state.focus) ? state.focus : null
+  // the step each part is shown in
+  const stepOf = new Map(spec.steps.flatMap((s, n) => [s.id, ...(s.with ?? [])].map((id) => [id, n] as [string, number])))
+  const stopOf = (id: string) => spec.steps[stepOf.get(id)!].id
 
   // ---- where each part stands
   const boxes = new Map<string, { x: number; y: number; w: number; h: number; row: number }>()
@@ -67,6 +70,14 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   const rowY: number[] = []
   rows.forEach((r, n) => { rowY.push(n ? rowY[n - 1] - rows[n - 1].h / 2 - GAP_Y - r.h / 2 : 0); for (const id of r.ids) boxes.get(id)!.y = rowY[n] })
 
+  // A step frames its own part, and any part it shows along with it that stands next to that and is small. A second
+  // field of words would halve the size of both, so the others keep their shapes outside the view.
+  const framed = new Set(spec.steps.flatMap((s) => {
+    const at = spec.parts.findIndex((p) => p.id === s.id)
+    const near = [spec.parts[at - 1], spec.parts[at + 1]].filter((p) => p && s.with?.includes(p.id) && boxes.get(p.id)!.row === boxes.get(s.id)!.row && boxes.get(p.id)!.w < field.w / 2)
+    return [s.id, ...near.map((p) => p.id)]
+  }))
+
   const scene: ModelDiagramSceneBlock = {
     stops: [], strip: [], all: { cx: 0, cy: 0, hw: 1, hh: 1 }, grids: [], slabs: [], rods: [], lines: [], sprites: [], dots: [], labels: [],
     what: [], weights: [], at: null, tokens: [], batch: 1, passes: null, legend: legendOf(spec), dense: false, heads: null, examples: null, open: null,
@@ -78,7 +89,7 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   while (values && t >= values.attempts[attempt].words.length) t -= values.attempts[attempt++].words.length
   const context = (p: MethodPartBlock): MethodPartContextBlock => {
     const grid = values?.parts[p.id]?.before
-    return { values, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: p.id === focus }
+    return { values, field, parts, scene, at: { attempt, word: t }, cell: Math.max(0, Math.min(state.sel[p.id] ?? 0, (grid ? grid.length * grid[0].length : 1) - 1)), focus: stopOf(p.id) === focus, stop: stopOf(p.id), framed: framed.has(p.id) }
   }
 
   // ---- the lines that join each part to what it reads
@@ -104,21 +115,24 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
       for (let n = 0; n + 1 < route.length; n++) mine.push([route[n], route[n + 1]])
     })
     paths.set(p.id, mine)
-    for (const [a, b] of mine) scene.rods.push({ a, b, r: 0.1, color: p.id === focus ? 'neuron' : ['muted', 'bg', 0.35], opacity: 1 })
-    if (mine.length) scene.dots.push({ p: mine[mine.length - 1][1], r: 0.32, color: p.id === focus ? 'neuron' : 'muted' })
+    for (const [a, b] of mine) scene.rods.push({ a, b, r: 0.1, color: stopOf(p.id) === focus ? 'neuron' : ['muted', 'bg', 0.35], opacity: 1 })
+    if (mine.length) scene.dots.push({ p: mine[mine.length - 1][1], r: 0.32, color: stopOf(p.id) === focus ? 'neuron' : 'muted' })
   }
 
   // ---- the parts, their titles and their stops
-  const stepOf = new Map(spec.steps.map((s, n) => [s.id, n]))
   for (const p of spec.parts) {
     const b = boxes.get(p.id)!, n = stepOf.get(p.id)!, chip = spec.steps[n].name ?? nameOf(p)
     drawMethodPartBlock(p, b.x, b.y, context(p))
+    // a step that shows several parts has its title over its own part; each of the others has its name
+    if (spec.steps[n].id !== p.id) { if (framed.has(p.id)) scene.labels.push({ p: [b.x, b.y + b.h / 2 + 2.6, 0], cls: 'sec', parts: [['nm', nameOf(p)]], tag: `step:${spec.steps[n].id}`, rank: 47, mode: 'nudge', anchor: 'bottom' }); continue }
     scene.labels.push({ p: [b.x, b.y + b.h / 2 + 2.6, 0], cls: 'ttl', parts: [['', `${n + 1}. ${chip}`]], tag: '*', stop: p.id, rank: 80, mode: 'slide', short: String(n + 1), anchor: 'bottom' })
   }
   for (const [n, s] of spec.steps.entries()) {
     const p = parts.get(s.id)!, b = boxes.get(s.id)!
-    const frame: ModelDiagramFrameBlock = { cx: b.x, cy: b.y + 0.6, hw: Math.max(13, b.w / 2 + 3), hh: Math.max(9, b.h / 2 + 4) }
-    const line = paths.get(s.id)!
+    const mine = [s.id, ...(s.with ?? [])].filter((id) => framed.has(id)).map((id) => boxes.get(id)!)
+    const [l, r, lo, hi] = [Math.min(...mine.map((m) => m.x - m.w / 2)), Math.max(...mine.map((m) => m.x + m.w / 2)), Math.min(...mine.map((m) => m.y - m.h / 2)), Math.max(...mine.map((m) => m.y + m.h / 2))]
+    const frame: ModelDiagramFrameBlock = { cx: (l + r) / 2, cy: (lo + hi) / 2 + 0.6, hw: Math.max(13, (r - l) / 2 + 3), hh: Math.max(9, (hi - lo) / 2 + 4) }
+    const line = [s.id, ...(s.with ?? [])].flatMap((id) => paths.get(id)!)
     const end: V3 = [b.x + b.w / 2, b.y, 0]
     const stop: ModelDiagramStopBlock = {
       id: s.id, n: n + 1, specStep: n + 1, part: '', opId: s.id, group: groupOf(p, s.group), chip: s.name ?? nameOf(p), frame,

@@ -23,7 +23,7 @@ const LINE = 3.2
 const GAP = 1.6
 /** The most cells drawn; a longer text puts several words in one cell. */
 const MAX_CELLS = 264
-const MAX_LABEL = 9
+const MAX_LABEL = 8
 
 export interface MethodCellBlock {
   attempt: number
@@ -110,6 +110,10 @@ export interface MethodPartContextBlock {
   /** The chosen weight in an update's grids, row by row. */
   cell: number
   focus: boolean
+  /** The step this part is shown in: a click goes there. */
+  stop: string
+  /** Whether that step's view frames this part. Its labels show only when it does: outside the view they would be too small to read. */
+  framed: boolean
 }
 export interface MethodShapeBlock { w: number; h: number }
 
@@ -136,10 +140,12 @@ export function methodPartSizeBlock(part: MethodPartBlock, c: Pick<MethodPartCon
     case 'text': case 'chances': case 'pick': case 'mark': return { w: c.field.w, h: c.field.h }
     case 'model': return { w: 12, h: 14 }
     case 'update': { const g = c.values?.parts[part.id] as MethodUpdateValuesBlock | undefined; return { w: 3 * GRID * (g?.before[0].length ?? 8) + 2 * GRID_GAP, h: GRID * (g?.before.length ?? 16) } }
-    default: { const n = part.kind === 'combine' && part.over === 'attempts' ? 1 : c.values?.attempts.length ?? 1; return { w: Math.max(6, n * 4), h: 9 } }
+    default: { const n = part.kind === 'combine' && part.over === 'attempts' ? 1 : c.values?.attempts.length ?? 1; return { w: Math.max(6, n * 2 * (part.beside ? PAIR : 2)), h: 9 } }
   }
 }
 const GRID = 0.95
+/** How far apart the two bars stand where a number is drawn beside an earlier one. */
+const PAIR = 4.6
 const GRID_GAP = 6
 
 // ---------------------------------------------------------------- drawing
@@ -147,7 +153,7 @@ const GRID_GAP = 6
 /** Draw one part, its middle at (cx, cy). Labels that belong to the step in focus carry its tag. */
 export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: number, c: MethodPartContextBlock): void {
   const { scene, field, values } = c
-  const tag = `step:${part.id}`
+  const tag = c.framed ? `step:${c.stop}` : 'unframed'
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, color: Col, opacity = 1, edge: Col = 'rule', edgeOpacity = 0.6, pick?: { stop: string; t?: number }) => {
     scene.slabs.push({ c: [x, y, z], w, h, d, color, opacity, edge, edgeOpacity, ...(pick ? { pick } : {}) })
   }
@@ -161,8 +167,10 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
     const rows = part.kind === 'pick' || part.kind === 'mark' ? wordRows(c, part.id) : null
     const top = part.kind === 'chances' ? values.parts[part.id]?.words as [string, number][][][] | undefined : undefined
     // chances and picks share one scale, 0 to 1; a mark's tallest bar is its own largest
-    const unit = part.kind === 'mark' && rows ? biggest(rows.flat()) || 1 : 1
-    const signed = part.kind === 'mark' && Boolean(rows?.some((r) => r.some((x) => x < -1e-9)))
+    // a mark drawn beside an earlier one shares its scale, so the two can be compared
+    const before = part.kind === 'mark' && part.beside ? wordRows(c, part.beside) : null
+    const unit = part.kind === 'mark' && rows ? Math.max(biggest(rows.flat()), biggest(before?.flat() ?? [])) || 1 : 1
+    const signed = part.kind === 'mark' && Boolean([...(rows ?? []), ...(before ?? [])].some((r) => r.some((x) => x < -1e-9)))
     const tall = rows && part.kind === 'mark' ? rows.flat().map(Math.abs).sort((a, b) => b - a)[Math.min(4, rows.flat().length - 1)] : Infinity
     const author = part.kind === 'text' ? roleOfAuthor(part, c) : undefined
     let base = 0
@@ -172,7 +180,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
       const x = cx + cell.x, foot = cy + cell.y
       const asked = cell.to <= a.first_marked
       const here = c.at.attempt === cell.attempt && c.at.word >= cell.from && c.at.word < cell.to
-      const pick = { stop: part.id, t: starts[cell.attempt] + (here ? c.at.word : Math.max(cell.from, Math.min(a.first_marked, cell.to - 1))) }
+      const pick = { stop: c.stop, t: starts[cell.attempt] + (here ? c.at.word : Math.max(cell.from, Math.min(a.first_marked, cell.to - 1))) }
       const w = CELL * 0.8
       // the cell itself: faint for the question, which gets no mark
       if (part.kind === 'text') slab(x, foot + BAR / 2, 0, w, BAR, 0.5, asked ? 'slab' : ['tile', author!, 0.45], 1, here ? 'fg' : 'rule', here ? 1 : 0.6, pick)
@@ -189,8 +197,14 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
           const full = signed ? BAR / 2 : BAR, hh = Math.max(0.03, (Math.abs(v) / unit) * full), y0 = signed ? foot + BAR / 2 : foot
           const strength = Math.abs(v) / unit
           const colour: Col = part.kind === 'pick' ? roleColour(roleOfChances(part, c)) : v < 0 ? ['tile', 'c4', 0.25 + 0.75 * strength] : ['tile', 'c2', 0.25 + 0.75 * strength]
-          slab(x, v < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, w * 0.86, hh, 0.7, colour, 1, 'bg', 0.5)
-          if (here || Math.abs(v) >= tall) label([x, v < 0 ? y0 - hh : y0 + hh, 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? methodChanceBlock(v) : methodNumberBlock(v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
+          // beside an earlier mark, the cell is shared: grey on the left is the earlier one
+          const was = before ? peak(before[cell.attempt], cell.from - a.first_marked, cell.to - a.first_marked) : null
+          if (was !== null) {
+            const wh = Math.max(0.03, (Math.abs(was) / unit) * full)
+            slab(x - w * 0.22, was < 0 ? y0 - wh / 2 : y0 + wh / 2, 0.4, w * 0.4, wh, 0.7, 'muted', 1, 'bg', 0.5)
+          }
+          slab(was !== null ? x + w * 0.22 : x, v < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, was !== null ? w * 0.4 : w * 0.86, hh, 0.7, colour, 1, 'bg', 0.5)
+          if (here || Math.abs(v) >= tall) label([x, v < 0 ? y0 - hh : y0 + Math.max(hh, was !== null && was > 0 ? (was / unit) * full : 0), 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? methodChanceBlock(v) : was !== null ? `${methodNumberBlock(was)} → ${methodNumberBlock(v)}` : methodNumberBlock(v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
         }
       }
       if (field.per === 1) {
@@ -209,7 +223,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
   if (part.kind === 'model') {
     const size = methodPartSizeBlock(part, c)
     slab(cx, cy, 0, size.w, size.h, 6, ['slab', roleColour(part.role), 0.18], 1, roleColour(part.role), 1)
-    scene.labels.push({ p: [cx, cy, 3.2], cls: 'sec', parts: [['nm', part.model ?? nameOf(part)], ['', `the ${part.role}`]], tag: '*', rank: 46, mode: 'fixed' })
+    scene.labels.push({ p: [cx, cy, 3.2], cls: 'sec', parts: [['nm', part.model ?? nameOf(part)], ['', part.in.length > 1 ? `the ${part.role}, after` : `the ${part.role}`]], tag: '*', rank: 46, mode: 'fixed' })
     return
   }
 
@@ -232,7 +246,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
         const s = Math.abs(x) / unit, on = i * nC + j === c.cell
         heights.push(0.3 + 1.2 * s); colors.push(on && c.focus ? 'neuron' : ['tile', x < 0 ? 'c4' : 'c2', 0.15 + 0.85 * s])
       }))
-      scene.grids.push({ key: `${part.id}:${key}`, cx: gx, cy, p: GRID, nR, nC, w: gw, h: nR * GRID, heights, colors, pick: { stop: part.id, cells: true } })
+      scene.grids.push({ key: `${part.id}:${key}`, cx: gx, cy, p: GRID, nR, nC, w: gw, h: nR * GRID, heights, colors, pick: { stop: c.stop, cells: true } })
       label([gx, cy + size.h / 2 + 0.5, 0], '', [['nm', title], ['', key === 'slope' ? 'its own scale' : `${nR} x ${nC} of ${fmt(u.shape[0])} x ${fmt(u.shape[1])}`]], 50, { mode: 'nudge', anchor: 'bottom' })
       const row = Math.floor(c.cell / nC), col = c.cell % nC
       if (c.focus && rows[row]?.[col] !== undefined) label([gx, cy - size.h / 2 - 0.9, 0], 'pill on', [['', key === 'slope' ? methodExactBlock(rows[row][col], 3) : rows[row][col].toFixed(7)]], 60, { mode: 'fixed' })
@@ -246,14 +260,17 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
   const xs = numbersOf(c, part.id)
   const size = methodPartSizeBlock(part, c)
   if (!xs) { slab(cx, cy, 0, size.w, size.h, 0.4, 'slab', 0.5); return }
-  const unit = biggest(xs) || 1, signed = xs.some((x) => x < 0), full = signed ? size.h / 2 - 0.5 : size.h - 1
+  // beside an earlier part, each attempt has two bars: the earlier number, in grey, then this one
+  const olds = part.beside ? numbersOf(c, part.beside) : null
+  const unit = Math.max(biggest(xs), biggest(olds ?? [])) || 1, signed = [...xs, ...(olds ?? [])].some((x) => x < 0), full = signed ? size.h / 2 - 0.5 : size.h - 1
   const y0 = signed ? cy : cy - size.h / 2
-  xs.forEach((x, k) => {
-    const px = cx + (k - (xs.length - 1) / 2) * 4, hh = Math.max(0.06, (Math.abs(x) / unit) * full)
+  const bars = xs.flatMap((x, k) => (olds ? [{ x: olds[k], k, old: true }, { x, k, old: false }] : [{ x, k, old: false }]))
+  bars.forEach(({ x, k, old }, n) => {
+    const px = cx + (n - (bars.length - 1) / 2) * (olds ? PAIR : 4), hh = Math.max(0.06, (Math.abs(x) / unit) * full)
     slab(px, cy, 0, 2.6, size.h, 0.3, 'slab', 0.5)
-    slab(px, x < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, 2.1, hh, 1.2, x < 0 ? 'c4' : part.kind === 'verdict' ? 'bar' : 'c2', 1, 'bg', 0.5)
+    slab(px, x < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, 2.1, hh, 1.2, old ? 'muted' : x < 0 ? 'c4' : part.kind === 'verdict' ? 'bar' : 'c2', 1, 'bg', 0.5)
     scene.labels.push({ p: [px, x < 0 ? y0 - hh - 1.1 : y0 + hh, 1], cls: 'pill on', parts: [['', methodNumberBlock(x)]], tag: '*', rank: 44, mode: 'nudge', anchor: 'bottom' })
-    if (xs.length > 1) label([px, cy - size.h / 2 - 0.8, 0], 'word', [['', `attempt ${k + 1}`]], 40, { mode: 'fixed' })
+    if (olds || xs.length > 1) label([px, cy - size.h / 2 - 0.8, 0], 'word', [['', [xs.length > 1 ? `attempt ${k + 1}` : '', olds ? (old ? 'before' : 'after') : ''].filter(Boolean).join(', ')]], 40, { mode: 'fixed' })
   })
 }
 
@@ -263,6 +280,11 @@ export function methodExactBlock(x: number, digits: number): string {
   return x === 0 ? '0' : (x < 0 ? '−' : '') + (a >= 0.001 ? a.toPrecision(digits) : power(a, digits - 1))
 }
 
+/** A chance as it goes into a sum done by hand: near 1 its logarithm needs every saved digit, elsewhere three are enough. */
+export function methodChanceInSumBlock(p: number): string {
+  return methodExactBlock(p, p > 0.5 ? 6 : 3)
+}
+
 /** Which role wrote the text: the model with that role whose name is the text's author. */
 function roleOfAuthor(part: MethodPartBlock, c: Pick<MethodPartContextBlock, 'values' | 'parts'>): string {
   const role = Object.entries(c.values?.models ?? {}).find(([r, m]) => r === part.by || m.model === part.by)?.[0]
@@ -270,8 +292,8 @@ function roleOfAuthor(part: MethodPartBlock, c: Pick<MethodPartContextBlock, 'va
 }
 /** Whose chances a pick reads. */
 function roleOfChances(part: MethodPartBlock, c: Pick<MethodPartContextBlock, 'parts'>): string | undefined {
-  const chances = c.parts.get(part.in[0])
-  return chances ? c.parts.get(chances.in[0])?.role : undefined
+  const from = c.parts.get(part.in[0])
+  return from?.kind === 'model' ? from.role : from ? c.parts.get(from.in[0])?.role : undefined
 }
 
 // ---------------------------------------------------------------- the words beside the drawing
@@ -314,11 +336,15 @@ export function methodPartCardBlock(part: MethodPartBlock, c: MethodPartContextB
     }
     out.push({ t: 'h3', text: `${which} ${c.at.word + 1}: “${word}”` })
     const from = part.in.map((id) => wordRows(c, id)?.[c.at.attempt]?.[j])
-    if (part.rule === 'surprise') out.push({ t: 'formula', text: `mark = −ln(${methodExactBlock(from[0]!, 3)}) = ${methodNumberBlock(v)}` })
-    else if (part.rule === 'log_ratio') out.push({ t: 'formula', text: `mark = ln(${methodExactBlock(from[0]!, 3)}) − ln(${methodExactBlock(from[1]!, 3)}) = ${methodNumberBlock(v)}` })
+    if (part.rule === 'surprise') out.push({ t: 'formula', text: `mark = −ln(chance) = −ln(${methodChanceInSumBlock(from[0]!)}) = ${methodNumberBlock(v)}` })
+    else if (part.rule === 'log_ratio') out.push({ t: 'formula', text: `mark = ln(${methodChanceInSumBlock(from[0]!)}) − ln(${methodChanceInSumBlock(from[1]!)}) = ${methodNumberBlock(v)}` })
     else if (part.rule === 'scale') out.push({ t: 'formula', text: `mark = ${methodNumberBlock(from[0]!)} x ${methodNumberBlock(numbersOf(c, part.in[1])?.[c.at.attempt] ?? NaN)} = ${methodNumberBlock(v)}` })
     else out.push({ t: 'formula', text: `mark = ${methodNumberBlock(v)}` })
-    out.push({ t: 'sizes', lines: methodSpreadBlock(rows.flat()) })
+    const old = part.beside ? wordRows(c, part.beside) : null
+    if (old) {
+      const pairs = rows.flatMap((r, k) => r.map((x, n) => x - old[k][n]))
+      out.push({ t: 'sizes', lines: [`this word: ${methodNumberBlock(old[c.at.attempt][j])} before, ${methodNumberBlock(v)} after`, `${fmt(pairs.filter((d) => d < 0).length)} marks went down, ${fmt(pairs.filter((d) => d > 0).length)} went up`] })
+    } else out.push({ t: 'sizes', lines: methodSpreadBlock(rows.flat()) })
     return out
   }
   if (part.kind === 'update') {

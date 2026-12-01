@@ -48,6 +48,8 @@ export interface MethodPartBlock {
   rule?: MethodMarkRule
   /** verdict: what it adds up. `cut_off` (1 when the attempt was cut off, else 0) is always available as an input. */
   terms?: MethodVerdictTermBlock[]
+  /** mark, combine: an earlier part of the same kind, drawn beside this one (before the update and after it). */
+  beside?: string
   /** combine */
   over?: 'words' | 'attempts'
   how?: 'mean' | 'sum'
@@ -59,7 +61,14 @@ export interface MethodPartBlock {
   note?: string
 }
 
-export interface MethodStepBlock { id: string; name?: string; text: string; group?: string }
+export interface MethodStepBlock {
+  id: string
+  name?: string
+  text: string
+  group?: string
+  /** Other parts this step shows along with its own, as one stop. */
+  with?: string[]
+}
 
 export interface MethodSpec {
   /** Tells this spec from a model's. */
@@ -67,7 +76,7 @@ export interface MethodSpec {
   name: string
   summary: string
   parts: MethodPartBlock[]
-  /** The walk-through: every part once, in order. */
+  /** The walk-through, in order: every part belongs to exactly one step. */
   steps: MethodStepBlock[]
 }
 
@@ -127,17 +136,17 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v.tri
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** What a part gives to the parts that read it. */
-type Gives = 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'nothing'
+type Gives = 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'weights'
 /** Whether a part gives a number per word, a number per attempt, or one number. */
-export function methodPartGivesBlock(part: MethodPartBlock, parts: Map<string, MethodPartBlock>): Gives {
+export function methodPartGivesBlock(part: MethodPartBlock): Gives {
   switch (part.kind) {
     case 'text': return 'text'
     case 'model': return 'model'
     case 'chances': return 'chances'
     case 'pick': case 'mark': return 'words'
     case 'verdict': case 'standing': return 'attempts'
-    case 'update': return 'nothing'
-    case 'combine': return part.over === 'attempts' ? 'one' : part.in.some((id) => parts.get(id)?.kind === 'update') ? 'nothing' : 'attempts'
+    case 'update': return 'weights'
+    case 'combine': return part.over === 'attempts' ? 'one' : 'attempts'
   }
 }
 
@@ -147,9 +156,9 @@ function readsProblem(part: MethodPartBlock, gives: Gives[]): string | null {
   const said = `it reads ${gives.length ? gives.join(', ') : 'nothing'}`
   switch (part.kind) {
     case 'text': return gives.length ? `a text is written, not worked out; ${said}` : null
-    case 'model': return only(['text']) === null ? null : `a model reads one text; ${said}`
+    case 'model': return only(['text']) === null || only(['text'], ['weights']) === null ? null : `a model reads one text, and may read it with the weights an update made; ${said}`
     case 'chances': return only(['model']) === null ? null : `chances come from one model; ${said}`
-    case 'pick': return only(['chances'], ['text']) === null ? null : `a pick reads chances and the text, in that order; ${said}`
+    case 'pick': return only(['chances', 'model'], ['text']) === null ? null : `a pick reads chances (or a model, when its likeliest words are not shown) and the text, in that order; ${said}`
     case 'mark': {
       if (part.rule === 'surprise') return only(['words']) === null ? null : `a surprise mark reads one pick; ${said}`
       if (part.rule === 'log_ratio') return only(['words'], ['words']) === null ? null : `a log-ratio mark reads two picks; ${said}`
@@ -201,9 +210,14 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     let known = true
     for (const from of part.in) {
       const source2 = byId.get(from)
-      if (!source2) { bad(at, `reads "${from}", which is not a part listed before it`); known = false } else gives.push(methodPartGivesBlock(source2, byId))
+      if (!source2) { bad(at, `reads "${from}", which is not a part listed before it`); known = false } else gives.push(methodPartGivesBlock(source2))
     }
     if (known) { const problem = readsProblem(part, gives); if (problem) bad(at, problem) }
+    if (part.beside !== undefined) {
+      const other = byId.get(part.beside)
+      if (part.kind !== 'mark' && part.kind !== 'combine') bad(at, 'only a mark or a combine can stand beside another')
+      else if (!other || other.kind !== part.kind || (part.kind === 'mark' ? other.rule !== part.rule : other.over !== part.over || other.how !== part.how)) bad(at, `stands beside "${part.beside}", which is not an earlier part worked out the same way`)
+    }
     byId.set(id, part); parts.push(part)
   }
   if (parts.filter((p) => p.kind === 'text').length !== 1) bad('parts', 'has to hold exactly one text (its attempts are in the values)')
@@ -213,10 +227,14 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     const id = isObject(s) ? text(s.id) : undefined, said = isObject(s) ? text(s.text) : undefined
     if (!id || !byId.has(id)) { bad(`steps[${n}]`, `names "${String(id)}", which is not a part`); continue }
     if (!said) { bad(`steps.${id}`, 'has no sentence (text)'); continue }
-    if (steps.some((x) => x.id === id)) { bad(`steps.${id}`, 'is listed twice'); continue }
-    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group) })
+    const also = (s as Record<string, unknown>).with
+    const shown = Array.isArray(also) ? also.map(String) : []
+    for (const x of shown) if (!byId.has(x)) bad(`steps.${id}`, `shows "${x}", which is not a part`)
+    const twice = [id, ...shown].find((x, k, all) => all.indexOf(x) !== k || steps.some((y) => y.id === x || y.with?.includes(x)))
+    if (twice) { bad(`steps.${id}`, `shows "${twice}", which a step shows already`); continue }
+    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group), ...(shown.length ? { with: shown } : {}) })
   }
-  for (const p of parts) if (!steps.some((s) => s.id === p.id)) bad(`parts.${p.id}`, 'has no step')
+  for (const p of parts) if (!steps.some((s) => s.id === p.id || s.with?.includes(p.id))) bad(`parts.${p.id}`, 'has no step')
   return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, summary: summary!, parts, steps } }
 }
 

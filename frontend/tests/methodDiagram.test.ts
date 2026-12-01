@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
-import { methodChanceBlock, methodFieldBlock, methodNumberBlock, methodSpreadBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
+import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodNumberBlock, methodSpreadBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
 
 const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
 const spec = (name: string): MethodSpec => {
@@ -124,7 +124,46 @@ describe('the words', () => {
   })
 })
 
+describe('reading again after the update', () => {
+  const again = source('teacher-marks')
+    .replace('steps:', `  - {id: s_after, kind: model, role: student, model: Small, in: [text, update]}
+  - {id: p_after, kind: pick, in: [s_after, text]}
+  - {id: m_after, kind: mark, rule: log_ratio, beside: mark, in: [p_after, t_pick]}
+  - {id: one_after, kind: combine, over: words, how: mean, beside: one, in: [m_after]}
+steps:`) + '  - {id: m_after, text: a, with: [s_after, p_after, one_after]}\n'
+  const parsed = parseMethodSpecBlock(again)
+  if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems))
+  const after = [[0.4, 0.5]], mark = [[Math.log(0.4 / 0.25), Math.log(5)]]
+  const base = teacherValues()
+  const values = { ...base, parts: { ...base.parts, p_after: { words: after }, m_after: { words: mark }, one_after: { value: (mark[0][0] + mark[0][1]) / 2 } } }
+
+  it('is one stop, framed close enough to read, with two bars in each cell and in the average', () => {
+    const p = parseMethodValuesBlock(JSON.stringify(values), 'run', parsed.value)
+    if (!p.ok) throw new Error(JSON.stringify(p.problems))
+    const scene = layoutMethodDiagramBlock(parsed.value, p.value, { ...start, focus: 'm_after', t: 1 })
+    expect(scene.stops.at(-1)!.id).toBe('m_after')
+    expect(scene.stops).toHaveLength(12)
+    // the view frames the marks and the average beside them, not the second field of words
+    const f = scene.stops.at(-1)!.frame
+    expect(f.hw * 2).toBeLessThan(methodFieldBlock(values.attempts as never).w * 1.8)
+    expect(scene.labels.some((l) => l.parts[0][1] === '0.69 → 0.47')).toBe(true)
+    expect(scene.labels.filter((l) => ['before', 'after'].includes(l.parts[0][1])).length).toBe(2)
+    expect(JSON.stringify(scene.what)).toContain('2 marks went down, 0 went up')
+  })
+  it('refuses a part beside one worked out another way, and a part shown by two steps', () => {
+    const bad = (text: string) => { const p = parseMethodSpecBlock(text); return p.ok ? '' : JSON.stringify(p.problems) }
+    expect(bad(again.replace('beside: mark', 'beside: one'))).toContain('worked out the same way')
+    expect(bad(again.replace('with: [s_after', 'with: [mark, s_after'))).toContain('shows already')
+  })
+})
+
 describe('what is said about the numbers', () => {
+  it('gives a chance near 1 enough digits for its logarithm to come out by hand', () => {
+    for (const p of [0.993534, 0.999196, 0.6, 0.0402448, 0.00000406562]) {
+      const said = methodChanceInSumBlock(p).replace(/ x 10⁻(.)/, (_, d) => `e-${'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)}`)
+      expect(methodNumberBlock(-Math.log(Number(said)))).toBe(methodNumberBlock(-Math.log(p)))
+    }
+  })
   it('never rounds a chance to a 0% or a 100% it is not', () => {
     expect(methodChanceBlock(0.99924)).toBe('99.9%')
     expect(methodChanceBlock(0.999999)).toBe('over 99.9%')

@@ -23,9 +23,9 @@ A part reads only parts listed before it, and does not know which method it is i
 | Kind | Shows | Reads |
 |---|---|---|
 | `text` | the words, who wrote them, which are marked, how each attempt ended | nothing |
-| `model` | one box; opens its model page | the text |
+| `model` | one box; opens its model page | the text, and an `update` when it reads with the changed weights |
 | `chances` | the likeliest next words at each place | a model |
-| `pick` | the chance of one word at each place: the word in the text, or the one named in `word` | chances, the text |
+| `pick` | the chance of one word at each place: the word in the text, or the one named in `word` | chances (or a model, when its likeliest words are not shown), the text |
 | `mark` | a number for each word, by `rule`: `surprise` (-ln p), `log_ratio` (ln p - ln q), `scale` (word number x attempt number), `given` | picks, or marks and attempt numbers |
 | `verdict` | a number per attempt: the sum of its `terms`, each a number times named inputs | the text |
 | `standing` | each verdict less the group's average, over its spread | a number per attempt |
@@ -33,6 +33,9 @@ A part reads only parts listed before it, and does not know which method it is i
 | `update` | a corner of one weight: before, slope, after | the final number |
 
 - **Attempts are an axis, not a part.** They sit in the values file, each with its own words, its first marked word, and how it ended (`stopped`, `cut_off`). Every per-word part uses one word field, so a word has the same place in each. Attempts stack downward, and nothing is added after a last word.
+- **Before and after.** A `mark` or `combine` with `beside: <earlier part>` draws that part's numbers in grey next to its own, on one scale. The earlier part has to be worked out the same way.
+- **A step may show several parts** (`with: [ids]`). Each part is in exactly one step. The view frames the step's own part and any small neighbour it shows; the other parts keep their shapes, without labels.
+- **Sums done by hand.** A chance above 0.5 is written with six digits in a card's sum, since three do not give its logarithm back.
 - **Long texts.** At most 264 cells are drawn. Beyond that, each cell stands for several words, the same number in every attempt, and shows the largest of them, so a peak is never averaged away. The words themselves are only written when a cell is one word.
 - **`cut_off`** is always available as a verdict input, so "a cut-off attempt scores 0" and "a charge per word after a marked place" are data.
 - **Checked, not trusted.** Marks (except `given`), verdicts, standings, combines and `plain` update steps are recomputed, to the saved six digits. Plain steps are checked to 32-bit rounding. A pick has to match its place's chances where the word is among them. Only the drawn corner of weights can be checked; the rest is the run's word.
@@ -59,6 +62,7 @@ node scripts/model-diagram-check.mjs --spec <method>.method.yaml --values <run>.
 
 ## Not done
 
+- On "The same text again", the word "language" beside "official" is dropped from the labels at 1,500 px (the check lists dropped words as `hiddenWords`). A click still shows it.
 - A method page has no "Export as one HTML file".
 - A chapter cannot place a method, and a question cannot point to a step of one.
 - Several values files become buttons labelled "Run", but no method has more than one yet.

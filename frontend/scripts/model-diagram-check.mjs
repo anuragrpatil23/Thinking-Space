@@ -172,6 +172,8 @@ try {
       await shot('.mdg .stageframe', join(outDir, `engine-${theme}-${pad(n)}.png`))
       const over = await js(`(() => { const r = window.__md.labelRects(), out = []; for (let a = 0; a < r.length; a++) for (let b = a + 1; b < r.length; b++) { const p = r[a], q = r[b]; const ox = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), oy = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0); const idx = p.text.length <= 16 && q.text.length <= 16; /* row names and table indices: their line boxes touch, their letters do not, as on the reference */ if (ox > 1 && oy > (idx ? 6 : 1)) out.push(p.text.slice(0, 28) + ' | ' + q.text.slice(0, 28)) } return out })()`)
       if (over.length) report.overlaps[`${theme}-${pad(n)}`] = over
+      const gone = await js('[...document.querySelectorAll(".mdg .lab.word.cell")].filter((e) => e.style.visibility === "hidden").map((e) => e.textContent)')
+      if (gone.length) (report.hiddenWords ??= {})[`${theme}-${pad(n)}`] = gone
     }
     // full screen (headless Chrome refuses the display's own, so this is the laid-over form): the drawing alone, then with the side panel
     if (!onlySteps || onlySteps.includes(0)) {
