@@ -302,6 +302,12 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
   return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, ...(knownAs ? { known_as: knownAs } : {}), summary: summary!, parts, steps, ...(loop ? { loop } : {}) } }
 }
 
+/** How many training steps the method takes, one for each update, in words: "one training step", "3 training steps". */
+export function methodTrainingStepsBlock(spec: MethodSpec): string {
+  const n = spec.parts.filter((p) => p.kind === 'update').length
+  return n > 1 ? `${n} training steps` : 'one training step'
+}
+
 /** The latest update whose changed weights reach this part, through any of the parts it reads; null when none does. */
 export function methodUpdateBeforeBlock(part: MethodPartBlock, parts: MethodPartBlock[]): MethodPartBlock | null {
   const reached = new Set<string>(), next = [...part.in]

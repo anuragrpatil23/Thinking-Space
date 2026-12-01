@@ -4,7 +4,7 @@
 // export shows is what the app shows. It lays the model out (pure), hands the
 // scene to the renderer, and reports steps and picks back to its host.
 import type { ModelSpec, ModelValues } from '../units/modelDiagramFormatBlock'
-import { isMethodSpecBlock, type MethodSpec, type MethodValues } from '../units/methodDiagramFormatBlock'
+import { isMethodSpecBlock, methodTrainingStepsBlock, type MethodSpec, type MethodValues } from '../units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../units/methodDiagramLayoutBlock'
 import {
   layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
@@ -112,7 +112,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const sp = el('span', 'li'); sp.appendChild(el('b', '', k)); sp.appendChild(doc.createTextNode(text)); legend.appendChild(sp)
     }
   }
-  const hint = el('p', 'hint', method ? 'This is one drawing of one training step. Click a step name or a part to fly to it. A word stands in the same place in every part, so click one to follow it from part to part. Drag to turn, right-drag to slide.' : 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
+  const hint = el('p', 'hint', method ? `This is one drawing of ${methodTrainingStepsBlock(method)}. ` + 'Click a step name or a part to fly to it. A word stands in the same place in every part, so click one to follow it from part to part. Drag to turn, right-drag to slide.' : 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
   const under = el('section', 'under'), what = el('div', 'card'), weights = el('div', 'card w')
   // In the app the numbers are not a card under the page: they open over the drawing, when asked for, and stay until closed.
   const pop = el('div', 'pop'), appLook = props.appearance === 'app'

@@ -235,7 +235,7 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   if (part) {
     const step = spec.steps[stepOf.get(part.id)!]
     const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
-    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training step went. It is not part of the training loop.' })
+    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training went. It is not part of the training loop.' })
     if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
     if (part.note) items.push({ t: 'note', text: part.note })
     // a model shown along with the step's own part still opens its page from here

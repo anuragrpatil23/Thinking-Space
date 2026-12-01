@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { methodUpdateBeforeBlock, parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
+import { methodTrainingStepsBlock, methodUpdateBeforeBlock, parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
 import { methodEquationBlock, methodLongSumBlock } from '../src/services/lego_blocks/units/methodDiagramEquationBlock'
 import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodRatioTopBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
@@ -355,6 +355,10 @@ describe('a limited ratio, over more than one step', () => {
     const m = spec('limited-ratio'), v = good('limited-ratio', limitedValues())
     // 1.5 x 0.5 is limited to 0.6, which takes off 0.15; 0.5 x -0.5 is limited to -0.4, which also takes off 0.15; the first one wins
     expect(methodStartWordBlock(m, v)).toBe(1)
+  })
+  it('counts its training steps from its updates', () => {
+    expect(methodTrainingStepsBlock(spec('limited-ratio'))).toBe('2 training steps')
+    expect(methodTrainingStepsBlock(spec('checker'))).toBe('one training step')
   })
   it('gives a long method wider rows, so the whole of it is not a tall thin strip', () => {
     const m = spec('limited-ratio'), v = limitedValues()
