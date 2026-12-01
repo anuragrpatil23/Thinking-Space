@@ -265,13 +265,22 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
   const unit = Math.max(biggest(xs), biggest(olds ?? [])) || 1, signed = [...xs, ...(olds ?? [])].some((x) => x < 0), full = signed ? size.h / 2 - 0.5 : size.h - 1
   const y0 = signed ? cy : cy - size.h / 2
   const bars = xs.flatMap((x, k) => (olds ? [{ x: olds[k], k, old: true }, { x, k, old: false }] : [{ x, k, old: false }]))
+  const divided = !olds && (part.kind === 'share' || (part.kind === 'combine' && part.over === 'words' && part.how === 'mean'))
   bars.forEach(({ x, k, old }, n) => {
     const px = cx + (n - (bars.length - 1) / 2) * (olds ? PAIR : 4), hh = Math.max(0.06, (Math.abs(x) / unit) * full)
     slab(px, cy, 0, 2.6, size.h, 0.3, 'slab', 0.5)
     slab(px, x < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, 2.1, hh, 1.2, old ? 'muted' : x < 0 ? 'c4' : part.kind === 'verdict' ? 'bar' : 'c2', 1, 'bg', 0.5)
-    scene.labels.push({ p: [px, x < 0 ? y0 - hh - 1.1 : y0 + hh, 1], cls: 'pill on', parts: [['', methodNumberBlock(x)]], tag: '*', rank: 44, mode: 'nudge', anchor: 'bottom' })
-    if (olds || xs.length > 1) label([px, cy - size.h / 2 - 0.8, 0], 'word', [['', [xs.length > 1 ? `attempt ${k + 1}` : '', olds ? (old ? 'before' : 'after') : ''].filter(Boolean).join(', ')]], 40, { mode: 'fixed' })
+    scene.labels.push({ p: [px, x < 0 ? y0 - hh - 1.1 : y0 + hh, 1], cls: 'pill on', parts: [['', methodNumberBlock(x)]], tag: bars.length > 2 ? tag : '*', rank: 44, mode: 'nudge', anchor: 'bottom' })
+    if (olds && xs.length === 1) label([px, cy - size.h / 2 - 0.8, 0], 'word', [['', old ? 'before' : 'after']], 40, { mode: 'fixed' })
+    // with several attempts, one name under each attempt's bar, or under the middle of its pair
+    else if (xs.length > 1 && !old) {
+      const mid = olds ? px - PAIR / 2 : px
+      label([mid, cy - size.h / 2 - 0.8, 0], 'word', [['', `attempt ${k + 1}`]], 40, { mode: 'fixed' })
+      // where the number was divided by the attempt's length, the length stands under it
+      if (divided) label([mid, cy - size.h / 2 - 1.7, 0], 'word', [['', `÷ ${fmt(values!.attempts[k].words.length - values!.attempts[k].first_marked)} words`]], 39, { mode: 'fixed' })
+    }
   })
+  if (olds && xs.length > 1) label([cx, cy - size.h / 2 - 2.4, 0], '', [['', 'grey is before, the colour is after']], 38, { mode: 'nudge' })
 }
 
 /** A number with a fixed count of significant digits, for the numbers that have to add up on the page. */

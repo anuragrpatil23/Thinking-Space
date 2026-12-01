@@ -199,6 +199,13 @@ describe('a score to raise', () => {
     expect(said('update')).toContain('+ 0.01 x')
     expect(said('update')).not.toContain('− 0.01 x')
   })
+  it('names each attempt once, says what it was divided by, and keeps many numbers out of the whole view', () => {
+    const values = good('checker-score', scoreValues())
+    const texts = (focus: string | null) => layoutMethodDiagramBlock(spec('checker-score'), values, { ...start, focus }).labels.map((l) => ({ t: l.parts.map((x) => x[1]).join(' '), tag: l.tag }))
+    expect(texts('share').filter((l) => l.tag === 'step:share').map((l) => l.t)).toEqual(expect.arrayContaining(['attempt 3', '÷ 4 words']))
+    expect(texts('typical_after').filter((l) => l.tag === 'step:typical_after').map((l) => l.t)).toEqual(expect.arrayContaining(['attempt 3', 'grey is before, the colour is after']))
+    expect(texts(null).filter((l) => l.tag === '*').map((l) => l.t)).not.toContain('−0.14')
+  })
   it('refuses a direction anywhere but on a plain update', () => {
     const p = parseMethodSpecBlock(source('checker-score').replace('step: plain, direction: up', 'step: given, direction: up'))
     expect(!p.ok && p.problems.map((x) => x.message).join()).toContain('only a plain update')
