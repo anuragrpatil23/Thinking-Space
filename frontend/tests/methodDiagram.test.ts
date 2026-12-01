@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
+import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
+import { methodChanceBlock, methodFieldBlock, methodNumberBlock, methodSpreadBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
+
+const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
+const spec = (name: string): MethodSpec => {
+  const p = parseMethodSpecBlock(source(name))
+  if (!p.ok) throw new Error(JSON.stringify(p.problems))
+  return p.value
+}
+const head = { run_id: 'made-up', sha256: 'none', ran: { where: 'a test', date: '2026-12-01' }, models: { student: { model: 'Small' } } }
+const corner = { weight: 'w', shape: [4, 4], before: [[1, 2]], slope: [[10, -10]], after: [[0.9, 2.1]] }
+
+// Two attempts of different lengths: the first right and stopped, the second wrong and cut off.
+function checkerValues() {
+  const pick = [[0.5, 0.25], [0.5, 0.5, 0.125]]
+  const surprise = pick.map((r) => r.map((p) => -Math.log(p)))
+  const verdict = [1 - 0.01 * 10, -0.5]
+  const standing = [1, -1]
+  const scaled = surprise.map((r, k) => r.map((m) => m * standing[k]))
+  const per = scaled.map((r) => r.reduce((s, x) => s + x, 0) / r.length)
+  return {
+    ...head,
+    attempts: [
+      { id: 'a', words: ['Q', 'x', 'y'], first_marked: 1, ended: 'stopped' },
+      { id: 'b', words: ['Q', 'x', 'y', 'z'], first_marked: 1, ended: 'cut_off' },
+    ],
+    parts: {
+      chances: { words: pick.map((r) => r.map((p) => [['other', p]])) }, pick: { words: pick }, surprise: { words: surprise },
+      verdict: { attempts: verdict, inputs: { right: [1, 0], words_after: [10, 0] } }, standing: { attempts: standing },
+      scaled: { words: scaled }, per_attempt: { attempts: per }, one: { value: (per[0] + per[1]) / 2 }, update: corner,
+    },
+  }
+}
+function teacherValues() {
+  const s = [[0.5, 0.8]], t = [[0.25, 0.1]]
+  const mark = [[Math.log(2), Math.log(8)]]
+  return {
+    ...head, models: { student: { model: 'Small' }, teacher: { model: 'Large' } },
+    attempts: [{ id: 'a', words: ['Q', 'x', 'y'], first_marked: 1, ended: 'stopped' }],
+    parts: {
+      s_chances: { words: [[[['x', 0.5]], [['y', 0.8]]]] }, s_pick: { words: s },
+      t_chances: { words: [[[['x', 0.25]], [['</think>', 0.7], ['y', 0.1]]]] }, t_pick: { words: t }, t_close: { words: [[0.01, 0.7]] },
+      mark: { words: mark }, one: { value: Math.log(16) / 2 }, update: { ...corner, rate: 0.01 },
+    },
+  }
+}
+const read = (name: string, v: unknown) => parseMethodValuesBlock(JSON.stringify(v), 'run', spec(name))
+const good = (name: string, v: unknown): MethodValues => {
+  const p = read(name, v)
+  if (!p.ok) throw new Error(JSON.stringify(p.problems))
+  return p.value
+}
+const problems = (name: string, v: unknown) => { const p = read(name, v); return p.ok ? [] : p.problems.map((x) => `${x.at}: ${x.message}`) }
+const start = { focus: null, t: 0, sel: {} }
+
+describe('a method is checked before it is drawn', () => {
+  it('refuses an unknown kind, a part that reads a later one, and a part with no step', () => {
+    const bad = (from: string, to: string) => { const p = parseMethodSpecBlock(source('teacher-marks').replace(from, to)); return p.ok ? '' : JSON.stringify(p.problems) }
+    expect(bad('kind: combine', 'kind: magic')).toContain('magic')
+    expect(bad('in: [s_chances, text]', 'in: [t_chances, text]')).toContain('not a part listed before it')
+    expect(bad('  - {id: mark, text: a}\n', '')).toContain('has no step')
+    expect(bad('rule: log_ratio, in: [s_pick, t_pick]', 'rule: log_ratio, in: [s_pick]')).toContain('two picks')
+  })
+  it('adds every number up again, and names the one that does not', () => {
+    expect(problems('checker', checkerValues())).toEqual([])
+    expect(problems('teacher-marks', teacherValues())).toEqual([])
+    const wrong = (path: string, change: (v: ReturnType<typeof checkerValues>) => void) => { const v = checkerValues(); change(v); expect(problems('checker', v).join()).toContain(path) }
+    wrong('parts.surprise', (v) => { v.parts.surprise.words[0][0] += 0.01 })
+    wrong('parts.scaled', (v) => { v.parts.scaled.words[1][2] *= -1 })
+    wrong('parts.verdict', (v) => { v.parts.verdict.attempts[1] = 0 })
+    wrong('words_after', (v) => { delete (v.parts.verdict.inputs as Record<string, unknown>).words_after })
+    wrong('parts.standing', (v) => { v.parts.standing.attempts[0] = 0.5 })
+    wrong('parts.per_attempt', (v) => { v.parts.per_attempt.attempts[1] = 0 })
+    wrong('parts.one', (v) => { v.parts.one.value += 0.1 })
+    wrong('parts.pick', (v) => { v.parts.pick.words[1].pop() })
+    const t = teacherValues(); t.parts.t_close.words[0][1] = 0.6
+    expect(problems('teacher-marks', t).join()).toContain('parts.t_close')
+    const u = teacherValues(); u.parts.update.after = [[0.8, 2.1]]
+    expect(problems('teacher-marks', u).join()).toContain('parts.update')
+  })
+  it('says what run the numbers came from, or is refused', () => {
+    expect(problems('checker', { ...checkerValues(), run_id: '' }).join()).toContain('run_id')
+    expect(problems('checker', { ...checkerValues(), ran: {} }).join()).toContain('ran')
+  })
+})
+
+describe('the same parts draw all three methods', () => {
+  it.each([['checker', checkerValues], ['teacher-marks', teacherValues]] as const)('%s: every part stands clear of the others and has a stop', (name, make) => {
+    const m = spec(name), v = good(name, make())
+    for (const focus of [null, ...m.parts.map((p) => p.id)]) {
+      const scene = layoutMethodDiagramBlock(m, v, { ...start, focus, t: methodStartWordBlock(m, v), open: focus })
+      expect(scene.stops.map((s) => s.id)).toEqual(methodDiagramStopsBlock(m).map((s) => s.id))
+      for (const s of scene.slabs) expect([...s.c, s.w, s.h, s.d].every(Number.isFinite)).toBe(true)
+      expect(scene.what.length).toBeGreaterThan(1)
+    }
+    const f = layoutMethodDiagramBlock(m, v, start).stops.map((s) => s.frame)
+    expect(new Set(f.map((x) => `${x.cx},${x.cy}`)).size).toBe(f.length)
+  })
+  it('draws the structure before the numbers are in', () => {
+    const scene = layoutMethodDiagramBlock(spec('checker'), null, start)
+    expect(scene.stops).toHaveLength(11)
+    expect(scene.slabs.length).toBeGreaterThan(0)
+  })
+})
+
+describe('the words', () => {
+  const a = (n: number) => ({ id: String(n), words: new Array(n).fill('w'), first_marked: 1, ended: 'stopped' as const })
+  it('gives each attempt its own length, with nothing after its last word', () => {
+    const f = methodFieldBlock([a(30), a(5)])
+    expect(f.per).toBe(1)
+    expect(f.cells.filter((c) => c.attempt === 0)).toHaveLength(30)
+    expect(f.cells.filter((c) => c.attempt === 1)).toHaveLength(5)
+    expect(Math.max(...f.cells.filter((c) => c.attempt === 1).map((c) => c.y))).toBeLessThan(Math.min(...f.cells.filter((c) => c.attempt === 0).map((c) => c.y)))
+  })
+  it('puts several words in a cell when there are too many, the same number in every attempt, and loses none', () => {
+    const f = methodFieldBlock([a(2000), a(700)])
+    expect(f.per).toBeGreaterThan(1)
+    expect(f.cells.length).toBeLessThanOrEqual(264)
+    expect(f.cells.reduce((s, c) => s + c.to - c.from, 0)).toBe(2700)
+  })
+})
+
+describe('what is said about the numbers', () => {
+  it('never rounds a chance to a 0% or a 100% it is not', () => {
+    expect(methodChanceBlock(0.99924)).toBe('99.9%')
+    expect(methodChanceBlock(0.999999)).toBe('over 99.9%')
+    expect(methodChanceBlock(0.996)).toBe('99.6%')
+    expect(methodChanceBlock(0.0000026)).toBe('under 0.001%')
+    expect(methodChanceBlock(1)).toBe('100%')
+  })
+  it('writes small numbers with a real power of ten', () => {
+    expect(methodNumberBlock(-0.0000228)).toBe('−2.3 x 10⁻⁵')
+    expect(methodNumberBlock(2.3995)).toBe('2.40')
+  })
+  it('counts how the marks are shared out', () => {
+    expect(methodSpreadBlock([10, 1, 1, 0.001])[0]).toBe('half of it comes from 1 of the 4 words')
+    expect(methodSpreadBlock([10, 1, 1, 0.001])[1]).toBe('1 word is under a tenth of the average size')
+  })
+})

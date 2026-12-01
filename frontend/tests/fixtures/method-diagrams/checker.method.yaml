@@ -1,0 +1,28 @@
+# Made-up numbers, small enough to check by hand. A test of the parts, never a page.
+format: method
+name: RL with a checker
+summary: Test fixture.
+parts:
+  - {id: text, kind: text, by: student}
+  - {id: verdict, kind: verdict, by: checker, in: [text], terms: [{times: 1, of: [right]}, {times: -0.01, of: [words_after]}, {times: -0.5, of: [cut_off]}]}
+  - {id: standing, kind: standing, spread: population, in: [verdict]}
+  - {id: student, kind: model, role: student, model: Test, in: [text]}
+  - {id: chances, kind: chances, in: [student]}
+  - {id: pick, kind: pick, in: [chances, text]}
+  - {id: surprise, kind: mark, rule: surprise, in: [pick]}
+  - {id: scaled, kind: mark, rule: scale, in: [surprise, standing]}
+  - {id: per_attempt, kind: combine, over: words, how: mean, in: [scaled]}
+  - {id: one, kind: combine, over: attempts, how: mean, in: [per_attempt]}
+  - {id: update, kind: update, step: given, in: [one]}
+steps:
+  - {id: text, text: a}
+  - {id: verdict, text: a}
+  - {id: standing, text: a}
+  - {id: student, text: a}
+  - {id: chances, text: a}
+  - {id: pick, text: a}
+  - {id: surprise, text: a}
+  - {id: scaled, text: a}
+  - {id: per_attempt, text: a}
+  - {id: one, text: a}
+  - {id: update, text: a}
