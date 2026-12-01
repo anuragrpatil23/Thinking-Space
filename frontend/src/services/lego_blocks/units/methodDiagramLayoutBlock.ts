@@ -28,6 +28,8 @@ export interface MethodDiagramStateBlock {
 const ROW_WIDTH = 230
 const GAP_X = 16
 const GAP_Y = 22
+/** Extra space on each side of a model: its name is wider than its box. */
+const MODEL_ROOM = 14
 
 const nameOf = (p: MethodPartBlock) => p.name ?? p.id
 
@@ -62,10 +64,11 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
   let x = 0
   for (const p of spec.parts) {
     const s = methodPartSizeBlock(p, { values, field })
-    if (!rows.length || (x > 0 && x + s.w > ROW_WIDTH)) { rows.push({ ids: [], h: 0 }); x = 0 }
+    const room = p.kind === 'model' ? MODEL_ROOM : 0
+    if (!rows.length || (x > 0 && x + s.w + 2 * room > ROW_WIDTH)) { rows.push({ ids: [], h: 0 }); x = 0 }
     const row = rows[rows.length - 1]
-    boxes.set(p.id, { x: x + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
-    row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + GAP_X
+    boxes.set(p.id, { x: x + room + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
+    row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + 2 * room + GAP_X
   }
   const rowY: number[] = []
   rows.forEach((r, n) => { rowY.push(n ? rowY[n - 1] - rows[n - 1].h / 2 - GAP_Y - r.h / 2 : 0); for (const id of r.ids) boxes.get(id)!.y = rowY[n] })

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
-import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodNumberBlock, methodSpreadBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
+import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodNumberBlock, methodPairBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
 
 const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
 const spec = (name: string): MethodSpec => {
@@ -229,6 +229,17 @@ describe('what is said about the numbers', () => {
   it('writes small numbers with a real power of ten', () => {
     expect(methodNumberBlock(-0.0000228)).toBe('−2.3 x 10⁻⁵')
     expect(methodNumberBlock(2.3995)).toBe('2.40')
+  })
+  it('gives a step enough digits to add up by hand to the saved result', () => {
+    // page 2's first drawn weight: with three digits of slope and seven decimals, the sum ends one off
+    const [b, s, f] = [-0.0005645751953125, 0.0117445, -0.0005528306937776506]
+    const d = methodStepDigitsBlock(b, s, f, 0.001)
+    expect((Number(b.toFixed(d.weight)) + 0.001 * Number(s.toPrecision(d.slope))).toFixed(d.weight)).toBe(f.toFixed(d.weight))
+    expect((Number(b.toFixed(7)) + 0.001 * Number(s.toPrecision(3))).toFixed(7)).not.toBe(f.toFixed(7))
+  })
+  it('gives two numbers that are compared the same decimals', () => {
+    expect(methodPairBlock(-0.00298577, 0.0887204)).toEqual(['−0.0030', '0.0887'])
+    expect(methodPairBlock(2.39949, 2.18493)).toEqual(['2.40', '2.18'])
   })
   it('counts how the marks are shared out', () => {
     expect(methodSpreadBlock([10, 1, 1, 0.001])[0]).toBe('half of it comes from 1 of the 4 words')

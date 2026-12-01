@@ -223,7 +223,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
   if (part.kind === 'model') {
     const size = methodPartSizeBlock(part, c)
     slab(cx, cy, 0, size.w, size.h, 6, ['slab', roleColour(part.role), 0.18], 1, roleColour(part.role), 1)
-    scene.labels.push({ p: [cx, cy, 3.2], cls: 'sec', parts: [['nm', part.model ?? nameOf(part)], ['', part.in.length > 1 ? `the ${part.role}, after` : `the ${part.role}`]], tag: '*', rank: 46, mode: 'fixed' })
+    scene.labels.push({ p: [cx, cy - size.h / 2 - 4, 0], cls: 'sec', parts: [['nm', part.model ?? nameOf(part)], ['', part.in.length > 1 ? `the ${part.role}, after` : `the ${part.role}`]], tag: '*', rank: 46, mode: 'fixed' })
     return
   }
 
@@ -239,6 +239,8 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
       ['slope', u.slope, biggest(u.slope.flat()) || 1, 'Slope'],
       ['after', u.after, weightTop, 'After'],
     ]
+    const at = [Math.floor(c.cell / nC), c.cell % nC]
+    const sum = methodStepDigitsBlock(u.before[at[0]]?.[at[1]] ?? 0, u.slope[at[0]]?.[at[1]] ?? 0, u.after[at[0]]?.[at[1]] ?? 0, part.step === 'plain' ? (part.direction === 'up' ? 1 : -1) * (u.rate ?? 0) : 0)
     grids.forEach(([key, rows, unit, title], n) => {
       const gx = cx + (n - 1) * step
       const heights: number[] = [], colors: Col[] = []
@@ -249,7 +251,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
       scene.grids.push({ key: `${part.id}:${key}`, cx: gx, cy, p: GRID, nR, nC, w: gw, h: nR * GRID, heights, colors, pick: { stop: c.stop, cells: true } })
       label([gx, cy + size.h / 2 + 0.5, 0], '', [['nm', title], ['', key === 'slope' ? 'its own scale' : `${nR} x ${nC} of ${fmt(u.shape[0])} x ${fmt(u.shape[1])}`]], 50, { mode: 'nudge', anchor: 'bottom' })
       const row = Math.floor(c.cell / nC), col = c.cell % nC
-      if (c.focus && rows[row]?.[col] !== undefined) label([gx, cy - size.h / 2 - 0.9, 0], 'pill on', [['', key === 'slope' ? methodExactBlock(rows[row][col], 3) : rows[row][col].toFixed(7)]], 60, { mode: 'fixed' })
+      if (c.focus && rows[row]?.[col] !== undefined) label([gx, cy - size.h / 2 - 0.9, 0], 'pill on', [['', key === 'slope' ? methodExactBlock(rows[row][col], sum.slope) : rows[row][col].toFixed(sum.weight)]], 60, { mode: 'fixed' })
     })
     label([cx - step / 2, cy, 0], 'pu', [['nm', part.step === 'plain' && u.rate !== undefined ? `${part.direction === 'up' ? '+' : '−'} ${u.rate} x` : 'then']], 50, { mode: 'fixed' })
     label([cx + step / 2, cy, 0], 'pu', [['nm', '=']], 50, { mode: 'fixed' })
@@ -287,6 +289,29 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
 export function methodExactBlock(x: number, digits: number): string {
   const a = Math.abs(x)
   return x === 0 ? '0' : (x < 0 ? '−' : '') + (a >= 0.001 ? a.toPrecision(digits) : power(a, digits - 1))
+}
+
+/**
+ * How many decimals of a weight, and digits of its slope, to write so that a plain step adds up by hand to the saved
+ * result. `move` is the signed rate; 0 when the step is not a plain one. It is the fewest digits that work; if none do, the most.
+ */
+export function methodStepDigitsBlock(before: number, slope: number, after: number, move: number): { weight: number; slope: number } {
+  if (!move) return { weight: 7, slope: 3 }
+  for (let weight = 7; weight <= 10; weight++) {
+    for (let digits = 3; digits <= 6; digits++) {
+      if ((Number(before.toFixed(weight)) + move * Number(slope.toPrecision(digits))).toFixed(weight) === after.toFixed(weight)) return { weight, slope: digits }
+    }
+  }
+  return { weight: 10, slope: 6 }
+}
+
+/** Two numbers to be compared, with the same count of decimals: enough for the smaller of them. */
+export function methodPairBlock(a: number, b: number): [string, string] {
+  const decimals = (x: number) => (x === 0 || Math.abs(x) >= 0.01 ? 2 : Math.abs(x) >= 0.0001 ? methodNumberBlock(x).split('.')[1].length : -1)
+  const [da, db] = [decimals(a), decimals(b)]
+  if (da < 0 || db < 0) return [methodNumberBlock(a), methodNumberBlock(b)]
+  const said = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(Math.max(da, db))
+  return [said(a), said(b)]
 }
 
 /** A chance as it goes into a sum done by hand: near 1 its logarithm needs every saved digit, elsewhere three are enough. */
@@ -362,10 +387,14 @@ export function methodPartCardBlock(part: MethodPartBlock, c: MethodPartContextB
     const nC = u.before[0].length, r = Math.floor(c.cell / nC), k = c.cell % nC
     out.push({ t: 'h3', text: `Row ${r + 1}, column ${k + 1} of ${u.weight}` })
     const b = u.before[r]?.[k], s = u.slope[r]?.[k], f = u.after[r]?.[k]
-    if (b !== undefined) out.push({ t: 'formula', text: part.step === 'plain' ? `${b.toFixed(7)} ${part.direction === 'up' ? '+' : '−'} ${u.rate} x ${s < 0 ? `(${methodExactBlock(s, 3)})` : methodExactBlock(s, 3)} = ${f.toFixed(7)}` : `${b.toFixed(7)} → ${f.toFixed(7)}` })
+    if (b !== undefined) {
+      const d = methodStepDigitsBlock(b, s, f, part.step === 'plain' ? (part.direction === 'up' ? 1 : -1) * (u.rate ?? 0) : 0)
+      const said = methodExactBlock(s, d.slope)
+      out.push({ t: 'formula', text: part.step === 'plain' ? `${b.toFixed(d.weight)} ${part.direction === 'up' ? '+' : '−'} ${u.rate} x ${s < 0 ? `(${said})` : said} = ${f.toFixed(d.weight)}` : `${b.toFixed(d.weight)} → ${f.toFixed(d.weight)}` })
+    }
     const lines = [`drawn: ${u.before.length} x ${nC} of this weight’s ${fmt(u.shape[0])} x ${fmt(u.shape[1])} numbers`]
     if (u.weights_changed) lines.push(`the step was taken on all ${fmt(u.weights_changed)} of the student’s weights`)
-    if (u.result) lines.push(`the same text, read again after the step: ${methodNumberBlock(u.result.before)} before, ${methodNumberBlock(u.result.after)} after`)
+    if (u.result) lines.push(`the same text, read again after the step: ${methodPairBlock(u.result.before, u.result.after).join(' before, ')} after`)
     out.push({ t: 'sizes', lines })
     return out
   }
