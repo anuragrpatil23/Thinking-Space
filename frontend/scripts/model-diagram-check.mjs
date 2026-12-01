@@ -238,8 +238,11 @@ try {
 } catch (e) { if (e !== 'quick') throw e
 } finally {
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
+  const gone = new Promise((done) => { chrome.once('exit', done) })
   ws.close(); chrome.kill(); server.close()
-  await sleep(300); rmSync(work, { recursive: true, force: true })
+  await Promise.race([gone, sleep(5000)]); await sleep(300)
+  // Chrome's helpers may still be writing its profile as it closes: a leftover temporary folder is not a failed check
+  try { rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch (error) { console.warn(`left behind: ${work} (${error.code})`) }
 }
 console.log(JSON.stringify(report, null, 2))
 if (errors.length) process.exitCode = 1

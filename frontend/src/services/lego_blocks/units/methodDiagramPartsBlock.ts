@@ -182,6 +182,8 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
     const unit = part.kind === 'mark' && rows ? Math.max(biggest(rows.flat()), biggest(before?.flat() ?? [])) || 1 : 1
     const signed = part.kind === 'mark' && Boolean([...(rows ?? []), ...(before ?? [])].some((r) => r.some((x) => x < -1e-9)))
     const tall = rows && part.kind === 'mark' ? rows.flat().map(Math.abs).sort((a, b) => b - a)[Math.min(4, rows.flat().length - 1)] : Infinity
+    // an arrow reads as a change, so it is kept for a before and an after
+    const joined = part.names ? 'vs' : '→'
     const chance = (p: number) => (floor !== null ? methodExactBlock(p, 2) : methodChanceBlock(p))
     const author = part.kind === 'text' ? roleOfAuthor(part, c) : undefined
     let base = 0
@@ -215,7 +217,7 @@ export function drawMethodPartBlock(part: MethodPartBlock, cx: number, cy: numbe
             slab(x - w * 0.22, was < 0 ? y0 - wh / 2 : y0 + wh / 2, 0.4, w * 0.4, wh, 0.7, 'muted', 1, 'bg', 0.5)
           }
           slab(was !== null ? x + w * 0.22 : x, v < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, was !== null ? w * 0.4 : w * 0.86, hh, 0.7, colour, 1, 'bg', 0.5)
-          if (here || Math.abs(v) >= tall) label([x, v < 0 ? y0 - hh : y0 + Math.max(hh, was !== null && was > 0 ? tallOf(was) * full : 0), 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? (was !== null ? `${chance(was)} → ${chance(v)}` : chance(v)) : was !== null ? `${methodNumberBlock(was)} → ${methodNumberBlock(v)}` : methodNumberBlock(v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
+          if (here || Math.abs(v) >= tall) label([x, v < 0 ? y0 - hh : y0 + Math.max(hh, was !== null && was > 0 ? tallOf(was) * full : 0), 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? (was !== null ? `${chance(was)} ${joined} ${chance(v)}` : chance(v)) : was !== null ? `${methodNumberBlock(was)} ${joined} ${methodNumberBlock(v)}` : methodNumberBlock(v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
         }
       }
       if (field.per === 1) {

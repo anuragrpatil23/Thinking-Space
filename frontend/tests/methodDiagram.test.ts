@@ -246,7 +246,9 @@ describe('a teacher marks the student\'s own words', () => {
     // the lowest chance on either strip, 0.000003, starts the scale at 10 to the -6; it is shared by the two
     expect(methodLogFloorBlock(sp.parts.find((p) => p.id === 't_close')!, c)).toBe(-6)
     expect(methodLogFloorBlock(sp.parts.find((p) => p.id === 's_close')!, c)).toBe(-6)
-    const labels = layoutMethodDiagramBlock(sp, values, { ...start, focus: 't_close' }).labels.map((l) => l.parts.map((x) => x[1]).join(' '))
+    const labels = layoutMethodDiagramBlock(sp, values, { ...start, t: 1, focus: 't_close' }).labels.filter((l) => l.tag === 'step:t_close').map((l) => l.parts.map((x) => x[1]).join(' '))
+    expect(labels.some((l) => l.includes(' vs '))).toBe(true)
+    expect(labels.some((l) => l.includes('→'))).toBe(false)
     expect(labels.some((l) => l.includes('log scale: no bar is') && l.includes('grey is the student, the colour is the teacher'))).toBe(true)
   })
   it('says student and teacher, not before and after, when the two are not a before and an after', () => {
