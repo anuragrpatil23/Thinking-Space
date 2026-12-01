@@ -28,11 +28,11 @@ A part reads only parts listed before it, and does not know which method it is i
 | `model` | one box; opens its model page. `setting` says how it was run ("thinking on") | the text, and an `update` when it reads with the changed weights. With `closed: true`, the question |
 | `chances` | the likeliest next words at each place | a model |
 | `pick` | the chance of one word at each place: the word in the text, or the one named in `word` | chances (or a model, when its likeliest words are not shown), the text |
-| `mark` | a number for each word, by `rule`: `surprise` (-ln p), `log` (ln p), `log_ratio` (ln p - ln q), `product` (word number x word number), `scale` (word number x attempt number), `given` | picks, or marks and attempt numbers |
+| `mark` | a number for each word, by `rule`: `surprise` (-ln p), `log` (ln p), `log_ratio` (ln p - ln q), `product` (word number x word number), `scale` (word number x attempt number), `minus` (attempt number - word number), `ratio` (p / q), `limited` (see below), `given` | picks, or marks and attempt numbers |
 | `verdict` | a number per attempt: the sum of its `terms`, each a number times named inputs | the text |
 | `standing` | each verdict less the group's average, over its spread | a number per attempt |
 | `share` | an attempt's number divided by its words: what falls on each word | a number per attempt |
-| `combine` | a mean or sum, `over` words or attempts | a number per word or per attempt |
+| `combine` | a mean or sum, `over` each attempt's `words`, the `attempts`, or `all_words` of every attempt together (one number) | a number per word or per attempt |
 | `update` | a corner of one weight: before, slope, after. A plain step goes `down` for a loss (the default) or `up` for a score (`direction`) | the final number |
 
 - **The method's regular name** goes in `known_as`, beside the plain `name`. The page shows it under the title, and the shelf shows it on the card. Check it against the page's sources first.
@@ -50,6 +50,12 @@ A part reads only parts listed before it, and does not know which method it is i
 - **Bars, one per attempt.** With more than two bars, the numbers show only when the part is in view, so the whole view stays readable. An attempt's name stands once under its bar or pair of bars. Under a `share`, or a mean over words that is not `beside` another, so does the length it was divided by.
 - **A step may show several parts** (`with: [ids]`). Each part is in exactly one step. The view frames the step's own part and any small neighbour it shows; the other parts keep their shapes, without labels.
 - **Sums done by hand.** A chance above 0.5 is written with six digits in a card's sum, since three do not give its logarithm back.
+- **A ratio** (`rule: ratio`, two picks) has bars that start at 1. All the ratios in a method share one scale, so rounding never fills a cell. A cell of several words shows the one furthest from 1. Ratios are written with three decimals.
+- **A limited mark** (`rule: limited`, `limit: e`) reads a ratio mark and a word number A: the smaller of r x A and c x A, where c is r kept between 1 - e and 1 + e. Its card counts the words whose ratio is past the limit, and those held by it. A word is held when the limited product is strictly smaller. A word can be past the limit and not held.
+- **Steps in a row.** When an update depends on an earlier one, through any of the parts it reads, its `before` has to equal the `after` of the latest such update, on the same weight and the same corner. Updates that do not depend on each other, such as those of two models, are not compared.
+- **What a card says about a given mark or a ratio** is its range and how many words are on each side of where its bars start, not how its size is shared out. A `minus` mark gets both.
+- **Small numbers.** Below 0.1 a number gets two significant digits (0.029, 0.027), so two close results do not look the same.
+- **Tall drawings** get wider rows once the rows add up to more than 440. The camera's far end moves out only for a view too far off for its usual 1,200. Before that, the whole view of a tall method, or of a wide one on a narrow stage, could be blank, and the check script reported no errors or overlaps. So look at the whole view's picture.
 - **Long texts.** At most 264 cells are drawn. Beyond that, each cell stands for several words, the same number in every attempt, and shows the largest of them, so a peak is never averaged away. The words themselves are only written when a cell is one word.
 - **`cut_off`** is always available as a verdict input, so "a cut-off attempt scores 0" and "a charge per word after a marked place" are data.
 - **Checked, not trusted.** Marks (except `given`), verdicts, standings, combines and `plain` update steps are recomputed, to the saved six digits. Plain steps are checked to 32-bit rounding. A pick has to match its place's chances where the word is among them. Only the drawn corner of weights can be checked; the rest is the run's word.
@@ -59,7 +65,7 @@ A part reads only parts listed before it, and does not know which method it is i
 
 The plain form in Shao 2024, drawn as a score to raise. Parts: `text` (by the student) to `verdict` to `standing`, with `share` beside it; `model` to `chances` to `pick` to `mark: log`, whose per-attempt mean is kept for later; then `mark: scale` by standing, `combine: words, mean`, `combine: attempts, mean`, and an `update` with `direction: up`. Then a second reading, beside the first. `tests/fixtures/method-diagrams/checker-score.method.yaml` is the same wiring without `chances`, on made-up numbers.
 
-- **Why this sum is enough for a first step.** When the student is still the model that wrote the attempts and is also the fixed reference model, each chance ratio is 1, its limit does nothing, and the reference term has no slope. Equation 20 in the paper is then standing / length times the slope of ln(chance), averaged over attempts. Later steps on the same attempts need the ratio, which the parts do not draw.
+- **Why this sum is enough for a first step.** When the student is still the model that wrote the attempts and is also the fixed reference model, each chance ratio is 1, its limit does nothing, and the reference term has no slope. Equation 20 in the paper is then standing / length times the slope of ln(chance), averaged over attempts. Later steps on the same attempts need the ratio and its limit; see PPO below.
 - **The standing.** The paper gives (score - average) / standard deviation, without saying n or n - 1. The page uses n - 1, as TRL does, and leaves out TRL's 0.0001 because the paper has none (TRL's main branch, read 2026-12-01).
 - **`share` is for seeing, not for the sum.** The same division happens inside the mean over words, so nothing reads `share`.
 - **Sampling.** Attempts are drawn at temperature 1, with no filter or penalty, so the chance a word was drawn with is the model's own. With a filter or a penalty it is not, and the page would have to say which one is trained on.
@@ -72,6 +78,14 @@ The standard form in Ko 2026 (arXiv 2603.11137, equation 1), for one attempt and
 - **The clip.** Li 2026i (arXiv 2609.37326, equation 1) clips each mark to between -1 and 1. No rule does this yet, so a clipped page would need one.
 - **How much a few marks carry.** Ko's "update energy" (equation 3) is mark squared times one minus the sum of the student's squared chances, over the most negative marks. The share of the sum of |mark| is a different measure. A page names the one it gives and does not compare the two.
 - **Both models need the same words.** The run checks that the prompts and vocabularies match before it samples.
+
+## PPO, as drawn
+
+Schulman and others 2017 (arXiv 1707.06347), on the eight attempts of the checker page. Parts: `text`, `verdict`, a `model` and its `pick` (the chance when written); `mark: given` for the critic's guess, which reads the model; `mark: minus` (verdict, guess); then, for each step, a `pick` (the chance now, read by the student with its changed weights after step 1), `mark: ratio`, `mark: limited`, `combine: all_words, mean`, and an `update` with `direction: up`. After step 3, one more reading and its ratio are a check. `tests/fixtures/method-diagrams/limited-ratio.method.yaml` is two such steps, on made-up numbers.
+
+- **The critic** is fixed and has no update. Its guess is `given`, because the app cannot rebuild it from what is saved.
+- **The average is over all the words**, as in verl (token-mean). The checker page divides each attempt by its length first, so its words count differently.
+- **Not drawn:** the critic's own loss and the entropy bonus (both in equation 9), verl's rescaling of the advantages, and its second limit for a negative advantage.
 
 ## How to check
 

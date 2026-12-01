@@ -51,7 +51,7 @@ export function methodNumberBlock(x: number): string {
   if (x === 0) return '0'
   const a = Math.abs(x), sign = x < 0 ? '−' : ''
   if (a >= 100) return sign + fmt(Math.round(a))
-  if (a >= 0.01) return sign + a.toFixed(2)
+  if (a >= 0.1) return sign + a.toFixed(2)
   if (a >= 0.0001) return sign + a.toPrecision(2)
   return sign + power(a, 1)
 }
@@ -360,7 +360,7 @@ export function methodStepDigitsBlock(before: number, slope: number, after: numb
 
 /** Two numbers to be compared, with the same count of decimals: enough for the smaller of them. */
 export function methodPairBlock(a: number, b: number): [string, string] {
-  const decimals = (x: number) => (x === 0 || Math.abs(x) >= 0.01 ? 2 : Math.abs(x) >= 0.0001 ? methodNumberBlock(x).split('.')[1].length : -1)
+  const decimals = (x: number) => (x === 0 || Math.abs(x) >= 0.1 ? 2 : Math.abs(x) >= 0.0001 ? methodNumberBlock(x).split('.')[1].length : -1)
   const [da, db] = [decimals(a), decimals(b)]
   if (da < 0 || db < 0) return [methodNumberBlock(a), methodNumberBlock(b)]
   const said = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(Math.max(da, db))

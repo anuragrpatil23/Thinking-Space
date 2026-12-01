@@ -29,6 +29,8 @@ export interface MethodDiagramStateBlock {
 const ROW_WIDTH = 230
 const GAP_X = 16
 const GAP_Y = 22
+/** A drawing taller than this gets wider rows, so the whole of it stays large enough to read. */
+const MOST_TALL = 440
 /** Extra space on each side of a model: its name is wider than its box. */
 const MODEL_ROOM = 14
 /** The loop's line: how far it runs outside the parts, the room for its words beside it, and its dashes. */
@@ -80,15 +82,19 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
 
   // ---- where each part stands
   const boxes = new Map<string, { x: number; y: number; w: number; h: number; row: number }>()
-  const rows: { ids: string[]; h: number }[] = []
-  let x = 0
-  for (const p of spec.parts) {
-    const s = methodPartSizeBlock(p, { values, field })
-    const room = p.kind === 'model' ? MODEL_ROOM : 0
-    if (!rows.length || (x > 0 && x + s.w + 2 * room > ROW_WIDTH)) { rows.push({ ids: [], h: 0 }); x = 0 }
-    const row = rows[rows.length - 1]
-    boxes.set(p.id, { x: x + room + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
-    row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + 2 * room + GAP_X
+  let rows: { ids: string[]; h: number }[] = []
+  for (let wide = ROW_WIDTH; ; wide *= 1.2) {
+    rows = []
+    let x = 0
+    for (const p of spec.parts) {
+      const s = methodPartSizeBlock(p, { values, field })
+      const room = p.kind === 'model' ? MODEL_ROOM : 0
+      if (!rows.length || (x > 0 && x + s.w + 2 * room > wide)) { rows.push({ ids: [], h: 0 }); x = 0 }
+      const row = rows[rows.length - 1]
+      boxes.set(p.id, { x: x + room + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
+      row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + 2 * room + GAP_X
+    }
+    if (rows.length === 1 || rows.reduce((sum, r) => sum + r.h + GAP_Y, -GAP_Y) <= MOST_TALL) break
   }
   const rowY: number[] = []
   rows.forEach((r, n) => { rowY.push(n ? rowY[n - 1] - rows[n - 1].h / 2 - GAP_Y - r.h / 2 : 0); for (const id of r.ids) boxes.get(id)!.y = rowY[n] })
@@ -141,7 +147,9 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, values: MethodValues 
           route.push([out, a[1], 0], [out, below, 0], [side, below, 0], [side, y, 0])
           farRight = Math.max(farRight, side)
         } else route.push([out, a[1], 0], [out, y, 0])
-        route.push([b[0] - 2 - lane, y, 0], [b[0] - 2 - lane, b[1], 0])
+        // the last turn stands clear of the attempts' names, which are just left of the words
+        const turn = b[0] - ((values?.attempts.length ?? 1) > 1 && to.w === field.w ? 5 : 2) - lane
+        route.push([turn, y, 0], [turn, b[1], 0])
       }
       route.push(b)
       for (let n = 0; n + 1 < route.length; n++) mine.push([route[n], route[n + 1]])

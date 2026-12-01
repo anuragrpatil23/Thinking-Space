@@ -351,6 +351,16 @@ describe('a limited ratio, over more than one step', () => {
     expect(eq('one_2', 0, 1)).toContain('5 words, in every attempt together')
     expect(eq('guess', 0, 1)).toBe('')
   })
+  it('gives a long method wider rows, so the whole of it is not a tall thin strip', () => {
+    const m = spec('limited-ratio'), v = limitedValues()
+    // many attempts: more lines of words than two have, in every part
+    const many = <T>(xs: T[]): T[] => new Array(12).fill(0).flatMap(() => xs)
+    const parts = Object.fromEntries(Object.entries(v.parts as Record<string, { words?: unknown[]; attempts?: number[] }>).map(([id, p]) => [id, { ...p, ...(p.words ? { words: many(p.words) } : {}), ...(p.attempts ? { attempts: many(p.attempts) } : {}) }]))
+    const long = { ...v, attempts: many(v.attempts).map((a) => ({ ...a, words: new Array(160).fill('w') })), parts } as unknown as MethodValues
+    const tall = layoutMethodDiagramBlock(m, long, start).all, short = layoutMethodDiagramBlock(m, good('limited-ratio', v), start).all
+    expect(tall.hw).toBeGreaterThan(short.hw)
+    expect(tall.hh * 2).toBeLessThan(500)
+  })
   it('refuses a limit where there is none, a limited mark without one, and a ratio of anything but picks', () => {
     const bad = (from: string, to: string) => { const p = parseMethodSpecBlock(source('limited-ratio').replace(from, to)); return p.ok ? '' : JSON.stringify(p.problems) }
     expect(bad('rule: limited, limit: 0.2, in: [ratio_1', 'rule: limited, in: [ratio_1')).toContain('has a limit')
