@@ -351,6 +351,11 @@ describe('a limited ratio, over more than one step', () => {
     expect(eq('one_2', 0, 1)).toContain('5 words, in every attempt together')
     expect(eq('guess', 0, 1)).toBe('')
   })
+  it('starts on the word the limit changes most, so the limit can be seen at work', () => {
+    const m = spec('limited-ratio'), v = good('limited-ratio', limitedValues())
+    // 1.5 x 0.5 is limited to 0.6, which takes off 0.15; 0.5 x -0.5 is limited to -0.4, which also takes off 0.15; the first one wins
+    expect(methodStartWordBlock(m, v)).toBe(1)
+  })
   it('gives a long method wider rows, so the whole of it is not a tall thin strip', () => {
     const m = spec('limited-ratio'), v = limitedValues()
     // many attempts: more lines of words than two have, in every part

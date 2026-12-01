@@ -5,7 +5,7 @@
 // part looks like is methodDiagramPartsBlock's. Parts run left to right in the
 // order they are listed, wrap to a new row when a row is full, and are joined
 // to the parts they read. Pure.
-import type { MethodPartBlock, MethodSpec, MethodValues } from './methodDiagramFormatBlock'
+import { methodLimitedBlock, type MethodPartBlock, type MethodSpec, type MethodValues } from './methodDiagramFormatBlock'
 import type {
   ModelDiagramCardItemBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
@@ -58,11 +58,17 @@ export function methodDiagramStopsBlock(spec: MethodSpec): { id: string; opId: s
   return spec.steps.map((s, n) => ({ id: s.id, opId: s.id, part: '', specStep: n + 1 }))
 }
 
-/** The word to start on: the one with the largest mark, so the first thing shown is something to see. */
+/** The word to start on: the one a limit changes most, in the first part where a limit counts, or else the one with the largest mark. So the first thing shown is something to see. */
 export function methodStartWordBlock(spec: MethodSpec, values: MethodValues): number {
   // a given mark may be about anything, so one that is worked out comes first
   const mark = spec.parts.find((p) => p.kind === 'mark' && p.rule !== 'given') ?? spec.parts.find((p) => p.kind === 'mark')
-  const rows = mark ? values.parts[mark.id]?.words as number[][] | undefined : undefined
+  const wordsOf = (id: string | undefined) => (id ? values.parts[id]?.words as number[][] | undefined : undefined)
+  // how much the limit takes off each word's number: 0 unless the limit is what counts
+  const taken = spec.parts.filter((p) => p.rule === 'limited').map((p) => {
+    const [ratio, number] = p.in.map(wordsOf)
+    return ratio?.map((r, k) => r.map((x, j) => { const y = number?.[k]?.[j] ?? 0, l = methodLimitedBlock(x, y, p.limit!); return l.held ? x * y - l.mark : 0 }))
+  })
+  const rows = taken.find((r) => r?.some((xs) => xs.some((x) => x > 0))) ?? wordsOf(mark?.id)
   let best = -1, at = values.attempts[0].first_marked, base = 0
   values.attempts.forEach((a, k) => {
     rows?.[k]?.forEach((v, j) => { if (Math.abs(v) > best) { best = Math.abs(v); at = base + a.first_marked + j } })
