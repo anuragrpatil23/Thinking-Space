@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -56,13 +56,22 @@ export function SheetFrameBlock({
   }, [onClose])
 
   const sheet = useResizableSheetBlock(sheetKey, defaultWidth, minWidth ? { minWidth } : undefined)
+  // The aside needs room left of the sheet: in a narrow window it is not drawn at all rather than crushed.
+  const [viewport, setViewport] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth))
+  useEffect(() => {
+    if (!aside) return
+    const onResize = () => setViewport(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [aside])
+  const asideRoom = viewport - Math.min(viewport * 0.96, sheet.width)
 
   return createPortal(
     <>
       <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm" onClick={onClose} />
       <SheetResizeHandleBlock {...sheet.handle} />
-      {aside && (
-        <div style={{ right: `min(96vw, ${sheet.width}px)`, width: `min(460px, calc(100vw - min(96vw, ${sheet.width}px)))` }} className="pointer-events-none fixed inset-y-0 z-[121] hidden flex-col overflow-y-auto px-6 pb-8 pt-20 lg:flex">
+      {aside && asideRoom >= 320 && (
+        <div style={{ right: `min(96vw, ${sheet.width}px)`, width: `min(460px, calc(100vw - min(96vw, ${sheet.width}px)))` }} className="pointer-events-none fixed inset-y-0 z-[121] flex flex-col overflow-y-auto px-6 pb-8 pt-20">
           <div className="pointer-events-auto">{aside}</div>
         </div>
       )}
