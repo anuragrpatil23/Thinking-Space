@@ -64,8 +64,9 @@ export default function LinkedCodeFolderSheetBlock({ folderId, name, start, init
   // Stops at the sheet: through the portal, React would otherwise pass these to a canvas behind it.
   return createPortal(
     <div onPointerDown={stop} onMouseDown={stop} onClick={stop} onDoubleClick={stop} onWheel={stop}>
-      <div className="fixed inset-0 z-50 bg-background/60 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-label={`${name} files`} data-ltm-sheet="" style={{ maxWidth: width }} className={cn('fixed inset-y-0 right-0 z-50 flex w-full animate-slide-in border-l border-border bg-background shadow-2xl', resizing && 'select-none')}>
+      {/* Above any sheet it opens from (the si-research board panel is z-121). */}
+      <div className="fixed inset-0 z-[130] bg-background/60 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-label={`${name} files`} data-ltm-sheet="" style={{ maxWidth: width }} className={cn('fixed inset-y-0 right-0 z-[131] flex w-full animate-slide-in border-l border-border bg-background shadow-2xl', resizing && 'select-none')}>
         <SheetResizeHandleBlock {...handle} />
         <nav aria-label="Files" className="flex w-[280px] shrink-0 flex-col border-r border-border/60">
           <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 px-3">
