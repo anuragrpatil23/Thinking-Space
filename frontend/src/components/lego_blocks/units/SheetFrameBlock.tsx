@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
@@ -65,11 +65,41 @@ export function SheetFrameBlock({
     return () => window.removeEventListener('resize', onResize)
   }, [aside])
   const asideRoom = viewport - Math.min(viewport * 0.96, sheet.width)
+  // Without room, the aside waits behind a small button on the sheet's edge and opens over the sheet when asked.
+  const [asideOpen, setAsideOpen] = useState(false)
 
   return createPortal(
     <>
       <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm" onClick={onClose} />
       <SheetResizeHandleBlock {...sheet.handle} />
+      {aside && asideRoom < 320 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setAsideOpen(value => !value)}
+            aria-expanded={asideOpen}
+            aria-label="Where this sits"
+            title="Where this sits"
+            style={{ right: `calc(min(96vw, ${sheet.width}px) - 18px)` }}
+            className="fixed top-20 z-[123] flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-md hover:text-foreground"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+          {asideOpen && (
+            <>
+              <div className="fixed inset-0 z-[123]" onClick={() => setAsideOpen(false)} />
+              {/* A click inside (a box opening its level) closes it too. */}
+              <div
+                onClick={() => setAsideOpen(false)}
+                style={{ right: `calc(min(96vw, ${sheet.width}px) - min(360px, 90vw) - 24px)` }}
+                className="fixed top-32 z-[124] max-h-[calc(100vh-10rem)] w-[min(360px,90vw)] overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-2xl"
+              >
+                {aside}
+              </div>
+            </>
+          )}
+        </>
+      )}
       {aside && asideRoom >= 320 && (
         <div style={{ right: `min(96vw, ${sheet.width}px)`, width: `min(460px, calc(100vw - min(96vw, ${sheet.width}px)))` }} className="pointer-events-none fixed inset-y-0 z-[121] flex flex-col overflow-y-auto px-6 pb-8 pt-20">
           <div className="pointer-events-auto">{aside}</div>
