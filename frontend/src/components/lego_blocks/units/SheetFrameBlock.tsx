@@ -27,6 +27,7 @@ export function SheetFrameBlock({
   as: Panel = 'div',
   onSubmit,
   className,
+  aside,
   children,
 }: {
   /** Where the dragged width is remembered. */
@@ -39,6 +40,8 @@ export function SheetFrameBlock({
   as?: 'div' | 'form'
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void
   className?: string
+  /** Drawn outside the sheet, on the dimmed page just left of its edge, with no ground of its own. Wide screens only. */
+  aside?: ReactNode
   children: ReactNode
 }) {
   useEffect(() => {
@@ -58,6 +61,11 @@ export function SheetFrameBlock({
     <>
       <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm" onClick={onClose} />
       <SheetResizeHandleBlock {...sheet.handle} />
+      {aside && (
+        <div style={{ right: `min(96vw, ${sheet.width}px)`, width: `min(460px, calc(100vw - min(96vw, ${sheet.width}px)))` }} className="pointer-events-none fixed inset-y-0 z-[121] hidden flex-col overflow-y-auto px-6 pb-8 pt-20 lg:flex">
+          <div className="pointer-events-auto">{aside}</div>
+        </div>
+      )}
       {/* `bg-card`, not `bg-background`: the page background is a faint grey
           that the panel was inheriting, so a sheet read as a dimmer copy of the
           page instead of a sheet lifted off it. */}
