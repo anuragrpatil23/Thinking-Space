@@ -20,6 +20,12 @@ import {
 } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
 import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
+import {
+  ensureMarkdownFenceRenderersBlock,
+  markdownFenceRendererBlock,
+  markdownFenceRenderersVersionBlock,
+  subscribeMarkdownFenceRenderersBlock,
+} from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import { X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, List, LayoutDashboard, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
@@ -1129,6 +1135,10 @@ function MarkdownTextDocumentRuntimeBlock({
   type MarkdownAnchorProps = ComponentPropsWithoutRef<'a'> & { node?: unknown }
   type MarkdownParagraphProps = ComponentPropsWithoutRef<'p'> & { node?: unknown }
   type MarkdownImageProps = ComponentPropsWithoutRef<'img'> & { node?: unknown }
+  // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
+  useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
+  const fenceRenderersVersion = useSyncExternalStore(subscribeMarkdownFenceRenderersBlock, markdownFenceRenderersVersionBlock)
+
   const markdownComponents = useMemo(() => {
     return {
       a: ({ href, children, ...props }: MarkdownAnchorProps) => {
@@ -1261,10 +1271,17 @@ function MarkdownTextDocumentRuntimeBlock({
           const source = Array.isArray(children) ? children.join('') : String(children ?? '')
           return <TikzDiagramBlock source={source.replace(/\n$/, '')} />
         }
+        const fence = lang ? markdownFenceRendererBlock(lang) : undefined
+        if (fence) {
+          const source = Array.isArray(children) ? children.join('') : String(children ?? '')
+          return <>{fence.render(source.replace(/\n$/, ''), path)}</>
+        }
         return <code className={className} {...props}>{children}</code>
       },
     }
-  }, [openLinkedPath, path])
+  // fenceRenderersVersion: a renderer that loads later redraws the fences
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openLinkedPath, path, fenceRenderersVersion])
 
   const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
     if (pendingFullRender) {
