@@ -147,20 +147,26 @@ function markerIndentInList(lines: string[], start: number, end: number): string
 type HastNodeBlock = { type: string; tagName?: string; value?: string; children?: HastNodeBlock[] }
 const BLOCK_TAGS = new Set(['p', 'ul', 'ol', 'pre', 'blockquote', 'table', 'div', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const isBlockNode = (node: HastNodeBlock | undefined) => node?.type === 'element' && BLOCK_TAGS.has(node.tagName ?? '')
+/** Containers whose only text children are the "\n" between their rows/items. */
+const STRUCTURAL_TAGS = new Set(['ul', 'ol', 'table', 'thead', 'tbody', 'tfoot', 'tr'])
+const isWhitespaceText = (node: HastNodeBlock) => node.type === 'text' && !(node.value ?? '').trim()
 
 /** Rehype plugin: drop whitespace-only text that only separates block children
  *  of a list item or quote. Invisible normally, but with "preserve newlines"
  *  (`white-space: pre-wrap` on `li`) the "\n" before a loose item's `<p>` put
  *  the bullet on a line of its own, text below. Inline soft breaks (between
- *  two inline nodes) are left alone. */
+ *  two inline nodes) are left alone. The "\n" between the items of a list
+ *  (or rows of a table) goes too: a nested list inherits `pre-wrap` from its
+ *  parent item, so each one drew an empty line between bullets. */
 export function rehypeTrimBlockWhitespaceBlock() {
   const visit = (node: HastNodeBlock) => {
     if (!node.children) return
-    if (node.type === 'element' && (node.tagName === 'li' || node.tagName === 'blockquote')) {
+    if (node.type === 'element' && STRUCTURAL_TAGS.has(node.tagName ?? '')) {
+      node.children = node.children.filter(child => !isWhitespaceText(child))
+    } else if (node.type === 'element' && (node.tagName === 'li' || node.tagName === 'blockquote')) {
       const kids = node.children
       node.children = kids.filter((child, i) => !(
-        child.type === 'text'
-        && !(child.value ?? '').trim()
+        isWhitespaceText(child)
         && (isBlockNode(kids[i - 1]) || isBlockNode(kids[i + 1]))
       ))
     }

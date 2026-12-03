@@ -25,6 +25,14 @@ describe('markdown view rendering (2026-10-29 viewer bugs)', () => {
     expect(html).toContain('<li><p>patching maybe?</p></li>')
   })
 
+  it('a tight nested list has no whitespace between its items', () => {
+    const html = render('- **What we change**\n  - **Trained models** (rows)\n    - Untrained\n    - Trained\n  - **The approaches**\n    - one\n- **What we measure**\n')
+    expect(html).not.toMatch(/<\/li>\s+<li>/)
+    expect(html).not.toMatch(/<(ul|ol)>\s/)
+    expect(html).not.toMatch(/\s<\/(ul|ol)>/)
+    expect(html).toContain('<li>Untrained</li><li>Trained</li>')
+  })
+
   it('a long gap inside a list does not turn the indented text after it into code', () => {
     const html = render('- VLM task.\n  - better tasks\n\n    counting estimation\n\n\n\n    methods for introspection\n\n    - steering vectors\n')
     expect(html).not.toContain('<pre>')
