@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Highlighter, PenLine } from 'lucide-react'
+import { Eraser, Highlighter, PenLine } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   PDF_MARK_PALETTE_BLOCK,
@@ -91,9 +91,11 @@ export default function PdfMarkSettingsBlock({
             will this draw" in one shape; an icon with a loose dot beside it
             read as two unrelated things. */}
         <span className="relative flex h-5 w-5 items-start justify-center">
-          {style.penTool === 'highlighter'
-            ? <Highlighter className="h-4 w-4" strokeWidth={1.75} />
-            : <PenLine className="h-4 w-4" strokeWidth={1.75} />}
+          {style.penTool === 'eraser'
+            ? <Eraser className="h-4 w-4" strokeWidth={1.75} />
+            : style.penTool === 'highlighter'
+              ? <Highlighter className="h-4 w-4" strokeWidth={1.75} />
+              : <PenLine className="h-4 w-4" strokeWidth={1.75} />}
           <span
             aria-hidden="true"
             className="absolute inset-x-0.5 bottom-0 h-[3px] rounded-full ring-1 ring-inset ring-black/10 dark:ring-white/15"
@@ -116,8 +118,8 @@ export default function PdfMarkSettingsBlock({
               not, and without this there was no way to highlight with the
               Pencil at all. */}
           <PdfMarkSectionLabelBlock>Apple Pencil</PdfMarkSectionLabelBlock>
-          <div className="grid grid-cols-2 gap-1.5">
-            {(['pen', 'highlighter'] as PdfPenToolBlock[]).map((penTool) => (
+          <div className="grid grid-cols-3 gap-1.5">
+            {(['pen', 'highlighter', 'eraser'] as PdfPenToolBlock[]).map((penTool) => (
               <button
                 key={penTool}
                 type="button"
@@ -129,11 +131,13 @@ export default function PdfMarkSettingsBlock({
                     : 'border-input hover:bg-muted',
                 )}
               >
-                {penTool === 'pen' ? 'Draw' : 'Highlight'}
+                {penTool === 'pen' ? 'Draw' : penTool === 'highlighter' ? 'Highlight' : 'Erase'}
               </button>
             ))}
           </div>
 
+          {style.penTool !== 'eraser' && (
+          <>
           <div className="my-3 h-px bg-border" />
 
           <PdfMarkSectionLabelBlock>
@@ -166,11 +170,15 @@ export default function PdfMarkSettingsBlock({
             ))}
           </div>
           )}
+          </>
+          )}
 
           <p className="mt-3 text-[11px] leading-snug text-muted-foreground">
-            {style.penTool === 'highlighter'
-              ? 'Drag the Pencil across text to highlight it. A finger still scrolls.'
-              : 'Draw anywhere with the Pencil. A finger still scrolls.'}
+            {style.penTool === 'eraser'
+              ? 'Rub the Pencil over ink or a highlight to remove it. A finger still scrolls.'
+              : style.penTool === 'highlighter'
+                ? 'Drag the Pencil across text to highlight it. A finger still scrolls.'
+                : 'Draw anywhere with the Pencil. A finger still scrolls.'}
             {' '}Selecting text with a finger always offers highlight colours.
           </p>
         </div>,

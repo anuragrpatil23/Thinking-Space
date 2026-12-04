@@ -1,0 +1,215 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
+import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
+import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
+import {
+  loadReadingLibraryOrch,
+  loadReadingReviewOrch,
+  recordReadingReviewOrch,
+  type ReadingLibraryOrch,
+  type ReadingMarkSourceBlock,
+  type ReadingReviewGradeBlock,
+  type ReadingReviewOrch,
+} from '@/services/orchestrators/readingLibraryOrch'
+
+/* The Reading tab: what you have marked while reading, and a few of those
+   marks brought back each day.
+
+   Laid out like the F9 and si-research tabs — views in a sidebar, the view
+   itself beside it. "AI Textbooks" is one of the views when this build has
+   them; it keeps its own address (/textbooks) because it navigates within
+   itself by that address, and is handed in here as `children`.
+
+   Pillars: a highlight is a thought-in-waiting (individual thinking), the
+   review is where it is turned over again, and the same records are what an
+   agent will read to know what the reader found worth marking. */
+
+export type ReadingViewOrch = 'review' | 'highlights' | 'textbooks'
+
+const VIEW_PARAM_ORCH = 'view'
+
+function openSourceOrch(navigate: ReturnType<typeof useNavigate>, source: ReadingMarkSourceBlock): void {
+  if (source.path) navigate(`/thinking-space?file=${encodeURIComponent(source.path)}`)
+}
+
+export default function ReadingOrch({ textbooksAvailable = false, children }: {
+  textbooksAvailable?: boolean
+  /** The AI Textbooks view, when the address is its own. */
+  children?: ReactNode
+}) {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const view: ReadingViewOrch = children
+    ? 'textbooks'
+    : params.get(VIEW_PARAM_ORCH) === 'highlights' ? 'highlights' : 'review'
+
+  const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
+  const [review, setReview] = useState<ReadingReviewOrch | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  /* How many of today's cards have been answered in this sitting. */
+  const [answered, setAnswered] = useState(0)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  /* Loaded when the tab is opened, and again when it comes back to the front.
+     Nothing here runs on a timer (docs/contracts/ENERGY.md). */
+  const loadOrch = useCallback(async () => {
+    try {
+      const loaded = await loadReadingLibraryOrch()
+      setLibrary(loaded)
+      setReview(await loadReadingReviewOrch(loaded))
+      setAnswered(0)
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadOrch()
+    const handleVisibilityOrch = () => {
+      if (document.visibilityState === 'visible') void loadOrch()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityOrch)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
+  }, [loadOrch])
+
+  const items = useMemo<ReadingSidebarItemBlock[]>(() => [
+    { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
+    { id: 'highlights', label: 'Highlights', icon: Highlighter, count: library?.total },
+    ...(textbooksAvailable ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
+  ], [answered, library?.total, review, textbooksAvailable])
+
+  const selectViewOrch = useCallback((id: string) => {
+    if (id === 'textbooks') navigate('/textbooks')
+    else navigate(id === 'highlights' ? `/reading?${VIEW_PARAM_ORCH}=highlights` : '/reading')
+  }, [navigate])
+
+  const current = review?.items[answered] ?? null
+
+  const gradeOrch = useCallback((grade: ReadingReviewGradeBlock) => {
+    if (!current) return
+    setAnswered((count) => count + 1)
+    setSaveError(null)
+    /* The card moves on at once; the write follows. If it fails the reader is
+       told, and the mark simply comes up again tomorrow. */
+    void recordReadingReviewOrch(current.key, grade).catch((cause) => {
+      setSaveError(cause instanceof Error ? cause.message : String(cause))
+    })
+  }, [current])
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden md:flex-row">
+      <ReadingSidebarBlock items={items} activeId={view} onSelect={selectViewOrch} />
+      <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#F5F5F7] dark:bg-zinc-950">
+        {view === 'textbooks' && children}
+
+        {view !== 'textbooks' && error && (
+          <p className="px-7 pt-6 text-sm text-red-600 dark:text-red-400">Could not read your highlights: {error}</p>
+        )}
+        {view !== 'textbooks' && !error && !library && (
+          <p className="px-7 pt-6 text-sm text-zinc-500">Reading your highlights.</p>
+        )}
+
+        {view === 'review' && library && review && (
+          <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 sm:px-7">
+            <div className="mb-6 flex items-baseline justify-between">
+              <h1 className="text-xl font-semibold tracking-tight">Review</h1>
+              {review.items.length > 0 && (
+                <p className="text-[13px] tabular-nums text-zinc-500">
+                  {Math.min(answered + 1, review.items.length)} of {review.items.length}
+                </p>
+              )}
+            </div>
+
+            {saveError && (
+              <p className="mb-4 text-sm text-red-600 dark:text-red-400">
+                That answer was not saved, so this highlight will come up again: {saveError}
+              </p>
+            )}
+
+            {current ? (
+              <>
+                <div className="rounded-2xl border border-border/60 bg-background p-6 shadow-sm sm:p-8">
+                  <ReadingMarkCardBlock mark={current.mark} size="card" />
+                  <button
+                    type="button"
+                    onClick={() => openSourceOrch(navigate, current.source)}
+                    className="mt-6 block text-left text-[13px] text-zinc-500 underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    {current.source.title || current.source.path}
+                    {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
+                  </button>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => gradeOrch('keep')}
+                    className="min-h-[44px] rounded-full bg-zinc-900 px-6 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                  >
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => gradeOrch('less')}
+                    className="min-h-[44px] rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
+                  >
+                    Show less often
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => gradeOrch('never')}
+                    className="min-h-[44px] rounded-full px-4 text-sm text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-foreground dark:hover:bg-zinc-800"
+                  >
+                    Don’t show again
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-zinc-500">
+                {library.total === 0
+                  ? 'Nothing to review yet. Highlight something while you read and it will come back here, starting the day after.'
+                  : review.items.length > 0 || review.reviewedToday > 0
+                    ? `That is today’s review.${review.waiting > 0 ? ` ${review.waiting} more are waiting for the days ahead.` : ''}`
+                    : 'Nothing is due today. New highlights come up the day after you make them.'}
+              </div>
+            )}
+          </div>
+        )}
+
+        {view === 'highlights' && library && (
+          <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-7">
+            <h1 className="mb-6 text-xl font-semibold tracking-tight">Highlights</h1>
+            {library.sources.length === 0 && (
+              <p className="text-sm text-zinc-500">No highlights yet. They appear here as you mark what you read.</p>
+            )}
+            {library.sources.map(({ source, marks }) => (
+              <section key={source.id} className="mb-8">
+                <button
+                  type="button"
+                  onClick={() => openSourceOrch(navigate, source)}
+                  className="mb-3 flex w-full items-baseline justify-between gap-3 text-left"
+                >
+                  <span className="truncate text-[15px] font-semibold underline-offset-2 hover:underline">
+                    {source.title || source.path}
+                  </span>
+                  <span className="shrink-0 text-[12px] tabular-nums text-zinc-500">{marks.length}</span>
+                </button>
+                <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
+                  {marks.map(({ id, mark }) => (
+                    <li key={id} className="px-4 py-3.5">
+                      <ReadingMarkCardBlock mark={mark} />
+                      {readingMarkWhereBlock(mark) && (
+                        <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

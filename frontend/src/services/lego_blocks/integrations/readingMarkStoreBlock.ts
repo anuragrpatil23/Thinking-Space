@@ -105,3 +105,13 @@ export async function writeReadingMarkFileBlock(
   await ensureDirBlock(fs, dir)
   await fs.write(`${dir}/${readingMarkFileNameBlock(install, kind)}`, serializeReadingMarkFileBlock(file))
 }
+
+/** The folder name of every source that has marks. */
+export async function listReadingMarkSourceIdsBlock(fs: VaultFS): Promise<string[]> {
+  try {
+    if (!(await fs.exists(READING_MARKS_DIR_BLOCK))) return []
+    return (await fs.list(READING_MARKS_DIR_BLOCK)).folders.filter((name) => !name.startsWith('.'))
+  } catch {
+    return []
+  }
+}

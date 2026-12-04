@@ -225,6 +225,63 @@ export function hitTestPdfMarksBlock(
   return best?.id ?? null
 }
 
+export interface PdfMarkErasureBlock {
+  id: string
+  /** The strokes left after the pass, as stored. Absent: the whole mark goes. */
+  strokes?: number[][]
+}
+
+/**
+ * What an eraser pass removes. `points` and `radius` are in PDF units.
+ *
+ * Ink is erased a stroke at a time — a handwritten word is one mark of several
+ * strokes, and rubbing out one letter must not take the word. A highlight is
+ * one band of text and goes whole.
+ */
+export function erasePdfMarksAtBlock(
+  live: readonly LiveReadingMarkBlock[],
+  page: number,
+  points: readonly PointBlock[],
+  radius: number,
+): PdfMarkErasureBlock[] {
+  const erasures: PdfMarkErasureBlock[] = []
+  if (points.length === 0) return erasures
+  for (const { id, mark } of live) {
+    if (mark.loc.page !== page) continue
+
+    if (mark.kind === 'text') {
+      const q = mark.loc.quads ?? []
+      let hit = false
+      for (let index = 0; index + 7 < q.length && !hit; index += 8) {
+        const left = Math.min(q[index], q[index + 4])
+        const right = Math.max(q[index + 2], q[index + 6])
+        const top = Math.max(q[index + 1], q[index + 3])
+        const bottom = Math.min(q[index + 5], q[index + 7])
+        hit = points.some((point) =>
+          point.x >= left && point.x <= right && point.y >= bottom && point.y <= top)
+      }
+      if (hit) erasures.push({ id })
+      continue
+    }
+
+    const stored = mark.strokes ?? []
+    const dims = mark.dims ?? 2
+    const unit = mark.unit ?? READING_MARK_STROKE_UNIT_BLOCK
+    const kept = stored.filter((stroke) => {
+      const path = unpackReadingMarkStrokeBlock(stroke, dims, unit)
+      for (let index = 0; index < path.length; index += 1) {
+        const a = path[index]
+        const b = path[index + 1] ?? a
+        if (points.some((point) => distanceToSegmentBlock(point, a, b) <= radius)) return false
+      }
+      return true
+    })
+    if (kept.length === stored.length) continue
+    erasures.push(kept.length === 0 ? { id } : { id, strokes: kept })
+  }
+  return erasures
+}
+
 /** The marks on screen as overlay drafts, in reading order. */
 export function pdfDraftsFromReadingMarksBlock(
   live: readonly LiveReadingMarkBlock[],

@@ -121,6 +121,12 @@ the notebook and in review like any highlight.
   the word.
 - Ink marks live in `<install>.ink.json` so making a highlight never rewrites
   handwriting and the reverse.
+- **Stroke simplification is bounded and in screen terms.** Ramer-Douglas-Peucker
+  with a tolerance of a fraction of a CSS pixel divided by the zoom. A fixed
+  tolerance in document units visibly reshapes handwriting written zoomed in.
+- **The eraser removes ink a stroke at a time and a highlight whole**, and reads
+  the marks from the store, not from the last render: several passes happen
+  between renders, and a stale copy puts erased strokes back.
 
 ### Input seam
 
@@ -160,6 +166,18 @@ the notebook and in review like any highlight.
 - Everything else reads the IndexedDB `marks` table, which is a rebuildable
   cache of the files. Each mark is indexed as a node whose parent is its source.
 - Compare file mtimes at whole-second resolution (iOS Memory contract).
+
+## Review
+
+- A review answer is one appended line in `reading/review/YYYY-MM-DD.<install>.jsonl`:
+  `{ key: "<sourceId>/<markId>", at, grade: "keep" | "less" | "never" }`.
+- **The schedule is derived from that log every time and stored nowhere**
+  (`readingReviewBlock`). Never write a due date, an interval or a counter onto
+  a mark: changing the schedule must stay a code change, not a migration.
+- Today's list is built when the Reading tab opens or returns to the front.
+  No timers (Energy).
+- The Reading tab currently reads the mark files directly
+  (`readingLibraryOrch`); it moves to the IndexedDB table when that exists.
 
 ## PDF importer (automatic)
 

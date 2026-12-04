@@ -32,6 +32,9 @@ export interface PdfReadingMarksStateBlock {
   undoLastMark: () => void
   canUndo: boolean
   saveState: 'idle' | 'pending' | 'saved' | 'failed'
+  /** The marks as they are this instant, not as of the last render. For work
+   *  that makes several changes between renders, such as an eraser pass. */
+  readMarks: () => readonly LiveReadingMarkBlock[]
   /** Await before rastering a page — see pdfMarkImportOrch. */
   beforePageRender: (pageNumber: number) => Promise<void>
 }
@@ -101,6 +104,8 @@ export function usePdfReadingMarksBlock(params: {
     })
   }, [])
 
+  const readMarks = useCallback(() => handleRef.current?.session.getLive() ?? EMPTY_LIVE_BLOCK, [])
+
   const beforePageRender = useCallback((pageNumber: number): Promise<void> =>
     handleRef.current?.importer.ensurePage(pageNumber) ?? Promise.resolve(), [])
 
@@ -113,6 +118,7 @@ export function usePdfReadingMarksBlock(params: {
     undoLastMark,
     canUndo: madeHere.length > 0,
     saveState,
+    readMarks,
     beforePageRender,
   }
 }

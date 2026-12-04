@@ -6,6 +6,8 @@ import {
   type PointBlock,
 } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
 
+const SIMPLIFY_TOLERANCE_CSS_PX_BLOCK = 0.33
+
 /* Pen capture for a PDF page, as handler props to spread on the page element.
 
    **A pen touching the page is unambiguous intent, so there is no draw mode.**
@@ -25,8 +27,9 @@ import {
 export function usePenInkCaptureBlock(params: {
   geometry: PdfPageGeometryBlock | undefined
   enabled: boolean
-  /** 'highlighter' collects the text under the stroke instead of drawing it. */
-  tool?: 'pen' | 'highlighter'
+  /** 'highlighter' collects the text under the stroke instead of drawing it;
+   *  'eraser' draws nothing and reports where the nib has been. */
+  tool?: 'pen' | 'highlighter' | 'eraser'
   onPaint: (strokePdfPoints: readonly PointBlock[]) => void
   /** `quote` is the text the stroke marks (an underline, a loop around a
    *  phrase), or '' for free ink. The stroke itself is always kept as drawn. */
@@ -36,8 +39,12 @@ export function usePenInkCaptureBlock(params: {
   /** The band the highlighter has covered so far, in client rects, while the
    *  pen is still down. Called with [] to clear it. */
   onPaintHighlight?: (rects: DOMRect[]) => void
+  /** The eraser's path since the last call, in PDF space, and where the nib
+   *  is now in client space. Called with ([], null) when the pen lifts. */
+  onErase?: (pdfPoints: PointBlock[], client: PointBlock | null) => void
 }) {
-  const { geometry, enabled, tool = 'pen', onPaint, onCommit, onCommitHighlight, onPaintHighlight } = params
+  const { geometry, enabled, tool = 'pen', onPaint, onCommit, onCommitHighlight, onPaintHighlight, onErase } = params
+  const erasedUpToRef = useRef(0)
   /* The highlighter's running answer to "which text has the nib crossed".
      Kept across pointer events so each one only hit-tests its own samples. */
   const trailNodesRef = useRef<TrailNodeBlock[]>([])
@@ -112,8 +119,14 @@ export function usePenInkCaptureBlock(params: {
     clientTrailRef.current = [{ x: event.clientX, y: event.clientY }]
     trailNodesRef.current = []
     trailDoneRef.current = 0
+    erasedUpToRef.current = 0
+    if (tool === 'eraser') {
+      erasedUpToRef.current = 1
+      onErase?.([point], { x: event.clientX, y: event.clientY })
+      return
+    }
     onPaint(strokeRef.current)
-  }, [enabled, geometry, onPaint, readPdfPointBlock])
+  }, [enabled, geometry, onErase, onPaint, readPdfPointBlock, tool])
 
   const onPointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
     if (!drawingRef.current) return
@@ -139,6 +152,13 @@ export function usePenInkCaptureBlock(params: {
       onPaint(strokeRef.current)
       return
     }
+    if (tool === 'eraser') {
+      const fresh = strokeRef.current.slice(erasedUpToRef.current)
+      erasedUpToRef.current = strokeRef.current.length
+      const trail = clientTrailRef.current
+      onErase?.(fresh, trail[trail.length - 1] ?? null)
+      return
+    }
     /* The highlighter never shows the path of the nib — a line that then
        settles into a highlight is not what a marker does. It shows the band
        itself, growing over the words as the nib crosses them. Showing nothing
@@ -156,7 +176,7 @@ export function usePenInkCaptureBlock(params: {
         clientTrailRef.current, trailDoneRef.current, container, trailNodesRef.current)
       onPaintHighlight(resolveTrailNodesBlock(trailNodesRef.current, container.ownerDocument).rects)
     })
-  }, [onPaint, onPaintHighlight, readPdfPointBlock, tool])
+  }, [onErase, onPaint, onPaintHighlight, readPdfPointBlock, tool])
 
   const onPointerUp = useCallback((event: React.PointerEvent<HTMLElement>) => {
     if (!drawingRef.current) return
@@ -164,7 +184,19 @@ export function usePenInkCaptureBlock(params: {
     event.preventDefault()
     restoreSelectionBlock()
 
-    const points = simplifyStrokeBlock(strokeRef.current)
+    if (tool === 'eraser') {
+      strokeRef.current = []
+      clientTrailRef.current = []
+      onErase?.([], null)
+      return
+    }
+
+    /* A third of a CSS pixel, in PDF units at the current zoom: nothing the
+       reader could see is dropped, however far in they are writing. */
+    const points = simplifyStrokeBlock(
+      strokeRef.current,
+      geometry ? SIMPLIFY_TOLERANCE_CSS_PX_BLOCK / geometry.scale : undefined,
+    )
     const trail = clientTrailRef.current
     strokeRef.current = []
     clientTrailRef.current = []
@@ -193,7 +225,7 @@ export function usePenInkCaptureBlock(params: {
 
     /* A tap is not a stroke, and would serialize as a degenerate InkList. */
     if (points.length >= 2) onCommit(points, quoteMarkedByStrokeBlock(trail, event.currentTarget))
-  }, [onCommit, onCommitHighlight, onPaint, onPaintHighlight, tool])
+  }, [geometry, onCommit, onCommitHighlight, onErase, onPaint, onPaintHighlight, tool])
 
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }
 }

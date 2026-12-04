@@ -34,7 +34,7 @@ import {
   type PdfMarkStyleBlock,
 } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
 import { usePdfReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/usePdfReadingMarksBlock'
-import { hitTestPdfMarksOrch, pdfInkMarkOrch, pdfTextMarkOrch } from '@/services/orchestrators/pdfReadingMarksOrch'
+import { erasePdfMarksAtOrch, hitTestPdfMarksOrch, pdfInkMarkOrch, pdfTextMarkOrch } from '@/services/orchestrators/pdfReadingMarksOrch'
 import {
   mergeSelectionRectsBlock,
   screenRectToQuadPointsBlock,
@@ -178,6 +178,7 @@ const HIGHLIGHT_COLORS_BLOCK = PDF_MARK_PALETTE_BLOCK.filter((color) => color.ke
    delete it, has to mean the word. */
 const INK_GROUP_WINDOW_MS_BLOCK = 1500
 const INK_GROUP_REACH_PDF_BLOCK = 48
+const ERASER_RADIUS_CSS_PX_BLOCK = 9
 const PDFJS_DOCUMENT_OPTIONS_BLOCK = {
   cMapUrl: '/pdfjs/cmaps/',
   cMapPacked: true,
@@ -1271,6 +1272,7 @@ export default function PdfDocumentBlock({
     undoLastMark,
     canUndo: canUndoMark,
     saveState: markSaveState,
+    readMarks,
     beforePageRender,
   } = usePdfReadingMarksBlock({
     doc: docProxy,
@@ -1439,6 +1441,19 @@ export default function PdfDocumentBlock({
 
     clearSelection()
   }, [addMark, clearSelection, geometryForBlock, numPages, selectionRects, selectionText])
+
+  /* Reads the marks from the store, not from this render: one drag of the
+     eraser makes several passes between renders, and a pass working from a
+     stale copy would put back the strokes the pass before it removed. */
+  const handleEraseBlock = useCallback((page: number, pdfPoints: PointBlock[]) => {
+    const radius = ERASER_RADIUS_CSS_PX_BLOCK / geometryForBlock(page).scale
+    for (const erasure of erasePdfMarksAtOrch(readMarks(), page, pdfPoints, radius)) {
+      if (erasure.strokes) updateMark(erasure.id, { strokes: erasure.strokes })
+      else removeMark(erasure.id)
+    }
+    /* The next stroke must not join a word that has just been rubbed at. */
+    lastInkRef.current = null
+  }, [geometryForBlock, readMarks, removeMark, updateMark])
 
   const handleTapPageBlock = useCallback((page: number, pdfPoint: PointBlock, client: PointBlock) => {
     /* A finger is a blunt instrument: 10 CSS px of forgiveness, whatever the zoom. */
@@ -1942,6 +1957,8 @@ export default function PdfDocumentBlock({
                       isPrimary={pageNum === pageNumber}
                       penTool={markStyle.penTool}
                       onCommitHighlight={commitPenHighlightBlock}
+                      onErase={handleEraseBlock}
+                      eraserRadius={ERASER_RADIUS_CSS_PX_BLOCK}
                       geometry={geometryForBlock(pageNum)}
                       annotations={annotations}
                       inkColor={inkColor}
@@ -1981,6 +1998,7 @@ export default function PdfDocumentBlock({
         <ReadingMarkSelectionBarBlock
           rect={selectionRect}
           boundsTop={viewportRef.current?.getBoundingClientRect().top ?? 0}
+          boundsRight={viewportRef.current?.getBoundingClientRect().right}
           colors={HIGHLIGHT_COLORS_BLOCK}
           colorKey={markStyle.highlightColorKey}
           onHighlight={(colorKey) => {

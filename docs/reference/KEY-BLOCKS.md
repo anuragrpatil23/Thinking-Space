@@ -243,6 +243,16 @@ pdf.js directly so the bitmap can be decoupled from the layout box.
     raster; remove that await and embedded marks are drawn twice.
   - `usePdfReadingMarksBlock` is the viewer's hook; `ReadingMarkSelectionBarBlock`
     and `ReadingMarkActionBarBlock` are format-neutral and meant for every reader.
+  - **Reading tab** (`/reading`, `ReadingOrch`): Review and Highlights, in the
+    F9 / si-research sidebar layout. AI Textbooks is a view inside it but keeps
+    its own address, `/textbooks`, because the private TextbooksOrch navigates
+    by that address; the route hands it to `ReadingOrch` as `children`. The
+    native iOS rail row is `/reading` with `/textbooks` as an active path
+    (`RailView.swift`) and is no longer an optional tab.
+  - Selection on iOS: `useTextSelectionBlock` captures rects and text when the
+    selection settles, because the touch on the bar collapses the live
+    selection before the click. Measure text nodes, never
+    `range.getBoundingClientRect()` — pdf.js's `.endOfContent` is in it.
   - The entry below describes the old write-into-the-PDF path. Nothing calls it
     on save now; it is the base for the export action.
 - `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were

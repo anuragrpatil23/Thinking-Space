@@ -11,6 +11,7 @@ import { createPdfMarkImporterOrch, type PdfMarkImporterOrch } from '@/services/
 import { mintReadingMarkIdBlock, readingSourceIdBlock } from '@/services/lego_blocks/units/readingMarkBlock'
 
 export {
+  erasePdfMarksAtBlock as erasePdfMarksAtOrch,
   hitTestPdfMarksBlock as hitTestPdfMarksOrch,
   pdfDraftsFromReadingMarksBlock as pdfDraftsFromReadingMarksOrch,
   pdfInkMarkBlock as pdfInkMarkOrch,

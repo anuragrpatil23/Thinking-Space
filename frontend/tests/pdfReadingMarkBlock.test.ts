@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  erasePdfMarksAtBlock,
   hitTestPdfMarksBlock,
   parsePdfDateBlock,
   pdfAnnotationToReadingMarkBlock,
@@ -92,6 +93,32 @@ describe('pdfReadingMarkBlock', () => {
     expect(hitTestPdfMarksBlock(drafts, 1, { x: 321, y: 319 }, 4)).toBe('ink')
     expect(hitTestPdfMarksBlock(drafts, 1, { x: 500, y: 100 }, 4)).toBeNull()
     expect(hitTestPdfMarksBlock(drafts, 2, { x: 180, y: 705 }, 4)).toBeNull()
+  })
+
+  it('erases ink a stroke at a time and a highlight whole', () => {
+    const word = pdfInkMarkBlock({
+      page: 1, color: 'red', width: 1.6, quote: '', pageHeight: 800, numPages: 4,
+      strokes: [
+        [{ x: 300, y: 300 }, { x: 310, y: 310 }],
+        [{ x: 330, y: 300 }, { x: 340, y: 310 }],
+      ],
+    })
+    const dot = pdfInkMarkBlock({
+      page: 1, color: 'red', width: 1.6, quote: '', pageHeight: 800, numPages: 4,
+      strokes: [[{ x: 500, y: 500 }, { x: 502, y: 502 }]],
+    })
+    const band = pdfTextMarkBlock({ page: 1, quads: quad(100, 200), quote: 'q', color: 'yellow', pageHeight: 800, numPages: 4 })
+    const live = [{ id: 'word', mark: word }, { id: 'dot', mark: dot }, { id: 'band', mark: band }]
+
+    // Over the first letter only: the word keeps its second stroke.
+    expect(erasePdfMarksAtBlock(live, 1, [{ x: 305, y: 305 }], 2)).toEqual([{ id: 'word', strokes: [word.strokes![1]] }])
+    // The only stroke of a mark: the mark goes.
+    expect(erasePdfMarksAtBlock(live, 1, [{ x: 501, y: 501 }], 2)).toEqual([{ id: 'dot' }])
+    // A highlight goes whole.
+    expect(erasePdfMarksAtBlock(live, 1, [{ x: 150, y: 705 }], 2)).toEqual([{ id: 'band' }])
+    // Nothing nearby, or another page: nothing.
+    expect(erasePdfMarksAtBlock(live, 1, [{ x: 600, y: 100 }], 2)).toEqual([])
+    expect(erasePdfMarksAtBlock(live, 2, [{ x: 305, y: 305 }], 2)).toEqual([])
   })
 
   it('places a mark by how far through the document it is', () => {

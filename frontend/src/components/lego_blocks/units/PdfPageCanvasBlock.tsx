@@ -69,7 +69,11 @@ interface PdfPageCanvasBlockProps {
   deferRaster?: boolean
   /** The page the reader is actually on. It skips the queue. */
   isPrimary?: boolean
-  penTool?: 'pen' | 'highlighter'
+  penTool?: 'pen' | 'highlighter' | 'eraser'
+  /** The eraser's path over this page, in PDF space. */
+  onErase?: (pageNumber: number, pdfPoints: PointBlock[]) => void
+  /** Eraser reach in CSS pixels; also the size of the ring drawn at the nib. */
+  eraserRadius?: number
   onCommitHighlight?: (pageNumber: number, rects: DOMRect[], text: string) => void
   /** The colour the Pencil highlighter previews in while the pen is down. */
   highlightColor?: [number, number, number]
@@ -131,6 +135,8 @@ export default function PdfPageCanvasBlock({
   penTool = 'pen',
   onCommitHighlight,
   highlightColor,
+  onErase,
+  eraserRadius = 9,
   geometry,
   annotations,
   inkColor = [250, 204, 21],
@@ -182,6 +188,23 @@ export default function PdfPageCanvasBlock({
     }))
   }, [highlightColor])
 
+  /* The eraser's reach, drawn at the nib: without it there is no telling what
+     the next movement will take. */
+  const eraserRingRef = useRef<HTMLDivElement | null>(null)
+  const handleEraseBlock = useCallback((pdfPoints: PointBlock[], client: PointBlock | null) => {
+    const ring = eraserRingRef.current
+    if (ring) {
+      const origin = ring.parentElement?.getBoundingClientRect()
+      if (client && origin) {
+        ring.style.display = 'block'
+        ring.style.transform = `translate(${client.x - origin.left - eraserRadius}px, ${client.y - origin.top - eraserRadius}px)`
+      } else {
+        ring.style.display = 'none'
+      }
+    }
+    if (pdfPoints.length > 0) onErase?.(pageNumber, pdfPoints)
+  }, [eraserRadius, onErase, pageNumber])
+
   const penHandlers = usePenInkCaptureBlock({
     geometry,
     enabled: Boolean(geometry && onCommitInk),
@@ -190,6 +213,7 @@ export default function PdfPageCanvasBlock({
     onCommit: (points, quote) => onCommitInk?.(pageNumber, points, quote),
     onCommitHighlight: (rects, text) => onCommitHighlight?.(pageNumber, rects, text),
     onPaintHighlight: paintLiveHighlightBlock,
+    onErase: handleEraseBlock,
   })
 
   const canvasHostRef = useRef<HTMLDivElement | null>(null)
@@ -431,6 +455,12 @@ export default function PdfPageCanvasBlock({
       )}
 
       <div ref={liveBandRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10" />
+      <div
+        ref={eraserRingRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-20 rounded-full border border-foreground/60 bg-background/30"
+        style={{ display: 'none', width: eraserRadius * 2, height: eraserRadius * 2 }}
+      />
 
       {geometry && annotations && onCommitInk && (
         <PdfAnnotationOverlayBlock

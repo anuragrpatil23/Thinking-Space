@@ -40,11 +40,12 @@ final class RailState: ObservableObject {
     private var availableOptionalIds: Set<String> = RailState.storedOptionalIds()
 
     /// Tabs that exist only when the web build carries them (the private
-    /// folder's Textbooks and si-research — see privatePersonalBlock.ts).
+    /// folder's si-research — see privatePersonalBlock.ts). Textbooks used to
+    /// be one; it is now a view inside Reading, which every build has.
     /// React reports which ones it has through TopChrome.setState
     /// (`optionalNavItemIds`); until it does, the last reported answer is used
     /// so the rows do not pop in on every launch.
-    static let optionalTabIds: Set<String> = ["/textbooks", "/si-research"]
+    static let optionalTabIds: Set<String> = ["/si-research"]
     private static let optionalIdsDefaultsKey = "rail.optionalNavItemIds"
 
     private static func storedOptionalIds() -> Set<String> {
@@ -93,7 +94,7 @@ final class RailState: ObservableObject {
     ///                    swaps to .text when webullTabIconText is set — see
     ///                    RootShellViewController's chrome-state subscription)
     ///   Thinking Organizer RailOrganizerIcon ↔ phosphor TreeView
-    ///   Textbooks        RailTextbooksIcon ↔ lucide LibraryBig   (optional, see optionalTabIds)
+    ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (always; AI Textbooks is a view inside it, at /textbooks)
     ///   si-research      RailSiResearchIcon ↔ lucide FlaskConical (optional, see optionalTabIds)
     ///   Tools            RailToolsIcon     ↔ ToolsShapesNavIcon (Shapes)
     static let defaultTabs: [RailTab] = [
@@ -102,7 +103,7 @@ final class RailState: ObservableObject {
         RailTab(id: "/new-thought",        title: "New Note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
         RailTab(id: "/webull",             title: "Webull",             icon: .template("RailWebullIcon"),             activePaths: []),
         RailTab(id: "/thinking-organizer", title: "Thinking Organizer", icon: .template("RailOrganizerIcon"),          activePaths: ["/file-organizer"]),
-        RailTab(id: "/textbooks",          title: "Textbooks",          icon: .template("RailTextbooksIcon"),          activePaths: []),
+        RailTab(id: "/reading",            title: "Reading",            icon: .template("RailTextbooksIcon"),          activePaths: ["/textbooks"]),
         RailTab(id: "/si-research",        title: "si-research",        icon: .template("RailSiResearchIcon"),         activePaths: []),
         RailTab(id: "/tools",              title: "Tools",              icon: .template("RailToolsIcon"),              activePaths: [
             "/ai/chat", "/ai/schedules", "/web", "/git-insights",

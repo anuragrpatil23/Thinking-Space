@@ -328,36 +328,66 @@ export function strokeToSvgPathBlock(points: readonly PointBlock[]): string {
 
 /* Simplify a captured stroke before it is stored.
 
-   A pen at 120Hz emits far more points than the curve needs, and every one of
-   them is bytes in the PDF and work for whatever opens it later. Perpendicular
-   distance against the segment being built keeps corners and drops only points
-   that lie along a line already being drawn. */
+   A pen at 120Hz emits far more points than the curve needs. This is
+   Ramer-Douglas-Peucker: a point is dropped only when the whole run it belongs
+   to stays within `tolerance` of the straight line replacing it, so the error
+   has a hard ceiling.
+
+   Two things were wrong with what this replaced, and together they are why
+   handwriting visibly changed shape the moment the pen lifted:
+
+   1. It compared each point against the line from the last kept point to the
+      *very next* sample. On a gentle curve every point passes that test, the
+      anchor never advances, and a whole arc collapses into one chord — the
+      error was unbounded, whatever the tolerance said.
+   2. The tolerance was a fixed 0.25 PDF units. Handwriting is written zoomed
+      in: at 460% a letter is about 3 units tall, so a quarter-unit is most of
+      a letter's detail. The caller now passes a tolerance in *screen* terms
+      (a fraction of a CSS pixel, divided by the zoom), so what is thrown away
+      is always smaller than anything the reader could have seen. */
 export function simplifyStrokeBlock(points: readonly PointBlock[], tolerance = 0.25): PointBlock[] {
   if (points.length <= 2) return [...points]
 
-  const kept: PointBlock[] = [points[0]]
-  let anchor = points[0]
+  const keep = new Uint8Array(points.length)
+  keep[0] = 1
+  keep[points.length - 1] = 1
+  const stack: [number, number][] = [[0, points.length - 1]]
 
-  for (let index = 1; index < points.length - 1; index += 1) {
-    const candidate = points[index]
-    const next = points[index + 1]
+  while (stack.length > 0) {
+    const [first, last] = stack.pop() as [number, number]
+    if (last - first < 2) continue
+    const a = points[first]
+    const b = points[last]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const lengthSquared = dx * dx + dy * dy
 
-    const dx = next.x - anchor.x
-    const dy = next.y - anchor.y
-    const segmentLength = Math.hypot(dx, dy)
-
-    if (segmentLength === 0) continue
-
-    const distance = Math.abs(
-      (candidate.x - anchor.x) * dy - (candidate.y - anchor.y) * dx,
-    ) / segmentLength
-
-    if (distance > tolerance) {
-      kept.push(candidate)
-      anchor = candidate
+    let worst = -1
+    let worstDistance = tolerance
+    for (let index = first + 1; index < last; index += 1) {
+      const point = points[index]
+      let distance: number
+      if (lengthSquared === 0) {
+        distance = Math.hypot(point.x - a.x, point.y - a.y)
+      } else {
+        /* Distance to the segment, not the infinite line: a stroke that
+           doubles back past an endpoint must keep the point where it turned. */
+        const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared))
+        distance = Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy))
+      }
+      if (distance > worstDistance) {
+        worstDistance = distance
+        worst = index
+      }
     }
+    if (worst === -1) continue
+    keep[worst] = 1
+    stack.push([first, worst], [worst, last])
   }
 
-  kept.push(points[points.length - 1])
+  const kept: PointBlock[] = []
+  for (let index = 0; index < points.length; index += 1) {
+    if (keep[index]) kept.push(points[index])
+  }
   return kept
 }

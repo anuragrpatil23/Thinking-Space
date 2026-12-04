@@ -35,7 +35,7 @@ export const PDF_MARK_PALETTE_BLOCK: readonly PdfMarkColorBlock[] = [
    it with a tool picker rather than by guessing. Without one there was no way
    to highlight with the Pencil at all: dragging across a sentence drew a line
    through it and the reader had to switch to a finger to select. */
-export type PdfPenToolBlock = 'pen' | 'highlighter'
+export type PdfPenToolBlock = 'pen' | 'highlighter' | 'eraser'
 
 /* There used to be a Pen/Marker choice here. Once the Pencil gained a real
    Highlight tool, Marker was a second highlighter that wrote ink instead of a
@@ -92,7 +92,7 @@ export function readPdfMarkStyleBlock(): PdfMarkStyleBlock {
     if (!raw) return DEFAULT_PDF_MARK_STYLE_BLOCK
     const parsed = JSON.parse(raw) as Partial<PdfMarkStyleBlock>
     return {
-      penTool: parsed.penTool === 'highlighter' || parsed.penTool === 'pen'
+      penTool: parsed.penTool === 'highlighter' || parsed.penTool === 'pen' || parsed.penTool === 'eraser'
         ? parsed.penTool
         : DEFAULT_PDF_MARK_STYLE_BLOCK.penTool,
       penColorKey: PDF_MARK_PALETTE_BLOCK.some((c) => c.key === parsed.penColorKey)

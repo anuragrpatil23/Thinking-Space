@@ -9,11 +9,11 @@ import { Copy, Highlighter } from 'lucide-react'
    button is the control, it uses the colour used last, and the dots are the
    way to pick a different one.
 
-   **Vertical, beside the text, on purpose.** iOS and macOS put their own
+   **Vertical, at the edge of the reading area, on purpose.** iOS and macOS put their own
    horizontal menu (Copy / Look Up / Translate) above or below a selection, and
    that menu is worth having — it is how a reader looks up a word. A horizontal
    bar of ours competes with it for the same strip of screen whichever side it
-   picks. A column in the margin beside the selection never does. */
+   picks. A column against the edge of the reading area never does. */
 
 export interface ReadingMarkColorChoiceBlock {
   key: string
@@ -28,6 +28,7 @@ function isCoarsePointerBlock(): boolean {
 export default function ReadingMarkSelectionBarBlock({
   rect,
   boundsTop,
+  boundsRight,
   colors,
   colorKey,
   onHighlight,
@@ -38,6 +39,8 @@ export default function ReadingMarkSelectionBarBlock({
   rect: DOMRect
   /** Top of the reading area, in client coordinates. */
   boundsTop: number
+  /** Right edge of the reading area, in client coordinates. Defaults to the window's. */
+  boundsRight?: number
   colors: readonly ReadingMarkColorChoiceBlock[]
   /** The colour the highlight button uses. */
   colorKey: string
@@ -58,10 +61,12 @@ export default function ReadingMarkSelectionBarBlock({
     boundsTop + 8,
     Math.min(rect.top + rect.height / 2 - height / 2, window.innerHeight - height - 8),
   )
-  /* In the margin just right of the text when there is one; otherwise against
-     the right edge, which is also where a thumb is on an iPad. */
-  const beside = rect.right + 14
-  const left = beside + width <= window.innerWidth - 8 ? beside : window.innerWidth - width - 8
+  /* Always against the right edge of the reading area, never beside the
+     selection itself. Beside a short selection is the middle of a paragraph:
+     the bar covered the words around the one selected and sat on top of the
+     system menu it was made vertical to avoid. The edge is the page margin,
+     and on an iPad it is where a thumb already is. */
+  const left = Math.min(boundsRight ?? window.innerWidth, window.innerWidth) - width - 8
 
   return createPortal(
     <div

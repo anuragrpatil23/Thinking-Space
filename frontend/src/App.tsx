@@ -48,6 +48,7 @@ const ExcalidrawPlugin = lazy(() => import('./pages/ExcalidrawPlugin'))
 const MindmapBuilder = lazy(() => import('./pages/MindmapBuilder'))
 const PdfToMarkdown = lazy(() => import('./pages/PdfToMarkdown'))
 const GitInsights = lazy(() => import('./pages/GitInsights'))
+const ReadingPage = lazy(() => import('./components/orchestrators/ReadingOrch'))
 const VaultGraph = lazy(() => import('./pages/VaultGraph'))
 const HomeSection = lazy(() => import('./pages/HomeSection'))
 const TranscriptCleaner = lazy(() => import('./pages/TranscriptCleaner'))
@@ -386,8 +387,10 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     icon: OrganizerNavIcon,
     activePaths: ['/file-organizer'],
   },
-  // Only when the private folder provides the tab (privatePersonalBlock).
-  ...(PrivateTextbooksBlock ? [{ to: '/textbooks', label: 'Textbooks', icon: LibraryBig }] : []),
+  // Reading holds the highlights and their review; AI Textbooks is one of its
+  // views when the private folder provides it (privatePersonalBlock), and
+  // keeps its own address.
+  { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
 ].filter(item => !isHiddenInStaticWebBuildBlock(item.to))
 
@@ -395,7 +398,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 // there only when this build has the tab, so it is told which ones exist.
 const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
   .map(item => item.to)
-  .filter(to => to === '/textbooks' || to === '/si-research')
+  .filter(to => to === '/si-research')
   .join(',')
 
 const TOOLS_NAV_ITEM: NavItem = {
@@ -1058,10 +1061,12 @@ function App() {
       case '/thinking-space':
       case '/new-thought':
       case '/webull':
-      case '/textbooks':
+      case '/reading':
       case '/si-research':
       case '/settings':
         return location.pathname
+      case '/textbooks':
+        return '/reading'
       case '/tools':
       case '/git-insights':
       case '/ai/chat':
@@ -1949,6 +1954,7 @@ function App() {
       case '/tools':
       case '/personal-tools':
       case '/vault-graph':
+      case '/reading':
       case '/textbooks':
       case '/si-research':
         navigate(resolveWorkspaceNavigationRoute(navItemId))
@@ -3249,7 +3255,8 @@ function App() {
                   {/* Vault Graph is a top-level rail destination — standalone,
                       outside the Tools shell so it carries no tools subtab bar. */}
                   <Route path="/vault-graph" element={<VaultGraph />} />
-                  {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page"><PrivateTextbooksBlock /></div>} />}
+                  <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
+                  {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
                   {PrivateSiResearchBlock && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchBlock /></div>} />}
                   <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
                   <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
