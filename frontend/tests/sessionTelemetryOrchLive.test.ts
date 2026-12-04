@@ -25,6 +25,12 @@ vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
     state.parseCalls++
     return state.parsed.get(e.relPath) ?? []
   },
+  // The bounded reader runs every entry through the worker, in order.
+  runNativeSessionReads: async <R,>(entries: unknown[], worker: (entry: never) => Promise<R>) => {
+    const out: R[] = []
+    for (const entry of entries) out.push(await worker(entry as never))
+    return out
+  },
 }))
 vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', () => ({
   subscribeExternalVaultChangesBlock: () => () => undefined,

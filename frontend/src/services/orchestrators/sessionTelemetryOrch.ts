@@ -22,6 +22,7 @@ import { selectRecentVaultSessionsBlock, SESSION_TELEMETRY_MAX_AGE_MS } from '@/
 import {
   listNativeAiSessions,
   loadAndParseNativeAiSession,
+  runNativeSessionReads,
   nativeAiSourcesAvailable,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
@@ -119,7 +120,8 @@ async function overlayLiveTranscripts(sessions: ParsedSession[], nowMs: number):
   const cutoffSec = (nowMs - SESSION_TELEMETRY_MAX_AGE_MS) / 1000
   const entries = (await listNativeAiSessions()).filter(e => e.mtime >= cutoffSec)
   const live = new Set<string>()
-  await Promise.all(entries.map(async entry => {
+  // Read in bounded batches, large transcripts one at a time: all at once ran main out of memory.
+  await runNativeSessionReads(entries, async entry => {
     const key = `native/${entry.source}/${entry.relPath}`
     const mtime = Math.floor(entry.mtime)
     if (snapshotMtime.get(key) === mtime) return
@@ -130,7 +132,7 @@ async function overlayLiveTranscripts(sessions: ParsedSession[], nowMs: number):
     if (parsed.length > 0 || !_liveTranscripts.has(key)) {
       _liveTranscripts.set(key, { mtime, sessions: parsed })
     }
-  }))
+  })
   // Once the snapshot catches up (or a transcript ages out), drop the overlay.
   for (const key of _liveTranscripts.keys()) {
     if (!live.has(key)) _liveTranscripts.delete(key)

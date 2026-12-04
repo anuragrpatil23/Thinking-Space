@@ -26,6 +26,7 @@ import {
 import {
   listNativeAiSessions,
   loadAndParseNativeAiSession,
+  runNativeSessionReads,
   nativeAiSourcesAvailable,
   readClaudeHistory,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
@@ -366,7 +367,8 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
       }
     }
   }
-  const nativeParsed = await runParallel(nativeToParse, READ_CONCURRENCY, async entry => {
+  // Large transcripts are read one at a time (runNativeSessionReads): sixteen big ones at once can exhaust memory.
+  const nativeParsed = await runNativeSessionReads(nativeToParse, async entry => {
     const parsed = await loadAndParseNativeAiSession(entry, spawnPatterns)
     if (parsed.length > 0) return parsed
     // Parse failure: fall back to whatever windows we have cached for this file.

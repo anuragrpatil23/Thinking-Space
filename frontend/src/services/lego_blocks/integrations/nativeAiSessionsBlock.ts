@@ -124,3 +124,32 @@ export async function loadAndParseNativeAiSession(
     return []
   }
 }
+
+/** A transcript past this size is read on its own: several at once once crashed the app (2026-12-04). */
+const LARGE_TRANSCRIPT_BYTES = 20 * 1024 * 1024
+const SMALL_READ_CONCURRENCY = 16
+
+/**
+ * Read native transcripts without holding many large ones at once. Each read is the whole file as a string in
+ * main, and again in the renderer, so 28 transcripts over 30 MB read together (2 GB) ran main out of memory at
+ * startup. Small files go in parallel; a large one waits until no other read is in flight, and runs alone.
+ * Results come back in the order given.
+ */
+export async function runNativeSessionReads<R>(
+  entries: NativeListEntry[],
+  worker: (entry: NativeListEntry) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = new Array(entries.length)
+  const small = entries.map((entry, index) => ({ entry, index })).filter(item => item.entry.size < LARGE_TRANSCRIPT_BYTES)
+  const large = entries.map((entry, index) => ({ entry, index })).filter(item => item.entry.size >= LARGE_TRANSCRIPT_BYTES)
+  let cursor = 0
+  const lane = async (): Promise<void> => {
+    while (cursor < small.length) {
+      const item = small[cursor++]
+      out[item.index] = await worker(item.entry)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(SMALL_READ_CONCURRENCY, small.length) }, () => lane()))
+  for (const item of large) out[item.index] = await worker(item.entry)
+  return out
+}
