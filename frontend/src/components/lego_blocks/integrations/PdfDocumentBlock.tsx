@@ -1941,6 +1941,7 @@ export default function PdfDocumentBlock({
                       geometry={geometryForBlock(pageNum)}
                       annotations={annotations}
                       inkColor={inkColor}
+                      highlightColor={resolvePdfMarkColorBlock(markStyle.highlightColorKey).rgb}
                       inkThickness={inkThickness}
                       onCommitInk={commitInkBlock}
                       beforeRender={countsAsReading ? beforePageRender : undefined}

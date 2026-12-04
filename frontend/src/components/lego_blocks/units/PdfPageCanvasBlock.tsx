@@ -20,6 +20,7 @@ import PdfAnnotationOverlayBlock from '@/components/lego_blocks/units/PdfAnnotat
 import PdfPageLinkLayerBlock, { type PdfLinkPointerBlock } from '@/components/lego_blocks/units/PdfPageLinkLayerBlock'
 import { usePenInkCaptureBlock } from '@/components/lego_blocks/hooks/units/usePenInkCaptureBlock'
 import {
+  mergeSelectionRectsBlock,
   screenPointToPdfBlock,
   strokeToSvgPathBlock,
   type PdfAnnotationDraftBlock,
@@ -70,6 +71,8 @@ interface PdfPageCanvasBlockProps {
   isPrimary?: boolean
   penTool?: 'pen' | 'highlighter'
   onCommitHighlight?: (pageNumber: number, rects: DOMRect[], text: string) => void
+  /** The colour the Pencil highlighter previews in while the pen is down. */
+  highlightColor?: [number, number, number]
   /** Uncropped page box in PDF units, for annotation coordinate conversion. */
   geometry?: PdfPageGeometryBlock
   annotations?: readonly PdfAnnotationDraftBlock[]
@@ -127,6 +130,7 @@ export default function PdfPageCanvasBlock({
   isPrimary = false,
   penTool = 'pen',
   onCommitHighlight,
+  highlightColor,
   geometry,
   annotations,
   inkColor = [250, 204, 21],
@@ -151,6 +155,33 @@ export default function PdfPageCanvasBlock({
     path.setAttribute('d', strokeToSvgPathBlock(points))
   }, [])
 
+  /* The highlighter's band while the pen is still down. Written imperatively
+     for the same reason as the stroke: it follows the nib, not the render. */
+  const liveBandRef = useRef<HTMLDivElement | null>(null)
+  const paintLiveHighlightBlock = useCallback((rects: DOMRect[]) => {
+    const layer = liveBandRef.current
+    if (!layer) return
+    if (rects.length === 0) {
+      layer.replaceChildren()
+      return
+    }
+    const origin = layer.getBoundingClientRect()
+    /* Merged, or the overlapping rects of neighbouring runs multiply into
+       darker stripes where they cross. */
+    const merged = mergeSelectionRectsBlock(rects.map((rect) => ({
+      left: rect.left - origin.left,
+      top: rect.top - origin.top,
+      width: rect.width,
+      height: rect.height,
+    })))
+    const [r, g, b] = highlightColor ?? [250, 204, 21]
+    layer.replaceChildren(...merged.map((rect) => {
+      const band = document.createElement('div')
+      band.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;background:rgb(${r} ${g} ${b} / 0.4);mix-blend-mode:multiply`
+      return band
+    }))
+  }, [highlightColor])
+
   const penHandlers = usePenInkCaptureBlock({
     geometry,
     enabled: Boolean(geometry && onCommitInk),
@@ -158,6 +189,7 @@ export default function PdfPageCanvasBlock({
     onPaint: paintLiveStrokeBlock,
     onCommit: (points, quote) => onCommitInk?.(pageNumber, points, quote),
     onCommitHighlight: (rects, text) => onCommitHighlight?.(pageNumber, rects, text),
+    onPaintHighlight: paintLiveHighlightBlock,
   })
 
   const canvasHostRef = useRef<HTMLDivElement | null>(null)
@@ -397,6 +429,8 @@ export default function PdfPageCanvasBlock({
           onActivate={linkHandlers.onActivate}
         />
       )}
+
+      <div ref={liveBandRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10" />
 
       {geometry && annotations && onCommitInk && (
         <PdfAnnotationOverlayBlock
