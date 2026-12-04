@@ -1,0 +1,173 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const files = new Map<string, string>()
+let failWrites = false
+
+vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
+  getVaultFS: () => ({
+    exists: async (path: string) =>
+      [...files.keys()].some((name) => name === path || name.startsWith(`${path}/`)),
+    mkdir: async () => {},
+    list: async (dir: string) => ({
+      files: [...files.keys()]
+        .filter((name) => name.startsWith(`${dir}/`))
+        .map((name) => name.slice(dir.length + 1)),
+      folders: [],
+    }),
+    read: async (path: string) => {
+      const data = files.get(path)
+      if (data === undefined) throw new Error('missing')
+      return data
+    },
+    write: async (path: string, data: string) => {
+      if (failWrites) throw new Error('vault unreachable')
+      files.set(path, data)
+    },
+  }),
+}))
+
+vi.mock('@/services/lego_blocks/units/storageKeyBlock', () => ({
+  getReadingInstallIdBlock: () => 'aaaaaa',
+}))
+
+const store = new Map<string, string>()
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  value: {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => { store.set(key, value) },
+    removeItem: (key: string) => { store.delete(key) },
+  },
+})
+
+import { drainReadingMarkJournalOrch, openReadingMarksOrch } from '@/services/orchestrators/readingMarksOrch'
+import {
+  parseReadingMarkFileBlock,
+  serializeReadingMarkFileBlock,
+  type ReadingMarkBlock,
+} from '@/services/lego_blocks/units/readingMarkBlock'
+import { readReadingMarkJournalBlock } from '@/services/lego_blocks/units/readingMarkJournalBlock'
+
+let counter = 0
+function freshSource() {
+  counter += 1
+  return { id: `pdf-test${counter}`, kind: 'pdf' as const, path: `Books/${counter}.pdf` }
+}
+
+function mark(overrides: Partial<ReadingMarkBlock> = {}): ReadingMarkBlock {
+  return { kind: 'text', at: 100, upd: 100, quote: 'q', loc: { page: 1 }, color: 'yellow', del: 0, ...overrides }
+}
+
+function onDisk(sourceId: string, name: string) {
+  const raw = files.get(`reading/highlights/${sourceId}/${name}`)
+  return raw ? parseReadingMarkFileBlock(raw) : null
+}
+
+describe('readingMarksOrch', () => {
+  beforeEach(() => {
+    files.clear()
+    store.clear()
+    failWrites = false
+  })
+
+  it('journals a mark the moment it is made and clears it once the vault has it', async () => {
+    const source = freshSource()
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.put('m1', mark())
+    expect(readReadingMarkJournalBlock().map((entry) => entry.id)).toEqual(['m1'])
+    expect(session.getLive().map((entry) => entry.id)).toEqual(['m1'])
+
+    await session.flush()
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.json')?.marks ?? {})).toEqual(['m1'])
+    expect(readReadingMarkJournalBlock()).toEqual([])
+    expect(session.getStatus()).toBe('saved')
+    session.close()
+  })
+
+  it('keeps the journal when the vault write fails', async () => {
+    const source = freshSource()
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    failWrites = true
+    session.put('m1', mark())
+    await session.flush()
+    expect(session.getStatus()).toBe('failed')
+    expect(readReadingMarkJournalBlock()).toHaveLength(1)
+
+    failWrites = false
+    await session.flush()
+    expect(onDisk(source.id, 'aaaaaa.json')?.marks.m1).toBeTruthy()
+    expect(readReadingMarkJournalBlock()).toEqual([])
+    session.close()
+  })
+
+  it('writes text and ink to separate files, and only this install’s', async () => {
+    const source = freshSource()
+    files.set(`reading/highlights/${source.id}/bbbbbb.json`, serializeReadingMarkFileBlock({
+      v: 1, source, marks: { theirs: mark({ upd: 50, color: 'green' }) },
+    }))
+    const before = files.get(`reading/highlights/${source.id}/bbbbbb.json`)
+
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    expect(session.getLive().map((entry) => entry.id)).toEqual(['theirs'])
+
+    session.put('ink1', mark({ kind: 'ink', strokes: [[1, 2, 3, 4]], dims: 2 }))
+    /* Changing another device's mark writes a newer copy into our own file. */
+    session.put('theirs', { ...session.get('theirs')!, color: 'pink' })
+    await session.flush()
+
+    expect(files.get(`reading/highlights/${source.id}/bbbbbb.json`)).toBe(before)
+    expect(onDisk(source.id, 'aaaaaa.json')?.marks.theirs.color).toBe('pink')
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.ink.json')?.marks ?? {})).toEqual(['ink1'])
+    expect(session.get('theirs')?.color).toBe('pink')
+    session.close()
+  })
+
+  it('deleting leaves a tombstone, so the other device’s copy cannot bring it back', async () => {
+    const source = freshSource()
+    files.set(`reading/highlights/${source.id}/bbbbbb.json`, serializeReadingMarkFileBlock({
+      v: 1, source, marks: { theirs: mark({ upd: 50 }) },
+    }))
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.remove('theirs')
+    await session.flush()
+    await session.reload()
+
+    expect(session.getLive()).toEqual([])
+    expect(session.has('theirs')).toBe(true)
+    expect(onDisk(source.id, 'aaaaaa.json')?.marks.theirs.del).toBeGreaterThan(0)
+    session.close()
+  })
+
+  it('recovers a journalled mark the previous run never wrote', async () => {
+    const source = freshSource()
+    const first = openReadingMarksOrch(source)
+    await first.ready
+    failWrites = true
+    first.put('lost', mark())
+    await first.flush()
+    first.close()
+    await Promise.resolve()
+
+    failWrites = false
+    await drainReadingMarkJournalOrch()
+    expect(onDisk(source.id, 'aaaaaa.json')?.marks.lost).toBeTruthy()
+    expect(readReadingMarkJournalBlock()).toEqual([])
+  })
+
+  it('folds in what another window of this install wrote, instead of overwriting it', async () => {
+    const source = freshSource()
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    files.set(`reading/highlights/${source.id}/aaaaaa.json`, serializeReadingMarkFileBlock({
+      v: 1, source, marks: { otherWindow: mark({ upd: 900 }) },
+    }))
+    session.put('mine', mark())
+    await session.flush()
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.json')?.marks ?? {}).sort()).toEqual(['mine', 'otherWindow'])
+    session.close()
+  })
+})

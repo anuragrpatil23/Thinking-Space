@@ -175,6 +175,8 @@ export interface PdfHighlightDraftBlock {
   opacity: number
   /** The selected text, kept so a session can quote it without re-extracting. */
   text: string
+  /** How the band is drawn. Absent means a filled highlight. */
+  style?: 'highlight' | 'underline'
 }
 
 export interface PdfInkDraftBlock {

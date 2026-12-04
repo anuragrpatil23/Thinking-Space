@@ -17,7 +17,8 @@ import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBl
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import PdfPageJumpBlock from '@/components/lego_blocks/units/PdfPageJumpBlock'
 import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
-import PdfSelectionHighlightBarBlock from '@/components/lego_blocks/units/PdfSelectionHighlightBarBlock'
+import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
+import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
 import type { PdfPageLinkHandlersBlock } from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 import { resolvePdfLinkPeekTargetBlock } from '@/components/lego_blocks/units/pdfPageLinksBlock'
@@ -25,14 +26,15 @@ import { usePdfLinkPeekBlock } from '@/components/lego_blocks/hooks/shared/usePd
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
 import {
-  PDF_PEN_OPACITY_BLOCK,
+  PDF_MARK_PALETTE_BLOCK,
   readPdfMarkStyleBlock,
   resolvePdfMarkColorBlock,
   resolvePdfStrokeThicknessBlock,
   writePdfMarkStyleBlock,
   type PdfMarkStyleBlock,
 } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
-import { usePdfAnnotationsBlock } from '@/components/lego_blocks/hooks/shared/usePdfAnnotationsBlock'
+import { usePdfReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/usePdfReadingMarksBlock'
+import { hitTestPdfMarksOrch, pdfInkMarkOrch, pdfTextMarkOrch } from '@/services/orchestrators/pdfReadingMarksOrch'
 import {
   mergeSelectionRectsBlock,
   screenRectToQuadPointsBlock,
@@ -169,7 +171,13 @@ const TRACKPAD_COMMIT_DEBOUNCE_MS_BLOCK = 200
    two-finger pan there never nudges the zoom. Committing to "this is a pinch"
    on the first touchmove is what made small touches zoom the page. */
 const PINCH_ACTIVATION_PX_BLOCK = 24
-const HIGHLIGHT_OPACITY_BLOCK = 0.4
+/* Black is a pen colour, not a highlighter: a black band hides the words. */
+const HIGHLIGHT_COLORS_BLOCK = PDF_MARK_PALETTE_BLOCK.filter((color) => color.key !== 'ink')
+/* Strokes this close together in time and on the page are one piece of
+   handwriting — a word is several strokes, and a note on it, or a tap to
+   delete it, has to mean the word. */
+const INK_GROUP_WINDOW_MS_BLOCK = 1500
+const INK_GROUP_REACH_PDF_BLOCK = 48
 const PDFJS_DOCUMENT_OPTIONS_BLOCK = {
   cMapUrl: '/pdfjs/cmaps/',
   cMapPacked: true,
@@ -354,7 +362,6 @@ export default function PdfDocumentBlock({
 
   const inkColor = resolvePdfMarkColorBlock(markStyle.penColorKey).rgb
   const inkThickness = resolvePdfStrokeThicknessBlock(markStyle.nib)
-  const inkOpacity = PDF_PEN_OPACITY_BLOCK
   const [paperTheme, setPaperTheme] = useState<PdfPaperThemeBlock>(readPdfPaperThemeBlock)
 
   const { metricsByPage, fallbackMetrics } = usePdfPageMetricsBlock(docProxy)
@@ -1256,17 +1263,33 @@ export default function PdfDocumentBlock({
   }, [applyZoomModeBlock, numPages, scrollToPage, stepZoomBlock])
 
   const {
+    marks,
     annotations,
-    addAnnotation,
-    undoLastAnnotation,
-    saveState: annotationSaveState,
-    saveError: annotationSaveError,
-  } = usePdfAnnotationsBlock({
+    addMark,
+    updateMark,
+    removeMark,
+    undoLastMark,
+    canUndo: canUndoMark,
+    saveState: markSaveState,
+    beforePageRender,
+  } = usePdfReadingMarksBlock({
     doc: docProxy,
     path,
     enabled: countsAsReading,
-    originalByteLength: fileSizeBytes ?? 0,
+    fileSizeBytes: fileSizeBytes ?? 0,
   })
+
+  /* The mark whose action bar is open, and where it was tapped. */
+  const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
+  const closeActiveMarkBlock = useCallback(() => setActiveMark(null), [])
+  const lastInkRef = useRef<{
+    id: string
+    page: number
+    at: number
+    strokes: PointBlock[][]
+    quote: string
+    box: [number, number, number, number]
+  } | null>(null)
 
   /* Uncropped geometry per page. Annotations are stored in full-page PDF
      coordinates so that toggling the margin crop never moves an existing mark
@@ -1290,19 +1313,46 @@ export default function PdfDocumentBlock({
     }
   }, [crop, fallbackMetrics, metricsByPage, pageBoxForBlock])
 
-  const commitInkBlock = useCallback((page: number, points: PointBlock[]) => {
-    const flat: number[] = []
-    for (const point of points) flat.push(point.x, point.y)
-    addAnnotation({
-      kind: 'ink',
-      id: `ink-${page}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      pageNumber: page,
-      inkList: [flat],
-      color: inkColor,
-      opacity: inkOpacity,
-      thickness: inkThickness,
-    })
-  }, [addAnnotation, inkColor, inkOpacity, inkThickness])
+  const commitInkBlock = useCallback((page: number, points: PointBlock[], quote: string) => {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const point of points) {
+      minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x)
+      minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y)
+    }
+    const now = Date.now()
+    const shared = {
+      page,
+      color: markStyle.penColorKey,
+      width: inkThickness,
+      pageHeight: geometryForBlock(page).naturalHeight,
+      numPages,
+    }
+
+    const last = lastInkRef.current
+    const reach = INK_GROUP_REACH_PDF_BLOCK
+    if (last && last.page === page && now - last.at < INK_GROUP_WINDOW_MS_BLOCK
+      && minX <= last.box[2] + reach && maxX >= last.box[0] - reach
+      && minY <= last.box[3] + reach && maxY >= last.box[1] - reach) {
+      last.strokes.push(points)
+      last.quote = last.quote || quote
+      last.at = now
+      last.box = [
+        Math.min(last.box[0], minX), Math.min(last.box[1], minY),
+        Math.max(last.box[2], maxX), Math.max(last.box[3], maxY),
+      ]
+      const grown = pdfInkMarkOrch({ ...shared, strokes: last.strokes, quote: last.quote })
+      updateMark(last.id, { strokes: grown.strokes, quote: grown.quote })
+      return
+    }
+
+    const id = addMark(pdfInkMarkOrch({ ...shared, strokes: [points], quote, now }))
+    lastInkRef.current = id
+      ? { id, page, at: now, strokes: [points], quote, box: [minX, minY, maxX, maxY] }
+      : null
+  }, [addMark, geometryForBlock, inkThickness, markStyle.penColorKey, numPages, updateMark])
 
   /* The Pencil's highlighter: rects come from hit-testing the text layer along
      the stroke, so they are already snapped to the line. Only one page can be
@@ -1315,8 +1365,8 @@ export default function PdfDocumentBlock({
     const geometry = geometryForBlock(page)
     const quadPoints: number[] = []
 
-    /* Merged first: overlapping quads cancel each other under the even-odd
-       fill pdf.js writes into the appearance stream. */
+    /* Merged first: overlapping quads stack into a darker band where they
+       cross, and cancel outright under the even-odd fill a PDF export uses. */
     for (const rect of mergeSelectionRectsBlock(rects.map((rect) => ({
       left: rect.left - pageRect.left,
       top: rect.top - pageRect.top,
@@ -1326,32 +1376,28 @@ export default function PdfDocumentBlock({
       quadPoints.push(...screenRectToQuadPointsBlock(rect, geometry))
     }
 
-    addAnnotation({
-      kind: 'highlight',
-      id: `hl-${page}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      pageNumber: page,
-      quadPoints,
-      color: resolvePdfMarkColorBlock(markStyle.highlightColorKey).rgb,
-      opacity: HIGHLIGHT_OPACITY_BLOCK,
-      text,
-    })
-  }, [addAnnotation, geometryForBlock, markStyle.highlightColorKey])
+    addMark(pdfTextMarkOrch({
+      page,
+      quads: quadPoints,
+      quote: text,
+      color: markStyle.highlightColorKey,
+      pageHeight: geometry.naturalHeight,
+      numPages,
+    }))
+  }, [addMark, geometryForBlock, markStyle.highlightColorKey, numPages])
 
   /* Selection -> highlight. Rects are grouped by the page element that
      contains them, so a selection running across a page break produces one
-     highlight per page rather than a single annotation with coordinates that
-     belong to neither. */
+     highlight per page rather than a single mark with coordinates that belong
+     to neither. */
   const highlightSelectionBlock = useCallback((colorKey: string) => {
     const selection = window.getSelection()
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return
 
     const range = selection.getRangeAt(0)
-    const text = selection.toString().trim()
+    const text = selection.toString().replace(/\s+/g, ' ').trim()
     const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1)
     if (rects.length === 0) return
-
-    const color = resolvePdfMarkColorBlock(colorKey).rgb
-    const quadsByPage = new Map<number, number[]>()
 
     for (const [page, element] of pageRefs.current) {
       const pageRect = element.getBoundingClientRect()
@@ -1365,35 +1411,52 @@ export default function PdfDocumentBlock({
       })
 
       /* Merged before conversion. A browser reports two overlapping rects for
-         every line in the middle of a selection, and two stacked quads cancel
-         under the even-odd fill pdf.js writes — see mergeSelectionRectsBlock. */
+         every line in the middle of a selection — see mergeSelectionRectsBlock. */
+      const quadPoints: number[] = []
       for (const rect of mergeSelectionRectsBlock(onThisPage.map((rect) => ({
         left: rect.left - pageRect.left,
         top: rect.top - pageRect.top,
         width: rect.width,
         height: rect.height,
       })))) {
-        const quad = screenRectToQuadPointsBlock(rect, geometry)
-        const existing = quadsByPage.get(page)
-        if (existing) existing.push(...quad)
-        else quadsByPage.set(page, [...quad])
+        quadPoints.push(...screenRectToQuadPointsBlock(rect, geometry))
       }
-    }
+      if (quadPoints.length === 0) continue
 
-    for (const [page, quadPoints] of quadsByPage) {
-      addAnnotation({
-        kind: 'highlight',
-        id: `hl-${page}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        pageNumber: page,
-        quadPoints,
-        color,
-        opacity: HIGHLIGHT_OPACITY_BLOCK,
-        text,
-      })
+      addMark(pdfTextMarkOrch({
+        page,
+        quads: quadPoints,
+        quote: text,
+        color: colorKey,
+        pageHeight: geometry.naturalHeight,
+        numPages,
+      }))
     }
 
     clearSelection()
-  }, [addAnnotation, clearSelection, geometryForBlock])
+  }, [addMark, clearSelection, geometryForBlock, numPages])
+
+  const handleTapPageBlock = useCallback((page: number, pdfPoint: PointBlock, client: PointBlock) => {
+    /* A finger is a blunt instrument: 10 CSS px of forgiveness, whatever the zoom. */
+    const id = hitTestPdfMarksOrch(annotations, page, pdfPoint, 10 / geometryForBlock(page).scale)
+    setActiveMark(id ? { id, x: client.x, y: client.y } : null)
+  }, [annotations, geometryForBlock])
+
+  const activeMarkEntry = activeMark ? marks.find((entry) => entry.id === activeMark.id) ?? null : null
+
+  /* The bar is pinned to the screen, not the page, so it would be left
+     pointing at nothing once the page moved under it. Typing a note is the
+     exception: the keyboard arriving scrolls the page by itself. */
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!activeMark || !viewport) return
+    const handleScrollBlock = () => {
+      if (document.activeElement instanceof HTMLTextAreaElement) return
+      setActiveMark(null)
+    }
+    viewport.addEventListener('scroll', handleScrollBlock, { passive: true })
+    return () => viewport.removeEventListener('scroll', handleScrollBlock)
+  }, [activeMark])
 
   /* Focus mode, mirroring the Excalidraw one: the reader takes the whole
      window as `fixed inset-0`, the native iOS chrome leaves, and the toolbar
@@ -1556,24 +1619,22 @@ export default function PdfDocumentBlock({
           variant="ghost"
           size="sm"
           className="w-8 border border-transparent px-0"
-          onClick={undoLastAnnotation}
-          title="Undo the last unsaved mark"
+          onClick={undoLastMark}
+          disabled={!canUndoMark}
+          title="Undo the last mark"
         >
           <Undo2 className="h-4 w-4" strokeWidth={1.75} />
         </Button>
 
-        {/* Marks are written into the PDF itself, so save state is not a
-            detail to hide — an unwritable file is the one case where a
-            reader's marks would otherwise vanish without a word. */}
-        {annotationSaveState === 'pending' && (
-          <span className="shrink-0 px-1 text-[11px] text-muted-foreground">Saving…</span>
-        )}
-        {annotationSaveState === 'saved' && (
-          <span className="shrink-0 px-1 text-[11px] text-muted-foreground">Saved</span>
-        )}
-        {annotationSaveState === 'unwritable' && (
-          <span className="shrink-0 px-1 text-[11px] text-destructive" title={annotationSaveError ?? undefined}>
-            Can't write PDF
+        {/* A mark is journalled on this device the moment it is made, so
+            "pending" is never "at risk". A failed vault write is still worth
+            saying out loud: until it lands, other devices cannot see the mark. */}
+        {markSaveState === 'failed' && (
+          <span
+            className="shrink-0 px-1 text-[11px] text-destructive"
+            title="Your marks are kept on this device and will be written to the vault when it can be reached."
+          >
+            Marks not synced
           </span>
         )}
 
@@ -1882,6 +1943,8 @@ export default function PdfDocumentBlock({
                       inkColor={inkColor}
                       inkThickness={inkThickness}
                       onCommitInk={commitInkBlock}
+                      beforeRender={countsAsReading ? beforePageRender : undefined}
+                      onTapPage={countsAsReading ? handleTapPageBlock : undefined}
                       linkHandlers={linkHandlers}
                     />
                   ) : (
@@ -1910,13 +1973,48 @@ export default function PdfDocumentBlock({
       </div>
 
       {selectionRect && (
-        <PdfSelectionHighlightBarBlock
+        <ReadingMarkSelectionBarBlock
           rect={selectionRect}
           boundsTop={viewportRef.current?.getBoundingClientRect().top ?? 0}
-          onPick={(colorKey) => {
-            applyMarkStyleBlock({ ...markStyle, highlightColorKey: colorKey })
+          colors={HIGHLIGHT_COLORS_BLOCK}
+          colorKey={markStyle.highlightColorKey}
+          onHighlight={(colorKey) => {
+            if (colorKey !== markStyle.highlightColorKey) {
+              applyMarkStyleBlock({ ...markStyle, highlightColorKey: colorKey })
+            }
             highlightSelectionBlock(colorKey)
           }}
+          onCopy={() => {
+            void navigator.clipboard?.writeText(window.getSelection()?.toString() ?? '')
+            clearSelection()
+          }}
+        />
+      )}
+
+      {activeMark && activeMarkEntry && (
+        <ReadingMarkActionBarBlock
+          key={activeMark.id}
+          anchor={activeMark}
+          boundsTop={viewportRef.current?.getBoundingClientRect().top ?? 0}
+          colors={activeMarkEntry.mark.kind === 'ink' ? PDF_MARK_PALETTE_BLOCK : HIGHLIGHT_COLORS_BLOCK}
+          colorKey={activeMarkEntry.mark.color}
+          quote={activeMarkEntry.mark.quote}
+          note={activeMarkEntry.mark.note ?? ''}
+          onColor={(colorKey) => {
+            updateMark(activeMark.id, { color: colorKey })
+            if (activeMarkEntry.mark.kind === 'text' && colorKey !== markStyle.highlightColorKey) {
+              applyMarkStyleBlock({ ...markStyle, highlightColorKey: colorKey })
+            }
+          }}
+          onNoteChange={(note) => updateMark(activeMark.id, { note })}
+          onCopy={activeMarkEntry.mark.quote
+            ? () => { void navigator.clipboard?.writeText(activeMarkEntry.mark.quote) }
+            : undefined}
+          onDelete={() => {
+            removeMark(activeMark.id)
+            setActiveMark(null)
+          }}
+          onClose={closeActiveMarkBlock}
         />
       )}
 

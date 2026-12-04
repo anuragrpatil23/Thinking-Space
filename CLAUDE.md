@@ -63,7 +63,7 @@ Next up: EPIC-5 (AI Actions Everywhere), then EPIC-6 (Optional Remote/Agent Back
 
 ## Enforced Contracts
 
-Read the file before touching that area. Each one exists because something already regressed — except Assignment, written ahead of its mechanism because its failure mode is silent drift rather than a crash.
+Read the file before touching that area. Each one exists because something already regressed — except Assignment and Highlights, written ahead of their mechanisms because their failure modes are silent rather than a crash.
 
 | Contract | One-line rule | Where |
 |---|---|---|
@@ -76,6 +76,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Editor | One CM6 engine + decorations; markdown on disk stays byte-identical. | [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md) |
 | Derivation | AI-activity strata are re-derivable from raw sessions; never file a record under a derived address or a position; a hash over inputs cannot see a code change (name the lever); absence is not evidence; derived layers fail loudly; hooks capture, the app derives; authorship changes only when someone speaks — automation never holds a sitting open; whose time it is follows who asked, and no window mixes the person's and an agent's; an automatic run may create a derived record but only a human may replace one. | [docs/contracts/DERIVATION.md](docs/contracts/DERIVATION.md) |
 | Assignment | Every session gets a disposition ("not an undertaking" is one); AI proposes, a human mints; never clear the pending ledger; the queue is the product. | [docs/contracts/ASSIGNMENT.md](docs/contracts/ASSIGNMENT.md) |
+| Highlights | The `reading/highlights/` store (vault root) is the truth for every format: one folder per source, at most two files per install (text, ink); Pencil ink is first-class in the same store; a highlight is journalled before it is written, shown without opening its source, and never deleted by inference; PDF embedding is an export, and the importer uses deterministic ids. | [docs/contracts/HIGHLIGHTS.md](docs/contracts/HIGHLIGHTS.md) |
 | iOS native chrome | Locked chrome/sync-indicator/settings-roaming design; do not resurrect rejected variants. | [docs/contracts/IOS-NATIVE-CHROME.md](docs/contracts/IOS-NATIVE-CHROME.md) |
 
 ## Where Things Live

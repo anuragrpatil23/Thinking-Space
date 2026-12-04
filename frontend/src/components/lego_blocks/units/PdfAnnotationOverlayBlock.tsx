@@ -93,6 +93,20 @@ function PdfHighlightMarksBlock({
         /* QuadPoints order is TL, TR, BL, BR — a polygon needs TL, TR, BR, BL
            or it draws itself as a bow-tie. */
         const points = `${quad[0]},${quad[1]} ${quad[2]},${quad[3]} ${quad[6]},${quad[7]} ${quad[4]},${quad[5]}`
+        if (annotation.style === 'underline') {
+          /* Along the bottom edge (BL -> BR), a little inside the quad so the
+             line sits under the letters rather than on the next line's. */
+          const lift = Math.abs(quad[1] - quad[5]) * 0.08
+          return (
+            <line
+              key={index}
+              x1={quad[4]} y1={quad[5] + lift} x2={quad[6]} y2={quad[7] + lift}
+              stroke={rgbBlock(annotation.color)}
+              strokeWidth={Math.max(0.8, Math.abs(quad[1] - quad[5]) * 0.07)}
+              strokeLinecap="round"
+            />
+          )
+        }
         return (
           <polygon
             key={index}

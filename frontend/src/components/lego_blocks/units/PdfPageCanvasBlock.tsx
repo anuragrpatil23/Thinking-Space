@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { TextLayer } from 'pdfjs-dist'
+import { AnnotationMode, TextLayer } from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PdfRasterPlanBlock } from '@/services/lego_blocks/units/pdfRasterBudgetBlock'
 import {
@@ -20,6 +20,7 @@ import PdfAnnotationOverlayBlock from '@/components/lego_blocks/units/PdfAnnotat
 import PdfPageLinkLayerBlock, { type PdfLinkPointerBlock } from '@/components/lego_blocks/units/PdfPageLinkLayerBlock'
 import { usePenInkCaptureBlock } from '@/components/lego_blocks/hooks/units/usePenInkCaptureBlock'
 import {
+  screenPointToPdfBlock,
   strokeToSvgPathBlock,
   type PdfAnnotationDraftBlock,
   type PdfPageGeometryBlock,
@@ -74,7 +75,12 @@ interface PdfPageCanvasBlockProps {
   annotations?: readonly PdfAnnotationDraftBlock[]
   inkColor?: [number, number, number]
   inkThickness?: number
-  onCommitInk?: (pageNumber: number, strokePdfPoints: PointBlock[]) => void
+  onCommitInk?: (pageNumber: number, strokePdfPoints: PointBlock[], quote: string) => void
+  /** Awaited before each raster. With it, the page is drawn without the marks
+   *  embedded in the file, because the overlay draws them from the store. */
+  beforeRender?: (pageNumber: number) => Promise<void>
+  /** A tap on the page that was not a link, a stroke or a selection. */
+  onTapPage?: (pageNumber: number, pdfPoint: PointBlock, client: PointBlock) => void
   /** Link hit targets; omitted, the page has no link layer. */
   linkHandlers?: PdfPageLinkHandlersBlock
 }
@@ -126,6 +132,8 @@ export default function PdfPageCanvasBlock({
   inkColor = [250, 204, 21],
   inkThickness = 2,
   onCommitInk,
+  beforeRender,
+  onTapPage,
   linkHandlers,
 }: PdfPageCanvasBlockProps) {
   const livePathRef = useRef<SVGPathElement | null>(null)
@@ -148,7 +156,7 @@ export default function PdfPageCanvasBlock({
     enabled: Boolean(geometry && onCommitInk),
     tool: penTool,
     onPaint: paintLiveStrokeBlock,
-    onCommit: (points) => onCommitInk?.(pageNumber, points),
+    onCommit: (points, quote) => onCommitInk?.(pageNumber, points, quote),
     onCommitHighlight: (rects, text) => onCommitHighlight?.(pageNumber, rects, text),
   })
 
@@ -202,7 +210,19 @@ export default function PdfPageCanvasBlock({
       const context = canvas.getContext('2d', { alpha: false })
       if (!context) return
 
-      const task = page.render({ canvas, canvasContext: context, viewport })
+      if (beforeRender) {
+        await beforeRender(pageNumber)
+        if (cancelled) return
+      }
+
+      const task = page.render({
+        canvas,
+        canvasContext: context,
+        viewport,
+        /* ENABLE_STORAGE is what makes pdf.js honour the `noView` flags the
+           importer sets; plain ENABLE ignores annotation storage entirely. */
+        ...(beforeRender ? { annotationMode: AnnotationMode.ENABLE_STORAGE } : {}),
+      })
       renderTask = task
       await task.promise
       if (cancelled) return
@@ -336,6 +356,16 @@ export default function PdfPageCanvasBlock({
         touchAction: 'pan-x pan-y',
       }}
       {...penHandlers}
+      onClick={onTapPage && geometry ? (event) => {
+        const selection = window.getSelection()
+        if (selection && !selection.isCollapsed) return
+        const rect = event.currentTarget.getBoundingClientRect()
+        onTapPage(
+          pageNumber,
+          screenPointToPdfBlock({ x: event.clientX - rect.left, y: event.clientY - rect.top }, geometry),
+          { x: event.clientX, y: event.clientY },
+        )
+      } : undefined}
     >
       <div ref={canvasHostRef} className="h-full w-full" />
       {enableTextLayer && (

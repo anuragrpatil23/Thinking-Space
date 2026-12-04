@@ -5,6 +5,7 @@ import { requestPersistentStorageBlock } from './services/lego_blocks/units/pers
 import { seedNavRailDefaultsBlock } from './services/lego_blocks/units/navRailPrefsBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
+import { drainReadingMarkJournalOrch } from '@/services/orchestrators/readingMarksOrch'
 
 installConsoleNoiseFilterBlock()
 enforceIPhoneViewportNoZoomBlock()
@@ -18,6 +19,7 @@ installReadingTraceConsoleBlock()
 // Recover any sitting the app died holding. Fire-and-forget: it must not delay
 // first paint, and an entry that fails to drain stays journalled for next time.
 void drainReadingJournalOrch()
+void drainReadingMarkJournalOrch()
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter, BrowserRouter } from 'react-router-dom'

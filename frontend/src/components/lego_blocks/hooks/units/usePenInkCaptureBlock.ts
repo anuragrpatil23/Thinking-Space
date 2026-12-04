@@ -28,7 +28,9 @@ export function usePenInkCaptureBlock(params: {
   /** 'highlighter' collects the text under the stroke instead of drawing it. */
   tool?: 'pen' | 'highlighter'
   onPaint: (strokePdfPoints: readonly PointBlock[]) => void
-  onCommit: (strokePdfPoints: PointBlock[]) => void
+  /** `quote` is the text the stroke marks (an underline, a loop around a
+   *  phrase), or '' for free ink. The stroke itself is always kept as drawn. */
+  onCommit: (strokePdfPoints: PointBlock[], quote: string) => void
   /** Client-space rects of the text the stroke passed over. */
   onCommitHighlight?: (rects: DOMRect[], text: string) => void
 }) {
@@ -144,10 +146,51 @@ export function usePenInkCaptureBlock(params: {
     }
 
     /* A tap is not a stroke, and would serialize as a degenerate InkList. */
-    if (points.length >= 2) onCommit(points)
+    if (points.length >= 2) onCommit(points, quoteMarkedByStrokeBlock(trail, event.currentTarget))
   }, [onCommit, onCommitHighlight, onPaint, tool])
 
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }
+}
+
+/* The words a pen stroke was drawn on, or '' when it is free ink.
+
+   In a PDF the stroke is never replaced by this — it stays exactly as drawn —
+   so a wrong guess costs nothing visible. What a right guess buys is that a
+   hand-drawn underline can be searched for and shown in review with its
+   sentence, like any highlight (docs/contracts/HIGHLIGHTS.md, "Ink").
+
+   Two shapes are read as marking words: a flat stroke (an underline, read from
+   the line just above it) and a closed loop no taller than a couple of lines
+   (read along its middle). Everything else is a margin note or a drawing. */
+function quoteMarkedByStrokeBlock(trail: readonly PointBlock[], container: HTMLElement): string {
+  if (trail.length < 2) return ''
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const point of trail) {
+    minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x)
+    minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y)
+  }
+  const width = maxX - minX
+  const height = maxY - minY
+  if (width < 24) return ''
+
+  if (height <= 14) {
+    const lifted = trail.map((point) => ({ x: point.x, y: point.y - 9 }))
+    return collectTextUnderTrailBlock(lifted, container).text
+  }
+
+  const first = trail[0]
+  const last = trail[trail.length - 1]
+  const closed = Math.hypot(first.x - last.x, first.y - last.y) < Math.max(width, height) * 0.3
+  if (closed && height <= 80) {
+    const middle: PointBlock[] = []
+    const y = (minY + maxY) / 2
+    for (let x = minX + 3; x <= maxX - 3; x += 3) middle.push({ x, y })
+    return collectTextUnderTrailBlock(middle, container).text
+  }
+  return ''
 }
 
 /* Which text the highlighter passed over.

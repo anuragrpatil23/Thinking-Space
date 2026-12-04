@@ -5,7 +5,12 @@ import {
   type PdfAnnotationDraftBlock,
 } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
 
-/* Writes session annotations into the PDF itself.
+/* NOT ON THE MARKING PATH since 2026-12-04. Marks live in `reading/highlights/`
+   (docs/contracts/HIGHLIGHTS.md, which supersedes TP-PA-T-386 below); nothing
+   calls this on save any more. It is kept as the writer the explicit "export
+   annotated PDF" action will be built on.
+
+   Writes session annotations into the PDF itself.
 
    Decision record TP-PA-T-386: marks live in the file as standard `/Highlight`
    and `/Ink` annotations, not in a sidecar. `saveDocument()` performs an

@@ -230,7 +230,22 @@ pdf.js directly so the bitmap can be decoupled from the layout box.
   on a non-passive `touchstart` is the only signal early enough. Selection
   suppression is written imperatively for the same reason — a React re-render is
   a frame late and the selection has already begun.
-- `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks are
+- **Reading marks (2026-12-04, docs/contracts/HIGHLIGHTS.md, decision TP-PA-T-438).**
+  Highlights and Pencil ink are no longer written into the PDF. They live in
+  `reading/highlights/<sourceId>/<install>[.ink].json` and the page overlay
+  draws them from there, which is what makes a mark tappable.
+  - `readingMarkBlock.ts` (record, merge, ids) → `readingMarkStoreBlock.ts`
+    (vault files) → `readingMarksOrch.ts` (one session per open source:
+    memory → `readingMarkJournalBlock` in the same tick → vault write).
+  - `pdfMarkImportOrch.ts` hides the annotations embedded in a PDF (`noView` +
+    `AnnotationMode.ENABLE_STORAGE` in `PdfPageCanvasBlock`) and imports the
+    ones the store has not seen. `PdfPageCanvasBlock` awaits it before every
+    raster; remove that await and embedded marks are drawn twice.
+  - `usePdfReadingMarksBlock` is the viewer's hook; `ReadingMarkSelectionBarBlock`
+    and `ReadingMarkActionBarBlock` are format-neutral and meant for every reader.
+  - The entry below describes the old write-into-the-PDF path. Nothing calls it
+    on save now; it is the base for the export action.
+- `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were
   written **into the PDF** as standard `/Highlight` and `/Ink` annotations via
   `saveDocument()` (incremental append, original bytes intact at the head of the
   file). Decision record TP-PA-T-386. Three traps, each of which cost a session:

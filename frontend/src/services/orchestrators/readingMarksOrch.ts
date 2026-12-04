@@ -1,0 +1,321 @@
+// The marks of an open document: load every device's copy, merge them, and get
+// this device's changes into the vault. Rules: docs/contracts/HIGHLIGHTS.md.
+//
+// One session per source, shared by whoever has that document open. A change
+// goes memory -> journal (same tick) -> vault (a moment later, and at once when
+// the app is hidden). Nothing here runs on a repeating timer: the only timeout
+// is the one-shot that lets a burst of marks land as a single write.
+
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
+import {
+  readReadingMarkFileBlock,
+  readReadingMarkFilesBlock,
+  writeReadingMarkFileBlock,
+  type StoredReadingMarkFileBlock,
+} from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
+import {
+  emptyReadingMarkFileBlock,
+  liveReadingMarksBlock,
+  mergeReadingMarkFilesBlock,
+  readingMarkFileKindBlock,
+  type LiveReadingMarkBlock,
+  type MergedReadingMarkBlock,
+  type ReadingMarkBlock,
+  type ReadingMarkFileBlock,
+  type ReadingMarkFileKindBlock,
+  type ReadingMarkSourceBlock,
+} from '@/services/lego_blocks/units/readingMarkBlock'
+import {
+  clearReadingMarkJournalBlock,
+  journalReadingMarkBlock,
+  readReadingMarkJournalBlock,
+} from '@/services/lego_blocks/units/readingMarkJournalBlock'
+
+export type { LiveReadingMarkBlock, ReadingMarkBlock, ReadingMarkSourceBlock }
+
+/** Long enough that highlighting a paragraph line by line is one write, short
+ *  enough that the journal is rarely the only copy for more than a moment. */
+const WRITE_SETTLE_MS_ORCH = 700
+
+const FILE_KINDS_ORCH: readonly ReadingMarkFileKindBlock[] = ['text', 'ink']
+
+export type ReadingMarksStatusOrch = 'idle' | 'pending' | 'saved' | 'failed'
+
+export interface ReadingMarksSessionOrch {
+  readonly source: ReadingMarkSourceBlock
+  /** Settles once the vault copies are merged in. Marks made before that are kept. */
+  readonly ready: Promise<void>
+  /** Alive marks in reading order. The same array until something changes. */
+  getLive(): readonly LiveReadingMarkBlock[]
+  /** Whether this id is known at all, alive or deleted. */
+  has(id: string): boolean
+  get(id: string): ReadingMarkBlock | null
+  getStatus(): ReadingMarksStatusOrch
+  subscribe(listener: () => void): () => void
+  /** Create or change a mark. `upd` is set here. */
+  put(id: string, mark: ReadingMarkBlock, options?: { keepUpd?: boolean }): void
+  remove(id: string): void
+  flush(): Promise<void>
+  /** Pick up what other devices have written since the load. */
+  reload(): Promise<void>
+  close(): void
+}
+
+interface SessionStateOrch {
+  source: ReadingMarkSourceBlock
+  own: Record<ReadingMarkFileKindBlock, ReadingMarkFileBlock>
+  others: StoredReadingMarkFileBlock[]
+  merged: Map<string, MergedReadingMarkBlock>
+  live: readonly LiveReadingMarkBlock[]
+  dirty: Set<ReadingMarkFileKindBlock>
+  listeners: Set<() => void>
+  refs: number
+  timer: ReturnType<typeof setTimeout> | null
+  chain: Promise<void>
+  status: ReadingMarksStatusOrch
+  session: ReadingMarksSessionOrch
+}
+
+const sessionsOrch = new Map<string, SessionStateOrch>()
+let visibilityBoundOrch = false
+
+function recomputeOrch(state: SessionStateOrch): void {
+  const install = getReadingInstallIdBlock()
+  state.merged = mergeReadingMarkFilesBlock([
+    ...state.others,
+    ...FILE_KINDS_ORCH.map((kind) => ({ install, file: state.own[kind] })),
+  ])
+  state.live = liveReadingMarksBlock(state.merged)
+}
+
+function notifyOrch(state: SessionStateOrch): void {
+  for (const listener of [...state.listeners]) listener()
+}
+
+function setStatusOrch(state: SessionStateOrch, status: ReadingMarksStatusOrch): void {
+  if (state.status === status) return
+  state.status = status
+  notifyOrch(state)
+}
+
+/** Take a copy into this device's file when it is newer than what is there. */
+function adoptOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock): boolean {
+  const file = state.own[readingMarkFileKindBlock(mark)]
+  const existing = file.marks[id]
+  if (existing && existing.upd >= mark.upd) return false
+  file.marks[id] = mark
+  return true
+}
+
+async function loadOrch(state: SessionStateOrch): Promise<void> {
+  const install = getReadingInstallIdBlock()
+  let stored: StoredReadingMarkFileBlock[] = []
+  try {
+    stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+  } catch {
+    stored = []
+  }
+  state.others = stored.filter((entry) => entry.install !== install)
+  for (const entry of stored) {
+    if (entry.install !== install) continue
+    for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
+  }
+  /* Marks a previous run journalled and never got to the vault. */
+  let recovered = false
+  for (const entry of readReadingMarkJournalBlock()) {
+    if (entry.source.id !== state.source.id) continue
+    if (adoptOrch(state, entry.id, entry.mark)) {
+      state.dirty.add(readingMarkFileKindBlock(entry.mark))
+      recovered = true
+    }
+  }
+  recomputeOrch(state)
+  notifyOrch(state)
+  if (recovered) scheduleWriteOrch(state)
+}
+
+function flushOrch(state: SessionStateOrch): Promise<void> {
+  if (state.timer !== null) {
+    clearTimeout(state.timer)
+    state.timer = null
+  }
+  state.chain = state.chain.then(async () => {
+    if (state.dirty.size === 0) return
+    const install = getReadingInstallIdBlock()
+    const kinds = [...state.dirty]
+    try {
+      const fs = getVaultFS()
+      for (const kind of kinds) {
+        /* Another window of this install may have written since the load.
+           Its marks are folded in rather than overwritten. */
+        const onDisk = await readReadingMarkFileBlock(fs, state.source.id, install, kind)
+        if (onDisk) {
+          for (const [id, mark] of Object.entries(onDisk.marks)) adoptOrch(state, id, mark)
+        }
+        const file = state.own[kind]
+        file.source = state.source
+        const written = { ...file.marks }
+        state.dirty.delete(kind)
+        try {
+          await writeReadingMarkFileBlock(fs, state.source.id, install, kind, file)
+        } catch (error) {
+          state.dirty.add(kind)
+          throw error
+        }
+        clearReadingMarkJournalBlock(state.source.id, written)
+      }
+      recomputeOrch(state)
+      setStatusOrch(state, state.dirty.size === 0 ? 'saved' : 'pending')
+    } catch (error) {
+      console.warn('[readingMarksOrch] write failed; marks stay journalled:', error)
+      setStatusOrch(state, 'failed')
+    }
+  })
+  return state.chain
+}
+
+function scheduleWriteOrch(state: SessionStateOrch): void {
+  if (state.timer !== null) clearTimeout(state.timer)
+  state.timer = setTimeout(() => {
+    state.timer = null
+    void flushOrch(state)
+  }, WRITE_SETTLE_MS_ORCH)
+}
+
+function bindVisibilityOrch(): void {
+  if (visibilityBoundOrch || typeof document === 'undefined') return
+  visibilityBoundOrch = true
+  document.addEventListener('visibilitychange', () => {
+    for (const state of sessionsOrch.values()) {
+      /* Hidden is the last callback iOS promises before it may kill the
+         process. Visible again is when another device's marks may have
+         arrived. */
+      if (document.visibilityState === 'hidden') void flushOrch(state)
+      else void state.session.reload()
+    }
+  })
+}
+
+function putOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock, keepUpd: boolean): void {
+  const next: ReadingMarkBlock = keepUpd ? mark : { ...mark, upd: Date.now() }
+  const kind = readingMarkFileKindBlock(next)
+  state.own[kind].marks[id] = next
+  state.dirty.add(kind)
+  recomputeOrch(state)
+  const journalled = journalReadingMarkBlock({ source: state.source, id, mark: next })
+  state.status = 'pending'
+  notifyOrch(state)
+  if (journalled) scheduleWriteOrch(state)
+  else void flushOrch(state)
+}
+
+export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMarksSessionOrch {
+  bindVisibilityOrch()
+  const existing = sessionsOrch.get(source.id)
+  if (existing) {
+    existing.refs += 1
+    existing.source = source
+    return existing.session
+  }
+
+  const state = {
+    source,
+    own: { text: emptyReadingMarkFileBlock(source), ink: emptyReadingMarkFileBlock(source) },
+    others: [],
+    merged: new Map(),
+    live: [],
+    dirty: new Set(),
+    listeners: new Set(),
+    refs: 1,
+    timer: null,
+    chain: Promise.resolve(),
+    status: 'idle',
+  } as unknown as SessionStateOrch
+
+  const ready = loadOrch(state)
+
+  state.session = {
+    get source() { return state.source },
+    ready,
+    getLive: () => state.live,
+    has: (id) => state.merged.has(id),
+    get: (id) => state.merged.get(id)?.mark ?? null,
+    getStatus: () => state.status,
+    subscribe(listener) {
+      state.listeners.add(listener)
+      return () => { state.listeners.delete(listener) }
+    },
+    put: (id, mark, options) => putOrch(state, id, mark, options?.keepUpd === true),
+    remove(id) {
+      const current = state.merged.get(id)?.mark
+      if (!current || current.del !== 0) return
+      const now = Date.now()
+      /* The strokes of deleted ink are dropped: a tombstone has to stay
+         forever, and it should not carry the handwriting with it. */
+      const { strokes: _strokes, ...rest } = current
+      putOrch(state, id, { ...rest, ...(current.kind === 'ink' ? { strokes: [] } : {}), del: now, upd: now }, true)
+    },
+    flush: () => flushOrch(state),
+    async reload() {
+      await ready
+      const install = getReadingInstallIdBlock()
+      try {
+        const stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+        state.others = stored.filter((entry) => entry.install !== install)
+        recomputeOrch(state)
+        notifyOrch(state)
+      } catch {
+        // The copies already loaded stay in use.
+      }
+    },
+    close() {
+      state.refs -= 1
+      if (state.refs > 0) return
+      void flushOrch(state).then(() => {
+        if (state.refs <= 0 && state.dirty.size === 0) sessionsOrch.delete(state.source.id)
+      })
+    },
+  }
+
+  sessionsOrch.set(source.id, state)
+  return state.session
+}
+
+/**
+ * Write marks a previous run journalled but never got into the vault. Called
+ * once at startup: the journal only holds entries because the app went away
+ * before a write landed, and the next launch is the first chance to finish it.
+ */
+export async function drainReadingMarkJournalOrch(): Promise<void> {
+  const entries = readReadingMarkJournalBlock()
+  if (entries.length === 0) return
+  const install = getReadingInstallIdBlock()
+  const groups = new Map<string, typeof entries>()
+  for (const entry of entries) {
+    const key = `${entry.source.id}|${readingMarkFileKindBlock(entry.mark)}`
+    const group = groups.get(key)
+    if (group) group.push(entry)
+    else groups.set(key, [entry])
+  }
+  for (const group of groups.values()) {
+    const { source } = group[0]
+    const kind = readingMarkFileKindBlock(group[0].mark)
+    try {
+      const fs = getVaultFS()
+      const file = (await readReadingMarkFileBlock(fs, source.id, install, kind))
+        ?? emptyReadingMarkFileBlock(source)
+      let changed = false
+      for (const entry of group) {
+        const existing = file.marks[entry.id]
+        if (existing && existing.upd >= entry.mark.upd) continue
+        file.marks[entry.id] = entry.mark
+        changed = true
+      }
+      if (changed) await writeReadingMarkFileBlock(fs, source.id, install, kind, file)
+      clearReadingMarkJournalBlock(source.id, file.marks)
+    } catch (error) {
+      console.warn('[readingMarksOrch] journal drain failed; will retry next launch:', error)
+    }
+  }
+}
