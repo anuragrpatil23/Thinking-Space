@@ -9,9 +9,11 @@ import { Copy, Highlighter } from 'lucide-react'
    button is the control, it uses the colour used last, and the dots are the
    way to pick a different one.
 
-   On a touch screen the bar sits *below* the selection. iOS puts its own
-   Copy / Look Up / Translate menu above it, and two bars in the same place is
-   most of what made highlighting on an iPad miserable. */
+   **Vertical, beside the text, on purpose.** iOS and macOS put their own
+   horizontal menu (Copy / Look Up / Translate) above or below a selection, and
+   that menu is worth having — it is how a reader looks up a word. A horizontal
+   bar of ours competes with it for the same strip of screen whichever side it
+   picks. A column in the margin beside the selection never does. */
 
 export interface ReadingMarkColorChoiceBlock {
   key: string
@@ -30,6 +32,7 @@ export default function ReadingMarkSelectionBarBlock({
   colorKey,
   onHighlight,
   onCopy,
+  onInteract,
 }: {
   /** Selection bounds in client coordinates. */
   rect: DOMRect
@@ -40,50 +43,62 @@ export default function ReadingMarkSelectionBarBlock({
   colorKey: string
   onHighlight: (colorKey: string) => void
   onCopy: () => void
+  /** A touch has landed on the bar. On iOS it is about to collapse the live
+   *  selection; the owner must keep its captured copy until the click. */
+  onInteract?: () => void
 }) {
   const coarse = isCoarsePointerBlock()
-  const target = coarse ? 44 : 30
-  const height = target + 8
-  const width = target * (colors.length + 1) + (coarse ? 126 : 104)
+  const target = coarse ? 44 : 32
+  const width = target + 8
+  const height = target * (colors.length + 2) + 8 + 18
   const current = colors.find((color) => color.key === colorKey) ?? colors[0]
 
-  /* Below on touch (clear of the selection handle and the system menu), above
-     with a mouse — and whichever of the two has room. */
-  const above = rect.top - height - 10
-  const below = rect.bottom + (coarse ? 30 : 10)
-  const fitsBelow = below + height < window.innerHeight - 8
-  const fitsAbove = above > boundsTop + 8
-  const top = coarse
-    ? (fitsBelow ? below : Math.max(boundsTop + 8, above))
-    : (fitsAbove ? above : below)
-  const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8))
+  /* Level with the selection, kept inside the reading area. */
+  const top = Math.max(
+    boundsTop + 8,
+    Math.min(rect.top + rect.height / 2 - height / 2, window.innerHeight - height - 8),
+  )
+  /* In the margin just right of the text when there is one; otherwise against
+     the right edge, which is also where a thumb is on an iPad. */
+  const beside = rect.right + 14
+  const left = beside + width <= window.innerWidth - 8 ? beside : window.innerWidth - width - 8
 
   return createPortal(
     <div
       role="toolbar"
       aria-label="Selection"
-      className="fixed z-[95] flex items-center rounded-full border border-border/80 bg-background/95 px-1 shadow-lg backdrop-blur-xl"
-      style={{ top, left, height }}
-      /* Keep the selection alive: a pointerdown that reaches the document
-         collapses it, and then there is nothing left to highlight. */
-      onPointerDown={(event) => event.preventDefault()}
+      aria-orientation="vertical"
+      className="fixed z-[95] flex flex-col items-center rounded-full border border-border/80 bg-background/95 py-1 shadow-lg backdrop-blur-xl"
+      style={{ top, left, width }}
+      /* Keep the selection alive where that is possible (a mouse), and tell
+         the owner where it is not (iOS collapses it on touch regardless). */
+      onPointerDown={(event) => {
+        event.preventDefault()
+        onInteract?.()
+      }}
+      onTouchStart={() => onInteract?.()}
     >
       <button
         type="button"
+        title="Highlight"
+        aria-label="Highlight"
         onClick={() => onHighlight(current.key)}
-        className="flex items-center gap-2 rounded-full pl-3 pr-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted active:bg-muted"
-        style={{ height: target }}
+        className="group flex shrink-0 items-center justify-center rounded-full"
+        style={{ width: target, height: target }}
       >
         <span
-          className="flex h-6 w-6 items-center justify-center rounded-full ring-1 ring-inset ring-black/10"
-          style={{ background: `rgb(${current.rgb.join(' ')} / 0.55)` }}
+          className="flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-105 group-active:scale-95"
+          style={{
+            width: target - 8,
+            height: target - 8,
+            background: `rgb(${current.rgb.join(' ')})`,
+          }}
         >
-          <Highlighter className="h-3.5 w-3.5 text-black/75" strokeWidth={2} />
+          <Highlighter className="h-[18px] w-[18px] text-black/80" strokeWidth={2} />
         </span>
-        Highlight
       </button>
 
-      <div className="mx-0.5 h-5 w-px shrink-0 bg-border/70" />
+      <div className="my-1 h-px w-5 shrink-0 bg-border/70" />
 
       {colors.map((color) => (
         <button
@@ -98,8 +113,8 @@ export default function ReadingMarkSelectionBarBlock({
           <span
             className="block rounded-full ring-1 ring-inset ring-black/15 transition-transform group-hover:scale-110 group-active:scale-95"
             style={{
-              width: coarse ? 26 : 20,
-              height: coarse ? 26 : 20,
+              width: coarse ? 24 : 18,
+              height: coarse ? 24 : 18,
               background: `rgb(${color.rgb.join(' ')})`,
               boxShadow: color.key === current.key ? '0 0 0 2px var(--background), 0 0 0 3.5px currentColor' : undefined,
             }}
@@ -107,7 +122,7 @@ export default function ReadingMarkSelectionBarBlock({
         </button>
       ))}
 
-      <div className="mx-0.5 h-5 w-px shrink-0 bg-border/70" />
+      <div className="my-1 h-px w-5 shrink-0 bg-border/70" />
 
       <button
         type="button"

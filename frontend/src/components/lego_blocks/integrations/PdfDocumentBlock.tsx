@@ -1294,7 +1294,13 @@ export default function PdfDocumentBlock({
   /* Uncropped geometry per page. Annotations are stored in full-page PDF
      coordinates so that toggling the margin crop never moves an existing mark
      — the crop is a view concern and must not leak into the file. */
-  const { rect: selectionRect, clearSelection } = useTextSelectionBlock({
+  const {
+    rect: selectionRect,
+    rects: selectionRects,
+    text: selectionText,
+    clearSelection,
+    holdSelection,
+  } = useTextSelectionBlock({
     containerRef: viewportRef,
     enabled: countsAsReading && !loading && error === null,
   })
@@ -1391,12 +1397,10 @@ export default function PdfDocumentBlock({
      highlight per page rather than a single mark with coordinates that belong
      to neither. */
   const highlightSelectionBlock = useCallback((colorKey: string) => {
-    const selection = window.getSelection()
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return
-
-    const range = selection.getRangeAt(0)
-    const text = selection.toString().replace(/\s+/g, ' ').trim()
-    const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1)
+    /* The selection as captured when it settled, not the live one: on iOS the
+       tap on the bar has already collapsed the live selection by now. */
+    const text = selectionText
+    const rects = selectionRects
     if (rects.length === 0) return
 
     for (const [page, element] of pageRefs.current) {
@@ -1434,7 +1438,7 @@ export default function PdfDocumentBlock({
     }
 
     clearSelection()
-  }, [addMark, clearSelection, geometryForBlock, numPages])
+  }, [addMark, clearSelection, geometryForBlock, numPages, selectionRects, selectionText])
 
   const handleTapPageBlock = useCallback((page: number, pdfPoint: PointBlock, client: PointBlock) => {
     /* A finger is a blunt instrument: 10 CSS px of forgiveness, whatever the zoom. */
@@ -1985,8 +1989,9 @@ export default function PdfDocumentBlock({
             }
             highlightSelectionBlock(colorKey)
           }}
+          onInteract={holdSelection}
           onCopy={() => {
-            void navigator.clipboard?.writeText(window.getSelection()?.toString() ?? '')
+            void navigator.clipboard?.writeText(selectionText)
             clearSelection()
           }}
         />
