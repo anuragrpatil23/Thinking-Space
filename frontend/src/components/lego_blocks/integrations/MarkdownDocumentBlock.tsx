@@ -82,6 +82,8 @@ import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentB
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import TableDocumentBlock from '@/components/lego_blocks/integrations/TableDocumentBlock'
 import PdfDocumentBlock from '@/components/lego_blocks/integrations/PdfDocumentBlock'
+import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/ReadingTextMarksBlock'
+import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -733,6 +735,8 @@ function MarkdownTextDocumentRuntimeBlock({
     return typeof raw === 'string' && raw.trim() ? raw.trim() : null
   }, [content])
 
+  const readingTextSource = useMemo(() => textReadingSourceOrch(path, documentUuid), [documentUuid, path])
+
   // The canvas publishes a viewport reader; reading attention pulls it to
   // record *where* on the canvas the time went. Held as state so mounting the
   // canvas restarts the sitting with stations enabled rather than silently
@@ -879,6 +883,14 @@ function MarkdownTextDocumentRuntimeBlock({
   }, [])
   useEffect(() => { if (!findQuery) setEditFindMatches(null) }, [findQuery])
   const viewFind = useNoteFindInViewBlock(findCapable && !isEditing, findQuery)
+  /* The prose element, for the highlight layer. Find-in-view takes the same
+     element through a callback ref, so one stable callback feeds both. */
+  const readingTextRef = useRef<HTMLElement | null>(null)
+  const viewFindRef = viewFind.ref
+  const setReadingTextElement = useCallback((element: HTMLElement | null) => {
+    readingTextRef.current = element
+    viewFindRef(element)
+  }, [viewFindRef])
   const findMatches = isEditing ? editFindMatches : viewFind.matches
   const stepViewFind = viewFind.step
   const stepFind = useCallback((direction: 1 | -1) => {
@@ -2613,7 +2625,7 @@ function MarkdownTextDocumentRuntimeBlock({
                   </div>
                 )}
                 <div
-                  ref={viewFind.ref}
+                  ref={setReadingTextElement}
                   className={cn(
                     'prose',
                     editorSettings.preserveSpacesInViewMode && !shouldRelaxWhitespacePreservation && 'ltm-markdown-preserve-spaces',
@@ -2634,6 +2646,16 @@ function MarkdownTextDocumentRuntimeBlock({
                     {renderedViewMarkdown}
                   </ReactMarkdown>
                 </div>
+                {/* Highlights on what is being read. Only for a document that
+                    counts as reading (not a preview or a tile) and lives in
+                    the vault. Nothing is written into the note itself. */}
+                {countsAsReading && !isLinkedDocument && !pendingFullRender && (
+                  <ReadingTextMarksBlock
+                    containerRef={readingTextRef}
+                    source={readingTextSource}
+                    contentKey={renderedViewMarkdown}
+                  />
+                )}
               </div>
             </div>
           )}

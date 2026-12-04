@@ -16,6 +16,7 @@ import {
 } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import {
   emptyReadingMarkFileBlock,
+  readingSourceIdBlock,
   liveReadingMarksBlock,
   mergeReadingMarkFilesBlock,
   readingMarkFileKindBlock,
@@ -317,5 +318,29 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
     } catch (error) {
       console.warn('[readingMarksOrch] journal drain failed; will retry next launch:', error)
     }
+  }
+}
+
+export {
+  locateReadingQuoteBlock as locateReadingQuoteOrch,
+  readingQuoteContextBlock as readingQuoteContextOrch,
+} from '@/services/lego_blocks/units/readingTextAnchorBlock'
+export { mintReadingMarkIdBlock as mintReadingMarkIdOrch } from '@/services/lego_blocks/units/readingMarkBlock'
+export { PDF_MARK_PALETTE_BLOCK as READING_MARK_PALETTE_ORCH } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
+export { resolveReadingMarkRgbBlock as resolveReadingMarkRgbOrch } from '@/services/lego_blocks/units/pdfReadingMarkBlock'
+
+const RSS_ARTICLES_DIR_ORCH = '.thinking-space/rss-feeds/'
+
+/** The source record for a markdown note or a cached feed article. The id is
+ *  the note's uuid when it has one, so renaming or moving the note keeps its
+ *  marks; a file without one is known by its path. */
+export function textReadingSourceOrch(path: string, uuid: string | null): ReadingMarkSourceBlock {
+  const kind = path.startsWith(RSS_ARTICLES_DIR_ORCH) ? 'rss' : 'markdown'
+  const name = path.split('/').pop() ?? path
+  return {
+    id: readingSourceIdBlock(kind, uuid ?? path),
+    kind,
+    path,
+    title: name.replace(/\.md$/i, ''),
   }
 }

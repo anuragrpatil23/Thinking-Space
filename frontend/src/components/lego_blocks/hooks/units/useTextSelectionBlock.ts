@@ -22,6 +22,8 @@ export interface TextSelectionStateBlock {
   /** One rect per selected run of text, as captured when the selection settled. */
   rects: readonly DOMRect[]
   text: string
+  /** A copy of the selected range, which outlives the live selection. */
+  range: Range | null
   clearSelection: () => void
   /** Call when a control acting on the selection is touched. On iOS that touch
    *  collapses the live selection before the control's click arrives —
@@ -91,9 +93,10 @@ interface CapturedSelectionBlock {
   rect: DOMRect | null
   rects: readonly DOMRect[]
   text: string
+  range: Range | null
 }
 
-const NO_SELECTION_BLOCK: CapturedSelectionBlock = { rect: null, rects: [], text: '' }
+const NO_SELECTION_BLOCK: CapturedSelectionBlock = { rect: null, rects: [], text: '', range: null }
 
 export function useTextSelectionBlock(params: {
   containerRef: React.RefObject<HTMLElement | null>
@@ -138,7 +141,7 @@ export function useTextSelectionBlock(params: {
       const captured = captureSelectionBlock(range)
       if (captured.rects.length === 0) return
 
-      setState({ rect: boundsOfBlock(captured.rects), rects: captured.rects, text: captured.text })
+      setState({ rect: boundsOfBlock(captured.rects), rects: captured.rects, text: captured.text, range: range.cloneRange() })
     }
 
     const scheduleBlock = () => {
@@ -176,5 +179,5 @@ export function useTextSelectionBlock(params: {
     window.setTimeout(() => scheduleRef.current(), SELECTION_HOLD_MS_BLOCK + 20)
   }, [])
 
-  return { rect: state.rect, rects: state.rects, text: state.text, clearSelection, holdSelection }
+  return { rect: state.rect, rects: state.rects, text: state.text, range: state.range, clearSelection, holdSelection }
 }

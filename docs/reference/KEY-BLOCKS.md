@@ -253,6 +253,13 @@ pdf.js directly so the bitmap can be decoupled from the layout box.
     selection settles, because the touch on the bar collapses the live
     selection before the click. Measure text nodes, never
     `range.getBoundingClientRect()` — pdf.js's `.endOfContent` is in it.
+  - **Markdown notes and feed articles** (`ReadingTextMarksBlock`, mounted by
+    `MarkdownDocumentBlock` in view mode): marks are anchored by quote
+    (`readingTextAnchorBlock`) and painted with the CSS Custom Highlight API,
+    so nothing is added to React's DOM and nothing is written into the note.
+    A feed article opens in the same viewer, so it is covered by the same
+    block; its source kind is `rss`. Not yet done: EPUB, and Pencil ink on
+    reflowing text.
   - The entry below describes the old write-into-the-PDF path. Nothing calls it
     on save now; it is the base for the export action.
 - `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were
