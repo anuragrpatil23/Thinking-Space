@@ -3,6 +3,7 @@ import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useT
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import {
   READING_MARK_PALETTE_ORCH,
   locateReadingQuoteOrch,
@@ -112,6 +113,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
   const [colorKey, setColorKey] = useState(readLastColorBlock)
   const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
   const closeActiveMarkBlock = useCallback(() => setActiveMark(null), [])
+  const thought = useMakeReadingThoughtBlock()
   /* The painted ranges, for telling which mark a tap landed on. */
   const paintedRef = useRef<Map<string, Range>>(new Map())
   const sourceRef = useRef(source)
@@ -299,6 +301,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
             if (current && current.del === 0) session.put(activeMark.id, { ...current, note })
           }}
           onCopy={() => { void navigator.clipboard?.writeText(activeEntry.mark.quote) }}
+          onMakeThought={() => void thought.makeThought(source, activeMark.id, activeEntry.mark)}
           onDelete={() => {
             session.remove(activeMark.id)
             setActiveMark(null)

@@ -33,6 +33,14 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// <define:import.meta.env>
+var define_import_meta_env_default;
+var init_define_import_meta_env = __esm({
+  "<define:import.meta.env>"() {
+    define_import_meta_env_default = {};
+  }
+});
+
 // electron/src/config/vaultExcludedDirs.json
 var vaultExcludedDirs_default;
 var init_vaultExcludedDirs = __esm({
@@ -54,13 +62,28 @@ var EXCLUDED_DIRS;
 var init_vaultConstantsBlock = __esm({
   "src/services/lego_blocks/units/vaultConstantsBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_vaultExcludedDirs();
     EXCLUDED_DIRS = new Set(vaultExcludedDirs_default);
   }
 });
 
+// src/services/lego_blocks/units/staticWebBuildBlock.ts
+var IS_STATIC_WEB_BUILD_BLOCK;
+var init_staticWebBuildBlock = __esm({
+  "src/services/lego_blocks/units/staticWebBuildBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    IS_STATIC_WEB_BUILD_BLOCK = define_import_meta_env_default.VITE_HASH_ROUTER === "true";
+  }
+});
+
 // src/services/lego_blocks/units/storageKeyBlock.ts
+function isStaticWebSecretKeyBlock(key) {
+  return IS_STATIC_WEB_BUILD_BLOCK && STATIC_WEB_SECRET_KEYS_BLOCK.has(key);
+}
 function getLocalStorageItemBlock(key) {
+  if (isStaticWebSecretKeyBlock(key)) return null;
   try {
     if (typeof localStorage === "undefined") return null;
     return localStorage.getItem(key);
@@ -69,6 +92,7 @@ function getLocalStorageItemBlock(key) {
   }
 }
 function setLocalStorageItemBlock(key, value) {
+  if (isStaticWebSecretKeyBlock(key)) return;
   try {
     if (typeof localStorage === "undefined") return;
     localStorage.setItem(key, value);
@@ -127,16 +151,21 @@ function getJsonStorageItem(key, fallback) {
     return fallback;
   }
 }
+function setJsonStorageItem(key, value) {
+  setStorageItem(key, JSON.stringify(value));
+}
 function getStoredVaultRoot() {
   return getStorageItem(STORAGE_KEYS.vaultRoot);
 }
 function setStoredVaultRoot(path5) {
   setStorageItem(STORAGE_KEYS.vaultRoot, path5);
 }
-var STORAGE_KEYS, storageWriteListenerBlock;
+var STORAGE_KEYS, STATIC_WEB_SECRET_KEYS_BLOCK, storageWriteListenerBlock;
 var init_storageKeyBlock = __esm({
   "src/services/lego_blocks/units/storageKeyBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
+    init_staticWebBuildBlock();
     STORAGE_KEYS = {
       vaultRoot: "ltm-vault-root",
       thinkingOrganizerTemplates: "ltm-thinking-organizer-level-templates",
@@ -170,10 +199,26 @@ var init_storageKeyBlock = __esm({
       gitSyncActionsByVault: "ltm-git-sync-actions-by-vault",
       webullExecutionSettings: "ltm-webull-execution-settings",
       webullProjectPresetTags: "ltm-webull-project-preset-tags",
+      markdownSideSheetWidth: "ltm-markdown-side-sheet-width",
+      /** Prefix: each slide-over keeps its own width under `${prefix}${sheetId}`. */
+      sheetWidthPrefix: "ltm-sheet-width:",
+      /** The last library full-text pass (time and counts), this device only. */
+      libraryFillLast: "ltm-library-fill-last",
+      /** Which model reads feed articles (provider + model), this device only. */
+      feedAiReader: "ltm-feed-ai-reader",
+      feedAiReadLast: "ltm-feed-ai-read-last",
+      valueLineChecks: "ltm-value-line-checks",
+      valueLineIssueLists: "ltm-value-line-issue-lists",
+      earningsCallChecks: "ltm-earnings-call-checks",
+      pricesChecks: "ltm-prices-checks",
+      /** F9 sync: the companies it covers (set by the F9 page) and each source's last run, this device only. */
       webullOverallRememberByProjectRoot: "ltm-webull-overall-remember-by-project-root",
       aiManualCredentials: "ltm-ai-manual-credentials",
       aiOauthCredentials: "ltm-ai-oauth-credentials",
       googleDriveAuth: "ltm-google-drive-auth",
+      // GitHub repos read as linked code folders outside the desktop app. The token is a secret: it never roams.
+      githubSourceToken: "ltm-github-source-token",
+      githubSourceRepos: "ltm-github-source-repos",
       googleDriveOauthClientId: "ltm-google-drive-oauth-client-id",
       rssFeedConfigs: "ltm-rss-feed-configs",
       rssReadItemIds: "ltm-rss-read-item-ids",
@@ -182,6 +227,8 @@ var init_storageKeyBlock = __esm({
       webSites: "ltm-web-sites",
       fileActivityIgnoredPaths: "ltm-file-activity-ignored-paths",
       aiActivityProjectMapping: "ltm-ai-activity-project-mapping",
+      aiActivitySpawnPatterns: "ltm-ai-activity-spawn-patterns",
+      aiActivityActorView: "ltm-ai-activity-actor-view",
       aiActivityVaultSourcePrefixes: "ltm-ai-activity-vault-source-prefixes",
       readingKeepScreenAwake: "ltm-reading-keep-screen-awake",
       readingInstallId: "ltm-reading-install-id",
@@ -203,3383 +250,13 @@ var init_storageKeyBlock = __esm({
       markdownSectionStackOpen: "ltm-markdown-section-stack-open",
       markdownSectionStackScope: "ltm-markdown-section-stack-scope"
     };
+    STATIC_WEB_SECRET_KEYS_BLOCK = /* @__PURE__ */ new Set([
+      STORAGE_KEYS.aiManualCredentials,
+      STORAGE_KEYS.aiOauthCredentials,
+      STORAGE_KEYS.googleDriveAuth,
+      STORAGE_KEYS.githubSourceToken
+    ]);
     storageWriteListenerBlock = null;
-  }
-});
-
-// node_modules/js-yaml/dist/js-yaml.mjs
-function getDefaultExportFromCjs(x) {
-  return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
-}
-function requireCommon() {
-  if (hasRequiredCommon) return common;
-  hasRequiredCommon = 1;
-  function isNothing(subject) {
-    return typeof subject === "undefined" || subject === null;
-  }
-  function isObject(subject) {
-    return typeof subject === "object" && subject !== null;
-  }
-  function toArray(sequence) {
-    if (Array.isArray(sequence)) return sequence;
-    else if (isNothing(sequence)) return [];
-    return [sequence];
-  }
-  function extend(target, source) {
-    if (source) {
-      const sourceKeys = Object.keys(source);
-      for (let index = 0, length = sourceKeys.length; index < length; index += 1) {
-        const key = sourceKeys[index];
-        target[key] = source[key];
-      }
-    }
-    return target;
-  }
-  function repeat(string, count) {
-    let result = "";
-    for (let cycle = 0; cycle < count; cycle += 1) {
-      result += string;
-    }
-    return result;
-  }
-  function isNegativeZero(number) {
-    return number === 0 && Number.NEGATIVE_INFINITY === 1 / number;
-  }
-  common.isNothing = isNothing;
-  common.isObject = isObject;
-  common.toArray = toArray;
-  common.repeat = repeat;
-  common.isNegativeZero = isNegativeZero;
-  common.extend = extend;
-  return common;
-}
-function requireException() {
-  if (hasRequiredException) return exception;
-  hasRequiredException = 1;
-  function formatError(exception2, compact) {
-    let where = "";
-    const message = exception2.reason || "(unknown reason)";
-    if (!exception2.mark) return message;
-    if (exception2.mark.name) {
-      where += 'in "' + exception2.mark.name + '" ';
-    }
-    where += "(" + (exception2.mark.line + 1) + ":" + (exception2.mark.column + 1) + ")";
-    if (!compact && exception2.mark.snippet) {
-      where += "\n\n" + exception2.mark.snippet;
-    }
-    return message + " " + where;
-  }
-  function YAMLException2(reason, mark) {
-    Error.call(this);
-    this.name = "YAMLException";
-    this.reason = reason;
-    this.mark = mark;
-    this.message = formatError(this, false);
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, this.constructor);
-    } else {
-      this.stack = new Error().stack || "";
-    }
-  }
-  YAMLException2.prototype = Object.create(Error.prototype);
-  YAMLException2.prototype.constructor = YAMLException2;
-  YAMLException2.prototype.toString = function toString(compact) {
-    return this.name + ": " + formatError(this, compact);
-  };
-  exception = YAMLException2;
-  return exception;
-}
-function requireSnippet() {
-  if (hasRequiredSnippet) return snippet;
-  hasRequiredSnippet = 1;
-  const common2 = requireCommon();
-  function getLine(buffer, lineStart, lineEnd, position, maxLineLength) {
-    let head = "";
-    let tail = "";
-    const maxHalfLength = Math.floor(maxLineLength / 2) - 1;
-    if (position - lineStart > maxHalfLength) {
-      head = " ... ";
-      lineStart = position - maxHalfLength + head.length;
-    }
-    if (lineEnd - position > maxHalfLength) {
-      tail = " ...";
-      lineEnd = position + maxHalfLength - tail.length;
-    }
-    return {
-      str: head + buffer.slice(lineStart, lineEnd).replace(/\t/g, "\u2192") + tail,
-      pos: position - lineStart + head.length
-      // relative position
-    };
-  }
-  function padStart(string, max) {
-    return common2.repeat(" ", max - string.length) + string;
-  }
-  function makeSnippet(mark, options) {
-    options = Object.create(options || null);
-    if (!mark.buffer) return null;
-    if (!options.maxLength) options.maxLength = 79;
-    if (typeof options.indent !== "number") options.indent = 1;
-    if (typeof options.linesBefore !== "number") options.linesBefore = 3;
-    if (typeof options.linesAfter !== "number") options.linesAfter = 2;
-    const re = /\r?\n|\r|\0/g;
-    const lineStarts = [0];
-    const lineEnds = [];
-    let match;
-    let foundLineNo = -1;
-    while (match = re.exec(mark.buffer)) {
-      lineEnds.push(match.index);
-      lineStarts.push(match.index + match[0].length);
-      if (mark.position <= match.index && foundLineNo < 0) {
-        foundLineNo = lineStarts.length - 2;
-      }
-    }
-    if (foundLineNo < 0) foundLineNo = lineStarts.length - 1;
-    let result = "";
-    const lineNoLength = Math.min(mark.line + options.linesAfter, lineEnds.length).toString().length;
-    const maxLineLength = options.maxLength - (options.indent + lineNoLength + 3);
-    for (let i = 1; i <= options.linesBefore; i++) {
-      if (foundLineNo - i < 0) break;
-      const line2 = getLine(
-        mark.buffer,
-        lineStarts[foundLineNo - i],
-        lineEnds[foundLineNo - i],
-        mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo - i]),
-        maxLineLength
-      );
-      result = common2.repeat(" ", options.indent) + padStart((mark.line - i + 1).toString(), lineNoLength) + " | " + line2.str + "\n" + result;
-    }
-    const line = getLine(mark.buffer, lineStarts[foundLineNo], lineEnds[foundLineNo], mark.position, maxLineLength);
-    result += common2.repeat(" ", options.indent) + padStart((mark.line + 1).toString(), lineNoLength) + " | " + line.str + "\n";
-    result += common2.repeat("-", options.indent + lineNoLength + 3 + line.pos) + "^\n";
-    for (let i = 1; i <= options.linesAfter; i++) {
-      if (foundLineNo + i >= lineEnds.length) break;
-      const line2 = getLine(
-        mark.buffer,
-        lineStarts[foundLineNo + i],
-        lineEnds[foundLineNo + i],
-        mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo + i]),
-        maxLineLength
-      );
-      result += common2.repeat(" ", options.indent) + padStart((mark.line + i + 1).toString(), lineNoLength) + " | " + line2.str + "\n";
-    }
-    return result.replace(/\n$/, "");
-  }
-  snippet = makeSnippet;
-  return snippet;
-}
-function requireType() {
-  if (hasRequiredType) return type;
-  hasRequiredType = 1;
-  const YAMLException2 = requireException();
-  const TYPE_CONSTRUCTOR_OPTIONS = [
-    "kind",
-    "multi",
-    "resolve",
-    "construct",
-    "instanceOf",
-    "predicate",
-    "represent",
-    "representName",
-    "defaultStyle",
-    "styleAliases"
-  ];
-  const YAML_NODE_KINDS = [
-    "scalar",
-    "sequence",
-    "mapping"
-  ];
-  function compileStyleAliases(map2) {
-    const result = {};
-    if (map2 !== null) {
-      Object.keys(map2).forEach(function(style) {
-        map2[style].forEach(function(alias) {
-          result[String(alias)] = style;
-        });
-      });
-    }
-    return result;
-  }
-  function Type2(tag, options) {
-    options = options || {};
-    Object.keys(options).forEach(function(name) {
-      if (TYPE_CONSTRUCTOR_OPTIONS.indexOf(name) === -1) {
-        throw new YAMLException2('Unknown option "' + name + '" is met in definition of "' + tag + '" YAML type.');
-      }
-    });
-    this.options = options;
-    this.tag = tag;
-    this.kind = options["kind"] || null;
-    this.resolve = options["resolve"] || function() {
-      return true;
-    };
-    this.construct = options["construct"] || function(data) {
-      return data;
-    };
-    this.instanceOf = options["instanceOf"] || null;
-    this.predicate = options["predicate"] || null;
-    this.represent = options["represent"] || null;
-    this.representName = options["representName"] || null;
-    this.defaultStyle = options["defaultStyle"] || null;
-    this.multi = options["multi"] || false;
-    this.styleAliases = compileStyleAliases(options["styleAliases"] || null);
-    if (YAML_NODE_KINDS.indexOf(this.kind) === -1) {
-      throw new YAMLException2('Unknown kind "' + this.kind + '" is specified for "' + tag + '" YAML type.');
-    }
-  }
-  type = Type2;
-  return type;
-}
-function requireSchema() {
-  if (hasRequiredSchema) return schema;
-  hasRequiredSchema = 1;
-  const YAMLException2 = requireException();
-  const Type2 = requireType();
-  function compileList(schema2, name) {
-    const result = [];
-    schema2[name].forEach(function(currentType) {
-      let newIndex = result.length;
-      result.forEach(function(previousType, previousIndex) {
-        if (previousType.tag === currentType.tag && previousType.kind === currentType.kind && previousType.multi === currentType.multi) {
-          newIndex = previousIndex;
-        }
-      });
-      result[newIndex] = currentType;
-    });
-    return result;
-  }
-  function compileMap() {
-    const result = {
-      scalar: {},
-      sequence: {},
-      mapping: {},
-      fallback: {},
-      multi: {
-        scalar: [],
-        sequence: [],
-        mapping: [],
-        fallback: []
-      }
-    };
-    function collectType(type2) {
-      if (type2.multi) {
-        result.multi[type2.kind].push(type2);
-        result.multi["fallback"].push(type2);
-      } else {
-        result[type2.kind][type2.tag] = result["fallback"][type2.tag] = type2;
-      }
-    }
-    for (let index = 0, length = arguments.length; index < length; index += 1) {
-      arguments[index].forEach(collectType);
-    }
-    return result;
-  }
-  function Schema2(definition) {
-    return this.extend(definition);
-  }
-  Schema2.prototype.extend = function extend(definition) {
-    let implicit = [];
-    let explicit = [];
-    if (definition instanceof Type2) {
-      explicit.push(definition);
-    } else if (Array.isArray(definition)) {
-      explicit = explicit.concat(definition);
-    } else if (definition && (Array.isArray(definition.implicit) || Array.isArray(definition.explicit))) {
-      if (definition.implicit) implicit = implicit.concat(definition.implicit);
-      if (definition.explicit) explicit = explicit.concat(definition.explicit);
-    } else {
-      throw new YAMLException2("Schema.extend argument should be a Type, [ Type ], or a schema definition ({ implicit: [...], explicit: [...] })");
-    }
-    implicit.forEach(function(type2) {
-      if (!(type2 instanceof Type2)) {
-        throw new YAMLException2("Specified list of YAML types (or a single Type object) contains a non-Type object.");
-      }
-      if (type2.loadKind && type2.loadKind !== "scalar") {
-        throw new YAMLException2("There is a non-scalar type in the implicit list of a schema. Implicit resolving of such types is not supported.");
-      }
-      if (type2.multi) {
-        throw new YAMLException2("There is a multi type in the implicit list of a schema. Multi tags can only be listed as explicit.");
-      }
-    });
-    explicit.forEach(function(type2) {
-      if (!(type2 instanceof Type2)) {
-        throw new YAMLException2("Specified list of YAML types (or a single Type object) contains a non-Type object.");
-      }
-    });
-    const result = Object.create(Schema2.prototype);
-    result.implicit = (this.implicit || []).concat(implicit);
-    result.explicit = (this.explicit || []).concat(explicit);
-    result.compiledImplicit = compileList(result, "implicit");
-    result.compiledExplicit = compileList(result, "explicit");
-    result.compiledTypeMap = compileMap(result.compiledImplicit, result.compiledExplicit);
-    return result;
-  };
-  schema = Schema2;
-  return schema;
-}
-function requireStr() {
-  if (hasRequiredStr) return str;
-  hasRequiredStr = 1;
-  const Type2 = requireType();
-  str = new Type2("tag:yaml.org,2002:str", {
-    kind: "scalar",
-    construct: function(data) {
-      return data !== null ? data : "";
-    }
-  });
-  return str;
-}
-function requireSeq() {
-  if (hasRequiredSeq) return seq;
-  hasRequiredSeq = 1;
-  const Type2 = requireType();
-  seq = new Type2("tag:yaml.org,2002:seq", {
-    kind: "sequence",
-    construct: function(data) {
-      return data !== null ? data : [];
-    }
-  });
-  return seq;
-}
-function requireMap() {
-  if (hasRequiredMap) return map;
-  hasRequiredMap = 1;
-  const Type2 = requireType();
-  map = new Type2("tag:yaml.org,2002:map", {
-    kind: "mapping",
-    construct: function(data) {
-      return data !== null ? data : {};
-    }
-  });
-  return map;
-}
-function requireFailsafe() {
-  if (hasRequiredFailsafe) return failsafe;
-  hasRequiredFailsafe = 1;
-  const Schema2 = requireSchema();
-  failsafe = new Schema2({
-    explicit: [
-      requireStr(),
-      requireSeq(),
-      requireMap()
-    ]
-  });
-  return failsafe;
-}
-function require_null() {
-  if (hasRequired_null) return _null;
-  hasRequired_null = 1;
-  const Type2 = requireType();
-  function resolveYamlNull(data) {
-    if (data === null) return true;
-    const max = data.length;
-    return max === 1 && data === "~" || max === 4 && (data === "null" || data === "Null" || data === "NULL");
-  }
-  function constructYamlNull() {
-    return null;
-  }
-  function isNull(object) {
-    return object === null;
-  }
-  _null = new Type2("tag:yaml.org,2002:null", {
-    kind: "scalar",
-    resolve: resolveYamlNull,
-    construct: constructYamlNull,
-    predicate: isNull,
-    represent: {
-      canonical: function() {
-        return "~";
-      },
-      lowercase: function() {
-        return "null";
-      },
-      uppercase: function() {
-        return "NULL";
-      },
-      camelcase: function() {
-        return "Null";
-      },
-      empty: function() {
-        return "";
-      }
-    },
-    defaultStyle: "lowercase"
-  });
-  return _null;
-}
-function requireBool() {
-  if (hasRequiredBool) return bool;
-  hasRequiredBool = 1;
-  const Type2 = requireType();
-  function resolveYamlBoolean(data) {
-    if (data === null) return false;
-    const max = data.length;
-    return max === 4 && (data === "true" || data === "True" || data === "TRUE") || max === 5 && (data === "false" || data === "False" || data === "FALSE");
-  }
-  function constructYamlBoolean(data) {
-    return data === "true" || data === "True" || data === "TRUE";
-  }
-  function isBoolean(object) {
-    return Object.prototype.toString.call(object) === "[object Boolean]";
-  }
-  bool = new Type2("tag:yaml.org,2002:bool", {
-    kind: "scalar",
-    resolve: resolveYamlBoolean,
-    construct: constructYamlBoolean,
-    predicate: isBoolean,
-    represent: {
-      lowercase: function(object) {
-        return object ? "true" : "false";
-      },
-      uppercase: function(object) {
-        return object ? "TRUE" : "FALSE";
-      },
-      camelcase: function(object) {
-        return object ? "True" : "False";
-      }
-    },
-    defaultStyle: "lowercase"
-  });
-  return bool;
-}
-function requireInt() {
-  if (hasRequiredInt) return int;
-  hasRequiredInt = 1;
-  const common2 = requireCommon();
-  const Type2 = requireType();
-  function isHexCode(c) {
-    return c >= 48 && c <= 57 || c >= 65 && c <= 70 || c >= 97 && c <= 102;
-  }
-  function isOctCode(c) {
-    return c >= 48 && c <= 55;
-  }
-  function isDecCode(c) {
-    return c >= 48 && c <= 57;
-  }
-  function resolveYamlInteger(data) {
-    if (data === null) return false;
-    const max = data.length;
-    let index = 0;
-    let hasDigits = false;
-    if (!max) return false;
-    let ch = data[index];
-    if (ch === "-" || ch === "+") {
-      ch = data[++index];
-    }
-    if (ch === "0") {
-      if (index + 1 === max) return true;
-      ch = data[++index];
-      if (ch === "b") {
-        index++;
-        for (; index < max; index++) {
-          ch = data[index];
-          if (ch !== "0" && ch !== "1") return false;
-          hasDigits = true;
-        }
-        return hasDigits && isFinite(parseYamlInteger(data));
-      }
-      if (ch === "x") {
-        index++;
-        for (; index < max; index++) {
-          if (!isHexCode(data.charCodeAt(index))) return false;
-          hasDigits = true;
-        }
-        return hasDigits && isFinite(parseYamlInteger(data));
-      }
-      if (ch === "o") {
-        index++;
-        for (; index < max; index++) {
-          if (!isOctCode(data.charCodeAt(index))) return false;
-          hasDigits = true;
-        }
-        return hasDigits && isFinite(parseYamlInteger(data));
-      }
-    }
-    for (; index < max; index++) {
-      if (!isDecCode(data.charCodeAt(index))) {
-        return false;
-      }
-      hasDigits = true;
-    }
-    if (!hasDigits) return false;
-    return isFinite(parseYamlInteger(data));
-  }
-  function parseYamlInteger(data) {
-    let value = data;
-    let sign = 1;
-    let ch = value[0];
-    if (ch === "-" || ch === "+") {
-      if (ch === "-") sign = -1;
-      value = value.slice(1);
-      ch = value[0];
-    }
-    if (value === "0") return 0;
-    if (ch === "0") {
-      if (value[1] === "b") return sign * parseInt(value.slice(2), 2);
-      if (value[1] === "x") return sign * parseInt(value.slice(2), 16);
-      if (value[1] === "o") return sign * parseInt(value.slice(2), 8);
-    }
-    return sign * parseInt(value, 10);
-  }
-  function constructYamlInteger(data) {
-    return parseYamlInteger(data);
-  }
-  function isInteger(object) {
-    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 === 0 && !common2.isNegativeZero(object));
-  }
-  int = new Type2("tag:yaml.org,2002:int", {
-    kind: "scalar",
-    resolve: resolveYamlInteger,
-    construct: constructYamlInteger,
-    predicate: isInteger,
-    represent: {
-      binary: function(obj) {
-        return obj >= 0 ? "0b" + obj.toString(2) : "-0b" + obj.toString(2).slice(1);
-      },
-      octal: function(obj) {
-        return obj >= 0 ? "0o" + obj.toString(8) : "-0o" + obj.toString(8).slice(1);
-      },
-      decimal: function(obj) {
-        return obj.toString(10);
-      },
-      hexadecimal: function(obj) {
-        return obj >= 0 ? "0x" + obj.toString(16).toUpperCase() : "-0x" + obj.toString(16).toUpperCase().slice(1);
-      }
-    },
-    defaultStyle: "decimal",
-    styleAliases: {
-      binary: [2, "bin"],
-      octal: [8, "oct"],
-      decimal: [10, "dec"],
-      hexadecimal: [16, "hex"]
-    }
-  });
-  return int;
-}
-function requireFloat() {
-  if (hasRequiredFloat) return float;
-  hasRequiredFloat = 1;
-  const common2 = requireCommon();
-  const Type2 = requireType();
-  const YAML_FLOAT_PATTERN = new RegExp(
-    // 2.5e4, 2.5 and integers
-    "^(?:[-+]?(?:[0-9]+)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$"
-  );
-  const YAML_FLOAT_SPECIAL_PATTERN = new RegExp(
-    "^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$"
-  );
-  function resolveYamlFloat(data) {
-    if (data === null) return false;
-    if (!YAML_FLOAT_PATTERN.test(data)) {
-      return false;
-    }
-    if (isFinite(parseFloat(data, 10))) {
-      return true;
-    }
-    return YAML_FLOAT_SPECIAL_PATTERN.test(data);
-  }
-  function constructYamlFloat(data) {
-    let value = data.toLowerCase();
-    const sign = value[0] === "-" ? -1 : 1;
-    if ("+-".indexOf(value[0]) >= 0) {
-      value = value.slice(1);
-    }
-    if (value === ".inf") {
-      return sign === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-    } else if (value === ".nan") {
-      return NaN;
-    }
-    return sign * parseFloat(value, 10);
-  }
-  const SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
-  function representYamlFloat(object, style) {
-    if (isNaN(object)) {
-      switch (style) {
-        case "lowercase":
-          return ".nan";
-        case "uppercase":
-          return ".NAN";
-        case "camelcase":
-          return ".NaN";
-      }
-    } else if (Number.POSITIVE_INFINITY === object) {
-      switch (style) {
-        case "lowercase":
-          return ".inf";
-        case "uppercase":
-          return ".INF";
-        case "camelcase":
-          return ".Inf";
-      }
-    } else if (Number.NEGATIVE_INFINITY === object) {
-      switch (style) {
-        case "lowercase":
-          return "-.inf";
-        case "uppercase":
-          return "-.INF";
-        case "camelcase":
-          return "-.Inf";
-      }
-    } else if (common2.isNegativeZero(object)) {
-      return "-0.0";
-    }
-    const res = object.toString(10);
-    return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
-  }
-  function isFloat(object) {
-    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 !== 0 || common2.isNegativeZero(object));
-  }
-  float = new Type2("tag:yaml.org,2002:float", {
-    kind: "scalar",
-    resolve: resolveYamlFloat,
-    construct: constructYamlFloat,
-    predicate: isFloat,
-    represent: representYamlFloat,
-    defaultStyle: "lowercase"
-  });
-  return float;
-}
-function requireJson() {
-  if (hasRequiredJson) return json;
-  hasRequiredJson = 1;
-  json = requireFailsafe().extend({
-    implicit: [
-      require_null(),
-      requireBool(),
-      requireInt(),
-      requireFloat()
-    ]
-  });
-  return json;
-}
-function requireCore() {
-  if (hasRequiredCore) return core;
-  hasRequiredCore = 1;
-  core = requireJson();
-  return core;
-}
-function requireTimestamp() {
-  if (hasRequiredTimestamp) return timestamp;
-  hasRequiredTimestamp = 1;
-  const Type2 = requireType();
-  const YAML_DATE_REGEXP = new RegExp(
-    "^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$"
-  );
-  const YAML_TIMESTAMP_REGEXP = new RegExp(
-    "^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$"
-  );
-  function resolveYamlTimestamp(data) {
-    if (data === null) return false;
-    if (YAML_DATE_REGEXP.exec(data) !== null) return true;
-    if (YAML_TIMESTAMP_REGEXP.exec(data) !== null) return true;
-    return false;
-  }
-  function constructYamlTimestamp(data) {
-    let fraction = 0;
-    let delta = null;
-    let match = YAML_DATE_REGEXP.exec(data);
-    if (match === null) match = YAML_TIMESTAMP_REGEXP.exec(data);
-    if (match === null) throw new Error("Date resolve error");
-    const year = +match[1];
-    const month = +match[2] - 1;
-    const day = +match[3];
-    if (!match[4]) {
-      return new Date(Date.UTC(year, month, day));
-    }
-    const hour = +match[4];
-    const minute = +match[5];
-    const second = +match[6];
-    if (match[7]) {
-      fraction = match[7].slice(0, 3);
-      while (fraction.length < 3) {
-        fraction += "0";
-      }
-      fraction = +fraction;
-    }
-    if (match[9]) {
-      const tzHour = +match[10];
-      const tzMinute = +(match[11] || 0);
-      delta = (tzHour * 60 + tzMinute) * 6e4;
-      if (match[9] === "-") delta = -delta;
-    }
-    const date = new Date(Date.UTC(year, month, day, hour, minute, second, fraction));
-    if (delta) date.setTime(date.getTime() - delta);
-    return date;
-  }
-  function representYamlTimestamp(object) {
-    return object.toISOString();
-  }
-  timestamp = new Type2("tag:yaml.org,2002:timestamp", {
-    kind: "scalar",
-    resolve: resolveYamlTimestamp,
-    construct: constructYamlTimestamp,
-    instanceOf: Date,
-    represent: representYamlTimestamp
-  });
-  return timestamp;
-}
-function requireMerge() {
-  if (hasRequiredMerge) return merge;
-  hasRequiredMerge = 1;
-  const Type2 = requireType();
-  function resolveYamlMerge(data) {
-    return data === "<<" || data === null;
-  }
-  merge = new Type2("tag:yaml.org,2002:merge", {
-    kind: "scalar",
-    resolve: resolveYamlMerge
-  });
-  return merge;
-}
-function requireBinary() {
-  if (hasRequiredBinary) return binary;
-  hasRequiredBinary = 1;
-  const Type2 = requireType();
-  const BASE64_MAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n\r";
-  function resolveYamlBinary(data) {
-    if (data === null) return false;
-    let bitlen = 0;
-    const max = data.length;
-    const map2 = BASE64_MAP;
-    for (let idx = 0; idx < max; idx++) {
-      const code = map2.indexOf(data.charAt(idx));
-      if (code > 64) continue;
-      if (code < 0) return false;
-      bitlen += 6;
-    }
-    return bitlen % 8 === 0;
-  }
-  function constructYamlBinary(data) {
-    const input = data.replace(/[\r\n=]/g, "");
-    const max = input.length;
-    const map2 = BASE64_MAP;
-    let bits = 0;
-    const result = [];
-    for (let idx = 0; idx < max; idx++) {
-      if (idx % 4 === 0 && idx) {
-        result.push(bits >> 16 & 255);
-        result.push(bits >> 8 & 255);
-        result.push(bits & 255);
-      }
-      bits = bits << 6 | map2.indexOf(input.charAt(idx));
-    }
-    const tailbits = max % 4 * 6;
-    if (tailbits === 0) {
-      result.push(bits >> 16 & 255);
-      result.push(bits >> 8 & 255);
-      result.push(bits & 255);
-    } else if (tailbits === 18) {
-      result.push(bits >> 10 & 255);
-      result.push(bits >> 2 & 255);
-    } else if (tailbits === 12) {
-      result.push(bits >> 4 & 255);
-    }
-    return new Uint8Array(result);
-  }
-  function representYamlBinary(object) {
-    let result = "";
-    let bits = 0;
-    const max = object.length;
-    const map2 = BASE64_MAP;
-    for (let idx = 0; idx < max; idx++) {
-      if (idx % 3 === 0 && idx) {
-        result += map2[bits >> 18 & 63];
-        result += map2[bits >> 12 & 63];
-        result += map2[bits >> 6 & 63];
-        result += map2[bits & 63];
-      }
-      bits = (bits << 8) + object[idx];
-    }
-    const tail = max % 3;
-    if (tail === 0) {
-      result += map2[bits >> 18 & 63];
-      result += map2[bits >> 12 & 63];
-      result += map2[bits >> 6 & 63];
-      result += map2[bits & 63];
-    } else if (tail === 2) {
-      result += map2[bits >> 10 & 63];
-      result += map2[bits >> 4 & 63];
-      result += map2[bits << 2 & 63];
-      result += map2[64];
-    } else if (tail === 1) {
-      result += map2[bits >> 2 & 63];
-      result += map2[bits << 4 & 63];
-      result += map2[64];
-      result += map2[64];
-    }
-    return result;
-  }
-  function isBinary(obj) {
-    return Object.prototype.toString.call(obj) === "[object Uint8Array]";
-  }
-  binary = new Type2("tag:yaml.org,2002:binary", {
-    kind: "scalar",
-    resolve: resolveYamlBinary,
-    construct: constructYamlBinary,
-    predicate: isBinary,
-    represent: representYamlBinary
-  });
-  return binary;
-}
-function requireOmap() {
-  if (hasRequiredOmap) return omap;
-  hasRequiredOmap = 1;
-  const Type2 = requireType();
-  const _hasOwnProperty = Object.prototype.hasOwnProperty;
-  const _toString = Object.prototype.toString;
-  function resolveYamlOmap(data) {
-    if (data === null) return true;
-    const objectKeys = [];
-    const object = data;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
-      let pairHasKey = false;
-      if (_toString.call(pair) !== "[object Object]") return false;
-      let pairKey;
-      for (pairKey in pair) {
-        if (_hasOwnProperty.call(pair, pairKey)) {
-          if (!pairHasKey) pairHasKey = true;
-          else return false;
-        }
-      }
-      if (!pairHasKey) return false;
-      if (objectKeys.indexOf(pairKey) === -1) objectKeys.push(pairKey);
-      else return false;
-    }
-    return true;
-  }
-  function constructYamlOmap(data) {
-    return data !== null ? data : [];
-  }
-  omap = new Type2("tag:yaml.org,2002:omap", {
-    kind: "sequence",
-    resolve: resolveYamlOmap,
-    construct: constructYamlOmap
-  });
-  return omap;
-}
-function requirePairs() {
-  if (hasRequiredPairs) return pairs;
-  hasRequiredPairs = 1;
-  const Type2 = requireType();
-  const _toString = Object.prototype.toString;
-  function resolveYamlPairs(data) {
-    if (data === null) return true;
-    const object = data;
-    const result = new Array(object.length);
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
-      if (_toString.call(pair) !== "[object Object]") return false;
-      const keys = Object.keys(pair);
-      if (keys.length !== 1) return false;
-      result[index] = [keys[0], pair[keys[0]]];
-    }
-    return true;
-  }
-  function constructYamlPairs(data) {
-    if (data === null) return [];
-    const object = data;
-    const result = new Array(object.length);
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
-      const keys = Object.keys(pair);
-      result[index] = [keys[0], pair[keys[0]]];
-    }
-    return result;
-  }
-  pairs = new Type2("tag:yaml.org,2002:pairs", {
-    kind: "sequence",
-    resolve: resolveYamlPairs,
-    construct: constructYamlPairs
-  });
-  return pairs;
-}
-function requireSet() {
-  if (hasRequiredSet) return set;
-  hasRequiredSet = 1;
-  const Type2 = requireType();
-  const _hasOwnProperty = Object.prototype.hasOwnProperty;
-  function resolveYamlSet(data) {
-    if (data === null) return true;
-    const object = data;
-    for (const key in object) {
-      if (_hasOwnProperty.call(object, key)) {
-        if (object[key] !== null) return false;
-      }
-    }
-    return true;
-  }
-  function constructYamlSet(data) {
-    return data !== null ? data : {};
-  }
-  set = new Type2("tag:yaml.org,2002:set", {
-    kind: "mapping",
-    resolve: resolveYamlSet,
-    construct: constructYamlSet
-  });
-  return set;
-}
-function require_default() {
-  if (hasRequired_default) return _default;
-  hasRequired_default = 1;
-  _default = requireCore().extend({
-    implicit: [
-      requireTimestamp(),
-      requireMerge()
-    ],
-    explicit: [
-      requireBinary(),
-      requireOmap(),
-      requirePairs(),
-      requireSet()
-    ]
-  });
-  return _default;
-}
-function requireLoader() {
-  if (hasRequiredLoader) return loader;
-  hasRequiredLoader = 1;
-  const common2 = requireCommon();
-  const YAMLException2 = requireException();
-  const makeSnippet = requireSnippet();
-  const DEFAULT_SCHEMA2 = require_default();
-  const _hasOwnProperty = Object.prototype.hasOwnProperty;
-  const CONTEXT_FLOW_IN = 1;
-  const CONTEXT_FLOW_OUT = 2;
-  const CONTEXT_BLOCK_IN = 3;
-  const CONTEXT_BLOCK_OUT = 4;
-  const CHOMPING_CLIP = 1;
-  const CHOMPING_STRIP = 2;
-  const CHOMPING_KEEP = 3;
-  const PATTERN_NON_PRINTABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
-  const PATTERN_NON_ASCII_LINE_BREAKS = /[\x85\u2028\u2029]/;
-  const PATTERN_FLOW_INDICATORS = /[,\[\]{}]/;
-  const PATTERN_TAG_HANDLE = /^(?:!|!!|![0-9A-Za-z-]+!)$/;
-  const PATTERN_TAG_URI = /^(?:!|[^,\[\]{}])(?:%[0-9a-f]{2}|[0-9a-z\-#;/?:@&=+$,_.!~*'()\[\]])*$/i;
-  function _class(obj) {
-    return Object.prototype.toString.call(obj);
-  }
-  function isEol(c) {
-    return c === 10 || c === 13;
-  }
-  function isWhiteSpace(c) {
-    return c === 9 || c === 32;
-  }
-  function isWsOrEol(c) {
-    return c === 9 || c === 32 || c === 10 || c === 13;
-  }
-  function isFlowIndicator(c) {
-    return c === 44 || c === 91 || c === 93 || c === 123 || c === 125;
-  }
-  function fromHexCode(c) {
-    if (c >= 48 && c <= 57) {
-      return c - 48;
-    }
-    const lc = c | 32;
-    if (lc >= 97 && lc <= 102) {
-      return lc - 97 + 10;
-    }
-    return -1;
-  }
-  function escapedHexLen(c) {
-    if (c === 120) {
-      return 2;
-    }
-    if (c === 117) {
-      return 4;
-    }
-    if (c === 85) {
-      return 8;
-    }
-    return 0;
-  }
-  function fromDecimalCode(c) {
-    if (c >= 48 && c <= 57) {
-      return c - 48;
-    }
-    return -1;
-  }
-  function simpleEscapeSequence(c) {
-    switch (c) {
-      case 48:
-        return "\0";
-      case 97:
-        return "\x07";
-      case 98:
-        return "\b";
-      case 116:
-        return "	";
-      case 9:
-        return "	";
-      case 110:
-        return "\n";
-      case 118:
-        return "\v";
-      case 102:
-        return "\f";
-      case 114:
-        return "\r";
-      case 101:
-        return "\x1B";
-      case 32:
-        return " ";
-      case 34:
-        return '"';
-      case 47:
-        return "/";
-      case 92:
-        return "\\";
-      case 78:
-        return "\x85";
-      case 95:
-        return "\xA0";
-      case 76:
-        return "\u2028";
-      case 80:
-        return "\u2029";
-      default:
-        return "";
-    }
-  }
-  function charFromCodepoint(c) {
-    if (c <= 65535) {
-      return String.fromCharCode(c);
-    }
-    return String.fromCharCode(
-      (c - 65536 >> 10) + 55296,
-      (c - 65536 & 1023) + 56320
-    );
-  }
-  function setProperty(object, key, value) {
-    if (key === "__proto__") {
-      Object.defineProperty(object, key, {
-        configurable: true,
-        enumerable: true,
-        writable: true,
-        value
-      });
-    } else {
-      object[key] = value;
-    }
-  }
-  const simpleEscapeCheck = new Array(256);
-  const simpleEscapeMap = new Array(256);
-  for (let i = 0; i < 256; i++) {
-    simpleEscapeCheck[i] = simpleEscapeSequence(i) ? 1 : 0;
-    simpleEscapeMap[i] = simpleEscapeSequence(i);
-  }
-  function State(input, options) {
-    this.input = input;
-    this.filename = options["filename"] || null;
-    this.schema = options["schema"] || DEFAULT_SCHEMA2;
-    this.onWarning = options["onWarning"] || null;
-    this.legacy = options["legacy"] || false;
-    this.json = options["json"] || false;
-    this.listener = options["listener"] || null;
-    this.maxDepth = typeof options["maxDepth"] === "number" ? options["maxDepth"] : 100;
-    this.maxTotalMergeKeys = typeof options["maxTotalMergeKeys"] === "number" ? options["maxTotalMergeKeys"] : 1e4;
-    this.implicitTypes = this.schema.compiledImplicit;
-    this.typeMap = this.schema.compiledTypeMap;
-    this.length = input.length;
-    this.position = 0;
-    this.line = 0;
-    this.lineStart = 0;
-    this.lineIndent = 0;
-    this.depth = 0;
-    this.totalMergeKeys = 0;
-    this.firstTabInLine = -1;
-    this.documents = [];
-    this.anchorMapTransactions = [];
-  }
-  function generateError(state, message) {
-    const mark = {
-      name: state.filename,
-      buffer: state.input.slice(0, -1),
-      // omit trailing \0
-      position: state.position,
-      line: state.line,
-      column: state.position - state.lineStart
-    };
-    mark.snippet = makeSnippet(mark);
-    return new YAMLException2(message, mark);
-  }
-  function throwError(state, message) {
-    throw generateError(state, message);
-  }
-  function throwWarning(state, message) {
-    if (state.onWarning) {
-      state.onWarning.call(null, generateError(state, message));
-    }
-  }
-  function storeAnchor(state, name, value) {
-    const transactions = state.anchorMapTransactions;
-    if (transactions.length !== 0) {
-      const transaction = transactions[transactions.length - 1];
-      if (!_hasOwnProperty.call(transaction, name)) {
-        transaction[name] = {
-          existed: _hasOwnProperty.call(state.anchorMap, name),
-          value: state.anchorMap[name]
-        };
-      }
-    }
-    state.anchorMap[name] = value;
-  }
-  function beginAnchorTransaction(state) {
-    state.anchorMapTransactions.push(/* @__PURE__ */ Object.create(null));
-  }
-  function commitAnchorTransaction(state) {
-    const transaction = state.anchorMapTransactions.pop();
-    const transactions = state.anchorMapTransactions;
-    if (transactions.length === 0) return;
-    const parent = transactions[transactions.length - 1];
-    const names = Object.keys(transaction);
-    for (let index = 0, length = names.length; index < length; index += 1) {
-      const name = names[index];
-      if (!_hasOwnProperty.call(parent, name)) {
-        parent[name] = transaction[name];
-      }
-    }
-  }
-  function rollbackAnchorTransaction(state) {
-    const transaction = state.anchorMapTransactions.pop();
-    const names = Object.keys(transaction);
-    for (let index = names.length - 1; index >= 0; index -= 1) {
-      const entry = transaction[names[index]];
-      if (entry.existed) {
-        state.anchorMap[names[index]] = entry.value;
-      } else {
-        delete state.anchorMap[names[index]];
-      }
-    }
-  }
-  function snapshotState(state) {
-    return {
-      position: state.position,
-      line: state.line,
-      lineStart: state.lineStart,
-      lineIndent: state.lineIndent,
-      firstTabInLine: state.firstTabInLine,
-      tag: state.tag,
-      anchor: state.anchor,
-      kind: state.kind,
-      result: state.result
-    };
-  }
-  function restoreState(state, snapshot2) {
-    state.position = snapshot2.position;
-    state.line = snapshot2.line;
-    state.lineStart = snapshot2.lineStart;
-    state.lineIndent = snapshot2.lineIndent;
-    state.firstTabInLine = snapshot2.firstTabInLine;
-    state.tag = snapshot2.tag;
-    state.anchor = snapshot2.anchor;
-    state.kind = snapshot2.kind;
-    state.result = snapshot2.result;
-  }
-  const directiveHandlers = {
-    YAML: function handleYamlDirective(state, name, args) {
-      if (state.version !== null) {
-        throwError(state, "duplication of %YAML directive");
-      }
-      if (args.length !== 1) {
-        throwError(state, "YAML directive accepts exactly one argument");
-      }
-      const match = /^([0-9]+)\.([0-9]+)$/.exec(args[0]);
-      if (match === null) {
-        throwError(state, "ill-formed argument of the YAML directive");
-      }
-      const major = parseInt(match[1], 10);
-      const minor = parseInt(match[2], 10);
-      if (major !== 1) {
-        throwError(state, "unacceptable YAML version of the document");
-      }
-      state.version = args[0];
-      state.checkLineBreaks = minor < 2;
-      if (minor !== 1 && minor !== 2) {
-        throwWarning(state, "unsupported YAML version of the document");
-      }
-    },
-    TAG: function handleTagDirective(state, name, args) {
-      let prefix;
-      if (args.length !== 2) {
-        throwError(state, "TAG directive accepts exactly two arguments");
-      }
-      const handle = args[0];
-      prefix = args[1];
-      if (!PATTERN_TAG_HANDLE.test(handle)) {
-        throwError(state, "ill-formed tag handle (first argument) of the TAG directive");
-      }
-      if (_hasOwnProperty.call(state.tagMap, handle)) {
-        throwError(state, 'there is a previously declared suffix for "' + handle + '" tag handle');
-      }
-      if (!PATTERN_TAG_URI.test(prefix)) {
-        throwError(state, "ill-formed tag prefix (second argument) of the TAG directive");
-      }
-      try {
-        prefix = decodeURIComponent(prefix);
-      } catch (err) {
-        throwError(state, "tag prefix is malformed: " + prefix);
-      }
-      state.tagMap[handle] = prefix;
-    }
-  };
-  function captureSegment(state, start, end, checkJson) {
-    if (start < end) {
-      const _result = state.input.slice(start, end);
-      if (checkJson) {
-        for (let _position = 0, _length = _result.length; _position < _length; _position += 1) {
-          const _character = _result.charCodeAt(_position);
-          if (!(_character === 9 || _character >= 32 && _character <= 1114111)) {
-            throwError(state, "expected valid JSON character");
-          }
-        }
-      } else if (PATTERN_NON_PRINTABLE.test(_result)) {
-        throwError(state, "the stream contains non-printable characters");
-      }
-      state.result += _result;
-    }
-  }
-  function mergeMappings(state, destination, source, overridableKeys) {
-    if (!common2.isObject(source)) {
-      throwError(state, "cannot merge mappings; the provided source object is unacceptable");
-    }
-    const sourceKeys = Object.keys(source);
-    for (let index = 0, quantity = sourceKeys.length; index < quantity; index += 1) {
-      const key = sourceKeys[index];
-      if (state.maxTotalMergeKeys !== -1 && ++state.totalMergeKeys > state.maxTotalMergeKeys) {
-        throwError(state, "merge keys exceeded maxTotalMergeKeys (" + state.maxTotalMergeKeys + ")");
-      }
-      if (!_hasOwnProperty.call(destination, key)) {
-        setProperty(destination, key, source[key]);
-        overridableKeys[key] = true;
-      }
-    }
-  }
-  function storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, startLine, startLineStart, startPos) {
-    if (Array.isArray(keyNode)) {
-      keyNode = Array.prototype.slice.call(keyNode);
-      for (let index = 0, quantity = keyNode.length; index < quantity; index += 1) {
-        if (Array.isArray(keyNode[index])) {
-          throwError(state, "nested arrays are not supported inside keys");
-        }
-        if (typeof keyNode === "object" && _class(keyNode[index]) === "[object Object]") {
-          keyNode[index] = "[object Object]";
-        }
-      }
-    }
-    if (typeof keyNode === "object" && _class(keyNode) === "[object Object]") {
-      keyNode = "[object Object]";
-    }
-    keyNode = String(keyNode);
-    if (_result === null) {
-      _result = {};
-    }
-    if (keyTag === "tag:yaml.org,2002:merge") {
-      if (Array.isArray(valueNode)) {
-        for (let index = 0, quantity = valueNode.length; index < quantity; index += 1) {
-          mergeMappings(state, _result, valueNode[index], overridableKeys);
-        }
-      } else {
-        mergeMappings(state, _result, valueNode, overridableKeys);
-      }
-    } else {
-      if (!state.json && !_hasOwnProperty.call(overridableKeys, keyNode) && _hasOwnProperty.call(_result, keyNode)) {
-        state.line = startLine || state.line;
-        state.lineStart = startLineStart || state.lineStart;
-        state.position = startPos || state.position;
-        throwError(state, "duplicated mapping key");
-      }
-      setProperty(_result, keyNode, valueNode);
-      delete overridableKeys[keyNode];
-    }
-    return _result;
-  }
-  function readLineBreak(state) {
-    const ch = state.input.charCodeAt(state.position);
-    if (ch === 10) {
-      state.position++;
-    } else if (ch === 13) {
-      state.position++;
-      if (state.input.charCodeAt(state.position) === 10) {
-        state.position++;
-      }
-    } else {
-      throwError(state, "a line break is expected");
-    }
-    state.line += 1;
-    state.lineStart = state.position;
-    state.firstTabInLine = -1;
-  }
-  function skipSeparationSpace(state, allowComments, checkIndent) {
-    let lineBreaks = 0;
-    let ch = state.input.charCodeAt(state.position);
-    while (ch !== 0) {
-      while (isWhiteSpace(ch)) {
-        if (ch === 9 && state.firstTabInLine === -1) {
-          state.firstTabInLine = state.position;
-        }
-        ch = state.input.charCodeAt(++state.position);
-      }
-      if (allowComments && ch === 35) {
-        do {
-          ch = state.input.charCodeAt(++state.position);
-        } while (ch !== 10 && ch !== 13 && ch !== 0);
-      }
-      if (isEol(ch)) {
-        readLineBreak(state);
-        ch = state.input.charCodeAt(state.position);
-        lineBreaks++;
-        state.lineIndent = 0;
-        while (ch === 32) {
-          state.lineIndent++;
-          ch = state.input.charCodeAt(++state.position);
-        }
-      } else {
-        break;
-      }
-    }
-    if (checkIndent !== -1 && lineBreaks !== 0 && state.lineIndent < checkIndent) {
-      throwWarning(state, "deficient indentation");
-    }
-    return lineBreaks;
-  }
-  function testDocumentSeparator(state) {
-    let _position = state.position;
-    let ch = state.input.charCodeAt(_position);
-    if ((ch === 45 || ch === 46) && ch === state.input.charCodeAt(_position + 1) && ch === state.input.charCodeAt(_position + 2)) {
-      _position += 3;
-      ch = state.input.charCodeAt(_position);
-      if (ch === 0 || isWsOrEol(ch)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function writeFoldedLines(state, count) {
-    if (count === 1) {
-      state.result += " ";
-    } else if (count > 1) {
-      state.result += common2.repeat("\n", count - 1);
-    }
-  }
-  function readPlainScalar(state, nodeIndent, withinFlowCollection) {
-    let captureStart;
-    let captureEnd;
-    let hasPendingContent;
-    let _line;
-    let _lineStart;
-    let _lineIndent;
-    const _kind = state.kind;
-    const _result = state.result;
-    let ch = state.input.charCodeAt(state.position);
-    if (isWsOrEol(ch) || isFlowIndicator(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96) {
-      return false;
-    }
-    if (ch === 63 || ch === 45) {
-      const following = state.input.charCodeAt(state.position + 1);
-      if (isWsOrEol(following) || withinFlowCollection && isFlowIndicator(following)) {
-        return false;
-      }
-    }
-    state.kind = "scalar";
-    state.result = "";
-    captureStart = captureEnd = state.position;
-    hasPendingContent = false;
-    while (ch !== 0) {
-      if (ch === 58) {
-        const following = state.input.charCodeAt(state.position + 1);
-        if (isWsOrEol(following) || withinFlowCollection && isFlowIndicator(following)) {
-          break;
-        }
-      } else if (ch === 35) {
-        const preceding = state.input.charCodeAt(state.position - 1);
-        if (isWsOrEol(preceding)) {
-          break;
-        }
-      } else if (state.position === state.lineStart && testDocumentSeparator(state) || withinFlowCollection && isFlowIndicator(ch)) {
-        break;
-      } else if (isEol(ch)) {
-        _line = state.line;
-        _lineStart = state.lineStart;
-        _lineIndent = state.lineIndent;
-        skipSeparationSpace(state, false, -1);
-        if (state.lineIndent >= nodeIndent) {
-          hasPendingContent = true;
-          ch = state.input.charCodeAt(state.position);
-          continue;
-        } else {
-          state.position = captureEnd;
-          state.line = _line;
-          state.lineStart = _lineStart;
-          state.lineIndent = _lineIndent;
-          break;
-        }
-      }
-      if (hasPendingContent) {
-        captureSegment(state, captureStart, captureEnd, false);
-        writeFoldedLines(state, state.line - _line);
-        captureStart = captureEnd = state.position;
-        hasPendingContent = false;
-      }
-      if (!isWhiteSpace(ch)) {
-        captureEnd = state.position + 1;
-      }
-      ch = state.input.charCodeAt(++state.position);
-    }
-    captureSegment(state, captureStart, captureEnd, false);
-    if (state.result) {
-      return true;
-    }
-    state.kind = _kind;
-    state.result = _result;
-    return false;
-  }
-  function readSingleQuotedScalar(state, nodeIndent) {
-    let captureStart;
-    let captureEnd;
-    let ch = state.input.charCodeAt(state.position);
-    if (ch !== 39) {
-      return false;
-    }
-    state.kind = "scalar";
-    state.result = "";
-    state.position++;
-    captureStart = captureEnd = state.position;
-    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
-      if (ch === 39) {
-        captureSegment(state, captureStart, state.position, true);
-        ch = state.input.charCodeAt(++state.position);
-        if (ch === 39) {
-          captureStart = state.position;
-          state.position++;
-          captureEnd = state.position;
-        } else {
-          return true;
-        }
-      } else if (isEol(ch)) {
-        captureSegment(state, captureStart, captureEnd, true);
-        writeFoldedLines(state, skipSeparationSpace(state, false, nodeIndent));
-        captureStart = captureEnd = state.position;
-      } else if (state.position === state.lineStart && testDocumentSeparator(state)) {
-        throwError(state, "unexpected end of the document within a single quoted scalar");
-      } else {
-        state.position++;
-        if (!isWhiteSpace(ch)) {
-          captureEnd = state.position;
-        }
-      }
-    }
-    throwError(state, "unexpected end of the stream within a single quoted scalar");
-  }
-  function readDoubleQuotedScalar(state, nodeIndent) {
-    let captureStart;
-    let captureEnd;
-    let tmp;
-    let ch = state.input.charCodeAt(state.position);
-    if (ch !== 34) {
-      return false;
-    }
-    state.kind = "scalar";
-    state.result = "";
-    state.position++;
-    captureStart = captureEnd = state.position;
-    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
-      if (ch === 34) {
-        captureSegment(state, captureStart, state.position, true);
-        state.position++;
-        return true;
-      } else if (ch === 92) {
-        captureSegment(state, captureStart, state.position, true);
-        ch = state.input.charCodeAt(++state.position);
-        if (isEol(ch)) {
-          skipSeparationSpace(state, false, nodeIndent);
-        } else if (ch < 256 && simpleEscapeCheck[ch]) {
-          state.result += simpleEscapeMap[ch];
-          state.position++;
-        } else if ((tmp = escapedHexLen(ch)) > 0) {
-          let hexLength = tmp;
-          let hexResult = 0;
-          for (; hexLength > 0; hexLength--) {
-            ch = state.input.charCodeAt(++state.position);
-            if ((tmp = fromHexCode(ch)) >= 0) {
-              hexResult = (hexResult << 4) + tmp;
-            } else {
-              throwError(state, "expected hexadecimal character");
-            }
-          }
-          state.result += charFromCodepoint(hexResult);
-          state.position++;
-        } else {
-          throwError(state, "unknown escape sequence");
-        }
-        captureStart = captureEnd = state.position;
-      } else if (isEol(ch)) {
-        captureSegment(state, captureStart, captureEnd, true);
-        writeFoldedLines(state, skipSeparationSpace(state, false, nodeIndent));
-        captureStart = captureEnd = state.position;
-      } else if (state.position === state.lineStart && testDocumentSeparator(state)) {
-        throwError(state, "unexpected end of the document within a double quoted scalar");
-      } else {
-        state.position++;
-        if (!isWhiteSpace(ch)) {
-          captureEnd = state.position;
-        }
-      }
-    }
-    throwError(state, "unexpected end of the stream within a double quoted scalar");
-  }
-  function readFlowCollection(state, nodeIndent) {
-    let readNext = true;
-    let _line;
-    let _lineStart;
-    let _pos;
-    const _tag = state.tag;
-    let _result;
-    const _anchor = state.anchor;
-    let terminator;
-    let isPair;
-    let isExplicitPair;
-    let isMapping;
-    const overridableKeys = /* @__PURE__ */ Object.create(null);
-    let keyNode;
-    let keyTag;
-    let valueNode;
-    let ch = state.input.charCodeAt(state.position);
-    if (ch === 91) {
-      terminator = 93;
-      isMapping = false;
-      _result = [];
-    } else if (ch === 123) {
-      terminator = 125;
-      isMapping = true;
-      _result = {};
-    } else {
-      return false;
-    }
-    if (state.anchor !== null) {
-      storeAnchor(state, state.anchor, _result);
-    }
-    ch = state.input.charCodeAt(++state.position);
-    while (ch !== 0) {
-      skipSeparationSpace(state, true, nodeIndent);
-      ch = state.input.charCodeAt(state.position);
-      if (ch === terminator) {
-        state.position++;
-        state.tag = _tag;
-        state.anchor = _anchor;
-        state.kind = isMapping ? "mapping" : "sequence";
-        state.result = _result;
-        return true;
-      } else if (!readNext) {
-        throwError(state, "missed comma between flow collection entries");
-      } else if (ch === 44) {
-        throwError(state, "expected the node content, but found ','");
-      }
-      keyTag = keyNode = valueNode = null;
-      isPair = isExplicitPair = false;
-      if (ch === 63) {
-        const following = state.input.charCodeAt(state.position + 1);
-        if (isWsOrEol(following)) {
-          isPair = isExplicitPair = true;
-          state.position++;
-          skipSeparationSpace(state, true, nodeIndent);
-        }
-      }
-      _line = state.line;
-      _lineStart = state.lineStart;
-      _pos = state.position;
-      composeNode(state, nodeIndent, CONTEXT_FLOW_IN, false, true);
-      keyTag = state.tag;
-      keyNode = state.result;
-      skipSeparationSpace(state, true, nodeIndent);
-      ch = state.input.charCodeAt(state.position);
-      if ((isExplicitPair || state.line === _line) && ch === 58) {
-        isPair = true;
-        ch = state.input.charCodeAt(++state.position);
-        skipSeparationSpace(state, true, nodeIndent);
-        composeNode(state, nodeIndent, CONTEXT_FLOW_IN, false, true);
-        valueNode = state.result;
-      }
-      if (isMapping) {
-        storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, _line, _lineStart, _pos);
-      } else if (isPair) {
-        _result.push(storeMappingPair(state, null, overridableKeys, keyTag, keyNode, valueNode, _line, _lineStart, _pos));
-      } else {
-        _result.push(keyNode);
-      }
-      skipSeparationSpace(state, true, nodeIndent);
-      ch = state.input.charCodeAt(state.position);
-      if (ch === 44) {
-        readNext = true;
-        ch = state.input.charCodeAt(++state.position);
-      } else {
-        readNext = false;
-      }
-    }
-    throwError(state, "unexpected end of the stream within a flow collection");
-  }
-  function readBlockScalar(state, nodeIndent) {
-    let folding;
-    let chomping = CHOMPING_CLIP;
-    let didReadContent = false;
-    let detectedIndent = false;
-    let textIndent = nodeIndent;
-    let emptyLines = 0;
-    let atMoreIndented = false;
-    let tmp;
-    let ch = state.input.charCodeAt(state.position);
-    if (ch === 124) {
-      folding = false;
-    } else if (ch === 62) {
-      folding = true;
-    } else {
-      return false;
-    }
-    state.kind = "scalar";
-    state.result = "";
-    while (ch !== 0) {
-      ch = state.input.charCodeAt(++state.position);
-      if (ch === 43 || ch === 45) {
-        if (CHOMPING_CLIP === chomping) {
-          chomping = ch === 43 ? CHOMPING_KEEP : CHOMPING_STRIP;
-        } else {
-          throwError(state, "repeat of a chomping mode identifier");
-        }
-      } else if ((tmp = fromDecimalCode(ch)) >= 0) {
-        if (tmp === 0) {
-          throwError(state, "bad explicit indentation width of a block scalar; it cannot be less than one");
-        } else if (!detectedIndent) {
-          textIndent = nodeIndent + tmp - 1;
-          detectedIndent = true;
-        } else {
-          throwError(state, "repeat of an indentation width identifier");
-        }
-      } else {
-        break;
-      }
-    }
-    if (isWhiteSpace(ch)) {
-      do {
-        ch = state.input.charCodeAt(++state.position);
-      } while (isWhiteSpace(ch));
-      if (ch === 35) {
-        do {
-          ch = state.input.charCodeAt(++state.position);
-        } while (!isEol(ch) && ch !== 0);
-      }
-    }
-    while (ch !== 0) {
-      readLineBreak(state);
-      state.lineIndent = 0;
-      ch = state.input.charCodeAt(state.position);
-      while ((!detectedIndent || state.lineIndent < textIndent) && ch === 32) {
-        state.lineIndent++;
-        ch = state.input.charCodeAt(++state.position);
-      }
-      if (!detectedIndent && state.lineIndent > textIndent) {
-        textIndent = state.lineIndent;
-      }
-      if (isEol(ch)) {
-        emptyLines++;
-        continue;
-      }
-      if (!detectedIndent && textIndent === 0) {
-        throwError(state, "missing indentation for block scalar");
-      }
-      if (state.lineIndent < textIndent) {
-        if (chomping === CHOMPING_KEEP) {
-          state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
-        } else if (chomping === CHOMPING_CLIP) {
-          if (didReadContent) {
-            state.result += "\n";
-          }
-        }
-        break;
-      }
-      if (folding) {
-        if (isWhiteSpace(ch)) {
-          atMoreIndented = true;
-          state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
-        } else if (atMoreIndented) {
-          atMoreIndented = false;
-          state.result += common2.repeat("\n", emptyLines + 1);
-        } else if (emptyLines === 0) {
-          if (didReadContent) {
-            state.result += " ";
-          }
-        } else {
-          state.result += common2.repeat("\n", emptyLines);
-        }
-      } else {
-        state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
-      }
-      didReadContent = true;
-      detectedIndent = true;
-      emptyLines = 0;
-      const captureStart = state.position;
-      while (!isEol(ch) && ch !== 0) {
-        ch = state.input.charCodeAt(++state.position);
-      }
-      captureSegment(state, captureStart, state.position, false);
-    }
-    return true;
-  }
-  function readBlockSequence(state, nodeIndent) {
-    const _tag = state.tag;
-    const _anchor = state.anchor;
-    const _result = [];
-    let detected = false;
-    if (state.firstTabInLine !== -1) return false;
-    if (state.anchor !== null) {
-      storeAnchor(state, state.anchor, _result);
-    }
-    let ch = state.input.charCodeAt(state.position);
-    while (ch !== 0) {
-      if (state.firstTabInLine !== -1) {
-        state.position = state.firstTabInLine;
-        throwError(state, "tab characters must not be used in indentation");
-      }
-      if (ch !== 45) {
-        break;
-      }
-      const following = state.input.charCodeAt(state.position + 1);
-      if (!isWsOrEol(following)) {
-        break;
-      }
-      detected = true;
-      state.position++;
-      if (skipSeparationSpace(state, true, -1)) {
-        if (state.lineIndent <= nodeIndent) {
-          _result.push(null);
-          ch = state.input.charCodeAt(state.position);
-          continue;
-        }
-      }
-      const _line = state.line;
-      composeNode(state, nodeIndent, CONTEXT_BLOCK_IN, false, true);
-      _result.push(state.result);
-      skipSeparationSpace(state, true, -1);
-      ch = state.input.charCodeAt(state.position);
-      if ((state.line === _line || state.lineIndent > nodeIndent) && ch !== 0) {
-        throwError(state, "bad indentation of a sequence entry");
-      } else if (state.lineIndent < nodeIndent) {
-        break;
-      }
-    }
-    if (detected) {
-      state.tag = _tag;
-      state.anchor = _anchor;
-      state.kind = "sequence";
-      state.result = _result;
-      return true;
-    }
-    return false;
-  }
-  function readBlockMapping(state, nodeIndent, flowIndent) {
-    let allowCompact;
-    let _keyLine;
-    let _keyLineStart;
-    let _keyPos;
-    const _tag = state.tag;
-    const _anchor = state.anchor;
-    const _result = {};
-    const overridableKeys = /* @__PURE__ */ Object.create(null);
-    let keyTag = null;
-    let keyNode = null;
-    let valueNode = null;
-    let atExplicitKey = false;
-    let detected = false;
-    if (state.firstTabInLine !== -1) return false;
-    if (state.anchor !== null) {
-      storeAnchor(state, state.anchor, _result);
-    }
-    let ch = state.input.charCodeAt(state.position);
-    while (ch !== 0) {
-      if (!atExplicitKey && state.firstTabInLine !== -1) {
-        state.position = state.firstTabInLine;
-        throwError(state, "tab characters must not be used in indentation");
-      }
-      const following = state.input.charCodeAt(state.position + 1);
-      const _line = state.line;
-      if ((ch === 63 || ch === 58) && isWsOrEol(following)) {
-        if (ch === 63) {
-          if (atExplicitKey) {
-            storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
-            keyTag = keyNode = valueNode = null;
-          }
-          detected = true;
-          atExplicitKey = true;
-          allowCompact = true;
-        } else if (atExplicitKey) {
-          atExplicitKey = false;
-          allowCompact = true;
-        } else {
-          throwError(state, "incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line");
-        }
-        state.position += 1;
-        ch = following;
-      } else {
-        _keyLine = state.line;
-        _keyLineStart = state.lineStart;
-        _keyPos = state.position;
-        if (!composeNode(state, flowIndent, CONTEXT_FLOW_OUT, false, true)) {
-          break;
-        }
-        if (state.line === _line) {
-          ch = state.input.charCodeAt(state.position);
-          while (isWhiteSpace(ch)) {
-            ch = state.input.charCodeAt(++state.position);
-          }
-          if (ch === 58) {
-            ch = state.input.charCodeAt(++state.position);
-            if (!isWsOrEol(ch)) {
-              throwError(state, "a whitespace character is expected after the key-value separator within a block mapping");
-            }
-            if (atExplicitKey) {
-              storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
-              keyTag = keyNode = valueNode = null;
-            }
-            detected = true;
-            atExplicitKey = false;
-            allowCompact = false;
-            keyTag = state.tag;
-            keyNode = state.result;
-          } else if (detected) {
-            throwError(state, "can not read an implicit mapping pair; a colon is missed");
-          } else {
-            state.tag = _tag;
-            state.anchor = _anchor;
-            return true;
-          }
-        } else if (detected) {
-          throwError(state, "can not read a block mapping entry; a multiline key may not be an implicit key");
-        } else {
-          state.tag = _tag;
-          state.anchor = _anchor;
-          return true;
-        }
-      }
-      if (state.line === _line || state.lineIndent > nodeIndent) {
-        if (atExplicitKey) {
-          _keyLine = state.line;
-          _keyLineStart = state.lineStart;
-          _keyPos = state.position;
-        }
-        if (composeNode(state, nodeIndent, CONTEXT_BLOCK_OUT, true, allowCompact)) {
-          if (atExplicitKey) {
-            keyNode = state.result;
-          } else {
-            valueNode = state.result;
-          }
-        }
-        if (!atExplicitKey) {
-          storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, _keyLine, _keyLineStart, _keyPos);
-          keyTag = keyNode = valueNode = null;
-        }
-        skipSeparationSpace(state, true, -1);
-        ch = state.input.charCodeAt(state.position);
-      }
-      if ((state.line === _line || state.lineIndent > nodeIndent) && ch !== 0) {
-        throwError(state, "bad indentation of a mapping entry");
-      } else if (state.lineIndent < nodeIndent) {
-        break;
-      }
-    }
-    if (atExplicitKey) {
-      storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
-    }
-    if (detected) {
-      state.tag = _tag;
-      state.anchor = _anchor;
-      state.kind = "mapping";
-      state.result = _result;
-    }
-    return detected;
-  }
-  function readTagProperty(state) {
-    let isVerbatim = false;
-    let isNamed = false;
-    let tagHandle;
-    let tagName;
-    let ch = state.input.charCodeAt(state.position);
-    if (ch !== 33) return false;
-    if (state.tag !== null) {
-      throwError(state, "duplication of a tag property");
-    }
-    ch = state.input.charCodeAt(++state.position);
-    if (ch === 60) {
-      isVerbatim = true;
-      ch = state.input.charCodeAt(++state.position);
-    } else if (ch === 33) {
-      isNamed = true;
-      tagHandle = "!!";
-      ch = state.input.charCodeAt(++state.position);
-    } else {
-      tagHandle = "!";
-    }
-    let _position = state.position;
-    if (isVerbatim) {
-      do {
-        ch = state.input.charCodeAt(++state.position);
-      } while (ch !== 0 && ch !== 62);
-      if (state.position < state.length) {
-        tagName = state.input.slice(_position, state.position);
-        ch = state.input.charCodeAt(++state.position);
-      } else {
-        throwError(state, "unexpected end of the stream within a verbatim tag");
-      }
-    } else {
-      while (ch !== 0 && !isWsOrEol(ch)) {
-        if (ch === 33) {
-          if (!isNamed) {
-            tagHandle = state.input.slice(_position - 1, state.position + 1);
-            if (!PATTERN_TAG_HANDLE.test(tagHandle)) {
-              throwError(state, "named tag handle cannot contain such characters");
-            }
-            isNamed = true;
-            _position = state.position + 1;
-          } else {
-            throwError(state, "tag suffix cannot contain exclamation marks");
-          }
-        }
-        ch = state.input.charCodeAt(++state.position);
-      }
-      tagName = state.input.slice(_position, state.position);
-      if (PATTERN_FLOW_INDICATORS.test(tagName)) {
-        throwError(state, "tag suffix cannot contain flow indicator characters");
-      }
-    }
-    if (tagName && !PATTERN_TAG_URI.test(tagName)) {
-      throwError(state, "tag name cannot contain such characters: " + tagName);
-    }
-    try {
-      tagName = decodeURIComponent(tagName);
-    } catch (err) {
-      throwError(state, "tag name is malformed: " + tagName);
-    }
-    if (isVerbatim) {
-      state.tag = tagName;
-    } else if (_hasOwnProperty.call(state.tagMap, tagHandle)) {
-      state.tag = state.tagMap[tagHandle] + tagName;
-    } else if (tagHandle === "!") {
-      state.tag = "!" + tagName;
-    } else if (tagHandle === "!!") {
-      state.tag = "tag:yaml.org,2002:" + tagName;
-    } else {
-      throwError(state, 'undeclared tag handle "' + tagHandle + '"');
-    }
-    return true;
-  }
-  function readAnchorProperty(state) {
-    let ch = state.input.charCodeAt(state.position);
-    if (ch !== 38) return false;
-    if (state.anchor !== null) {
-      throwError(state, "duplication of an anchor property");
-    }
-    ch = state.input.charCodeAt(++state.position);
-    const _position = state.position;
-    while (ch !== 0 && !isWsOrEol(ch) && !isFlowIndicator(ch)) {
-      ch = state.input.charCodeAt(++state.position);
-    }
-    if (state.position === _position) {
-      throwError(state, "name of an anchor node must contain at least one character");
-    }
-    state.anchor = state.input.slice(_position, state.position);
-    return true;
-  }
-  function readAlias(state) {
-    let ch = state.input.charCodeAt(state.position);
-    if (ch !== 42) return false;
-    ch = state.input.charCodeAt(++state.position);
-    const _position = state.position;
-    while (ch !== 0 && !isWsOrEol(ch) && !isFlowIndicator(ch)) {
-      ch = state.input.charCodeAt(++state.position);
-    }
-    if (state.position === _position) {
-      throwError(state, "name of an alias node must contain at least one character");
-    }
-    const alias = state.input.slice(_position, state.position);
-    if (!_hasOwnProperty.call(state.anchorMap, alias)) {
-      throwError(state, 'unidentified alias "' + alias + '"');
-    }
-    state.result = state.anchorMap[alias];
-    skipSeparationSpace(state, true, -1);
-    return true;
-  }
-  function tryReadBlockMappingFromProperty(state, propertyStart, nodeIndent, flowIndent) {
-    const fallbackState = snapshotState(state);
-    beginAnchorTransaction(state);
-    restoreState(state, propertyStart);
-    state.tag = null;
-    state.anchor = null;
-    state.kind = null;
-    state.result = null;
-    if (readBlockMapping(state, nodeIndent, flowIndent) && state.kind === "mapping") {
-      commitAnchorTransaction(state);
-      return true;
-    }
-    rollbackAnchorTransaction(state);
-    restoreState(state, fallbackState);
-    return false;
-  }
-  function composeNode(state, parentIndent, nodeContext, allowToSeek, allowCompact) {
-    let allowBlockScalars;
-    let allowBlockCollections;
-    let indentStatus = 1;
-    let atNewLine = false;
-    let hasContent = false;
-    let propertyStart = null;
-    let type2;
-    let flowIndent;
-    let blockIndent;
-    if (state.depth >= state.maxDepth) {
-      throwError(state, "nesting exceeded maxDepth (" + state.maxDepth + ")");
-    }
-    state.depth += 1;
-    if (state.listener !== null) {
-      state.listener("open", state);
-    }
-    state.tag = null;
-    state.anchor = null;
-    state.kind = null;
-    state.result = null;
-    const allowBlockStyles = allowBlockScalars = allowBlockCollections = CONTEXT_BLOCK_OUT === nodeContext || CONTEXT_BLOCK_IN === nodeContext;
-    if (allowToSeek) {
-      if (skipSeparationSpace(state, true, -1)) {
-        atNewLine = true;
-        if (state.lineIndent > parentIndent) {
-          indentStatus = 1;
-        } else if (state.lineIndent === parentIndent) {
-          indentStatus = 0;
-        } else if (state.lineIndent < parentIndent) {
-          indentStatus = -1;
-        }
-      }
-    }
-    if (indentStatus === 1) {
-      while (true) {
-        const ch = state.input.charCodeAt(state.position);
-        const propertyState = snapshotState(state);
-        if (atNewLine && (ch === 33 && state.tag !== null || ch === 38 && state.anchor !== null)) {
-          break;
-        }
-        if (!readTagProperty(state) && !readAnchorProperty(state)) {
-          break;
-        }
-        if (propertyStart === null) {
-          propertyStart = propertyState;
-        }
-        if (skipSeparationSpace(state, true, -1)) {
-          atNewLine = true;
-          allowBlockCollections = allowBlockStyles;
-          if (state.lineIndent > parentIndent) {
-            indentStatus = 1;
-          } else if (state.lineIndent === parentIndent) {
-            indentStatus = 0;
-          } else if (state.lineIndent < parentIndent) {
-            indentStatus = -1;
-          }
-        } else {
-          allowBlockCollections = false;
-        }
-      }
-    }
-    if (allowBlockCollections) {
-      allowBlockCollections = atNewLine || allowCompact;
-    }
-    if (indentStatus === 1 || CONTEXT_BLOCK_OUT === nodeContext) {
-      if (CONTEXT_FLOW_IN === nodeContext || CONTEXT_FLOW_OUT === nodeContext) {
-        flowIndent = parentIndent;
-      } else {
-        flowIndent = parentIndent + 1;
-      }
-      blockIndent = state.position - state.lineStart;
-      if (indentStatus === 1) {
-        if (allowBlockCollections && (readBlockSequence(state, blockIndent) || readBlockMapping(state, blockIndent, flowIndent)) || readFlowCollection(state, flowIndent)) {
-          hasContent = true;
-        } else {
-          const ch = state.input.charCodeAt(state.position);
-          if (propertyStart !== null && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62 && tryReadBlockMappingFromProperty(
-            state,
-            propertyStart,
-            propertyStart.position - propertyStart.lineStart,
-            flowIndent
-          )) {
-            hasContent = true;
-          } else if (allowBlockScalars && readBlockScalar(state, flowIndent) || readSingleQuotedScalar(state, flowIndent) || readDoubleQuotedScalar(state, flowIndent)) {
-            hasContent = true;
-          } else if (readAlias(state)) {
-            hasContent = true;
-            if (state.tag !== null || state.anchor !== null) {
-              throwError(state, "alias node should not have any properties");
-            }
-          } else if (readPlainScalar(state, flowIndent, CONTEXT_FLOW_IN === nodeContext)) {
-            hasContent = true;
-            if (state.tag === null) {
-              state.tag = "?";
-            }
-          }
-          if (state.anchor !== null) {
-            storeAnchor(state, state.anchor, state.result);
-          }
-        }
-      } else if (indentStatus === 0) {
-        hasContent = allowBlockCollections && readBlockSequence(state, blockIndent);
-      }
-    }
-    if (state.tag === null) {
-      if (state.anchor !== null) {
-        storeAnchor(state, state.anchor, state.result);
-      }
-    } else if (state.tag === "?") {
-      if (state.result !== null && state.kind !== "scalar") {
-        throwError(state, 'unacceptable node kind for !<?> tag; it should be "scalar", not "' + state.kind + '"');
-      }
-      for (let typeIndex = 0, typeQuantity = state.implicitTypes.length; typeIndex < typeQuantity; typeIndex += 1) {
-        type2 = state.implicitTypes[typeIndex];
-        if (type2.resolve(state.result)) {
-          state.result = type2.construct(state.result);
-          state.tag = type2.tag;
-          if (state.anchor !== null) {
-            storeAnchor(state, state.anchor, state.result);
-          }
-          break;
-        }
-      }
-    } else if (state.tag !== "!") {
-      if (_hasOwnProperty.call(state.typeMap[state.kind || "fallback"], state.tag)) {
-        type2 = state.typeMap[state.kind || "fallback"][state.tag];
-      } else {
-        type2 = null;
-        const typeList = state.typeMap.multi[state.kind || "fallback"];
-        for (let typeIndex = 0, typeQuantity = typeList.length; typeIndex < typeQuantity; typeIndex += 1) {
-          if (state.tag.slice(0, typeList[typeIndex].tag.length) === typeList[typeIndex].tag) {
-            type2 = typeList[typeIndex];
-            break;
-          }
-        }
-      }
-      if (!type2) {
-        throwError(state, "unknown tag !<" + state.tag + ">");
-      }
-      if (state.result !== null && type2.kind !== state.kind) {
-        throwError(state, "unacceptable node kind for !<" + state.tag + '> tag; it should be "' + type2.kind + '", not "' + state.kind + '"');
-      }
-      if (!type2.resolve(state.result, state.tag)) {
-        throwError(state, "cannot resolve a node with !<" + state.tag + "> explicit tag");
-      } else {
-        state.result = type2.construct(state.result, state.tag);
-        if (state.anchor !== null) {
-          storeAnchor(state, state.anchor, state.result);
-        }
-      }
-    }
-    if (state.listener !== null) {
-      state.listener("close", state);
-    }
-    state.depth -= 1;
-    return state.tag !== null || state.anchor !== null || hasContent;
-  }
-  function readDocument(state) {
-    const documentStart = state.position;
-    let hasDirectives = false;
-    let ch;
-    state.version = null;
-    state.checkLineBreaks = state.legacy;
-    state.tagMap = /* @__PURE__ */ Object.create(null);
-    state.anchorMap = /* @__PURE__ */ Object.create(null);
-    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
-      skipSeparationSpace(state, true, -1);
-      ch = state.input.charCodeAt(state.position);
-      if (state.lineIndent > 0 || ch !== 37) {
-        break;
-      }
-      hasDirectives = true;
-      ch = state.input.charCodeAt(++state.position);
-      let _position = state.position;
-      while (ch !== 0 && !isWsOrEol(ch)) {
-        ch = state.input.charCodeAt(++state.position);
-      }
-      const directiveName = state.input.slice(_position, state.position);
-      const directiveArgs = [];
-      if (directiveName.length < 1) {
-        throwError(state, "directive name must not be less than one character in length");
-      }
-      while (ch !== 0) {
-        while (isWhiteSpace(ch)) {
-          ch = state.input.charCodeAt(++state.position);
-        }
-        if (ch === 35) {
-          do {
-            ch = state.input.charCodeAt(++state.position);
-          } while (ch !== 0 && !isEol(ch));
-          break;
-        }
-        if (isEol(ch)) break;
-        _position = state.position;
-        while (ch !== 0 && !isWsOrEol(ch)) {
-          ch = state.input.charCodeAt(++state.position);
-        }
-        directiveArgs.push(state.input.slice(_position, state.position));
-      }
-      if (ch !== 0) readLineBreak(state);
-      if (_hasOwnProperty.call(directiveHandlers, directiveName)) {
-        directiveHandlers[directiveName](state, directiveName, directiveArgs);
-      } else {
-        throwWarning(state, 'unknown document directive "' + directiveName + '"');
-      }
-    }
-    skipSeparationSpace(state, true, -1);
-    if (state.lineIndent === 0 && state.input.charCodeAt(state.position) === 45 && state.input.charCodeAt(state.position + 1) === 45 && state.input.charCodeAt(state.position + 2) === 45) {
-      state.position += 3;
-      skipSeparationSpace(state, true, -1);
-    } else if (hasDirectives) {
-      throwError(state, "directives end mark is expected");
-    }
-    composeNode(state, state.lineIndent - 1, CONTEXT_BLOCK_OUT, false, true);
-    skipSeparationSpace(state, true, -1);
-    if (state.checkLineBreaks && PATTERN_NON_ASCII_LINE_BREAKS.test(state.input.slice(documentStart, state.position))) {
-      throwWarning(state, "non-ASCII line breaks are interpreted as content");
-    }
-    state.documents.push(state.result);
-    if (state.position === state.lineStart && testDocumentSeparator(state)) {
-      if (state.input.charCodeAt(state.position) === 46) {
-        state.position += 3;
-        skipSeparationSpace(state, true, -1);
-      }
-      return;
-    }
-    if (state.position < state.length - 1) {
-      throwError(state, "end of the stream or a document separator is expected");
-    }
-  }
-  function loadDocuments(input, options) {
-    input = String(input);
-    options = options || {};
-    if (input.length !== 0) {
-      if (input.charCodeAt(input.length - 1) !== 10 && input.charCodeAt(input.length - 1) !== 13) {
-        input += "\n";
-      }
-      if (input.charCodeAt(0) === 65279) {
-        input = input.slice(1);
-      }
-    }
-    const state = new State(input, options);
-    const nullpos = input.indexOf("\0");
-    if (nullpos !== -1) {
-      state.position = nullpos;
-      throwError(state, "null byte is not allowed in input");
-    }
-    state.input += "\0";
-    while (state.input.charCodeAt(state.position) === 32) {
-      state.lineIndent += 1;
-      state.position += 1;
-    }
-    while (state.position < state.length - 1) {
-      readDocument(state);
-    }
-    return state.documents;
-  }
-  function loadAll2(input, iterator, options) {
-    if (iterator !== null && typeof iterator === "object" && typeof options === "undefined") {
-      options = iterator;
-      iterator = null;
-    }
-    const documents = loadDocuments(input, options);
-    if (typeof iterator !== "function") {
-      return documents;
-    }
-    for (let index = 0, length = documents.length; index < length; index += 1) {
-      iterator(documents[index]);
-    }
-  }
-  function load2(input, options) {
-    const documents = loadDocuments(input, options);
-    if (documents.length === 0) {
-      return void 0;
-    } else if (documents.length === 1) {
-      return documents[0];
-    }
-    throw new YAMLException2("expected a single document in the stream, but found more");
-  }
-  loader.loadAll = loadAll2;
-  loader.load = load2;
-  return loader;
-}
-function requireDumper() {
-  if (hasRequiredDumper) return dumper;
-  hasRequiredDumper = 1;
-  const common2 = requireCommon();
-  const YAMLException2 = requireException();
-  const DEFAULT_SCHEMA2 = require_default();
-  const _toString = Object.prototype.toString;
-  const _hasOwnProperty = Object.prototype.hasOwnProperty;
-  const CHAR_BOM = 65279;
-  const CHAR_TAB = 9;
-  const CHAR_LINE_FEED = 10;
-  const CHAR_CARRIAGE_RETURN = 13;
-  const CHAR_SPACE = 32;
-  const CHAR_EXCLAMATION = 33;
-  const CHAR_DOUBLE_QUOTE = 34;
-  const CHAR_SHARP = 35;
-  const CHAR_PERCENT = 37;
-  const CHAR_AMPERSAND = 38;
-  const CHAR_SINGLE_QUOTE = 39;
-  const CHAR_ASTERISK = 42;
-  const CHAR_COMMA = 44;
-  const CHAR_MINUS = 45;
-  const CHAR_COLON = 58;
-  const CHAR_EQUALS = 61;
-  const CHAR_GREATER_THAN = 62;
-  const CHAR_QUESTION = 63;
-  const CHAR_COMMERCIAL_AT = 64;
-  const CHAR_LEFT_SQUARE_BRACKET = 91;
-  const CHAR_RIGHT_SQUARE_BRACKET = 93;
-  const CHAR_GRAVE_ACCENT = 96;
-  const CHAR_LEFT_CURLY_BRACKET = 123;
-  const CHAR_VERTICAL_LINE = 124;
-  const CHAR_RIGHT_CURLY_BRACKET = 125;
-  const ESCAPE_SEQUENCES = {};
-  ESCAPE_SEQUENCES[0] = "\\0";
-  ESCAPE_SEQUENCES[7] = "\\a";
-  ESCAPE_SEQUENCES[8] = "\\b";
-  ESCAPE_SEQUENCES[9] = "\\t";
-  ESCAPE_SEQUENCES[10] = "\\n";
-  ESCAPE_SEQUENCES[11] = "\\v";
-  ESCAPE_SEQUENCES[12] = "\\f";
-  ESCAPE_SEQUENCES[13] = "\\r";
-  ESCAPE_SEQUENCES[27] = "\\e";
-  ESCAPE_SEQUENCES[34] = '\\"';
-  ESCAPE_SEQUENCES[92] = "\\\\";
-  ESCAPE_SEQUENCES[133] = "\\N";
-  ESCAPE_SEQUENCES[160] = "\\_";
-  ESCAPE_SEQUENCES[8232] = "\\L";
-  ESCAPE_SEQUENCES[8233] = "\\P";
-  const DEPRECATED_BOOLEANS_SYNTAX = [
-    "y",
-    "Y",
-    "yes",
-    "Yes",
-    "YES",
-    "on",
-    "On",
-    "ON",
-    "n",
-    "N",
-    "no",
-    "No",
-    "NO",
-    "off",
-    "Off",
-    "OFF"
-  ];
-  const DEPRECATED_BASE60_SYNTAX = /^[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?$/;
-  function compileStyleMap(schema2, map2) {
-    if (map2 === null) return {};
-    const result = {};
-    const keys = Object.keys(map2);
-    for (let index = 0, length = keys.length; index < length; index += 1) {
-      let tag = keys[index];
-      let style = String(map2[tag]);
-      if (tag.slice(0, 2) === "!!") {
-        tag = "tag:yaml.org,2002:" + tag.slice(2);
-      }
-      const type2 = schema2.compiledTypeMap["fallback"][tag];
-      if (type2 && _hasOwnProperty.call(type2.styleAliases, style)) {
-        style = type2.styleAliases[style];
-      }
-      result[tag] = style;
-    }
-    return result;
-  }
-  function encodeHex(character) {
-    let handle;
-    let length;
-    const string = character.toString(16).toUpperCase();
-    if (character <= 255) {
-      handle = "x";
-      length = 2;
-    } else if (character <= 65535) {
-      handle = "u";
-      length = 4;
-    } else if (character <= 4294967295) {
-      handle = "U";
-      length = 8;
-    } else {
-      throw new YAMLException2("code point within a string may not be greater than 0xFFFFFFFF");
-    }
-    return "\\" + handle + common2.repeat("0", length - string.length) + string;
-  }
-  const QUOTING_TYPE_SINGLE = 1;
-  const QUOTING_TYPE_DOUBLE = 2;
-  function State(options) {
-    this.schema = options["schema"] || DEFAULT_SCHEMA2;
-    this.indent = Math.max(1, options["indent"] || 2);
-    this.noArrayIndent = options["noArrayIndent"] || false;
-    this.skipInvalid = options["skipInvalid"] || false;
-    this.flowLevel = common2.isNothing(options["flowLevel"]) ? -1 : options["flowLevel"];
-    this.styleMap = compileStyleMap(this.schema, options["styles"] || null);
-    this.sortKeys = options["sortKeys"] || false;
-    this.lineWidth = options["lineWidth"] || 80;
-    this.noRefs = options["noRefs"] || false;
-    this.noCompatMode = options["noCompatMode"] || false;
-    this.condenseFlow = options["condenseFlow"] || false;
-    this.quotingType = options["quotingType"] === '"' ? QUOTING_TYPE_DOUBLE : QUOTING_TYPE_SINGLE;
-    this.forceQuotes = options["forceQuotes"] || false;
-    this.replacer = typeof options["replacer"] === "function" ? options["replacer"] : null;
-    this.implicitTypes = this.schema.compiledImplicit;
-    this.explicitTypes = this.schema.compiledExplicit;
-    this.tag = null;
-    this.result = "";
-    this.duplicates = [];
-    this.usedDuplicates = null;
-  }
-  function indentString(string, spaces) {
-    const ind = common2.repeat(" ", spaces);
-    let position = 0;
-    let result = "";
-    const length = string.length;
-    while (position < length) {
-      let line;
-      const next = string.indexOf("\n", position);
-      if (next === -1) {
-        line = string.slice(position);
-        position = length;
-      } else {
-        line = string.slice(position, next + 1);
-        position = next + 1;
-      }
-      if (line.length && line !== "\n") result += ind;
-      result += line;
-    }
-    return result;
-  }
-  function generateNextLine(state, level) {
-    return "\n" + common2.repeat(" ", state.indent * level);
-  }
-  function testImplicitResolving(state, str2) {
-    for (let index = 0, length = state.implicitTypes.length; index < length; index += 1) {
-      const type2 = state.implicitTypes[index];
-      if (type2.resolve(str2)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  function isWhitespace(c) {
-    return c === CHAR_SPACE || c === CHAR_TAB;
-  }
-  function isPrintable(c) {
-    return c >= 32 && c <= 126 || c >= 161 && c <= 55295 && c !== 8232 && c !== 8233 || c >= 57344 && c <= 65533 && c !== CHAR_BOM || c >= 65536 && c <= 1114111;
-  }
-  function isNsCharOrWhitespace(c) {
-    return isPrintable(c) && c !== CHAR_BOM && // - b-char
-    c !== CHAR_CARRIAGE_RETURN && c !== CHAR_LINE_FEED;
-  }
-  function isPlainSafe(c, prev, inblock) {
-    const cIsNsCharOrWhitespace = isNsCharOrWhitespace(c);
-    const cIsNsChar = cIsNsCharOrWhitespace && !isWhitespace(c);
-    return (
-      // ns-plain-safe
-      (inblock ? cIsNsCharOrWhitespace : cIsNsCharOrWhitespace && // - c-flow-indicator
-      c !== CHAR_COMMA && c !== CHAR_LEFT_SQUARE_BRACKET && c !== CHAR_RIGHT_SQUARE_BRACKET && c !== CHAR_LEFT_CURLY_BRACKET && c !== CHAR_RIGHT_CURLY_BRACKET) && // ns-plain-char
-      c !== CHAR_SHARP && // false on '#'
-      !(prev === CHAR_COLON && !cIsNsChar) || // false on ': '
-      isNsCharOrWhitespace(prev) && !isWhitespace(prev) && c === CHAR_SHARP || // change to true on '[^ ]#'
-      prev === CHAR_COLON && cIsNsChar
-    );
-  }
-  function isPlainSafeFirst(c) {
-    return isPrintable(c) && c !== CHAR_BOM && !isWhitespace(c) && // - s-white
-    // - (c-indicator ::=
-    // “-” | “?” | “:” | “,” | “[” | “]” | “{” | “}”
-    c !== CHAR_MINUS && c !== CHAR_QUESTION && c !== CHAR_COLON && c !== CHAR_COMMA && c !== CHAR_LEFT_SQUARE_BRACKET && c !== CHAR_RIGHT_SQUARE_BRACKET && c !== CHAR_LEFT_CURLY_BRACKET && c !== CHAR_RIGHT_CURLY_BRACKET && // | “#” | “&” | “*” | “!” | “|” | “=” | “>” | “'” | “"”
-    c !== CHAR_SHARP && c !== CHAR_AMPERSAND && c !== CHAR_ASTERISK && c !== CHAR_EXCLAMATION && c !== CHAR_VERTICAL_LINE && c !== CHAR_EQUALS && c !== CHAR_GREATER_THAN && c !== CHAR_SINGLE_QUOTE && c !== CHAR_DOUBLE_QUOTE && // | “%” | “@” | “`”)
-    c !== CHAR_PERCENT && c !== CHAR_COMMERCIAL_AT && c !== CHAR_GRAVE_ACCENT;
-  }
-  function isPlainSafeLast(c) {
-    return !isWhitespace(c) && c !== CHAR_COLON;
-  }
-  function codePointAt(string, pos) {
-    const first = string.charCodeAt(pos);
-    let second;
-    if (first >= 55296 && first <= 56319 && pos + 1 < string.length) {
-      second = string.charCodeAt(pos + 1);
-      if (second >= 56320 && second <= 57343) {
-        return (first - 55296) * 1024 + second - 56320 + 65536;
-      }
-    }
-    return first;
-  }
-  function needIndentIndicator(string) {
-    const leadingSpaceRe = /^\n* /;
-    return leadingSpaceRe.test(string);
-  }
-  const STYLE_PLAIN = 1;
-  const STYLE_SINGLE = 2;
-  const STYLE_LITERAL = 3;
-  const STYLE_FOLDED = 4;
-  const STYLE_DOUBLE = 5;
-  function chooseScalarStyle(string, singleLineOnly, indentPerLevel, lineWidth, testAmbiguousType, quotingType, forceQuotes, inblock) {
-    let i;
-    let char = 0;
-    let prevChar = null;
-    let hasLineBreak = false;
-    let hasFoldableLine = false;
-    const shouldTrackWidth = lineWidth !== -1;
-    let previousLineBreak = -1;
-    let plain = isPlainSafeFirst(codePointAt(string, 0)) && isPlainSafeLast(codePointAt(string, string.length - 1));
-    if (singleLineOnly || forceQuotes) {
-      for (i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
-        char = codePointAt(string, i);
-        if (!isPrintable(char)) {
-          return STYLE_DOUBLE;
-        }
-        plain = plain && isPlainSafe(char, prevChar, inblock);
-        prevChar = char;
-      }
-    } else {
-      for (i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
-        char = codePointAt(string, i);
-        if (char === CHAR_LINE_FEED) {
-          hasLineBreak = true;
-          if (shouldTrackWidth) {
-            hasFoldableLine = hasFoldableLine || // Foldable line = too long, and not more-indented.
-            i - previousLineBreak - 1 > lineWidth && string[previousLineBreak + 1] !== " ";
-            previousLineBreak = i;
-          }
-        } else if (!isPrintable(char)) {
-          return STYLE_DOUBLE;
-        }
-        plain = plain && isPlainSafe(char, prevChar, inblock);
-        prevChar = char;
-      }
-      hasFoldableLine = hasFoldableLine || shouldTrackWidth && (i - previousLineBreak - 1 > lineWidth && string[previousLineBreak + 1] !== " ");
-    }
-    if (!hasLineBreak && !hasFoldableLine) {
-      if (plain && !forceQuotes && !testAmbiguousType(string)) {
-        return STYLE_PLAIN;
-      }
-      return quotingType === QUOTING_TYPE_DOUBLE ? STYLE_DOUBLE : STYLE_SINGLE;
-    }
-    if (indentPerLevel > 9 && needIndentIndicator(string)) {
-      return STYLE_DOUBLE;
-    }
-    if (!forceQuotes) {
-      return hasFoldableLine ? STYLE_FOLDED : STYLE_LITERAL;
-    }
-    return quotingType === QUOTING_TYPE_DOUBLE ? STYLE_DOUBLE : STYLE_SINGLE;
-  }
-  function writeScalar(state, string, level, iskey, inblock) {
-    state.dump = (function() {
-      if (string.length === 0) {
-        return state.quotingType === QUOTING_TYPE_DOUBLE ? '""' : "''";
-      }
-      if (!state.noCompatMode) {
-        if (DEPRECATED_BOOLEANS_SYNTAX.indexOf(string) !== -1 || DEPRECATED_BASE60_SYNTAX.test(string)) {
-          return state.quotingType === QUOTING_TYPE_DOUBLE ? '"' + string + '"' : "'" + string + "'";
-        }
-      }
-      const indent = state.indent * Math.max(1, level);
-      const lineWidth = state.lineWidth === -1 ? -1 : Math.max(Math.min(state.lineWidth, 40), state.lineWidth - indent);
-      const singleLineOnly = iskey || // No block styles in flow mode.
-      state.flowLevel > -1 && level >= state.flowLevel;
-      function testAmbiguity(string2) {
-        return testImplicitResolving(state, string2);
-      }
-      switch (chooseScalarStyle(
-        string,
-        singleLineOnly,
-        state.indent,
-        lineWidth,
-        testAmbiguity,
-        state.quotingType,
-        state.forceQuotes && !iskey,
-        inblock
-      )) {
-        case STYLE_PLAIN:
-          return string;
-        case STYLE_SINGLE:
-          return "'" + string.replace(/'/g, "''") + "'";
-        case STYLE_LITERAL:
-          return "|" + blockHeader(string, state.indent) + dropEndingNewline(indentString(string, indent));
-        case STYLE_FOLDED:
-          return ">" + blockHeader(string, state.indent) + dropEndingNewline(indentString(foldString(string, lineWidth), indent));
-        case STYLE_DOUBLE:
-          return '"' + escapeString(string) + '"';
-        default:
-          throw new YAMLException2("impossible error: invalid scalar style");
-      }
-    })();
-  }
-  function blockHeader(string, indentPerLevel) {
-    const indentIndicator = needIndentIndicator(string) ? String(indentPerLevel) : "";
-    const clip = string[string.length - 1] === "\n";
-    const keep = clip && (string[string.length - 2] === "\n" || string === "\n");
-    const chomp = keep ? "+" : clip ? "" : "-";
-    return indentIndicator + chomp + "\n";
-  }
-  function dropEndingNewline(string) {
-    return string[string.length - 1] === "\n" ? string.slice(0, -1) : string;
-  }
-  function foldString(string, width) {
-    const lineRe = /(\n+)([^\n]*)/g;
-    let result = (function() {
-      let nextLF = string.indexOf("\n");
-      nextLF = nextLF !== -1 ? nextLF : string.length;
-      lineRe.lastIndex = nextLF;
-      return foldLine(string.slice(0, nextLF), width);
-    })();
-    let prevMoreIndented = string[0] === "\n" || string[0] === " ";
-    let moreIndented;
-    let match;
-    while (match = lineRe.exec(string)) {
-      const prefix = match[1];
-      const line = match[2];
-      moreIndented = line[0] === " ";
-      result += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width);
-      prevMoreIndented = moreIndented;
-    }
-    return result;
-  }
-  function foldLine(line, width) {
-    if (line === "" || line[0] === " ") return line;
-    const breakRe = / [^ ]/g;
-    let match;
-    let start = 0;
-    let end;
-    let curr = 0;
-    let next = 0;
-    let result = "";
-    while (match = breakRe.exec(line)) {
-      next = match.index;
-      if (next - start > width) {
-        end = curr > start ? curr : next;
-        result += "\n" + line.slice(start, end);
-        start = end + 1;
-      }
-      curr = next;
-    }
-    result += "\n";
-    if (line.length - start > width && curr > start) {
-      result += line.slice(start, curr) + "\n" + line.slice(curr + 1);
-    } else {
-      result += line.slice(start);
-    }
-    return result.slice(1);
-  }
-  function escapeString(string) {
-    let result = "";
-    let char = 0;
-    for (let i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
-      char = codePointAt(string, i);
-      const escapeSeq = ESCAPE_SEQUENCES[char];
-      if (!escapeSeq && isPrintable(char)) {
-        result += string[i];
-        if (char >= 65536) result += string[i + 1];
-      } else {
-        result += escapeSeq || encodeHex(char);
-      }
-    }
-    return result;
-  }
-  function writeFlowSequence(state, level, object) {
-    let _result = "";
-    const _tag = state.tag;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      let value = object[index];
-      if (state.replacer) {
-        value = state.replacer.call(object, String(index), value);
-      }
-      if (writeNode(state, level, value, false, false) || typeof value === "undefined" && writeNode(state, level, null, false, false)) {
-        if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
-        _result += state.dump;
-      }
-    }
-    state.tag = _tag;
-    state.dump = "[" + _result + "]";
-  }
-  function writeBlockSequence(state, level, object, compact) {
-    let _result = "";
-    const _tag = state.tag;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      let value = object[index];
-      if (state.replacer) {
-        value = state.replacer.call(object, String(index), value);
-      }
-      if (writeNode(state, level + 1, value, true, true, false, true) || typeof value === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
-        if (!compact || _result !== "") {
-          _result += generateNextLine(state, level);
-        }
-        if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
-          _result += "-";
-        } else {
-          _result += "- ";
-        }
-        _result += state.dump;
-      }
-    }
-    state.tag = _tag;
-    state.dump = _result || "[]";
-  }
-  function writeFlowMapping(state, level, object) {
-    let _result = "";
-    const _tag = state.tag;
-    const objectKeyList = Object.keys(object);
-    for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
-      let pairBuffer = "";
-      if (_result !== "") pairBuffer += ", ";
-      if (state.condenseFlow) pairBuffer += '"';
-      const objectKey = objectKeyList[index];
-      let objectValue = object[objectKey];
-      if (state.replacer) {
-        objectValue = state.replacer.call(object, objectKey, objectValue);
-      }
-      if (!writeNode(state, level, objectKey, false, false)) {
-        continue;
-      }
-      if (state.dump.length > 1024) pairBuffer += "? ";
-      pairBuffer += state.dump + (state.condenseFlow ? '"' : "") + ":" + (state.condenseFlow ? "" : " ");
-      if (!writeNode(state, level, objectValue, false, false)) {
-        continue;
-      }
-      pairBuffer += state.dump;
-      _result += pairBuffer;
-    }
-    state.tag = _tag;
-    state.dump = "{" + _result + "}";
-  }
-  function writeBlockMapping(state, level, object, compact) {
-    let _result = "";
-    const _tag = state.tag;
-    const objectKeyList = Object.keys(object);
-    if (state.sortKeys === true) {
-      objectKeyList.sort();
-    } else if (typeof state.sortKeys === "function") {
-      objectKeyList.sort(state.sortKeys);
-    } else if (state.sortKeys) {
-      throw new YAMLException2("sortKeys must be a boolean or a function");
-    }
-    for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
-      let pairBuffer = "";
-      if (!compact || _result !== "") {
-        pairBuffer += generateNextLine(state, level);
-      }
-      const objectKey = objectKeyList[index];
-      let objectValue = object[objectKey];
-      if (state.replacer) {
-        objectValue = state.replacer.call(object, objectKey, objectValue);
-      }
-      if (!writeNode(state, level + 1, objectKey, true, true, true)) {
-        continue;
-      }
-      const explicitPair = state.tag !== null && state.tag !== "?" || state.dump && state.dump.length > 1024;
-      if (explicitPair) {
-        if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
-          pairBuffer += "?";
-        } else {
-          pairBuffer += "? ";
-        }
-      }
-      pairBuffer += state.dump;
-      if (explicitPair) {
-        pairBuffer += generateNextLine(state, level);
-      }
-      if (!writeNode(state, level + 1, objectValue, true, explicitPair)) {
-        continue;
-      }
-      if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
-        pairBuffer += ":";
-      } else {
-        pairBuffer += ": ";
-      }
-      pairBuffer += state.dump;
-      _result += pairBuffer;
-    }
-    state.tag = _tag;
-    state.dump = _result || "{}";
-  }
-  function detectType(state, object, explicit) {
-    const typeList = explicit ? state.explicitTypes : state.implicitTypes;
-    for (let index = 0, length = typeList.length; index < length; index += 1) {
-      const type2 = typeList[index];
-      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object === "object" && object instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object))) {
-        if (explicit) {
-          if (type2.multi && type2.representName) {
-            state.tag = type2.representName(object);
-          } else {
-            state.tag = type2.tag;
-          }
-        } else {
-          state.tag = "?";
-        }
-        if (type2.represent) {
-          const style = state.styleMap[type2.tag] || type2.defaultStyle;
-          let _result;
-          if (_toString.call(type2.represent) === "[object Function]") {
-            _result = type2.represent(object, style);
-          } else if (_hasOwnProperty.call(type2.represent, style)) {
-            _result = type2.represent[style](object, style);
-          } else {
-            throw new YAMLException2("!<" + type2.tag + '> tag resolver accepts not "' + style + '" style');
-          }
-          state.dump = _result;
-        }
-        return true;
-      }
-    }
-    return false;
-  }
-  function writeNode(state, level, object, block, compact, iskey, isblockseq) {
-    state.tag = null;
-    state.dump = object;
-    if (!detectType(state, object, false)) {
-      detectType(state, object, true);
-    }
-    const type2 = _toString.call(state.dump);
-    const inblock = block;
-    if (block) {
-      block = state.flowLevel < 0 || state.flowLevel > level;
-    }
-    const objectOrArray = type2 === "[object Object]" || type2 === "[object Array]";
-    let duplicateIndex;
-    let duplicate;
-    if (objectOrArray) {
-      duplicateIndex = state.duplicates.indexOf(object);
-      duplicate = duplicateIndex !== -1;
-    }
-    if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
-      compact = false;
-    }
-    if (duplicate && state.usedDuplicates[duplicateIndex]) {
-      state.dump = "*ref_" + duplicateIndex;
-    } else {
-      if (objectOrArray && duplicate && !state.usedDuplicates[duplicateIndex]) {
-        state.usedDuplicates[duplicateIndex] = true;
-      }
-      if (type2 === "[object Object]") {
-        if (block && Object.keys(state.dump).length !== 0) {
-          writeBlockMapping(state, level, state.dump, compact);
-          if (duplicate) {
-            state.dump = "&ref_" + duplicateIndex + state.dump;
-          }
-        } else {
-          writeFlowMapping(state, level, state.dump);
-          if (duplicate) {
-            state.dump = "&ref_" + duplicateIndex + " " + state.dump;
-          }
-        }
-      } else if (type2 === "[object Array]") {
-        if (block && state.dump.length !== 0) {
-          if (state.noArrayIndent && !isblockseq && level > 0) {
-            writeBlockSequence(state, level - 1, state.dump, compact);
-          } else {
-            writeBlockSequence(state, level, state.dump, compact);
-          }
-          if (duplicate) {
-            state.dump = "&ref_" + duplicateIndex + state.dump;
-          }
-        } else {
-          writeFlowSequence(state, level, state.dump);
-          if (duplicate) {
-            state.dump = "&ref_" + duplicateIndex + " " + state.dump;
-          }
-        }
-      } else if (type2 === "[object String]") {
-        if (state.tag !== "?") {
-          writeScalar(state, state.dump, level, iskey, inblock);
-        }
-      } else if (type2 === "[object Undefined]") {
-        return false;
-      } else {
-        if (state.skipInvalid) return false;
-        throw new YAMLException2("unacceptable kind of an object to dump " + type2);
-      }
-      if (state.tag !== null && state.tag !== "?") {
-        let tagStr = encodeURI(
-          state.tag[0] === "!" ? state.tag.slice(1) : state.tag
-        ).replace(/!/g, "%21");
-        if (state.tag[0] === "!") {
-          tagStr = "!" + tagStr;
-        } else if (tagStr.slice(0, 18) === "tag:yaml.org,2002:") {
-          tagStr = "!!" + tagStr.slice(18);
-        } else {
-          tagStr = "!<" + tagStr + ">";
-        }
-        state.dump = tagStr + " " + state.dump;
-      }
-    }
-    return true;
-  }
-  function getDuplicateReferences(object, state) {
-    const objects = [];
-    const duplicatesIndexes = [];
-    inspectNode(object, objects, duplicatesIndexes);
-    const length = duplicatesIndexes.length;
-    for (let index = 0; index < length; index += 1) {
-      state.duplicates.push(objects[duplicatesIndexes[index]]);
-    }
-    state.usedDuplicates = new Array(length);
-  }
-  function inspectNode(object, objects, duplicatesIndexes) {
-    if (object !== null && typeof object === "object") {
-      const index = objects.indexOf(object);
-      if (index !== -1) {
-        if (duplicatesIndexes.indexOf(index) === -1) {
-          duplicatesIndexes.push(index);
-        }
-      } else {
-        objects.push(object);
-        if (Array.isArray(object)) {
-          for (let i = 0, length = object.length; i < length; i += 1) {
-            inspectNode(object[i], objects, duplicatesIndexes);
-          }
-        } else {
-          const objectKeyList = Object.keys(object);
-          for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
-            inspectNode(object[objectKeyList[i]], objects, duplicatesIndexes);
-          }
-        }
-      }
-    }
-  }
-  function dump2(input, options) {
-    options = options || {};
-    const state = new State(options);
-    if (!state.noRefs) getDuplicateReferences(input, state);
-    let value = input;
-    if (state.replacer) {
-      value = state.replacer.call({ "": value }, "", value);
-    }
-    if (writeNode(state, 0, value, true, true)) return state.dump + "\n";
-    return "";
-  }
-  dumper.dump = dump2;
-  return dumper;
-}
-function requireJsYaml() {
-  if (hasRequiredJsYaml) return jsYaml;
-  hasRequiredJsYaml = 1;
-  const loader2 = requireLoader();
-  const dumper2 = requireDumper();
-  function renamed(from, to) {
-    return function() {
-      throw new Error("Function yaml." + from + " is removed in js-yaml 4. Use yaml." + to + " instead, which is now safe by default.");
-    };
-  }
-  jsYaml.Type = requireType();
-  jsYaml.Schema = requireSchema();
-  jsYaml.FAILSAFE_SCHEMA = requireFailsafe();
-  jsYaml.JSON_SCHEMA = requireJson();
-  jsYaml.CORE_SCHEMA = requireCore();
-  jsYaml.DEFAULT_SCHEMA = require_default();
-  jsYaml.load = loader2.load;
-  jsYaml.loadAll = loader2.loadAll;
-  jsYaml.dump = dumper2.dump;
-  jsYaml.YAMLException = requireException();
-  jsYaml.types = {
-    binary: requireBinary(),
-    float: requireFloat(),
-    map: requireMap(),
-    null: require_null(),
-    pairs: requirePairs(),
-    set: requireSet(),
-    timestamp: requireTimestamp(),
-    bool: requireBool(),
-    int: requireInt(),
-    merge: requireMerge(),
-    omap: requireOmap(),
-    seq: requireSeq(),
-    str: requireStr()
-  };
-  jsYaml.safeLoad = renamed("safeLoad", "load");
-  jsYaml.safeLoadAll = renamed("safeLoadAll", "loadAll");
-  jsYaml.safeDump = renamed("safeDump", "dump");
-  return jsYaml;
-}
-var jsYaml, loader, common, hasRequiredCommon, exception, hasRequiredException, snippet, hasRequiredSnippet, type, hasRequiredType, schema, hasRequiredSchema, str, hasRequiredStr, seq, hasRequiredSeq, map, hasRequiredMap, failsafe, hasRequiredFailsafe, _null, hasRequired_null, bool, hasRequiredBool, int, hasRequiredInt, float, hasRequiredFloat, json, hasRequiredJson, core, hasRequiredCore, timestamp, hasRequiredTimestamp, merge, hasRequiredMerge, binary, hasRequiredBinary, omap, hasRequiredOmap, pairs, hasRequiredPairs, set, hasRequiredSet, _default, hasRequired_default, hasRequiredLoader, dumper, hasRequiredDumper, hasRequiredJsYaml, jsYamlExports, yaml, Type, Schema, FAILSAFE_SCHEMA, JSON_SCHEMA, CORE_SCHEMA, DEFAULT_SCHEMA, load, loadAll, dump, YAMLException, types, safeLoad, safeLoadAll, safeDump;
-var init_js_yaml = __esm({
-  "node_modules/js-yaml/dist/js-yaml.mjs"() {
-    "use strict";
-    jsYaml = {};
-    loader = {};
-    common = {};
-    dumper = {};
-    jsYamlExports = requireJsYaml();
-    yaml = /* @__PURE__ */ getDefaultExportFromCjs(jsYamlExports);
-    ({
-      Type,
-      Schema,
-      FAILSAFE_SCHEMA,
-      JSON_SCHEMA,
-      CORE_SCHEMA,
-      DEFAULT_SCHEMA,
-      load,
-      loadAll,
-      dump,
-      YAMLException,
-      types,
-      safeLoad,
-      safeLoadAll,
-      safeDump
-    } = yaml);
-  }
-});
-
-// node_modules/uuid/dist-node/stringify.js
-function unsafeStringify(arr, offset = 0) {
-  return (byteToHex[arr[offset + 0]] + byteToHex[arr[offset + 1]] + byteToHex[arr[offset + 2]] + byteToHex[arr[offset + 3]] + "-" + byteToHex[arr[offset + 4]] + byteToHex[arr[offset + 5]] + "-" + byteToHex[arr[offset + 6]] + byteToHex[arr[offset + 7]] + "-" + byteToHex[arr[offset + 8]] + byteToHex[arr[offset + 9]] + "-" + byteToHex[arr[offset + 10]] + byteToHex[arr[offset + 11]] + byteToHex[arr[offset + 12]] + byteToHex[arr[offset + 13]] + byteToHex[arr[offset + 14]] + byteToHex[arr[offset + 15]]).toLowerCase();
-}
-var byteToHex;
-var init_stringify = __esm({
-  "node_modules/uuid/dist-node/stringify.js"() {
-    "use strict";
-    byteToHex = [];
-    for (let i = 0; i < 256; ++i) {
-      byteToHex.push((i + 256).toString(16).slice(1));
-    }
-  }
-});
-
-// node_modules/uuid/dist-node/rng.js
-function rng() {
-  if (poolPtr > rnds8Pool.length - 16) {
-    (0, import_node_crypto.randomFillSync)(rnds8Pool);
-    poolPtr = 0;
-  }
-  return rnds8Pool.slice(poolPtr, poolPtr += 16);
-}
-var import_node_crypto, rnds8Pool, poolPtr;
-var init_rng = __esm({
-  "node_modules/uuid/dist-node/rng.js"() {
-    "use strict";
-    import_node_crypto = require("node:crypto");
-    rnds8Pool = new Uint8Array(256);
-    poolPtr = rnds8Pool.length;
-  }
-});
-
-// node_modules/uuid/dist-node/native.js
-var import_node_crypto2, native_default;
-var init_native = __esm({
-  "node_modules/uuid/dist-node/native.js"() {
-    "use strict";
-    import_node_crypto2 = require("node:crypto");
-    native_default = { randomUUID: import_node_crypto2.randomUUID };
-  }
-});
-
-// node_modules/uuid/dist-node/v4.js
-function _v4(options, buf, offset) {
-  options = options || {};
-  const rnds = options.random ?? options.rng?.() ?? rng();
-  if (rnds.length < 16) {
-    throw new Error("Random bytes length must be >= 16");
-  }
-  rnds[6] = rnds[6] & 15 | 64;
-  rnds[8] = rnds[8] & 63 | 128;
-  if (buf) {
-    offset = offset || 0;
-    if (offset < 0 || offset + 16 > buf.length) {
-      throw new RangeError(`UUID byte range ${offset}:${offset + 15} is out of buffer bounds`);
-    }
-    for (let i = 0; i < 16; ++i) {
-      buf[offset + i] = rnds[i];
-    }
-    return buf;
-  }
-  return unsafeStringify(rnds);
-}
-function v4(options, buf, offset) {
-  if (native_default.randomUUID && !buf && !options) {
-    return native_default.randomUUID();
-  }
-  return _v4(options, buf, offset);
-}
-var v4_default;
-var init_v4 = __esm({
-  "node_modules/uuid/dist-node/v4.js"() {
-    "use strict";
-    init_native();
-    init_rng();
-    init_stringify();
-    v4_default = v4;
-  }
-});
-
-// node_modules/uuid/dist-node/index.js
-var init_dist_node = __esm({
-  "node_modules/uuid/dist-node/index.js"() {
-    "use strict";
-    init_v4();
-  }
-});
-
-// src/services/lego_blocks/units/yamlNoteBlock.ts
-function parseNote(content) {
-  const trimmed = content.trimStart();
-  if (!trimmed.startsWith(FM_OPEN)) return null;
-  const afterOpen = trimmed.indexOf("\n");
-  if (afterOpen === -1) return null;
-  const rest = trimmed.slice(afterOpen + 1);
-  const closeMatch = FM_CLOSE_RE.exec(rest);
-  if (!closeMatch) return null;
-  const yamlStr = rest.slice(0, closeMatch.index);
-  const body = rest.slice(closeMatch.index + closeMatch[0].length).replace(/^\n/, "");
-  let parsed;
-  try {
-    parsed = yaml.load(yamlStr);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== "object") return null;
-  const frontmatter = normalizeFrontmatter(parsed);
-  return { frontmatter, body };
-}
-function stringifyNote(note) {
-  const clean = {};
-  for (const [k, v] of Object.entries(note.frontmatter)) {
-    if (v !== void 0 && v !== null) {
-      clean[k] = v;
-    }
-  }
-  const yamlStr = yaml.dump(clean, {
-    lineWidth: -1,
-    // don't wrap lines
-    noRefs: true,
-    // no YAML anchors
-    sortKeys: false,
-    // preserve insertion order
-    quotingType: '"'
-    // use double quotes
-  }).trimEnd();
-  const parts = [FM_OPEN, yamlStr, FM_OPEN];
-  if (note.body) {
-    parts.push("");
-    parts.push(note.body);
-  } else {
-    parts.push("");
-  }
-  return parts.join("\n");
-}
-function generateKey(title) {
-  return title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-}
-function createNote(params) {
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  const frontmatter = {
-    uuid: v4_default(),
-    key: generateKey(params.title),
-    title: params.title,
-    type: params.type,
-    level: NODE_TYPE_LEVEL[params.type],
-    status: "active",
-    created_at: now,
-    updated_at: now
-  };
-  if (params.parent) frontmatter.parent = params.parent;
-  if (params.parent_uuid) frontmatter.parent_uuid = params.parent_uuid;
-  if (params.parent_type) frontmatter.parent_type = params.parent_type;
-  if (params.tags && params.tags.length > 0) frontmatter.tags = params.tags;
-  return {
-    frontmatter,
-    body: params.body ?? ""
-  };
-}
-function suggestFilename(frontmatter) {
-  return `${frontmatter.type}-${frontmatter.key}.md`;
-}
-function hasFrontmatter(content) {
-  return content.trimStart().startsWith(FM_OPEN);
-}
-function normalizeFrontmatter(raw) {
-  const rest = { ...raw };
-  delete rest.children;
-  delete rest.child_types;
-  const type2 = normalizeNodeType(raw.type);
-  return {
-    ...rest,
-    uuid: String(raw.uuid || ""),
-    key: String(raw.key || ""),
-    title: String(raw.title || ""),
-    type: type2,
-    level: typeof raw.level === "number" ? raw.level : NODE_TYPE_LEVEL[type2] ?? 5,
-    status: normalizeNodeStatus(raw.status),
-    created_at: String(raw.created_at || (/* @__PURE__ */ new Date()).toISOString()),
-    updated_at: String(raw.updated_at || (/* @__PURE__ */ new Date()).toISOString()),
-    parent: raw.parent != null ? String(raw.parent) : void 0,
-    parent_uuid: raw.parent_uuid != null ? String(raw.parent_uuid) : void 0,
-    parent_type: normalizeOptionalNodeType(raw.parent_type),
-    tags: Array.isArray(raw.tags) ? raw.tags.map(String) : void 0,
-    project_preset_tags: Array.isArray(raw.project_preset_tags) ? raw.project_preset_tags.map(String) : void 0,
-    categories: Array.isArray(raw.categories) ? raw.categories.map(String) : void 0,
-    progress: typeof raw.progress === "number" ? raw.progress : void 0,
-    priority: raw.priority,
-    ai_summary: raw.ai_summary != null ? String(raw.ai_summary) : void 0,
-    ai_generated: typeof raw.ai_generated === "boolean" ? raw.ai_generated : void 0,
-    last_ai_update: raw.last_ai_update != null ? String(raw.last_ai_update) : void 0,
-    ai_suggestions: raw.ai_suggestions,
-    excalidraw: raw.excalidraw != null ? String(raw.excalidraw) : void 0,
-    project_root: raw.project_root != null ? String(raw.project_root) : void 0,
-    ticket: raw.ticket != null ? String(raw.ticket) : void 0,
-    description: raw.description != null ? String(raw.description) : void 0,
-    comments: normalizeComments(raw.comments),
-    epic_completed_at: raw.epic_completed_at != null ? String(raw.epic_completed_at) : void 0,
-    sort_order: normalizeSortOrder(raw.sort_order),
-    task_id: raw.task_id != null ? String(raw.task_id) : void 0,
-    task_status: raw.task_status != null ? String(raw.task_status) : void 0,
-    depends_on: normalizeStringArray(raw.depends_on),
-    blocked_by: normalizeStringArray(raw.blocked_by),
-    acceptance_criteria: normalizeStringArray(raw.acceptance_criteria),
-    owner: raw.owner != null ? String(raw.owner) : void 0,
-    run_id: raw.run_id != null ? String(raw.run_id) : void 0,
-    session_id: raw.session_id != null ? String(raw.session_id) : void 0,
-    agent_name: raw.agent_name != null ? String(raw.agent_name) : void 0,
-    model: raw.model != null ? String(raw.model) : void 0,
-    started_at: raw.started_at != null ? String(raw.started_at) : void 0,
-    ended_at: raw.ended_at != null ? String(raw.ended_at) : void 0,
-    result: raw.result != null ? String(raw.result) : void 0,
-    source_repo: raw.source_repo != null ? String(raw.source_repo) : void 0,
-    branch: raw.branch != null ? String(raw.branch) : void 0,
-    commit: raw.commit != null ? String(raw.commit) : void 0,
-    artifacts: normalizeStringArray(raw.artifacts),
-    related_nodes: normalizeStringArray(raw.related_nodes),
-    schema_version: raw.schema_version != null ? String(raw.schema_version) : void 0,
-    record_kind: normalizeRecordKind(raw.record_kind),
-    state_history: normalizeStateHistory(raw.state_history)
-  };
-}
-function normalizeNodeType(raw) {
-  if (typeof raw !== "string") return "thought";
-  const normalized = raw.trim();
-  if (!normalized) return "thought";
-  if (NODE_TYPES.includes(normalized)) return normalized;
-  return "thought";
-}
-function normalizeNodeStatus(raw) {
-  if (typeof raw !== "string") return "active";
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return "active";
-  if (NODE_STATUSES.includes(normalized)) return normalized;
-  return "active";
-}
-function normalizeOptionalNodeType(raw) {
-  if (typeof raw !== "string") return void 0;
-  const normalized = raw.trim();
-  if (!normalized) return void 0;
-  if (NODE_TYPES.includes(normalized)) return normalized;
-  return void 0;
-}
-function normalizeComments(raw) {
-  if (!Array.isArray(raw)) return void 0;
-  const comments = raw.map(normalizeComment).filter((comment) => comment !== null);
-  return comments.length > 0 ? comments : void 0;
-}
-function normalizeComment(value) {
-  if (typeof value === "string") {
-    const text2 = value.trim();
-    if (!text2) return null;
-    return { text: text2 };
-  }
-  if (!value || typeof value !== "object") return null;
-  const record = value;
-  const rawText = typeof record.text === "string" ? record.text : typeof record.comment === "string" ? record.comment : "";
-  const text = rawText.trim();
-  if (!text) return null;
-  return {
-    text,
-    added_at: typeof record.added_at === "string" ? record.added_at : void 0,
-    added_by: typeof record.added_by === "string" ? record.added_by : void 0
-  };
-}
-function normalizeStringArray(raw) {
-  if (!Array.isArray(raw)) return void 0;
-  const values = raw.map((value) => String(value).trim()).filter(Boolean);
-  return values.length > 0 ? values : void 0;
-}
-function normalizeSortOrder(raw) {
-  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-  if (typeof raw === "string") {
-    const parsed = Number(raw.trim());
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return void 0;
-}
-function normalizeStateHistory(raw) {
-  if (!Array.isArray(raw)) return void 0;
-  const values = raw.map(normalizeStateHistoryEntry).filter((entry) => entry !== null);
-  return values.length > 0 ? values : void 0;
-}
-function normalizeStateHistoryEntry(value) {
-  if (!value || typeof value !== "object") return null;
-  const record = value;
-  const at = typeof record.at === "string" && record.at.trim() ? record.at.trim() : "";
-  if (!at) return null;
-  return {
-    ...record,
-    at,
-    by: typeof record.by === "string" ? record.by : void 0,
-    from: typeof record.from === "string" ? record.from : void 0,
-    to: typeof record.to === "string" ? record.to : void 0,
-    note: typeof record.note === "string" ? record.note : void 0
-  };
-}
-function normalizeRecordKind(raw) {
-  if (typeof raw !== "string") return void 0;
-  const normalized = raw.trim();
-  if (!normalized) return void 0;
-  if (ALLOWED_RECORD_KINDS.includes(normalized)) return normalized;
-  return void 0;
-}
-var NODE_TYPES, NODE_STATUSES, NODE_TYPE_LEVEL, ALLOWED_RECORD_KINDS, FM_OPEN, FM_CLOSE_RE;
-var init_yamlNoteBlock = __esm({
-  "src/services/lego_blocks/units/yamlNoteBlock.ts"() {
-    "use strict";
-    init_js_yaml();
-    init_dist_node();
-    NODE_TYPES = [
-      "program",
-      "epic",
-      "idea_bucket",
-      "idea",
-      "thought_bucket",
-      "thought",
-      "task",
-      "run",
-      "handoff"
-    ];
-    NODE_STATUSES = [
-      "active",
-      "paused",
-      "incomplete",
-      "taken",
-      "planned",
-      "watchlist",
-      "completed",
-      "cancelled",
-      "archived"
-    ];
-    NODE_TYPE_LEVEL = {
-      program: 0,
-      epic: 1,
-      idea_bucket: 2,
-      idea: 3,
-      thought_bucket: 4,
-      thought: 5,
-      task: 5,
-      run: 5,
-      handoff: 5
-    };
-    ALLOWED_RECORD_KINDS = [
-      ...NODE_TYPES,
-      "run",
-      "handoff",
-      "decision",
-      "principle",
-      "note",
-      "insight"
-    ];
-    FM_OPEN = "---";
-    FM_CLOSE_RE = /^---\s*$/m;
   }
 });
 
@@ -3587,6 +264,7 @@ var init_yamlNoteBlock = __esm({
 var require_index_cjs = __commonJS({
   "node_modules/@capacitor/core/dist/index.cjs.js"(exports2) {
     "use strict";
+    init_define_import_meta_env();
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ExceptionCode = void 0;
     (function(ExceptionCode) {
@@ -4141,12 +819,13 @@ function isPathSyncExcluded(path5, prefixes) {
 var init_vaultSyncExclusionsBlock = __esm({
   "src/services/lego_blocks/units/vaultSyncExclusionsBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_storageKeyBlock();
   }
 });
 
 // src/services/lego_blocks/units/selfWriteTrackerBlock.ts
-function normalizePath2(value) {
+function normalizePath(value) {
   return value.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
 }
 function prune(now) {
@@ -4163,7 +842,7 @@ function prune(now) {
   }
 }
 function recordSelfWriteBlock(filePath) {
-  const normalized = normalizePath2(filePath);
+  const normalized = normalizePath(filePath);
   if (!normalized) return;
   const now = Date.now();
   recentWrites.set(normalized, now);
@@ -4173,6 +852,7 @@ var WINDOW_MS, MAX_ENTRIES, recentWrites;
 var init_selfWriteTrackerBlock = __esm({
   "src/services/lego_blocks/units/selfWriteTrackerBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     WINDOW_MS = 3e3;
     MAX_ENTRIES = 256;
     recentWrites = /* @__PURE__ */ new Map();
@@ -4196,6 +876,7 @@ var CHANNEL_NAME, _channel;
 var init_crossWindowSyncBlock = __esm({
   "src/services/lego_blocks/units/crossWindowSyncBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_selfWriteTrackerBlock();
     CHANNEL_NAME = "ltm-vault-sync";
     _channel = null;
@@ -4215,8 +896,50 @@ var ATOMIC_TMP_INFIX_BLOCK, tempCounterBlock;
 var init_atomicWriteNamingBlock = __esm({
   "src/services/lego_blocks/units/atomicWriteNamingBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     ATOMIC_TMP_INFIX_BLOCK = ".thinkspc-tmp-";
     tempCounterBlock = 0;
+  }
+});
+
+// src/services/lego_blocks/units/externalDocumentPathBlock.ts
+function isExternalDocumentPathBlock(path5) {
+  return path5.startsWith("/");
+}
+var init_externalDocumentPathBlock = __esm({
+  "src/services/lego_blocks/units/externalDocumentPathBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+  }
+});
+
+// src/services/lego_blocks/units/linkedDocumentPathBlock.ts
+function isLinkedCodeDocumentPathBlock(path5) {
+  return path5.startsWith(LINKED_CODE_DOCUMENT_PREFIX_BLOCK);
+}
+function isLinkedDocumentPathBlock(path5) {
+  return path5.startsWith(LINKED_DOCUMENT_PREFIX_BLOCK) || isLinkedCodeDocumentPathBlock(path5);
+}
+function parseLinkedDocumentPathBlock(path5) {
+  if (!isLinkedDocumentPathBlock(path5)) return null;
+  const kind = isLinkedCodeDocumentPathBlock(path5) ? "code" : "papers";
+  const rest = path5.slice((kind === "code" ? LINKED_CODE_DOCUMENT_PREFIX_BLOCK : LINKED_DOCUMENT_PREFIX_BLOCK).length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0 || slash === rest.length - 1) return null;
+  return { folderId: rest.slice(0, slash), relPath: rest.slice(slash + 1), kind };
+}
+function plainLinkedErrorBlock(err) {
+  const message = err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "";
+  if (/ENOENT/.test(message)) return new Error("This path is not in the folder any more.");
+  return new Error(message && !/^E[A-Z]+:/.test(message) ? message : "This could not be read.");
+}
+var LINKED_DOCUMENT_PREFIX_BLOCK, LINKED_CODE_DOCUMENT_PREFIX_BLOCK;
+var init_linkedDocumentPathBlock = __esm({
+  "src/services/lego_blocks/units/linkedDocumentPathBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    LINKED_DOCUMENT_PREFIX_BLOCK = "@linked/";
+    LINKED_CODE_DOCUMENT_PREFIX_BLOCK = "@linked-code/";
   }
 });
 
@@ -4224,6 +947,7 @@ var init_atomicWriteNamingBlock = __esm({
 var init_consoleNoiseFilterBlock = __esm({
   "src/services/lego_blocks/units/consoleNoiseFilterBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
   }
 });
 
@@ -4235,19 +959,20 @@ function dispatchDebugLogBlock(entry) {
   const full = { id: makeId(), timestamp: Date.now(), ...entry };
   window.dispatchEvent(new CustomEvent(DEBUG_LOG_EVENT, { detail: full }));
 }
-function logError(message, details, source) {
-  dispatchDebugLogBlock({ level: "error", message, details, source });
+function logError(message, details, source2) {
+  dispatchDebugLogBlock({ level: "error", message, details, source: source2 });
 }
-function logWarn(message, details, source) {
-  dispatchDebugLogBlock({ level: "warn", message, details, source });
+function logWarn(message, details, source2) {
+  dispatchDebugLogBlock({ level: "warn", message, details, source: source2 });
 }
-function logDebug(message, details, source) {
-  dispatchDebugLogBlock({ level: "debug", message, details, source });
+function logDebug(message, details, source2) {
+  dispatchDebugLogBlock({ level: "debug", message, details, source: source2 });
 }
 var DEBUG_LOG_EVENT;
 var init_debugLogBlock = __esm({
   "src/services/lego_blocks/units/debugLogBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_consoleNoiseFilterBlock();
     DEBUG_LOG_EVENT = "ltm:debug:log-entry";
   }
@@ -4295,1252 +1020,461 @@ function base64ToBytesBlock(base64) {
 var init_byteEncodingBlock = __esm({
   "src/services/lego_blocks/units/byteEncodingBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
   }
 });
 
-// node_modules/@capacitor/synapse/dist/synapse.cjs
-var require_synapse = __commonJS({
-  "node_modules/@capacitor/synapse/dist/synapse.cjs"(exports2) {
+// src/services/lego_blocks/units/vaultNameBlock.ts
+var init_vaultNameBlock = __esm({
+  "src/services/lego_blocks/units/vaultNameBlock.ts"() {
     "use strict";
-    Object.defineProperty(exports2, Symbol.toStringTag, { value: "Module" });
-    function s(t) {
-      t.CapacitorUtils.Synapse = new Proxy({}, { get(a, o) {
-        return new Proxy({}, { get(d, n) {
-          return (c, p, r) => {
-            const e = t.Capacitor.Plugins[o];
-            if (e === void 0) {
-              r(new Error(`Capacitor plugin ${o} not found`));
-              return;
-            }
-            if (typeof e[n] != "function") {
-              r(new Error(`Method ${n} not found in Capacitor plugin ${o}`));
-              return;
-            }
-            (async () => {
-              try {
-                const i = await e[n](c);
-                p(i);
-              } catch (i) {
-                r(i);
-              }
-            })();
-          };
-        } });
-      } });
-    }
-    function u(t) {
-      t.CapacitorUtils.Synapse = new Proxy({}, { get(a, o) {
-        return t.cordova.plugins[o];
-      } });
-    }
-    function y(t = false) {
-      typeof window > "u" || (window.CapacitorUtils = window.CapacitorUtils || {}, window.Capacitor !== void 0 && !t ? s(window) : window.cordova !== void 0 && u(window));
-    }
-    exports2.exposeSynapse = y;
+    init_define_import_meta_env();
+    init_storageKeyBlock();
   }
 });
 
-// node_modules/@capacitor/filesystem/dist/plugin.cjs.js
-var require_plugin_cjs = __commonJS({
-  "node_modules/@capacitor/filesystem/dist/plugin.cjs.js"(exports2) {
+// electron/src/lego_blocks/linkedCodeRulesBlock.ts
+function isBlockedLinkedCodeNameBlock(name) {
+  return name.startsWith(".") || /^(secrets?|credentials?|passwords?)(\.|$)/i.test(name) || /(^|[-_.])(tokens?|credentials?|secrets?)\.(json|txt|ya?ml|toml|ini|env)$/i.test(name) || /^(api[-_]?keys?|auth|tokens?)(\.(json|txt|ya?ml|toml|ini|env))?$/i.test(name) || /^service[-_]?account.*\.json$/i.test(name) || /^id_(rsa|dsa|ecdsa|ed25519)/i.test(name) || /\.(pem|key|p12|pfx|keystore|asc|env)$/i.test(name);
+}
+function linkedCodePathPartsBlock(relPath) {
+  if (typeof relPath !== "string" || relPath.includes("\0") || relPath.includes("\\") || relPath.startsWith("/")) {
+    throw new Error("That path is not inside the linked folder.");
+  }
+  const parts = relPath.split("/").filter((part) => part && part !== ".");
+  if (parts.includes("..") || parts.some(isBlockedLinkedCodeNameBlock)) throw new Error("That path is not available.");
+  return parts;
+}
+function assertLinkedCodeReadableBlock(name, size, kind) {
+  const base = name.toLowerCase();
+  const extension = extensionOf(base);
+  if (kind === "text") {
+    if (!LINKED_CODE_TEXT_EXTENSIONS_BLOCK.has(extension) && !LINKED_CODE_TEXT_NAMES_BLOCK.has(base)) throw new Error("This kind of file is not shown as text.");
+    if (size > LINKED_CODE_MAX_TEXT_BYTES_BLOCK) throw new Error("This file is too large to show here.");
+  } else if (kind === "data") {
+    if (!LINKED_CODE_DATA_EXTENSIONS_BLOCK.has(extension)) throw new Error("Only data files are read this way.");
+    if (size > LINKED_CODE_MAX_DATA_BYTES_BLOCK) throw new Error("This file is too large to show here.");
+  } else {
+    if (!LINKED_CODE_IMAGE_EXTENSIONS_BLOCK.has(extension)) throw new Error("This kind of file cannot be read here.");
+    if (size > LINKED_CODE_MAX_REMOTE_IMAGE_BYTES_BLOCK) throw new Error("That file cannot be read here.");
+  }
+}
+function linkedCodeCheckedTextBlock(bytes) {
+  if (bytes.includes(0)) throw new Error("This file is not text.");
+  const text = new TextDecoder().decode(bytes);
+  if (LINKED_CODE_SECRET_CONTENT_BLOCK.test(text)) throw new Error("This file looks like it holds a key, so it is not shown.");
+  return text;
+}
+var LINKED_CODE_GENERATED_FOLDERS_BLOCK, LINKED_CODE_MAX_TEXT_BYTES_BLOCK, LINKED_CODE_MAX_DATA_BYTES_BLOCK, LINKED_CODE_MAX_REMOTE_IMAGE_BYTES_BLOCK, LINKED_CODE_TEXT_EXTENSIONS_BLOCK, LINKED_CODE_TEXT_NAMES_BLOCK, LINKED_CODE_DATA_EXTENSIONS_BLOCK, LINKED_CODE_IMAGE_EXTENSIONS_BLOCK, LINKED_CODE_SECRET_CONTENT_BLOCK, extensionOf;
+var init_linkedCodeRulesBlock = __esm({
+  "electron/src/lego_blocks/linkedCodeRulesBlock.ts"() {
     "use strict";
-    var core2 = require_index_cjs();
-    var synapse = require_synapse();
-    exports2.Directory = void 0;
-    (function(Directory) {
-      Directory["Documents"] = "DOCUMENTS";
-      Directory["Data"] = "DATA";
-      Directory["Library"] = "LIBRARY";
-      Directory["Cache"] = "CACHE";
-      Directory["External"] = "EXTERNAL";
-      Directory["ExternalStorage"] = "EXTERNAL_STORAGE";
-      Directory["ExternalCache"] = "EXTERNAL_CACHE";
-      Directory["LibraryNoCloud"] = "LIBRARY_NO_CLOUD";
-      Directory["Temporary"] = "TEMPORARY";
-    })(exports2.Directory || (exports2.Directory = {}));
-    exports2.Encoding = void 0;
-    (function(Encoding) {
-      Encoding["UTF8"] = "utf8";
-      Encoding["ASCII"] = "ascii";
-      Encoding["UTF16"] = "utf16";
-    })(exports2.Encoding || (exports2.Encoding = {}));
-    var FilesystemDirectory = exports2.Directory;
-    var FilesystemEncoding = exports2.Encoding;
-    var Filesystem = core2.registerPlugin("Filesystem", {
-      web: () => Promise.resolve().then(function() {
-        return web;
-      }).then((m) => new m.FilesystemWeb())
-    });
-    synapse.exposeSynapse();
-    function resolve2(path5) {
-      const posix = path5.split("/").filter((item) => item !== ".");
-      const newPosix = [];
-      posix.forEach((item) => {
-        if (item === ".." && newPosix.length > 0 && newPosix[newPosix.length - 1] !== "..") {
-          newPosix.pop();
-        } else {
-          newPosix.push(item);
-        }
-      });
-      return newPosix.join("/");
-    }
-    function isPathParent(parent, children) {
-      parent = resolve2(parent);
-      children = resolve2(children);
-      const pathsA = parent.split("/");
-      const pathsB = children.split("/");
-      return parent !== children && pathsA.every((value, index) => value === pathsB[index]);
-    }
-    var FilesystemWeb = class _FilesystemWeb extends core2.WebPlugin {
-      constructor() {
-        super(...arguments);
-        this.DB_VERSION = 1;
-        this.DB_NAME = "Disc";
-        this._writeCmds = ["add", "put", "delete"];
-        this.downloadFile = async (options) => {
-          var _a, _b;
-          const requestInit = core2.buildRequestInit(options, options.webFetchExtra);
-          const response = await fetch(options.url, requestInit);
-          let blob;
-          if (!options.progress)
-            blob = await response.blob();
-          else if (!(response === null || response === void 0 ? void 0 : response.body))
-            blob = new Blob();
-          else {
-            const reader = response.body.getReader();
-            let bytes = 0;
-            const chunks = [];
-            const contentType = response.headers.get("content-type");
-            const contentLength = parseInt(response.headers.get("content-length") || "0", 10);
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done)
-                break;
-              chunks.push(value);
-              bytes += (value === null || value === void 0 ? void 0 : value.length) || 0;
-              const status = {
-                url: options.url,
-                bytes,
-                contentLength
-              };
-              this.notifyListeners("progress", status);
-            }
-            const allChunks = new Uint8Array(bytes);
-            let position = 0;
-            for (const chunk of chunks) {
-              if (typeof chunk === "undefined")
-                continue;
-              allChunks.set(chunk, position);
-              position += chunk.length;
-            }
-            blob = new Blob([allChunks.buffer], { type: contentType || void 0 });
-          }
-          const result = await this.writeFile({
-            path: options.path,
-            directory: (_a = options.directory) !== null && _a !== void 0 ? _a : void 0,
-            recursive: (_b = options.recursive) !== null && _b !== void 0 ? _b : false,
-            data: blob
-          });
-          return { path: result.uri, blob };
-        };
-      }
-      readFileInChunks(_options, _callback) {
-        throw this.unavailable("Method not implemented.");
-      }
-      async initDb() {
-        if (this._db !== void 0) {
-          return this._db;
-        }
-        if (!("indexedDB" in window)) {
-          throw this.unavailable("This browser doesn't support IndexedDB");
-        }
-        return new Promise((resolve3, reject) => {
-          const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
-          request.onupgradeneeded = _FilesystemWeb.doUpgrade;
-          request.onsuccess = () => {
-            this._db = request.result;
-            resolve3(request.result);
-          };
-          request.onerror = () => reject(request.error);
-          request.onblocked = () => {
-            console.warn("db blocked");
-          };
-        });
-      }
-      static doUpgrade(event) {
-        const eventTarget = event.target;
-        const db = eventTarget.result;
-        switch (event.oldVersion) {
-          case 0:
-          case 1:
-          default: {
-            if (db.objectStoreNames.contains("FileStorage")) {
-              db.deleteObjectStore("FileStorage");
-            }
-            const store = db.createObjectStore("FileStorage", { keyPath: "path" });
-            store.createIndex("by_folder", "folder");
-          }
-        }
-      }
-      async dbRequest(cmd, args) {
-        const readFlag = this._writeCmds.indexOf(cmd) !== -1 ? "readwrite" : "readonly";
-        return this.initDb().then((conn) => {
-          return new Promise((resolve3, reject) => {
-            const tx = conn.transaction(["FileStorage"], readFlag);
-            const store = tx.objectStore("FileStorage");
-            const req = store[cmd](...args);
-            req.onsuccess = () => resolve3(req.result);
-            req.onerror = () => reject(req.error);
-          });
-        });
-      }
-      async dbIndexRequest(indexName, cmd, args) {
-        const readFlag = this._writeCmds.indexOf(cmd) !== -1 ? "readwrite" : "readonly";
-        return this.initDb().then((conn) => {
-          return new Promise((resolve3, reject) => {
-            const tx = conn.transaction(["FileStorage"], readFlag);
-            const store = tx.objectStore("FileStorage");
-            const index = store.index(indexName);
-            const req = index[cmd](...args);
-            req.onsuccess = () => resolve3(req.result);
-            req.onerror = () => reject(req.error);
-          });
-        });
-      }
-      getPath(directory, uriPath) {
-        const cleanedUriPath = uriPath !== void 0 ? uriPath.replace(/^[/]+|[/]+$/g, "") : "";
-        let fsPath = "";
-        if (directory !== void 0)
-          fsPath += "/" + directory;
-        if (uriPath !== "")
-          fsPath += "/" + cleanedUriPath;
-        return fsPath;
-      }
-      async clear() {
-        const conn = await this.initDb();
-        const tx = conn.transaction(["FileStorage"], "readwrite");
-        const store = tx.objectStore("FileStorage");
-        store.clear();
-      }
-      /**
-       * Read a file from disk
-       * @param options options for the file read
-       * @return a promise that resolves with the read file data result
-       */
-      async readFile(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        const entry = await this.dbRequest("get", [path5]);
-        if (entry === void 0)
-          throw Error("File does not exist.");
-        return { data: entry.content ? entry.content : "" };
-      }
-      /**
-       * Write a file to disk in the specified location on device
-       * @param options options for the file write
-       * @return a promise that resolves with the file write result
-       */
-      async writeFile(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        let data = options.data;
-        const encoding = options.encoding;
-        const doRecursive = options.recursive;
-        const occupiedEntry = await this.dbRequest("get", [path5]);
-        if (occupiedEntry && occupiedEntry.type === "directory")
-          throw Error("The supplied path is a directory.");
-        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
-        const parentEntry = await this.dbRequest("get", [parentPath]);
-        if (parentEntry === void 0) {
-          const subDirIndex = parentPath.indexOf("/", 1);
-          if (subDirIndex !== -1) {
-            const parentArgPath = parentPath.substr(subDirIndex);
-            await this.mkdir({
-              path: parentArgPath,
-              directory: options.directory,
-              recursive: doRecursive
-            });
-          }
-        }
-        if (!encoding && !(data instanceof Blob)) {
-          data = data.indexOf(",") >= 0 ? data.split(",")[1] : data;
-          if (!this.isBase64String(data))
-            throw Error("The supplied data is not valid base64 content.");
-        }
-        const now = Date.now();
-        const pathObj = {
-          path: path5,
-          folder: parentPath,
-          type: "file",
-          size: data instanceof Blob ? data.size : data.length,
-          ctime: now,
-          mtime: now,
-          content: data
-        };
-        await this.dbRequest("put", [pathObj]);
-        return {
-          uri: pathObj.path
-        };
-      }
-      /**
-       * Append to a file on disk in the specified location on device
-       * @param options options for the file append
-       * @return a promise that resolves with the file write result
-       */
-      async appendFile(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        let data = options.data;
-        const encoding = options.encoding;
-        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
-        const now = Date.now();
-        let ctime = now;
-        const occupiedEntry = await this.dbRequest("get", [path5]);
-        if (occupiedEntry && occupiedEntry.type === "directory")
-          throw Error("The supplied path is a directory.");
-        const parentEntry = await this.dbRequest("get", [parentPath]);
-        if (parentEntry === void 0) {
-          const subDirIndex = parentPath.indexOf("/", 1);
-          if (subDirIndex !== -1) {
-            const parentArgPath = parentPath.substr(subDirIndex);
-            await this.mkdir({
-              path: parentArgPath,
-              directory: options.directory,
-              recursive: true
-            });
-          }
-        }
-        if (!encoding && !this.isBase64String(data))
-          throw Error("The supplied data is not valid base64 content.");
-        if (occupiedEntry !== void 0) {
-          if (occupiedEntry.content instanceof Blob) {
-            throw Error("The occupied entry contains a Blob object which cannot be appended to.");
-          }
-          if (occupiedEntry.content !== void 0 && !encoding) {
-            data = btoa(atob(occupiedEntry.content) + atob(data));
-          } else {
-            data = occupiedEntry.content + data;
-          }
-          ctime = occupiedEntry.ctime;
-        }
-        const pathObj = {
-          path: path5,
-          folder: parentPath,
-          type: "file",
-          size: data.length,
-          ctime,
-          mtime: now,
-          content: data
-        };
-        await this.dbRequest("put", [pathObj]);
-      }
-      /**
-       * Delete a file from disk
-       * @param options options for the file delete
-       * @return a promise that resolves with the deleted file data result
-       */
-      async deleteFile(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        const entry = await this.dbRequest("get", [path5]);
-        if (entry === void 0)
-          throw Error("File does not exist.");
-        const entries2 = await this.dbIndexRequest("by_folder", "getAllKeys", [IDBKeyRange.only(path5)]);
-        if (entries2.length !== 0)
-          throw Error("Folder is not empty.");
-        await this.dbRequest("delete", [path5]);
-      }
-      /**
-       * Create a directory.
-       * @param options options for the mkdir
-       * @return a promise that resolves with the mkdir result
-       */
-      async mkdir(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        const doRecursive = options.recursive;
-        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
-        const depth = (path5.match(/\//g) || []).length;
-        const parentEntry = await this.dbRequest("get", [parentPath]);
-        const occupiedEntry = await this.dbRequest("get", [path5]);
-        if (depth === 1)
-          throw Error("Cannot create Root directory");
-        if (occupiedEntry !== void 0)
-          throw Error("Current directory does already exist.");
-        if (!doRecursive && depth !== 2 && parentEntry === void 0)
-          throw Error("Parent directory must exist");
-        if (doRecursive && depth !== 2 && parentEntry === void 0) {
-          const parentArgPath = parentPath.substr(parentPath.indexOf("/", 1));
-          await this.mkdir({
-            path: parentArgPath,
-            directory: options.directory,
-            recursive: doRecursive
-          });
-        }
-        const now = Date.now();
-        const pathObj = {
-          path: path5,
-          folder: parentPath,
-          type: "directory",
-          size: 0,
-          ctime: now,
-          mtime: now
-        };
-        await this.dbRequest("put", [pathObj]);
-      }
-      /**
-       * Remove a directory
-       * @param options the options for the directory remove
-       */
-      async rmdir(options) {
-        const { path: path5, directory, recursive } = options;
-        const fullPath = this.getPath(directory, path5);
-        const entry = await this.dbRequest("get", [fullPath]);
-        if (entry === void 0)
-          throw Error("Folder does not exist.");
-        if (entry.type !== "directory")
-          throw Error("Requested path is not a directory");
-        const readDirResult = await this.readdir({ path: path5, directory });
-        if (readDirResult.files.length !== 0 && !recursive)
-          throw Error("Folder is not empty");
-        for (const entry2 of readDirResult.files) {
-          const entryPath = `${path5}/${entry2.name}`;
-          const entryObj = await this.stat({ path: entryPath, directory });
-          if (entryObj.type === "file") {
-            await this.deleteFile({ path: entryPath, directory });
-          } else {
-            await this.rmdir({ path: entryPath, directory, recursive });
-          }
-        }
-        await this.dbRequest("delete", [fullPath]);
-      }
-      /**
-       * Return a list of files from the directory (not recursive)
-       * @param options the options for the readdir operation
-       * @return a promise that resolves with the readdir directory listing result
-       */
-      async readdir(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        const entry = await this.dbRequest("get", [path5]);
-        if (options.path !== "" && entry === void 0)
-          throw Error("Folder does not exist.");
-        const entries2 = await this.dbIndexRequest("by_folder", "getAllKeys", [IDBKeyRange.only(path5)]);
-        const files = await Promise.all(entries2.map(async (e) => {
-          let subEntry = await this.dbRequest("get", [e]);
-          if (subEntry === void 0) {
-            subEntry = await this.dbRequest("get", [e + "/"]);
-          }
-          return {
-            name: e.substring(path5.length + 1),
-            type: subEntry.type,
-            size: subEntry.size,
-            ctime: subEntry.ctime,
-            mtime: subEntry.mtime,
-            uri: subEntry.path
-          };
-        }));
-        return { files };
-      }
-      /**
-       * Return full File URI for a path and directory
-       * @param options the options for the stat operation
-       * @return a promise that resolves with the file stat result
-       */
-      async getUri(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        let entry = await this.dbRequest("get", [path5]);
-        if (entry === void 0) {
-          entry = await this.dbRequest("get", [path5 + "/"]);
-        }
-        return {
-          uri: (entry === null || entry === void 0 ? void 0 : entry.path) || path5
-        };
-      }
-      /**
-       * Return data about a file
-       * @param options the options for the stat operation
-       * @return a promise that resolves with the file stat result
-       */
-      async stat(options) {
-        const path5 = this.getPath(options.directory, options.path);
-        let entry = await this.dbRequest("get", [path5]);
-        if (entry === void 0) {
-          entry = await this.dbRequest("get", [path5 + "/"]);
-        }
-        if (entry === void 0)
-          throw Error("Entry does not exist.");
-        return {
-          name: entry.path.substring(path5.length + 1),
-          type: entry.type,
-          size: entry.size,
-          ctime: entry.ctime,
-          mtime: entry.mtime,
-          uri: entry.path
-        };
-      }
-      /**
-       * Rename a file or directory
-       * @param options the options for the rename operation
-       * @return a promise that resolves with the rename result
-       */
-      async rename(options) {
-        await this._copy(options, true);
-        return;
-      }
-      /**
-       * Copy a file or directory
-       * @param options the options for the copy operation
-       * @return a promise that resolves with the copy result
-       */
-      async copy(options) {
-        return this._copy(options, false);
-      }
-      async requestPermissions() {
-        return { publicStorage: "granted" };
-      }
-      async checkPermissions() {
-        return { publicStorage: "granted" };
-      }
-      /**
-       * Function that can perform a copy or a rename
-       * @param options the options for the rename operation
-       * @param doRename whether to perform a rename or copy operation
-       * @return a promise that resolves with the result
-       */
-      async _copy(options, doRename = false) {
-        let { toDirectory } = options;
-        const { to, from, directory: fromDirectory } = options;
-        if (!to || !from) {
-          throw Error("Both to and from must be provided");
-        }
-        if (!toDirectory) {
-          toDirectory = fromDirectory;
-        }
-        const fromPath = this.getPath(fromDirectory, from);
-        const toPath = this.getPath(toDirectory, to);
-        if (fromPath === toPath) {
-          return {
-            uri: toPath
-          };
-        }
-        if (isPathParent(fromPath, toPath)) {
-          throw Error("To path cannot contain the from path");
-        }
-        let toObj;
-        try {
-          toObj = await this.stat({
-            path: to,
-            directory: toDirectory
-          });
-        } catch (e) {
-          const toPathComponents = to.split("/");
-          toPathComponents.pop();
-          const toPath2 = toPathComponents.join("/");
-          if (toPathComponents.length > 0) {
-            const toParentDirectory = await this.stat({
-              path: toPath2,
-              directory: toDirectory
-            });
-            if (toParentDirectory.type !== "directory") {
-              throw new Error("Parent directory of the to path is a file");
-            }
-          }
-        }
-        if (toObj && toObj.type === "directory") {
-          throw new Error("Cannot overwrite a directory with a file");
-        }
-        const fromObj = await this.stat({
-          path: from,
-          directory: fromDirectory
-        });
-        const updateTime = async (path5, ctime2, mtime) => {
-          const fullPath = this.getPath(toDirectory, path5);
-          const entry = await this.dbRequest("get", [fullPath]);
-          entry.ctime = ctime2;
-          entry.mtime = mtime;
-          await this.dbRequest("put", [entry]);
-        };
-        const ctime = fromObj.ctime ? fromObj.ctime : Date.now();
-        switch (fromObj.type) {
-          // The "from" object is a file
-          case "file": {
-            const file = await this.readFile({
-              path: from,
-              directory: fromDirectory
-            });
-            if (doRename) {
-              await this.deleteFile({
-                path: from,
-                directory: fromDirectory
-              });
-            }
-            let encoding;
-            if (!(file.data instanceof Blob) && !this.isBase64String(file.data)) {
-              encoding = exports2.Encoding.UTF8;
-            }
-            const writeResult = await this.writeFile({
-              path: to,
-              directory: toDirectory,
-              data: file.data,
-              encoding
-            });
-            if (doRename) {
-              await updateTime(to, ctime, fromObj.mtime);
-            }
-            return writeResult;
-          }
-          case "directory": {
-            if (toObj) {
-              throw Error("Cannot move a directory over an existing object");
-            }
-            try {
-              await this.mkdir({
-                path: to,
-                directory: toDirectory,
-                recursive: false
-              });
-              if (doRename) {
-                await updateTime(to, ctime, fromObj.mtime);
-              }
-            } catch (e) {
-            }
-            const contents = (await this.readdir({
-              path: from,
-              directory: fromDirectory
-            })).files;
-            for (const filename of contents) {
-              await this._copy({
-                from: `${from}/${filename.name}`,
-                to: `${to}/${filename.name}`,
-                directory: fromDirectory,
-                toDirectory
-              }, doRename);
-            }
-            if (doRename) {
-              await this.rmdir({
-                path: from,
-                directory: fromDirectory
-              });
-            }
-          }
-        }
-        return {
-          uri: toPath
-        };
-      }
-      isBase64String(str2) {
-        try {
-          return btoa(atob(str2)) == str2;
-        } catch (err) {
-          return false;
-        }
-      }
+    init_define_import_meta_env();
+    LINKED_CODE_GENERATED_FOLDERS_BLOCK = /* @__PURE__ */ new Set(["__pycache__", "node_modules"]);
+    LINKED_CODE_MAX_TEXT_BYTES_BLOCK = 512 * 1024;
+    LINKED_CODE_MAX_DATA_BYTES_BLOCK = 16 * 1024 * 1024;
+    LINKED_CODE_MAX_REMOTE_IMAGE_BYTES_BLOCK = 25 * 1024 * 1024;
+    LINKED_CODE_TEXT_EXTENSIONS_BLOCK = /* @__PURE__ */ new Set([
+      ".md",
+      ".txt",
+      ".rst",
+      ".log",
+      ".out",
+      ".err",
+      ".json",
+      ".jsonl",
+      ".yaml",
+      ".yml",
+      ".toml",
+      ".csv",
+      ".tsv",
+      ".ipynb",
+      ".py",
+      ".sh",
+      ".bash",
+      ".zsh",
+      ".r",
+      ".jl",
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".ts",
+      ".tsx",
+      ".jsx",
+      ".html",
+      ".css",
+      ".sql",
+      ".slurm",
+      ".lsf"
+    ]);
+    LINKED_CODE_TEXT_NAMES_BLOCK = /* @__PURE__ */ new Set(["readme", "license", "makefile", "dockerfile", "requirements", "experiment_id"]);
+    LINKED_CODE_DATA_EXTENSIONS_BLOCK = /* @__PURE__ */ new Set([".jsonl", ".json", ".html"]);
+    LINKED_CODE_IMAGE_EXTENSIONS_BLOCK = /* @__PURE__ */ new Set([".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif"]);
+    LINKED_CODE_SECRET_CONTENT_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-ant-[\w-]{20,}|sk-[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{40,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|xox[baprs]-[\w-]{20,})/;
+    extensionOf = (name) => {
+      const dot = name.lastIndexOf(".");
+      return dot > 0 ? name.slice(dot).toLowerCase() : "";
     };
-    FilesystemWeb._debug = true;
-    var web = /* @__PURE__ */ Object.freeze({
-      __proto__: null,
-      FilesystemWeb
-    });
-    exports2.Filesystem = Filesystem;
-    exports2.FilesystemDirectory = FilesystemDirectory;
-    exports2.FilesystemEncoding = FilesystemEncoding;
   }
 });
 
-// src/services/lego_blocks/integrations/fsBlock.ts
-function normalizeVaultPathForValidationBlock(path5) {
-  return String(path5 || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").trim();
+// electron/src/lego_blocks/githubRepoTreeBlock.ts
+function parseGithubRepoBlock(input) {
+  const text = input.trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+  const parts = text.split("/");
+  if (parts.length !== 2) return null;
+  const [owner, repo] = parts;
+  if (!OWNER.test(owner) || !REPO.test(repo) || repo === "." || repo === "..") return null;
+  return { owner, repo };
 }
-function invalidVaultPathReasonBlock(path5, options) {
-  const normalized = normalizeVaultPathForValidationBlock(path5);
-  if (!normalized) return options?.allowEmpty ? null : "empty path";
-  if (normalized === ".md") return `invalid normalized path "${normalized}"`;
-  const segments = normalized.split("/").filter(Boolean);
-  if (segments.some((segment) => segment.trim() === "" || segment.trim() === ".")) return "contains invalid empty path segment";
-  return null;
+function githubFolderIdBlock(repo) {
+  return `${GITHUB_ID_PREFIX_BLOCK}${repo.owner}~${repo.repo}`;
 }
-function warnRejectedVaultPathBlock(op, path5, reason) {
-  const key = `${op}::${path5}::${reason}`;
-  if (warnedInvalidVaultPathKeysBlock.has(key)) return;
-  warnedInvalidVaultPathKeysBlock.add(key);
-  logWarn(
-    `Rejected invalid vault path before filesystem call`,
-    `op=${op} path=${path5} reason=${reason}`,
-    "fsBlock"
-  );
+function githubFolderPathBlock(repo) {
+  return `github.com/${repo.owner}/${repo.repo}`;
 }
-function assertValidVaultPathBlock(op, path5, options) {
-  const reason = invalidVaultPathReasonBlock(path5, options);
-  if (!reason) return path5;
-  warnRejectedVaultPathBlock(op, path5, reason);
-  throw new Error(`Rejected invalid vault path for ${op}: ${path5} (${reason})`);
-}
-function isValidVaultPathBlock(path5, options) {
-  const reason = invalidVaultPathReasonBlock(path5, options);
-  if (!reason) return true;
-  warnRejectedVaultPathBlock("exists", path5, reason);
-  return false;
-}
-function vaultPathOrNullBlock(op, path5, options) {
-  const reason = invalidVaultPathReasonBlock(path5, options);
-  if (reason) {
-    warnRejectedVaultPathBlock(op, path5, reason);
-    return null;
-  }
-  return path5;
-}
-function encodeFileUriSegmentBlock(segment) {
-  return encodeURIComponent(segment);
-}
-function isAlreadyExistsFilesystemErrorBlock(error) {
-  const maybeRecord = typeof error === "object" && error !== null ? error : null;
-  const code = typeof maybeRecord?.code === "string" ? maybeRecord.code : "";
-  const message = error instanceof Error ? error.message : typeof maybeRecord?.message === "string" ? maybeRecord.message : String(error);
-  const normalized = message.toLowerCase();
-  return code === "OS-PLUG-FILE-0010" || normalized.includes("already exists") || normalized.includes("cannot be overwritten") || normalized.includes("eexist");
-}
-async function walkVaultNativeBlock(vaultRoot, extensions) {
-  if (!_vaultWalkPluginPromise) {
-    _vaultWalkPluginPromise = Promise.resolve().then(() => __toESM(require_index_cjs(), 1)).then(({ registerPlugin }) => ({ plugin: registerPlugin("VaultWalk") })).catch(() => null);
-  }
-  const holder = await _vaultWalkPluginPromise;
-  const plugin = holder?.plugin;
-  if (!plugin) return null;
-  const result = await plugin.walk({
-    root: vaultRoot,
-    extensions,
-    excludedDirNames: [...EXCLUDED_DIRS],
-    excludedPrefixes: getSyncExcludedPathPrefixes()
+function githubTreeFilesBlock(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((raw) => {
+    const row = raw;
+    if (!row || row.type !== "blob" || row.mode !== "100644" && row.mode !== "100755") return [];
+    if (typeof row.path !== "string" || typeof row.sha !== "string" || !SHA.test(row.sha)) return [];
+    if (typeof row.size !== "number" || !Number.isFinite(row.size) || row.size < 0) return [];
+    return [[row.path, row.sha, row.size]];
   });
-  if (!Array.isArray(result?.files)) return null;
-  return result.files.map((f) => ({
-    path: f.path,
-    size: f.size,
-    mtime: f.mtime,
-    ctime: f.ctime || f.mtime
-  }));
 }
-function getVaultFS() {
-  if (_instance) return _instance;
-  _instance = createVaultFS();
-  return _instance;
-}
-function createVaultFS() {
-  if (isElectron()) {
-    const vaultRoot = getStoredVaultRoot() ?? "";
-    return new ElectronVaultFS(vaultRoot);
-  }
-  if (isCapacitorNative()) {
-    const { vaultRoot, normalizedStoredRoot } = normalizeCapacitorStoredVaultRoot(getStoredVaultRoot());
-    if (normalizedStoredRoot) {
-      setStoredVaultRoot(normalizedStoredRoot);
+function githubTreeIndexBlock(files) {
+  const index = { files: /* @__PURE__ */ new Map(), folders: /* @__PURE__ */ new Map([["", { folders: /* @__PURE__ */ new Set(), files: [] }]]) };
+  const folderAt = (path5) => {
+    let folder = index.folders.get(path5);
+    if (!folder) {
+      folder = { folders: /* @__PURE__ */ new Set(), files: [] };
+      index.folders.set(path5, folder);
     }
-    return new CapacitorVaultFS(vaultRoot);
-  }
-  return new WebVaultFS();
-}
-function isElectron() {
-  if (typeof window === "undefined") return false;
-  return !!window.electronAPI?.isElectron;
-}
-function isCapacitorNative() {
-  try {
-    return import_core.Capacitor.isNativePlatform();
-  } catch {
-    return false;
-  }
-}
-function getPlatformName() {
-  if (isElectron()) return "electron";
-  if (isCapacitorNative()) {
-    try {
-      const platform = import_core.Capacitor.getPlatform();
-      if (platform === "ios") return "ios";
-      if (platform === "android") return "android";
-    } catch {
+    return folder;
+  };
+  for (const [path5, sha, size] of files) {
+    const parts = path5.split("/");
+    index.files.set(path5, { sha, size });
+    folderAt(parts.slice(0, -1).join("/")).files.push({ name: parts[parts.length - 1], size });
+    for (let depth = 1; depth < parts.length; depth += 1) {
+      folderAt(parts.slice(0, depth - 1).join("/")).folders.add(parts[depth - 1]);
+      folderAt(parts.slice(0, depth).join("/"));
     }
   }
-  return "web";
+  return index;
 }
-function setVaultFSInstance(fs4) {
-  _instance = fs4;
-}
-function peekVaultFSInstance() {
-  return _instance;
-}
-function resetVaultFSInstance() {
-  _instance = null;
-}
-function normalizeCapacitorStoredVaultRoot(storedRoot) {
-  const stored = storedRoot ?? "";
-  if (stored.startsWith("cap-picker:")) {
-    return {
-      vaultRoot: stored.slice("cap-picker:".length),
-      normalizedStoredRoot: null
-    };
-  }
-  if (stored.startsWith("/")) {
-    return {
-      vaultRoot: DEFAULT_CAPACITOR_VAULT_ROOT,
-      normalizedStoredRoot: DEFAULT_CAPACITOR_VAULT_ROOT
-    };
-  }
-  const resolved = stored || DEFAULT_CAPACITOR_VAULT_ROOT;
+function describeGithubTreePathBlock(index, relPath) {
+  const path5 = linkedCodePathPartsBlock(relPath).join("/");
+  const file = index.files.get(path5);
+  if (file) return { type: "file", size: file.size, sha: file.sha };
+  const folder = index.folders.get(path5);
+  if (!folder) throw new Error("This path is not in the folder any more.");
   return {
-    vaultRoot: resolved,
-    normalizedStoredRoot: null
+    type: "folder",
+    folders: [...folder.folders].filter((name) => !isBlockedLinkedCodeNameBlock(name) && !LINKED_CODE_GENERATED_FOLDERS_BLOCK.has(name)).sort(),
+    files: folder.files.filter((entry) => !isBlockedLinkedCodeNameBlock(entry.name)).sort((a, b) => a.name.localeCompare(b.name))
   };
 }
-var import_core, warnedInvalidVaultPathKeysBlock, WebVaultFS, ElectronVaultFS, _vaultWalkPluginPromise, CapacitorVaultFS, _instance, DEFAULT_CAPACITOR_VAULT_ROOT;
-var init_fsBlock = __esm({
-  "src/services/lego_blocks/integrations/fsBlock.ts"() {
+var GITHUB_ID_PREFIX_BLOCK, OWNER, REPO, SHA;
+var init_githubRepoTreeBlock = __esm({
+  "electron/src/lego_blocks/githubRepoTreeBlock.ts"() {
     "use strict";
-    import_core = __toESM(require_index_cjs(), 1);
-    init_vaultConstantsBlock();
-    init_vaultSyncExclusionsBlock();
-    init_storageKeyBlock();
-    init_crossWindowSyncBlock();
-    init_atomicWriteNamingBlock();
-    init_debugLogBlock();
-    init_byteEncodingBlock();
-    warnedInvalidVaultPathKeysBlock = /* @__PURE__ */ new Set();
-    WebVaultFS = class {
-      async read(path5) {
-        const safePath = assertValidVaultPathBlock("read", path5);
-        const res = await fetch(`/api/tools/file-content?path=${encodeURIComponent(safePath)}`);
-        if (!res.ok) {
-          let detail = "";
-          try {
-            const payload = await res.json();
-            if (payload?.detail) detail = String(payload.detail);
-          } catch {
+    init_define_import_meta_env();
+    init_linkedCodeRulesBlock();
+    GITHUB_ID_PREFIX_BLOCK = "github~";
+    OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+    REPO = /^[A-Za-z0-9._-]{1,100}$/;
+    SHA = /^[0-9a-f]{40}$/;
+  }
+});
+
+// electron/src/lego_blocks/githubRepoSourceCoreBlock.ts
+function githubCacheEvictionsBlock(meta, maxBytes = GITHUB_CACHE_MAX_BYTES_BLOCK) {
+  let total = meta.reduce((sum, row) => sum + row.size, 0);
+  if (total <= maxBytes) return [];
+  const drop = [];
+  for (const row of [...meta].sort((a, b) => a.usedAt - b.usedAt)) {
+    if (total <= maxBytes * 0.8) break;
+    drop.push(row.sha);
+    total -= row.size;
+  }
+  return drop;
+}
+function parseGithubLinkedReposBlock(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    const row = item;
+    if (!row || typeof row.owner !== "string" || typeof row.repo !== "string" || typeof row.branch !== "string") return [];
+    const repo = parseGithubRepoBlock(`${row.owner}/${row.repo}`);
+    return repo && BRANCH.test(row.branch) ? [{ ...repo, branch: row.branch, ...row.auto === true ? { auto: true } : {} }] : [];
+  });
+}
+function createGithubRepoSourceBlock(deps) {
+  const loaded = /* @__PURE__ */ new Map();
+  const checking = /* @__PURE__ */ new Map();
+  const fetching = /* @__PURE__ */ new Map();
+  const watchers = /* @__PURE__ */ new Map();
+  let stopShown = null;
+  let running = 0;
+  const queue = [];
+  async function limited(work) {
+    if (running >= MAX_REQUESTS_AT_ONCE) await new Promise((resolve2) => queue.push(resolve2));
+    else running += 1;
+    try {
+      return await work();
+    } finally {
+      const next = queue.shift();
+      if (next) next();
+      else running -= 1;
+    }
+  }
+  async function request(path5, etag) {
+    const token = deps.token();
+    if (!token) throw new Error("Add a GitHub token in Settings to read this repo.");
+    const response = await limited(async () => {
+      try {
+        return await deps.fetch(`${API_ORIGIN}${path5}`, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "omit",
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${token}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            ...etag ? { "If-None-Match": etag } : {}
           }
-          const suffix = detail || res.statusText || `HTTP ${res.status}`;
-          throw new Error(`Failed to read file: ${path5} (${suffix})`);
-        }
-        const data = await res.json();
-        return data.content;
-      }
-      async write(path5, data) {
-        assertValidVaultPathBlock("write", path5);
-        const res = await fetch("/api/tools/vault/write", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: path5, content: data })
         });
-        if (!res.ok) throw new Error(`Failed to write file: ${path5}`);
-        notifyFileChanged(path5);
+      } catch {
+        throw new Error("GitHub could not be reached. Check the connection.");
       }
-      async readBytes(path5) {
-        assertValidVaultPathBlock("readBytes", path5);
-        const res = await fetch(`/api/tools/vault/read-bytes?path=${encodeURIComponent(path5)}`);
-        if (!res.ok) {
-          let detail = "";
-          try {
-            const payload2 = await res.json();
-            if (payload2?.detail) detail = String(payload2.detail);
-          } catch {
-          }
-          const suffix = detail || res.statusText || `HTTP ${res.status}`;
-          throw new Error(`Failed to read bytes: ${path5} (${suffix})`);
-        }
-        const payload = await res.json();
-        return base64ToBytesBlock(payload.data_base64 || "");
-      }
-      async writeBytes(path5, data) {
-        assertValidVaultPathBlock("writeBytes", path5);
-        const res = await fetch("/api/tools/vault/write-bytes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            path: path5,
-            data_base64: bytesToBase64Block(data)
-          })
-        });
-        if (!res.ok) throw new Error(`Failed to write bytes: ${path5}`);
-        notifyFileChanged(path5);
-      }
-      async create(path5, data) {
-        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
-        await this.write(path5, data);
-      }
-      async list(path5) {
-        assertValidVaultPathBlock("list", path5, { allowEmpty: true });
-        const res = await fetch(`/api/tools/vault/readdir?path=${encodeURIComponent(path5)}`);
-        if (!res.ok) throw new Error(`Failed to list directory: ${path5}`);
-        const json2 = await res.json();
-        const files = [];
-        const folders = [];
-        for (const e of json2.entries) {
-          if (e.isDirectory) folders.push(e.name);
-          else files.push(e.name);
-        }
-        return { files, folders };
-      }
-      async walkVault(extensions = [".md"]) {
-        const ext = extensions.join(",");
-        const res = await fetch(`/api/tools/vault/walk?extensions=${encodeURIComponent(ext)}`);
-        if (!res.ok) throw new Error("Failed to walk vault");
-        const data = await res.json();
-        return data.files.map((f) => ({
-          path: f.path,
-          size: f.size,
-          mtime: f.mtime,
-          ctime: f.birthtime ?? f.ctime ?? f.mtime
-        }));
-      }
-      async stat(path5) {
-        assertValidVaultPathBlock("stat", path5);
-        const res = await fetch(`/api/tools/vault/stat?path=${encodeURIComponent(path5)}`);
-        if (!res.ok) throw new Error(`Failed to stat: ${path5}`);
-        const s = await res.json();
-        return {
-          size: s.size,
-          mtime: s.mtime,
-          ctime: s.birthtime ?? s.ctime,
-          isDirectory: Boolean(s.isDirectory)
-        };
-      }
-      async exists(path5) {
-        if (!isValidVaultPathBlock(path5)) return false;
-        try {
-          await this.stat(path5);
-          return true;
-        } catch {
-          return false;
-        }
-      }
-      async mkdir(path5) {
-        assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
-        const res = await fetch("/api/tools/vault/mkdir", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: path5 })
-        });
-        if (!res.ok) throw new Error(`Failed to mkdir: ${path5}`);
-      }
-      async delete(path5) {
-        assertValidVaultPathBlock("delete", path5);
-        const res = await fetch("/api/tools/vault/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: path5, recursive: false })
-        });
-        if (!res.ok) throw new Error(`Failed to delete: ${path5}`);
-      }
-      async process(path5, fn) {
-        const content = await this.read(path5);
-        await this.write(path5, fn(content));
-      }
+    });
+    if (response.url && !response.url.startsWith(`${API_ORIGIN}/`)) throw new Error("GitHub sent this somewhere unexpected, so it was not read.");
+    if (response.status === 304) return { status: 304, body: null, etag: etag ?? null };
+    if (response.status === 401) throw new Error("GitHub did not accept the token. Check it in Settings.");
+    if ((response.status === 403 || response.status === 429) && response.headers.get("x-ratelimit-remaining") === "0") {
+      const reset = Number(response.headers.get("x-ratelimit-reset"));
+      const when = Number.isFinite(reset) && reset > 0 ? ` Try again after ${new Date(reset * 1e3).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "";
+      throw new Error(`GitHub's hourly limit is used up.${when}`);
+    }
+    if (response.status === 403) throw new Error("This token is not allowed to read that repo.");
+    if (response.status === 404) throw new Error("GitHub cannot find that with this token. Check the name, and that the token covers this repo.");
+    if (!response.ok) throw new Error(`GitHub could not answer (${response.status}).`);
+    try {
+      return { status: response.status, body: await response.json(), etag: response.headers.get("etag") };
+    } catch {
+      throw new Error("GitHub sent an answer that could not be read.");
+    }
+  }
+  const repoPath = (repo) => `/repos/${repo.owner}/${repo.repo}`;
+  function configured(id) {
+    const repo = deps.repos().find((item) => githubFolderIdBlock(item) === id);
+    if (!repo) throw new Error("That linked folder is no longer set up.");
+    return repo;
+  }
+  async function check(id, repo, current) {
+    const branchPath = repo.branch.split("/").map(encodeURIComponent).join("/");
+    const branch = await request(`${repoPath(repo)}/branches/${branchPath}`, current?.row.etag);
+    if (branch.status === 304 && current) return { ...current, checkedAt: deps.now(), problem: null };
+    const commit = branch.body?.commit;
+    const commitSha = commit?.sha;
+    const treeSha = commit?.commit?.tree?.sha;
+    if (typeof commitSha !== "string" || !SHA2.test(commitSha) || typeof treeSha !== "string" || !SHA2.test(treeSha)) {
+      throw new Error("GitHub sent an answer that could not be read.");
+    }
+    if (current && current.row.commitSha === commitSha) {
+      return { ...current, row: { ...current.row, etag: branch.etag }, checkedAt: deps.now(), problem: null };
+    }
+    const tree = (await request(`${repoPath(repo)}/git/trees/${treeSha}?recursive=1`)).body;
+    if (tree?.truncated) throw new Error("This repo has too many files to list in one go, so it cannot be read here yet.");
+    const committed = Date.parse(String(commit?.commit?.committer?.date ?? ""));
+    const row = {
+      id,
+      branch: repo.branch,
+      commitSha,
+      committedAt: Number.isFinite(committed) ? committed : deps.now(),
+      etag: branch.etag,
+      files: githubTreeFilesBlock(tree?.tree)
     };
-    ElectronVaultFS = class {
-      vaultRoot;
-      constructor(vaultRoot) {
-        this.vaultRoot = vaultRoot;
+    await deps.store.putTree(row);
+    return { row, index: githubTreeIndexBlock(row.files), checkedAt: deps.now(), problem: null };
+  }
+  async function ensure(id, force = false) {
+    const repo = configured(id);
+    let current = loaded.get(id) ?? null;
+    if (!current) {
+      const row = await deps.store.getTree(id);
+      if (row && row.branch === repo.branch) current = { row, index: githubTreeIndexBlock(row.files), checkedAt: 0, problem: null };
+    }
+    if (current && !force && deps.now() - current.checkedAt < RECHECK_AFTER_MS) return current;
+    const pending = checking.get(id);
+    if (pending) return pending;
+    const held = current;
+    const work = (async () => {
+      let next;
+      try {
+        next = await check(id, repo, held);
+      } catch (err) {
+        if (!held) throw err;
+        next = { ...held, checkedAt: deps.now(), problem: err instanceof Error ? err.message : "GitHub could not be reached." };
       }
-      get api() {
-        return window.electronAPI;
+      loaded.set(id, next);
+      if (held && held.row.commitSha !== next.row.commitSha) watchers.get(id)?.forEach((notify) => notify());
+      return next;
+    })().finally(() => {
+      checking.delete(id);
+    });
+    checking.set(id, work);
+    return work;
+  }
+  async function fetchBlob(repo, sha, size) {
+    const held = await deps.store.getBlob(sha);
+    if (held) return held;
+    const pending = fetching.get(sha);
+    if (pending) return pending;
+    const work = (async () => {
+      let body;
+      try {
+        body = (await request(`${repoPath(repo)}/git/blobs/${sha}`)).body;
+      } catch (err) {
+        if (err instanceof Error && /could not be reached/.test(err.message)) throw new Error("This file has not been opened on this device before, and GitHub cannot be reached right now.");
+        throw err;
       }
-      async read(path5) {
-        const safePath = assertValidVaultPathBlock("read", path5);
-        return this.api.read(this.vaultRoot, safePath);
+      if (!body || body.encoding !== "base64" || typeof body.content !== "string") throw new Error("GitHub sent an answer that could not be read.");
+      const bytes = deps.decodeBase64(body.content.replace(/\s+/g, ""));
+      if (bytes.byteLength !== size) throw new Error("This file did not arrive whole. Try again.");
+      await deps.store.putBlob(sha, bytes);
+      return bytes;
+    })().finally(() => {
+      fetching.delete(sha);
+    });
+    fetching.set(sha, work);
+    return work;
+  }
+  async function readBytes(id, relPath, kind) {
+    const { index } = await ensure(id);
+    const entry = describeGithubTreePathBlock(index, relPath);
+    if (entry.type !== "file") throw new Error("That is not a file.");
+    assertLinkedCodeReadableBlock(relPath.split("/").pop() ?? "", entry.size, kind);
+    return fetchBlob(configured(id), entry.sha, entry.size);
+  }
+  const recheckWatched = () => {
+    for (const id of watchers.keys()) void ensure(id).catch(() => void 0);
+  };
+  return {
+    list() {
+      return deps.repos().map((repo) => ({ id: githubFolderIdBlock(repo), path: githubFolderPathBlock(repo), kind: "code", available: true }));
+    },
+    repos() {
+      return deps.repos().map((repo) => ({ ...repo, id: githubFolderIdBlock(repo) }));
+    },
+    /** Checks the repo with GitHub and adds it, on its default branch unless one is named. */
+    async addRepo(input, branchInput = "") {
+      const repo = parseGithubRepoBlock(input);
+      if (!repo) throw new Error("Write the repo as owner/name, like octocat/hello-world.");
+      const named = branchInput.trim();
+      if (named && !BRANCH.test(named)) throw new Error("That branch name cannot be used.");
+      const repos = deps.repos();
+      if (repos.some((item) => sameRepo(item, repo))) throw new Error("That repo is already linked.");
+      const found = (await request(`/repos/${repo.owner}/${repo.repo}`)).body;
+      const branch = named || (typeof found?.default_branch === "string" ? found.default_branch : "");
+      if (!BRANCH.test(branch)) throw new Error("GitHub did not say which branch to read. Name one.");
+      const exact = parseGithubRepoBlock(`${typeof found?.owner?.login === "string" ? found.owner.login : repo.owner}/${typeof found?.name === "string" ? found.name : repo.repo}`) ?? repo;
+      const next = { ...exact, branch };
+      deps.saveRepos([...repos, next]);
+      await ensure(githubFolderIdBlock(next), true);
+    },
+    /** Unlinks a repo and deletes what was downloaded from it, except files another linked repo also holds. */
+    async removeRepo(id) {
+      deps.saveRepos(deps.repos().filter((repo) => githubFolderIdBlock(repo) !== id));
+      loaded.delete(id);
+      const gone = await deps.store.getTree(id);
+      await deps.store.deleteTree(id);
+      if (!gone) return;
+      const kept = new Set((await deps.store.listTrees()).flatMap((row) => row.files.map((file) => file[1])));
+      await deps.store.deleteBlobs(gone.files.map((file) => file[1]).filter((sha) => !kept.has(sha)));
+    },
+    /** Deletes what was downloaded from repos that are no longer in the list, after the list changed somewhere else. */
+    async forgetUnlisted() {
+      const listed = new Set(deps.repos().map(githubFolderIdBlock));
+      const trees = await deps.store.listTrees();
+      const gone = trees.filter((row) => !listed.has(row.id));
+      if (gone.length === 0) return;
+      const kept = new Set(trees.filter((row) => listed.has(row.id)).flatMap((row) => row.files.map((file) => file[1])));
+      for (const row of gone) {
+        loaded.delete(row.id);
+        await deps.store.deleteTree(row.id);
+        await deps.store.deleteBlobs(row.files.map((file) => file[1]).filter((sha) => !kept.has(sha)));
       }
-      async write(path5, data) {
-        const safePath = assertValidVaultPathBlock("write", path5);
-        await this.api.write(this.vaultRoot, safePath, data);
-        notifyFileChanged(safePath);
-      }
-      async readBytes(path5) {
-        const safePath = assertValidVaultPathBlock("readBytes", path5);
-        if (this.api.readBytesBase64) {
-          const base64 = await this.api.readBytesBase64(this.vaultRoot, safePath);
-          return base64ToBytesBlock(base64);
+    },
+    /** Deletes everything downloaded. Used when the token is removed. */
+    async forgetDownloads() {
+      loaded.clear();
+      await deps.store.clear();
+    },
+    async describe(id, relPath) {
+      const entry = describeGithubTreePathBlock((await ensure(id)).index, relPath);
+      return entry.type === "file" ? { type: "file", size: entry.size } : entry;
+    },
+    readBytes,
+    /** A file as text. Binary files and files that look like they hold a key are refused. */
+    async readText(id, relPath, kind) {
+      return linkedCodeCheckedTextBlock(await readBytes(id, relPath, kind));
+    },
+    /** Git keeps no time per file, so a file's time is its branch's newest commit. */
+    async stat(id, relPath) {
+      const { index, row } = await ensure(id);
+      const entry = describeGithubTreePathBlock(index, relPath);
+      if (entry.type !== "file") throw new Error("That is not a file.");
+      return { mtime: row.committedAt, ctime: row.committedAt, size: entry.size };
+    },
+    /** Asks GitHub now, whatever was checked lately. */
+    async refresh(id) {
+      const next = await ensure(id, true);
+      return { commitSha: next.row.commitSha, committedAt: next.row.committedAt, problem: next.problem };
+    },
+    /** What the device holds, without asking GitHub. */
+    async status(id) {
+      const held = loaded.get(id);
+      if (held) return { commitSha: held.row.commitSha, committedAt: held.row.committedAt, problem: held.problem };
+      const row = await deps.store.getTree(id);
+      return { commitSha: row?.commitSha ?? null, committedAt: row?.committedAt ?? null, problem: null };
+    },
+    /**
+     * Calls `onChange` when the repo's branch has a new commit. There is no
+     * timer: the branch is asked about when the app comes back to the front,
+     * and whenever a page reads from it after the wait above.
+     */
+    watch(id, onChange) {
+      const set2 = watchers.get(id) ?? /* @__PURE__ */ new Set();
+      set2.add(onChange);
+      watchers.set(id, set2);
+      if (!stopShown) stopShown = deps.whenShown(recheckWatched);
+      return () => {
+        set2.delete(onChange);
+        if (set2.size === 0) watchers.delete(id);
+        if (watchers.size === 0 && stopShown) {
+          stopShown();
+          stopShown = null;
         }
-        const text = await this.read(safePath);
-        return utf8ToBytesBlock(text);
-      }
-      async writeBytes(path5, data) {
-        const safePath = assertValidVaultPathBlock("writeBytes", path5);
-        if (this.api.writeBytesBase64) {
-          await this.api.writeBytesBase64(this.vaultRoot, safePath, bytesToBase64Block(data));
-          notifyFileChanged(safePath);
-          return;
-        }
-        await this.write(safePath, bytesToUtf8Block(data));
-      }
-      async create(path5, data) {
-        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
-        await this.write(path5, data);
-      }
-      async list(path5) {
-        const safePath = assertValidVaultPathBlock("list", path5, { allowEmpty: true });
-        return this.api.list(this.vaultRoot, safePath || ".");
-      }
-      async walkVault(extensions = [".md"]) {
-        return this.api.walkVault(this.vaultRoot, extensions);
-      }
-      async stat(path5) {
-        const safePath = assertValidVaultPathBlock("stat", path5);
-        return this.api.stat(this.vaultRoot, safePath);
-      }
-      async exists(path5) {
-        const safePath = vaultPathOrNullBlock("exists", path5);
-        if (safePath === null) return false;
-        return this.api.exists(this.vaultRoot, safePath);
-      }
-      async mkdir(path5) {
-        const safePath = assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
-        return this.api.mkdir(this.vaultRoot, safePath);
-      }
-      async delete(path5) {
-        const safePath = assertValidVaultPathBlock("delete", path5);
-        if (this.api.deletePath) {
-          await this.api.deletePath(this.vaultRoot, safePath, false);
-        }
-      }
-      async process(path5, fn) {
-        const content = await this.read(path5);
-        await this.write(path5, fn(content));
-      }
-    };
-    _vaultWalkPluginPromise = null;
-    CapacitorVaultFS = class {
-      vaultRoot;
-      isAbsolute;
-      constructor(vaultRoot) {
-        this.isAbsolute = vaultRoot.startsWith("/");
-        this.vaultRoot = vaultRoot;
-      }
-      resolve(path5) {
-        const base = path5 ? `${this.vaultRoot}/${path5}` : this.vaultRoot;
-        if (this.isAbsolute) {
-          const encoded = base.split("/").map(encodeFileUriSegmentBlock).join("/");
-          return `file://${encoded}`;
-        }
-        return base;
-      }
-      async fsOpts(path5) {
-        if (this.isAbsolute) {
-          return { path: this.resolve(path5) };
-        }
-        const { Directory } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        return { path: this.resolve(path5), directory: Directory.Documents };
-      }
-      async read(path5) {
-        const safePath = assertValidVaultPathBlock("read", path5);
-        const { Filesystem, Encoding } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = await this.fsOpts(safePath);
-        const result = await Filesystem.readFile({ ...opts, encoding: Encoding.UTF8 });
-        return result.data;
-      }
-      /** Crash-safe: write a temp beside the target, then rename over it.
-       *
-       *  `Filesystem.writeFile` truncates before writing, and on iPad that window
-       *  is where the OS kills WebContent. For a `.excalidraw.md` — one JSON blob —
-       *  a truncated file is not "lost recent strokes", it is an unparseable file:
-       *  the whole drawing. See docs/contracts/DURABILITY.md.
-       *
-       *  Weaker than the Electron path in two ways, both unavoidable here and both
-       *  still far better than truncating:
-       *   - no `fsync`, so a power loss can still lose the bytes behind the rename;
-       *   - `rename` may refuse an existing destination, so the target is removed
-       *     first. In that window the temp is the only copy — which is why
-       *     `sweepAtomicTempsBlock` never removes a temp whose target is missing. */
-      async write(path5, data) {
-        const safePath = assertValidVaultPathBlock("write", path5);
-        const { Filesystem, Encoding } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const tempPath = atomicTempPathBlock(safePath);
-        const tempOpts = await this.fsOpts(tempPath);
-        const finalOpts = await this.fsOpts(safePath);
-        try {
-          await Filesystem.writeFile({ ...tempOpts, data, encoding: Encoding.UTF8, recursive: true });
-          await this.renameOverwrite(tempOpts, finalOpts);
-        } catch (err) {
-          await Filesystem.deleteFile(tempOpts).catch(() => {
-          });
-          throw err;
-        }
-        notifyFileChanged(safePath);
-      }
-      /** Rename `from` onto `to`, removing `to` first if the platform will not
-       *  overwrite. Tries the atomic form first so the destructive path is only
-       *  taken when the platform forces it. */
-      async renameOverwrite(from, to) {
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = {
-          from: from.path,
-          to: to.path,
-          ...from.directory ? { directory: from.directory } : {}
-        };
-        try {
-          await Filesystem.rename(opts);
-          return;
-        } catch {
-        }
-        await Filesystem.deleteFile(to).catch(() => {
-        });
-        await Filesystem.rename(opts);
-      }
-      async readBytes(path5) {
-        const safePath = assertValidVaultPathBlock("readBytes", path5);
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = await this.fsOpts(safePath);
-        const result = await Filesystem.readFile(opts);
-        if (typeof result.data === "string") {
-          return base64ToBytesBlock(result.data);
-        }
-        const arrayBuffer = await result.data.arrayBuffer();
-        return new Uint8Array(arrayBuffer);
-      }
-      async writeBytes(path5, data) {
-        const safePath = assertValidVaultPathBlock("writeBytes", path5);
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const tempPath = atomicTempPathBlock(safePath);
-        const tempOpts = await this.fsOpts(tempPath);
-        const finalOpts = await this.fsOpts(safePath);
-        try {
-          await Filesystem.writeFile({
-            ...tempOpts,
-            data: bytesToBase64Block(data),
-            recursive: true
-          });
-          await this.renameOverwrite(tempOpts, finalOpts);
-        } catch (err) {
-          await Filesystem.deleteFile(tempOpts).catch(() => {
-          });
-          throw err;
-        }
-        notifyFileChanged(safePath);
-      }
-      async create(path5, data) {
-        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
-        await this.write(path5, data);
-      }
-      async list(path5) {
-        const safePath = assertValidVaultPathBlock("list", path5, { allowEmpty: true });
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const exists = await this.exists(safePath).catch(() => false);
-        if (!exists) return { files: [], folders: [] };
-        const opts = await this.fsOpts(safePath);
-        const result = await Filesystem.readdir(opts);
-        const files = [];
-        const folders = [];
-        for (const f of result.files) {
-          if (f.name.startsWith(".")) continue;
-          if (f.type === "directory") folders.push(f.name);
-          else files.push(f.name);
-        }
-        return { files, folders };
-      }
-      async walkVault(extensions = [".md"]) {
-        try {
-          const native = await walkVaultNativeBlock(this.vaultRoot, extensions);
-          if (native) return native;
-        } catch (err) {
-          logDebug(
-            "Native vault walk unavailable \u2014 falling back to readdir walk",
-            err instanceof Error ? err.message : String(err),
-            "fsBlock"
-          );
-        }
-        const extSet = new Set(extensions);
-        const entries2 = [];
-        const excludedPrefixes = getSyncExcludedPathPrefixes();
-        const walk = async (dirPath, dirUri, relPrefix) => {
-          const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-          const opts = dirUri ? { path: dirUri } : this.isAbsolute ? { path: `file://${dirPath}` } : { path: dirPath, directory: (await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1))).Directory.Documents };
-          const result = await Filesystem.readdir(opts);
-          const subdirPromises = [];
-          const fileStatPromises = [];
-          for (const item of result.files) {
-            if (item.name.startsWith(".") || EXCLUDED_DIRS.has(item.name)) continue;
-            const relPath = relPrefix ? `${relPrefix}/${item.name}` : item.name;
-            if (excludedPrefixes.length > 0 && isPathSyncExcluded(relPath, excludedPrefixes)) continue;
-            const itemUri = item.uri;
-            if (item.type === "directory") {
-              const childDir = `${dirPath}/${item.name}`;
-              subdirPromises.push(
-                walk(childDir, itemUri ?? null, relPath).catch((err) => {
-                  const message = err instanceof Error ? err.message : String(err);
-                  logDebug(`Skipped iCloud-stale subdirectory during walk: ${relPath}`, message, "fsBlock");
-                })
-              );
-            } else {
-              const ext = "." + item.name.split(".").pop()?.toLowerCase();
-              if (!extSet.has(ext || "")) continue;
-              const stOpts = itemUri ? { path: itemUri } : this.isAbsolute ? { path: `file://${dirPath}/${item.name}` } : { path: `${dirPath}/${item.name}`, directory: (await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1))).Directory.Documents };
-              fileStatPromises.push(
-                Filesystem.stat(stOpts).then((st) => {
-                  entries2.push({
-                    path: relPath,
-                    size: st.size,
-                    mtime: (st.mtime || 0) / 1e3,
-                    ctime: (st.ctime || st.mtime || 0) / 1e3
-                  });
-                }).catch((err) => {
-                  const message = err instanceof Error ? err.message : String(err);
-                  logDebug(`Skipped iCloud-stale file during walk stat: ${relPath}`, message, "fsBlock");
-                })
-              );
-            }
-          }
-          await Promise.all([...subdirPromises, ...fileStatPromises]);
-        };
-        await walk(this.vaultRoot, null, "");
-        return entries2;
-      }
-      async stat(path5) {
-        const safePath = assertValidVaultPathBlock("stat", path5);
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = await this.fsOpts(safePath);
-        const st = await Filesystem.stat(opts);
-        return {
-          size: st.size,
-          mtime: (st.mtime || 0) / 1e3,
-          ctime: (st.ctime || st.mtime || 0) / 1e3
-        };
-      }
-      async exists(path5) {
-        const safePath = vaultPathOrNullBlock("exists", path5, { allowEmpty: true });
-        if (safePath === null) return false;
-        if (!safePath) return true;
-        const normalized = safePath.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
-        if (!normalized) return true;
-        const slashIndex = normalized.lastIndexOf("/");
-        const parent = slashIndex >= 0 ? normalized.slice(0, slashIndex) : "";
-        const name = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
-        if (!name) return true;
-        const { Filesystem, Directory } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        try {
-          const parentOpts = this.isAbsolute ? { path: parent ? this.resolve(parent) : this.resolve("") } : { path: parent ? this.resolve(parent) : this.vaultRoot, directory: Directory.Documents };
-          const listed = await Filesystem.readdir(parentOpts);
-          const placeholderName = `.${name}.icloud`;
-          return listed.files.some((entry) => entry.name === name || entry.name === placeholderName);
-        } catch {
-          return false;
-        }
-      }
-      async mkdir(path5) {
-        const safePath = assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = await this.fsOpts(safePath);
-        const exists = await this.exists(safePath).catch(() => false);
-        if (exists) return;
-        try {
-          await Filesystem.mkdir({ ...opts, recursive: true });
-        } catch (error) {
-          if (isAlreadyExistsFilesystemErrorBlock(error)) return;
-          throw error;
-        }
-      }
-      async delete(path5) {
-        const safePath = assertValidVaultPathBlock("delete", path5);
-        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
-        const opts = await this.fsOpts(safePath);
-        await Filesystem.deleteFile(opts);
-      }
-      async process(path5, fn) {
-        const content = await this.read(path5);
-        await this.write(path5, fn(content));
-      }
-    };
-    _instance = null;
-    DEFAULT_CAPACITOR_VAULT_ROOT = "LTM-Vault";
+      };
+    }
+  };
+}
+var GITHUB_CACHE_MAX_BYTES_BLOCK, API_ORIGIN, RECHECK_AFTER_MS, MAX_REQUESTS_AT_ONCE, BRANCH, SHA2, sameRepo;
+var init_githubRepoSourceCoreBlock = __esm({
+  "electron/src/lego_blocks/githubRepoSourceCoreBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_githubRepoTreeBlock();
+    init_linkedCodeRulesBlock();
+    GITHUB_CACHE_MAX_BYTES_BLOCK = 400 * 1024 * 1024;
+    API_ORIGIN = "https://api.github.com";
+    RECHECK_AFTER_MS = 2 * 60 * 1e3;
+    MAX_REQUESTS_AT_ONCE = 6;
+    BRANCH = /^(?!\/)(?!.*\/\/)(?!.*\.\.)[\w./-]{1,200}$/;
+    SHA2 = /^[0-9a-f]{40}$/;
+    sameRepo = (a, b) => a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
   }
 });
 
@@ -5548,6 +1482,7 @@ var init_fsBlock = __esm({
 var require_dexie = __commonJS({
   "node_modules/dexie/dist/dexie.js"(exports2, module2) {
     "use strict";
+    init_define_import_meta_env();
     (function(global2, factory) {
       typeof exports2 === "object" && typeof module2 !== "undefined" ? module2.exports = factory() : typeof define === "function" && define.amd ? define(factory) : (global2 = typeof globalThis !== "undefined" ? globalThis : global2 || self, global2.Dexie = factory());
     })(exports2, (function() {
@@ -6650,30 +2585,30 @@ var require_dexie = __commonJS({
         }
       }
       var rejection = DexiePromise.reject;
-      function tempTransaction(db, mode, storeNames, fn) {
-        if (!db.idbdb || !db._state.openComplete && (!PSD.letThrough && !db._vip)) {
-          if (db._state.openComplete) {
-            return rejection(new exceptions.DatabaseClosed(db._state.dbOpenError));
+      function tempTransaction(db2, mode, storeNames, fn) {
+        if (!db2.idbdb || !db2._state.openComplete && (!PSD.letThrough && !db2._vip)) {
+          if (db2._state.openComplete) {
+            return rejection(new exceptions.DatabaseClosed(db2._state.dbOpenError));
           }
-          if (!db._state.isBeingOpened) {
-            if (!db._state.autoOpen)
+          if (!db2._state.isBeingOpened) {
+            if (!db2._state.autoOpen)
               return rejection(new exceptions.DatabaseClosed());
-            db.open().catch(nop);
+            db2.open().catch(nop);
           }
-          return db._state.dbReadyPromise.then(function() {
-            return tempTransaction(db, mode, storeNames, fn);
+          return db2._state.dbReadyPromise.then(function() {
+            return tempTransaction(db2, mode, storeNames, fn);
           });
         } else {
-          var trans = db._createTransaction(mode, storeNames, db._dbSchema);
+          var trans = db2._createTransaction(mode, storeNames, db2._dbSchema);
           try {
             trans.create();
-            db._state.PR1398_maxLoop = 3;
+            db2._state.PR1398_maxLoop = 3;
           } catch (ex) {
-            if (ex.name === errnames.InvalidState && db.isOpen() && --db._state.PR1398_maxLoop > 0) {
+            if (ex.name === errnames.InvalidState && db2.isOpen() && --db2._state.PR1398_maxLoop > 0) {
               console.warn("Dexie: Need to reopen db");
-              db.close({ disableAutoOpen: false });
-              return db.open().then(function() {
-                return tempTransaction(db, mode, storeNames, fn);
+              db2.close({ disableAutoOpen: false });
+              return db2.open().then(function() {
+                return tempTransaction(db2, mode, storeNames, fn);
               });
             }
             return rejection(ex);
@@ -7009,7 +2944,7 @@ var require_dexie = __commonJS({
           return this.toCollection().reverse();
         };
         Table2.prototype.mapToClass = function(constructor) {
-          var _a2 = this, db = _a2.db, tableName = _a2.name;
+          var _a2 = this, db2 = _a2.db, tableName = _a2.name;
           this.schema.mappedClass = constructor;
           if (constructor.prototype instanceof Entity2) {
             constructor = (function(_super) {
@@ -7019,7 +2954,7 @@ var require_dexie = __commonJS({
               }
               Object.defineProperty(class_1.prototype, "db", {
                 get: function() {
-                  return db;
+                  return db2;
                 },
                 enumerable: false,
                 configurable: true
@@ -7359,13 +3294,13 @@ var require_dexie = __commonJS({
         derive(constructor).from({ prototype });
         return constructor;
       }
-      function createTableConstructor(db) {
+      function createTableConstructor(db2) {
         return makeClassConstructor(Table.prototype, function Table2(name, tableSchema, trans) {
-          this.db = db;
+          this.db = db2;
           this._tx = trans;
           this.name = name;
           this.schema = tableSchema;
-          this.hook = db._allTables[name] ? db._allTables[name].hook : Events(null, {
+          this.hook = db2._allTables[name] ? db2._allTables[name].hook : Events(null, {
             "creating": [hookCreatingChain, nop],
             "reading": [pureFunctionChain, mirror],
             "updating": [hookUpdatingChain, nop],
@@ -7876,9 +3811,9 @@ var require_dexie = __commonJS({
       var deleteCallback = function(value, ctx) {
         return ctx.value = null;
       };
-      function createCollectionConstructor(db) {
+      function createCollectionConstructor(db2) {
         return makeClassConstructor(Collection.prototype, function Collection2(whereClause, keyRangeGenerator) {
-          this.db = db;
+          this.db = db2;
           var keyRange = AnyRange, error = null;
           if (keyRangeGenerator)
             try {
@@ -8296,9 +4231,9 @@ var require_dexie = __commonJS({
         };
         return WhereClause2;
       })();
-      function createWhereClauseConstructor(db) {
+      function createWhereClauseConstructor(db2) {
         return makeClassConstructor(WhereClause.prototype, function WhereClause2(table, index, orCollection) {
-          this.db = db;
+          this.db = db2;
           this._ctx = {
             table,
             index: index === ":id" ? null : index,
@@ -8314,7 +4249,7 @@ var require_dexie = __commonJS({
           this._min = function(a, b) {
             return cmp3(a, b) < 0 ? a : b;
           };
-          this._IDBKeyRange = db._deps.IDBKeyRange;
+          this._IDBKeyRange = db2._deps.IDBKeyRange;
           if (!this._IDBKeyRange)
             throw new exceptions.MissingAPI();
         });
@@ -8497,7 +4432,7 @@ var require_dexie = __commonJS({
         };
         return Transaction2;
       })();
-      function createTransactionConstructor(db) {
+      function createTransactionConstructor(db2) {
         return makeClassConstructor(Transaction.prototype, function Transaction2(mode, storeNames, dbschema, chromeTransactionDurability, parent) {
           var _this = this;
           if (mode !== "readonly")
@@ -8509,7 +4444,7 @@ var require_dexie = __commonJS({
                   return p.updatesTable;
                 }));
             });
-          this.db = db;
+          this.db = db2;
           this.mode = mode;
           this.storeNames = storeNames;
           this.schema = dbschema;
@@ -8616,12 +4551,12 @@ var require_dexie = __commonJS({
       function getKeyPathAlias(keyPath) {
         return keyPath == null ? ":id" : typeof keyPath === "string" ? keyPath : "[".concat(keyPath.join("+"), "]");
       }
-      function createDBCore(db, IdbKeyRange, tmpTrans) {
-        function extractSchema(db2, trans) {
-          var tables2 = arrayify(db2.objectStoreNames);
+      function createDBCore(db2, IdbKeyRange, tmpTrans) {
+        function extractSchema(db3, trans) {
+          var tables2 = arrayify(db3.objectStoreNames);
           return {
             schema: {
-              name: db2.name,
+              name: db3.name,
               tables: tables2.map(function(table) {
                 return trans.objectStore(table);
               }).map(function(store) {
@@ -8753,9 +4688,9 @@ var require_dexie = __commonJS({
               resolve2 = wrap(resolve2);
               var index = query2.index, range = query2.range;
               var store = trans.objectStore(tableName);
-              var source = index.isPrimaryKey ? store : store.index(index.name);
+              var source2 = index.isPrimaryKey ? store : store.index(index.name);
               var direction = reverse ? unique ? "prevunique" : "prev" : unique ? "nextunique" : "next";
-              var req = values || !("openKeyCursor" in source) ? source.openCursor(makeIDBKeyRange(range), direction) : source.openKeyCursor(makeIDBKeyRange(range), direction);
+              var req = values || !("openKeyCursor" in source2) ? source2.openCursor(makeIDBKeyRange(range), direction) : source2.openKeyCursor(makeIDBKeyRange(range), direction);
               req.onerror = eventRejectHandler(reject);
               req.onsuccess = wrap(function(ev) {
                 var cursor = req.result;
@@ -8835,19 +4770,19 @@ var require_dexie = __commonJS({
                 var nonInfinitLimit = limit === Infinity ? void 0 : limit;
                 var index = query2.index, range = query2.range;
                 var store = trans.objectStore(tableName);
-                var source = index.isPrimaryKey ? store : store.index(index.name);
+                var source2 = index.isPrimaryKey ? store : store.index(index.name);
                 var idbKeyRange = makeIDBKeyRange(range);
                 if (limit === 0)
                   return resolve2({ result: [] });
                 if (hasGetAll2) {
-                  var req = values ? source.getAll(idbKeyRange, nonInfinitLimit) : source.getAllKeys(idbKeyRange, nonInfinitLimit);
+                  var req = values ? source2.getAll(idbKeyRange, nonInfinitLimit) : source2.getAllKeys(idbKeyRange, nonInfinitLimit);
                   req.onsuccess = function(event) {
                     return resolve2({ result: event.target.result });
                   };
                   req.onerror = eventRejectHandler(reject);
                 } else {
                   var count_1 = 0;
-                  var req_1 = values || !("openKeyCursor" in source) ? source.openCursor(idbKeyRange) : source.openKeyCursor(idbKeyRange);
+                  var req_1 = values || !("openKeyCursor" in source2) ? source2.openCursor(idbKeyRange) : source2.openKeyCursor(idbKeyRange);
                   var result_1 = [];
                   req_1.onsuccess = function(event) {
                     var cursor = req_1.result;
@@ -8918,9 +4853,9 @@ var require_dexie = __commonJS({
               var index = query2.index, range = query2.range;
               return new Promise(function(resolve2, reject) {
                 var store = trans.objectStore(tableName);
-                var source = index.isPrimaryKey ? store : store.index(index.name);
+                var source2 = index.isPrimaryKey ? store : store.index(index.name);
                 var idbKeyRange = makeIDBKeyRange(range);
-                var req = idbKeyRange ? source.count(idbKeyRange) : source.count();
+                var req = idbKeyRange ? source2.count(idbKeyRange) : source2.count();
                 req.onsuccess = wrap(function(ev) {
                   return resolve2(ev.target.result);
                 });
@@ -8929,7 +4864,7 @@ var require_dexie = __commonJS({
             }
           };
         }
-        var _a2 = extractSchema(db, tmpTrans), schema2 = _a2.schema, hasGetAll = _a2.hasGetAll;
+        var _a2 = extractSchema(db2, tmpTrans), schema2 = _a2.schema, hasGetAll = _a2.hasGetAll;
         var tables = schema2.tables.map(function(tableSchema) {
           return createDbCoreTable(tableSchema);
         });
@@ -8939,7 +4874,7 @@ var require_dexie = __commonJS({
         });
         return {
           stack: "dbcore",
-          transaction: db.transaction.bind(db),
+          transaction: db2.transaction.bind(db2),
           table: function(name) {
             var result = tableMap[name];
             if (!result)
@@ -8965,29 +4900,29 @@ var require_dexie = __commonJS({
           dbcore
         };
       }
-      function generateMiddlewareStacks(db, tmpTrans) {
+      function generateMiddlewareStacks(db2, tmpTrans) {
         var idbdb = tmpTrans.db;
-        var stacks = createMiddlewareStacks(db._middlewares, idbdb, db._deps, tmpTrans);
-        db.core = stacks.dbcore;
-        db.tables.forEach(function(table) {
+        var stacks = createMiddlewareStacks(db2._middlewares, idbdb, db2._deps, tmpTrans);
+        db2.core = stacks.dbcore;
+        db2.tables.forEach(function(table) {
           var tableName = table.name;
-          if (db.core.schema.tables.some(function(tbl) {
+          if (db2.core.schema.tables.some(function(tbl) {
             return tbl.name === tableName;
           })) {
-            table.core = db.core.table(tableName);
-            if (db[tableName] instanceof db.Table) {
-              db[tableName].core = table.core;
+            table.core = db2.core.table(tableName);
+            if (db2[tableName] instanceof db2.Table) {
+              db2[tableName].core = table.core;
             }
           }
         });
       }
-      function setApiOnPlace(db, objs, tableNames, dbschema) {
+      function setApiOnPlace(db2, objs, tableNames, dbschema) {
         tableNames.forEach(function(tableName) {
           var schema2 = dbschema[tableName];
           objs.forEach(function(obj) {
             var propDesc = getPropertyDescriptor(obj, tableName);
             if (!propDesc || "value" in propDesc && propDesc.value === void 0) {
-              if (obj === db.Transaction.prototype || obj instanceof db.Transaction) {
+              if (obj === db2.Transaction.prototype || obj instanceof db2.Transaction) {
                 setProp(obj, tableName, {
                   get: function() {
                     return this.table(tableName);
@@ -8997,16 +4932,16 @@ var require_dexie = __commonJS({
                   }
                 });
               } else {
-                obj[tableName] = new db.Table(tableName, schema2);
+                obj[tableName] = new db2.Table(tableName, schema2);
               }
             }
           });
         });
       }
-      function removeTablesApi(db, objs) {
+      function removeTablesApi(db2, objs) {
         objs.forEach(function(obj) {
           for (var key in obj) {
-            if (obj[key] instanceof db.Table)
+            if (obj[key] instanceof db2.Table)
               delete obj[key];
           }
         });
@@ -9014,13 +4949,13 @@ var require_dexie = __commonJS({
       function lowerVersionFirst(a, b) {
         return a._cfg.version - b._cfg.version;
       }
-      function runUpgraders(db, oldVersion, idbUpgradeTrans, reject) {
-        var globalSchema = db._dbSchema;
+      function runUpgraders(db2, oldVersion, idbUpgradeTrans, reject) {
+        var globalSchema = db2._dbSchema;
         if (idbUpgradeTrans.objectStoreNames.contains("$meta") && !globalSchema.$meta) {
           globalSchema.$meta = createTableSchema("$meta", parseIndexSyntax("")[0], []);
-          db._storeNames.push("$meta");
+          db2._storeNames.push("$meta");
         }
-        var trans = db._createTransaction("readwrite", db._storeNames, globalSchema);
+        var trans = db2._createTransaction("readwrite", db2._storeNames, globalSchema);
         trans.create(idbUpgradeTrans);
         trans._completion.catch(reject);
         var rejectTransaction = trans._reject.bind(trans);
@@ -9032,26 +4967,26 @@ var require_dexie = __commonJS({
             keys(globalSchema).forEach(function(tableName) {
               createTable(idbUpgradeTrans, tableName, globalSchema[tableName].primKey, globalSchema[tableName].indexes);
             });
-            generateMiddlewareStacks(db, idbUpgradeTrans);
+            generateMiddlewareStacks(db2, idbUpgradeTrans);
             DexiePromise.follow(function() {
-              return db.on.populate.fire(trans);
+              return db2.on.populate.fire(trans);
             }).catch(rejectTransaction);
           } else {
-            generateMiddlewareStacks(db, idbUpgradeTrans);
-            return getExistingVersion(db, trans, oldVersion).then(function(oldVersion2) {
-              return updateTablesAndIndexes(db, oldVersion2, trans, idbUpgradeTrans);
+            generateMiddlewareStacks(db2, idbUpgradeTrans);
+            return getExistingVersion(db2, trans, oldVersion).then(function(oldVersion2) {
+              return updateTablesAndIndexes(db2, oldVersion2, trans, idbUpgradeTrans);
             }).catch(rejectTransaction);
           }
         });
       }
-      function patchCurrentVersion(db, idbUpgradeTrans) {
-        createMissingTables(db._dbSchema, idbUpgradeTrans);
+      function patchCurrentVersion(db2, idbUpgradeTrans) {
+        createMissingTables(db2._dbSchema, idbUpgradeTrans);
         if (idbUpgradeTrans.db.version % 10 === 0 && !idbUpgradeTrans.objectStoreNames.contains("$meta")) {
           idbUpgradeTrans.db.createObjectStore("$meta").add(Math.ceil(idbUpgradeTrans.db.version / 10 - 1), "version");
         }
-        var globalSchema = buildGlobalSchema(db, db.idbdb, idbUpgradeTrans);
-        adjustToExistingIndexNames(db, db._dbSchema, idbUpgradeTrans);
-        var diff = getSchemaDiff(globalSchema, db._dbSchema);
+        var globalSchema = buildGlobalSchema(db2, db2.idbdb, idbUpgradeTrans);
+        adjustToExistingIndexNames(db2, db2._dbSchema, idbUpgradeTrans);
+        var diff = getSchemaDiff(globalSchema, db2._dbSchema);
         var _loop_1 = function(tableChange2) {
           if (tableChange2.change.length || tableChange2.recreate) {
             console.warn("Unable to patch indexes of table ".concat(tableChange2.name, " because it has changes on the type of index or primary key."));
@@ -9071,7 +5006,7 @@ var require_dexie = __commonJS({
             return state_1.value;
         }
       }
-      function getExistingVersion(db, trans, oldVersion) {
+      function getExistingVersion(db2, trans, oldVersion) {
         if (trans.storeNames.includes("$meta")) {
           return trans.table("$meta").get("version").then(function(metaVersion) {
             return metaVersion != null ? metaVersion : oldVersion;
@@ -9080,10 +5015,10 @@ var require_dexie = __commonJS({
           return DexiePromise.resolve(oldVersion);
         }
       }
-      function updateTablesAndIndexes(db, oldVersion, trans, idbUpgradeTrans) {
+      function updateTablesAndIndexes(db2, oldVersion, trans, idbUpgradeTrans) {
         var queue = [];
-        var versions = db._versions;
-        var globalSchema = db._dbSchema = buildGlobalSchema(db, db.idbdb, idbUpgradeTrans);
+        var versions = db2._versions;
+        var globalSchema = db2._dbSchema = buildGlobalSchema(db2, db2.idbdb, idbUpgradeTrans);
         var versToRun = versions.filter(function(v) {
           return v._cfg.version >= oldVersion;
         });
@@ -9094,9 +5029,9 @@ var require_dexie = __commonJS({
           queue.push(function() {
             var oldSchema = globalSchema;
             var newSchema = version._cfg.dbschema;
-            adjustToExistingIndexNames(db, oldSchema, idbUpgradeTrans);
-            adjustToExistingIndexNames(db, newSchema, idbUpgradeTrans);
-            globalSchema = db._dbSchema = newSchema;
+            adjustToExistingIndexNames(db2, oldSchema, idbUpgradeTrans);
+            adjustToExistingIndexNames(db2, newSchema, idbUpgradeTrans);
+            globalSchema = db2._dbSchema = newSchema;
             var diff = getSchemaDiff(oldSchema, newSchema);
             diff.add.forEach(function(tuple) {
               createTable(idbUpgradeTrans, tuple[0], tuple[1].primKey, tuple[1].indexes);
@@ -9120,14 +5055,14 @@ var require_dexie = __commonJS({
             });
             var contentUpgrade = version._cfg.contentUpgrade;
             if (contentUpgrade && version._cfg.version > oldVersion) {
-              generateMiddlewareStacks(db, idbUpgradeTrans);
+              generateMiddlewareStacks(db2, idbUpgradeTrans);
               trans._memoizedTables = {};
               var upgradeSchema_1 = shallowClone(newSchema);
               diff.del.forEach(function(table) {
                 upgradeSchema_1[table] = oldSchema[table];
               });
-              removeTablesApi(db, [db.Transaction.prototype]);
-              setApiOnPlace(db, [db.Transaction.prototype], keys(upgradeSchema_1), upgradeSchema_1);
+              removeTablesApi(db2, [db2.Transaction.prototype]);
+              setApiOnPlace(db2, [db2.Transaction.prototype], keys(upgradeSchema_1), upgradeSchema_1);
               trans.schema = upgradeSchema_1;
               var contentUpgradeIsAsync_1 = isAsyncFunction(contentUpgrade);
               if (contentUpgradeIsAsync_1) {
@@ -9151,16 +5086,16 @@ var require_dexie = __commonJS({
           queue.push(function(idbtrans) {
             var newSchema = version._cfg.dbschema;
             deleteRemovedTables(newSchema, idbtrans);
-            removeTablesApi(db, [db.Transaction.prototype]);
-            setApiOnPlace(db, [db.Transaction.prototype], db._storeNames, db._dbSchema);
-            trans.schema = db._dbSchema;
+            removeTablesApi(db2, [db2.Transaction.prototype]);
+            setApiOnPlace(db2, [db2.Transaction.prototype], db2._storeNames, db2._dbSchema);
+            trans.schema = db2._dbSchema;
           });
           queue.push(function(idbtrans) {
-            if (db.idbdb.objectStoreNames.contains("$meta")) {
-              if (Math.ceil(db.idbdb.version / 10) === version._cfg.version) {
-                db.idbdb.deleteObjectStore("$meta");
-                delete db._dbSchema.$meta;
-                db._storeNames = db._storeNames.filter(function(name) {
+            if (db2.idbdb.objectStoreNames.contains("$meta")) {
+              if (Math.ceil(db2.idbdb.version / 10) === version._cfg.version) {
+                db2.idbdb.deleteObjectStore("$meta");
+                delete db2._dbSchema.$meta;
+                db2._storeNames = db2._storeNames.filter(function(name) {
                   return name !== "$meta";
                 });
               } else {
@@ -9250,7 +5185,7 @@ var require_dexie = __commonJS({
       function addIndex(store, idx) {
         store.createIndex(idx.name, idx.keyPath, { unique: idx.unique, multiEntry: idx.multi });
       }
-      function buildGlobalSchema(db, idbdb, tmpTrans) {
+      function buildGlobalSchema(db2, idbdb, tmpTrans) {
         var globalSchema = {};
         var dbStoreNames = slice(idbdb.objectStoreNames, 0);
         dbStoreNames.forEach(function(storeName) {
@@ -9268,25 +5203,25 @@ var require_dexie = __commonJS({
         });
         return globalSchema;
       }
-      function readGlobalSchema(db, idbdb, tmpTrans) {
-        db.verno = idbdb.version / 10;
-        var globalSchema = db._dbSchema = buildGlobalSchema(db, idbdb, tmpTrans);
-        db._storeNames = slice(idbdb.objectStoreNames, 0);
-        setApiOnPlace(db, [db._allTables], keys(globalSchema), globalSchema);
+      function readGlobalSchema(db2, idbdb, tmpTrans) {
+        db2.verno = idbdb.version / 10;
+        var globalSchema = db2._dbSchema = buildGlobalSchema(db2, idbdb, tmpTrans);
+        db2._storeNames = slice(idbdb.objectStoreNames, 0);
+        setApiOnPlace(db2, [db2._allTables], keys(globalSchema), globalSchema);
       }
-      function verifyInstalledSchema(db, tmpTrans) {
-        var installedSchema = buildGlobalSchema(db, db.idbdb, tmpTrans);
-        var diff = getSchemaDiff(installedSchema, db._dbSchema);
+      function verifyInstalledSchema(db2, tmpTrans) {
+        var installedSchema = buildGlobalSchema(db2, db2.idbdb, tmpTrans);
+        var diff = getSchemaDiff(installedSchema, db2._dbSchema);
         return !(diff.add.length || diff.change.some(function(ch) {
           return ch.add.length || ch.change.length;
         }));
       }
-      function adjustToExistingIndexNames(db, schema2, idbtrans) {
+      function adjustToExistingIndexNames(db2, schema2, idbtrans) {
         var storeNames = idbtrans.db.objectStoreNames;
         for (var i = 0; i < storeNames.length; ++i) {
           var storeName = storeNames[i];
           var store = idbtrans.objectStore(storeName);
-          db._hasGetAll = "getAll" in store;
+          db2._hasGetAll = "getAll" in store;
           for (var j = 0; j < store.indexNames.length; ++j) {
             var indexName = store.indexNames[j];
             var keyPath = store.index(indexName).keyPath;
@@ -9302,7 +5237,7 @@ var require_dexie = __commonJS({
           }
         }
         if (typeof navigator !== "undefined" && /Safari/.test(navigator.userAgent) && !/(Chrome\/|Edge\/)/.test(navigator.userAgent) && _global.WorkerGlobalScope && _global instanceof _global.WorkerGlobalScope && [].concat(navigator.userAgent.match(/Safari\/(\d*)/))[1] < 604) {
-          db._hasGetAll = false;
+          db2._hasGetAll = false;
         }
       }
       function parseIndexSyntax(primKeyAndIndexes) {
@@ -9349,9 +5284,9 @@ var require_dexie = __commonJS({
           });
         };
         Version2.prototype.stores = function(stores) {
-          var db = this.db;
+          var db2 = this.db;
           this._cfg.storesSource = this._cfg.storesSource ? extend(this._cfg.storesSource, stores) : stores;
-          var versions = db._versions;
+          var versions = db2._versions;
           var storesSpec = {};
           var dbschema = {};
           versions.forEach(function(version) {
@@ -9359,10 +5294,10 @@ var require_dexie = __commonJS({
             dbschema = version._cfg.dbschema = {};
             version._parseStoresSpec(storesSpec, dbschema);
           });
-          db._dbSchema = dbschema;
-          removeTablesApi(db, [db._allTables, db, db.Transaction.prototype]);
-          setApiOnPlace(db, [db._allTables, db, db.Transaction.prototype, this._cfg.tables], keys(dbschema), dbschema);
-          db._storeNames = keys(dbschema);
+          db2._dbSchema = dbschema;
+          removeTablesApi(db2, [db2._allTables, db2, db2.Transaction.prototype]);
+          setApiOnPlace(db2, [db2._allTables, db2, db2.Transaction.prototype, this._cfg.tables], keys(dbschema), dbschema);
+          db2._storeNames = keys(dbschema);
           return this;
         };
         Version2.prototype.upgrade = function(upgradeFunction) {
@@ -9371,9 +5306,9 @@ var require_dexie = __commonJS({
         };
         return Version2;
       })();
-      function createVersionConstructor(db) {
+      function createVersionConstructor(db2) {
         return makeClassConstructor(Version.prototype, function Version2(versionNumber) {
-          this.db = db;
+          this.db = db2;
           this._cfg = {
             version: versionNumber,
             storesSource: null,
@@ -9673,18 +5608,18 @@ var require_dexie = __commonJS({
           }
         }
       }
-      function dexieOpen(db) {
-        var state = db._state;
-        var indexedDB2 = db._deps.indexedDB;
-        if (state.isBeingOpened || db.idbdb)
+      function dexieOpen(db2) {
+        var state = db2._state;
+        var indexedDB2 = db2._deps.indexedDB;
+        if (state.isBeingOpened || db2.idbdb)
           return state.dbReadyPromise.then(function() {
-            return state.dbOpenError ? rejection(state.dbOpenError) : db;
+            return state.dbOpenError ? rejection(state.dbOpenError) : db2;
           });
         state.isBeingOpened = true;
         state.dbOpenError = null;
         state.openComplete = false;
         var openCanceller = state.openCanceller;
-        var nativeVerToOpen = Math.round(db.verno * 10);
+        var nativeVerToOpen = Math.round(db2.verno * 10);
         var schemaPatchMode = false;
         function throwIfCancelled() {
           if (state.openCanceller !== openCanceller)
@@ -9696,15 +5631,15 @@ var require_dexie = __commonJS({
             throwIfCancelled();
             if (!indexedDB2)
               throw new exceptions.MissingAPI();
-            var dbName = db.name;
+            var dbName = db2.name;
             var req = state.autoSchema || !nativeVerToOpen ? indexedDB2.open(dbName) : indexedDB2.open(dbName, nativeVerToOpen);
             if (!req)
               throw new exceptions.MissingAPI();
             req.onerror = eventRejectHandler(reject);
-            req.onblocked = wrap(db._fireOnBlocked);
+            req.onblocked = wrap(db2._fireOnBlocked);
             req.onupgradeneeded = wrap(function(e) {
               upgradeTransaction = req.transaction;
-              if (state.autoSchema && !db._options.allowEmptyDB) {
+              if (state.autoSchema && !db2._options.allowEmptyDB) {
                 req.onerror = preventDefault;
                 upgradeTransaction.abort();
                 req.result.close();
@@ -9716,25 +5651,25 @@ var require_dexie = __commonJS({
                 upgradeTransaction.onerror = eventRejectHandler(reject);
                 var oldVer = e.oldVersion > Math.pow(2, 62) ? 0 : e.oldVersion;
                 wasCreated = oldVer < 1;
-                db.idbdb = req.result;
+                db2.idbdb = req.result;
                 if (schemaPatchMode) {
-                  patchCurrentVersion(db, upgradeTransaction);
+                  patchCurrentVersion(db2, upgradeTransaction);
                 }
-                runUpgraders(db, oldVer / 10, upgradeTransaction, reject);
+                runUpgraders(db2, oldVer / 10, upgradeTransaction, reject);
               }
             }, reject);
             req.onsuccess = wrap(function() {
               upgradeTransaction = null;
-              var idbdb = db.idbdb = req.result;
+              var idbdb = db2.idbdb = req.result;
               var objectStoreNames = slice(idbdb.objectStoreNames);
               if (objectStoreNames.length > 0)
                 try {
                   var tmpTrans = idbdb.transaction(safariMultiStoreFix(objectStoreNames), "readonly");
                   if (state.autoSchema)
-                    readGlobalSchema(db, idbdb, tmpTrans);
+                    readGlobalSchema(db2, idbdb, tmpTrans);
                   else {
-                    adjustToExistingIndexNames(db, db._dbSchema, tmpTrans);
-                    if (!verifyInstalledSchema(db, tmpTrans) && !schemaPatchMode) {
+                    adjustToExistingIndexNames(db2, db2._dbSchema, tmpTrans);
+                    if (!verifyInstalledSchema(db2, tmpTrans) && !schemaPatchMode) {
                       console.warn("Dexie SchemaDiff: Schema was extended without increasing the number passed to db.version(). Dexie will add missing parts and increment native version number to workaround this.");
                       idbdb.close();
                       nativeVerToOpen = idbdb.version + 1;
@@ -9742,19 +5677,19 @@ var require_dexie = __commonJS({
                       return resolve2(tryOpenDB());
                     }
                   }
-                  generateMiddlewareStacks(db, tmpTrans);
+                  generateMiddlewareStacks(db2, tmpTrans);
                 } catch (e) {
                 }
-              connections.push(db);
+              connections.push(db2);
               idbdb.onversionchange = wrap(function(ev) {
                 state.vcFired = true;
-                db.on("versionchange").fire(ev);
+                db2.on("versionchange").fire(ev);
               });
               idbdb.onclose = wrap(function() {
-                db.close({ disableAutoOpen: false });
+                db2.close({ disableAutoOpen: false });
               });
               if (wasCreated)
-                _onDatabaseCreated(db._deps, dbName);
+                _onDatabaseCreated(db2._deps, dbName);
               resolve2();
             }, reject);
           }).catch(function(err) {
@@ -9783,13 +5718,13 @@ var require_dexie = __commonJS({
           throwIfCancelled();
           state.onReadyBeingFired = [];
           return DexiePromise.resolve(vip(function() {
-            return db.on.ready.fire(db.vip);
+            return db2.on.ready.fire(db2.vip);
           })).then(function fireRemainders() {
             if (state.onReadyBeingFired.length > 0) {
               var remainders_1 = state.onReadyBeingFired.reduce(promisableChain, nop);
               state.onReadyBeingFired = [];
               return DexiePromise.resolve(vip(function() {
-                return remainders_1(db.vip);
+                return remainders_1(db2.vip);
               })).then(fireRemainders);
             }
           });
@@ -9805,7 +5740,7 @@ var require_dexie = __commonJS({
           } catch (_a2) {
           }
           if (openCanceller === state.openCanceller) {
-            db._close();
+            db2._close();
           }
           return rejection(err);
         }).finally(function() {
@@ -9814,17 +5749,17 @@ var require_dexie = __commonJS({
         }).then(function() {
           if (wasCreated) {
             var everything_1 = {};
-            db.tables.forEach(function(table) {
+            db2.tables.forEach(function(table) {
               table.schema.indexes.forEach(function(idx) {
                 if (idx.name)
-                  everything_1["idb://".concat(db.name, "/").concat(table.name, "/").concat(idx.name)] = new RangeSet2(-Infinity, [[[]]]);
+                  everything_1["idb://".concat(db2.name, "/").concat(table.name, "/").concat(idx.name)] = new RangeSet2(-Infinity, [[[]]]);
               });
-              everything_1["idb://".concat(db.name, "/").concat(table.name, "/")] = everything_1["idb://".concat(db.name, "/").concat(table.name, "/:dels")] = new RangeSet2(-Infinity, [[[]]]);
+              everything_1["idb://".concat(db2.name, "/").concat(table.name, "/")] = everything_1["idb://".concat(db2.name, "/").concat(table.name, "/:dels")] = new RangeSet2(-Infinity, [[[]]]);
             });
             globalEvents(DEXIE_STORAGE_MUTATED_EVENT_NAME).fire(everything_1);
             signalSubscribersNow(everything_1, true);
           }
-          return db;
+          return db2;
         });
       }
       function awaitIterator(iterator) {
@@ -9852,10 +5787,10 @@ var require_dexie = __commonJS({
         var tables = flatten(args);
         return [mode, tables, scopeFunc];
       }
-      function enterTransactionScope(db, mode, storeNames, parentTransaction, scopeFunc) {
+      function enterTransactionScope(db2, mode, storeNames, parentTransaction, scopeFunc) {
         return DexiePromise.resolve().then(function() {
           var transless = PSD.transless || PSD;
-          var trans = db._createTransaction(mode, storeNames, db._dbSchema, parentTransaction);
+          var trans = db2._createTransaction(mode, storeNames, db2._dbSchema, parentTransaction);
           trans.explicit = true;
           var zoneProps = {
             trans,
@@ -9867,13 +5802,13 @@ var require_dexie = __commonJS({
             try {
               trans.create();
               trans.idbtrans._explicit = true;
-              db._state.PR1398_maxLoop = 3;
+              db2._state.PR1398_maxLoop = 3;
             } catch (ex) {
-              if (ex.name === errnames.InvalidState && db.isOpen() && --db._state.PR1398_maxLoop > 0) {
+              if (ex.name === errnames.InvalidState && db2.isOpen() && --db2._state.PR1398_maxLoop > 0) {
                 console.warn("Dexie: Need to reopen db");
-                db.close({ disableAutoOpen: false });
-                return db.open().then(function() {
-                  return enterTransactionScope(db, mode, storeNames, null, scopeFunc);
+                db2.close({ disableAutoOpen: false });
+                return db2.open().then(function() {
+                  return enterTransactionScope(db2, mode, storeNames, null, scopeFunc);
                 });
               }
               return rejection(ex);
@@ -11370,12 +7305,12 @@ var require_dexie = __commonJS({
       var Dexie2 = Dexie$1;
       props(Dexie2, __assign(__assign({}, fullNameExceptions), {
         delete: function(databaseName) {
-          var db = new Dexie2(databaseName, { addons: [] });
-          return db.delete();
+          var db2 = new Dexie2(databaseName, { addons: [] });
+          return db2.delete();
         },
         exists: function(name) {
-          return new Dexie2(name, { addons: [] }).open().then(function(db) {
-            db.close();
+          return new Dexie2(name, { addons: [] }).open().then(function(db2) {
+            db2.close();
             return true;
           }).catch("NoSuchDatabaseError", function() {
             return false;
@@ -11525,8 +7460,8 @@ var require_dexie = __commonJS({
               console.debug("Dexie: handling persisted pagehide");
             bc === null || bc === void 0 ? void 0 : bc.close();
             for (var _i = 0, connections_1 = connections; _i < connections_1.length; _i++) {
-              var db = connections_1[_i];
-              db.close({ disableAutoOpen: false });
+              var db2 = connections_1[_i];
+              db2.close({ disableAutoOpen: false });
             }
           }
         });
@@ -11576,6 +7511,7 @@ var import_dexie, DexieSymbol, Dexie, liveQuery, mergeRanges, rangesOverlap, Ran
 var init_import_wrapper = __esm({
   "node_modules/dexie/import-wrapper.mjs"() {
     "use strict";
+    init_define_import_meta_env();
     import_dexie = __toESM(require_dexie(), 1);
     DexieSymbol = Symbol.for("Dexie");
     Dexie = globalThis[DexieSymbol] || (globalThis[DexieSymbol] = import_dexie.default);
@@ -11599,16 +7535,4980 @@ var init_import_wrapper = __esm({
   }
 });
 
+// src/services/lego_blocks/integrations/githubRepoCacheBlock.ts
+var USED_AT_STEP_MS, GithubSourceDB, db, getDb, githubSourceDexieStoreBlock;
+var init_githubRepoCacheBlock = __esm({
+  "src/services/lego_blocks/integrations/githubRepoCacheBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_import_wrapper();
+    init_githubRepoSourceCoreBlock();
+    USED_AT_STEP_MS = 60 * 60 * 1e3;
+    GithubSourceDB = class extends import_wrapper_default {
+      trees;
+      blobs;
+      blobMeta;
+      constructor() {
+        super("ThinkingSpaceGithubSource");
+        this.version(1).stores({ trees: "&id", blobs: "&sha", blobMeta: "&sha" });
+      }
+    };
+    db = null;
+    getDb = () => db ??= new GithubSourceDB();
+    githubSourceDexieStoreBlock = {
+      async getTree(id) {
+        return await getDb().trees.get(id).catch(() => void 0) ?? null;
+      },
+      async putTree(row) {
+        await getDb().trees.put(row).catch(() => void 0);
+      },
+      async deleteTree(id) {
+        await getDb().trees.delete(id).catch(() => void 0);
+      },
+      async listTrees() {
+        return getDb().trees.toArray().catch(() => []);
+      },
+      async getBlob(sha) {
+        const row = await getDb().blobs.get(sha).catch(() => void 0);
+        if (!row) return null;
+        const now = Date.now();
+        void getDb().blobMeta.get(sha).then((meta) => {
+          if (meta && now - meta.usedAt > USED_AT_STEP_MS) return getDb().blobMeta.put({ ...meta, usedAt: now });
+        }).catch(() => void 0);
+        return row.bytes;
+      },
+      async putBlob(sha, bytes) {
+        try {
+          const store = getDb();
+          await store.transaction("rw", store.blobs, store.blobMeta, async () => {
+            await store.blobs.put({ sha, bytes });
+            await store.blobMeta.put({ sha, size: bytes.byteLength, usedAt: Date.now() });
+          });
+          const drop = githubCacheEvictionsBlock(await store.blobMeta.toArray());
+          if (drop.length > 0) await this.deleteBlobs(drop);
+        } catch {
+        }
+      },
+      async deleteBlobs(shas) {
+        if (shas.length === 0) return;
+        const store = getDb();
+        await store.transaction("rw", store.blobs, store.blobMeta, async () => {
+          await store.blobs.bulkDelete(shas);
+          await store.blobMeta.bulkDelete(shas);
+        }).catch(() => void 0);
+      },
+      async clear() {
+        const store = getDb();
+        await Promise.all([store.trees.clear(), store.blobs.clear(), store.blobMeta.clear()]).catch(() => void 0);
+      }
+    };
+  }
+});
+
+// src/services/lego_blocks/units/githubRepoTreeBlock.ts
+var init_githubRepoTreeBlock2 = __esm({
+  "src/services/lego_blocks/units/githubRepoTreeBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_githubRepoTreeBlock();
+  }
+});
+
+// src/services/lego_blocks/integrations/githubRepoSourceBlock.ts
+var githubRepoSourceBlock_exports = {};
+__export(githubRepoSourceBlock_exports, {
+  createGithubRepoSourceBlock: () => createGithubRepoSourceBlock,
+  findGithubReposFromLinkedFoldersBlock: () => findGithubReposFromLinkedFoldersBlock,
+  getGithubRepoSourceBlock: () => getGithubRepoSourceBlock,
+  githubReposWithFoundBlock: () => githubReposWithFoundBlock,
+  parseGithubLinkedReposBlock: () => parseGithubLinkedReposBlock
+});
+function githubReposWithFoundBlock(current, found) {
+  const auto = parseGithubLinkedReposBlock(found.map((repo) => ({ ...repo, auto: true }))).filter((repo, at, all) => all.findIndex((other) => sameRepo2(other, repo)) === at);
+  const typed = current.filter((repo) => !repo.auto && !auto.some((other) => sameRepo2(other, repo)));
+  const next = [...auto, ...typed];
+  return JSON.stringify(next) === JSON.stringify(current) ? null : next;
+}
+function localGithubSourceBlock() {
+  const core2 = createGithubRepoSourceBlock({
+    fetch: (url, init) => fetch(url, init),
+    store: githubSourceDexieStoreBlock,
+    token: () => getStorageItem(STORAGE_KEYS.githubSourceToken) || null,
+    decodeBase64: base64ToBytesBlock,
+    repos: readRepos,
+    saveRepos,
+    now: () => Date.now(),
+    whenShown
+  });
+  return {
+    ...core2,
+    async tokenHint() {
+      const token = getStorageItem(STORAGE_KEYS.githubSourceToken) ?? "";
+      return { saved: token.length > 0, hint: token.length >= 12 ? `\u2026${token.slice(-4)}` : "" };
+    },
+    async saveToken(input) {
+      const token = input.trim();
+      if (token.length < 20 || token.length > 400 || !/^[\w-]+$/.test(token)) throw new Error("That does not look like a GitHub token.");
+      setStorageItem(STORAGE_KEYS.githubSourceToken, token);
+    },
+    async clearToken() {
+      setStorageItem(STORAGE_KEYS.githubSourceToken, "");
+      await core2.forgetDownloads();
+    }
+  };
+}
+function desktopGithubSourceBlock(api) {
+  const { githubSourceTokenStatus, githubSourceTokenSave, githubSourceTokenClear, githubSourceResolve, githubSourceKeepOnly, githubSourceDescribe, githubSourceReadText, githubSourceReadBytes, githubSourceStat, githubSourceRefresh, githubSourceStatus } = api;
+  if (!githubSourceTokenStatus || !githubSourceTokenSave || !githubSourceTokenClear || !githubSourceResolve || !githubSourceKeepOnly || !githubSourceDescribe || !githubSourceReadText || !githubSourceReadBytes || !githubSourceStat || !githubSourceRefresh || !githubSourceStatus) return null;
+  const named = (id) => {
+    const repo = readRepos().find((item) => githubFolderIdBlock(item) === id);
+    if (!repo) throw new Error("That linked folder is no longer set up.");
+    return { owner: repo.owner, repo: repo.repo, branch: repo.branch };
+  };
+  const call = (work) => work().catch((err) => {
+    throw plain(err);
+  });
+  const names = (repos) => repos.map(({ owner, repo, branch }) => ({ owner, repo, branch }));
+  const watchers = /* @__PURE__ */ new Map();
+  let stopShown = null;
+  const recheck = () => {
+    for (const [id, watched] of watchers) {
+      void call(() => githubSourceRefresh(named(id))).then((status) => {
+        if (watched.last && status.commitSha && status.commitSha !== watched.last) watched.notify.forEach((notify) => notify());
+        watched.last = status.commitSha ?? watched.last;
+      }).catch(() => void 0);
+    }
+  };
+  return {
+    list: () => readRepos().map((repo) => ({ id: githubFolderIdBlock(repo), path: githubFolderPathBlock(repo), kind: "code", available: true })),
+    repos: () => readRepos().map((repo) => ({ ...repo, id: githubFolderIdBlock(repo) })),
+    async addRepo(input, branch = "") {
+      const typed = parseGithubRepoBlock(input);
+      if (!typed) throw new Error("Write the repo as owner/name, like octocat/hello-world.");
+      if (readRepos().some((repo) => sameRepo2(repo, typed))) throw new Error("That repo is already linked.");
+      const found = await call(() => githubSourceResolve(input, branch));
+      saveRepos([...readRepos(), found]);
+    },
+    async removeRepo(id) {
+      const next = readRepos().filter((repo) => githubFolderIdBlock(repo) !== id);
+      saveRepos(next);
+      await call(() => githubSourceKeepOnly(names(next)));
+    },
+    forgetUnlisted: () => call(() => githubSourceKeepOnly(names(readRepos()))),
+    describe: (id, relPath) => call(() => githubSourceDescribe(named(id), relPath)),
+    readBytes: async (id, relPath) => base64ToBytesBlock(await call(() => githubSourceReadBytes(named(id), relPath))),
+    readText: (id, relPath, kind) => call(() => githubSourceReadText(named(id), relPath, kind)),
+    stat: (id, relPath) => call(() => githubSourceStat(named(id), relPath)),
+    refresh: (id) => call(() => githubSourceRefresh(named(id))),
+    status: (id) => call(() => githubSourceStatus(named(id))),
+    watch(id, onChange) {
+      const watched = watchers.get(id) ?? { last: null, notify: /* @__PURE__ */ new Set() };
+      watched.notify.add(onChange);
+      watchers.set(id, watched);
+      if (!watched.last) void call(() => githubSourceStatus(named(id))).then((status) => {
+        watched.last = status.commitSha;
+      }).catch(() => void 0);
+      if (!stopShown) stopShown = whenShown(recheck);
+      return () => {
+        watched.notify.delete(onChange);
+        if (watched.notify.size === 0) watchers.delete(id);
+        if (watchers.size === 0 && stopShown) {
+          stopShown();
+          stopShown = null;
+        }
+      };
+    },
+    tokenHint: () => call(() => githubSourceTokenStatus()),
+    saveToken: async (token) => {
+      await call(() => githubSourceTokenSave(token));
+    },
+    clearToken: async () => {
+      await call(() => githubSourceTokenClear());
+    }
+  };
+}
+function getGithubRepoSourceBlock() {
+  if (source === void 0) source = window.electronAPI ? desktopGithubSourceBlock(window.electronAPI) : localGithubSourceBlock();
+  return source;
+}
+async function findGithubReposFromLinkedFoldersBlock(now = false) {
+  const api = window.electronAPI;
+  if (!api?.linkedFoldersCodeRemotes || !api.githubSourceKeepOnly) return;
+  if (!now && Date.now() - foundAt < 3e4) return;
+  foundAt = Date.now();
+  const next = githubReposWithFoundBlock(readRepos(), await api.linkedFoldersCodeRemotes());
+  if (!next) return;
+  saveRepos(next);
+  await api.githubSourceKeepOnly(next.map(({ owner, repo, branch }) => ({ owner, repo, branch }))).catch(() => void 0);
+}
+var readRepos, saveRepos, sameRepo2, whenShown, plain, source, foundAt;
+var init_githubRepoSourceBlock = __esm({
+  "src/services/lego_blocks/integrations/githubRepoSourceBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_githubRepoSourceCoreBlock();
+    init_githubRepoCacheBlock();
+    init_byteEncodingBlock();
+    init_githubRepoTreeBlock2();
+    init_storageKeyBlock();
+    readRepos = () => parseGithubLinkedReposBlock(getJsonStorageItem(STORAGE_KEYS.githubSourceRepos, []));
+    saveRepos = (repos) => setJsonStorageItem(STORAGE_KEYS.githubSourceRepos, repos);
+    sameRepo2 = (a, b) => a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
+    whenShown = (callback) => {
+      const onShown = () => {
+        if (document.visibilityState === "visible") callback();
+      };
+      document.addEventListener("visibilitychange", onShown);
+      return () => document.removeEventListener("visibilitychange", onShown);
+    };
+    plain = (err) => new Error(err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "That did not work.");
+    foundAt = 0;
+  }
+});
+
+// node_modules/@capacitor/synapse/dist/synapse.cjs
+var require_synapse = __commonJS({
+  "node_modules/@capacitor/synapse/dist/synapse.cjs"(exports2) {
+    "use strict";
+    init_define_import_meta_env();
+    Object.defineProperty(exports2, Symbol.toStringTag, { value: "Module" });
+    function s(t) {
+      t.CapacitorUtils.Synapse = new Proxy({}, { get(a, o) {
+        return new Proxy({}, { get(d, n) {
+          return (c, p, r) => {
+            const e = t.Capacitor.Plugins[o];
+            if (e === void 0) {
+              r(new Error(`Capacitor plugin ${o} not found`));
+              return;
+            }
+            if (typeof e[n] != "function") {
+              r(new Error(`Method ${n} not found in Capacitor plugin ${o}`));
+              return;
+            }
+            (async () => {
+              try {
+                const i = await e[n](c);
+                p(i);
+              } catch (i) {
+                r(i);
+              }
+            })();
+          };
+        } });
+      } });
+    }
+    function u(t) {
+      t.CapacitorUtils.Synapse = new Proxy({}, { get(a, o) {
+        return t.cordova.plugins[o];
+      } });
+    }
+    function y(t = false) {
+      typeof window > "u" || (window.CapacitorUtils = window.CapacitorUtils || {}, window.Capacitor !== void 0 && !t ? s(window) : window.cordova !== void 0 && u(window));
+    }
+    exports2.exposeSynapse = y;
+  }
+});
+
+// node_modules/@capacitor/filesystem/dist/plugin.cjs.js
+var require_plugin_cjs = __commonJS({
+  "node_modules/@capacitor/filesystem/dist/plugin.cjs.js"(exports2) {
+    "use strict";
+    init_define_import_meta_env();
+    var core2 = require_index_cjs();
+    var synapse = require_synapse();
+    exports2.Directory = void 0;
+    (function(Directory) {
+      Directory["Documents"] = "DOCUMENTS";
+      Directory["Data"] = "DATA";
+      Directory["Library"] = "LIBRARY";
+      Directory["Cache"] = "CACHE";
+      Directory["External"] = "EXTERNAL";
+      Directory["ExternalStorage"] = "EXTERNAL_STORAGE";
+      Directory["ExternalCache"] = "EXTERNAL_CACHE";
+      Directory["LibraryNoCloud"] = "LIBRARY_NO_CLOUD";
+      Directory["Temporary"] = "TEMPORARY";
+    })(exports2.Directory || (exports2.Directory = {}));
+    exports2.Encoding = void 0;
+    (function(Encoding) {
+      Encoding["UTF8"] = "utf8";
+      Encoding["ASCII"] = "ascii";
+      Encoding["UTF16"] = "utf16";
+    })(exports2.Encoding || (exports2.Encoding = {}));
+    var FilesystemDirectory = exports2.Directory;
+    var FilesystemEncoding = exports2.Encoding;
+    var Filesystem = core2.registerPlugin("Filesystem", {
+      web: () => Promise.resolve().then(function() {
+        return web;
+      }).then((m) => new m.FilesystemWeb())
+    });
+    synapse.exposeSynapse();
+    function resolve2(path5) {
+      const posix = path5.split("/").filter((item) => item !== ".");
+      const newPosix = [];
+      posix.forEach((item) => {
+        if (item === ".." && newPosix.length > 0 && newPosix[newPosix.length - 1] !== "..") {
+          newPosix.pop();
+        } else {
+          newPosix.push(item);
+        }
+      });
+      return newPosix.join("/");
+    }
+    function isPathParent(parent, children) {
+      parent = resolve2(parent);
+      children = resolve2(children);
+      const pathsA = parent.split("/");
+      const pathsB = children.split("/");
+      return parent !== children && pathsA.every((value, index) => value === pathsB[index]);
+    }
+    var FilesystemWeb = class _FilesystemWeb extends core2.WebPlugin {
+      constructor() {
+        super(...arguments);
+        this.DB_VERSION = 1;
+        this.DB_NAME = "Disc";
+        this._writeCmds = ["add", "put", "delete"];
+        this.downloadFile = async (options) => {
+          var _a, _b;
+          const requestInit = core2.buildRequestInit(options, options.webFetchExtra);
+          const response = await fetch(options.url, requestInit);
+          let blob;
+          if (!options.progress)
+            blob = await response.blob();
+          else if (!(response === null || response === void 0 ? void 0 : response.body))
+            blob = new Blob();
+          else {
+            const reader = response.body.getReader();
+            let bytes = 0;
+            const chunks = [];
+            const contentType = response.headers.get("content-type");
+            const contentLength = parseInt(response.headers.get("content-length") || "0", 10);
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done)
+                break;
+              chunks.push(value);
+              bytes += (value === null || value === void 0 ? void 0 : value.length) || 0;
+              const status = {
+                url: options.url,
+                bytes,
+                contentLength
+              };
+              this.notifyListeners("progress", status);
+            }
+            const allChunks = new Uint8Array(bytes);
+            let position = 0;
+            for (const chunk of chunks) {
+              if (typeof chunk === "undefined")
+                continue;
+              allChunks.set(chunk, position);
+              position += chunk.length;
+            }
+            blob = new Blob([allChunks.buffer], { type: contentType || void 0 });
+          }
+          const result = await this.writeFile({
+            path: options.path,
+            directory: (_a = options.directory) !== null && _a !== void 0 ? _a : void 0,
+            recursive: (_b = options.recursive) !== null && _b !== void 0 ? _b : false,
+            data: blob
+          });
+          return { path: result.uri, blob };
+        };
+      }
+      readFileInChunks(_options, _callback) {
+        throw this.unavailable("Method not implemented.");
+      }
+      async initDb() {
+        if (this._db !== void 0) {
+          return this._db;
+        }
+        if (!("indexedDB" in window)) {
+          throw this.unavailable("This browser doesn't support IndexedDB");
+        }
+        return new Promise((resolve3, reject) => {
+          const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
+          request.onupgradeneeded = _FilesystemWeb.doUpgrade;
+          request.onsuccess = () => {
+            this._db = request.result;
+            resolve3(request.result);
+          };
+          request.onerror = () => reject(request.error);
+          request.onblocked = () => {
+            console.warn("db blocked");
+          };
+        });
+      }
+      static doUpgrade(event) {
+        const eventTarget = event.target;
+        const db2 = eventTarget.result;
+        switch (event.oldVersion) {
+          case 0:
+          case 1:
+          default: {
+            if (db2.objectStoreNames.contains("FileStorage")) {
+              db2.deleteObjectStore("FileStorage");
+            }
+            const store = db2.createObjectStore("FileStorage", { keyPath: "path" });
+            store.createIndex("by_folder", "folder");
+          }
+        }
+      }
+      async dbRequest(cmd, args) {
+        const readFlag = this._writeCmds.indexOf(cmd) !== -1 ? "readwrite" : "readonly";
+        return this.initDb().then((conn) => {
+          return new Promise((resolve3, reject) => {
+            const tx = conn.transaction(["FileStorage"], readFlag);
+            const store = tx.objectStore("FileStorage");
+            const req = store[cmd](...args);
+            req.onsuccess = () => resolve3(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        });
+      }
+      async dbIndexRequest(indexName, cmd, args) {
+        const readFlag = this._writeCmds.indexOf(cmd) !== -1 ? "readwrite" : "readonly";
+        return this.initDb().then((conn) => {
+          return new Promise((resolve3, reject) => {
+            const tx = conn.transaction(["FileStorage"], readFlag);
+            const store = tx.objectStore("FileStorage");
+            const index = store.index(indexName);
+            const req = index[cmd](...args);
+            req.onsuccess = () => resolve3(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        });
+      }
+      getPath(directory, uriPath) {
+        const cleanedUriPath = uriPath !== void 0 ? uriPath.replace(/^[/]+|[/]+$/g, "") : "";
+        let fsPath = "";
+        if (directory !== void 0)
+          fsPath += "/" + directory;
+        if (uriPath !== "")
+          fsPath += "/" + cleanedUriPath;
+        return fsPath;
+      }
+      async clear() {
+        const conn = await this.initDb();
+        const tx = conn.transaction(["FileStorage"], "readwrite");
+        const store = tx.objectStore("FileStorage");
+        store.clear();
+      }
+      /**
+       * Read a file from disk
+       * @param options options for the file read
+       * @return a promise that resolves with the read file data result
+       */
+      async readFile(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        const entry = await this.dbRequest("get", [path5]);
+        if (entry === void 0)
+          throw Error("File does not exist.");
+        return { data: entry.content ? entry.content : "" };
+      }
+      /**
+       * Write a file to disk in the specified location on device
+       * @param options options for the file write
+       * @return a promise that resolves with the file write result
+       */
+      async writeFile(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        let data = options.data;
+        const encoding = options.encoding;
+        const doRecursive = options.recursive;
+        const occupiedEntry = await this.dbRequest("get", [path5]);
+        if (occupiedEntry && occupiedEntry.type === "directory")
+          throw Error("The supplied path is a directory.");
+        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
+        const parentEntry = await this.dbRequest("get", [parentPath]);
+        if (parentEntry === void 0) {
+          const subDirIndex = parentPath.indexOf("/", 1);
+          if (subDirIndex !== -1) {
+            const parentArgPath = parentPath.substr(subDirIndex);
+            await this.mkdir({
+              path: parentArgPath,
+              directory: options.directory,
+              recursive: doRecursive
+            });
+          }
+        }
+        if (!encoding && !(data instanceof Blob)) {
+          data = data.indexOf(",") >= 0 ? data.split(",")[1] : data;
+          if (!this.isBase64String(data))
+            throw Error("The supplied data is not valid base64 content.");
+        }
+        const now = Date.now();
+        const pathObj = {
+          path: path5,
+          folder: parentPath,
+          type: "file",
+          size: data instanceof Blob ? data.size : data.length,
+          ctime: now,
+          mtime: now,
+          content: data
+        };
+        await this.dbRequest("put", [pathObj]);
+        return {
+          uri: pathObj.path
+        };
+      }
+      /**
+       * Append to a file on disk in the specified location on device
+       * @param options options for the file append
+       * @return a promise that resolves with the file write result
+       */
+      async appendFile(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        let data = options.data;
+        const encoding = options.encoding;
+        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
+        const now = Date.now();
+        let ctime = now;
+        const occupiedEntry = await this.dbRequest("get", [path5]);
+        if (occupiedEntry && occupiedEntry.type === "directory")
+          throw Error("The supplied path is a directory.");
+        const parentEntry = await this.dbRequest("get", [parentPath]);
+        if (parentEntry === void 0) {
+          const subDirIndex = parentPath.indexOf("/", 1);
+          if (subDirIndex !== -1) {
+            const parentArgPath = parentPath.substr(subDirIndex);
+            await this.mkdir({
+              path: parentArgPath,
+              directory: options.directory,
+              recursive: true
+            });
+          }
+        }
+        if (!encoding && !this.isBase64String(data))
+          throw Error("The supplied data is not valid base64 content.");
+        if (occupiedEntry !== void 0) {
+          if (occupiedEntry.content instanceof Blob) {
+            throw Error("The occupied entry contains a Blob object which cannot be appended to.");
+          }
+          if (occupiedEntry.content !== void 0 && !encoding) {
+            data = btoa(atob(occupiedEntry.content) + atob(data));
+          } else {
+            data = occupiedEntry.content + data;
+          }
+          ctime = occupiedEntry.ctime;
+        }
+        const pathObj = {
+          path: path5,
+          folder: parentPath,
+          type: "file",
+          size: data.length,
+          ctime,
+          mtime: now,
+          content: data
+        };
+        await this.dbRequest("put", [pathObj]);
+      }
+      /**
+       * Delete a file from disk
+       * @param options options for the file delete
+       * @return a promise that resolves with the deleted file data result
+       */
+      async deleteFile(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        const entry = await this.dbRequest("get", [path5]);
+        if (entry === void 0)
+          throw Error("File does not exist.");
+        const entries2 = await this.dbIndexRequest("by_folder", "getAllKeys", [IDBKeyRange.only(path5)]);
+        if (entries2.length !== 0)
+          throw Error("Folder is not empty.");
+        await this.dbRequest("delete", [path5]);
+      }
+      /**
+       * Create a directory.
+       * @param options options for the mkdir
+       * @return a promise that resolves with the mkdir result
+       */
+      async mkdir(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        const doRecursive = options.recursive;
+        const parentPath = path5.substr(0, path5.lastIndexOf("/"));
+        const depth = (path5.match(/\//g) || []).length;
+        const parentEntry = await this.dbRequest("get", [parentPath]);
+        const occupiedEntry = await this.dbRequest("get", [path5]);
+        if (depth === 1)
+          throw Error("Cannot create Root directory");
+        if (occupiedEntry !== void 0)
+          throw Error("Current directory does already exist.");
+        if (!doRecursive && depth !== 2 && parentEntry === void 0)
+          throw Error("Parent directory must exist");
+        if (doRecursive && depth !== 2 && parentEntry === void 0) {
+          const parentArgPath = parentPath.substr(parentPath.indexOf("/", 1));
+          await this.mkdir({
+            path: parentArgPath,
+            directory: options.directory,
+            recursive: doRecursive
+          });
+        }
+        const now = Date.now();
+        const pathObj = {
+          path: path5,
+          folder: parentPath,
+          type: "directory",
+          size: 0,
+          ctime: now,
+          mtime: now
+        };
+        await this.dbRequest("put", [pathObj]);
+      }
+      /**
+       * Remove a directory
+       * @param options the options for the directory remove
+       */
+      async rmdir(options) {
+        const { path: path5, directory, recursive } = options;
+        const fullPath = this.getPath(directory, path5);
+        const entry = await this.dbRequest("get", [fullPath]);
+        if (entry === void 0)
+          throw Error("Folder does not exist.");
+        if (entry.type !== "directory")
+          throw Error("Requested path is not a directory");
+        const readDirResult = await this.readdir({ path: path5, directory });
+        if (readDirResult.files.length !== 0 && !recursive)
+          throw Error("Folder is not empty");
+        for (const entry2 of readDirResult.files) {
+          const entryPath = `${path5}/${entry2.name}`;
+          const entryObj = await this.stat({ path: entryPath, directory });
+          if (entryObj.type === "file") {
+            await this.deleteFile({ path: entryPath, directory });
+          } else {
+            await this.rmdir({ path: entryPath, directory, recursive });
+          }
+        }
+        await this.dbRequest("delete", [fullPath]);
+      }
+      /**
+       * Return a list of files from the directory (not recursive)
+       * @param options the options for the readdir operation
+       * @return a promise that resolves with the readdir directory listing result
+       */
+      async readdir(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        const entry = await this.dbRequest("get", [path5]);
+        if (options.path !== "" && entry === void 0)
+          throw Error("Folder does not exist.");
+        const entries2 = await this.dbIndexRequest("by_folder", "getAllKeys", [IDBKeyRange.only(path5)]);
+        const files = await Promise.all(entries2.map(async (e) => {
+          let subEntry = await this.dbRequest("get", [e]);
+          if (subEntry === void 0) {
+            subEntry = await this.dbRequest("get", [e + "/"]);
+          }
+          return {
+            name: e.substring(path5.length + 1),
+            type: subEntry.type,
+            size: subEntry.size,
+            ctime: subEntry.ctime,
+            mtime: subEntry.mtime,
+            uri: subEntry.path
+          };
+        }));
+        return { files };
+      }
+      /**
+       * Return full File URI for a path and directory
+       * @param options the options for the stat operation
+       * @return a promise that resolves with the file stat result
+       */
+      async getUri(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        let entry = await this.dbRequest("get", [path5]);
+        if (entry === void 0) {
+          entry = await this.dbRequest("get", [path5 + "/"]);
+        }
+        return {
+          uri: (entry === null || entry === void 0 ? void 0 : entry.path) || path5
+        };
+      }
+      /**
+       * Return data about a file
+       * @param options the options for the stat operation
+       * @return a promise that resolves with the file stat result
+       */
+      async stat(options) {
+        const path5 = this.getPath(options.directory, options.path);
+        let entry = await this.dbRequest("get", [path5]);
+        if (entry === void 0) {
+          entry = await this.dbRequest("get", [path5 + "/"]);
+        }
+        if (entry === void 0)
+          throw Error("Entry does not exist.");
+        return {
+          name: entry.path.substring(path5.length + 1),
+          type: entry.type,
+          size: entry.size,
+          ctime: entry.ctime,
+          mtime: entry.mtime,
+          uri: entry.path
+        };
+      }
+      /**
+       * Rename a file or directory
+       * @param options the options for the rename operation
+       * @return a promise that resolves with the rename result
+       */
+      async rename(options) {
+        await this._copy(options, true);
+        return;
+      }
+      /**
+       * Copy a file or directory
+       * @param options the options for the copy operation
+       * @return a promise that resolves with the copy result
+       */
+      async copy(options) {
+        return this._copy(options, false);
+      }
+      async requestPermissions() {
+        return { publicStorage: "granted" };
+      }
+      async checkPermissions() {
+        return { publicStorage: "granted" };
+      }
+      /**
+       * Function that can perform a copy or a rename
+       * @param options the options for the rename operation
+       * @param doRename whether to perform a rename or copy operation
+       * @return a promise that resolves with the result
+       */
+      async _copy(options, doRename = false) {
+        let { toDirectory } = options;
+        const { to, from, directory: fromDirectory } = options;
+        if (!to || !from) {
+          throw Error("Both to and from must be provided");
+        }
+        if (!toDirectory) {
+          toDirectory = fromDirectory;
+        }
+        const fromPath = this.getPath(fromDirectory, from);
+        const toPath = this.getPath(toDirectory, to);
+        if (fromPath === toPath) {
+          return {
+            uri: toPath
+          };
+        }
+        if (isPathParent(fromPath, toPath)) {
+          throw Error("To path cannot contain the from path");
+        }
+        let toObj;
+        try {
+          toObj = await this.stat({
+            path: to,
+            directory: toDirectory
+          });
+        } catch (e) {
+          const toPathComponents = to.split("/");
+          toPathComponents.pop();
+          const toPath2 = toPathComponents.join("/");
+          if (toPathComponents.length > 0) {
+            const toParentDirectory = await this.stat({
+              path: toPath2,
+              directory: toDirectory
+            });
+            if (toParentDirectory.type !== "directory") {
+              throw new Error("Parent directory of the to path is a file");
+            }
+          }
+        }
+        if (toObj && toObj.type === "directory") {
+          throw new Error("Cannot overwrite a directory with a file");
+        }
+        const fromObj = await this.stat({
+          path: from,
+          directory: fromDirectory
+        });
+        const updateTime = async (path5, ctime2, mtime) => {
+          const fullPath = this.getPath(toDirectory, path5);
+          const entry = await this.dbRequest("get", [fullPath]);
+          entry.ctime = ctime2;
+          entry.mtime = mtime;
+          await this.dbRequest("put", [entry]);
+        };
+        const ctime = fromObj.ctime ? fromObj.ctime : Date.now();
+        switch (fromObj.type) {
+          // The "from" object is a file
+          case "file": {
+            const file = await this.readFile({
+              path: from,
+              directory: fromDirectory
+            });
+            if (doRename) {
+              await this.deleteFile({
+                path: from,
+                directory: fromDirectory
+              });
+            }
+            let encoding;
+            if (!(file.data instanceof Blob) && !this.isBase64String(file.data)) {
+              encoding = exports2.Encoding.UTF8;
+            }
+            const writeResult = await this.writeFile({
+              path: to,
+              directory: toDirectory,
+              data: file.data,
+              encoding
+            });
+            if (doRename) {
+              await updateTime(to, ctime, fromObj.mtime);
+            }
+            return writeResult;
+          }
+          case "directory": {
+            if (toObj) {
+              throw Error("Cannot move a directory over an existing object");
+            }
+            try {
+              await this.mkdir({
+                path: to,
+                directory: toDirectory,
+                recursive: false
+              });
+              if (doRename) {
+                await updateTime(to, ctime, fromObj.mtime);
+              }
+            } catch (e) {
+            }
+            const contents = (await this.readdir({
+              path: from,
+              directory: fromDirectory
+            })).files;
+            for (const filename of contents) {
+              await this._copy({
+                from: `${from}/${filename.name}`,
+                to: `${to}/${filename.name}`,
+                directory: fromDirectory,
+                toDirectory
+              }, doRename);
+            }
+            if (doRename) {
+              await this.rmdir({
+                path: from,
+                directory: fromDirectory
+              });
+            }
+          }
+        }
+        return {
+          uri: toPath
+        };
+      }
+      isBase64String(str2) {
+        try {
+          return btoa(atob(str2)) == str2;
+        } catch (err) {
+          return false;
+        }
+      }
+    };
+    FilesystemWeb._debug = true;
+    var web = /* @__PURE__ */ Object.freeze({
+      __proto__: null,
+      FilesystemWeb
+    });
+    exports2.Filesystem = Filesystem;
+    exports2.FilesystemDirectory = FilesystemDirectory;
+    exports2.FilesystemEncoding = FilesystemEncoding;
+  }
+});
+
+// src/services/lego_blocks/integrations/fsBlock.ts
+function normalizeVaultPathForValidationBlock(path5) {
+  return String(path5 || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").trim();
+}
+function invalidVaultPathReasonBlock(path5, options) {
+  const normalized = normalizeVaultPathForValidationBlock(path5);
+  if (!normalized) return options?.allowEmpty ? null : "empty path";
+  if (normalized === ".md") return `invalid normalized path "${normalized}"`;
+  if (isLinkedDocumentPathBlock(normalized)) return "linked folders are read-only and are not vault paths";
+  const segments = normalized.split("/").filter(Boolean);
+  if (segments.some((segment) => segment.trim() === "" || segment.trim() === ".")) return "contains invalid empty path segment";
+  return null;
+}
+function warnRejectedVaultPathBlock(op, path5, reason) {
+  const key = `${op}::${path5}::${reason}`;
+  if (warnedInvalidVaultPathKeysBlock.has(key)) return;
+  warnedInvalidVaultPathKeysBlock.add(key);
+  logWarn(
+    `Rejected invalid vault path before filesystem call`,
+    `op=${op} path=${path5} reason=${reason}`,
+    "fsBlock"
+  );
+}
+function assertValidVaultPathBlock(op, path5, options) {
+  const reason = invalidVaultPathReasonBlock(path5, options);
+  if (!reason) return path5;
+  warnRejectedVaultPathBlock(op, path5, reason);
+  throw new Error(`Rejected invalid vault path for ${op}: ${path5} (${reason})`);
+}
+function isValidVaultPathBlock(path5, options) {
+  const reason = invalidVaultPathReasonBlock(path5, options);
+  if (!reason) return true;
+  warnRejectedVaultPathBlock("exists", path5, reason);
+  return false;
+}
+function vaultPathOrNullBlock(op, path5, options) {
+  const reason = invalidVaultPathReasonBlock(path5, options);
+  if (reason) {
+    warnRejectedVaultPathBlock(op, path5, reason);
+    return null;
+  }
+  return path5;
+}
+function encodeFileUriSegmentBlock(segment) {
+  return encodeURIComponent(segment);
+}
+function isAlreadyExistsFilesystemErrorBlock(error) {
+  const maybeRecord = typeof error === "object" && error !== null ? error : null;
+  const code = typeof maybeRecord?.code === "string" ? maybeRecord.code : "";
+  const message = error instanceof Error ? error.message : typeof maybeRecord?.message === "string" ? maybeRecord.message : String(error);
+  const normalized = message.toLowerCase();
+  return code === "OS-PLUG-FILE-0010" || normalized.includes("already exists") || normalized.includes("cannot be overwritten") || normalized.includes("eexist");
+}
+function remoteLinkedCodeTargetBlock(path5) {
+  if (!isLinkedDocumentPathBlock(path5)) return null;
+  const target = parseLinkedDocumentPathBlock(path5);
+  if (!target || target.kind !== "code" || IS_STATIC_WEB_BUILD_BLOCK) throw new Error("Linked folders open in the desktop app.");
+  return target;
+}
+async function remoteLinkedCodeSourceBlock() {
+  const source2 = (await Promise.resolve().then(() => (init_githubRepoSourceBlock(), githubRepoSourceBlock_exports))).getGithubRepoSourceBlock();
+  if (!source2) throw new Error("Linked folders open in the desktop app.");
+  return source2;
+}
+async function walkVaultNativeBlock(vaultRoot, extensions) {
+  if (!_vaultWalkPluginPromise) {
+    _vaultWalkPluginPromise = Promise.resolve().then(() => __toESM(require_index_cjs(), 1)).then(({ registerPlugin }) => ({ plugin: registerPlugin("VaultWalk") })).catch(() => null);
+  }
+  const holder = await _vaultWalkPluginPromise;
+  const plugin = holder?.plugin;
+  if (!plugin) return null;
+  const result = await plugin.walk({
+    root: vaultRoot,
+    extensions,
+    excludedDirNames: [...EXCLUDED_DIRS],
+    excludedPrefixes: getSyncExcludedPathPrefixes()
+  });
+  if (!Array.isArray(result?.files)) return null;
+  return result.files.map((f) => ({
+    path: f.path,
+    size: f.size,
+    mtime: f.mtime,
+    ctime: f.ctime || f.mtime
+  }));
+}
+function getVaultFS() {
+  if (_instance) return _instance;
+  _instance = createVaultFS();
+  return _instance;
+}
+function createVaultFS() {
+  if (isElectron()) {
+    const vaultRoot = getStoredVaultRoot() ?? "";
+    return new ElectronVaultFS(vaultRoot);
+  }
+  if (isCapacitorNative()) {
+    const { vaultRoot, normalizedStoredRoot } = normalizeCapacitorStoredVaultRoot(getStoredVaultRoot());
+    if (normalizedStoredRoot) {
+      setStoredVaultRoot(normalizedStoredRoot);
+    }
+    return new CapacitorVaultFS(vaultRoot);
+  }
+  if (_browserInstance && getStoredVaultRoot() === BROWSER_VAULT_ROOT_BLOCK) {
+    return _browserInstance;
+  }
+  return new WebVaultFS();
+}
+function isElectron() {
+  if (typeof window === "undefined") return false;
+  return !!window.electronAPI?.isElectron;
+}
+function isCapacitorNative() {
+  try {
+    return import_core.Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+function getPlatformName() {
+  if (isElectron()) return "electron";
+  if (isCapacitorNative()) {
+    try {
+      const platform = import_core.Capacitor.getPlatform();
+      if (platform === "ios") return "ios";
+      if (platform === "android") return "android";
+    } catch {
+    }
+  }
+  return "web";
+}
+function setVaultFSInstance(fs4) {
+  _instance = fs4;
+}
+function peekVaultFSInstance() {
+  return _instance;
+}
+function resetVaultFSInstance() {
+  _instance = null;
+}
+function normalizeCapacitorStoredVaultRoot(storedRoot) {
+  const stored = storedRoot ?? "";
+  if (stored.startsWith("cap-picker:")) {
+    return {
+      vaultRoot: stored.slice("cap-picker:".length),
+      normalizedStoredRoot: null
+    };
+  }
+  if (stored.startsWith("/")) {
+    return {
+      vaultRoot: DEFAULT_CAPACITOR_VAULT_ROOT,
+      normalizedStoredRoot: DEFAULT_CAPACITOR_VAULT_ROOT
+    };
+  }
+  const resolved = stored || DEFAULT_CAPACITOR_VAULT_ROOT;
+  return {
+    vaultRoot: resolved,
+    normalizedStoredRoot: null
+  };
+}
+var import_core, warnedInvalidVaultPathKeysBlock, isGithubLinkedTargetBlock, remoteLinkedCodeReadBlock, remoteLinkedCodeReadBytesBlock, remoteLinkedCodeStatBlock, WebVaultFS, ElectronVaultFS, _vaultWalkPluginPromise, CapacitorVaultFS, BROWSER_VAULT_ROOT_BLOCK, _instance, _browserInstance, DEFAULT_CAPACITOR_VAULT_ROOT;
+var init_fsBlock = __esm({
+  "src/services/lego_blocks/integrations/fsBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    import_core = __toESM(require_index_cjs(), 1);
+    init_vaultConstantsBlock();
+    init_vaultSyncExclusionsBlock();
+    init_storageKeyBlock();
+    init_crossWindowSyncBlock();
+    init_atomicWriteNamingBlock();
+    init_externalDocumentPathBlock();
+    init_linkedDocumentPathBlock();
+    init_debugLogBlock();
+    init_staticWebBuildBlock();
+    init_byteEncodingBlock();
+    init_vaultNameBlock();
+    warnedInvalidVaultPathKeysBlock = /* @__PURE__ */ new Set();
+    isGithubLinkedTargetBlock = (target) => target.kind === "code" && target.folderId.startsWith("github~");
+    remoteLinkedCodeReadBlock = async (target) => (await remoteLinkedCodeSourceBlock()).readText(target.folderId, target.relPath, "text");
+    remoteLinkedCodeReadBytesBlock = async (target) => (await remoteLinkedCodeSourceBlock()).readBytes(target.folderId, target.relPath, "image");
+    remoteLinkedCodeStatBlock = async (target) => (await remoteLinkedCodeSourceBlock()).stat(target.folderId, target.relPath);
+    WebVaultFS = class {
+      async read(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeReadBlock(linked);
+        const safePath = assertValidVaultPathBlock("read", path5);
+        const res = await fetch(`/api/tools/file-content?path=${encodeURIComponent(safePath)}`);
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const payload = await res.json();
+            if (payload?.detail) detail = String(payload.detail);
+          } catch {
+          }
+          const suffix = detail || res.statusText || `HTTP ${res.status}`;
+          throw new Error(`Failed to read file: ${path5} (${suffix})`);
+        }
+        const data = await res.json();
+        return data.content;
+      }
+      async write(path5, data) {
+        assertValidVaultPathBlock("write", path5);
+        const res = await fetch("/api/tools/vault/write", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: path5, content: data })
+        });
+        if (!res.ok) throw new Error(`Failed to write file: ${path5}`);
+        notifyFileChanged(path5);
+      }
+      async readBytes(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeReadBytesBlock(linked);
+        assertValidVaultPathBlock("readBytes", path5);
+        const res = await fetch(`/api/tools/vault/read-bytes?path=${encodeURIComponent(path5)}`);
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const payload2 = await res.json();
+            if (payload2?.detail) detail = String(payload2.detail);
+          } catch {
+          }
+          const suffix = detail || res.statusText || `HTTP ${res.status}`;
+          throw new Error(`Failed to read bytes: ${path5} (${suffix})`);
+        }
+        const payload = await res.json();
+        return base64ToBytesBlock(payload.data_base64 || "");
+      }
+      async writeBytes(path5, data) {
+        assertValidVaultPathBlock("writeBytes", path5);
+        const res = await fetch("/api/tools/vault/write-bytes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            path: path5,
+            data_base64: bytesToBase64Block(data)
+          })
+        });
+        if (!res.ok) throw new Error(`Failed to write bytes: ${path5}`);
+        notifyFileChanged(path5);
+      }
+      async create(path5, data) {
+        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
+        await this.write(path5, data);
+      }
+      async list(path5) {
+        assertValidVaultPathBlock("list", path5, { allowEmpty: true });
+        const res = await fetch(`/api/tools/vault/readdir?path=${encodeURIComponent(path5)}`);
+        if (!res.ok) throw new Error(`Failed to list directory: ${path5}`);
+        const json2 = await res.json();
+        const files = [];
+        const folders = [];
+        for (const e of json2.entries) {
+          if (e.isDirectory) folders.push(e.name);
+          else files.push(e.name);
+        }
+        return { files, folders };
+      }
+      async walkVault(extensions = [".md"]) {
+        const ext = extensions.join(",");
+        const res = await fetch(`/api/tools/vault/walk?extensions=${encodeURIComponent(ext)}`);
+        if (!res.ok) throw new Error("Failed to walk vault");
+        const data = await res.json();
+        return data.files.map((f) => ({
+          path: f.path,
+          size: f.size,
+          mtime: f.mtime,
+          ctime: f.birthtime ?? f.ctime ?? f.mtime
+        }));
+      }
+      async stat(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeStatBlock(linked);
+        assertValidVaultPathBlock("stat", path5);
+        const res = await fetch(`/api/tools/vault/stat?path=${encodeURIComponent(path5)}`);
+        if (!res.ok) throw new Error(`Failed to stat: ${path5}`);
+        const s = await res.json();
+        return {
+          size: s.size,
+          mtime: s.mtime,
+          ctime: s.birthtime ?? s.ctime,
+          isDirectory: Boolean(s.isDirectory)
+        };
+      }
+      async exists(path5) {
+        if (isLinkedDocumentPathBlock(path5)) return this.stat(path5).then(() => true, () => false);
+        if (!isValidVaultPathBlock(path5)) return false;
+        try {
+          await this.stat(path5);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      async mkdir(path5) {
+        assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
+        const res = await fetch("/api/tools/vault/mkdir", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: path5 })
+        });
+        if (!res.ok) throw new Error(`Failed to mkdir: ${path5}`);
+      }
+      async delete(path5) {
+        assertValidVaultPathBlock("delete", path5);
+        const res = await fetch("/api/tools/vault/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: path5, recursive: false })
+        });
+        if (!res.ok) throw new Error(`Failed to delete: ${path5}`);
+      }
+      async process(path5, fn) {
+        const content = await this.read(path5);
+        await this.write(path5, fn(content));
+      }
+    };
+    ElectronVaultFS = class {
+      vaultRoot;
+      constructor(vaultRoot) {
+        this.vaultRoot = vaultRoot;
+      }
+      get api() {
+        return window.electronAPI;
+      }
+      /** A linked-folder path, or null. Every write below refuses one. */
+      linkedTarget(path5) {
+        if (!isLinkedDocumentPathBlock(path5)) return null;
+        const target = parseLinkedDocumentPathBlock(path5);
+        if (!target) throw new Error("That linked path is not valid.");
+        return target;
+      }
+      refuseLinkedWrite(path5) {
+        if (isLinkedDocumentPathBlock(path5)) throw new Error("Linked folders are read-only.");
+      }
+      async read(path5) {
+        const linked = this.linkedTarget(path5);
+        if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeReadBlock(linked);
+        if (linked) {
+          const reader = linked.kind === "code" ? this.api.linkedFoldersCodeRead : this.api.linkedFoldersDocRead;
+          return reader(linked.folderId, linked.relPath).catch((err) => {
+            throw plainLinkedErrorBlock(err);
+          });
+        }
+        if (isExternalDocumentPathBlock(path5) && this.api.externalFileRead) return this.api.externalFileRead(path5);
+        const safePath = assertValidVaultPathBlock("read", path5);
+        return this.api.read(this.vaultRoot, safePath);
+      }
+      async write(path5, data) {
+        this.refuseLinkedWrite(path5);
+        if (isExternalDocumentPathBlock(path5) && this.api.externalFileWrite) {
+          await this.api.externalFileWrite(path5, data);
+          return;
+        }
+        const safePath = assertValidVaultPathBlock("write", path5);
+        await this.api.write(this.vaultRoot, safePath, data);
+        notifyFileChanged(safePath);
+      }
+      async readBytes(path5) {
+        const linked = this.linkedTarget(path5);
+        if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeReadBytesBlock(linked);
+        if (linked) {
+          const reader = linked.kind === "code" ? this.api.linkedFoldersCodeReadBytes : this.api.linkedFoldersDocReadBytes;
+          return base64ToBytesBlock(await reader(linked.folderId, linked.relPath).catch((err) => {
+            throw plainLinkedErrorBlock(err);
+          }));
+        }
+        const safePath = assertValidVaultPathBlock("readBytes", path5);
+        if (this.api.readBytesBase64) {
+          const base64 = await this.api.readBytesBase64(this.vaultRoot, safePath);
+          return base64ToBytesBlock(base64);
+        }
+        const text = await this.read(safePath);
+        return utf8ToBytesBlock(text);
+      }
+      async writeBytes(path5, data) {
+        this.refuseLinkedWrite(path5);
+        const safePath = assertValidVaultPathBlock("writeBytes", path5);
+        if (this.api.writeBytesBase64) {
+          await this.api.writeBytesBase64(this.vaultRoot, safePath, bytesToBase64Block(data));
+          notifyFileChanged(safePath);
+          return;
+        }
+        await this.write(safePath, bytesToUtf8Block(data));
+      }
+      async create(path5, data) {
+        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
+        await this.write(path5, data);
+      }
+      async list(path5) {
+        const safePath = assertValidVaultPathBlock("list", path5, { allowEmpty: true });
+        return this.api.list(this.vaultRoot, safePath || ".");
+      }
+      async listFileStats(path5) {
+        const safePath = assertValidVaultPathBlock("listFileStats", path5, { allowEmpty: true });
+        if (!this.api.listFileStats) throw new Error("listFileStats unavailable");
+        return this.api.listFileStats(this.vaultRoot, safePath || ".");
+      }
+      async walkVault(extensions = [".md"]) {
+        return this.api.walkVault(this.vaultRoot, extensions);
+      }
+      async stat(path5) {
+        const linked = this.linkedTarget(path5);
+        if (linked && isGithubLinkedTargetBlock(linked)) return remoteLinkedCodeStatBlock(linked);
+        if (linked) {
+          const reader = linked.kind === "code" ? this.api.linkedFoldersCodeStat : this.api.linkedFoldersDocStat;
+          return reader(linked.folderId, linked.relPath).catch((err) => {
+            throw plainLinkedErrorBlock(err);
+          });
+        }
+        if (isExternalDocumentPathBlock(path5) && this.api.externalFileStat) return this.api.externalFileStat(path5);
+        const safePath = assertValidVaultPathBlock("stat", path5);
+        return this.api.stat(this.vaultRoot, safePath);
+      }
+      async exists(path5) {
+        if (isLinkedDocumentPathBlock(path5)) return this.stat(path5).then(() => true, () => false);
+        if (isExternalDocumentPathBlock(path5) && this.api.externalFileStat) {
+          return this.api.externalFileStat(path5).then(() => true, () => false);
+        }
+        const safePath = vaultPathOrNullBlock("exists", path5);
+        if (safePath === null) return false;
+        return this.api.exists(this.vaultRoot, safePath);
+      }
+      async mkdir(path5) {
+        this.refuseLinkedWrite(path5);
+        const safePath = assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
+        return this.api.mkdir(this.vaultRoot, safePath);
+      }
+      async delete(path5) {
+        this.refuseLinkedWrite(path5);
+        const safePath = assertValidVaultPathBlock("delete", path5);
+        if (this.api.deletePath) {
+          await this.api.deletePath(this.vaultRoot, safePath, false);
+        }
+      }
+      async process(path5, fn) {
+        const content = await this.read(path5);
+        await this.write(path5, fn(content));
+      }
+    };
+    _vaultWalkPluginPromise = null;
+    CapacitorVaultFS = class {
+      vaultRoot;
+      isAbsolute;
+      constructor(vaultRoot) {
+        this.isAbsolute = vaultRoot.startsWith("/");
+        this.vaultRoot = vaultRoot;
+      }
+      resolve(path5) {
+        const base = path5 ? `${this.vaultRoot}/${path5}` : this.vaultRoot;
+        if (this.isAbsolute) {
+          const encoded = base.split("/").map(encodeFileUriSegmentBlock).join("/");
+          return `file://${encoded}`;
+        }
+        return base;
+      }
+      async fsOpts(path5) {
+        if (this.isAbsolute) {
+          return { path: this.resolve(path5) };
+        }
+        const { Directory } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        return { path: this.resolve(path5), directory: Directory.Documents };
+      }
+      async read(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeReadBlock(linked);
+        const safePath = assertValidVaultPathBlock("read", path5);
+        const { Filesystem, Encoding } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = await this.fsOpts(safePath);
+        const result = await Filesystem.readFile({ ...opts, encoding: Encoding.UTF8 });
+        return result.data;
+      }
+      /** Crash-safe: write a temp beside the target, then rename over it.
+       *
+       *  `Filesystem.writeFile` truncates before writing, and on iPad that window
+       *  is where the OS kills WebContent. For a `.excalidraw.md` — one JSON blob —
+       *  a truncated file is not "lost recent strokes", it is an unparseable file:
+       *  the whole drawing. See docs/contracts/DURABILITY.md.
+       *
+       *  Weaker than the Electron path in two ways, both unavoidable here and both
+       *  still far better than truncating:
+       *   - no `fsync`, so a power loss can still lose the bytes behind the rename;
+       *   - `rename` may refuse an existing destination, so the target is removed
+       *     first. In that window the temp is the only copy — which is why
+       *     `sweepAtomicTempsBlock` never removes a temp whose target is missing. */
+      async write(path5, data) {
+        const safePath = assertValidVaultPathBlock("write", path5);
+        const { Filesystem, Encoding } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const tempPath = atomicTempPathBlock(safePath);
+        const tempOpts = await this.fsOpts(tempPath);
+        const finalOpts = await this.fsOpts(safePath);
+        try {
+          await Filesystem.writeFile({ ...tempOpts, data, encoding: Encoding.UTF8, recursive: true });
+          await this.renameOverwrite(tempOpts, finalOpts);
+        } catch (err) {
+          await Filesystem.deleteFile(tempOpts).catch(() => {
+          });
+          throw err;
+        }
+        notifyFileChanged(safePath);
+      }
+      /** Rename `from` onto `to`, removing `to` first if the platform will not
+       *  overwrite. Tries the atomic form first so the destructive path is only
+       *  taken when the platform forces it. */
+      async renameOverwrite(from, to) {
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = {
+          from: from.path,
+          to: to.path,
+          ...from.directory ? { directory: from.directory } : {}
+        };
+        try {
+          await Filesystem.rename(opts);
+          return;
+        } catch {
+        }
+        await Filesystem.deleteFile(to).catch(() => {
+        });
+        await Filesystem.rename(opts);
+      }
+      async readBytes(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeReadBytesBlock(linked);
+        const safePath = assertValidVaultPathBlock("readBytes", path5);
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = await this.fsOpts(safePath);
+        const result = await Filesystem.readFile(opts);
+        if (typeof result.data === "string") {
+          return base64ToBytesBlock(result.data);
+        }
+        const arrayBuffer = await result.data.arrayBuffer();
+        return new Uint8Array(arrayBuffer);
+      }
+      async writeBytes(path5, data) {
+        const safePath = assertValidVaultPathBlock("writeBytes", path5);
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const tempPath = atomicTempPathBlock(safePath);
+        const tempOpts = await this.fsOpts(tempPath);
+        const finalOpts = await this.fsOpts(safePath);
+        try {
+          await Filesystem.writeFile({
+            ...tempOpts,
+            data: bytesToBase64Block(data),
+            recursive: true
+          });
+          await this.renameOverwrite(tempOpts, finalOpts);
+        } catch (err) {
+          await Filesystem.deleteFile(tempOpts).catch(() => {
+          });
+          throw err;
+        }
+        notifyFileChanged(safePath);
+      }
+      async create(path5, data) {
+        if (await this.exists(path5)) throw new Error(`File already exists: ${path5}`);
+        await this.write(path5, data);
+      }
+      async list(path5) {
+        const safePath = assertValidVaultPathBlock("list", path5, { allowEmpty: true });
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const exists = await this.exists(safePath).catch(() => false);
+        if (!exists) return { files: [], folders: [] };
+        const opts = await this.fsOpts(safePath);
+        const result = await Filesystem.readdir(opts);
+        const files = [];
+        const folders = [];
+        for (const f of result.files) {
+          if (f.name.startsWith(".")) continue;
+          if (f.type === "directory") folders.push(f.name);
+          else files.push(f.name);
+        }
+        return { files, folders };
+      }
+      // readdir already carries each file's mtime: one bridge call for the folder
+      async listFileStats(path5) {
+        const safePath = assertValidVaultPathBlock("listFileStats", path5, { allowEmpty: true });
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const exists = await this.exists(safePath).catch(() => false);
+        if (!exists) return [];
+        const result = await Filesystem.readdir(await this.fsOpts(safePath));
+        return result.files.filter((f) => f.type !== "directory" && !f.name.startsWith(".")).map((f) => ({ name: f.name, mtimeMs: Number(f.mtime) || 0, size: Number(f.size) || 0 }));
+      }
+      async walkVault(extensions = [".md"]) {
+        try {
+          const native = await walkVaultNativeBlock(this.vaultRoot, extensions);
+          if (native) return native;
+        } catch (err) {
+          logDebug(
+            "Native vault walk unavailable \u2014 falling back to readdir walk",
+            err instanceof Error ? err.message : String(err),
+            "fsBlock"
+          );
+        }
+        const extSet = new Set(extensions);
+        const entries2 = [];
+        const excludedPrefixes = getSyncExcludedPathPrefixes();
+        const walk = async (dirPath, dirUri, relPrefix) => {
+          const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+          const opts = dirUri ? { path: dirUri } : this.isAbsolute ? { path: `file://${dirPath}` } : { path: dirPath, directory: (await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1))).Directory.Documents };
+          const result = await Filesystem.readdir(opts);
+          const subdirPromises = [];
+          const fileStatPromises = [];
+          for (const item of result.files) {
+            if (item.name.startsWith(".") || EXCLUDED_DIRS.has(item.name)) continue;
+            const relPath = relPrefix ? `${relPrefix}/${item.name}` : item.name;
+            if (excludedPrefixes.length > 0 && isPathSyncExcluded(relPath, excludedPrefixes)) continue;
+            const itemUri = item.uri;
+            if (item.type === "directory") {
+              const childDir = `${dirPath}/${item.name}`;
+              subdirPromises.push(
+                walk(childDir, itemUri ?? null, relPath).catch((err) => {
+                  const message = err instanceof Error ? err.message : String(err);
+                  logDebug(`Skipped iCloud-stale subdirectory during walk: ${relPath}`, message, "fsBlock");
+                })
+              );
+            } else {
+              const ext = "." + item.name.split(".").pop()?.toLowerCase();
+              if (!extSet.has(ext || "")) continue;
+              const stOpts = itemUri ? { path: itemUri } : this.isAbsolute ? { path: `file://${dirPath}/${item.name}` } : { path: `${dirPath}/${item.name}`, directory: (await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1))).Directory.Documents };
+              fileStatPromises.push(
+                Filesystem.stat(stOpts).then((st) => {
+                  entries2.push({
+                    path: relPath,
+                    size: st.size,
+                    mtime: (st.mtime || 0) / 1e3,
+                    ctime: (st.ctime || st.mtime || 0) / 1e3
+                  });
+                }).catch((err) => {
+                  const message = err instanceof Error ? err.message : String(err);
+                  logDebug(`Skipped iCloud-stale file during walk stat: ${relPath}`, message, "fsBlock");
+                })
+              );
+            }
+          }
+          await Promise.all([...subdirPromises, ...fileStatPromises]);
+        };
+        await walk(this.vaultRoot, null, "");
+        return entries2;
+      }
+      async stat(path5) {
+        const linked = remoteLinkedCodeTargetBlock(path5);
+        if (linked) return remoteLinkedCodeStatBlock(linked);
+        const safePath = assertValidVaultPathBlock("stat", path5);
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = await this.fsOpts(safePath);
+        const st = await Filesystem.stat(opts);
+        return {
+          size: st.size,
+          mtime: (st.mtime || 0) / 1e3,
+          ctime: (st.ctime || st.mtime || 0) / 1e3
+        };
+      }
+      async exists(path5) {
+        if (isLinkedDocumentPathBlock(path5)) return this.stat(path5).then(() => true, () => false);
+        const safePath = vaultPathOrNullBlock("exists", path5, { allowEmpty: true });
+        if (safePath === null) return false;
+        if (!safePath) return true;
+        const normalized = safePath.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        if (!normalized) return true;
+        const slashIndex = normalized.lastIndexOf("/");
+        const parent = slashIndex >= 0 ? normalized.slice(0, slashIndex) : "";
+        const name = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
+        if (!name) return true;
+        const { Filesystem, Directory } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        try {
+          const parentOpts = this.isAbsolute ? { path: parent ? this.resolve(parent) : this.resolve("") } : { path: parent ? this.resolve(parent) : this.vaultRoot, directory: Directory.Documents };
+          const listed = await Filesystem.readdir(parentOpts);
+          const placeholderName = `.${name}.icloud`;
+          return listed.files.some((entry) => entry.name === name || entry.name === placeholderName);
+        } catch {
+          return false;
+        }
+      }
+      async mkdir(path5) {
+        const safePath = assertValidVaultPathBlock("mkdir", path5, { allowEmpty: true });
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = await this.fsOpts(safePath);
+        const exists = await this.exists(safePath).catch(() => false);
+        if (exists) return;
+        try {
+          await Filesystem.mkdir({ ...opts, recursive: true });
+        } catch (error) {
+          if (isAlreadyExistsFilesystemErrorBlock(error)) return;
+          throw error;
+        }
+      }
+      async delete(path5) {
+        const safePath = assertValidVaultPathBlock("delete", path5);
+        const { Filesystem } = await Promise.resolve().then(() => __toESM(require_plugin_cjs(), 1));
+        const opts = await this.fsOpts(safePath);
+        await Filesystem.deleteFile(opts);
+      }
+      async process(path5, fn) {
+        const content = await this.read(path5);
+        await this.write(path5, fn(content));
+      }
+    };
+    BROWSER_VAULT_ROOT_BLOCK = "browser-fs";
+    _instance = null;
+    _browserInstance = null;
+    DEFAULT_CAPACITOR_VAULT_ROOT = "LTM-Vault";
+  }
+});
+
+// node_modules/js-yaml/dist/js-yaml.mjs
+function getDefaultExportFromCjs(x) {
+  return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
+}
+function requireCommon() {
+  if (hasRequiredCommon) return common;
+  hasRequiredCommon = 1;
+  function isNothing(subject) {
+    return typeof subject === "undefined" || subject === null;
+  }
+  function isObject(subject) {
+    return typeof subject === "object" && subject !== null;
+  }
+  function toArray(sequence) {
+    if (Array.isArray(sequence)) return sequence;
+    else if (isNothing(sequence)) return [];
+    return [sequence];
+  }
+  function extend(target, source2) {
+    if (source2) {
+      const sourceKeys = Object.keys(source2);
+      for (let index = 0, length = sourceKeys.length; index < length; index += 1) {
+        const key = sourceKeys[index];
+        target[key] = source2[key];
+      }
+    }
+    return target;
+  }
+  function repeat(string, count) {
+    let result = "";
+    for (let cycle = 0; cycle < count; cycle += 1) {
+      result += string;
+    }
+    return result;
+  }
+  function isNegativeZero(number) {
+    return number === 0 && Number.NEGATIVE_INFINITY === 1 / number;
+  }
+  common.isNothing = isNothing;
+  common.isObject = isObject;
+  common.toArray = toArray;
+  common.repeat = repeat;
+  common.isNegativeZero = isNegativeZero;
+  common.extend = extend;
+  return common;
+}
+function requireException() {
+  if (hasRequiredException) return exception;
+  hasRequiredException = 1;
+  function formatError(exception2, compact) {
+    let where = "";
+    const message = exception2.reason || "(unknown reason)";
+    if (!exception2.mark) return message;
+    if (exception2.mark.name) {
+      where += 'in "' + exception2.mark.name + '" ';
+    }
+    where += "(" + (exception2.mark.line + 1) + ":" + (exception2.mark.column + 1) + ")";
+    if (!compact && exception2.mark.snippet) {
+      where += "\n\n" + exception2.mark.snippet;
+    }
+    return message + " " + where;
+  }
+  function YAMLException2(reason, mark) {
+    Error.call(this);
+    this.name = "YAMLException";
+    this.reason = reason;
+    this.mark = mark;
+    this.message = formatError(this, false);
+    if (Error.captureStackTrace) {
+      Error.captureStackTrace(this, this.constructor);
+    } else {
+      this.stack = new Error().stack || "";
+    }
+  }
+  YAMLException2.prototype = Object.create(Error.prototype);
+  YAMLException2.prototype.constructor = YAMLException2;
+  YAMLException2.prototype.toString = function toString(compact) {
+    return this.name + ": " + formatError(this, compact);
+  };
+  exception = YAMLException2;
+  return exception;
+}
+function requireSnippet() {
+  if (hasRequiredSnippet) return snippet;
+  hasRequiredSnippet = 1;
+  const common2 = requireCommon();
+  function getLine(buffer, lineStart, lineEnd, position, maxLineLength) {
+    let head = "";
+    let tail = "";
+    const maxHalfLength = Math.floor(maxLineLength / 2) - 1;
+    if (position - lineStart > maxHalfLength) {
+      head = " ... ";
+      lineStart = position - maxHalfLength + head.length;
+    }
+    if (lineEnd - position > maxHalfLength) {
+      tail = " ...";
+      lineEnd = position + maxHalfLength - tail.length;
+    }
+    return {
+      str: head + buffer.slice(lineStart, lineEnd).replace(/\t/g, "\u2192") + tail,
+      pos: position - lineStart + head.length
+      // relative position
+    };
+  }
+  function padStart(string, max) {
+    return common2.repeat(" ", max - string.length) + string;
+  }
+  function makeSnippet(mark, options) {
+    options = Object.create(options || null);
+    if (!mark.buffer) return null;
+    if (!options.maxLength) options.maxLength = 79;
+    if (typeof options.indent !== "number") options.indent = 1;
+    if (typeof options.linesBefore !== "number") options.linesBefore = 3;
+    if (typeof options.linesAfter !== "number") options.linesAfter = 2;
+    const re = /\r?\n|\r|\0/g;
+    const lineStarts = [0];
+    const lineEnds = [];
+    let match;
+    let foundLineNo = -1;
+    while (match = re.exec(mark.buffer)) {
+      lineEnds.push(match.index);
+      lineStarts.push(match.index + match[0].length);
+      if (mark.position <= match.index && foundLineNo < 0) {
+        foundLineNo = lineStarts.length - 2;
+      }
+    }
+    if (foundLineNo < 0) foundLineNo = lineStarts.length - 1;
+    let result = "";
+    const lineNoLength = Math.min(mark.line + options.linesAfter, lineEnds.length).toString().length;
+    const maxLineLength = options.maxLength - (options.indent + lineNoLength + 3);
+    for (let i = 1; i <= options.linesBefore; i++) {
+      if (foundLineNo - i < 0) break;
+      const line2 = getLine(
+        mark.buffer,
+        lineStarts[foundLineNo - i],
+        lineEnds[foundLineNo - i],
+        mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo - i]),
+        maxLineLength
+      );
+      result = common2.repeat(" ", options.indent) + padStart((mark.line - i + 1).toString(), lineNoLength) + " | " + line2.str + "\n" + result;
+    }
+    const line = getLine(mark.buffer, lineStarts[foundLineNo], lineEnds[foundLineNo], mark.position, maxLineLength);
+    result += common2.repeat(" ", options.indent) + padStart((mark.line + 1).toString(), lineNoLength) + " | " + line.str + "\n";
+    result += common2.repeat("-", options.indent + lineNoLength + 3 + line.pos) + "^\n";
+    for (let i = 1; i <= options.linesAfter; i++) {
+      if (foundLineNo + i >= lineEnds.length) break;
+      const line2 = getLine(
+        mark.buffer,
+        lineStarts[foundLineNo + i],
+        lineEnds[foundLineNo + i],
+        mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo + i]),
+        maxLineLength
+      );
+      result += common2.repeat(" ", options.indent) + padStart((mark.line + i + 1).toString(), lineNoLength) + " | " + line2.str + "\n";
+    }
+    return result.replace(/\n$/, "");
+  }
+  snippet = makeSnippet;
+  return snippet;
+}
+function requireType() {
+  if (hasRequiredType) return type;
+  hasRequiredType = 1;
+  const YAMLException2 = requireException();
+  const TYPE_CONSTRUCTOR_OPTIONS = [
+    "kind",
+    "multi",
+    "resolve",
+    "construct",
+    "instanceOf",
+    "predicate",
+    "represent",
+    "representName",
+    "defaultStyle",
+    "styleAliases"
+  ];
+  const YAML_NODE_KINDS = [
+    "scalar",
+    "sequence",
+    "mapping"
+  ];
+  function compileStyleAliases(map2) {
+    const result = {};
+    if (map2 !== null) {
+      Object.keys(map2).forEach(function(style) {
+        map2[style].forEach(function(alias) {
+          result[String(alias)] = style;
+        });
+      });
+    }
+    return result;
+  }
+  function Type2(tag, options) {
+    options = options || {};
+    Object.keys(options).forEach(function(name) {
+      if (TYPE_CONSTRUCTOR_OPTIONS.indexOf(name) === -1) {
+        throw new YAMLException2('Unknown option "' + name + '" is met in definition of "' + tag + '" YAML type.');
+      }
+    });
+    this.options = options;
+    this.tag = tag;
+    this.kind = options["kind"] || null;
+    this.resolve = options["resolve"] || function() {
+      return true;
+    };
+    this.construct = options["construct"] || function(data) {
+      return data;
+    };
+    this.instanceOf = options["instanceOf"] || null;
+    this.predicate = options["predicate"] || null;
+    this.represent = options["represent"] || null;
+    this.representName = options["representName"] || null;
+    this.defaultStyle = options["defaultStyle"] || null;
+    this.multi = options["multi"] || false;
+    this.styleAliases = compileStyleAliases(options["styleAliases"] || null);
+    if (YAML_NODE_KINDS.indexOf(this.kind) === -1) {
+      throw new YAMLException2('Unknown kind "' + this.kind + '" is specified for "' + tag + '" YAML type.');
+    }
+  }
+  type = Type2;
+  return type;
+}
+function requireSchema() {
+  if (hasRequiredSchema) return schema;
+  hasRequiredSchema = 1;
+  const YAMLException2 = requireException();
+  const Type2 = requireType();
+  function compileList(schema2, name) {
+    const result = [];
+    schema2[name].forEach(function(currentType) {
+      let newIndex = result.length;
+      result.forEach(function(previousType, previousIndex) {
+        if (previousType.tag === currentType.tag && previousType.kind === currentType.kind && previousType.multi === currentType.multi) {
+          newIndex = previousIndex;
+        }
+      });
+      result[newIndex] = currentType;
+    });
+    return result;
+  }
+  function compileMap() {
+    const result = {
+      scalar: {},
+      sequence: {},
+      mapping: {},
+      fallback: {},
+      multi: {
+        scalar: [],
+        sequence: [],
+        mapping: [],
+        fallback: []
+      }
+    };
+    function collectType(type2) {
+      if (type2.multi) {
+        result.multi[type2.kind].push(type2);
+        result.multi["fallback"].push(type2);
+      } else {
+        result[type2.kind][type2.tag] = result["fallback"][type2.tag] = type2;
+      }
+    }
+    for (let index = 0, length = arguments.length; index < length; index += 1) {
+      arguments[index].forEach(collectType);
+    }
+    return result;
+  }
+  function Schema2(definition) {
+    return this.extend(definition);
+  }
+  Schema2.prototype.extend = function extend(definition) {
+    let implicit = [];
+    let explicit = [];
+    if (definition instanceof Type2) {
+      explicit.push(definition);
+    } else if (Array.isArray(definition)) {
+      explicit = explicit.concat(definition);
+    } else if (definition && (Array.isArray(definition.implicit) || Array.isArray(definition.explicit))) {
+      if (definition.implicit) implicit = implicit.concat(definition.implicit);
+      if (definition.explicit) explicit = explicit.concat(definition.explicit);
+    } else {
+      throw new YAMLException2("Schema.extend argument should be a Type, [ Type ], or a schema definition ({ implicit: [...], explicit: [...] })");
+    }
+    implicit.forEach(function(type2) {
+      if (!(type2 instanceof Type2)) {
+        throw new YAMLException2("Specified list of YAML types (or a single Type object) contains a non-Type object.");
+      }
+      if (type2.loadKind && type2.loadKind !== "scalar") {
+        throw new YAMLException2("There is a non-scalar type in the implicit list of a schema. Implicit resolving of such types is not supported.");
+      }
+      if (type2.multi) {
+        throw new YAMLException2("There is a multi type in the implicit list of a schema. Multi tags can only be listed as explicit.");
+      }
+    });
+    explicit.forEach(function(type2) {
+      if (!(type2 instanceof Type2)) {
+        throw new YAMLException2("Specified list of YAML types (or a single Type object) contains a non-Type object.");
+      }
+    });
+    const result = Object.create(Schema2.prototype);
+    result.implicit = (this.implicit || []).concat(implicit);
+    result.explicit = (this.explicit || []).concat(explicit);
+    result.compiledImplicit = compileList(result, "implicit");
+    result.compiledExplicit = compileList(result, "explicit");
+    result.compiledTypeMap = compileMap(result.compiledImplicit, result.compiledExplicit);
+    return result;
+  };
+  schema = Schema2;
+  return schema;
+}
+function requireStr() {
+  if (hasRequiredStr) return str;
+  hasRequiredStr = 1;
+  const Type2 = requireType();
+  str = new Type2("tag:yaml.org,2002:str", {
+    kind: "scalar",
+    construct: function(data) {
+      return data !== null ? data : "";
+    }
+  });
+  return str;
+}
+function requireSeq() {
+  if (hasRequiredSeq) return seq;
+  hasRequiredSeq = 1;
+  const Type2 = requireType();
+  seq = new Type2("tag:yaml.org,2002:seq", {
+    kind: "sequence",
+    construct: function(data) {
+      return data !== null ? data : [];
+    }
+  });
+  return seq;
+}
+function requireMap() {
+  if (hasRequiredMap) return map;
+  hasRequiredMap = 1;
+  const Type2 = requireType();
+  map = new Type2("tag:yaml.org,2002:map", {
+    kind: "mapping",
+    construct: function(data) {
+      return data !== null ? data : {};
+    }
+  });
+  return map;
+}
+function requireFailsafe() {
+  if (hasRequiredFailsafe) return failsafe;
+  hasRequiredFailsafe = 1;
+  const Schema2 = requireSchema();
+  failsafe = new Schema2({
+    explicit: [
+      requireStr(),
+      requireSeq(),
+      requireMap()
+    ]
+  });
+  return failsafe;
+}
+function require_null() {
+  if (hasRequired_null) return _null;
+  hasRequired_null = 1;
+  const Type2 = requireType();
+  function resolveYamlNull(data) {
+    if (data === null) return true;
+    const max = data.length;
+    return max === 1 && data === "~" || max === 4 && (data === "null" || data === "Null" || data === "NULL");
+  }
+  function constructYamlNull() {
+    return null;
+  }
+  function isNull(object) {
+    return object === null;
+  }
+  _null = new Type2("tag:yaml.org,2002:null", {
+    kind: "scalar",
+    resolve: resolveYamlNull,
+    construct: constructYamlNull,
+    predicate: isNull,
+    represent: {
+      canonical: function() {
+        return "~";
+      },
+      lowercase: function() {
+        return "null";
+      },
+      uppercase: function() {
+        return "NULL";
+      },
+      camelcase: function() {
+        return "Null";
+      },
+      empty: function() {
+        return "";
+      }
+    },
+    defaultStyle: "lowercase"
+  });
+  return _null;
+}
+function requireBool() {
+  if (hasRequiredBool) return bool;
+  hasRequiredBool = 1;
+  const Type2 = requireType();
+  function resolveYamlBoolean(data) {
+    if (data === null) return false;
+    const max = data.length;
+    return max === 4 && (data === "true" || data === "True" || data === "TRUE") || max === 5 && (data === "false" || data === "False" || data === "FALSE");
+  }
+  function constructYamlBoolean(data) {
+    return data === "true" || data === "True" || data === "TRUE";
+  }
+  function isBoolean(object) {
+    return Object.prototype.toString.call(object) === "[object Boolean]";
+  }
+  bool = new Type2("tag:yaml.org,2002:bool", {
+    kind: "scalar",
+    resolve: resolveYamlBoolean,
+    construct: constructYamlBoolean,
+    predicate: isBoolean,
+    represent: {
+      lowercase: function(object) {
+        return object ? "true" : "false";
+      },
+      uppercase: function(object) {
+        return object ? "TRUE" : "FALSE";
+      },
+      camelcase: function(object) {
+        return object ? "True" : "False";
+      }
+    },
+    defaultStyle: "lowercase"
+  });
+  return bool;
+}
+function requireInt() {
+  if (hasRequiredInt) return int;
+  hasRequiredInt = 1;
+  const common2 = requireCommon();
+  const Type2 = requireType();
+  function isHexCode(c) {
+    return c >= 48 && c <= 57 || c >= 65 && c <= 70 || c >= 97 && c <= 102;
+  }
+  function isOctCode(c) {
+    return c >= 48 && c <= 55;
+  }
+  function isDecCode(c) {
+    return c >= 48 && c <= 57;
+  }
+  function resolveYamlInteger(data) {
+    if (data === null) return false;
+    const max = data.length;
+    let index = 0;
+    let hasDigits = false;
+    if (!max) return false;
+    let ch = data[index];
+    if (ch === "-" || ch === "+") {
+      ch = data[++index];
+    }
+    if (ch === "0") {
+      if (index + 1 === max) return true;
+      ch = data[++index];
+      if (ch === "b") {
+        index++;
+        for (; index < max; index++) {
+          ch = data[index];
+          if (ch !== "0" && ch !== "1") return false;
+          hasDigits = true;
+        }
+        return hasDigits && isFinite(parseYamlInteger(data));
+      }
+      if (ch === "x") {
+        index++;
+        for (; index < max; index++) {
+          if (!isHexCode(data.charCodeAt(index))) return false;
+          hasDigits = true;
+        }
+        return hasDigits && isFinite(parseYamlInteger(data));
+      }
+      if (ch === "o") {
+        index++;
+        for (; index < max; index++) {
+          if (!isOctCode(data.charCodeAt(index))) return false;
+          hasDigits = true;
+        }
+        return hasDigits && isFinite(parseYamlInteger(data));
+      }
+    }
+    for (; index < max; index++) {
+      if (!isDecCode(data.charCodeAt(index))) {
+        return false;
+      }
+      hasDigits = true;
+    }
+    if (!hasDigits) return false;
+    return isFinite(parseYamlInteger(data));
+  }
+  function parseYamlInteger(data) {
+    let value = data;
+    let sign = 1;
+    let ch = value[0];
+    if (ch === "-" || ch === "+") {
+      if (ch === "-") sign = -1;
+      value = value.slice(1);
+      ch = value[0];
+    }
+    if (value === "0") return 0;
+    if (ch === "0") {
+      if (value[1] === "b") return sign * parseInt(value.slice(2), 2);
+      if (value[1] === "x") return sign * parseInt(value.slice(2), 16);
+      if (value[1] === "o") return sign * parseInt(value.slice(2), 8);
+    }
+    return sign * parseInt(value, 10);
+  }
+  function constructYamlInteger(data) {
+    return parseYamlInteger(data);
+  }
+  function isInteger(object) {
+    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 === 0 && !common2.isNegativeZero(object));
+  }
+  int = new Type2("tag:yaml.org,2002:int", {
+    kind: "scalar",
+    resolve: resolveYamlInteger,
+    construct: constructYamlInteger,
+    predicate: isInteger,
+    represent: {
+      binary: function(obj) {
+        return obj >= 0 ? "0b" + obj.toString(2) : "-0b" + obj.toString(2).slice(1);
+      },
+      octal: function(obj) {
+        return obj >= 0 ? "0o" + obj.toString(8) : "-0o" + obj.toString(8).slice(1);
+      },
+      decimal: function(obj) {
+        return obj.toString(10);
+      },
+      hexadecimal: function(obj) {
+        return obj >= 0 ? "0x" + obj.toString(16).toUpperCase() : "-0x" + obj.toString(16).toUpperCase().slice(1);
+      }
+    },
+    defaultStyle: "decimal",
+    styleAliases: {
+      binary: [2, "bin"],
+      octal: [8, "oct"],
+      decimal: [10, "dec"],
+      hexadecimal: [16, "hex"]
+    }
+  });
+  return int;
+}
+function requireFloat() {
+  if (hasRequiredFloat) return float;
+  hasRequiredFloat = 1;
+  const common2 = requireCommon();
+  const Type2 = requireType();
+  const YAML_FLOAT_PATTERN = new RegExp(
+    // 2.5e4, 2.5 and integers
+    "^(?:[-+]?(?:[0-9]+)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$"
+  );
+  const YAML_FLOAT_SPECIAL_PATTERN = new RegExp(
+    "^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$"
+  );
+  function resolveYamlFloat(data) {
+    if (data === null) return false;
+    if (!YAML_FLOAT_PATTERN.test(data)) {
+      return false;
+    }
+    if (isFinite(parseFloat(data, 10))) {
+      return true;
+    }
+    return YAML_FLOAT_SPECIAL_PATTERN.test(data);
+  }
+  function constructYamlFloat(data) {
+    let value = data.toLowerCase();
+    const sign = value[0] === "-" ? -1 : 1;
+    if ("+-".indexOf(value[0]) >= 0) {
+      value = value.slice(1);
+    }
+    if (value === ".inf") {
+      return sign === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+    } else if (value === ".nan") {
+      return NaN;
+    }
+    return sign * parseFloat(value, 10);
+  }
+  const SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
+  function representYamlFloat(object, style) {
+    if (isNaN(object)) {
+      switch (style) {
+        case "lowercase":
+          return ".nan";
+        case "uppercase":
+          return ".NAN";
+        case "camelcase":
+          return ".NaN";
+      }
+    } else if (Number.POSITIVE_INFINITY === object) {
+      switch (style) {
+        case "lowercase":
+          return ".inf";
+        case "uppercase":
+          return ".INF";
+        case "camelcase":
+          return ".Inf";
+      }
+    } else if (Number.NEGATIVE_INFINITY === object) {
+      switch (style) {
+        case "lowercase":
+          return "-.inf";
+        case "uppercase":
+          return "-.INF";
+        case "camelcase":
+          return "-.Inf";
+      }
+    } else if (common2.isNegativeZero(object)) {
+      return "-0.0";
+    }
+    const res = object.toString(10);
+    return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
+  }
+  function isFloat(object) {
+    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 !== 0 || common2.isNegativeZero(object));
+  }
+  float = new Type2("tag:yaml.org,2002:float", {
+    kind: "scalar",
+    resolve: resolveYamlFloat,
+    construct: constructYamlFloat,
+    predicate: isFloat,
+    represent: representYamlFloat,
+    defaultStyle: "lowercase"
+  });
+  return float;
+}
+function requireJson() {
+  if (hasRequiredJson) return json;
+  hasRequiredJson = 1;
+  json = requireFailsafe().extend({
+    implicit: [
+      require_null(),
+      requireBool(),
+      requireInt(),
+      requireFloat()
+    ]
+  });
+  return json;
+}
+function requireCore() {
+  if (hasRequiredCore) return core;
+  hasRequiredCore = 1;
+  core = requireJson();
+  return core;
+}
+function requireTimestamp() {
+  if (hasRequiredTimestamp) return timestamp;
+  hasRequiredTimestamp = 1;
+  const Type2 = requireType();
+  const YAML_DATE_REGEXP = new RegExp(
+    "^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$"
+  );
+  const YAML_TIMESTAMP_REGEXP = new RegExp(
+    "^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$"
+  );
+  function resolveYamlTimestamp(data) {
+    if (data === null) return false;
+    if (YAML_DATE_REGEXP.exec(data) !== null) return true;
+    if (YAML_TIMESTAMP_REGEXP.exec(data) !== null) return true;
+    return false;
+  }
+  function constructYamlTimestamp(data) {
+    let fraction = 0;
+    let delta = null;
+    let match = YAML_DATE_REGEXP.exec(data);
+    if (match === null) match = YAML_TIMESTAMP_REGEXP.exec(data);
+    if (match === null) throw new Error("Date resolve error");
+    const year = +match[1];
+    const month = +match[2] - 1;
+    const day = +match[3];
+    if (!match[4]) {
+      return new Date(Date.UTC(year, month, day));
+    }
+    const hour = +match[4];
+    const minute = +match[5];
+    const second = +match[6];
+    if (match[7]) {
+      fraction = match[7].slice(0, 3);
+      while (fraction.length < 3) {
+        fraction += "0";
+      }
+      fraction = +fraction;
+    }
+    if (match[9]) {
+      const tzHour = +match[10];
+      const tzMinute = +(match[11] || 0);
+      delta = (tzHour * 60 + tzMinute) * 6e4;
+      if (match[9] === "-") delta = -delta;
+    }
+    const date = new Date(Date.UTC(year, month, day, hour, minute, second, fraction));
+    if (delta) date.setTime(date.getTime() - delta);
+    return date;
+  }
+  function representYamlTimestamp(object) {
+    return object.toISOString();
+  }
+  timestamp = new Type2("tag:yaml.org,2002:timestamp", {
+    kind: "scalar",
+    resolve: resolveYamlTimestamp,
+    construct: constructYamlTimestamp,
+    instanceOf: Date,
+    represent: representYamlTimestamp
+  });
+  return timestamp;
+}
+function requireMerge() {
+  if (hasRequiredMerge) return merge;
+  hasRequiredMerge = 1;
+  const Type2 = requireType();
+  function resolveYamlMerge(data) {
+    return data === "<<" || data === null;
+  }
+  merge = new Type2("tag:yaml.org,2002:merge", {
+    kind: "scalar",
+    resolve: resolveYamlMerge
+  });
+  return merge;
+}
+function requireBinary() {
+  if (hasRequiredBinary) return binary;
+  hasRequiredBinary = 1;
+  const Type2 = requireType();
+  const BASE64_MAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n\r";
+  function resolveYamlBinary(data) {
+    if (data === null) return false;
+    let bitlen = 0;
+    const max = data.length;
+    const map2 = BASE64_MAP;
+    for (let idx = 0; idx < max; idx++) {
+      const code = map2.indexOf(data.charAt(idx));
+      if (code > 64) continue;
+      if (code < 0) return false;
+      bitlen += 6;
+    }
+    return bitlen % 8 === 0;
+  }
+  function constructYamlBinary(data) {
+    const input = data.replace(/[\r\n=]/g, "");
+    const max = input.length;
+    const map2 = BASE64_MAP;
+    let bits = 0;
+    const result = [];
+    for (let idx = 0; idx < max; idx++) {
+      if (idx % 4 === 0 && idx) {
+        result.push(bits >> 16 & 255);
+        result.push(bits >> 8 & 255);
+        result.push(bits & 255);
+      }
+      bits = bits << 6 | map2.indexOf(input.charAt(idx));
+    }
+    const tailbits = max % 4 * 6;
+    if (tailbits === 0) {
+      result.push(bits >> 16 & 255);
+      result.push(bits >> 8 & 255);
+      result.push(bits & 255);
+    } else if (tailbits === 18) {
+      result.push(bits >> 10 & 255);
+      result.push(bits >> 2 & 255);
+    } else if (tailbits === 12) {
+      result.push(bits >> 4 & 255);
+    }
+    return new Uint8Array(result);
+  }
+  function representYamlBinary(object) {
+    let result = "";
+    let bits = 0;
+    const max = object.length;
+    const map2 = BASE64_MAP;
+    for (let idx = 0; idx < max; idx++) {
+      if (idx % 3 === 0 && idx) {
+        result += map2[bits >> 18 & 63];
+        result += map2[bits >> 12 & 63];
+        result += map2[bits >> 6 & 63];
+        result += map2[bits & 63];
+      }
+      bits = (bits << 8) + object[idx];
+    }
+    const tail = max % 3;
+    if (tail === 0) {
+      result += map2[bits >> 18 & 63];
+      result += map2[bits >> 12 & 63];
+      result += map2[bits >> 6 & 63];
+      result += map2[bits & 63];
+    } else if (tail === 2) {
+      result += map2[bits >> 10 & 63];
+      result += map2[bits >> 4 & 63];
+      result += map2[bits << 2 & 63];
+      result += map2[64];
+    } else if (tail === 1) {
+      result += map2[bits >> 2 & 63];
+      result += map2[bits << 4 & 63];
+      result += map2[64];
+      result += map2[64];
+    }
+    return result;
+  }
+  function isBinary(obj) {
+    return Object.prototype.toString.call(obj) === "[object Uint8Array]";
+  }
+  binary = new Type2("tag:yaml.org,2002:binary", {
+    kind: "scalar",
+    resolve: resolveYamlBinary,
+    construct: constructYamlBinary,
+    predicate: isBinary,
+    represent: representYamlBinary
+  });
+  return binary;
+}
+function requireOmap() {
+  if (hasRequiredOmap) return omap;
+  hasRequiredOmap = 1;
+  const Type2 = requireType();
+  const _hasOwnProperty = Object.prototype.hasOwnProperty;
+  const _toString = Object.prototype.toString;
+  function resolveYamlOmap(data) {
+    if (data === null) return true;
+    const objectKeys = [];
+    const object = data;
+    for (let index = 0, length = object.length; index < length; index += 1) {
+      const pair = object[index];
+      let pairHasKey = false;
+      if (_toString.call(pair) !== "[object Object]") return false;
+      let pairKey;
+      for (pairKey in pair) {
+        if (_hasOwnProperty.call(pair, pairKey)) {
+          if (!pairHasKey) pairHasKey = true;
+          else return false;
+        }
+      }
+      if (!pairHasKey) return false;
+      if (objectKeys.indexOf(pairKey) === -1) objectKeys.push(pairKey);
+      else return false;
+    }
+    return true;
+  }
+  function constructYamlOmap(data) {
+    return data !== null ? data : [];
+  }
+  omap = new Type2("tag:yaml.org,2002:omap", {
+    kind: "sequence",
+    resolve: resolveYamlOmap,
+    construct: constructYamlOmap
+  });
+  return omap;
+}
+function requirePairs() {
+  if (hasRequiredPairs) return pairs;
+  hasRequiredPairs = 1;
+  const Type2 = requireType();
+  const _toString = Object.prototype.toString;
+  function resolveYamlPairs(data) {
+    if (data === null) return true;
+    const object = data;
+    const result = new Array(object.length);
+    for (let index = 0, length = object.length; index < length; index += 1) {
+      const pair = object[index];
+      if (_toString.call(pair) !== "[object Object]") return false;
+      const keys = Object.keys(pair);
+      if (keys.length !== 1) return false;
+      result[index] = [keys[0], pair[keys[0]]];
+    }
+    return true;
+  }
+  function constructYamlPairs(data) {
+    if (data === null) return [];
+    const object = data;
+    const result = new Array(object.length);
+    for (let index = 0, length = object.length; index < length; index += 1) {
+      const pair = object[index];
+      const keys = Object.keys(pair);
+      result[index] = [keys[0], pair[keys[0]]];
+    }
+    return result;
+  }
+  pairs = new Type2("tag:yaml.org,2002:pairs", {
+    kind: "sequence",
+    resolve: resolveYamlPairs,
+    construct: constructYamlPairs
+  });
+  return pairs;
+}
+function requireSet() {
+  if (hasRequiredSet) return set;
+  hasRequiredSet = 1;
+  const Type2 = requireType();
+  const _hasOwnProperty = Object.prototype.hasOwnProperty;
+  function resolveYamlSet(data) {
+    if (data === null) return true;
+    const object = data;
+    for (const key in object) {
+      if (_hasOwnProperty.call(object, key)) {
+        if (object[key] !== null) return false;
+      }
+    }
+    return true;
+  }
+  function constructYamlSet(data) {
+    return data !== null ? data : {};
+  }
+  set = new Type2("tag:yaml.org,2002:set", {
+    kind: "mapping",
+    resolve: resolveYamlSet,
+    construct: constructYamlSet
+  });
+  return set;
+}
+function require_default() {
+  if (hasRequired_default) return _default;
+  hasRequired_default = 1;
+  _default = requireCore().extend({
+    implicit: [
+      requireTimestamp(),
+      requireMerge()
+    ],
+    explicit: [
+      requireBinary(),
+      requireOmap(),
+      requirePairs(),
+      requireSet()
+    ]
+  });
+  return _default;
+}
+function requireLoader() {
+  if (hasRequiredLoader) return loader;
+  hasRequiredLoader = 1;
+  const common2 = requireCommon();
+  const YAMLException2 = requireException();
+  const makeSnippet = requireSnippet();
+  const DEFAULT_SCHEMA2 = require_default();
+  const _hasOwnProperty = Object.prototype.hasOwnProperty;
+  const CONTEXT_FLOW_IN = 1;
+  const CONTEXT_FLOW_OUT = 2;
+  const CONTEXT_BLOCK_IN = 3;
+  const CONTEXT_BLOCK_OUT = 4;
+  const CHOMPING_CLIP = 1;
+  const CHOMPING_STRIP = 2;
+  const CHOMPING_KEEP = 3;
+  const PATTERN_NON_PRINTABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
+  const PATTERN_NON_ASCII_LINE_BREAKS = /[\x85\u2028\u2029]/;
+  const PATTERN_FLOW_INDICATORS = /[,\[\]{}]/;
+  const PATTERN_TAG_HANDLE = /^(?:!|!!|![0-9A-Za-z-]+!)$/;
+  const PATTERN_TAG_URI = /^(?:!|[^,\[\]{}])(?:%[0-9a-f]{2}|[0-9a-z\-#;/?:@&=+$,_.!~*'()\[\]])*$/i;
+  function _class(obj) {
+    return Object.prototype.toString.call(obj);
+  }
+  function isEol(c) {
+    return c === 10 || c === 13;
+  }
+  function isWhiteSpace(c) {
+    return c === 9 || c === 32;
+  }
+  function isWsOrEol(c) {
+    return c === 9 || c === 32 || c === 10 || c === 13;
+  }
+  function isFlowIndicator(c) {
+    return c === 44 || c === 91 || c === 93 || c === 123 || c === 125;
+  }
+  function fromHexCode(c) {
+    if (c >= 48 && c <= 57) {
+      return c - 48;
+    }
+    const lc = c | 32;
+    if (lc >= 97 && lc <= 102) {
+      return lc - 97 + 10;
+    }
+    return -1;
+  }
+  function escapedHexLen(c) {
+    if (c === 120) {
+      return 2;
+    }
+    if (c === 117) {
+      return 4;
+    }
+    if (c === 85) {
+      return 8;
+    }
+    return 0;
+  }
+  function fromDecimalCode(c) {
+    if (c >= 48 && c <= 57) {
+      return c - 48;
+    }
+    return -1;
+  }
+  function simpleEscapeSequence(c) {
+    switch (c) {
+      case 48:
+        return "\0";
+      case 97:
+        return "\x07";
+      case 98:
+        return "\b";
+      case 116:
+        return "	";
+      case 9:
+        return "	";
+      case 110:
+        return "\n";
+      case 118:
+        return "\v";
+      case 102:
+        return "\f";
+      case 114:
+        return "\r";
+      case 101:
+        return "\x1B";
+      case 32:
+        return " ";
+      case 34:
+        return '"';
+      case 47:
+        return "/";
+      case 92:
+        return "\\";
+      case 78:
+        return "\x85";
+      case 95:
+        return "\xA0";
+      case 76:
+        return "\u2028";
+      case 80:
+        return "\u2029";
+      default:
+        return "";
+    }
+  }
+  function charFromCodepoint(c) {
+    if (c <= 65535) {
+      return String.fromCharCode(c);
+    }
+    return String.fromCharCode(
+      (c - 65536 >> 10) + 55296,
+      (c - 65536 & 1023) + 56320
+    );
+  }
+  function setProperty(object, key, value) {
+    if (key === "__proto__") {
+      Object.defineProperty(object, key, {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value
+      });
+    } else {
+      object[key] = value;
+    }
+  }
+  const simpleEscapeCheck = new Array(256);
+  const simpleEscapeMap = new Array(256);
+  for (let i = 0; i < 256; i++) {
+    simpleEscapeCheck[i] = simpleEscapeSequence(i) ? 1 : 0;
+    simpleEscapeMap[i] = simpleEscapeSequence(i);
+  }
+  function State(input, options) {
+    this.input = input;
+    this.filename = options["filename"] || null;
+    this.schema = options["schema"] || DEFAULT_SCHEMA2;
+    this.onWarning = options["onWarning"] || null;
+    this.legacy = options["legacy"] || false;
+    this.json = options["json"] || false;
+    this.listener = options["listener"] || null;
+    this.maxDepth = typeof options["maxDepth"] === "number" ? options["maxDepth"] : 100;
+    this.maxTotalMergeKeys = typeof options["maxTotalMergeKeys"] === "number" ? options["maxTotalMergeKeys"] : 1e4;
+    this.implicitTypes = this.schema.compiledImplicit;
+    this.typeMap = this.schema.compiledTypeMap;
+    this.length = input.length;
+    this.position = 0;
+    this.line = 0;
+    this.lineStart = 0;
+    this.lineIndent = 0;
+    this.depth = 0;
+    this.totalMergeKeys = 0;
+    this.firstTabInLine = -1;
+    this.documents = [];
+    this.anchorMapTransactions = [];
+  }
+  function generateError(state, message) {
+    const mark = {
+      name: state.filename,
+      buffer: state.input.slice(0, -1),
+      // omit trailing \0
+      position: state.position,
+      line: state.line,
+      column: state.position - state.lineStart
+    };
+    mark.snippet = makeSnippet(mark);
+    return new YAMLException2(message, mark);
+  }
+  function throwError(state, message) {
+    throw generateError(state, message);
+  }
+  function throwWarning(state, message) {
+    if (state.onWarning) {
+      state.onWarning.call(null, generateError(state, message));
+    }
+  }
+  function storeAnchor(state, name, value) {
+    const transactions = state.anchorMapTransactions;
+    if (transactions.length !== 0) {
+      const transaction = transactions[transactions.length - 1];
+      if (!_hasOwnProperty.call(transaction, name)) {
+        transaction[name] = {
+          existed: _hasOwnProperty.call(state.anchorMap, name),
+          value: state.anchorMap[name]
+        };
+      }
+    }
+    state.anchorMap[name] = value;
+  }
+  function beginAnchorTransaction(state) {
+    state.anchorMapTransactions.push(/* @__PURE__ */ Object.create(null));
+  }
+  function commitAnchorTransaction(state) {
+    const transaction = state.anchorMapTransactions.pop();
+    const transactions = state.anchorMapTransactions;
+    if (transactions.length === 0) return;
+    const parent = transactions[transactions.length - 1];
+    const names = Object.keys(transaction);
+    for (let index = 0, length = names.length; index < length; index += 1) {
+      const name = names[index];
+      if (!_hasOwnProperty.call(parent, name)) {
+        parent[name] = transaction[name];
+      }
+    }
+  }
+  function rollbackAnchorTransaction(state) {
+    const transaction = state.anchorMapTransactions.pop();
+    const names = Object.keys(transaction);
+    for (let index = names.length - 1; index >= 0; index -= 1) {
+      const entry = transaction[names[index]];
+      if (entry.existed) {
+        state.anchorMap[names[index]] = entry.value;
+      } else {
+        delete state.anchorMap[names[index]];
+      }
+    }
+  }
+  function snapshotState(state) {
+    return {
+      position: state.position,
+      line: state.line,
+      lineStart: state.lineStart,
+      lineIndent: state.lineIndent,
+      firstTabInLine: state.firstTabInLine,
+      tag: state.tag,
+      anchor: state.anchor,
+      kind: state.kind,
+      result: state.result
+    };
+  }
+  function restoreState(state, snapshot2) {
+    state.position = snapshot2.position;
+    state.line = snapshot2.line;
+    state.lineStart = snapshot2.lineStart;
+    state.lineIndent = snapshot2.lineIndent;
+    state.firstTabInLine = snapshot2.firstTabInLine;
+    state.tag = snapshot2.tag;
+    state.anchor = snapshot2.anchor;
+    state.kind = snapshot2.kind;
+    state.result = snapshot2.result;
+  }
+  const directiveHandlers = {
+    YAML: function handleYamlDirective(state, name, args) {
+      if (state.version !== null) {
+        throwError(state, "duplication of %YAML directive");
+      }
+      if (args.length !== 1) {
+        throwError(state, "YAML directive accepts exactly one argument");
+      }
+      const match = /^([0-9]+)\.([0-9]+)$/.exec(args[0]);
+      if (match === null) {
+        throwError(state, "ill-formed argument of the YAML directive");
+      }
+      const major = parseInt(match[1], 10);
+      const minor = parseInt(match[2], 10);
+      if (major !== 1) {
+        throwError(state, "unacceptable YAML version of the document");
+      }
+      state.version = args[0];
+      state.checkLineBreaks = minor < 2;
+      if (minor !== 1 && minor !== 2) {
+        throwWarning(state, "unsupported YAML version of the document");
+      }
+    },
+    TAG: function handleTagDirective(state, name, args) {
+      let prefix;
+      if (args.length !== 2) {
+        throwError(state, "TAG directive accepts exactly two arguments");
+      }
+      const handle = args[0];
+      prefix = args[1];
+      if (!PATTERN_TAG_HANDLE.test(handle)) {
+        throwError(state, "ill-formed tag handle (first argument) of the TAG directive");
+      }
+      if (_hasOwnProperty.call(state.tagMap, handle)) {
+        throwError(state, 'there is a previously declared suffix for "' + handle + '" tag handle');
+      }
+      if (!PATTERN_TAG_URI.test(prefix)) {
+        throwError(state, "ill-formed tag prefix (second argument) of the TAG directive");
+      }
+      try {
+        prefix = decodeURIComponent(prefix);
+      } catch (err) {
+        throwError(state, "tag prefix is malformed: " + prefix);
+      }
+      state.tagMap[handle] = prefix;
+    }
+  };
+  function captureSegment(state, start, end, checkJson) {
+    if (start < end) {
+      const _result = state.input.slice(start, end);
+      if (checkJson) {
+        for (let _position = 0, _length = _result.length; _position < _length; _position += 1) {
+          const _character = _result.charCodeAt(_position);
+          if (!(_character === 9 || _character >= 32 && _character <= 1114111)) {
+            throwError(state, "expected valid JSON character");
+          }
+        }
+      } else if (PATTERN_NON_PRINTABLE.test(_result)) {
+        throwError(state, "the stream contains non-printable characters");
+      }
+      state.result += _result;
+    }
+  }
+  function mergeMappings(state, destination, source2, overridableKeys) {
+    if (!common2.isObject(source2)) {
+      throwError(state, "cannot merge mappings; the provided source object is unacceptable");
+    }
+    const sourceKeys = Object.keys(source2);
+    for (let index = 0, quantity = sourceKeys.length; index < quantity; index += 1) {
+      const key = sourceKeys[index];
+      if (state.maxTotalMergeKeys !== -1 && ++state.totalMergeKeys > state.maxTotalMergeKeys) {
+        throwError(state, "merge keys exceeded maxTotalMergeKeys (" + state.maxTotalMergeKeys + ")");
+      }
+      if (!_hasOwnProperty.call(destination, key)) {
+        setProperty(destination, key, source2[key]);
+        overridableKeys[key] = true;
+      }
+    }
+  }
+  function storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, startLine, startLineStart, startPos) {
+    if (Array.isArray(keyNode)) {
+      keyNode = Array.prototype.slice.call(keyNode);
+      for (let index = 0, quantity = keyNode.length; index < quantity; index += 1) {
+        if (Array.isArray(keyNode[index])) {
+          throwError(state, "nested arrays are not supported inside keys");
+        }
+        if (typeof keyNode === "object" && _class(keyNode[index]) === "[object Object]") {
+          keyNode[index] = "[object Object]";
+        }
+      }
+    }
+    if (typeof keyNode === "object" && _class(keyNode) === "[object Object]") {
+      keyNode = "[object Object]";
+    }
+    keyNode = String(keyNode);
+    if (_result === null) {
+      _result = {};
+    }
+    if (keyTag === "tag:yaml.org,2002:merge") {
+      if (Array.isArray(valueNode)) {
+        for (let index = 0, quantity = valueNode.length; index < quantity; index += 1) {
+          mergeMappings(state, _result, valueNode[index], overridableKeys);
+        }
+      } else {
+        mergeMappings(state, _result, valueNode, overridableKeys);
+      }
+    } else {
+      if (!state.json && !_hasOwnProperty.call(overridableKeys, keyNode) && _hasOwnProperty.call(_result, keyNode)) {
+        state.line = startLine || state.line;
+        state.lineStart = startLineStart || state.lineStart;
+        state.position = startPos || state.position;
+        throwError(state, "duplicated mapping key");
+      }
+      setProperty(_result, keyNode, valueNode);
+      delete overridableKeys[keyNode];
+    }
+    return _result;
+  }
+  function readLineBreak(state) {
+    const ch = state.input.charCodeAt(state.position);
+    if (ch === 10) {
+      state.position++;
+    } else if (ch === 13) {
+      state.position++;
+      if (state.input.charCodeAt(state.position) === 10) {
+        state.position++;
+      }
+    } else {
+      throwError(state, "a line break is expected");
+    }
+    state.line += 1;
+    state.lineStart = state.position;
+    state.firstTabInLine = -1;
+  }
+  function skipSeparationSpace(state, allowComments, checkIndent) {
+    let lineBreaks = 0;
+    let ch = state.input.charCodeAt(state.position);
+    while (ch !== 0) {
+      while (isWhiteSpace(ch)) {
+        if (ch === 9 && state.firstTabInLine === -1) {
+          state.firstTabInLine = state.position;
+        }
+        ch = state.input.charCodeAt(++state.position);
+      }
+      if (allowComments && ch === 35) {
+        do {
+          ch = state.input.charCodeAt(++state.position);
+        } while (ch !== 10 && ch !== 13 && ch !== 0);
+      }
+      if (isEol(ch)) {
+        readLineBreak(state);
+        ch = state.input.charCodeAt(state.position);
+        lineBreaks++;
+        state.lineIndent = 0;
+        while (ch === 32) {
+          state.lineIndent++;
+          ch = state.input.charCodeAt(++state.position);
+        }
+      } else {
+        break;
+      }
+    }
+    if (checkIndent !== -1 && lineBreaks !== 0 && state.lineIndent < checkIndent) {
+      throwWarning(state, "deficient indentation");
+    }
+    return lineBreaks;
+  }
+  function testDocumentSeparator(state) {
+    let _position = state.position;
+    let ch = state.input.charCodeAt(_position);
+    if ((ch === 45 || ch === 46) && ch === state.input.charCodeAt(_position + 1) && ch === state.input.charCodeAt(_position + 2)) {
+      _position += 3;
+      ch = state.input.charCodeAt(_position);
+      if (ch === 0 || isWsOrEol(ch)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function writeFoldedLines(state, count) {
+    if (count === 1) {
+      state.result += " ";
+    } else if (count > 1) {
+      state.result += common2.repeat("\n", count - 1);
+    }
+  }
+  function readPlainScalar(state, nodeIndent, withinFlowCollection) {
+    let captureStart;
+    let captureEnd;
+    let hasPendingContent;
+    let _line;
+    let _lineStart;
+    let _lineIndent;
+    const _kind = state.kind;
+    const _result = state.result;
+    let ch = state.input.charCodeAt(state.position);
+    if (isWsOrEol(ch) || isFlowIndicator(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96) {
+      return false;
+    }
+    if (ch === 63 || ch === 45) {
+      const following = state.input.charCodeAt(state.position + 1);
+      if (isWsOrEol(following) || withinFlowCollection && isFlowIndicator(following)) {
+        return false;
+      }
+    }
+    state.kind = "scalar";
+    state.result = "";
+    captureStart = captureEnd = state.position;
+    hasPendingContent = false;
+    while (ch !== 0) {
+      if (ch === 58) {
+        const following = state.input.charCodeAt(state.position + 1);
+        if (isWsOrEol(following) || withinFlowCollection && isFlowIndicator(following)) {
+          break;
+        }
+      } else if (ch === 35) {
+        const preceding = state.input.charCodeAt(state.position - 1);
+        if (isWsOrEol(preceding)) {
+          break;
+        }
+      } else if (state.position === state.lineStart && testDocumentSeparator(state) || withinFlowCollection && isFlowIndicator(ch)) {
+        break;
+      } else if (isEol(ch)) {
+        _line = state.line;
+        _lineStart = state.lineStart;
+        _lineIndent = state.lineIndent;
+        skipSeparationSpace(state, false, -1);
+        if (state.lineIndent >= nodeIndent) {
+          hasPendingContent = true;
+          ch = state.input.charCodeAt(state.position);
+          continue;
+        } else {
+          state.position = captureEnd;
+          state.line = _line;
+          state.lineStart = _lineStart;
+          state.lineIndent = _lineIndent;
+          break;
+        }
+      }
+      if (hasPendingContent) {
+        captureSegment(state, captureStart, captureEnd, false);
+        writeFoldedLines(state, state.line - _line);
+        captureStart = captureEnd = state.position;
+        hasPendingContent = false;
+      }
+      if (!isWhiteSpace(ch)) {
+        captureEnd = state.position + 1;
+      }
+      ch = state.input.charCodeAt(++state.position);
+    }
+    captureSegment(state, captureStart, captureEnd, false);
+    if (state.result) {
+      return true;
+    }
+    state.kind = _kind;
+    state.result = _result;
+    return false;
+  }
+  function readSingleQuotedScalar(state, nodeIndent) {
+    let captureStart;
+    let captureEnd;
+    let ch = state.input.charCodeAt(state.position);
+    if (ch !== 39) {
+      return false;
+    }
+    state.kind = "scalar";
+    state.result = "";
+    state.position++;
+    captureStart = captureEnd = state.position;
+    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
+      if (ch === 39) {
+        captureSegment(state, captureStart, state.position, true);
+        ch = state.input.charCodeAt(++state.position);
+        if (ch === 39) {
+          captureStart = state.position;
+          state.position++;
+          captureEnd = state.position;
+        } else {
+          return true;
+        }
+      } else if (isEol(ch)) {
+        captureSegment(state, captureStart, captureEnd, true);
+        writeFoldedLines(state, skipSeparationSpace(state, false, nodeIndent));
+        captureStart = captureEnd = state.position;
+      } else if (state.position === state.lineStart && testDocumentSeparator(state)) {
+        throwError(state, "unexpected end of the document within a single quoted scalar");
+      } else {
+        state.position++;
+        if (!isWhiteSpace(ch)) {
+          captureEnd = state.position;
+        }
+      }
+    }
+    throwError(state, "unexpected end of the stream within a single quoted scalar");
+  }
+  function readDoubleQuotedScalar(state, nodeIndent) {
+    let captureStart;
+    let captureEnd;
+    let tmp;
+    let ch = state.input.charCodeAt(state.position);
+    if (ch !== 34) {
+      return false;
+    }
+    state.kind = "scalar";
+    state.result = "";
+    state.position++;
+    captureStart = captureEnd = state.position;
+    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
+      if (ch === 34) {
+        captureSegment(state, captureStart, state.position, true);
+        state.position++;
+        return true;
+      } else if (ch === 92) {
+        captureSegment(state, captureStart, state.position, true);
+        ch = state.input.charCodeAt(++state.position);
+        if (isEol(ch)) {
+          skipSeparationSpace(state, false, nodeIndent);
+        } else if (ch < 256 && simpleEscapeCheck[ch]) {
+          state.result += simpleEscapeMap[ch];
+          state.position++;
+        } else if ((tmp = escapedHexLen(ch)) > 0) {
+          let hexLength = tmp;
+          let hexResult = 0;
+          for (; hexLength > 0; hexLength--) {
+            ch = state.input.charCodeAt(++state.position);
+            if ((tmp = fromHexCode(ch)) >= 0) {
+              hexResult = (hexResult << 4) + tmp;
+            } else {
+              throwError(state, "expected hexadecimal character");
+            }
+          }
+          state.result += charFromCodepoint(hexResult);
+          state.position++;
+        } else {
+          throwError(state, "unknown escape sequence");
+        }
+        captureStart = captureEnd = state.position;
+      } else if (isEol(ch)) {
+        captureSegment(state, captureStart, captureEnd, true);
+        writeFoldedLines(state, skipSeparationSpace(state, false, nodeIndent));
+        captureStart = captureEnd = state.position;
+      } else if (state.position === state.lineStart && testDocumentSeparator(state)) {
+        throwError(state, "unexpected end of the document within a double quoted scalar");
+      } else {
+        state.position++;
+        if (!isWhiteSpace(ch)) {
+          captureEnd = state.position;
+        }
+      }
+    }
+    throwError(state, "unexpected end of the stream within a double quoted scalar");
+  }
+  function readFlowCollection(state, nodeIndent) {
+    let readNext = true;
+    let _line;
+    let _lineStart;
+    let _pos;
+    const _tag = state.tag;
+    let _result;
+    const _anchor = state.anchor;
+    let terminator;
+    let isPair;
+    let isExplicitPair;
+    let isMapping;
+    const overridableKeys = /* @__PURE__ */ Object.create(null);
+    let keyNode;
+    let keyTag;
+    let valueNode;
+    let ch = state.input.charCodeAt(state.position);
+    if (ch === 91) {
+      terminator = 93;
+      isMapping = false;
+      _result = [];
+    } else if (ch === 123) {
+      terminator = 125;
+      isMapping = true;
+      _result = {};
+    } else {
+      return false;
+    }
+    if (state.anchor !== null) {
+      storeAnchor(state, state.anchor, _result);
+    }
+    ch = state.input.charCodeAt(++state.position);
+    while (ch !== 0) {
+      skipSeparationSpace(state, true, nodeIndent);
+      ch = state.input.charCodeAt(state.position);
+      if (ch === terminator) {
+        state.position++;
+        state.tag = _tag;
+        state.anchor = _anchor;
+        state.kind = isMapping ? "mapping" : "sequence";
+        state.result = _result;
+        return true;
+      } else if (!readNext) {
+        throwError(state, "missed comma between flow collection entries");
+      } else if (ch === 44) {
+        throwError(state, "expected the node content, but found ','");
+      }
+      keyTag = keyNode = valueNode = null;
+      isPair = isExplicitPair = false;
+      if (ch === 63) {
+        const following = state.input.charCodeAt(state.position + 1);
+        if (isWsOrEol(following)) {
+          isPair = isExplicitPair = true;
+          state.position++;
+          skipSeparationSpace(state, true, nodeIndent);
+        }
+      }
+      _line = state.line;
+      _lineStart = state.lineStart;
+      _pos = state.position;
+      composeNode(state, nodeIndent, CONTEXT_FLOW_IN, false, true);
+      keyTag = state.tag;
+      keyNode = state.result;
+      skipSeparationSpace(state, true, nodeIndent);
+      ch = state.input.charCodeAt(state.position);
+      if ((isExplicitPair || state.line === _line) && ch === 58) {
+        isPair = true;
+        ch = state.input.charCodeAt(++state.position);
+        skipSeparationSpace(state, true, nodeIndent);
+        composeNode(state, nodeIndent, CONTEXT_FLOW_IN, false, true);
+        valueNode = state.result;
+      }
+      if (isMapping) {
+        storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, _line, _lineStart, _pos);
+      } else if (isPair) {
+        _result.push(storeMappingPair(state, null, overridableKeys, keyTag, keyNode, valueNode, _line, _lineStart, _pos));
+      } else {
+        _result.push(keyNode);
+      }
+      skipSeparationSpace(state, true, nodeIndent);
+      ch = state.input.charCodeAt(state.position);
+      if (ch === 44) {
+        readNext = true;
+        ch = state.input.charCodeAt(++state.position);
+      } else {
+        readNext = false;
+      }
+    }
+    throwError(state, "unexpected end of the stream within a flow collection");
+  }
+  function readBlockScalar(state, nodeIndent) {
+    let folding;
+    let chomping = CHOMPING_CLIP;
+    let didReadContent = false;
+    let detectedIndent = false;
+    let textIndent = nodeIndent;
+    let emptyLines = 0;
+    let atMoreIndented = false;
+    let tmp;
+    let ch = state.input.charCodeAt(state.position);
+    if (ch === 124) {
+      folding = false;
+    } else if (ch === 62) {
+      folding = true;
+    } else {
+      return false;
+    }
+    state.kind = "scalar";
+    state.result = "";
+    while (ch !== 0) {
+      ch = state.input.charCodeAt(++state.position);
+      if (ch === 43 || ch === 45) {
+        if (CHOMPING_CLIP === chomping) {
+          chomping = ch === 43 ? CHOMPING_KEEP : CHOMPING_STRIP;
+        } else {
+          throwError(state, "repeat of a chomping mode identifier");
+        }
+      } else if ((tmp = fromDecimalCode(ch)) >= 0) {
+        if (tmp === 0) {
+          throwError(state, "bad explicit indentation width of a block scalar; it cannot be less than one");
+        } else if (!detectedIndent) {
+          textIndent = nodeIndent + tmp - 1;
+          detectedIndent = true;
+        } else {
+          throwError(state, "repeat of an indentation width identifier");
+        }
+      } else {
+        break;
+      }
+    }
+    if (isWhiteSpace(ch)) {
+      do {
+        ch = state.input.charCodeAt(++state.position);
+      } while (isWhiteSpace(ch));
+      if (ch === 35) {
+        do {
+          ch = state.input.charCodeAt(++state.position);
+        } while (!isEol(ch) && ch !== 0);
+      }
+    }
+    while (ch !== 0) {
+      readLineBreak(state);
+      state.lineIndent = 0;
+      ch = state.input.charCodeAt(state.position);
+      while ((!detectedIndent || state.lineIndent < textIndent) && ch === 32) {
+        state.lineIndent++;
+        ch = state.input.charCodeAt(++state.position);
+      }
+      if (!detectedIndent && state.lineIndent > textIndent) {
+        textIndent = state.lineIndent;
+      }
+      if (isEol(ch)) {
+        emptyLines++;
+        continue;
+      }
+      if (!detectedIndent && textIndent === 0) {
+        throwError(state, "missing indentation for block scalar");
+      }
+      if (state.lineIndent < textIndent) {
+        if (chomping === CHOMPING_KEEP) {
+          state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
+        } else if (chomping === CHOMPING_CLIP) {
+          if (didReadContent) {
+            state.result += "\n";
+          }
+        }
+        break;
+      }
+      if (folding) {
+        if (isWhiteSpace(ch)) {
+          atMoreIndented = true;
+          state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
+        } else if (atMoreIndented) {
+          atMoreIndented = false;
+          state.result += common2.repeat("\n", emptyLines + 1);
+        } else if (emptyLines === 0) {
+          if (didReadContent) {
+            state.result += " ";
+          }
+        } else {
+          state.result += common2.repeat("\n", emptyLines);
+        }
+      } else {
+        state.result += common2.repeat("\n", didReadContent ? 1 + emptyLines : emptyLines);
+      }
+      didReadContent = true;
+      detectedIndent = true;
+      emptyLines = 0;
+      const captureStart = state.position;
+      while (!isEol(ch) && ch !== 0) {
+        ch = state.input.charCodeAt(++state.position);
+      }
+      captureSegment(state, captureStart, state.position, false);
+    }
+    return true;
+  }
+  function readBlockSequence(state, nodeIndent) {
+    const _tag = state.tag;
+    const _anchor = state.anchor;
+    const _result = [];
+    let detected = false;
+    if (state.firstTabInLine !== -1) return false;
+    if (state.anchor !== null) {
+      storeAnchor(state, state.anchor, _result);
+    }
+    let ch = state.input.charCodeAt(state.position);
+    while (ch !== 0) {
+      if (state.firstTabInLine !== -1) {
+        state.position = state.firstTabInLine;
+        throwError(state, "tab characters must not be used in indentation");
+      }
+      if (ch !== 45) {
+        break;
+      }
+      const following = state.input.charCodeAt(state.position + 1);
+      if (!isWsOrEol(following)) {
+        break;
+      }
+      detected = true;
+      state.position++;
+      if (skipSeparationSpace(state, true, -1)) {
+        if (state.lineIndent <= nodeIndent) {
+          _result.push(null);
+          ch = state.input.charCodeAt(state.position);
+          continue;
+        }
+      }
+      const _line = state.line;
+      composeNode(state, nodeIndent, CONTEXT_BLOCK_IN, false, true);
+      _result.push(state.result);
+      skipSeparationSpace(state, true, -1);
+      ch = state.input.charCodeAt(state.position);
+      if ((state.line === _line || state.lineIndent > nodeIndent) && ch !== 0) {
+        throwError(state, "bad indentation of a sequence entry");
+      } else if (state.lineIndent < nodeIndent) {
+        break;
+      }
+    }
+    if (detected) {
+      state.tag = _tag;
+      state.anchor = _anchor;
+      state.kind = "sequence";
+      state.result = _result;
+      return true;
+    }
+    return false;
+  }
+  function readBlockMapping(state, nodeIndent, flowIndent) {
+    let allowCompact;
+    let _keyLine;
+    let _keyLineStart;
+    let _keyPos;
+    const _tag = state.tag;
+    const _anchor = state.anchor;
+    const _result = {};
+    const overridableKeys = /* @__PURE__ */ Object.create(null);
+    let keyTag = null;
+    let keyNode = null;
+    let valueNode = null;
+    let atExplicitKey = false;
+    let detected = false;
+    if (state.firstTabInLine !== -1) return false;
+    if (state.anchor !== null) {
+      storeAnchor(state, state.anchor, _result);
+    }
+    let ch = state.input.charCodeAt(state.position);
+    while (ch !== 0) {
+      if (!atExplicitKey && state.firstTabInLine !== -1) {
+        state.position = state.firstTabInLine;
+        throwError(state, "tab characters must not be used in indentation");
+      }
+      const following = state.input.charCodeAt(state.position + 1);
+      const _line = state.line;
+      if ((ch === 63 || ch === 58) && isWsOrEol(following)) {
+        if (ch === 63) {
+          if (atExplicitKey) {
+            storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
+            keyTag = keyNode = valueNode = null;
+          }
+          detected = true;
+          atExplicitKey = true;
+          allowCompact = true;
+        } else if (atExplicitKey) {
+          atExplicitKey = false;
+          allowCompact = true;
+        } else {
+          throwError(state, "incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line");
+        }
+        state.position += 1;
+        ch = following;
+      } else {
+        _keyLine = state.line;
+        _keyLineStart = state.lineStart;
+        _keyPos = state.position;
+        if (!composeNode(state, flowIndent, CONTEXT_FLOW_OUT, false, true)) {
+          break;
+        }
+        if (state.line === _line) {
+          ch = state.input.charCodeAt(state.position);
+          while (isWhiteSpace(ch)) {
+            ch = state.input.charCodeAt(++state.position);
+          }
+          if (ch === 58) {
+            ch = state.input.charCodeAt(++state.position);
+            if (!isWsOrEol(ch)) {
+              throwError(state, "a whitespace character is expected after the key-value separator within a block mapping");
+            }
+            if (atExplicitKey) {
+              storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
+              keyTag = keyNode = valueNode = null;
+            }
+            detected = true;
+            atExplicitKey = false;
+            allowCompact = false;
+            keyTag = state.tag;
+            keyNode = state.result;
+          } else if (detected) {
+            throwError(state, "can not read an implicit mapping pair; a colon is missed");
+          } else {
+            state.tag = _tag;
+            state.anchor = _anchor;
+            return true;
+          }
+        } else if (detected) {
+          throwError(state, "can not read a block mapping entry; a multiline key may not be an implicit key");
+        } else {
+          state.tag = _tag;
+          state.anchor = _anchor;
+          return true;
+        }
+      }
+      if (state.line === _line || state.lineIndent > nodeIndent) {
+        if (atExplicitKey) {
+          _keyLine = state.line;
+          _keyLineStart = state.lineStart;
+          _keyPos = state.position;
+        }
+        if (composeNode(state, nodeIndent, CONTEXT_BLOCK_OUT, true, allowCompact)) {
+          if (atExplicitKey) {
+            keyNode = state.result;
+          } else {
+            valueNode = state.result;
+          }
+        }
+        if (!atExplicitKey) {
+          storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, valueNode, _keyLine, _keyLineStart, _keyPos);
+          keyTag = keyNode = valueNode = null;
+        }
+        skipSeparationSpace(state, true, -1);
+        ch = state.input.charCodeAt(state.position);
+      }
+      if ((state.line === _line || state.lineIndent > nodeIndent) && ch !== 0) {
+        throwError(state, "bad indentation of a mapping entry");
+      } else if (state.lineIndent < nodeIndent) {
+        break;
+      }
+    }
+    if (atExplicitKey) {
+      storeMappingPair(state, _result, overridableKeys, keyTag, keyNode, null, _keyLine, _keyLineStart, _keyPos);
+    }
+    if (detected) {
+      state.tag = _tag;
+      state.anchor = _anchor;
+      state.kind = "mapping";
+      state.result = _result;
+    }
+    return detected;
+  }
+  function readTagProperty(state) {
+    let isVerbatim = false;
+    let isNamed = false;
+    let tagHandle;
+    let tagName;
+    let ch = state.input.charCodeAt(state.position);
+    if (ch !== 33) return false;
+    if (state.tag !== null) {
+      throwError(state, "duplication of a tag property");
+    }
+    ch = state.input.charCodeAt(++state.position);
+    if (ch === 60) {
+      isVerbatim = true;
+      ch = state.input.charCodeAt(++state.position);
+    } else if (ch === 33) {
+      isNamed = true;
+      tagHandle = "!!";
+      ch = state.input.charCodeAt(++state.position);
+    } else {
+      tagHandle = "!";
+    }
+    let _position = state.position;
+    if (isVerbatim) {
+      do {
+        ch = state.input.charCodeAt(++state.position);
+      } while (ch !== 0 && ch !== 62);
+      if (state.position < state.length) {
+        tagName = state.input.slice(_position, state.position);
+        ch = state.input.charCodeAt(++state.position);
+      } else {
+        throwError(state, "unexpected end of the stream within a verbatim tag");
+      }
+    } else {
+      while (ch !== 0 && !isWsOrEol(ch)) {
+        if (ch === 33) {
+          if (!isNamed) {
+            tagHandle = state.input.slice(_position - 1, state.position + 1);
+            if (!PATTERN_TAG_HANDLE.test(tagHandle)) {
+              throwError(state, "named tag handle cannot contain such characters");
+            }
+            isNamed = true;
+            _position = state.position + 1;
+          } else {
+            throwError(state, "tag suffix cannot contain exclamation marks");
+          }
+        }
+        ch = state.input.charCodeAt(++state.position);
+      }
+      tagName = state.input.slice(_position, state.position);
+      if (PATTERN_FLOW_INDICATORS.test(tagName)) {
+        throwError(state, "tag suffix cannot contain flow indicator characters");
+      }
+    }
+    if (tagName && !PATTERN_TAG_URI.test(tagName)) {
+      throwError(state, "tag name cannot contain such characters: " + tagName);
+    }
+    try {
+      tagName = decodeURIComponent(tagName);
+    } catch (err) {
+      throwError(state, "tag name is malformed: " + tagName);
+    }
+    if (isVerbatim) {
+      state.tag = tagName;
+    } else if (_hasOwnProperty.call(state.tagMap, tagHandle)) {
+      state.tag = state.tagMap[tagHandle] + tagName;
+    } else if (tagHandle === "!") {
+      state.tag = "!" + tagName;
+    } else if (tagHandle === "!!") {
+      state.tag = "tag:yaml.org,2002:" + tagName;
+    } else {
+      throwError(state, 'undeclared tag handle "' + tagHandle + '"');
+    }
+    return true;
+  }
+  function readAnchorProperty(state) {
+    let ch = state.input.charCodeAt(state.position);
+    if (ch !== 38) return false;
+    if (state.anchor !== null) {
+      throwError(state, "duplication of an anchor property");
+    }
+    ch = state.input.charCodeAt(++state.position);
+    const _position = state.position;
+    while (ch !== 0 && !isWsOrEol(ch) && !isFlowIndicator(ch)) {
+      ch = state.input.charCodeAt(++state.position);
+    }
+    if (state.position === _position) {
+      throwError(state, "name of an anchor node must contain at least one character");
+    }
+    state.anchor = state.input.slice(_position, state.position);
+    return true;
+  }
+  function readAlias(state) {
+    let ch = state.input.charCodeAt(state.position);
+    if (ch !== 42) return false;
+    ch = state.input.charCodeAt(++state.position);
+    const _position = state.position;
+    while (ch !== 0 && !isWsOrEol(ch) && !isFlowIndicator(ch)) {
+      ch = state.input.charCodeAt(++state.position);
+    }
+    if (state.position === _position) {
+      throwError(state, "name of an alias node must contain at least one character");
+    }
+    const alias = state.input.slice(_position, state.position);
+    if (!_hasOwnProperty.call(state.anchorMap, alias)) {
+      throwError(state, 'unidentified alias "' + alias + '"');
+    }
+    state.result = state.anchorMap[alias];
+    skipSeparationSpace(state, true, -1);
+    return true;
+  }
+  function tryReadBlockMappingFromProperty(state, propertyStart, nodeIndent, flowIndent) {
+    const fallbackState = snapshotState(state);
+    beginAnchorTransaction(state);
+    restoreState(state, propertyStart);
+    state.tag = null;
+    state.anchor = null;
+    state.kind = null;
+    state.result = null;
+    if (readBlockMapping(state, nodeIndent, flowIndent) && state.kind === "mapping") {
+      commitAnchorTransaction(state);
+      return true;
+    }
+    rollbackAnchorTransaction(state);
+    restoreState(state, fallbackState);
+    return false;
+  }
+  function composeNode(state, parentIndent, nodeContext, allowToSeek, allowCompact) {
+    let allowBlockScalars;
+    let allowBlockCollections;
+    let indentStatus = 1;
+    let atNewLine = false;
+    let hasContent = false;
+    let propertyStart = null;
+    let type2;
+    let flowIndent;
+    let blockIndent;
+    if (state.depth >= state.maxDepth) {
+      throwError(state, "nesting exceeded maxDepth (" + state.maxDepth + ")");
+    }
+    state.depth += 1;
+    if (state.listener !== null) {
+      state.listener("open", state);
+    }
+    state.tag = null;
+    state.anchor = null;
+    state.kind = null;
+    state.result = null;
+    const allowBlockStyles = allowBlockScalars = allowBlockCollections = CONTEXT_BLOCK_OUT === nodeContext || CONTEXT_BLOCK_IN === nodeContext;
+    if (allowToSeek) {
+      if (skipSeparationSpace(state, true, -1)) {
+        atNewLine = true;
+        if (state.lineIndent > parentIndent) {
+          indentStatus = 1;
+        } else if (state.lineIndent === parentIndent) {
+          indentStatus = 0;
+        } else if (state.lineIndent < parentIndent) {
+          indentStatus = -1;
+        }
+      }
+    }
+    if (indentStatus === 1) {
+      while (true) {
+        const ch = state.input.charCodeAt(state.position);
+        const propertyState = snapshotState(state);
+        if (atNewLine && (ch === 33 && state.tag !== null || ch === 38 && state.anchor !== null)) {
+          break;
+        }
+        if (!readTagProperty(state) && !readAnchorProperty(state)) {
+          break;
+        }
+        if (propertyStart === null) {
+          propertyStart = propertyState;
+        }
+        if (skipSeparationSpace(state, true, -1)) {
+          atNewLine = true;
+          allowBlockCollections = allowBlockStyles;
+          if (state.lineIndent > parentIndent) {
+            indentStatus = 1;
+          } else if (state.lineIndent === parentIndent) {
+            indentStatus = 0;
+          } else if (state.lineIndent < parentIndent) {
+            indentStatus = -1;
+          }
+        } else {
+          allowBlockCollections = false;
+        }
+      }
+    }
+    if (allowBlockCollections) {
+      allowBlockCollections = atNewLine || allowCompact;
+    }
+    if (indentStatus === 1 || CONTEXT_BLOCK_OUT === nodeContext) {
+      if (CONTEXT_FLOW_IN === nodeContext || CONTEXT_FLOW_OUT === nodeContext) {
+        flowIndent = parentIndent;
+      } else {
+        flowIndent = parentIndent + 1;
+      }
+      blockIndent = state.position - state.lineStart;
+      if (indentStatus === 1) {
+        if (allowBlockCollections && (readBlockSequence(state, blockIndent) || readBlockMapping(state, blockIndent, flowIndent)) || readFlowCollection(state, flowIndent)) {
+          hasContent = true;
+        } else {
+          const ch = state.input.charCodeAt(state.position);
+          if (propertyStart !== null && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62 && tryReadBlockMappingFromProperty(
+            state,
+            propertyStart,
+            propertyStart.position - propertyStart.lineStart,
+            flowIndent
+          )) {
+            hasContent = true;
+          } else if (allowBlockScalars && readBlockScalar(state, flowIndent) || readSingleQuotedScalar(state, flowIndent) || readDoubleQuotedScalar(state, flowIndent)) {
+            hasContent = true;
+          } else if (readAlias(state)) {
+            hasContent = true;
+            if (state.tag !== null || state.anchor !== null) {
+              throwError(state, "alias node should not have any properties");
+            }
+          } else if (readPlainScalar(state, flowIndent, CONTEXT_FLOW_IN === nodeContext)) {
+            hasContent = true;
+            if (state.tag === null) {
+              state.tag = "?";
+            }
+          }
+          if (state.anchor !== null) {
+            storeAnchor(state, state.anchor, state.result);
+          }
+        }
+      } else if (indentStatus === 0) {
+        hasContent = allowBlockCollections && readBlockSequence(state, blockIndent);
+      }
+    }
+    if (state.tag === null) {
+      if (state.anchor !== null) {
+        storeAnchor(state, state.anchor, state.result);
+      }
+    } else if (state.tag === "?") {
+      if (state.result !== null && state.kind !== "scalar") {
+        throwError(state, 'unacceptable node kind for !<?> tag; it should be "scalar", not "' + state.kind + '"');
+      }
+      for (let typeIndex = 0, typeQuantity = state.implicitTypes.length; typeIndex < typeQuantity; typeIndex += 1) {
+        type2 = state.implicitTypes[typeIndex];
+        if (type2.resolve(state.result)) {
+          state.result = type2.construct(state.result);
+          state.tag = type2.tag;
+          if (state.anchor !== null) {
+            storeAnchor(state, state.anchor, state.result);
+          }
+          break;
+        }
+      }
+    } else if (state.tag !== "!") {
+      if (_hasOwnProperty.call(state.typeMap[state.kind || "fallback"], state.tag)) {
+        type2 = state.typeMap[state.kind || "fallback"][state.tag];
+      } else {
+        type2 = null;
+        const typeList = state.typeMap.multi[state.kind || "fallback"];
+        for (let typeIndex = 0, typeQuantity = typeList.length; typeIndex < typeQuantity; typeIndex += 1) {
+          if (state.tag.slice(0, typeList[typeIndex].tag.length) === typeList[typeIndex].tag) {
+            type2 = typeList[typeIndex];
+            break;
+          }
+        }
+      }
+      if (!type2) {
+        throwError(state, "unknown tag !<" + state.tag + ">");
+      }
+      if (state.result !== null && type2.kind !== state.kind) {
+        throwError(state, "unacceptable node kind for !<" + state.tag + '> tag; it should be "' + type2.kind + '", not "' + state.kind + '"');
+      }
+      if (!type2.resolve(state.result, state.tag)) {
+        throwError(state, "cannot resolve a node with !<" + state.tag + "> explicit tag");
+      } else {
+        state.result = type2.construct(state.result, state.tag);
+        if (state.anchor !== null) {
+          storeAnchor(state, state.anchor, state.result);
+        }
+      }
+    }
+    if (state.listener !== null) {
+      state.listener("close", state);
+    }
+    state.depth -= 1;
+    return state.tag !== null || state.anchor !== null || hasContent;
+  }
+  function readDocument(state) {
+    const documentStart = state.position;
+    let hasDirectives = false;
+    let ch;
+    state.version = null;
+    state.checkLineBreaks = state.legacy;
+    state.tagMap = /* @__PURE__ */ Object.create(null);
+    state.anchorMap = /* @__PURE__ */ Object.create(null);
+    while ((ch = state.input.charCodeAt(state.position)) !== 0) {
+      skipSeparationSpace(state, true, -1);
+      ch = state.input.charCodeAt(state.position);
+      if (state.lineIndent > 0 || ch !== 37) {
+        break;
+      }
+      hasDirectives = true;
+      ch = state.input.charCodeAt(++state.position);
+      let _position = state.position;
+      while (ch !== 0 && !isWsOrEol(ch)) {
+        ch = state.input.charCodeAt(++state.position);
+      }
+      const directiveName = state.input.slice(_position, state.position);
+      const directiveArgs = [];
+      if (directiveName.length < 1) {
+        throwError(state, "directive name must not be less than one character in length");
+      }
+      while (ch !== 0) {
+        while (isWhiteSpace(ch)) {
+          ch = state.input.charCodeAt(++state.position);
+        }
+        if (ch === 35) {
+          do {
+            ch = state.input.charCodeAt(++state.position);
+          } while (ch !== 0 && !isEol(ch));
+          break;
+        }
+        if (isEol(ch)) break;
+        _position = state.position;
+        while (ch !== 0 && !isWsOrEol(ch)) {
+          ch = state.input.charCodeAt(++state.position);
+        }
+        directiveArgs.push(state.input.slice(_position, state.position));
+      }
+      if (ch !== 0) readLineBreak(state);
+      if (_hasOwnProperty.call(directiveHandlers, directiveName)) {
+        directiveHandlers[directiveName](state, directiveName, directiveArgs);
+      } else {
+        throwWarning(state, 'unknown document directive "' + directiveName + '"');
+      }
+    }
+    skipSeparationSpace(state, true, -1);
+    if (state.lineIndent === 0 && state.input.charCodeAt(state.position) === 45 && state.input.charCodeAt(state.position + 1) === 45 && state.input.charCodeAt(state.position + 2) === 45) {
+      state.position += 3;
+      skipSeparationSpace(state, true, -1);
+    } else if (hasDirectives) {
+      throwError(state, "directives end mark is expected");
+    }
+    composeNode(state, state.lineIndent - 1, CONTEXT_BLOCK_OUT, false, true);
+    skipSeparationSpace(state, true, -1);
+    if (state.checkLineBreaks && PATTERN_NON_ASCII_LINE_BREAKS.test(state.input.slice(documentStart, state.position))) {
+      throwWarning(state, "non-ASCII line breaks are interpreted as content");
+    }
+    state.documents.push(state.result);
+    if (state.position === state.lineStart && testDocumentSeparator(state)) {
+      if (state.input.charCodeAt(state.position) === 46) {
+        state.position += 3;
+        skipSeparationSpace(state, true, -1);
+      }
+      return;
+    }
+    if (state.position < state.length - 1) {
+      throwError(state, "end of the stream or a document separator is expected");
+    }
+  }
+  function loadDocuments(input, options) {
+    input = String(input);
+    options = options || {};
+    if (input.length !== 0) {
+      if (input.charCodeAt(input.length - 1) !== 10 && input.charCodeAt(input.length - 1) !== 13) {
+        input += "\n";
+      }
+      if (input.charCodeAt(0) === 65279) {
+        input = input.slice(1);
+      }
+    }
+    const state = new State(input, options);
+    const nullpos = input.indexOf("\0");
+    if (nullpos !== -1) {
+      state.position = nullpos;
+      throwError(state, "null byte is not allowed in input");
+    }
+    state.input += "\0";
+    while (state.input.charCodeAt(state.position) === 32) {
+      state.lineIndent += 1;
+      state.position += 1;
+    }
+    while (state.position < state.length - 1) {
+      readDocument(state);
+    }
+    return state.documents;
+  }
+  function loadAll2(input, iterator, options) {
+    if (iterator !== null && typeof iterator === "object" && typeof options === "undefined") {
+      options = iterator;
+      iterator = null;
+    }
+    const documents = loadDocuments(input, options);
+    if (typeof iterator !== "function") {
+      return documents;
+    }
+    for (let index = 0, length = documents.length; index < length; index += 1) {
+      iterator(documents[index]);
+    }
+  }
+  function load2(input, options) {
+    const documents = loadDocuments(input, options);
+    if (documents.length === 0) {
+      return void 0;
+    } else if (documents.length === 1) {
+      return documents[0];
+    }
+    throw new YAMLException2("expected a single document in the stream, but found more");
+  }
+  loader.loadAll = loadAll2;
+  loader.load = load2;
+  return loader;
+}
+function requireDumper() {
+  if (hasRequiredDumper) return dumper;
+  hasRequiredDumper = 1;
+  const common2 = requireCommon();
+  const YAMLException2 = requireException();
+  const DEFAULT_SCHEMA2 = require_default();
+  const _toString = Object.prototype.toString;
+  const _hasOwnProperty = Object.prototype.hasOwnProperty;
+  const CHAR_BOM = 65279;
+  const CHAR_TAB = 9;
+  const CHAR_LINE_FEED = 10;
+  const CHAR_CARRIAGE_RETURN = 13;
+  const CHAR_SPACE = 32;
+  const CHAR_EXCLAMATION = 33;
+  const CHAR_DOUBLE_QUOTE = 34;
+  const CHAR_SHARP = 35;
+  const CHAR_PERCENT = 37;
+  const CHAR_AMPERSAND = 38;
+  const CHAR_SINGLE_QUOTE = 39;
+  const CHAR_ASTERISK = 42;
+  const CHAR_COMMA = 44;
+  const CHAR_MINUS = 45;
+  const CHAR_COLON = 58;
+  const CHAR_EQUALS = 61;
+  const CHAR_GREATER_THAN = 62;
+  const CHAR_QUESTION = 63;
+  const CHAR_COMMERCIAL_AT = 64;
+  const CHAR_LEFT_SQUARE_BRACKET = 91;
+  const CHAR_RIGHT_SQUARE_BRACKET = 93;
+  const CHAR_GRAVE_ACCENT = 96;
+  const CHAR_LEFT_CURLY_BRACKET = 123;
+  const CHAR_VERTICAL_LINE = 124;
+  const CHAR_RIGHT_CURLY_BRACKET = 125;
+  const ESCAPE_SEQUENCES = {};
+  ESCAPE_SEQUENCES[0] = "\\0";
+  ESCAPE_SEQUENCES[7] = "\\a";
+  ESCAPE_SEQUENCES[8] = "\\b";
+  ESCAPE_SEQUENCES[9] = "\\t";
+  ESCAPE_SEQUENCES[10] = "\\n";
+  ESCAPE_SEQUENCES[11] = "\\v";
+  ESCAPE_SEQUENCES[12] = "\\f";
+  ESCAPE_SEQUENCES[13] = "\\r";
+  ESCAPE_SEQUENCES[27] = "\\e";
+  ESCAPE_SEQUENCES[34] = '\\"';
+  ESCAPE_SEQUENCES[92] = "\\\\";
+  ESCAPE_SEQUENCES[133] = "\\N";
+  ESCAPE_SEQUENCES[160] = "\\_";
+  ESCAPE_SEQUENCES[8232] = "\\L";
+  ESCAPE_SEQUENCES[8233] = "\\P";
+  const DEPRECATED_BOOLEANS_SYNTAX = [
+    "y",
+    "Y",
+    "yes",
+    "Yes",
+    "YES",
+    "on",
+    "On",
+    "ON",
+    "n",
+    "N",
+    "no",
+    "No",
+    "NO",
+    "off",
+    "Off",
+    "OFF"
+  ];
+  const DEPRECATED_BASE60_SYNTAX = /^[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?$/;
+  function compileStyleMap(schema2, map2) {
+    if (map2 === null) return {};
+    const result = {};
+    const keys = Object.keys(map2);
+    for (let index = 0, length = keys.length; index < length; index += 1) {
+      let tag = keys[index];
+      let style = String(map2[tag]);
+      if (tag.slice(0, 2) === "!!") {
+        tag = "tag:yaml.org,2002:" + tag.slice(2);
+      }
+      const type2 = schema2.compiledTypeMap["fallback"][tag];
+      if (type2 && _hasOwnProperty.call(type2.styleAliases, style)) {
+        style = type2.styleAliases[style];
+      }
+      result[tag] = style;
+    }
+    return result;
+  }
+  function encodeHex(character) {
+    let handle;
+    let length;
+    const string = character.toString(16).toUpperCase();
+    if (character <= 255) {
+      handle = "x";
+      length = 2;
+    } else if (character <= 65535) {
+      handle = "u";
+      length = 4;
+    } else if (character <= 4294967295) {
+      handle = "U";
+      length = 8;
+    } else {
+      throw new YAMLException2("code point within a string may not be greater than 0xFFFFFFFF");
+    }
+    return "\\" + handle + common2.repeat("0", length - string.length) + string;
+  }
+  const QUOTING_TYPE_SINGLE = 1;
+  const QUOTING_TYPE_DOUBLE = 2;
+  function State(options) {
+    this.schema = options["schema"] || DEFAULT_SCHEMA2;
+    this.indent = Math.max(1, options["indent"] || 2);
+    this.noArrayIndent = options["noArrayIndent"] || false;
+    this.skipInvalid = options["skipInvalid"] || false;
+    this.flowLevel = common2.isNothing(options["flowLevel"]) ? -1 : options["flowLevel"];
+    this.styleMap = compileStyleMap(this.schema, options["styles"] || null);
+    this.sortKeys = options["sortKeys"] || false;
+    this.lineWidth = options["lineWidth"] || 80;
+    this.noRefs = options["noRefs"] || false;
+    this.noCompatMode = options["noCompatMode"] || false;
+    this.condenseFlow = options["condenseFlow"] || false;
+    this.quotingType = options["quotingType"] === '"' ? QUOTING_TYPE_DOUBLE : QUOTING_TYPE_SINGLE;
+    this.forceQuotes = options["forceQuotes"] || false;
+    this.replacer = typeof options["replacer"] === "function" ? options["replacer"] : null;
+    this.implicitTypes = this.schema.compiledImplicit;
+    this.explicitTypes = this.schema.compiledExplicit;
+    this.tag = null;
+    this.result = "";
+    this.duplicates = [];
+    this.usedDuplicates = null;
+  }
+  function indentString(string, spaces) {
+    const ind = common2.repeat(" ", spaces);
+    let position = 0;
+    let result = "";
+    const length = string.length;
+    while (position < length) {
+      let line;
+      const next = string.indexOf("\n", position);
+      if (next === -1) {
+        line = string.slice(position);
+        position = length;
+      } else {
+        line = string.slice(position, next + 1);
+        position = next + 1;
+      }
+      if (line.length && line !== "\n") result += ind;
+      result += line;
+    }
+    return result;
+  }
+  function generateNextLine(state, level) {
+    return "\n" + common2.repeat(" ", state.indent * level);
+  }
+  function testImplicitResolving(state, str2) {
+    for (let index = 0, length = state.implicitTypes.length; index < length; index += 1) {
+      const type2 = state.implicitTypes[index];
+      if (type2.resolve(str2)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function isWhitespace(c) {
+    return c === CHAR_SPACE || c === CHAR_TAB;
+  }
+  function isPrintable(c) {
+    return c >= 32 && c <= 126 || c >= 161 && c <= 55295 && c !== 8232 && c !== 8233 || c >= 57344 && c <= 65533 && c !== CHAR_BOM || c >= 65536 && c <= 1114111;
+  }
+  function isNsCharOrWhitespace(c) {
+    return isPrintable(c) && c !== CHAR_BOM && // - b-char
+    c !== CHAR_CARRIAGE_RETURN && c !== CHAR_LINE_FEED;
+  }
+  function isPlainSafe(c, prev, inblock) {
+    const cIsNsCharOrWhitespace = isNsCharOrWhitespace(c);
+    const cIsNsChar = cIsNsCharOrWhitespace && !isWhitespace(c);
+    return (
+      // ns-plain-safe
+      (inblock ? cIsNsCharOrWhitespace : cIsNsCharOrWhitespace && // - c-flow-indicator
+      c !== CHAR_COMMA && c !== CHAR_LEFT_SQUARE_BRACKET && c !== CHAR_RIGHT_SQUARE_BRACKET && c !== CHAR_LEFT_CURLY_BRACKET && c !== CHAR_RIGHT_CURLY_BRACKET) && // ns-plain-char
+      c !== CHAR_SHARP && // false on '#'
+      !(prev === CHAR_COLON && !cIsNsChar) || // false on ': '
+      isNsCharOrWhitespace(prev) && !isWhitespace(prev) && c === CHAR_SHARP || // change to true on '[^ ]#'
+      prev === CHAR_COLON && cIsNsChar
+    );
+  }
+  function isPlainSafeFirst(c) {
+    return isPrintable(c) && c !== CHAR_BOM && !isWhitespace(c) && // - s-white
+    // - (c-indicator ::=
+    // “-” | “?” | “:” | “,” | “[” | “]” | “{” | “}”
+    c !== CHAR_MINUS && c !== CHAR_QUESTION && c !== CHAR_COLON && c !== CHAR_COMMA && c !== CHAR_LEFT_SQUARE_BRACKET && c !== CHAR_RIGHT_SQUARE_BRACKET && c !== CHAR_LEFT_CURLY_BRACKET && c !== CHAR_RIGHT_CURLY_BRACKET && // | “#” | “&” | “*” | “!” | “|” | “=” | “>” | “'” | “"”
+    c !== CHAR_SHARP && c !== CHAR_AMPERSAND && c !== CHAR_ASTERISK && c !== CHAR_EXCLAMATION && c !== CHAR_VERTICAL_LINE && c !== CHAR_EQUALS && c !== CHAR_GREATER_THAN && c !== CHAR_SINGLE_QUOTE && c !== CHAR_DOUBLE_QUOTE && // | “%” | “@” | “`”)
+    c !== CHAR_PERCENT && c !== CHAR_COMMERCIAL_AT && c !== CHAR_GRAVE_ACCENT;
+  }
+  function isPlainSafeLast(c) {
+    return !isWhitespace(c) && c !== CHAR_COLON;
+  }
+  function codePointAt(string, pos) {
+    const first = string.charCodeAt(pos);
+    let second;
+    if (first >= 55296 && first <= 56319 && pos + 1 < string.length) {
+      second = string.charCodeAt(pos + 1);
+      if (second >= 56320 && second <= 57343) {
+        return (first - 55296) * 1024 + second - 56320 + 65536;
+      }
+    }
+    return first;
+  }
+  function needIndentIndicator(string) {
+    const leadingSpaceRe = /^\n* /;
+    return leadingSpaceRe.test(string);
+  }
+  const STYLE_PLAIN = 1;
+  const STYLE_SINGLE = 2;
+  const STYLE_LITERAL = 3;
+  const STYLE_FOLDED = 4;
+  const STYLE_DOUBLE = 5;
+  function chooseScalarStyle(string, singleLineOnly, indentPerLevel, lineWidth, testAmbiguousType, quotingType, forceQuotes, inblock) {
+    let i;
+    let char = 0;
+    let prevChar = null;
+    let hasLineBreak = false;
+    let hasFoldableLine = false;
+    const shouldTrackWidth = lineWidth !== -1;
+    let previousLineBreak = -1;
+    let plain2 = isPlainSafeFirst(codePointAt(string, 0)) && isPlainSafeLast(codePointAt(string, string.length - 1));
+    if (singleLineOnly || forceQuotes) {
+      for (i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
+        char = codePointAt(string, i);
+        if (!isPrintable(char)) {
+          return STYLE_DOUBLE;
+        }
+        plain2 = plain2 && isPlainSafe(char, prevChar, inblock);
+        prevChar = char;
+      }
+    } else {
+      for (i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
+        char = codePointAt(string, i);
+        if (char === CHAR_LINE_FEED) {
+          hasLineBreak = true;
+          if (shouldTrackWidth) {
+            hasFoldableLine = hasFoldableLine || // Foldable line = too long, and not more-indented.
+            i - previousLineBreak - 1 > lineWidth && string[previousLineBreak + 1] !== " ";
+            previousLineBreak = i;
+          }
+        } else if (!isPrintable(char)) {
+          return STYLE_DOUBLE;
+        }
+        plain2 = plain2 && isPlainSafe(char, prevChar, inblock);
+        prevChar = char;
+      }
+      hasFoldableLine = hasFoldableLine || shouldTrackWidth && (i - previousLineBreak - 1 > lineWidth && string[previousLineBreak + 1] !== " ");
+    }
+    if (!hasLineBreak && !hasFoldableLine) {
+      if (plain2 && !forceQuotes && !testAmbiguousType(string)) {
+        return STYLE_PLAIN;
+      }
+      return quotingType === QUOTING_TYPE_DOUBLE ? STYLE_DOUBLE : STYLE_SINGLE;
+    }
+    if (indentPerLevel > 9 && needIndentIndicator(string)) {
+      return STYLE_DOUBLE;
+    }
+    if (!forceQuotes) {
+      return hasFoldableLine ? STYLE_FOLDED : STYLE_LITERAL;
+    }
+    return quotingType === QUOTING_TYPE_DOUBLE ? STYLE_DOUBLE : STYLE_SINGLE;
+  }
+  function writeScalar(state, string, level, iskey, inblock) {
+    state.dump = (function() {
+      if (string.length === 0) {
+        return state.quotingType === QUOTING_TYPE_DOUBLE ? '""' : "''";
+      }
+      if (!state.noCompatMode) {
+        if (DEPRECATED_BOOLEANS_SYNTAX.indexOf(string) !== -1 || DEPRECATED_BASE60_SYNTAX.test(string)) {
+          return state.quotingType === QUOTING_TYPE_DOUBLE ? '"' + string + '"' : "'" + string + "'";
+        }
+      }
+      const indent = state.indent * Math.max(1, level);
+      const lineWidth = state.lineWidth === -1 ? -1 : Math.max(Math.min(state.lineWidth, 40), state.lineWidth - indent);
+      const singleLineOnly = iskey || // No block styles in flow mode.
+      state.flowLevel > -1 && level >= state.flowLevel;
+      function testAmbiguity(string2) {
+        return testImplicitResolving(state, string2);
+      }
+      switch (chooseScalarStyle(
+        string,
+        singleLineOnly,
+        state.indent,
+        lineWidth,
+        testAmbiguity,
+        state.quotingType,
+        state.forceQuotes && !iskey,
+        inblock
+      )) {
+        case STYLE_PLAIN:
+          return string;
+        case STYLE_SINGLE:
+          return "'" + string.replace(/'/g, "''") + "'";
+        case STYLE_LITERAL:
+          return "|" + blockHeader(string, state.indent) + dropEndingNewline(indentString(string, indent));
+        case STYLE_FOLDED:
+          return ">" + blockHeader(string, state.indent) + dropEndingNewline(indentString(foldString(string, lineWidth), indent));
+        case STYLE_DOUBLE:
+          return '"' + escapeString(string) + '"';
+        default:
+          throw new YAMLException2("impossible error: invalid scalar style");
+      }
+    })();
+  }
+  function blockHeader(string, indentPerLevel) {
+    const indentIndicator = needIndentIndicator(string) ? String(indentPerLevel) : "";
+    const clip = string[string.length - 1] === "\n";
+    const keep = clip && (string[string.length - 2] === "\n" || string === "\n");
+    const chomp = keep ? "+" : clip ? "" : "-";
+    return indentIndicator + chomp + "\n";
+  }
+  function dropEndingNewline(string) {
+    return string[string.length - 1] === "\n" ? string.slice(0, -1) : string;
+  }
+  function foldString(string, width) {
+    const lineRe = /(\n+)([^\n]*)/g;
+    let result = (function() {
+      let nextLF = string.indexOf("\n");
+      nextLF = nextLF !== -1 ? nextLF : string.length;
+      lineRe.lastIndex = nextLF;
+      return foldLine(string.slice(0, nextLF), width);
+    })();
+    let prevMoreIndented = string[0] === "\n" || string[0] === " ";
+    let moreIndented;
+    let match;
+    while (match = lineRe.exec(string)) {
+      const prefix = match[1];
+      const line = match[2];
+      moreIndented = line[0] === " ";
+      result += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width);
+      prevMoreIndented = moreIndented;
+    }
+    return result;
+  }
+  function foldLine(line, width) {
+    if (line === "" || line[0] === " ") return line;
+    const breakRe = / [^ ]/g;
+    let match;
+    let start = 0;
+    let end;
+    let curr = 0;
+    let next = 0;
+    let result = "";
+    while (match = breakRe.exec(line)) {
+      next = match.index;
+      if (next - start > width) {
+        end = curr > start ? curr : next;
+        result += "\n" + line.slice(start, end);
+        start = end + 1;
+      }
+      curr = next;
+    }
+    result += "\n";
+    if (line.length - start > width && curr > start) {
+      result += line.slice(start, curr) + "\n" + line.slice(curr + 1);
+    } else {
+      result += line.slice(start);
+    }
+    return result.slice(1);
+  }
+  function escapeString(string) {
+    let result = "";
+    let char = 0;
+    for (let i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
+      char = codePointAt(string, i);
+      const escapeSeq = ESCAPE_SEQUENCES[char];
+      if (!escapeSeq && isPrintable(char)) {
+        result += string[i];
+        if (char >= 65536) result += string[i + 1];
+      } else {
+        result += escapeSeq || encodeHex(char);
+      }
+    }
+    return result;
+  }
+  function writeFlowSequence(state, level, object) {
+    let _result = "";
+    const _tag = state.tag;
+    for (let index = 0, length = object.length; index < length; index += 1) {
+      let value = object[index];
+      if (state.replacer) {
+        value = state.replacer.call(object, String(index), value);
+      }
+      if (writeNode(state, level, value, false, false) || typeof value === "undefined" && writeNode(state, level, null, false, false)) {
+        if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
+        _result += state.dump;
+      }
+    }
+    state.tag = _tag;
+    state.dump = "[" + _result + "]";
+  }
+  function writeBlockSequence(state, level, object, compact) {
+    let _result = "";
+    const _tag = state.tag;
+    for (let index = 0, length = object.length; index < length; index += 1) {
+      let value = object[index];
+      if (state.replacer) {
+        value = state.replacer.call(object, String(index), value);
+      }
+      if (writeNode(state, level + 1, value, true, true, false, true) || typeof value === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
+        if (!compact || _result !== "") {
+          _result += generateNextLine(state, level);
+        }
+        if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
+          _result += "-";
+        } else {
+          _result += "- ";
+        }
+        _result += state.dump;
+      }
+    }
+    state.tag = _tag;
+    state.dump = _result || "[]";
+  }
+  function writeFlowMapping(state, level, object) {
+    let _result = "";
+    const _tag = state.tag;
+    const objectKeyList = Object.keys(object);
+    for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
+      let pairBuffer = "";
+      if (_result !== "") pairBuffer += ", ";
+      if (state.condenseFlow) pairBuffer += '"';
+      const objectKey = objectKeyList[index];
+      let objectValue = object[objectKey];
+      if (state.replacer) {
+        objectValue = state.replacer.call(object, objectKey, objectValue);
+      }
+      if (!writeNode(state, level, objectKey, false, false)) {
+        continue;
+      }
+      if (state.dump.length > 1024) pairBuffer += "? ";
+      pairBuffer += state.dump + (state.condenseFlow ? '"' : "") + ":" + (state.condenseFlow ? "" : " ");
+      if (!writeNode(state, level, objectValue, false, false)) {
+        continue;
+      }
+      pairBuffer += state.dump;
+      _result += pairBuffer;
+    }
+    state.tag = _tag;
+    state.dump = "{" + _result + "}";
+  }
+  function writeBlockMapping(state, level, object, compact) {
+    let _result = "";
+    const _tag = state.tag;
+    const objectKeyList = Object.keys(object);
+    if (state.sortKeys === true) {
+      objectKeyList.sort();
+    } else if (typeof state.sortKeys === "function") {
+      objectKeyList.sort(state.sortKeys);
+    } else if (state.sortKeys) {
+      throw new YAMLException2("sortKeys must be a boolean or a function");
+    }
+    for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
+      let pairBuffer = "";
+      if (!compact || _result !== "") {
+        pairBuffer += generateNextLine(state, level);
+      }
+      const objectKey = objectKeyList[index];
+      let objectValue = object[objectKey];
+      if (state.replacer) {
+        objectValue = state.replacer.call(object, objectKey, objectValue);
+      }
+      if (!writeNode(state, level + 1, objectKey, true, true, true)) {
+        continue;
+      }
+      const explicitPair = state.tag !== null && state.tag !== "?" || state.dump && state.dump.length > 1024;
+      if (explicitPair) {
+        if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
+          pairBuffer += "?";
+        } else {
+          pairBuffer += "? ";
+        }
+      }
+      pairBuffer += state.dump;
+      if (explicitPair) {
+        pairBuffer += generateNextLine(state, level);
+      }
+      if (!writeNode(state, level + 1, objectValue, true, explicitPair)) {
+        continue;
+      }
+      if (state.dump && CHAR_LINE_FEED === state.dump.charCodeAt(0)) {
+        pairBuffer += ":";
+      } else {
+        pairBuffer += ": ";
+      }
+      pairBuffer += state.dump;
+      _result += pairBuffer;
+    }
+    state.tag = _tag;
+    state.dump = _result || "{}";
+  }
+  function detectType(state, object, explicit) {
+    const typeList = explicit ? state.explicitTypes : state.implicitTypes;
+    for (let index = 0, length = typeList.length; index < length; index += 1) {
+      const type2 = typeList[index];
+      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object === "object" && object instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object))) {
+        if (explicit) {
+          if (type2.multi && type2.representName) {
+            state.tag = type2.representName(object);
+          } else {
+            state.tag = type2.tag;
+          }
+        } else {
+          state.tag = "?";
+        }
+        if (type2.represent) {
+          const style = state.styleMap[type2.tag] || type2.defaultStyle;
+          let _result;
+          if (_toString.call(type2.represent) === "[object Function]") {
+            _result = type2.represent(object, style);
+          } else if (_hasOwnProperty.call(type2.represent, style)) {
+            _result = type2.represent[style](object, style);
+          } else {
+            throw new YAMLException2("!<" + type2.tag + '> tag resolver accepts not "' + style + '" style');
+          }
+          state.dump = _result;
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+  function writeNode(state, level, object, block, compact, iskey, isblockseq) {
+    state.tag = null;
+    state.dump = object;
+    if (!detectType(state, object, false)) {
+      detectType(state, object, true);
+    }
+    const type2 = _toString.call(state.dump);
+    const inblock = block;
+    if (block) {
+      block = state.flowLevel < 0 || state.flowLevel > level;
+    }
+    const objectOrArray = type2 === "[object Object]" || type2 === "[object Array]";
+    let duplicateIndex;
+    let duplicate;
+    if (objectOrArray) {
+      duplicateIndex = state.duplicates.indexOf(object);
+      duplicate = duplicateIndex !== -1;
+    }
+    if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
+      compact = false;
+    }
+    if (duplicate && state.usedDuplicates[duplicateIndex]) {
+      state.dump = "*ref_" + duplicateIndex;
+    } else {
+      if (objectOrArray && duplicate && !state.usedDuplicates[duplicateIndex]) {
+        state.usedDuplicates[duplicateIndex] = true;
+      }
+      if (type2 === "[object Object]") {
+        if (block && Object.keys(state.dump).length !== 0) {
+          writeBlockMapping(state, level, state.dump, compact);
+          if (duplicate) {
+            state.dump = "&ref_" + duplicateIndex + state.dump;
+          }
+        } else {
+          writeFlowMapping(state, level, state.dump);
+          if (duplicate) {
+            state.dump = "&ref_" + duplicateIndex + " " + state.dump;
+          }
+        }
+      } else if (type2 === "[object Array]") {
+        if (block && state.dump.length !== 0) {
+          if (state.noArrayIndent && !isblockseq && level > 0) {
+            writeBlockSequence(state, level - 1, state.dump, compact);
+          } else {
+            writeBlockSequence(state, level, state.dump, compact);
+          }
+          if (duplicate) {
+            state.dump = "&ref_" + duplicateIndex + state.dump;
+          }
+        } else {
+          writeFlowSequence(state, level, state.dump);
+          if (duplicate) {
+            state.dump = "&ref_" + duplicateIndex + " " + state.dump;
+          }
+        }
+      } else if (type2 === "[object String]") {
+        if (state.tag !== "?") {
+          writeScalar(state, state.dump, level, iskey, inblock);
+        }
+      } else if (type2 === "[object Undefined]") {
+        return false;
+      } else {
+        if (state.skipInvalid) return false;
+        throw new YAMLException2("unacceptable kind of an object to dump " + type2);
+      }
+      if (state.tag !== null && state.tag !== "?") {
+        let tagStr = encodeURI(
+          state.tag[0] === "!" ? state.tag.slice(1) : state.tag
+        ).replace(/!/g, "%21");
+        if (state.tag[0] === "!") {
+          tagStr = "!" + tagStr;
+        } else if (tagStr.slice(0, 18) === "tag:yaml.org,2002:") {
+          tagStr = "!!" + tagStr.slice(18);
+        } else {
+          tagStr = "!<" + tagStr + ">";
+        }
+        state.dump = tagStr + " " + state.dump;
+      }
+    }
+    return true;
+  }
+  function getDuplicateReferences(object, state) {
+    const objects = [];
+    const duplicatesIndexes = [];
+    inspectNode(object, objects, duplicatesIndexes);
+    const length = duplicatesIndexes.length;
+    for (let index = 0; index < length; index += 1) {
+      state.duplicates.push(objects[duplicatesIndexes[index]]);
+    }
+    state.usedDuplicates = new Array(length);
+  }
+  function inspectNode(object, objects, duplicatesIndexes) {
+    if (object !== null && typeof object === "object") {
+      const index = objects.indexOf(object);
+      if (index !== -1) {
+        if (duplicatesIndexes.indexOf(index) === -1) {
+          duplicatesIndexes.push(index);
+        }
+      } else {
+        objects.push(object);
+        if (Array.isArray(object)) {
+          for (let i = 0, length = object.length; i < length; i += 1) {
+            inspectNode(object[i], objects, duplicatesIndexes);
+          }
+        } else {
+          const objectKeyList = Object.keys(object);
+          for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
+            inspectNode(object[objectKeyList[i]], objects, duplicatesIndexes);
+          }
+        }
+      }
+    }
+  }
+  function dump2(input, options) {
+    options = options || {};
+    const state = new State(options);
+    if (!state.noRefs) getDuplicateReferences(input, state);
+    let value = input;
+    if (state.replacer) {
+      value = state.replacer.call({ "": value }, "", value);
+    }
+    if (writeNode(state, 0, value, true, true)) return state.dump + "\n";
+    return "";
+  }
+  dumper.dump = dump2;
+  return dumper;
+}
+function requireJsYaml() {
+  if (hasRequiredJsYaml) return jsYaml;
+  hasRequiredJsYaml = 1;
+  const loader2 = requireLoader();
+  const dumper2 = requireDumper();
+  function renamed(from, to) {
+    return function() {
+      throw new Error("Function yaml." + from + " is removed in js-yaml 4. Use yaml." + to + " instead, which is now safe by default.");
+    };
+  }
+  jsYaml.Type = requireType();
+  jsYaml.Schema = requireSchema();
+  jsYaml.FAILSAFE_SCHEMA = requireFailsafe();
+  jsYaml.JSON_SCHEMA = requireJson();
+  jsYaml.CORE_SCHEMA = requireCore();
+  jsYaml.DEFAULT_SCHEMA = require_default();
+  jsYaml.load = loader2.load;
+  jsYaml.loadAll = loader2.loadAll;
+  jsYaml.dump = dumper2.dump;
+  jsYaml.YAMLException = requireException();
+  jsYaml.types = {
+    binary: requireBinary(),
+    float: requireFloat(),
+    map: requireMap(),
+    null: require_null(),
+    pairs: requirePairs(),
+    set: requireSet(),
+    timestamp: requireTimestamp(),
+    bool: requireBool(),
+    int: requireInt(),
+    merge: requireMerge(),
+    omap: requireOmap(),
+    seq: requireSeq(),
+    str: requireStr()
+  };
+  jsYaml.safeLoad = renamed("safeLoad", "load");
+  jsYaml.safeLoadAll = renamed("safeLoadAll", "loadAll");
+  jsYaml.safeDump = renamed("safeDump", "dump");
+  return jsYaml;
+}
+var jsYaml, loader, common, hasRequiredCommon, exception, hasRequiredException, snippet, hasRequiredSnippet, type, hasRequiredType, schema, hasRequiredSchema, str, hasRequiredStr, seq, hasRequiredSeq, map, hasRequiredMap, failsafe, hasRequiredFailsafe, _null, hasRequired_null, bool, hasRequiredBool, int, hasRequiredInt, float, hasRequiredFloat, json, hasRequiredJson, core, hasRequiredCore, timestamp, hasRequiredTimestamp, merge, hasRequiredMerge, binary, hasRequiredBinary, omap, hasRequiredOmap, pairs, hasRequiredPairs, set, hasRequiredSet, _default, hasRequired_default, hasRequiredLoader, dumper, hasRequiredDumper, hasRequiredJsYaml, jsYamlExports, yaml, Type, Schema, FAILSAFE_SCHEMA, JSON_SCHEMA, CORE_SCHEMA, DEFAULT_SCHEMA, load, loadAll, dump, YAMLException, types, safeLoad, safeLoadAll, safeDump;
+var init_js_yaml = __esm({
+  "node_modules/js-yaml/dist/js-yaml.mjs"() {
+    "use strict";
+    init_define_import_meta_env();
+    jsYaml = {};
+    loader = {};
+    common = {};
+    dumper = {};
+    jsYamlExports = requireJsYaml();
+    yaml = /* @__PURE__ */ getDefaultExportFromCjs(jsYamlExports);
+    ({
+      Type,
+      Schema,
+      FAILSAFE_SCHEMA,
+      JSON_SCHEMA,
+      CORE_SCHEMA,
+      DEFAULT_SCHEMA,
+      load,
+      loadAll,
+      dump,
+      YAMLException,
+      types,
+      safeLoad,
+      safeLoadAll,
+      safeDump
+    } = yaml);
+  }
+});
+
+// node_modules/uuid/dist-node/stringify.js
+function unsafeStringify(arr, offset = 0) {
+  return (byteToHex[arr[offset + 0]] + byteToHex[arr[offset + 1]] + byteToHex[arr[offset + 2]] + byteToHex[arr[offset + 3]] + "-" + byteToHex[arr[offset + 4]] + byteToHex[arr[offset + 5]] + "-" + byteToHex[arr[offset + 6]] + byteToHex[arr[offset + 7]] + "-" + byteToHex[arr[offset + 8]] + byteToHex[arr[offset + 9]] + "-" + byteToHex[arr[offset + 10]] + byteToHex[arr[offset + 11]] + byteToHex[arr[offset + 12]] + byteToHex[arr[offset + 13]] + byteToHex[arr[offset + 14]] + byteToHex[arr[offset + 15]]).toLowerCase();
+}
+var byteToHex;
+var init_stringify = __esm({
+  "node_modules/uuid/dist-node/stringify.js"() {
+    "use strict";
+    init_define_import_meta_env();
+    byteToHex = [];
+    for (let i = 0; i < 256; ++i) {
+      byteToHex.push((i + 256).toString(16).slice(1));
+    }
+  }
+});
+
+// node_modules/uuid/dist-node/rng.js
+function rng() {
+  if (poolPtr > rnds8Pool.length - 16) {
+    (0, import_node_crypto.randomFillSync)(rnds8Pool);
+    poolPtr = 0;
+  }
+  return rnds8Pool.slice(poolPtr, poolPtr += 16);
+}
+var import_node_crypto, rnds8Pool, poolPtr;
+var init_rng = __esm({
+  "node_modules/uuid/dist-node/rng.js"() {
+    "use strict";
+    init_define_import_meta_env();
+    import_node_crypto = require("node:crypto");
+    rnds8Pool = new Uint8Array(256);
+    poolPtr = rnds8Pool.length;
+  }
+});
+
+// node_modules/uuid/dist-node/native.js
+var import_node_crypto2, native_default;
+var init_native = __esm({
+  "node_modules/uuid/dist-node/native.js"() {
+    "use strict";
+    init_define_import_meta_env();
+    import_node_crypto2 = require("node:crypto");
+    native_default = { randomUUID: import_node_crypto2.randomUUID };
+  }
+});
+
+// node_modules/uuid/dist-node/v4.js
+function _v4(options, buf, offset) {
+  options = options || {};
+  const rnds = options.random ?? options.rng?.() ?? rng();
+  if (rnds.length < 16) {
+    throw new Error("Random bytes length must be >= 16");
+  }
+  rnds[6] = rnds[6] & 15 | 64;
+  rnds[8] = rnds[8] & 63 | 128;
+  if (buf) {
+    offset = offset || 0;
+    if (offset < 0 || offset + 16 > buf.length) {
+      throw new RangeError(`UUID byte range ${offset}:${offset + 15} is out of buffer bounds`);
+    }
+    for (let i = 0; i < 16; ++i) {
+      buf[offset + i] = rnds[i];
+    }
+    return buf;
+  }
+  return unsafeStringify(rnds);
+}
+function v4(options, buf, offset) {
+  if (native_default.randomUUID && !buf && !options) {
+    return native_default.randomUUID();
+  }
+  return _v4(options, buf, offset);
+}
+var v4_default;
+var init_v4 = __esm({
+  "node_modules/uuid/dist-node/v4.js"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_native();
+    init_rng();
+    init_stringify();
+    v4_default = v4;
+  }
+});
+
+// node_modules/uuid/dist-node/index.js
+var init_dist_node = __esm({
+  "node_modules/uuid/dist-node/index.js"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_v4();
+  }
+});
+
+// src/services/lego_blocks/units/yamlNoteBlock.ts
+function parseNote(content) {
+  const trimmed = content.trimStart();
+  if (!trimmed.startsWith(FM_OPEN)) return null;
+  const afterOpen = trimmed.indexOf("\n");
+  if (afterOpen === -1) return null;
+  const rest = trimmed.slice(afterOpen + 1);
+  const closeMatch = FM_CLOSE_RE.exec(rest);
+  if (!closeMatch) return null;
+  const yamlStr = rest.slice(0, closeMatch.index);
+  const body = rest.slice(closeMatch.index + closeMatch[0].length).replace(/^\n/, "");
+  let parsed;
+  try {
+    parsed = yaml.load(yamlStr);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const frontmatter = normalizeFrontmatter(parsed);
+  return { frontmatter, body };
+}
+function stringifyNote(note) {
+  const clean = {};
+  for (const [k, v] of Object.entries(note.frontmatter)) {
+    if (v !== void 0 && v !== null) {
+      clean[k] = v;
+    }
+  }
+  const yamlStr = yaml.dump(clean, {
+    lineWidth: -1,
+    // don't wrap lines
+    noRefs: true,
+    // no YAML anchors
+    sortKeys: false,
+    // preserve insertion order
+    quotingType: '"'
+    // use double quotes
+  }).trimEnd();
+  const parts = [FM_OPEN, yamlStr, FM_OPEN];
+  if (note.body) {
+    parts.push("");
+    parts.push(note.body);
+  } else {
+    parts.push("");
+  }
+  return parts.join("\n");
+}
+function generateKey(title) {
+  return title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+function createNote(params) {
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const frontmatter = {
+    uuid: v4_default(),
+    key: generateKey(params.title),
+    title: params.title,
+    type: params.type,
+    level: NODE_TYPE_LEVEL[params.type],
+    status: "active",
+    created_at: now,
+    updated_at: now
+  };
+  if (params.parent) frontmatter.parent = params.parent;
+  if (params.parent_uuid) frontmatter.parent_uuid = params.parent_uuid;
+  if (params.parent_type) frontmatter.parent_type = params.parent_type;
+  if (params.tags && params.tags.length > 0) frontmatter.tags = params.tags;
+  return {
+    frontmatter,
+    body: params.body ?? ""
+  };
+}
+function suggestFilename(frontmatter) {
+  return `${frontmatter.type}-${frontmatter.key}.md`;
+}
+function hasFrontmatter(content) {
+  return content.trimStart().startsWith(FM_OPEN);
+}
+function normalizeFrontmatter(raw) {
+  const rest = { ...raw };
+  delete rest.children;
+  delete rest.child_types;
+  const type2 = normalizeNodeType(raw.type);
+  return {
+    ...rest,
+    uuid: String(raw.uuid || ""),
+    key: String(raw.key || ""),
+    title: String(raw.title || ""),
+    type: type2,
+    level: typeof raw.level === "number" ? raw.level : NODE_TYPE_LEVEL[type2] ?? 5,
+    status: normalizeNodeStatus(raw.status),
+    created_at: String(raw.created_at || (/* @__PURE__ */ new Date()).toISOString()),
+    updated_at: String(raw.updated_at || (/* @__PURE__ */ new Date()).toISOString()),
+    parent: raw.parent != null ? String(raw.parent) : void 0,
+    parent_uuid: raw.parent_uuid != null ? String(raw.parent_uuid) : void 0,
+    parent_type: normalizeOptionalNodeType(raw.parent_type),
+    tags: Array.isArray(raw.tags) ? raw.tags.map(String) : void 0,
+    project_preset_tags: Array.isArray(raw.project_preset_tags) ? raw.project_preset_tags.map(String) : void 0,
+    categories: Array.isArray(raw.categories) ? raw.categories.map(String) : void 0,
+    progress: typeof raw.progress === "number" ? raw.progress : void 0,
+    priority: raw.priority,
+    ai_summary: raw.ai_summary != null ? String(raw.ai_summary) : void 0,
+    ai_generated: typeof raw.ai_generated === "boolean" ? raw.ai_generated : void 0,
+    last_ai_update: raw.last_ai_update != null ? String(raw.last_ai_update) : void 0,
+    ai_suggestions: raw.ai_suggestions,
+    excalidraw: raw.excalidraw != null ? String(raw.excalidraw) : void 0,
+    project_root: raw.project_root != null ? String(raw.project_root) : void 0,
+    ticket: raw.ticket != null ? String(raw.ticket) : void 0,
+    description: raw.description != null ? String(raw.description) : void 0,
+    comments: normalizeComments(raw.comments),
+    epic_completed_at: raw.epic_completed_at != null ? String(raw.epic_completed_at) : void 0,
+    sort_order: normalizeSortOrder(raw.sort_order),
+    task_id: raw.task_id != null ? String(raw.task_id) : void 0,
+    task_status: raw.task_status != null ? String(raw.task_status) : void 0,
+    depends_on: normalizeStringArray(raw.depends_on),
+    blocked_by: normalizeStringArray(raw.blocked_by),
+    acceptance_criteria: normalizeStringArray(raw.acceptance_criteria),
+    owner: raw.owner != null ? String(raw.owner) : void 0,
+    run_id: raw.run_id != null ? String(raw.run_id) : void 0,
+    session_id: raw.session_id != null ? String(raw.session_id) : void 0,
+    agent_name: raw.agent_name != null ? String(raw.agent_name) : void 0,
+    model: raw.model != null ? String(raw.model) : void 0,
+    started_at: raw.started_at != null ? String(raw.started_at) : void 0,
+    ended_at: raw.ended_at != null ? String(raw.ended_at) : void 0,
+    result: raw.result != null ? String(raw.result) : void 0,
+    source_repo: raw.source_repo != null ? String(raw.source_repo) : void 0,
+    branch: raw.branch != null ? String(raw.branch) : void 0,
+    commit: raw.commit != null ? String(raw.commit) : void 0,
+    artifacts: normalizeStringArray(raw.artifacts),
+    related_nodes: normalizeStringArray(raw.related_nodes),
+    schema_version: raw.schema_version != null ? String(raw.schema_version) : void 0,
+    record_kind: normalizeRecordKind(raw.record_kind),
+    state_history: normalizeStateHistory(raw.state_history)
+  };
+}
+function normalizeNodeType(raw) {
+  if (typeof raw !== "string") return "thought";
+  const normalized = raw.trim();
+  if (!normalized) return "thought";
+  if (NODE_TYPES.includes(normalized)) return normalized;
+  return "thought";
+}
+function normalizeNodeStatus(raw) {
+  if (typeof raw !== "string") return "active";
+  const normalized = raw.trim().toLowerCase();
+  if (!normalized) return "active";
+  if (NODE_STATUSES.includes(normalized)) return normalized;
+  return "active";
+}
+function normalizeOptionalNodeType(raw) {
+  if (typeof raw !== "string") return void 0;
+  const normalized = raw.trim();
+  if (!normalized) return void 0;
+  if (NODE_TYPES.includes(normalized)) return normalized;
+  return void 0;
+}
+function normalizeComments(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const comments = raw.map(normalizeComment).filter((comment) => comment !== null);
+  return comments.length > 0 ? comments : void 0;
+}
+function normalizeComment(value) {
+  if (typeof value === "string") {
+    const text2 = value.trim();
+    if (!text2) return null;
+    return { text: text2 };
+  }
+  if (!value || typeof value !== "object") return null;
+  const record = value;
+  const rawText = typeof record.text === "string" ? record.text : typeof record.comment === "string" ? record.comment : "";
+  const text = rawText.trim();
+  if (!text) return null;
+  return {
+    text,
+    added_at: typeof record.added_at === "string" ? record.added_at : void 0,
+    added_by: typeof record.added_by === "string" ? record.added_by : void 0
+  };
+}
+function normalizeStringArray(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const values = raw.map((value) => String(value).trim()).filter(Boolean);
+  return values.length > 0 ? values : void 0;
+}
+function normalizeSortOrder(raw) {
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  if (typeof raw === "string") {
+    const parsed = Number(raw.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return void 0;
+}
+function normalizeStateHistory(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const values = raw.map(normalizeStateHistoryEntry).filter((entry) => entry !== null);
+  return values.length > 0 ? values : void 0;
+}
+function normalizeStateHistoryEntry(value) {
+  if (!value || typeof value !== "object") return null;
+  const record = value;
+  const at = typeof record.at === "string" && record.at.trim() ? record.at.trim() : "";
+  if (!at) return null;
+  return {
+    ...record,
+    at,
+    by: typeof record.by === "string" ? record.by : void 0,
+    from: typeof record.from === "string" ? record.from : void 0,
+    to: typeof record.to === "string" ? record.to : void 0,
+    note: typeof record.note === "string" ? record.note : void 0
+  };
+}
+function normalizeRecordKind(raw) {
+  if (typeof raw !== "string") return void 0;
+  const normalized = raw.trim();
+  if (!normalized) return void 0;
+  if (ALLOWED_RECORD_KINDS.includes(normalized)) return normalized;
+  return void 0;
+}
+var NODE_TYPES, NODE_STATUSES, NODE_TYPE_LEVEL, ALLOWED_RECORD_KINDS, FM_OPEN, FM_CLOSE_RE;
+var init_yamlNoteBlock = __esm({
+  "src/services/lego_blocks/units/yamlNoteBlock.ts"() {
+    "use strict";
+    init_define_import_meta_env();
+    init_js_yaml();
+    init_dist_node();
+    NODE_TYPES = [
+      "program",
+      "epic",
+      "idea_bucket",
+      "idea",
+      "thought_bucket",
+      "thought",
+      "task",
+      "run",
+      "handoff"
+    ];
+    NODE_STATUSES = [
+      "active",
+      "paused",
+      "incomplete",
+      "taken",
+      "planned",
+      "watchlist",
+      "completed",
+      "cancelled",
+      "archived"
+    ];
+    NODE_TYPE_LEVEL = {
+      program: 0,
+      epic: 1,
+      idea_bucket: 2,
+      idea: 3,
+      thought_bucket: 4,
+      thought: 5,
+      task: 5,
+      run: 5,
+      handoff: 5
+    };
+    ALLOWED_RECORD_KINDS = [
+      ...NODE_TYPES,
+      "run",
+      "handoff",
+      "decision",
+      "principle",
+      "note",
+      "insight"
+    ];
+    FM_OPEN = "---";
+    FM_CLOSE_RE = /^---\s*$/m;
+  }
+});
+
 // src/services/lego_blocks/integrations/dbBlock.ts
-function getDb() {
+function getDb2() {
   if (!_db) _db = new ThinkingSpaceDB();
   return _db;
 }
 async function upsertNode(record) {
-  const db = getDb();
+  const db2 = getDb2();
   const normalized = normalizeRecordForStorage(record);
-  const existing = await db.nodes.where("uuid").equals(record.uuid).first();
-  const conflictingByKey = await db.nodes.where("key").equals(normalized.key).first();
+  const existing = await db2.nodes.where("uuid").equals(record.uuid).first();
+  const conflictingByKey = await db2.nodes.where("key").equals(normalized.key).first();
   if (conflictingByKey && conflictingByKey.uuid !== normalized.uuid) {
     throw new Error(formatNodeKeyConflictMessage({
       key: normalized.key,
@@ -11619,123 +12519,123 @@ async function upsertNode(record) {
     }));
   }
   if (existing) {
-    await db.nodes.update(existing.id, normalized);
+    await db2.nodes.update(existing.id, normalized);
   } else {
-    await db.nodes.add(normalized);
+    await db2.nodes.add(normalized);
   }
 }
 async function bulkUpsertNodes(records) {
   if (records.length === 0) return { writtenCount: 0, conflicts: [] };
-  const db = getDb();
+  const db2 = getDb2();
   const dedupedByUuid = /* @__PURE__ */ new Map();
   for (const record of records.map(normalizeRecordForStorage)) {
     dedupedByUuid.set(record.uuid, record);
   }
   const normalized = [...dedupedByUuid.values()];
-  const uuids = normalized.map((r) => r.uuid);
-  const existingNodes = await db.nodes.where("uuid").anyOf(uuids).toArray();
-  const existingByUuid = new Map(existingNodes.map((n) => [n.uuid, n]));
-  const keys = [...new Set(normalized.map((r) => r.key).filter(Boolean))];
-  const existingKeyNodes = keys.length > 0 ? await db.nodes.where("key").anyOf(keys).toArray() : [];
-  const existingByKey = new Map(existingKeyNodes.map((n) => [n.key, n]));
-  const incomingByKey = /* @__PURE__ */ new Map();
-  const toUpdate = [];
-  const toAdd = [];
-  const conflicts = [];
-  for (const record of normalized) {
-    if (record.key) {
-      const incomingConflict = incomingByKey.get(record.key);
-      if (incomingConflict && incomingConflict.uuid !== record.uuid) {
-        conflicts.push({
-          key: record.key,
-          uuid: record.uuid,
-          filePath: record.filePath,
-          conflictingUuid: incomingConflict.uuid,
-          conflictingFilePath: incomingConflict.filePath
-        });
-        continue;
+  return db2.transaction("rw", db2.nodes, async () => {
+    const uuids = normalized.map((r) => r.uuid);
+    const existingNodes = await db2.nodes.where("uuid").anyOf(uuids).toArray();
+    const existingByUuid = new Map(existingNodes.map((n) => [n.uuid, n]));
+    const keys = [...new Set(normalized.map((r) => r.key).filter(Boolean))];
+    const existingKeyNodes = keys.length > 0 ? await db2.nodes.where("key").anyOf(keys).toArray() : [];
+    const existingByKey = new Map(existingKeyNodes.map((n) => [n.key, n]));
+    const incomingByKey = /* @__PURE__ */ new Map();
+    const toUpdate = [];
+    const toAdd = [];
+    const conflicts = [];
+    for (const record of normalized) {
+      if (record.key) {
+        const incomingConflict = incomingByKey.get(record.key);
+        if (incomingConflict && incomingConflict.uuid !== record.uuid) {
+          conflicts.push({
+            key: record.key,
+            uuid: record.uuid,
+            filePath: record.filePath,
+            conflictingUuid: incomingConflict.uuid,
+            conflictingFilePath: incomingConflict.filePath
+          });
+          continue;
+        }
+        const existingKeyNode = existingByKey.get(record.key);
+        if (existingKeyNode && existingKeyNode.uuid !== record.uuid) {
+          conflicts.push({
+            key: record.key,
+            uuid: record.uuid,
+            filePath: record.filePath,
+            conflictingUuid: existingKeyNode.uuid,
+            conflictingFilePath: existingKeyNode.filePath
+          });
+          continue;
+        }
+        incomingByKey.set(record.key, record);
       }
-      const existingKeyNode = existingByKey.get(record.key);
-      if (existingKeyNode && existingKeyNode.uuid !== record.uuid) {
-        conflicts.push({
-          key: record.key,
-          uuid: record.uuid,
-          filePath: record.filePath,
-          conflictingUuid: existingKeyNode.uuid,
-          conflictingFilePath: existingKeyNode.filePath
-        });
-        continue;
+      const existingNode = existingByUuid.get(record.uuid);
+      if (existingNode?.id !== void 0) {
+        toUpdate.push({ ...record, id: existingNode.id });
+      } else {
+        toAdd.push(record);
       }
-      incomingByKey.set(record.key, record);
     }
-    const existingNode = existingByUuid.get(record.uuid);
-    if (existingNode?.id !== void 0) {
-      toUpdate.push({ ...record, id: existingNode.id });
-    } else {
-      toAdd.push(record);
-    }
-  }
-  await db.transaction("rw", db.nodes, async () => {
-    if (toUpdate.length > 0) await db.nodes.bulkPut(toUpdate);
-    if (toAdd.length > 0) await db.nodes.bulkAdd(toAdd);
+    if (toUpdate.length > 0) await db2.nodes.bulkPut(toUpdate);
+    if (toAdd.length > 0) await db2.nodes.bulkAdd(toAdd);
+    return {
+      writtenCount: toUpdate.length + toAdd.length,
+      conflicts
+    };
   });
-  return {
-    writtenCount: toUpdate.length + toAdd.length,
-    conflicts
-  };
 }
 async function bulkDeleteNodesByPaths(filePaths) {
   if (filePaths.length === 0) return;
-  const db = getDb();
-  await db.transaction("rw", db.nodes, async () => {
+  const db2 = getDb2();
+  await db2.transaction("rw", db2.nodes, async () => {
     for (const path5 of filePaths) {
-      await db.nodes.where("filePath").equals(path5).delete();
+      await db2.nodes.where("filePath").equals(path5).delete();
     }
   });
 }
 async function bulkDeleteLinksForFiles(filePaths) {
   if (filePaths.length === 0) return;
-  const db = getDb();
-  await db.transaction("rw", db.links, async () => {
+  const db2 = getDb2();
+  await db2.transaction("rw", db2.links, async () => {
     for (const path5 of filePaths) {
-      await db.links.where("sourceFilePath").equals(path5).delete();
+      await db2.links.where("sourceFilePath").equals(path5).delete();
     }
   });
 }
 async function getChildren(parentKey) {
-  const db = getDb();
-  const children = await db.nodes.where("parent").equals(parentKey).toArray();
+  const db2 = getDb2();
+  const children = await db2.nodes.where("parent").equals(parentKey).toArray();
   return children.sort(compareNodeDisplayOrder);
 }
 async function getNodeByKey(key) {
-  const db = getDb();
-  return db.nodes.where("key").equals(key).first();
+  const db2 = getDb2();
+  return db2.nodes.where("key").equals(key).first();
 }
 async function getNodeByUuid(uuid) {
-  const db = getDb();
-  return db.nodes.where("uuid").equals(uuid).first();
+  const db2 = getDb2();
+  return db2.nodes.where("uuid").equals(uuid).first();
 }
 async function getNodeByPath(filePath) {
-  const db = getDb();
-  return db.nodes.where("filePath").equals(filePath).first();
+  const db2 = getDb2();
+  return db2.nodes.where("filePath").equals(filePath).first();
 }
 async function getRootNodes() {
-  const db = getDb();
-  const roots = await db.nodes.where("parent").equals("").toArray();
+  const db2 = getDb2();
+  const roots = await db2.nodes.where("parent").equals("").toArray();
   return roots.sort(compareNodeDisplayOrder);
 }
 async function getAllNodes() {
-  const db = getDb();
-  return db.nodes.orderBy("type").toArray();
+  const db2 = getDb2();
+  return db2.nodes.orderBy("type").toArray();
 }
 async function searchNodes(query, limit = 20) {
-  const db = getDb();
+  const db2 = getDb2();
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
   const scored = [];
   let earlyExitCount = 0;
   const maxScan = limit * 50;
-  await db.nodes.each((node) => {
+  await db2.nodes.each((node) => {
     if (earlyExitCount >= maxScan) return;
     earlyExitCount++;
     const searchable = node.searchText || "";
@@ -11750,27 +12650,27 @@ async function searchNodes(query, limit = 20) {
   return scored.sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.node);
 }
 async function deleteNode(uuid) {
-  const db = getDb();
-  await db.nodes.where("uuid").equals(uuid).delete();
+  const db2 = getDb2();
+  await db2.nodes.where("uuid").equals(uuid).delete();
 }
 async function clearAll() {
-  const db = getDb();
-  await db.nodes.clear();
+  const db2 = getDb2();
+  await db2.nodes.clear();
 }
 async function getAllFilePaths() {
-  const db = getDb();
-  const paths = await db.nodes.orderBy("filePath").uniqueKeys();
+  const db2 = getDb2();
+  const paths = await db2.nodes.orderBy("filePath").uniqueKeys();
   return new Set(paths);
 }
 async function replaceVaultFileIndex(records) {
-  await replaceFileRecordTable(getDb().files, records);
+  await replaceFileRecordTable(getDb2().files, records);
 }
 async function replaceVaultAssetIndex(records) {
-  await replaceFileRecordTable(getDb().assets, records);
+  await replaceFileRecordTable(getDb2().assets, records);
 }
 async function replaceFileRecordTable(table, records) {
-  const db = getDb();
-  await db.transaction("rw", table, async () => {
+  const db2 = getDb2();
+  await db2.transaction("rw", table, async () => {
     const existing = /* @__PURE__ */ new Map();
     for (const rec of await table.toArray()) existing.set(rec.path, rec);
     const toPut = [];
@@ -11785,14 +12685,14 @@ async function replaceFileRecordTable(table, records) {
   });
 }
 async function upsertVaultFileIndexEntry(record) {
-  const db = getDb();
-  await db.files.put(record);
+  const db2 = getDb2();
+  await db2.files.put(record);
 }
 async function getVaultFileRecordsByPaths(paths) {
   const out = /* @__PURE__ */ new Map();
   if (paths.length === 0) return out;
-  const db = getDb();
-  const records = await db.files.bulkGet(paths);
+  const db2 = getDb2();
+  const records = await db2.files.bulkGet(paths);
   for (const record of records) {
     if (record) out.set(record.path, record);
   }
@@ -11800,52 +12700,52 @@ async function getVaultFileRecordsByPaths(paths) {
 }
 async function getNodesByPaths(filePaths) {
   if (filePaths.length === 0) return /* @__PURE__ */ new Map();
-  const db = getDb();
-  const rows = await db.nodes.where("filePath").anyOf(filePaths).toArray();
+  const db2 = getDb2();
+  const rows = await db2.nodes.where("filePath").anyOf(filePaths).toArray();
   const out = /* @__PURE__ */ new Map();
   for (const row of rows) out.set(row.filePath, row);
   return out;
 }
 async function updateNodeFilePath(uuid, newFilePath) {
-  const db = getDb();
-  const existing = await db.nodes.where("uuid").equals(uuid).first();
+  const db2 = getDb2();
+  const existing = await db2.nodes.where("uuid").equals(uuid).first();
   if (!existing?.id) return false;
   if (existing.filePath === newFilePath) return false;
-  await db.nodes.update(existing.id, { filePath: newFilePath });
+  await db2.nodes.update(existing.id, { filePath: newFilePath });
   return true;
 }
 async function replaceLinksForFile(sourceFilePath, links) {
-  const db = getDb();
-  await db.transaction("rw", db.links, async () => {
-    await db.links.where("sourceFilePath").equals(sourceFilePath).delete();
-    if (links.length > 0) await db.links.bulkAdd(links);
+  const db2 = getDb2();
+  await db2.transaction("rw", db2.links, async () => {
+    await db2.links.where("sourceFilePath").equals(sourceFilePath).delete();
+    if (links.length > 0) await db2.links.bulkAdd(links);
   });
 }
 async function bulkUpsertLinks(links) {
-  const db = getDb();
+  const db2 = getDb2();
   if (links.length === 0) return;
-  await db.links.bulkAdd(links);
+  await db2.links.bulkAdd(links);
 }
 async function clearAllLinks() {
-  const db = getDb();
-  await db.links.clear();
+  const db2 = getDb2();
+  await db2.links.clear();
 }
 async function getAllLinks() {
-  const db = getDb();
-  return db.links.toArray();
+  const db2 = getDb2();
+  return db2.links.toArray();
 }
 async function updateLinkTargets(oldPrefix, newPrefix) {
-  const db = getDb();
+  const db2 = getDb2();
   let updated = 0;
-  await db.transaction("rw", db.links, async () => {
-    const exact = await db.links.where("targetFilePath").equals(oldPrefix).toArray();
+  await db2.transaction("rw", db2.links, async () => {
+    const exact = await db2.links.where("targetFilePath").equals(oldPrefix).toArray();
     if (exact.length > 0) {
-      await db.links.bulkPut(exact.map((link) => ({ ...link, targetFilePath: newPrefix })));
+      await db2.links.bulkPut(exact.map((link) => ({ ...link, targetFilePath: newPrefix })));
       updated += exact.length;
     }
-    const children = await db.links.where("targetFilePath").startsWith(`${oldPrefix}/`).toArray();
+    const children = await db2.links.where("targetFilePath").startsWith(`${oldPrefix}/`).toArray();
     if (children.length > 0) {
-      await db.links.bulkPut(children.map((link) => ({
+      await db2.links.bulkPut(children.map((link) => ({
         ...link,
         targetFilePath: `${newPrefix}${link.targetFilePath.slice(oldPrefix.length)}`
       })));
@@ -11855,17 +12755,17 @@ async function updateLinkTargets(oldPrefix, newPrefix) {
   return updated;
 }
 async function updateLinkSourcePaths(oldPrefix, newPrefix) {
-  const db = getDb();
+  const db2 = getDb2();
   let updated = 0;
-  await db.transaction("rw", db.links, async () => {
-    const exact = await db.links.where("sourceFilePath").equals(oldPrefix).toArray();
+  await db2.transaction("rw", db2.links, async () => {
+    const exact = await db2.links.where("sourceFilePath").equals(oldPrefix).toArray();
     if (exact.length > 0) {
-      await db.links.bulkPut(exact.map((link) => ({ ...link, sourceFilePath: newPrefix })));
+      await db2.links.bulkPut(exact.map((link) => ({ ...link, sourceFilePath: newPrefix })));
       updated += exact.length;
     }
-    const children = await db.links.where("sourceFilePath").startsWith(`${oldPrefix}/`).toArray();
+    const children = await db2.links.where("sourceFilePath").startsWith(`${oldPrefix}/`).toArray();
     if (children.length > 0) {
-      await db.links.bulkPut(children.map((link) => ({
+      await db2.links.bulkPut(children.map((link) => ({
         ...link,
         sourceFilePath: `${newPrefix}${link.sourceFilePath.slice(oldPrefix.length)}`
       })));
@@ -11985,6 +12885,7 @@ var ThinkingSpaceDB, _db;
 var init_dbBlock = __esm({
   "src/services/lego_blocks/integrations/dbBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_import_wrapper();
     ThinkingSpaceDB = class extends import_wrapper_default {
       nodes;
@@ -12035,6 +12936,7 @@ function todayIsoDate(now = /* @__PURE__ */ new Date()) {
 var init_memorizedSessionsBlock = __esm({
   "src/services/lego_blocks/units/memorizedSessionsBlock.ts"() {
     "use strict";
+    init_define_import_meta_env();
     init_yamlNoteBlock();
   }
 });
@@ -12043,6 +12945,7 @@ var init_memorizedSessionsBlock = __esm({
 var require_react_production_min = __commonJS({
   "node_modules/react/cjs/react.production.min.js"(exports2) {
     "use strict";
+    init_define_import_meta_env();
     var l = Symbol.for("react.element");
     var n = Symbol.for("react.portal");
     var p = Symbol.for("react.fragment");
@@ -12316,6 +13219,7 @@ var require_react_production_min = __commonJS({
 var require_react_development = __commonJS({
   "node_modules/react/cjs/react.development.js"(exports2, module2) {
     "use strict";
+    init_define_import_meta_env();
     if (process.env.NODE_ENV !== "production") {
       (function() {
         "use strict";
@@ -12758,7 +13662,7 @@ var require_react_development = __commonJS({
             }
           }
         }
-        var ReactElement = function(type2, key, ref, self2, source, owner, props) {
+        var ReactElement = function(type2, key, ref, self2, source2, owner, props) {
           var element = {
             // This tag allows us to uniquely identify this as a React Element
             $$typeof: REACT_ELEMENT_TYPE,
@@ -12788,7 +13692,7 @@ var require_react_development = __commonJS({
               configurable: false,
               enumerable: false,
               writable: false,
-              value: source
+              value: source2
             });
             if (Object.freeze) {
               Object.freeze(element.props);
@@ -12803,7 +13707,7 @@ var require_react_development = __commonJS({
           var key = null;
           var ref = null;
           var self2 = null;
-          var source = null;
+          var source2 = null;
           if (config != null) {
             if (hasValidRef(config)) {
               ref = config.ref;
@@ -12818,7 +13722,7 @@ var require_react_development = __commonJS({
               key = "" + config.key;
             }
             self2 = config.__self === void 0 ? null : config.__self;
-            source = config.__source === void 0 ? null : config.__source;
+            source2 = config.__source === void 0 ? null : config.__source;
             for (propName in config) {
               if (hasOwnProperty.call(config, propName) && !RESERVED_PROPS.hasOwnProperty(propName)) {
                 props[propName] = config[propName];
@@ -12859,7 +13763,7 @@ var require_react_development = __commonJS({
               }
             }
           }
-          return ReactElement(type2, key, ref, self2, source, ReactCurrentOwner.current, props);
+          return ReactElement(type2, key, ref, self2, source2, ReactCurrentOwner.current, props);
         }
         function cloneAndReplaceKey(oldElement, newKey) {
           var newElement = ReactElement(oldElement.type, newKey, oldElement.ref, oldElement._self, oldElement._source, oldElement._owner, oldElement.props);
@@ -12874,7 +13778,7 @@ var require_react_development = __commonJS({
           var key = element.key;
           var ref = element.ref;
           var self2 = element._self;
-          var source = element._source;
+          var source2 = element._source;
           var owner = element._owner;
           if (config != null) {
             if (hasValidRef(config)) {
@@ -12911,7 +13815,7 @@ var require_react_development = __commonJS({
             }
             props.children = childArray;
           }
-          return ReactElement(element.type, key, ref, self2, source, owner, props);
+          return ReactElement(element.type, key, ref, self2, source2, owner, props);
         }
         function isValidElement2(object) {
           return typeof object === "object" && object !== null && object.$$typeof === REACT_ELEMENT_TYPE;
@@ -13509,7 +14413,7 @@ var require_react_development = __commonJS({
         }
         var ReactCurrentDispatcher$1 = ReactSharedInternals.ReactCurrentDispatcher;
         var prefix;
-        function describeBuiltInComponentFrame(name, source, ownerFn) {
+        function describeBuiltInComponentFrame(name, source2, ownerFn) {
           {
             if (prefix === void 0) {
               try {
@@ -13631,7 +14535,7 @@ var require_react_development = __commonJS({
           }
           return syntheticFrame;
         }
-        function describeFunctionComponentFrame(fn, source, ownerFn) {
+        function describeFunctionComponentFrame(fn, source2, ownerFn) {
           {
             return describeNativeComponentFrame(fn, false);
           }
@@ -13640,7 +14544,7 @@ var require_react_development = __commonJS({
           var prototype = Component2.prototype;
           return !!(prototype && prototype.isReactComponent);
         }
-        function describeUnknownElementTypeFrameInDEV(type2, source, ownerFn) {
+        function describeUnknownElementTypeFrameInDEV(type2, source2, ownerFn) {
           if (type2 == null) {
             return "";
           }
@@ -13663,13 +14567,13 @@ var require_react_development = __commonJS({
               case REACT_FORWARD_REF_TYPE:
                 return describeFunctionComponentFrame(type2.render);
               case REACT_MEMO_TYPE:
-                return describeUnknownElementTypeFrameInDEV(type2.type, source, ownerFn);
+                return describeUnknownElementTypeFrameInDEV(type2.type, source2, ownerFn);
               case REACT_LAZY_TYPE: {
                 var lazyComponent = type2;
                 var payload = lazyComponent._payload;
                 var init = lazyComponent._init;
                 try {
-                  return describeUnknownElementTypeFrameInDEV(init(payload), source, ownerFn);
+                  return describeUnknownElementTypeFrameInDEV(init(payload), source2, ownerFn);
                 } catch (x) {
                 }
               }
@@ -13745,10 +14649,10 @@ var require_react_development = __commonJS({
           }
           return "";
         }
-        function getSourceInfoErrorAddendum(source) {
-          if (source !== void 0) {
-            var fileName = source.fileName.replace(/^.*[\\\/]/, "");
-            var lineNumber = source.lineNumber;
+        function getSourceInfoErrorAddendum(source2) {
+          if (source2 !== void 0) {
+            var fileName = source2.fileName.replace(/^.*[\\\/]/, "");
+            var lineNumber = source2.lineNumber;
             return "\n\nCheck your code at " + fileName + ":" + lineNumber + ".";
           }
           return "";
@@ -14190,6 +15094,7 @@ var require_react_development = __commonJS({
 var require_react = __commonJS({
   "node_modules/react/index.js"(exports2, module2) {
     "use strict";
+    init_define_import_meta_env();
     if (process.env.NODE_ENV === "production") {
       module2.exports = require_react_production_min();
     } else {
@@ -14216,8 +15121,37 @@ __export(capabilityRunner_exports, {
   runCapabilityRunnerCommand: () => runCapabilityRunnerCommand
 });
 module.exports = __toCommonJS(capabilityRunner_exports);
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/auto/index.mjs
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/fakeIndexedDB.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBFactory.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBDatabase.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBTransaction.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBObjectStore.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBCursor.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBKeyRange.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/lib/cmp.js
+init_define_import_meta_env();
 
 // node_modules/fake-indexeddb/build/esm/lib/errors.js
+init_define_import_meta_env();
 var messages = {
   AbortError: "A request was aborted, for example through a call to IDBTransaction.abort.",
   ConstraintError: "A mutation operation in the transaction failed because a constraint was not satisfied. For example, an object such as an object store or index already exists and a request attempted to create a new one.",
@@ -14294,7 +15228,14 @@ var VersionError = class extends DOMException {
   }
 };
 
+// node_modules/fake-indexeddb/build/esm/lib/valueToKey.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/lib/valueToKeyWithoutThrowing.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/isSharedArrayBuffer.js
+init_define_import_meta_env();
 function isSharedArrayBuffer(input) {
   return typeof SharedArrayBuffer !== "undefined" && input instanceof SharedArrayBuffer;
 }
@@ -14525,6 +15466,7 @@ var FDBKeyRange = class _FDBKeyRange {
 var FDBKeyRange_default = FDBKeyRange;
 
 // node_modules/fake-indexeddb/build/esm/lib/extractKey.js
+init_define_import_meta_env();
 var extractKey = (keyPath, value) => {
   if (Array.isArray(keyPath)) {
     const result = [];
@@ -14574,6 +15516,7 @@ var extractKey = (keyPath, value) => {
 var extractKey_default = extractKey;
 
 // node_modules/fake-indexeddb/build/esm/lib/cloneValueForInsertion.js
+init_define_import_meta_env();
 function cloneValueForInsertion(value, transaction) {
   if (transaction._state !== "active") {
     throw new Error("Assert: transaction state is active");
@@ -14630,9 +15573,9 @@ var FDBCursor = class {
   _keyOnly = false;
   _key = void 0;
   _primaryKey = void 0;
-  constructor(source, range, direction = "next", request, keyOnly = false) {
+  constructor(source2, range, direction = "next", request, keyOnly = false) {
     this._range = range;
-    this._source = source;
+    this._source = source2;
     this._direction = direction;
     this._request = request;
     this._keyOnly = keyOnly;
@@ -15019,10 +15962,11 @@ var FDBCursor = class {
 var FDBCursor_default = FDBCursor;
 
 // node_modules/fake-indexeddb/build/esm/FDBCursorWithValue.js
+init_define_import_meta_env();
 var FDBCursorWithValue = class extends FDBCursor_default {
   value = void 0;
-  constructor(source, range, direction, request) {
-    super(source, range, direction, request);
+  constructor(source2, range, direction, request) {
+    super(source2, range, direction, request);
   }
   get [Symbol.toStringTag]() {
     return "IDBCursorWithValue";
@@ -15030,7 +15974,14 @@ var FDBCursorWithValue = class extends FDBCursor_default {
 };
 var FDBCursorWithValue_default = FDBCursorWithValue;
 
+// node_modules/fake-indexeddb/build/esm/FDBIndex.js
+init_define_import_meta_env();
+
+// node_modules/fake-indexeddb/build/esm/FDBRequest.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/FakeEventTarget.js
+init_define_import_meta_env();
 var stopped = (event, listener) => {
   return event.immediatePropagationStopped || event.eventPhase === event.CAPTURING_PHASE && listener.capture === false || event.eventPhase === event.BUBBLING_PHASE && listener.capture === true;
 };
@@ -15170,6 +16121,7 @@ var FDBRequest = class extends FakeEventTarget_default {
 var FDBRequest_default = FDBRequest;
 
 // node_modules/fake-indexeddb/build/esm/lib/FakeDOMStringList.js
+init_define_import_meta_env();
 var FakeDOMStringList = class {
   constructor(...values) {
     this._values = values;
@@ -15211,6 +16163,7 @@ var FakeDOMStringList = class {
 var FakeDOMStringList_default = FakeDOMStringList;
 
 // node_modules/fake-indexeddb/build/esm/lib/valueToKeyRange.js
+init_define_import_meta_env();
 var valueToKeyRange = (value, nullDisallowedFlag = false) => {
   if (value instanceof FDBKeyRange_default) {
     return value;
@@ -15227,12 +16180,17 @@ var valueToKeyRange = (value, nullDisallowedFlag = false) => {
 var valueToKeyRange_default = valueToKeyRange;
 
 // node_modules/fake-indexeddb/build/esm/lib/getKeyPath.js
+init_define_import_meta_env();
 var convertKey = (key) => typeof key === "object" && key ? key + "" : key;
 function getKeyPath(keyPath) {
   return Array.isArray(keyPath) ? keyPath.map(convertKey) : convertKey(keyPath);
 }
 
+// node_modules/fake-indexeddb/build/esm/lib/extractGetAllOptions.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/isPotentiallyValidKeyRange.js
+init_define_import_meta_env();
 var isPotentiallyValidKeyRange = (value) => {
   if (value instanceof FDBKeyRange_default) {
     return true;
@@ -15243,6 +16201,7 @@ var isPotentiallyValidKeyRange = (value) => {
 var isPotentiallyValidKeyRange_default = isPotentiallyValidKeyRange;
 
 // node_modules/fake-indexeddb/build/esm/lib/enforceRange.js
+init_define_import_meta_env();
 var enforceRange = (num, type2) => {
   const min = 0;
   const max = type2 === "unsigned long" ? 4294967295 : 9007199254740991;
@@ -15473,6 +16432,7 @@ var FDBIndex = class {
 var FDBIndex_default = FDBIndex;
 
 // node_modules/fake-indexeddb/build/esm/lib/canInjectKey.js
+init_define_import_meta_env();
 var canInjectKey = (keyPath, value) => {
   if (Array.isArray(keyPath)) {
     throw new Error("The key paths used in this section are always strings and never sequences, since it is not possible to create a object store which has a key generator and also has a key path that is a sequence.");
@@ -15496,7 +16456,11 @@ var canInjectKey = (keyPath, value) => {
 };
 var canInjectKey_default = canInjectKey;
 
+// node_modules/fake-indexeddb/build/esm/lib/Index.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/FDBRecord.js
+init_define_import_meta_env();
 var FDBRecord = class {
   constructor(key, primaryKey, value) {
     this._key = key;
@@ -15524,7 +16488,11 @@ var FDBRecord = class {
 };
 var FDBRecord_default = FDBRecord;
 
+// node_modules/fake-indexeddb/build/esm/lib/RecordStore.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/binarySearchTree.js
+init_define_import_meta_env();
 var MAX_TOMBSTONE_FACTOR = 2 / 3;
 var EVERYTHING_KEY_RANGE = new FDBKeyRange_default(void 0, void 0, false, false);
 var BinarySearchTree = class {
@@ -16026,6 +16994,7 @@ var Index = class {
 var Index_default = Index;
 
 // node_modules/fake-indexeddb/build/esm/lib/validateKeyPath.js
+init_define_import_meta_env();
 var validateKeyPath = (keyPath, parent) => {
   if (keyPath !== void 0 && keyPath !== null && typeof keyPath !== "string" && keyPath.toString && (parent === "array" || !Array.isArray(keyPath))) {
     keyPath = keyPath.toString();
@@ -16429,6 +17398,7 @@ var FDBObjectStore = class {
 var FDBObjectStore_default = FDBObjectStore;
 
 // node_modules/fake-indexeddb/build/esm/lib/FakeEvent.js
+init_define_import_meta_env();
 var Event = class {
   eventPath = [];
   NONE = 0;
@@ -16468,6 +17438,7 @@ var Event = class {
 var FakeEvent_default = Event;
 
 // node_modules/fake-indexeddb/build/esm/lib/scheduling.js
+init_define_import_meta_env();
 function getSetImmediateFromJsdom() {
   if (typeof navigator !== "undefined" && /jsdom/.test(navigator.userAgent)) {
     const outerRealmFunctionConstructor = Node.constructor;
@@ -16499,12 +17470,12 @@ var FDBTransaction = class extends FakeEventTarget_default {
   _requests = [];
   _createdIndexes = /* @__PURE__ */ new Set();
   _createdObjectStores = /* @__PURE__ */ new Set();
-  constructor(storeNames, mode, durability, db) {
+  constructor(storeNames, mode, durability, db2) {
     super();
     this._scope = new Set(storeNames);
     this.mode = mode;
     this.durability = durability;
-    this.db = db;
+    this.db = db2;
     this.objectStoreNames = new FakeDOMStringList_default(...Array.from(this._scope).sort());
     for (const type2 of prioritizedListenerTypes) {
       this.addEventListener(type2, () => {
@@ -16591,19 +17562,19 @@ var FDBTransaction = class extends FakeEventTarget_default {
   }
   // http://www.w3.org/TR/2015/REC-IndexedDB-20150108/#dfn-steps-for-asynchronously-executing-a-request
   _execRequestAsync(obj) {
-    const source = obj.source;
+    const source2 = obj.source;
     const operation = obj.operation;
     let request = Object.hasOwn(obj, "request") ? obj.request : null;
     if (this._state !== "active") {
       throw new TransactionInactiveError();
     }
     if (!request) {
-      if (!source) {
+      if (!source2) {
         request = new FDBRequest_default();
       } else {
         request = new FDBRequest_default();
-        request.source = source;
-        request.transaction = source.transaction;
+        request.source = source2;
+        request.transaction = source2.transaction;
       }
     }
     this._requests.push({
@@ -16693,7 +17664,11 @@ var FDBTransaction = class extends FakeEventTarget_default {
 };
 var FDBTransaction_default = FDBTransaction;
 
+// node_modules/fake-indexeddb/build/esm/lib/ObjectStore.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/KeyGenerator.js
+init_define_import_meta_env();
 var MAX_KEY = 9007199254740992;
 var KeyGenerator = class {
   // This is kind of wrong. Should start at 1 and increment only after record is saved
@@ -16924,6 +17899,7 @@ var ObjectStore = class {
 var ObjectStore_default = ObjectStore;
 
 // node_modules/fake-indexeddb/build/esm/lib/closeConnection.js
+init_define_import_meta_env();
 var closeConnection = (connection, forced = false) => {
   connection._closePending = true;
   const transactionsComplete = connection._rawDatabase.transactions.every((transaction) => {
@@ -17094,6 +18070,7 @@ var FDBDatabase = class extends FakeEventTarget_default {
 var FDBDatabase_default = FDBDatabase;
 
 // node_modules/fake-indexeddb/build/esm/FDBOpenDBRequest.js
+init_define_import_meta_env();
 var FDBOpenDBRequest = class extends FDBRequest_default {
   onupgradeneeded = null;
   onblocked = null;
@@ -17104,6 +18081,7 @@ var FDBOpenDBRequest = class extends FDBRequest_default {
 var FDBOpenDBRequest_default = FDBOpenDBRequest;
 
 // node_modules/fake-indexeddb/build/esm/FDBVersionChangeEvent.js
+init_define_import_meta_env();
 var FDBVersionChangeEvent = class extends FakeEvent_default {
   constructor(type2, parameters = {}) {
     super(type2);
@@ -17116,7 +18094,11 @@ var FDBVersionChangeEvent = class extends FakeEvent_default {
 };
 var FDBVersionChangeEvent_default = FDBVersionChangeEvent;
 
+// node_modules/fake-indexeddb/build/esm/lib/Database.js
+init_define_import_meta_env();
+
 // node_modules/fake-indexeddb/build/esm/lib/intersection.js
+init_define_import_meta_env();
 function intersection(set1, set2) {
   if ("intersection" in set1) {
     return set1.intersection(set2);
@@ -17157,6 +18139,7 @@ var Database = class {
 var Database_default = Database;
 
 // node_modules/fake-indexeddb/build/esm/lib/validateRequiredArguments.js
+init_define_import_meta_env();
 function validateRequiredArguments(numArguments, expectedNumArguments, methodName) {
   if (numArguments < expectedNumArguments) {
     throw new TypeError(`${methodName}: At least ${expectedNumArguments} ${expectedNumArguments === 1 ? "argument" : "arguments"} required, but only ${arguments.length} passed`);
@@ -17182,8 +18165,8 @@ var waitForOthersClosedDelete = (databases, name, openDatabases, cb) => {
 var deleteDatabase = (databases, connectionQueues, name, request, cb) => {
   const deleteDBTask = () => {
     return new Promise((resolve2) => {
-      const db = databases.get(name);
-      const oldVersion = db !== void 0 ? db.version : 0;
+      const db2 = databases.get(name);
+      const oldVersion = db2 !== void 0 ? db2.version : 0;
       const onComplete = (err) => {
         try {
           if (err) {
@@ -17196,12 +18179,12 @@ var deleteDatabase = (databases, connectionQueues, name, request, cb) => {
         }
       };
       try {
-        const db2 = databases.get(name);
-        if (db2 === void 0) {
+        const db3 = databases.get(name);
+        if (db3 === void 0) {
           onComplete(null);
           return;
         }
-        const openConnections = db2.connections.filter((connection) => {
+        const openConnections = db3.connections.filter((connection) => {
           return !connection._closed;
         });
         for (const openDatabase2 of openConnections) {
@@ -17209,7 +18192,7 @@ var deleteDatabase = (databases, connectionQueues, name, request, cb) => {
             queueTask(() => {
               const event = new FDBVersionChangeEvent_default("versionchange", {
                 newVersion: null,
-                oldVersion: db2.version
+                oldVersion: db3.version
               });
               openDatabase2.dispatchEvent(event);
             });
@@ -17223,7 +18206,7 @@ var deleteDatabase = (databases, connectionQueues, name, request, cb) => {
             queueTask(() => {
               const event = new FDBVersionChangeEvent_default("blocked", {
                 newVersion: null,
-                oldVersion: db2.version
+                oldVersion: db3.version
               });
               request.dispatchEvent(event);
             });
@@ -17352,19 +18335,19 @@ var openDatabase = (databases, connectionQueues, name, version, request, cb) => 
           resolve2();
         }
       };
-      let db = databases.get(name);
-      if (db === void 0) {
-        db = new Database_default(name, 0);
-        databases.set(name, db);
+      let db2 = databases.get(name);
+      if (db2 === void 0) {
+        db2 = new Database_default(name, 0);
+        databases.set(name, db2);
       }
       if (version === void 0) {
-        version = db.version !== 0 ? db.version : 1;
+        version = db2.version !== 0 ? db2.version : 1;
       }
-      if (db.version > version) {
+      if (db2.version > version) {
         return onComplete(new VersionError());
       }
-      const connection = new FDBDatabase_default(db);
-      if (db.version < version) {
+      const connection = new FDBDatabase_default(db2);
+      if (db2.version < version) {
         runVersionchangeTransaction(connection, version, request, (err) => {
           onComplete(err);
         });
@@ -17509,7 +18492,190 @@ var import_node_util = require("node:util");
 init_vaultConstantsBlock();
 init_storageKeyBlock();
 
+// src/services/orchestrators/capabilityRouterOrch.ts
+init_define_import_meta_env();
+
+// src/services/orchestrators/skillOrch.ts
+init_define_import_meta_env();
+init_fsBlock();
+
+// src/services/lego_blocks/units/skillCatalogBlock.ts
+init_define_import_meta_env();
+function listSkillsBlock() {
+  return typeof __THINKSPC_SKILLS__ !== "undefined" ? __THINKSPC_SKILLS__ : [];
+}
+function getSkillBlock(name) {
+  const skill = listSkillsBlock().find((g) => g.contract.name === name);
+  if (!skill) {
+    const known = listSkillsBlock().map((g) => g.contract.name);
+    throw new Error(`No skill "${name}".${known.length ? ` Skills: ${known.join(", ")}` : " This build carries no skills."}`);
+  }
+  return skill;
+}
+
+// src/services/lego_blocks/units/skillContractBlock.ts
+init_define_import_meta_env();
+var MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+var DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+function parseCsvBlock(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i += 1;
+      row.push(field);
+      field = "";
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+function valueOkBlock(type2, value) {
+  if (type2 === "text") return true;
+  if (value === "") return true;
+  if (type2 === "number") return Number.isFinite(Number(value));
+  if (type2 === "month") return MONTH_RE.test(value);
+  return DATE_RE.test(value);
+}
+function nextMonthBlock(month) {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+function validateSkillFolderBlock(contract, files, readText) {
+  const checks = [];
+  const csvCache = /* @__PURE__ */ new Map();
+  const csvOf = (file) => {
+    if (!csvCache.has(file)) {
+      const text = files.includes(file) ? readText(file) : null;
+      csvCache.set(file, text === null ? null : parseCsvBlock(text));
+    }
+    return csvCache.get(file);
+  };
+  for (const rule of contract.rules) {
+    if (rule.kind === "onlyFiles") {
+      const res = rule.patterns.map((p) => new RegExp(p));
+      const stray = files.filter((f) => !res.some((re) => re.test(f)));
+      checks.push({
+        label: rule.label ?? "Files are in the expected places",
+        ok: stray.length === 0,
+        detail: stray.length === 0 ? `${files.length} files` : `Not in the layout: ${stray.slice(0, 8).join(", ")}${stray.length > 8 ? ` and ${stray.length - 8} more` : ""}`
+      });
+    } else if (rule.kind === "files") {
+      const re = new RegExp(rule.pattern);
+      const count = files.filter((f) => re.test(f)).length;
+      const min = rule.min ?? 1;
+      checks.push({ label: rule.label ?? rule.pattern, ok: count >= min, detail: count >= min ? `${count} found` : `${count} found, at least ${min} expected` });
+    } else if (rule.kind === "csv") {
+      const label = rule.label ?? rule.file;
+      const rows = csvOf(rule.file);
+      if (!rows) {
+        checks.push({ label, ok: false, detail: "Missing" });
+        continue;
+      }
+      const [header = [], ...body] = rows;
+      if (header.join(",") !== rule.columns.join(",")) {
+        checks.push({ label, ok: false, detail: `Columns are "${header.join(",")}", expected "${rule.columns.join(",")}"` });
+        continue;
+      }
+      const problems = [];
+      body.forEach((row, i) => {
+        if (row.length !== header.length) problems.push(`row ${i + 2}: ${row.length} fields, expected ${header.length}`);
+        for (const [col, type2] of Object.entries(rule.types ?? {})) {
+          const value = row[header.indexOf(col)] ?? "";
+          if (!valueOkBlock(type2, value)) problems.push(`row ${i + 2}: ${col} "${value}" is not a ${type2}`);
+        }
+      });
+      const minRows = rule.minRows ?? 0;
+      if (body.length < minRows) problems.push(`${body.length} rows, at least ${minRows} expected`);
+      checks.push({
+        label,
+        ok: problems.length === 0,
+        detail: problems.length === 0 ? `${body.length} rows` : `${problems.slice(0, 5).join("; ")}${problems.length > 5 ? ` and ${problems.length - 5} more` : ""}`
+      });
+    } else if (rule.kind === "monthsContiguous") {
+      const label = rule.label ?? `${rule.file}: no month missing`;
+      const rows = csvOf(rule.file);
+      const col = rows?.[0]?.indexOf(rule.column) ?? -1;
+      if (!rows || col < 0) {
+        checks.push({ label, ok: false, detail: `No ${rule.column} column in ${rule.file}` });
+        continue;
+      }
+      const months = [...new Set(rows.slice(1).map((r) => r[col]).filter((m) => MONTH_RE.test(m)))].sort();
+      const missing = [];
+      for (let m = months[0]; m && m < months[months.length - 1]; m = nextMonthBlock(m)) {
+        if (!months.includes(m)) missing.push(m);
+      }
+      checks.push({
+        label,
+        ok: missing.length === 0,
+        detail: missing.length === 0 ? months.length ? `${months[0]} to ${months[months.length - 1]}` : "No months" : `Missing ${missing.slice(0, 8).join(", ")}`
+      });
+    }
+  }
+  return checks;
+}
+
+// src/services/orchestrators/skillOrch.ts
+function listSkillsOrch() {
+  return listSkillsBlock().map(({ contract: c }) => ({ name: c.name, title: c.title, summary: c.summary, version: c.version, folder: c.folder }));
+}
+function getSkillOrch(name) {
+  const skill = getSkillBlock(name);
+  return { name, title: skill.contract.title, version: skill.contract.version, folder: skill.contract.folder, instructions: skill.instructions, files: Object.keys(skill.files).sort(), contract: skill.contract };
+}
+function getSkillFileOrch(name, path5) {
+  const skill = getSkillBlock(name);
+  const content = skill.files[path5];
+  if (content === void 0) throw new Error(`Skill "${name}" has no file "${path5}". Files: ${Object.keys(skill.files).sort().join(", ")}`);
+  return { path: path5, content };
+}
+async function listFolderFilesBlock(folder) {
+  const fs4 = getVaultFS();
+  const out = [];
+  const walk = async (rel) => {
+    const listed = await fs4.list(rel ? `${folder}/${rel}` : folder).catch(() => ({ files: [], folders: [] }));
+    for (const file of listed.files) out.push(rel ? `${rel}/${file}` : file);
+    for (const sub of listed.folders) await walk(rel ? `${rel}/${sub}` : sub);
+  };
+  await walk("");
+  return out.sort();
+}
+async function validateSkillOrch(name, folderOverride) {
+  const skill = getSkillBlock(name);
+  const folder = (folderOverride || skill.contract.folder).replace(/\/+$/, "");
+  const fs4 = getVaultFS();
+  const files = await listFolderFilesBlock(folder);
+  const texts = /* @__PURE__ */ new Map();
+  for (const rule of skill.contract.rules) {
+    if ((rule.kind === "csv" || rule.kind === "monthsContiguous") && files.includes(rule.file) && !texts.has(rule.file)) {
+      texts.set(rule.file, await fs4.read(`${folder}/${rule.file}`).catch(() => null));
+    }
+  }
+  const checks = validateSkillFolderBlock(skill.contract, files, (f) => texts.get(f) ?? null);
+  return { name, folder, version: skill.contract.version, ok: checks.every((c) => c.ok), checks };
+}
+
 // src/services/lego_blocks/integrations/capabilityRegistryBlock.ts
+init_define_import_meta_env();
 var CAPABILITY_REGISTRY = [
   {
     name: "read_note",
@@ -17707,6 +18873,26 @@ var CAPABILITY_REGISTRY = [
     readOnly: false
   },
   {
+    name: "skill.list",
+    description: "List the jobs Thinking Space hands to your coding agent (skills): what each one is about and which folder it covers.",
+    readOnly: true
+  },
+  {
+    name: "skill.get",
+    description: "Read a skill: the job, where things go, the exact format, the steps, and its reference files. Start here.",
+    readOnly: true
+  },
+  {
+    name: "skill.file",
+    description: "Print one of a skill's reference files (e.g. a parser to run or adapt).",
+    readOnly: true
+  },
+  {
+    name: "skill.validate",
+    description: "Check a skill's folder against its contract. Fails until the folder is right; run it before calling the job done.",
+    readOnly: true
+  },
+  {
     name: "telegram.send_message",
     description: "Send a Telegram message to the configured chat via the Kai bot.",
     readOnly: false
@@ -17780,6 +18966,7 @@ function getCapabilityDefinition(name) {
 init_yamlNoteBlock();
 
 // src/services/lego_blocks/integrations/statusPolicyBlock.ts
+init_define_import_meta_env();
 var TASK_STATUS_ALIASES = {
   inprogress: "in_progress",
   in_progress: "in_progress",
@@ -17847,6 +19034,7 @@ function deriveEpicStatusFromTaskStatuses(taskStatuses) {
 }
 
 // src/services/lego_blocks/integrations/capabilityAuditLogBlock.ts
+init_define_import_meta_env();
 var THINKING_SPACE_DIR = ".thinking-space";
 var LEGACY_THINK_SPACE_DIR = ".think-space";
 var AUDIT_DIR = `${THINKING_SPACE_DIR}/audit`;
@@ -17910,6 +19098,7 @@ async function migrateLegacyAuditLogIfNeeded(fs4) {
 }
 
 // src/services/lego_blocks/integrations/capabilityPolicyBlock.ts
+init_define_import_meta_env();
 var MAX_INPUT_BYTES = 64e3;
 var DESTRUCTIVE_CAPABILITIES = /* @__PURE__ */ new Set([
   "organizer.node.delete"
@@ -17969,15 +19158,15 @@ function validateCapabilityPolicy(params) {
   }
   const projectRoot = input.projectRoot;
   if (projectRoot && typeof projectRoot === "string" && policy.allowedProjectRoots && policy.allowedProjectRoots.length > 0) {
-    const normalized = normalizePath(projectRoot);
-    const allow = policy.allowedProjectRoots.some((root) => normalizePath(root) === normalized);
+    const normalized = normalizePath2(projectRoot);
+    const allow = policy.allowedProjectRoots.some((root) => normalizePath2(root) === normalized);
     if (!allow) {
       throw new Error(`Project root "${projectRoot}" is blocked by policy.`);
     }
   }
   if (projectRoot && typeof projectRoot === "string" && WRITE_CAPABILITIES.has(params.capability) && policy.allowedWritableProjectRoots && policy.allowedWritableProjectRoots.length > 0) {
-    const normalized = normalizePath(projectRoot);
-    const allow = policy.allowedWritableProjectRoots.some((root) => normalizePath(root) === normalized);
+    const normalized = normalizePath2(projectRoot);
+    const allow = policy.allowedWritableProjectRoots.some((root) => normalizePath2(root) === normalized);
     if (!allow) {
       throw new Error(`Writable project root "${projectRoot}" is blocked by policy.`);
     }
@@ -18013,7 +19202,7 @@ function getCapabilityPolicy() {
 function encodeUtf8Size(value) {
   return new TextEncoder().encode(value).length;
 }
-function normalizePath(value) {
+function normalizePath2(value) {
   return value.replace(/\\/g, "/").replace(/\/+$/g, "");
 }
 function extractRecordKind(input) {
@@ -18045,10 +19234,12 @@ function extractRecordKind(input) {
 }
 
 // src/services/lego_blocks/integrations/yamlHierarchyBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 init_yamlNoteBlock();
 
 // src/services/lego_blocks/units/wikiLinksBlock.ts
+init_define_import_meta_env();
 var WIKI_LINKS_FIELD_BLOCK = "wiki_links";
 var LEGACY_SOURCE_LINKS_FIELD_BLOCK = "source_links";
 var ARRAY_LIKE_FRONTMATTER_FIELDS_BLOCK = /* @__PURE__ */ new Set([
@@ -18157,6 +19348,7 @@ function normalizeArrayLikeFieldValueBlock(value) {
 }
 
 // src/services/lego_blocks/integrations/organizerBodyBlock.ts
+init_define_import_meta_env();
 var COMMENT_BLOCK_SEPARATOR_RE = /\n{2,}---\n{2,}/;
 var COMMENT_META_RE = /^<!--\s*ltm-comment-meta:(.+?)\s*-->\s*\n?/s;
 function parseOrganizerBodySections(body) {
@@ -18289,6 +19481,7 @@ function normalizeBody(value) {
 init_dbBlock();
 
 // src/services/lego_blocks/integrations/projectStorageBlock.ts
+init_define_import_meta_env();
 var THINKING_ORGANIZER_DIR = "thinking-organizer";
 var TYPE_FOLDERS = {
   program: "programs",
@@ -18307,9 +19500,11 @@ function getProjectStoragePath(projectRoot, nodeType) {
 }
 
 // src/services/orchestrators/vaultSyncOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/integrations/capabilityFeatureFlagsBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 var DEFAULT_FLAGS = {
   agent_capabilities_enabled: false,
@@ -18352,6 +19547,15 @@ function readCapabilityFeatureFlags() {
 // src/services/orchestrators/vaultSyncOrch.ts
 init_yamlNoteBlock();
 init_dbBlock();
+
+// src/services/lego_blocks/units/linkIndexBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/integrations/obsidianWikilinkBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/fuzzySearchBlock.ts
+init_define_import_meta_env();
 
 // src/services/lego_blocks/integrations/obsidianWikilinkBlock.ts
 var WIKILINK_TOKEN_PATTERN = /(!)?\[\[([^[\]]+?)\]\]/g;
@@ -18833,6 +20037,7 @@ function extractLinksFromContentBlock(content, filePath, candidatePaths) {
 }
 
 // src/services/lego_blocks/units/backgroundActivityBlock.ts
+init_define_import_meta_env();
 var activities = /* @__PURE__ */ new Map();
 var listeners = /* @__PURE__ */ new Set();
 var counter = 0;
@@ -18881,6 +20086,7 @@ init_vaultSyncExclusionsBlock();
 init_debugLogBlock();
 
 // src/services/lego_blocks/units/vaultIndexChangedBlock.ts
+init_define_import_meta_env();
 var listeners2 = /* @__PURE__ */ new Set();
 function notifyVaultIndexChangedBlock() {
   for (const listener of listeners2) listener();
@@ -19218,8 +20424,8 @@ async function syncEntries(fs4, entries2, options, candidatePaths, parentKeyToPa
         if (existing) existing.push(link);
         else bySource.set(link.sourceFilePath, [link]);
       }
-      for (const [source, links] of bySource) {
-        await replaceLinksForFile(source, links);
+      for (const [source2, links] of bySource) {
+        await replaceLinksForFile(source2, links);
       }
     }
   }
@@ -20000,6 +21206,7 @@ init_fsBlock();
 init_storageKeyBlock();
 
 // src/services/lego_blocks/units/userProfileBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 var USER_PROFILE_DIR_PATH_BLOCK = ".thinking-space";
 var USER_PROFILE_FILE_PATH_BLOCK = `${USER_PROFILE_DIR_PATH_BLOCK}/profile.json`;
@@ -20084,20 +21291,27 @@ function getUserCommentAuthorBlock() {
 }
 
 // src/services/orchestrators/thoughtsOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 init_dbBlock();
 
 // src/services/lego_blocks/integrations/thoughtsScannerBlock.ts
+init_define_import_meta_env();
 init_vaultConstantsBlock();
 
 // src/services/orchestrators/thoughtsOrch.ts
 init_yamlNoteBlock();
 
 // src/services/orchestrators/markdownDocumentsOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/integrations/revisionRetentionBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
+
+// src/services/orchestrators/markdownDocumentsOrch.ts
+init_externalDocumentPathBlock();
 
 // src/services/orchestrators/thoughtsOrch.ts
 async function createThought(params) {
@@ -20133,6 +21347,10 @@ async function createThought(params) {
   if (emotions.length > 0) {
     note.frontmatter.emotions = emotions;
   }
+  for (const [field, value] of Object.entries(params.extra_frontmatter ?? {})) {
+    const frontmatter = note.frontmatter;
+    if (!(field in frontmatter)) frontmatter[field] = value;
+  }
   await fs4.mkdir(params.folder_path);
   await fs4.create(outputPath, stringifyNote(note));
   await syncSingleFile(outputPath, fs4);
@@ -20162,6 +21380,7 @@ async function ensureUniqueKeyForPath(filePath, suggested) {
 }
 
 // src/services/lego_blocks/integrations/dailyInsightsBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 init_yamlNoteBlock();
 init_memorizedSessionsBlock();
@@ -20280,9 +21499,11 @@ async function logDailyInsight(params, fs4 = getVaultFS()) {
 }
 
 // src/services/orchestrators/todosOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/integrations/todoScannerBlock.ts
+init_define_import_meta_env();
 init_vaultConstantsBlock();
 init_yamlNoteBlock();
 var CHECKBOX_RE = /^- \[([ xX])\] (.+)$/;
@@ -20396,9 +21617,20 @@ async function createTodos(folderPath, date, items) {
 }
 
 // src/services/orchestrators/fileSystemOrch.ts
+init_define_import_meta_env();
+init_externalDocumentPathBlock();
+
+// src/services/lego_blocks/units/folderMapBlock.ts
+init_define_import_meta_env();
+
+// src/services/orchestrators/fileSystemOrch.ts
 init_fsBlock();
 
+// src/services/lego_blocks/units/frontmatterDatesBlock.ts
+init_define_import_meta_env();
+
 // src/components/lego_blocks/units/MarkdownDocumentContentBlock.ts
+init_define_import_meta_env();
 var import_react = __toESM(require_react(), 1);
 init_js_yaml();
 
@@ -20406,9 +21638,11 @@ init_js_yaml();
 init_dbBlock();
 
 // src/services/orchestrators/storageOrch.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 
 // src/services/orchestrators/runtimeOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/orchestrators/fileSystemOrch.ts
@@ -20438,7 +21672,11 @@ async function listPdfFiles(limit = 500) {
   return entries2.map((e) => e.path).sort().slice(0, limit);
 }
 
+// src/services/orchestrators/formatExcalidrawOrch.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/formatExcalidrawBlock.ts
+init_define_import_meta_env();
 var PART_RE = /^PART\s+[IVXLC]+\s*$/i;
 var CHAPTER_RE = /^(?:##\s*)?Chapter\s+(\d+)(?::\s*(.+))?$/i;
 var CHAPTER_LINE_RE = /^CHAPTER\s+(\d+)\s*$/i;
@@ -21014,9 +22252,11 @@ async function formatAndSave(inputPath, options) {
 }
 
 // src/services/orchestrators/excalidrawHighlightsOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/units/excalidrawHighlightExtractBlock.ts
+init_define_import_meta_env();
 var COLOR_NAMES = {
   "#f59f00": "amber",
   "#d6336c": "pink",
@@ -21214,6 +22454,7 @@ async function extractExcalidrawHighlights(inputPath, fs4) {
 }
 
 // src/services/orchestrators/pdfToMarkdownOrch.ts
+init_define_import_meta_env();
 function toolsApiUrl(path5) {
   const base = globalThis.__LTM_API_BASE__;
   if (base) return `${base}${path5}`;
@@ -21239,7 +22480,11 @@ async function convertPdf(inputPath, options) {
   return data;
 }
 
+// src/services/orchestrators/transcriptCleanerOrch.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/transcriptCleanerBlock.ts
+init_define_import_meta_env();
 var HEADING_LINE_RE = /^(?:\d{1,2}:)?\d{1,2}:\d{2}\s+.+$/;
 var TIMESTAMP_LINE_RE = /^\(([^)]+)\):\s*(.*)$/;
 var TIMESTAMP_ONLY_LINE_RE = /^((?:\d{1,2}:)?\d{1,2}:\d{2})\s*$/;
@@ -21462,10 +22707,15 @@ async function cleanAndSave(params) {
   };
 }
 
+// src/services/orchestrators/aiSynthesisInfraOrch.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/integrations/aiSynthesisInfraBlock.ts
+init_define_import_meta_env();
 var import_node_path = __toESM(require("node:path"), 1);
 
 // src/services/lego_blocks/units/markdownFrontmatterBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 function splitMarkdownFrontmatterBlock(content) {
   const normalized = content.replace(/\r\n/g, "\n");
@@ -21782,7 +23032,7 @@ async function getImpactedAiSynthesisNotesBlock(fs4, input) {
   const impacted = /* @__PURE__ */ new Set();
   for (const note of notes) {
     const derivedFrom = normalizeStringArrayBlock(note.frontmatter.derived_from);
-    if (derivedFrom.some((source) => changedPaths.includes(source))) {
+    if (derivedFrom.some((source2) => changedPaths.includes(source2))) {
       impacted.add(note.path);
       continue;
     }
@@ -22085,6 +23335,7 @@ async function listDomainAiSynthesisHealthOrch(fs4, input) {
 }
 
 // src/services/lego_blocks/integrations/telegramBotBlock.ts
+init_define_import_meta_env();
 var fs = __toESM(require("node:fs"), 1);
 var os = __toESM(require("node:os"), 1);
 var path2 = __toESM(require("node:path"), 1);
@@ -22139,6 +23390,7 @@ async function sendTelegramMessageBlock(options) {
 }
 
 // src/services/lego_blocks/integrations/telegramConversationBlock.ts
+init_define_import_meta_env();
 var fs2 = __toESM(require("node:fs"), 1);
 var os2 = __toESM(require("node:os"), 1);
 var path3 = __toESM(require("node:path"), 1);
@@ -22326,7 +23578,11 @@ function closeConversationBlock(input) {
   };
 }
 
+// src/services/orchestrators/aiActivityUndertakingOrch.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/aiActivityUndertakingBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 var UNDERTAKING_RECORD_KIND = "undertaking";
 var COMMENTS_HEADING_RE = /^[ \t]*##[ \t]+Comments[ \t]*$/m;
@@ -22553,6 +23809,7 @@ function extendVocabularyBlock(vocabulary, added) {
 }
 
 // src/services/lego_blocks/units/assignmentSweepBlock.ts
+init_define_import_meta_env();
 function sessionRootBlock(sessionId) {
   const cut = sessionId.indexOf("::");
   return cut === -1 ? sessionId : sessionId.slice(0, cut);
@@ -22562,9 +23819,11 @@ function undisposedChainsBlock(chains) {
 }
 
 // src/services/lego_blocks/integrations/assignmentLogStoreBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/units/assignmentProposalBlock.ts
+init_define_import_meta_env();
 function targetIdBlock(target) {
   switch (target.kind) {
     case "existing":
@@ -22711,6 +23970,7 @@ function serializeProposalBlock(proposal) {
 }
 
 // src/services/lego_blocks/units/assignmentVerdictBlock.ts
+init_define_import_meta_env();
 function asStringBlock2(value) {
   return typeof value === "string" ? value : "";
 }
@@ -22841,10 +24101,12 @@ async function readAllVerdictsBlock() {
 }
 
 // src/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 init_fsBlock();
 
 // src/services/lego_blocks/units/aiActivitySectionBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 var SECTION_RECORD_KIND = "section";
 function asString2(value) {
@@ -23013,13 +24275,22 @@ async function writeTagVocabularyBlock(projectId, vocabulary) {
 }
 
 // src/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/units/aiActivitySessionDigestBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 
+// src/services/lego_blocks/units/aiActivityParserBlock.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/aiActivityMappingBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
+
+// src/services/lego_blocks/units/projectRegistryBlock.ts
+init_define_import_meta_env();
 
 // src/services/lego_blocks/units/aiActivityParserBlock.ts
 var IDLE_GAP_HOURS = 1;
@@ -23031,9 +24302,10 @@ function groupChainableBlock(items) {
   );
   const byProject = /* @__PURE__ */ new Map();
   for (const s of sorted) {
-    const arr = byProject.get(s.project) ?? [];
+    const groupKey = s.actor === "agent" ? `${s.project}\0agent` : s.project;
+    const arr = byProject.get(groupKey) ?? [];
     arr.push(s);
-    byProject.set(s.project, arr);
+    byProject.set(groupKey, arr);
   }
   const groups = [];
   for (const list of byProject.values()) {
@@ -23065,6 +24337,9 @@ function groupChainableBlock(items) {
   }
   return groups;
 }
+
+// src/services/lego_blocks/units/intelligence/modelProfileBlock.ts
+init_define_import_meta_env();
 
 // src/data/modelQuirks.json
 var modelQuirks_default = {
@@ -23409,6 +24684,7 @@ function groupSessionDigestsBlock(digests) {
     startedIso: d.startedIso,
     endedIso: d.endedIso,
     hadClear: d.hadClear,
+    ...d.actor === "agent" ? { actor: "agent" } : {},
     chainSortKey: d.sessionId
   }));
   const groups = groupChainableBlock(chainable).map((group) => group.map((g) => g.digest));
@@ -23466,6 +24742,7 @@ function commonSessionDigestFieldsBlock(parsed, projectId, sessionId, date, summ
     startedIso: toStringOrEmpty(parsed.startedIso),
     endedIso: toStringOrEmpty(parsed.endedIso),
     hadClear: parsed.hadClear === true,
+    ...parsed.actor === "agent" ? { actor: "agent" } : {},
     filesWritten: toStringArray(parsed.filesWritten),
     filesRead: toStringArray(parsed.filesRead),
     undertaking: toStringArrayLoose(parsed.undertaking),
@@ -23515,6 +24792,7 @@ function stringifyProjectSessionDigestMarkdownBlock(digest) {
     startedIso: digest.startedIso,
     endedIso: digest.endedIso,
     hadClear: digest.hadClear,
+    ...digest.actor === "agent" ? { actor: "agent" } : {},
     msgCount: digest.msgCount,
     durationMs: digest.durationMs,
     activeDurationMs: digest.activeDurationMs,
@@ -23562,6 +24840,7 @@ function parseProjectSessionDigestJsonBlock(raw) {
 }
 
 // src/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock.ts
+init_define_import_meta_env();
 function getApi() {
   if (typeof window === "undefined") return null;
   const api = window.electronAPI;
@@ -23609,6 +24888,7 @@ async function writeIntelligenceCacheBlock(record) {
 }
 
 // src/services/lego_blocks/units/vaultWritePrefsBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 function getBridge() {
   if (typeof window === "undefined") return null;
@@ -23727,9 +25007,23 @@ async function listProjectSessionDigestsBlock(projectId) {
 }
 
 // src/services/orchestrators/aiActivityChainsOrch.ts
+init_define_import_meta_env();
 init_fsBlock();
 
+// src/services/lego_blocks/integrations/aiActivityCacheBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/integrations/nativeAiSessionsBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/nativeAiSessionParserBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/sessionAuthorshipBlock.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/aiLimitShareBlock.ts
+init_define_import_meta_env();
 var WINDOW_SECONDS_BLOCK = {
   session: 5 * 60 * 60,
   weekly: 7 * 24 * 60 * 60
@@ -23738,22 +25032,31 @@ var SAME_WINDOW_TOLERANCE_S_BLOCK = 10 * 60;
 var STEADY_SPEND_GAP_S_BLOCK = 30 * 60;
 
 // src/services/lego_blocks/units/nativeAiSessionParserBlock.ts
+var MIN_WAIT_MS = 2 * 6e4;
 var ACTIVE_GAP_CAP_MS = 5 * 6e4;
 
+// src/services/lego_blocks/units/claudeHistoryParserBlock.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/aiActivitySourcesBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 
 // src/services/lego_blocks/integrations/memorizedReadingBlock.ts
+init_define_import_meta_env();
 init_dbBlock();
 
 // src/services/lego_blocks/units/memorizedSessionParserBlock.ts
+init_define_import_meta_env();
 init_memorizedSessionsBlock();
 var MAX_SESSION_MS = 4 * 36e5;
 
 // src/services/lego_blocks/integrations/thinkingspaceReadingBlock.ts
+init_define_import_meta_env();
 init_storageKeyBlock();
 
 // src/services/lego_blocks/units/readingTraceBlock.ts
+init_define_import_meta_env();
 var MAX_ENTRIES2 = 60;
 var TRACE_KEY = "ltm-reading-trace";
 function loadPersisted() {
@@ -23770,6 +25073,12 @@ function loadPersisted() {
 var entries = loadPersisted();
 
 // src/services/lego_blocks/units/thinkingspaceReadingParserBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/readingDigestBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/thinkingspaceReadingParserBlock.ts
 init_storageKeyBlock();
 
 // src/services/lego_blocks/integrations/thinkingspaceReadingBlock.ts
@@ -23777,22 +25086,48 @@ var _writeChain = Promise.resolve();
 var ABSORB_GRACE_MS = 5 * 6e4;
 
 // src/services/lego_blocks/integrations/manualSessionBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/manualSessionParserBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/integrations/manualSessionBlock.ts
 var MANUAL_DIR = "ai-activity";
 var MANUAL_LOG_PATH = `${MANUAL_DIR}/manual-sessions.jsonl`;
 var _writeChain2 = Promise.resolve();
 
 // src/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock.ts
+init_define_import_meta_env();
 init_import_wrapper();
+
+// src/services/lego_blocks/integrations/aiActivityCacheStoreBlock.ts
+init_define_import_meta_env();
 
 // src/services/lego_blocks/integrations/aiActivityCacheBlock.ts
 init_storageKeyBlock();
+
+// src/services/lego_blocks/units/aiActivitySpawnPatternsBlock.ts
+init_define_import_meta_env();
+init_storageKeyBlock();
+
+// src/services/lego_blocks/integrations/aiActivityCacheBlock.ts
 var MEM_TTL_MS = 5 * 60 * 1e3;
 
 // src/services/lego_blocks/integrations/projectRegistryLoaderBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/integrations/projectsStorageBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
+
+// src/services/lego_blocks/units/projectBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/projectKindBlock.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/integrations/projectsStorageBlock.ts
 init_storageKeyBlock();
 
 // src/services/lego_blocks/integrations/projectRegistryLoaderBlock.ts
@@ -23841,18 +25176,25 @@ function rollupBlock(sessions) {
 }
 
 // src/services/lego_blocks/integrations/aiActivityTaskStoreBlock.ts
+init_define_import_meta_env();
 init_fsBlock();
 
 // src/services/lego_blocks/units/aiActivityTaskBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 
+// src/services/lego_blocks/integrations/taskEditBlock.ts
+init_define_import_meta_env();
+
 // src/services/lego_blocks/units/taskDraftBlock.ts
+init_define_import_meta_env();
 init_js_yaml();
 
 // src/services/orchestrators/aiActivityUndertakingOrch.ts
 init_storageKeyBlock();
 
 // src/services/lego_blocks/units/aiActivityDensityBlock.ts
+init_define_import_meta_env();
 var MS_PER_DAY = 864e5;
 function epochDay(date) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -23888,6 +25230,9 @@ function bucketDensityBlock(days, options) {
   }
   return buckets;
 }
+
+// src/services/lego_blocks/units/undertakingDagLayoutBlock.ts
+init_define_import_meta_env();
 
 // src/services/orchestrators/aiActivityUndertakingOrch.ts
 function collapseChainWindowsBlock(chains) {
@@ -24162,6 +25507,12 @@ async function listChainsOrch(params) {
     return true;
   });
 }
+
+// src/services/orchestrators/assignmentQueueOrch.ts
+init_define_import_meta_env();
+
+// src/services/lego_blocks/units/uuidBlock.ts
+init_define_import_meta_env();
 
 // src/services/orchestrators/assignmentQueueOrch.ts
 function toQueueSessionBlock(digest, chainKeyBySession) {
@@ -24625,14 +25976,14 @@ async function executeCapability(capability, input, fs4) {
       const payload = input;
       assertNonEmptyString(payload.uuid, "uuid");
       assertNonEmptyString(payload.owner, "owner");
-      const source = await getYamlNode(payload.uuid);
-      if (!source) throw new Error(`Node not found: ${payload.uuid}`);
-      assertTaskNode(source);
-      assertWritableProjectRootAllowed(source.projectRoot, "task.claim");
+      const source2 = await getYamlNode(payload.uuid);
+      if (!source2) throw new Error(`Node not found: ${payload.uuid}`);
+      assertTaskNode(source2);
+      assertWritableProjectRootAllowed(source2.projectRoot, "task.claim");
       const status = payload.taskStatus?.trim() || "in_progress";
       const normalizedTaskStatus = normalizeTaskStatus(status) ?? "in_progress";
-      const history = appendStateHistory(source, {
-        from: source.taskStatus,
+      const history = appendStateHistory(source2, {
+        from: source2.taskStatus,
         to: normalizedTaskStatus,
         note: payload.note ?? `Claimed by ${payload.owner}`
       }, payload.owner);
@@ -24648,7 +25999,7 @@ async function executeCapability(capability, input, fs4) {
       }, fs4);
       await applyEpicStatusPolicyForAffectedNodes({
         changedNodes: [node],
-        changedParentKeys: [source.parent, node.parent],
+        changedParentKeys: [source2.parent, node.parent],
         fs: fs4
       });
       return { node };
@@ -24657,16 +26008,16 @@ async function executeCapability(capability, input, fs4) {
       const payload = input;
       assertNonEmptyString(payload.uuid, "uuid");
       assertNonEmptyString(payload.taskStatus, "taskStatus");
-      const source = await getYamlNode(payload.uuid);
-      if (!source) throw new Error(`Node not found: ${payload.uuid}`);
-      assertTaskNode(source);
-      assertWritableProjectRootAllowed(source.projectRoot, "task.update_status");
+      const source2 = await getYamlNode(payload.uuid);
+      if (!source2) throw new Error(`Node not found: ${payload.uuid}`);
+      assertTaskNode(source2);
+      assertWritableProjectRootAllowed(source2.projectRoot, "task.update_status");
       const status = normalizeTaskStatus(payload.taskStatus.trim()) ?? "in_progress";
-      const history = appendStateHistory(source, {
-        from: source.taskStatus,
+      const history = appendStateHistory(source2, {
+        from: source2.taskStatus,
         to: status,
         note: payload.note
-      }, source.owner || "unknown");
+      }, source2.owner || "unknown");
       const node = await updateYamlNode(payload.uuid, {
         status: nodeStatusFromTaskStatus(status),
         extraFields: {
@@ -24678,7 +26029,7 @@ async function executeCapability(capability, input, fs4) {
       }, fs4);
       await applyEpicStatusPolicyForAffectedNodes({
         changedNodes: [node],
-        changedParentKeys: [source.parent, node.parent],
+        changedParentKeys: [source2.parent, node.parent],
         fs: fs4
       });
       return { node };
@@ -24763,11 +26114,11 @@ async function executeCapability(capability, input, fs4) {
       const payload = input;
       assertNonEmptyString(payload.uuid, "uuid");
       assertNonEmptyString(payload.text, "text");
-      const source = await getYamlNode(payload.uuid);
-      if (!source) throw new Error(`Node not found: ${payload.uuid}`);
-      assertWritableProjectRootAllowed(source.projectRoot, "comment.add");
+      const source2 = await getYamlNode(payload.uuid);
+      if (!source2) throw new Error(`Node not found: ${payload.uuid}`);
+      assertWritableProjectRootAllowed(source2.projectRoot, "comment.add");
       const comments = [
-        ...source.comments ?? [],
+        ...source2.comments ?? [],
         {
           text: payload.text.trim(),
           added_at: (/* @__PURE__ */ new Date()).toISOString(),
@@ -24870,6 +26221,31 @@ async function executeCapability(capability, input, fs4) {
       assertNonEmptyString(payload.output_name, "output_name");
       const result = await cleanAndSave({ ...payload, fs: fs4 });
       return { result };
+    }
+    case "skill.list": {
+      return { skills: listSkillsOrch() };
+    }
+    case "skill.get": {
+      const payload = input;
+      assertNonEmptyString(payload.name, "name");
+      return getSkillOrch(payload.name);
+    }
+    case "skill.file": {
+      const payload = input;
+      assertNonEmptyString(payload.name, "name");
+      assertNonEmptyString(payload.path, "path");
+      return getSkillFileOrch(payload.name, payload.path);
+    }
+    case "skill.validate": {
+      const payload = input;
+      assertNonEmptyString(payload.name, "name");
+      const result = await validateSkillOrch(payload.name, payload.folder);
+      if (!result.ok) {
+        const failed = result.checks.filter((c) => !c.ok).map((c) => `- ${c.label}: ${c.detail}`).join("\n");
+        throw new Error(`${result.folder} does not match the "${result.name}" skill (v${result.version}):
+${failed}`);
+      }
+      return result;
     }
     case "telegram.send_message": {
       const payload = input;
@@ -25030,12 +26406,12 @@ async function executeDryRunCapability(capability, input) {
       if (capability !== "organizer.node.move") return null;
       const payload = input;
       assertNonEmptyString(payload.uuid, "uuid");
-      const source = await getYamlNode(payload.uuid);
-      if (!source) throw new Error(`Node not found: ${payload.uuid}`);
-      const fromParentKey = source.parent ?? null;
+      const source2 = await getYamlNode(payload.uuid);
+      if (!source2) throw new Error(`Node not found: ${payload.uuid}`);
+      const fromParentKey = source2.parent ?? null;
       let toParentKey = payload.newParentKey;
-      let toParentUuid = source.parentUuid;
-      let toParentType = source.parentType;
+      let toParentUuid = source2.parentUuid;
+      let toParentType = source2.parentType;
       if (payload.newParentKey) {
         const parent = await getYamlNodeByKey(payload.newParentKey);
         if (!parent) throw new Error(`Parent not found: ${payload.newParentKey}`);
@@ -25048,7 +26424,7 @@ async function executeDryRunCapability(capability, input) {
         toParentType = void 0;
       }
       const previewNode = {
-        ...source,
+        ...source2,
         parent: toParentKey ?? void 0,
         parentUuid: toParentUuid,
         parentType: toParentType,
@@ -25057,10 +26433,10 @@ async function executeDryRunCapability(capability, input) {
       return {
         node: previewNode,
         preview: {
-          nodeUuid: source.uuid,
+          nodeUuid: source2.uuid,
           fromParentKey,
           toParentKey,
-          touchedPaths: [source.filePath]
+          touchedPaths: [source2.filePath]
         }
       };
     }
@@ -25374,12 +26750,12 @@ function assertWritableProjectRootAllowed(projectRoot, capability) {
 function normalizePath3(value) {
   return value.replace(/\\/g, "/").replace(/\/+$/g, "");
 }
-function appendStateHistory(source, transition, by) {
-  const existing = Array.isArray(source.stateHistory) ? source.stateHistory.map((entry) => ({ ...entry })) : [];
+function appendStateHistory(source2, transition, by) {
+  const existing = Array.isArray(source2.stateHistory) ? source2.stateHistory.map((entry) => ({ ...entry })) : [];
   existing.push({
     at: (/* @__PURE__ */ new Date()).toISOString(),
     by,
-    from: transition.from ?? source.taskStatus ?? "",
+    from: transition.from ?? source2.taskStatus ?? "",
     to: transition.to,
     note: transition.note
   });
@@ -25745,12 +27121,12 @@ function renderOrganizerContextOutput(context) {
 function parseScalarOrCollectionValue(key, value) {
   return coerceStringInputValue(key, value, "flag");
 }
-function coerceStringInputValue(key, value, source) {
+function coerceStringInputValue(key, value, source2) {
   const trimmed = value.trim();
   if (NUMBER_FIELDS.has(key)) {
     const parsed = Number(trimmed);
     if (!Number.isFinite(parsed)) {
-      throw new Error(`Invalid number for ${source === "file" ? `${key}-file` : `--${key}`}: ${value}`);
+      throw new Error(`Invalid number for ${source2 === "file" ? `${key}-file` : `--${key}`}: ${value}`);
     }
     return parsed;
   }
@@ -25758,7 +27134,7 @@ function coerceStringInputValue(key, value, source) {
     const normalized = trimmed.toLowerCase();
     if (["true", "1", "yes", "on"].includes(normalized)) return true;
     if (["false", "0", "no", "off"].includes(normalized)) return false;
-    if (source === "flag") {
+    if (source2 === "flag") {
       throw new Error(`Invalid boolean for --${key}: ${value}. Use true or false.`);
     }
     throw new Error(`Invalid boolean in ${key}-file: ${value}. Use true or false.`);
@@ -25771,7 +27147,7 @@ function coerceStringInputValue(key, value, source) {
       }
       return parsed;
     } catch (error) {
-      const prefix = source === "file" ? `${key}-file` : `--${key}`;
+      const prefix = source2 === "file" ? `${key}-file` : `--${key}`;
       throw new Error(`Invalid JSON for ${prefix}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -25781,7 +27157,7 @@ function coerceStringInputValue(key, value, source) {
       if (!Array.isArray(parsed)) throw new Error("expected a JSON array");
       return parsed;
     } catch (error) {
-      const prefix = source === "file" ? `${key}-file` : `--${key}`;
+      const prefix = source2 === "file" ? `${key}-file` : `--${key}`;
       throw new Error(`Invalid JSON for ${prefix}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -25794,7 +27170,7 @@ function coerceStringInputValue(key, value, source) {
         if (!Array.isArray(parsed)) throw new Error("expected a JSON array");
         return parsed.map((item) => String(item).trim()).filter(Boolean);
       } catch (error) {
-        const prefix = source === "file" ? `${key}-file` : `--${key}`;
+        const prefix = source2 === "file" ? `${key}-file` : `--${key}`;
         throw new Error(`Invalid array value for ${prefix}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }

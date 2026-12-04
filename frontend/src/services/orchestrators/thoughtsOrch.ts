@@ -63,6 +63,10 @@ export async function createThought(params: {
    *  `meeting` value there would need a schema change. Defaults to 'thought'
    *  so every existing caller keeps its behaviour. */
   note_kind?: 'thought' | 'meeting' | 'none'
+  /** Further frontmatter fields, written as given. For a link a thought
+   *  carries to what it came from (a highlight, say). Never overrides a field
+   *  this function sets. */
+  extra_frontmatter?: Record<string, string>
 }): Promise<{ output_path: string }> {
   const fs = getVaultFS()
   const outputPath = `${params.folder_path}/${params.filename}`
@@ -101,6 +105,10 @@ export async function createThought(params: {
   note.frontmatter.key = await ensureUniqueKeyForPath(outputPath, note.frontmatter.key)
   if (emotions.length > 0) {
     note.frontmatter.emotions = emotions
+  }
+  for (const [field, value] of Object.entries(params.extra_frontmatter ?? {})) {
+    const frontmatter = note.frontmatter as unknown as Record<string, unknown>
+    if (!(field in frontmatter)) frontmatter[field] = value
   }
 
   await fs.mkdir(params.folder_path)

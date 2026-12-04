@@ -26,6 +26,7 @@ import {
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { guardEpubMarkupBlock, isEpubMarkupTypeBlock } from '@/services/lego_blocks/units/epubContentGuardBlock'
 import {
@@ -283,6 +284,7 @@ export default function EpubDocumentBlock({
   })
   const marksRef = useRef(marks)
   marksRef.current = marks
+  const thought = useMakeReadingThoughtBlock()
 
   const swipeRef = useRef<{ x: number; y: number; turned: boolean } | null>(null)
   const handleSwipeBlock = useCallback((event: TouchEvent) => {
@@ -822,6 +824,9 @@ export default function EpubDocumentBlock({
           onColor={(key) => marks.updateMark(marks.activeMark!.id, { color: key })}
           onNoteChange={(note) => marks.updateMark(marks.activeMark!.id, { note })}
           onCopy={() => { void navigator.clipboard?.writeText(marks.activeEntry?.mark.quote ?? '') }}
+          onMakeThought={marks.source
+            ? () => void thought.makeThought(marks.source!, marks.activeMark!.id, marks.activeEntry!.mark)
+            : undefined}
           onDelete={() => marks.removeMark(marks.activeMark!.id)}
           onClose={marks.closeActiveMark}
         />

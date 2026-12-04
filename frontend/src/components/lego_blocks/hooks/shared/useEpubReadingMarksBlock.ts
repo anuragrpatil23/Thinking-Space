@@ -289,6 +289,7 @@ export function useEpubReadingMarksBlock(params: {
     selection,
     activeMark,
     activeEntry: activeMark ? marks.find((entry) => entry.id === activeMark.id) ?? null : null,
+    source: session?.source ?? null,
     openBook,
     bindView,
     highlight,

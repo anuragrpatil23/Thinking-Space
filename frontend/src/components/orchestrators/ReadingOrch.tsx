@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
+import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
@@ -103,6 +104,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
   }, [navigate])
 
   const current = review?.items[answered] ?? null
+  const thought = useMakeReadingThoughtBlock()
 
   const gradeOrch = useCallback((grade: ReadingReviewGradeBlock) => {
     if (!current) return
@@ -180,7 +182,18 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   >
                     Don’t show again
                   </button>
+                  <button
+                    type="button"
+                    disabled={thought.busy}
+                    onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
+                    className="ml-auto min-h-[44px] rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 disabled:opacity-50 dark:hover:bg-zinc-800"
+                  >
+                    Make a thought
+                  </button>
                 </div>
+                {thought.error && (
+                  <p className="mt-3 text-sm text-red-600 dark:text-red-400">Could not make the note: {thought.error}</p>
+                )}
               </>
             ) : (
               <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-zinc-500">

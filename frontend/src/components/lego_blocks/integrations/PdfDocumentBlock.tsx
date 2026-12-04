@@ -20,6 +20,7 @@ import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettings
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import ReadingMarkListBlock from '@/components/lego_blocks/units/ReadingMarkListBlock'
+import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
 import type { PdfPageLinkHandlersBlock } from '@/components/lego_blocks/units/PdfPageCanvasBlock'
@@ -1296,6 +1297,7 @@ export default function PdfDocumentBlock({
     canUndo: canUndoMark,
     saveState: markSaveState,
     readMarks,
+    source: marksSource,
     beforePageRender,
   } = usePdfReadingMarksBlock({
     doc: docProxy,
@@ -1307,6 +1309,7 @@ export default function PdfDocumentBlock({
   /* The mark whose action bar is open, and where it was tapped. */
   const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
   const closeActiveMarkBlock = useCallback(() => setActiveMark(null), [])
+  const thought = useMakeReadingThoughtBlock()
   const lastInkRef = useRef<{
     id: string
     page: number
@@ -2082,6 +2085,9 @@ export default function PdfDocumentBlock({
           onNoteChange={(note) => updateMark(activeMark.id, { note })}
           onCopy={activeMarkEntry.mark.quote
             ? () => { void navigator.clipboard?.writeText(activeMarkEntry.mark.quote) }
+            : undefined}
+          onMakeThought={marksSource
+            ? () => void thought.makeThought(marksSource, activeMark.id, activeMarkEntry.mark)
             : undefined}
           onDelete={() => {
             removeMark(activeMark.id)

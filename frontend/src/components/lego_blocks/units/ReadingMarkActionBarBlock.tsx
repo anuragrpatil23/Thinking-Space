@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, StickyNote, Trash2 } from 'lucide-react'
+import { Copy, Lightbulb, StickyNote, Trash2 } from 'lucide-react'
 import type { ReadingMarkColorChoiceBlock } from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 
 /* What tapping a mark offers: recolour it, put a note on it, copy it, delete
@@ -27,6 +27,7 @@ export default function ReadingMarkActionBarBlock({
   onColor,
   onNoteChange,
   onCopy,
+  onMakeThought,
   onDelete,
   onClose,
 }: {
@@ -41,6 +42,8 @@ export default function ReadingMarkActionBarBlock({
   onColor: (colorKey: string) => void
   onNoteChange: (note: string) => void
   onCopy?: () => void
+  /** Turn the mark into a note. Omitted where that is not offered. */
+  onMakeThought?: () => void
   onDelete: () => void
   onClose: () => void
 }) {
@@ -157,6 +160,18 @@ export default function ReadingMarkActionBarBlock({
             style={{ width: target, height: target }}
           >
             <Copy className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        )}
+        {onMakeThought && (
+          <button
+            type="button"
+            title="Make a thought"
+            aria-label="Make a thought"
+            onClick={onMakeThought}
+            className={iconButton}
+            style={{ width: target, height: target }}
+          >
+            <Lightbulb className="h-4 w-4" strokeWidth={1.75} />
           </button>
         )}
         <button

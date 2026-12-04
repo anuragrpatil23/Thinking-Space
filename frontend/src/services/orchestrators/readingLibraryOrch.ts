@@ -8,6 +8,13 @@
 // for tens of documents and is the first thing to replace when it is not.
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { createThought } from '@/services/orchestrators/thoughtsOrch'
+import {
+  READING_THOUGHT_FOLDER_BLOCK,
+  readingThoughtBodyBlock,
+  readingThoughtFilenameBlock,
+  readingThoughtTitleBlock,
+} from '@/services/lego_blocks/units/readingThoughtBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   listReadingMarkSourceIdsBlock,
@@ -141,3 +148,36 @@ export {
   requestReadingJumpBlock as requestReadingJumpOrch,
   takeReadingJumpBlock as takeReadingJumpOrch,
 } from '@/services/lego_blocks/units/readingJumpBlock'
+
+/**
+ * Turn a highlight into a note in `thoughts/`: the passage quoted, its source
+ * linked, the reader's note carried over, and `highlight: <sourceId>/<markId>`
+ * in the frontmatter so the note knows what it came from. Returns the note's
+ * path.
+ *
+ * Making a second thought from the same highlight makes a second note; nothing
+ * here looks for an earlier one (that needs the marks index, TP-DA-T-189).
+ */
+export async function createThoughtFromReadingMarkOrch(
+  source: ReadingMarkSourceBlock,
+  id: string,
+  mark: LiveReadingMarkBlock['mark'],
+): Promise<string> {
+  const fs = getVaultFS()
+  const now = new Date()
+  let filename = readingThoughtFilenameBlock(mark, now)
+  for (let attempt = 1; attempt < 50 && await fs.exists(`${READING_THOUGHT_FOLDER_BLOCK}/${filename}`); attempt += 1) {
+    filename = readingThoughtFilenameBlock(mark, now, attempt)
+  }
+  const { output_path } = await createThought({
+    folder_path: READING_THOUGHT_FOLDER_BLOCK,
+    filename,
+    title: readingThoughtTitleBlock(mark, source),
+    content: readingThoughtBodyBlock(mark, source),
+    date_header: false,
+    emotions: [],
+    tags: ['highlight'],
+    extra_frontmatter: { highlight: readingReviewKeyBlock(source.id, id) },
+  })
+  return output_path
+}

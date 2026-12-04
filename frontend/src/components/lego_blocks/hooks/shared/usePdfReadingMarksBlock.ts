@@ -8,6 +8,7 @@ import {
   type PdfReadingMarksHandleOrch,
   type ReadingMarkBlock,
 } from '@/services/orchestrators/pdfReadingMarksOrch'
+import type { ReadingMarkSourceBlock } from '@/services/orchestrators/readingMarksOrch'
 import type { PdfAnnotationDraftBlock } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
 
 /* The marks of the open PDF, from the reading-mark store.
@@ -35,6 +36,8 @@ export interface PdfReadingMarksStateBlock {
   /** The marks as they are this instant, not as of the last render. For work
    *  that makes several changes between renders, such as an eraser pass. */
   readMarks: () => readonly LiveReadingMarkBlock[]
+  /** The document these marks belong to, once its store is open. */
+  source: ReadingMarkSourceBlock | null
   /** Await before rastering a page — see pdfMarkImportOrch. */
   beforePageRender: (pageNumber: number) => Promise<void>
 }
@@ -119,6 +122,7 @@ export function usePdfReadingMarksBlock(params: {
     canUndo: madeHere.length > 0,
     saveState,
     readMarks,
+    source: session?.source ?? null,
     beforePageRender,
   }
 }
