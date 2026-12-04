@@ -4,7 +4,7 @@ import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/use
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
-import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ListChecks, Maximize2, Minimize2, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Document, pdfjs } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -19,6 +19,8 @@ import PdfPageJumpBlock from '@/components/lego_blocks/units/PdfPageJumpBlock'
 import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
+import ReadingMarkListBlock from '@/components/lego_blocks/units/ReadingMarkListBlock'
+import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
 import type { PdfPageLinkHandlersBlock } from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 import { resolvePdfLinkPeekTargetBlock } from '@/components/lego_blocks/units/pdfPageLinksBlock'
@@ -1133,6 +1135,27 @@ export default function PdfDocumentBlock({
     if (el) el.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'start' })
   }, [])
 
+  /* The notebook: this document's marks, beside the page. */
+  const [notebookOpen, setNotebookOpen] = useState(false)
+
+  /* "Open at this mark", from the Reading tab. Taken when the document has
+     its pages, and heard directly when this reader is already open. */
+  useEffect(() => {
+    if (numPages <= 0) return
+    const jumpBlock = () => {
+      const jump = takeReadingJumpOrch(path)
+      const page = jump?.page
+      if (!page || page < 1 || page > numPages) return
+      setPageNumber(page)
+      /* Two frames: the page element exists only once the render window has
+         moved to include it. */
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
+    }
+    jumpBlock()
+    window.addEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
+    return () => window.removeEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
+  }, [numPages, path, scrollToPage])
+
   const currentChapterPage = chapterProgress?.startPage ?? null
   const chapterEntries = useMemo<ContextMenuEntryBlock[]>(() => chapterStarts.map((start, index) => {
     const length = (chapterStarts[index + 1]?.page ?? numPages + 1) - start.page
@@ -1645,6 +1668,18 @@ export default function PdfDocumentBlock({
           <Undo2 className="h-4 w-4" strokeWidth={1.75} />
         </Button>
 
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn('w-8 border border-transparent px-0', notebookOpen && 'bg-muted')}
+          onClick={() => setNotebookOpen((open) => !open)}
+          aria-pressed={notebookOpen}
+          title="Marks in this document"
+        >
+          <ListChecks className="h-4 w-4" strokeWidth={1.75} />
+        </Button>
+
         {/* A mark is journalled on this device the moment it is made, so
             "pending" is never "at risk". A failed vault write is still worth
             saying out loud: until it lands, other devices cannot see the mark. */}
@@ -1993,6 +2028,20 @@ export default function PdfDocumentBlock({
           </p>
         )}
       </div>
+
+      {notebookOpen && countsAsReading && (
+        <ReadingMarkListBlock
+          marks={marks}
+          topInset={topInset}
+          onClose={() => setNotebookOpen(false)}
+          onSelect={(entry) => {
+            const page = entry.mark.loc.page
+            if (!page) return
+            setPageNumber(page)
+            requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
+          }}
+        />
+      )}
 
       {selectionRect && (
         <ReadingMarkSelectionBarBlock

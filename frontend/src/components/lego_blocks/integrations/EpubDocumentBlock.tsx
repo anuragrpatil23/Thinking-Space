@@ -25,6 +25,7 @@ import {
 } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
+import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { guardEpubMarkupBlock, isEpubMarkupTypeBlock } from '@/services/lego_blocks/units/epubContentGuardBlock'
 import {
@@ -532,7 +533,9 @@ export default function EpubDocumentBlock({
         setToc(flattenTocBlock(book.toc))
 
         const saved = readEpubReadingPositionBlock(path)
-        await view.init({ lastLocation: saved?.cfi ?? null, showTextStart: !saved })
+        /* "Open at this mark" from the Reading tab wins over the saved place. */
+        const jump = loadFileRef.current ? null : takeReadingJumpOrch(path)
+        await view.init({ lastLocation: jump?.cfi ?? saved?.cfi ?? null, showTextStart: !saved && !jump?.cfi })
         if (!cancelled) setLoading(false)
       } catch (err) {
         if (cancelled) return

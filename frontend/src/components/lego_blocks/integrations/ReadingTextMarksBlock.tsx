@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
+import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import {
   READING_MARK_PALETTE_ORCH,
   locateReadingQuoteOrch,
@@ -164,6 +165,11 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
         painted.set(id, range)
       }
       paintedRef.current = painted
+      /* "Open at this mark" from the Reading tab: once the marks are placed,
+         bring the one asked for into view. */
+      const jump = painted.size > 0 ? takeReadingJumpOrch(sourceRef.current.path) : null
+      const target = jump?.markId ? painted.get(jump.markId) : undefined
+      target?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
       for (const color of HIGHLIGHT_COLORS_BLOCK) {
         const ranges = byColor.get(color.key)
         if (ranges) registry.set(highlightName(color.key), new Highlight(...ranges))

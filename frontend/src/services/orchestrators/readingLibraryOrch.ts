@@ -135,3 +135,9 @@ export async function loadReadingReviewOrch(
 export async function recordReadingReviewOrch(key: string, grade: ReadingReviewGradeBlock): Promise<void> {
   await appendReadingReviewEventBlock(getVaultFS(), getReadingInstallIdBlock(), { key, at: Date.now(), grade })
 }
+
+export {
+  READING_JUMP_EVENT_BLOCK as READING_JUMP_EVENT_ORCH,
+  requestReadingJumpBlock as requestReadingJumpOrch,
+  takeReadingJumpBlock as takeReadingJumpOrch,
+} from '@/services/lego_blocks/units/readingJumpBlock'

@@ -7,7 +7,9 @@ import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
   recordReadingReviewOrch,
+  requestReadingJumpOrch,
   type ReadingLibraryOrch,
+  type ReadingMarkBlock,
   type ReadingMarkSourceBlock,
   type ReadingReviewGradeBlock,
   type ReadingReviewOrch,
@@ -29,8 +31,23 @@ export type ReadingViewOrch = 'review' | 'highlights' | 'textbooks'
 
 const VIEW_PARAM_ORCH = 'view'
 
-function openSourceOrch(navigate: ReturnType<typeof useNavigate>, source: ReadingMarkSourceBlock): void {
-  if (source.path) navigate(`/thinking-space?file=${encodeURIComponent(source.path)}`)
+/* Open the document, at the mark when one is given. */
+function openSourceOrch(
+  navigate: ReturnType<typeof useNavigate>,
+  source: ReadingMarkSourceBlock,
+  at?: { id: string; mark: ReadingMarkBlock },
+): void {
+  if (!source.path) return
+  if (at) {
+    requestReadingJumpOrch({
+      path: source.path,
+      markId: at.id,
+      page: at.mark.loc.page,
+      cfi: at.mark.loc.cfi,
+      quote: at.mark.quote,
+    })
+  }
+  navigate(`/thinking-space?file=${encodeURIComponent(source.path)}`)
 }
 
 export default function ReadingOrch({ textbooksAvailable = false, children }: {
@@ -134,7 +151,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <ReadingMarkCardBlock mark={current.mark} size="card" />
                   <button
                     type="button"
-                    onClick={() => openSourceOrch(navigate, current.source)}
+                    onClick={() => openSourceOrch(navigate, current.source, current)}
                     className="mt-6 block text-left text-[13px] text-zinc-500 underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {current.source.title || current.source.path}
@@ -197,11 +214,17 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                 </button>
                 <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
                   {marks.map(({ id, mark }) => (
-                    <li key={id} className="px-4 py-3.5">
-                      <ReadingMarkCardBlock mark={mark} />
-                      {readingMarkWhereBlock(mark) && (
-                        <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}</p>
-                      )}
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => openSourceOrch(navigate, source, { id, mark })}
+                        className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted"
+                      >
+                        <ReadingMarkCardBlock mark={mark} />
+                        {readingMarkWhereBlock(mark) && (
+                          <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}</p>
+                        )}
+                      </button>
                     </li>
                   ))}
                 </ul>

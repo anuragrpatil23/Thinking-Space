@@ -266,6 +266,13 @@ pdf.js directly so the bitmap can be decoupled from the layout box.
     listened for inside each section's iframe document and its rects are moved
     into window coordinates. Off for books assembled in memory (`loadFile`).
     Re-finding by quote when a CFI no longer resolves is not done.
+  - **Open at a mark** (`readingJumpBlock`): the Reading tab leaves a one-shot,
+    in-memory note (path + page / CFI / mark id) and navigates to the file; the
+    reader takes it once it has the document. It expires after 30s so a reader
+    opened later still opens where the reader left off. The PDF reader also
+    listens for the event, for a document that is already open.
+  - **Marks list** (`ReadingMarkListBlock`): the open PDF's marks beside the
+    page, from the toolbar. Not yet in the EPUB or markdown readers.
   - The entry below describes the old write-into-the-PDF path. Nothing calls it
     on save now; it is the base for the export action.
 - `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were
