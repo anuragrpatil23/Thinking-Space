@@ -18,6 +18,13 @@ import {
   epubSpineGradientBlock,
 } from '@/components/lego_blocks/units/epubPageFlipBlock'
 import { readEpubDocumentOrch } from '@/services/orchestrators/epubDocumentsOrch'
+import {
+  useEpubReadingMarksBlock,
+  type EpubMarkViewBlock,
+  type EpubOverlayerBlock,
+} from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
+import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { guardEpubMarkupBlock, isEpubMarkupTypeBlock } from '@/services/lego_blocks/units/epubContentGuardBlock'
 import {
@@ -265,6 +272,17 @@ export default function EpubDocumentBlock({
      turn; where the leaf plays, the swipe is taken here first (capture) and
      foliate never sees it. Everything else stays foliate's: scrolled reading,
      right-to-left books, phones, and two fingers (pinch). */
+  /* Highlights. Off for a book assembled in memory (`loadFile`): it is rebuilt
+     from its sources, and a mark's address would not survive the rebuild. */
+  const placeRef = useRef({ fraction: 0, chapter: '' })
+  const marks = useEpubReadingMarksBlock({
+    path,
+    enabled: !loadFile,
+    getPlace: () => placeRef.current,
+  })
+  const marksRef = useRef(marks)
+  marksRef.current = marks
+
   const swipeRef = useRef<{ x: number; y: number; turned: boolean } | null>(null)
   const handleSwipeBlock = useCallback((event: TouchEvent) => {
     const view = viewRef.current
@@ -424,14 +442,17 @@ export default function EpubDocumentBlock({
     if (!host) return
     let cancelled = false
     let view: View | null = null
+    let unbindMarks: (() => void) | null = null
+    let closeMarks: (() => void) | null = null
     setLoading(true)
     setError(null)
 
     void (async () => {
       try {
-        const [file, foliate] = await Promise.all([
+        const [file, foliate, overlay] = await Promise.all([
           loadFileRef.current ? loadFileRef.current() : readEpubDocumentOrch(path),
           import('@/vendor/foliate-js/view.js'),
+          import('@/vendor/foliate-js/overlayer.js'),
         ])
         if (cancelled) return
         const book = await foliate.makeBook(file)
@@ -457,11 +478,18 @@ export default function EpubDocumentBlock({
         view.style.height = '100%'
         host.replaceChildren(view)
         viewRef.current = view
+        /* Before the book opens, so the first section's overlay is heard. */
+        unbindMarks = marksRef.current.bindView(
+          view as unknown as EpubMarkViewBlock,
+          overlay.Overlayer as EpubOverlayerBlock,
+        )
 
         view.addEventListener('relocate', (event) => {
           const detail = (event as CustomEvent<FoliateRelocateDetail>).detail
           const fraction = detail.fraction ?? 0
           setLocation({ fraction, chapter: detail.tocItem?.label?.trim() ?? '', href: detail.tocItem?.href ?? null })
+          placeRef.current = { fraction, chapter: detail.tocItem?.label?.trim() ?? '' }
+          marksRef.current.dismiss()
           if (detail.cfi) writeEpubReadingPositionBlock(path, detail.cfi, fraction)
           const page = (view?.renderer as unknown as EpubPageFlipRendererBlock | undefined)?.page
           setPageSide(typeof page === 'number' ? epubSinglePageSideBlock(page) : null)
@@ -490,6 +518,9 @@ export default function EpubDocumentBlock({
 
         await view.open(book)
         if (cancelled) return
+        closeMarks = marksRef.current.openBook(
+          (book as { metadata?: { identifier?: unknown } }).metadata?.identifier as string | undefined,
+        )
         const { prefs: currentPrefs, paperTheme: currentTheme } = lookRef.current
         view.renderer.setAttribute('flow', currentPrefs.flow)
         /* foliate's own page slide: a 300ms ease between pages instead of a
@@ -512,6 +543,8 @@ export default function EpubDocumentBlock({
 
     return () => {
       cancelled = true
+      unbindMarks?.()
+      closeMarks?.()
       finishActiveEpubFlipBlock()
       viewRef.current = null
       view?.close()
@@ -758,6 +791,38 @@ export default function EpubDocumentBlock({
           </div>
         )}
       </div>
+
+      {marks.selection && (
+        <ReadingMarkSelectionBarBlock
+          rect={marks.selection.rect}
+          boundsTop={themeScopeRef.current?.getBoundingClientRect().top ?? 0}
+          boundsRight={themeScopeRef.current?.getBoundingClientRect().right}
+          colors={marks.colors}
+          colorKey={marks.colorKey}
+          onHighlight={marks.highlight}
+          onInteract={marks.holdSelection}
+          onCopy={() => {
+            void navigator.clipboard?.writeText(marks.selection?.text ?? '')
+            marks.clearSelection()
+          }}
+        />
+      )}
+      {marks.activeMark && marks.activeEntry && (
+        <ReadingMarkActionBarBlock
+          key={marks.activeMark.id}
+          anchor={marks.activeMark}
+          boundsTop={themeScopeRef.current?.getBoundingClientRect().top ?? 0}
+          colors={marks.colors}
+          colorKey={marks.activeEntry.mark.color}
+          quote={marks.activeEntry.mark.quote}
+          note={marks.activeEntry.mark.note ?? ''}
+          onColor={(key) => marks.updateMark(marks.activeMark!.id, { color: key })}
+          onNoteChange={(note) => marks.updateMark(marks.activeMark!.id, { note })}
+          onCopy={() => { void navigator.clipboard?.writeText(marks.activeEntry?.mark.quote ?? '') }}
+          onDelete={() => marks.removeMark(marks.activeMark!.id)}
+          onClose={marks.closeActiveMark}
+        />
+      )}
     </div>
   )
 }

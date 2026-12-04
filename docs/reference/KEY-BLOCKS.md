@@ -258,8 +258,14 @@ pdf.js directly so the bitmap can be decoupled from the layout box.
     (`readingTextAnchorBlock`) and painted with the CSS Custom Highlight API,
     so nothing is added to React's DOM and nothing is written into the note.
     A feed article opens in the same viewer, so it is covered by the same
-    block; its source kind is `rss`. Not yet done: EPUB, and Pencil ink on
-    reflowing text.
+    block; its source kind is `rss`. Not yet done: Pencil ink on reflowing text.
+  - **EPUB** (`useEpubReadingMarksBlock`, used by `EpubDocumentBlock`): a mark's
+    address is a CFI and foliate's overlayer draws it. The hook must be bound
+    to the view *before* `view.open()`, or the first section's overlay is
+    created unheard and its marks are not drawn until a page turn. Selection is
+    listened for inside each section's iframe document and its rects are moved
+    into window coordinates. Off for books assembled in memory (`loadFile`).
+    Re-finding by quote when a CFI no longer resolves is not done.
   - The entry below describes the old write-into-the-PDF path. Nothing calls it
     on save now; it is the base for the export action.
 - `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were

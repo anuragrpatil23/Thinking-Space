@@ -344,3 +344,17 @@ export function textReadingSourceOrch(path: string, uuid: string | null): Readin
     title: name.replace(/\.md$/i, ''),
   }
 }
+
+/** The source record for an EPUB in the vault. The id is the book's own
+ *  identifier when it has a usable one, so the marks follow the book through
+ *  a rename; otherwise the path names it. */
+export function epubReadingSourceOrch(path: string, identifier: string | null): ReadingMarkSourceBlock {
+  const usable = identifier && identifier.trim().length >= 6 ? identifier.trim() : null
+  const name = path.split('/').pop() ?? path
+  return {
+    id: readingSourceIdBlock('epub', usable ?? path),
+    kind: 'epub',
+    path,
+    title: name.replace(/\.epub$/i, ''),
+  }
+}
