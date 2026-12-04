@@ -23,7 +23,9 @@ export type LinkedCodeEntryBlock =
   | { type: 'folder'; folders: string[]; files: Array<{ name: string; size: number }> };
 
 const MAX_TEXT_BYTES = 2 * 1024 * 1024;
-const TEXT_EXTENSIONS = new Set(['.md', '.txt']);
+// YAML is read as text too: a papers library keeps its index there (lit-data's areas.yaml and questions.yaml,
+// 2026-12-04). Plain data, never run, behind the same path, secret and size checks.
+const TEXT_EXTENSIONS = new Set(['.md', '.txt', '.yaml', '.yml']);
 const DOCUMENT_TEXT_EXTENSIONS = new Set(['.md', '.txt', '.html']);
 export const DOCUMENT_BYTE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const MAX_DOCUMENT_BYTES = 200 * 1024 * 1024;

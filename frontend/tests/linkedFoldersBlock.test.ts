@@ -47,6 +47,13 @@ describe('paths inside a linked folder', () => {
     expect(listed.files).not.toContain('credentials.json')
   })
 
+  it('reads the library index as text (YAML), and still not a script', async () => {
+    await writeFile(path.join(root, 'areas.yaml'), 'ar-000001:\n  name: A\n')
+    expect(await readLinkedTextBlock(root, 'areas.yaml')).toContain('name: A')
+    await expect(readLinkedTextBlock(root, 'guo-2026/run.sh')).rejects.toThrow()
+    await expect(readLinkedTextBlock(root, 'guo-2026/credentials.json')).rejects.toThrow()
+  })
+
   it.each(['../outside.md', 'guo-2026/../../outside.md', '/etc/hosts', 'guo-2026/.env', 'guo-2026/credentials.json', 'a\0b', 'guo-2026\\..\\x'])('refuses %s', async (bad) => {
     await expect(resolveLinkedPathBlock(root, bad)).rejects.toThrow()
   })
