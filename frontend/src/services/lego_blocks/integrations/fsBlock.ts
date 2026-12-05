@@ -203,6 +203,7 @@ interface ElectronAPI {
     size: number
   }>>
   nativeAiSessionRead?(source: 'claude' | 'codex', relPath: string): Promise<string>
+  nativeAiSessionReadSince?(source: 'claude' | 'codex', relPath: string, sinceMs: number): Promise<string>
   googleOauthRequest?(payload: {
     method: 'GET' | 'POST' | 'PUT'
     url: string

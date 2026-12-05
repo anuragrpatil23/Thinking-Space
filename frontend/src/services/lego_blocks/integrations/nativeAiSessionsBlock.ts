@@ -29,6 +29,7 @@ export interface NativeAiSessionRoots {
 interface NativeApi {
   nativeAiSessionsList?: () => Promise<NativeListEntry[]>
   nativeAiSessionRead?: (source: NativeSource, relPath: string) => Promise<string>
+  nativeAiSessionReadSince?: (source: NativeSource, relPath: string, sinceMs: number) => Promise<string>
   nativeAiSessionsGetRoots?: () => Promise<NativeAiSessionRoots>
   nativeAiSessionsSetRoots?: (
     roots: Partial<Record<NativeSource, string | null>>,
@@ -99,6 +100,14 @@ export async function readNativeAiSession(
   const api = getApi()
   if (!api) throw new Error('Native AI session API not available on this platform')
   return api.nativeAiSessionRead!(source, relPath)
+}
+
+/** A transcript's lines from `sinceMs` on, cut by each line's timestamp, never the whole file; null where the
+ *  platform can't do this, so the caller skips it rather than falling back to a full read. */
+export async function readNativeAiSessionSince(source: NativeSource, relPath: string, sinceMs: number): Promise<string | null> {
+  const api = getApi()
+  if (!api?.nativeAiSessionReadSince) return null
+  return api.nativeAiSessionReadSince(source, relPath, sinceMs)
 }
 
 /**

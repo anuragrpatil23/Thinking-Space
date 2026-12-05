@@ -171,6 +171,7 @@ import { runScheduleBlock, type ScheduleRunChunkBlock, type ScheduleRunResultBlo
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
   listNativeAiSessionsBlock,
+  readNativeAiSessionSinceBlock,
   readNativeAiSessionBlock,
   readNativeAiRootsBlock,
   writeNativeAiRootsBlock,
@@ -2662,6 +2663,12 @@ ipcMain.handle(
   'nativeAiSessions:read',
   async (_event, source: NativeAiSource, relPath: string) => {
     return readNativeAiSessionBlock(source, relPath);
+  },
+);
+ipcMain.handle(
+  'nativeAiSessions:readSince',
+  async (_event, source: NativeAiSource, relPath: string, sinceMs: number) => {
+    return readNativeAiSessionSinceBlock(source, relPath, sinceMs);
   },
 );
 ipcMain.handle('nativeAiSessions:getRoots', async () => {

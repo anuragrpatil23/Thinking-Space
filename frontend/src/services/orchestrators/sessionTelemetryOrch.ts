@@ -16,17 +16,17 @@
 // runs unless the vault actually changes (Energy contract).
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { selectRecentVaultSessionsBlock, SESSION_TELEMETRY_MAX_AGE_MS } from '@/services/lego_blocks/integrations/sessionTelemetryBlock'
 import {
   listNativeAiSessions,
-  loadAndParseNativeAiSession,
+  readNativeAiSessionSince,
   runNativeSessionReads,
   nativeAiSourcesAvailable,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { parseNativeAiSession } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 export type SessionTouch = 'created' | 'edited'
 
@@ -97,51 +97,38 @@ function buildView(files: Map<string, SessionTouch>): SessionTelemetryView {
   return { files, folders, createdCount, editedCount: files.size - createdCount }
 }
 
-/** Transcripts re-parsed here because they changed after the AI Activity
- *  snapshot, keyed by `native/<source>/<relPath>` (the snapshot's base key). */
-const _liveTranscripts = new Map<string, { mtime: number; sessions: ParsedSession[] }>()
-
-const baseKey = (path: string) => path.split('#', 1)[0]
+/** Each recent session's parsed lines from inside the window, kept until its transcript changes, keyed by `native/<source>/<relPath>`. */
+const _tails = new Map<string, { mtime: number; sessions: ParsedSession[] }>()
 
 /**
- * The snapshot's sessions with every transcript that moved since it was taken
- * replaced by a fresh parse. Only recent transcripts are considered, and one
- * is parsed only when its mtime differs from both the snapshot and the last
- * live parse — so a quiet vault costs one directory listing.
+ * The sessions active within telemetry's window, read from the transcripts themselves: each one's lines inside
+ * the window (cut by timestamp, read backwards from the end), and
+ * only when its file changed since the last read, so a quiet vault costs one directory listing.
  */
-async function overlayLiveTranscripts(sessions: ParsedSession[], nowMs: number): Promise<ParsedSession[]> {
-  if (!nativeAiSourcesAvailable()) return sessions
-
-  const snapshotMtime = new Map<string, number>()
-  for (const s of sessions) {
-    if (s.path.startsWith('native/')) snapshotMtime.set(baseKey(s.path), Math.floor(s.mtime))
-  }
-
+async function readRecentSessions(nowMs: number): Promise<ParsedSession[]> {
+  if (!nativeAiSourcesAvailable()) return []
   const cutoffSec = (nowMs - SESSION_TELEMETRY_MAX_AGE_MS) / 1000
   const entries = (await listNativeAiSessions()).filter(e => e.mtime >= cutoffSec)
   const live = new Set<string>()
-  // Read in bounded batches, large transcripts one at a time: all at once ran main out of memory.
-  await runNativeSessionReads(entries, async entry => {
+  await runNativeSessionReads(entries, async (entry) => {
     const key = `native/${entry.source}/${entry.relPath}`
     const mtime = Math.floor(entry.mtime)
-    if (snapshotMtime.get(key) === mtime) return
     live.add(key)
-    if (_liveTranscripts.get(key)?.mtime === mtime) return
-    const parsed = await loadAndParseNativeAiSession(entry)
-    // A failed read keeps the last good parse rather than blanking the session.
-    if (parsed.length > 0 || !_liveTranscripts.has(key)) {
-      _liveTranscripts.set(key, { mtime, sessions: parsed })
+    if (_tails.get(key)?.mtime === mtime) return
+    try {
+      // Only its lines inside telemetry's window, cut by their timestamps: never the whole transcript, which
+      // for busy sessions (100 MB) crashed the app when read whole on every vault change (2026-12-04).
+      const text = await readNativeAiSessionSince(entry.source, entry.relPath, cutoffSec * 1000)
+      if (text === null) return
+      const parsed = parseNativeAiSession({ source: entry.source, relPath: entry.relPath, mtime: entry.mtime, text })
+      // A failed parse keeps the last good one rather than blanking the session.
+      if (parsed.length > 0 || !_tails.has(key)) _tails.set(key, { mtime, sessions: parsed })
+    } catch {
+      // Unreadable now: keep what was read before.
     }
   })
-  // Once the snapshot catches up (or a transcript ages out), drop the overlay.
-  for (const key of _liveTranscripts.keys()) {
-    if (!live.has(key)) _liveTranscripts.delete(key)
-  }
-  if (_liveTranscripts.size === 0) return sessions
-
-  const merged = sessions.filter(s => !_liveTranscripts.has(baseKey(s.path)))
-  for (const { sessions: fresh } of _liveTranscripts.values()) merged.push(...fresh)
-  return merged
+  for (const key of _tails.keys()) if (!live.has(key)) _tails.delete(key)
+  return [..._tails.values()].flatMap(item => item.sessions)
 }
 
 async function performLoad(): Promise<SessionTelemetry | null> {
@@ -149,8 +136,8 @@ async function performLoad(): Promise<SessionTelemetry | null> {
   if (!vaultRoot) return null
   const fs = getVaultFS()
   const nowMs = Date.now()
-  const { sessions: snapshotSessions } = await loadAiActivity(fs)
-  const sessions = await overlayLiveTranscripts(snapshotSessions, nowMs)
+  // From the transcripts' tails directly, not the AI Activity snapshot (Anurag, 2026-12-04).
+  const sessions = await readRecentSessions(nowMs)
   const recent = selectRecentVaultSessionsBlock(sessions, vaultRoot, nowMs)
   if (recent.length === 0) return null
 

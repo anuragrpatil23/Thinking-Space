@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Session telemetry reads the transcripts itself, but only the tail of each (Anurag, 2026-12-04): never a
+// whole file, and never the AI Activity snapshot. A tail is read again only when its transcript changed.
+
 const NOW = Date.parse('2026-10-16T12:00:00Z')
 const nowSec = NOW / 1000
 
 const state = vi.hoisted(() => ({
-  snapshot: [] as unknown[],
   native: [] as { source: string; relPath: string; mtime: number; size: number }[],
   parsed: new Map<string, unknown[]>(),
-  parseCalls: 0,
+  tailReads: [] as Array<{ relPath: string; sinceMs: number }>,
 }))
 
 vi.mock('@/services/lego_blocks/units/storageKeyBlock', () => ({ getStoredVaultRoot: () => '/vault' }))
@@ -15,22 +17,22 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({ stat: async () => ({ isDirectory: false, ctime: nowSec - 30 }) }),
   isElectron: () => true,
 }))
-vi.mock('@/services/lego_blocks/integrations/aiActivityCacheBlock', () => ({
-  loadAiActivity: async () => ({ sessions: state.snapshot }),
-}))
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
   nativeAiSourcesAvailable: () => true,
   listNativeAiSessions: async () => state.native,
-  loadAndParseNativeAiSession: async (e: { relPath: string }) => {
-    state.parseCalls++
-    return state.parsed.get(e.relPath) ?? []
+  readNativeAiSessionSince: async (_source: string, relPath: string, sinceMs: number) => {
+    state.tailReads.push({ relPath, sinceMs })
+    return relPath
   },
-  // The bounded reader runs every entry through the worker, in order.
   runNativeSessionReads: async <R,>(entries: unknown[], worker: (entry: never) => Promise<R>) => {
     const out: R[] = []
     for (const entry of entries) out.push(await worker(entry as never))
     return out
   },
+}))
+vi.mock('@/services/lego_blocks/units/nativeAiSessionParserBlock', () => ({
+  // The tail's text is its relPath here, so the parse returns that transcript's rows.
+  parseNativeAiSession: ({ text }: { text: string }) => state.parsed.get(text) ?? [],
 }))
 vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', () => ({
   subscribeExternalVaultChangesBlock: () => () => undefined,
@@ -44,28 +46,41 @@ const row = (relPath: string, mtime: number, touched: string[]) => ({
   startedIso: iso(nowSec - 600), endedIso: iso(mtime), touchedPaths: touched,
 })
 
-describe('session telemetry live overlay', () => {
+describe('session telemetry from transcript tails', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
-    state.parseCalls = 0
     state.parsed.clear()
+    state.tailReads = []
   })
 
-  it('re-parses only transcripts newer than the AI Activity snapshot', async () => {
-    state.snapshot = [row('a.jsonl', nowSec - 300, ['/vault/a.md']), row('b.jsonl', nowSec - 200, ['/vault/b.md'])]
+  it('reads only the tail of each recent transcript, and again only when it changed', async () => {
     state.native = [
-      { source: 'claude', relPath: 'a.jsonl', mtime: nowSec - 300, size: 1 },
-      { source: 'claude', relPath: 'b.jsonl', mtime: nowSec - 5, size: 1 },
+      { source: 'claude', relPath: 'a.jsonl', mtime: nowSec - 300, size: 150 * 1024 * 1024 },
+      { source: 'claude', relPath: 'b.jsonl', mtime: nowSec - 5, size: 1_000 },
     ]
+    state.parsed.set('a.jsonl', [row('a.jsonl', nowSec - 300, ['/vault/a.md'])])
     state.parsed.set('b.jsonl', [row('b.jsonl', nowSec - 5, ['/vault/b.md', '/vault/new.md'])])
 
     const t = await loadSessionTelemetry({ force: true })
-    expect(state.parseCalls).toBe(1)
-    expect(t?.sessions.map(s => s.sessionKey)).toEqual(['native/claude/b.jsonl', 'native/claude/a.jsonl'])
+    expect(state.tailReads.map(read => read.relPath).sort()).toEqual(['a.jsonl', 'b.jsonl'])
+    // Each read starts at the window's edge, twelve hours back, never at the file's start.
+    expect(state.tailReads.every(read => read.sinceMs === NOW - 12 * 60 * 60 * 1000)).toBe(true)
     expect([...t!.all.files.keys()].sort()).toEqual(['a.md', 'b.md', 'new.md'])
 
-    // Unchanged transcript: no second parse.
+    // Nothing changed: no second read.
     await loadSessionTelemetry({ force: true })
-    expect(state.parseCalls).toBe(1)
+    expect(state.tailReads).toHaveLength(2)
+
+    // One transcript moved: only it is read again.
+    state.native = [state.native[0], { ...state.native[1], mtime: nowSec - 1 }]
+    await loadSessionTelemetry({ force: true })
+    expect(state.tailReads).toHaveLength(3)
+    expect(state.tailReads[2].relPath).toBe('b.jsonl')
+  })
+
+  it('leaves out transcripts older than its window', async () => {
+    state.native = [{ source: 'claude', relPath: 'old.jsonl', mtime: nowSec - 2 * 24 * 3600, size: 1_000 }]
+    await loadSessionTelemetry({ force: true })
+    expect(state.tailReads).toEqual([])
   })
 })

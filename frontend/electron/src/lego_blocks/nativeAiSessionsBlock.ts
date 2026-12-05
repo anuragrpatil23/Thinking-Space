@@ -199,3 +199,55 @@ export async function readNativeAiSessionBlock(
   if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
   return fsPromises.readFile(abs, 'utf-8');
 }
+
+/** How far back a read-since may go, whatever the window: a session writing enormous amounts can't fill memory. */
+const MAX_SINCE_BYTES = 16 * 1024 * 1024;
+const CHUNK_BYTES = 1024 * 1024;
+const LINE_TIME = /"timestamp":"([^"]+)"/;
+
+/**
+ * A native transcript's lines from `sinceMs` on, cut at line boundaries by each line's own timestamp: read
+ * backwards from the end a chunk at a time until a line older than `sinceMs` is reached (or 16 MB), never the
+ * whole file. For readers that want only a session's latest activity (2026-12-04: whole reads of busy 100 MB
+ * transcripts ran main out of memory). A line with no timestamp is kept with its neighbours. Same root lock as
+ * a full read.
+ */
+export async function readNativeAiSessionSinceBlock(
+  source: NativeAiSource,
+  relPath: string,
+  sinceMs: number,
+): Promise<string> {
+  const abs = safeResolveBlock(source, relPath);
+  if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
+  const since = Number(sinceMs) || 0;
+  const handle = await fsPromises.open(abs, 'r');
+  try {
+    const { size } = await handle.stat();
+    const chunks: Buffer[] = [];
+    let start = size;
+    let reachedOlder = false;
+    while (start > 0 && size - start < MAX_SINCE_BYTES && !reachedOlder) {
+      const from = Math.max(0, start - CHUNK_BYTES, size - MAX_SINCE_BYTES);
+      const chunk = Buffer.alloc(start - from);
+      await handle.read(chunk, 0, chunk.length, from);
+      chunks.unshift(chunk);
+      start = from;
+      // The first whole line of what has been read so far: older than the cut means this is far enough back.
+      const head = Buffer.concat(chunks.slice(0, 2)).toString('utf-8');
+      const firstWhole = start === 0 ? head : head.slice(head.indexOf('\n') + 1);
+      const stamp = LINE_TIME.exec(firstWhole.slice(0, 4000))?.[1];
+      if (stamp && Date.parse(stamp) < since) reachedOlder = true;
+    }
+    let text = Buffer.concat(chunks).toString('utf-8');
+    if (start > 0) text = text.slice(text.indexOf('\n') + 1);
+    // Keep the lines from the first one inside the window on.
+    const lines = text.split('\n');
+    const first = lines.findIndex((line) => {
+      const stamp = LINE_TIME.exec(line.slice(0, 4000))?.[1];
+      return stamp !== undefined && Date.parse(stamp) >= since;
+    });
+    return first < 0 ? '' : lines.slice(first).join('\n');
+  } finally {
+    await handle.close();
+  }
+}
