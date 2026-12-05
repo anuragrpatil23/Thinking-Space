@@ -70,7 +70,10 @@ export function SheetFrameBlock({
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm" onClick={onClose} />
+      {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
+          clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
+          beneath anything drawn over them. */}
+      <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm [-webkit-app-region:no-drag]" onClick={onClose} />
       <SheetResizeHandleBlock {...sheet.handle} />
       {aside && asideRoom < 320 && (
         <>
@@ -116,7 +119,7 @@ export function SheetFrameBlock({
         data-ltm-sheet=""
         style={{ width: `min(96vw, ${sheet.width}px)` }}
         className={cn(
-          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden border-l border-black/[0.06] bg-card pt-[max(env(safe-area-inset-top),3.5rem)] shadow-[0_8px_40px_rgba(20,20,24,0.14)] animate-slide-in dark:border-white/[0.06] sm:pt-0',
+          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden [-webkit-app-region:no-drag] border-l border-black/[0.06] bg-card pt-[max(env(safe-area-inset-top),3.5rem)] shadow-[0_8px_40px_rgba(20,20,24,0.14)] animate-slide-in dark:border-white/[0.06] sm:pt-0',
           sheet.resizing && 'select-none',
           className,
         )}
