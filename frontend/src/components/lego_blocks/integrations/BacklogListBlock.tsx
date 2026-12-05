@@ -1197,7 +1197,10 @@ function BacklogListBlockImpl({
     : 'text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'
 
   return (
-    <div className={cn('flex flex-col', appearance === 'native' ? 'space-y-0' : 'space-y-3')}>
+    // With a native grid, the list is at least as wide as its column minimums:
+    // otherwise the tracks overflow a w-full row and the header, row borders and
+    // backgrounds stop short of the trailing (links) columns.
+    <div className={cn('flex flex-col', appearance === 'native' ? 'space-y-0' : 'space-y-3', nativeGridTemplate && 'min-w-min')}>
       {showProgramLayoutToggle && allowProgramLayoutModeToggle && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
