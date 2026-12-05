@@ -78,6 +78,14 @@ export interface SessionDigestResult {
  * The fallback is NOT persisted, so a later boot with a provider configured
  * generates the real thing.
  */
+/** Runs digest work one after another, in the order asked: a failure doesn't stop the ones behind it. */
+let digestQueue: Promise<unknown> = Promise.resolve()
+function oneDigestAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const run = digestQueue.then(work, work)
+  digestQueue = run.catch(() => undefined)
+  return run
+}
+
 export async function ensureSessionDigestOrch(
   session: ParsedSession,
   options: { refresh?: boolean } = {},
@@ -218,20 +226,26 @@ export async function ensureSessionDigestOrch(
   // on. A sitting that never settled has nothing to send and keeps the
   // mechanical sentence instead of buying a confabulated theme.
   const reading = isReadingSource(session.source)
-  if (reading) {
-    const prepared = await prepareReadingDigestInputOrch(session)
-    if (!prepared) {
-      return { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
+  // One digest at a time: each reads its sitting and runs a model, and a table of rows asking at once on
+  // startup queued them all together and ran the app out of memory (2026-12-04).
+  const ran = await oneDigestAtATime(async () => {
+    if (reading) {
+      const prepared = await prepareReadingDigestInputOrch(session)
+      if (!prepared) return null
+    } else {
+      await prepareSessionDigestInputBlock(session)
     }
-  } else {
-    await prepareSessionDigestInputBlock(session)
+    const contract = reading ? readingDigestContract : sessionDigestContract
+    return runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
+      contract as typeof sessionDigestContract,
+      session,
+      { scope: 'ai_activity' },
+    )
+  })
+  if (ran === null) {
+    return { digest: buildFallbackDigest(session, parts, nextHash), isAi: false }
   }
-  const contract = reading ? readingDigestContract : sessionDigestContract
-  const result = await runContract<ParsedSession, typeof sessionDigestContract.outputSchema>(
-    contract as typeof sessionDigestContract,
-    session,
-    { scope: 'ai_activity' },
-  )
+  const result = ran
   if (!result.ok || !result.value) {
     return existing
       ? { digest: existing, isAi: true }

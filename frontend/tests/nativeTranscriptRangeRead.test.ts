@@ -1,0 +1,51 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+vi.mock('electron', () => ({ app: { getPath: () => os.tmpdir() } }))
+
+import { readTranscriptBetweenBlock, readTranscriptSinceBlock } from '../electron/src/lego_blocks/nativeAiSessionsBlock'
+
+// A transcript of 40 000 lines, one a minute from a fixed start, each padded so the file spans many 1 MB chunks.
+const START = Date.parse('2026-12-01T00:00:00Z')
+const at = (minute: number) => new Date(START + minute * 60_000).toISOString()
+let dir = ''
+let file = ''
+
+beforeAll(async () => {
+  dir = await mkdtemp(path.join(os.tmpdir(), 'transcript-'))
+  file = path.join(dir, 's.jsonl')
+  const pad = 'x'.repeat(200)
+  const lines: string[] = []
+  for (let minute = 0; minute < 40_000; minute += 1) {
+    lines.push(JSON.stringify({ type: 'user', timestamp: at(minute), n: minute, pad }))
+    if (minute % 1000 === 0) lines.push(JSON.stringify({ type: 'summary', n: `no-time-${minute}` }))
+  }
+  await writeFile(file, `${lines.join('\n')}\n`)
+})
+afterAll(async () => { await rm(dir, { recursive: true, force: true }) })
+
+const minutes = (text: string) => text.split('\n').filter(Boolean).map(line => JSON.parse(line).n).filter((n: unknown) => typeof n === 'number')
+
+describe('reading a transcript by time, never whole', () => {
+  it('reads one sitting: exactly the lines between its start and end', async () => {
+    const got = minutes(await readTranscriptBetweenBlock(file, Date.parse(at(20_000)), Date.parse(at(20_090))))
+    expect(got[0]).toBe(20_000)
+    expect(got[got.length - 1]).toBe(20_090)
+    expect(got).toHaveLength(91)
+  })
+
+  it('reads a sitting at the very start and at the very end of the file', async () => {
+    expect(minutes(await readTranscriptBetweenBlock(file, Date.parse(at(0)), Date.parse(at(5))))).toEqual([0, 1, 2, 3, 4, 5])
+    const tail = minutes(await readTranscriptBetweenBlock(file, Date.parse(at(39_995)), Date.parse(at(50_000))))
+    expect(tail).toEqual([39_995, 39_996, 39_997, 39_998, 39_999])
+  })
+
+  it('reads only the latest lines from a time on', async () => {
+    const got = minutes(await readTranscriptSinceBlock(file, Date.parse(at(39_900))))
+    expect(got[0]).toBe(39_900)
+    expect(got[got.length - 1]).toBe(39_999)
+    expect(got).toHaveLength(100)
+  })
+})

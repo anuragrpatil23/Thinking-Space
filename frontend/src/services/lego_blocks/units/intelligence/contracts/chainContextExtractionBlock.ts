@@ -2,7 +2,7 @@ import type {
   ActivityChain,
   ParsedSession,
 } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { readNativeAiSession } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
+import { readNativeAiSessionBetween } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAiInputBudgetTokens } from '@/services/lego_blocks/units/storageKeyBlock'
 import { classifyUserTurnBlock } from '@/services/lego_blocks/units/sessionAuthorshipBlock'
@@ -374,7 +374,9 @@ async function collectSessionTurnsBlock(
   const relPath = rest.slice(slash + 1)
   let jsonl: string
   try {
-    jsonl = await readNativeAiSession(source, relPath)
+    // Only this sitting's lines, found by timestamp, never the whole transcript (2026-12-04: digests queued
+    // at startup each read a whole 100 MB file and ran main out of memory). The clip below still applies.
+    jsonl = await readNativeAiSessionBetween(source, relPath, Date.parse(s.startedIso), Date.parse(s.endedIso ?? s.startedIso))
   } catch {
     return order
   }

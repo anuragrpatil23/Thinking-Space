@@ -664,6 +664,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   }>> => ipcRenderer.invoke('nativeAiSessions:list'),
   nativeAiSessionRead: (source: 'claude' | 'codex', relPath: string): Promise<string> =>
     ipcRenderer.invoke('nativeAiSessions:read', source, relPath),
+  nativeAiSessionReadBetween: (source: 'claude' | 'codex', relPath: string, startMs: number, endMs: number): Promise<string> =>
+    ipcRenderer.invoke('nativeAiSessions:readBetween', source, relPath, startMs, endMs),
   nativeAiSessionReadSince: (source: 'claude' | 'codex', relPath: string, sinceMs: number): Promise<string> =>
     ipcRenderer.invoke('nativeAiSessions:readSince', source, relPath, sinceMs),
   nativeAiSessionsGetRoots: (): Promise<{

@@ -34,6 +34,8 @@ const TRANSCRIPT = [
 
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
   readNativeAiSession: async () => TRANSCRIPT,
+  // The ranged read may return more than the window; the extraction's own clip is what is tested here.
+  readNativeAiSessionBetween: async () => TRANSCRIPT,
 }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({ read: async () => '' }),
@@ -131,6 +133,7 @@ describe('an event with no usable timestamp', () => {
 
     vi.doMock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
       readNativeAiSession: async () => undated,
+      readNativeAiSessionBetween: async () => undated,
     }))
     vi.resetModules()
     const { extractSessionContextBlock: extract } = await import(

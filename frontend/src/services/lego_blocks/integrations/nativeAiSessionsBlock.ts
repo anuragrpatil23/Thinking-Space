@@ -30,6 +30,7 @@ interface NativeApi {
   nativeAiSessionsList?: () => Promise<NativeListEntry[]>
   nativeAiSessionRead?: (source: NativeSource, relPath: string) => Promise<string>
   nativeAiSessionReadSince?: (source: NativeSource, relPath: string, sinceMs: number) => Promise<string>
+  nativeAiSessionReadBetween?: (source: NativeSource, relPath: string, startMs: number, endMs: number) => Promise<string>
   nativeAiSessionsGetRoots?: () => Promise<NativeAiSessionRoots>
   nativeAiSessionsSetRoots?: (
     roots: Partial<Record<NativeSource, string | null>>,
@@ -161,4 +162,12 @@ export async function runNativeSessionReads<R>(
   await Promise.all(Array.from({ length: Math.min(SMALL_READ_CONCURRENCY, small.length) }, () => lane()))
   for (const item of large) out[item.index] = await worker(item.entry)
   return out
+}
+
+/** One sitting's lines (`startMs` to `endMs`), found by the lines' timestamps, never the whole file. Where the
+ *  platform can't do this the whole transcript is read, as before. */
+export async function readNativeAiSessionBetween(source: NativeSource, relPath: string, startMs: number, endMs: number): Promise<string> {
+  const api = getApi()
+  if (api?.nativeAiSessionReadBetween && Number.isFinite(startMs)) return api.nativeAiSessionReadBetween(source, relPath, startMs, Number.isFinite(endMs) ? endMs : Date.now())
+  return readNativeAiSession(source, relPath)
 }

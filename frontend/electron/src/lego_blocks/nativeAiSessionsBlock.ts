@@ -219,6 +219,11 @@ export async function readNativeAiSessionSinceBlock(
 ): Promise<string> {
   const abs = safeResolveBlock(source, relPath);
   if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
+  return readTranscriptSinceBlock(abs, sinceMs);
+}
+
+/** readNativeAiSessionSinceBlock's reading, on a path already checked. */
+export async function readTranscriptSinceBlock(abs: string, sinceMs: number): Promise<string> {
   const since = Number(sinceMs) || 0;
   const handle = await fsPromises.open(abs, 'r');
   try {
@@ -247,6 +252,85 @@ export async function readNativeAiSessionSinceBlock(
       return stamp !== undefined && Date.parse(stamp) >= since;
     });
     return first < 0 ? '' : lines.slice(first).join('\n');
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The first line's timestamp at or after `offset` (skipping the partial line there), with that line's start. */
+async function lineTimeAtBlock(handle: fsPromises.FileHandle, offset: number, size: number): Promise<{ at: number; ms: number } | null> {
+  const probe = Buffer.alloc(Math.min(256 * 1024, size - offset));
+  await handle.read(probe, 0, probe.length, offset);
+  const text = probe.toString('utf-8');
+  let cursor = offset === 0 ? 0 : text.indexOf('\n') + 1;
+  while (cursor > 0 || offset === 0) {
+    const end = text.indexOf('\n', cursor);
+    const line = text.slice(cursor, end < 0 ? undefined : end);
+    const stamp = LINE_TIME.exec(line.slice(0, 4000))?.[1];
+    const ms = stamp ? Date.parse(stamp) : NaN;
+    if (Number.isFinite(ms)) return { at: offset + Buffer.byteLength(text.slice(0, cursor), 'utf-8'), ms };
+    if (end < 0) return null;
+    cursor = end + 1;
+  }
+  return null;
+}
+
+/**
+ * A native transcript's lines between `startMs` and `endMs` (one sitting), never the whole file: a binary
+ * search on the lines' timestamps finds where the sitting starts, then lines are read forward until one is
+ * past its end (at most 16 MB). For an AI summary of one sitting (2026-12-04: digests queued at startup each
+ * read a whole 100 MB transcript and ran main out of memory). A line with no timestamp is kept with its
+ * neighbours. Same root lock as a full read.
+ */
+export async function readNativeAiSessionBetweenBlock(
+  source: NativeAiSource,
+  relPath: string,
+  startMs: number,
+  endMs: number,
+): Promise<string> {
+  const abs = safeResolveBlock(source, relPath);
+  if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
+  return readTranscriptBetweenBlock(abs, startMs, endMs);
+}
+
+/** readNativeAiSessionBetweenBlock's reading, on a path already checked. */
+export async function readTranscriptBetweenBlock(abs: string, startMs: number, endMs: number): Promise<string> {
+  const from = Number(startMs) || 0;
+  const to = Number.isFinite(Number(endMs)) ? Number(endMs) : Number.MAX_SAFE_INTEGER;
+  const handle = await fsPromises.open(abs, 'r');
+  try {
+    const { size } = await handle.stat();
+    // The last offset whose first whole line is still before the sitting: everything after it is read.
+    let lo = 0;
+    let hi = size;
+    while (hi - lo > CHUNK_BYTES) {
+      const mid = Math.floor((lo + hi) / 2);
+      const found = await lineTimeAtBlock(handle, mid, size);
+      if (found && found.ms < from) lo = mid;
+      else hi = mid;
+    }
+    const out: string[] = [];
+    let carry = '';
+    let offset = lo;
+    let first = lo !== 0;
+    let done = false;
+    while (offset < size && offset - lo < MAX_SINCE_BYTES && !done) {
+      const chunk = Buffer.alloc(Math.min(CHUNK_BYTES, size - offset));
+      await handle.read(chunk, 0, chunk.length, offset);
+      offset += chunk.length;
+      const lines = (carry + chunk.toString('utf-8')).split('\n');
+      carry = lines.pop() ?? '';
+      if (first) { lines.shift(); first = false; }
+      for (const line of lines) {
+        const stamp = LINE_TIME.exec(line.slice(0, 4000))?.[1];
+        const ms = stamp ? Date.parse(stamp) : NaN;
+        if (Number.isFinite(ms) && ms > to) { done = true; break; }
+        if (Number.isFinite(ms) && ms < from) continue;
+        out.push(line);
+      }
+    }
+    if (!done && carry) out.push(carry);
+    return out.join('\n');
   } finally {
     await handle.close();
   }

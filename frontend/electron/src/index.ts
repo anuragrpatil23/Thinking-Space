@@ -172,6 +172,7 @@ import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcr
 import {
   listNativeAiSessionsBlock,
   readNativeAiSessionSinceBlock,
+  readNativeAiSessionBetweenBlock,
   readNativeAiSessionBlock,
   readNativeAiRootsBlock,
   writeNativeAiRootsBlock,
@@ -2663,6 +2664,12 @@ ipcMain.handle(
   'nativeAiSessions:read',
   async (_event, source: NativeAiSource, relPath: string) => {
     return readNativeAiSessionBlock(source, relPath);
+  },
+);
+ipcMain.handle(
+  'nativeAiSessions:readBetween',
+  async (_event, source: NativeAiSource, relPath: string, startMs: number, endMs: number) => {
+    return readNativeAiSessionBetweenBlock(source, relPath, startMs, endMs);
   },
 );
 ipcMain.handle(
