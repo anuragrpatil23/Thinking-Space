@@ -25035,6 +25035,9 @@ var STEADY_SPEND_GAP_S_BLOCK = 30 * 60;
 var MIN_WAIT_MS = 2 * 6e4;
 var ACTIVE_GAP_CAP_MS = 5 * 6e4;
 
+// src/services/lego_blocks/integrations/nativeAiSessionsBlock.ts
+var LARGE_TRANSCRIPT_BYTES = 20 * 1024 * 1024;
+
 // src/services/lego_blocks/units/claudeHistoryParserBlock.ts
 init_define_import_meta_env();
 
