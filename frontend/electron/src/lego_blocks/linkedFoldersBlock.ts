@@ -37,7 +37,7 @@ export const MAX_CODE_TEXT_BYTES = 512 * 1024;
 // Shown as text only. A script here is something to read; nothing in a code folder is ever launched.
 export const CODE_TEXT_EXTENSIONS = new Set([
   '.md', '.txt', '.rst', '.log', '.out', '.err', '.json', '.jsonl', '.yaml', '.yml', '.toml', '.csv', '.tsv', '.ipynb',
-  '.py', '.sh', '.bash', '.zsh', '.r', '.jl', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.css', '.sql', '.slurm', '.lsf',
+  '.py', '.sh', '.bash', '.zsh', '.r', '.jl', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.css', '.sql', '.slurm', '.lsf', '.lean',
 ]);
 // experiment_id: labbook's one-line copy of an experiment's id, which the si-research page checks against the vault's.
 export const CODE_TEXT_NAMES = new Set(['readme', 'license', 'makefile', 'dockerfile', 'requirements', 'experiment_id']);

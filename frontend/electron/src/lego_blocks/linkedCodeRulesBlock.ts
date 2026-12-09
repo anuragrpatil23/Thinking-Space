@@ -16,7 +16,7 @@ export const LINKED_CODE_MAX_REMOTE_IMAGE_BYTES_BLOCK = 25 * 1024 * 1024
 // Shown as text only. Nothing in a code folder is ever launched.
 export const LINKED_CODE_TEXT_EXTENSIONS_BLOCK: ReadonlySet<string> = new Set([
   '.md', '.txt', '.rst', '.log', '.out', '.err', '.json', '.jsonl', '.yaml', '.yml', '.toml', '.csv', '.tsv', '.ipynb',
-  '.py', '.sh', '.bash', '.zsh', '.r', '.jl', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.css', '.sql', '.slurm', '.lsf',
+  '.py', '.sh', '.bash', '.zsh', '.r', '.jl', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.css', '.sql', '.slurm', '.lsf', '.lean',
 ])
 export const LINKED_CODE_TEXT_NAMES_BLOCK: ReadonlySet<string> = new Set(['readme', 'license', 'makefile', 'dockerfile', 'requirements', 'experiment_id'])
 // Data a page reads rather than shows: a run's records, labels and drawn panels.

@@ -12,7 +12,7 @@ export function folderFileRankBlock(name: string): number {
   const lower = name.toLowerCase()
   if (lower.startsWith('readme')) return 0
   if (/\.(md|txt|rst)$/.test(lower)) return 1
-  if (/\.(py|sh|bash|zsh|r|jl|js|ts|ipynb|slurm|lsf)$/.test(lower)) return 2
+  if (/\.(py|sh|bash|zsh|r|jl|js|ts|ipynb|slurm|lsf|lean)$/.test(lower)) return 2
   return 3
 }
 
