@@ -1,4 +1,6 @@
 import rehypeHighlight from 'rehype-highlight'
+import { common } from 'lowlight'
+import { leanHighlightJsLanguageBlock } from '@/components/lego_blocks/units/leanHighlightJsBlock'
 import type { PluggableList } from 'unified'
 
 // Syntax highlighting for fenced code blocks in *rendered* markdown (view mode).
@@ -25,6 +27,8 @@ export const markdownCodeHighlightRehypePluginsBlock: PluggableList = [
       // Never guess. Auto-detection on an unlabelled block is a coin flip, and
       // a wrong guess paints prose-like pseudocode in keyword colours.
       detect: false,
+      // `common` plus Lean, which highlight.js does not ship.
+      languages: { ...common, lean: leanHighlightJsLanguageBlock },
       // Tikz blocks are consumed whole by `TikzDiagramBlock`, which reads its
       // source by stringifying the code element's children. Highlighting would
       // replace those children with token elements and the diagram would render

@@ -13,6 +13,7 @@ import { css, cssLanguage } from '@codemirror/lang-css'
 import { python, pythonLanguage } from '@codemirror/lang-python'
 import { json, jsonLanguage } from '@codemirror/lang-json'
 import { yaml, yamlLanguage } from '@codemirror/lang-yaml'
+import { leanLanguageBlock } from './leanLanguageBlock'
 
 // File-type detection for the shared CM6 editor: one engine, per-language
 // grammar. Markdown files get the markdown grammar plus the live-preview
@@ -52,6 +53,8 @@ const FENCED_CODE_LANGUAGES_BLOCK: Record<string, Language> = {
   htm: htmlLanguage,
   xml: htmlLanguage,
   css: cssLanguage,
+  lean: leanLanguageBlock,
+  lean4: leanLanguageBlock,
 }
 
 /** CM6 hands us the whole info string, which can carry more than a name —
@@ -111,6 +114,8 @@ export function resolveEditorLanguageBlock(path: string | null | undefined): Edi
       return { kind: 'code', id: 'html', extension: html() }
     case 'css':
       return { kind: 'code', id: 'css', extension: css() }
+    case 'lean':
+      return { kind: 'code', id: 'lean', extension: leanLanguageBlock }
     case 'sh':
     case 'bash':
     case 'zsh':
