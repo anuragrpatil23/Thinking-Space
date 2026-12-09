@@ -84,3 +84,7 @@ Screenshots and `report.json` land in `frontend/tests/.model-diagram-check/<name
 - **Captions sit on top of what they label.** A bar's or table's caption is anchored by its bottom edge (`anchor: 'bottom'`) and grows upward, so it cannot hang down into the bar when the drawing is small.
 - **Light or dark in the app** follows the page's real background colour, not the system setting.
 - **No box in the app.** Taking the border off was not enough: the drawing was still cut at the text column's edges. In the app look the stage is widened to the page area it scrolls in (the nearest scrolling ancestor; negative margin, set by the mount and kept on resize) and its left and right edges fade out with a mask instead of cutting. Full screen clears both.
+
+## Training runs
+
+The picture of a whole training run (counted and guessed shares, the loss, the slopes flowing back, over every snapshot) reuses this engine for its model part. Its own notes: [TRAINING-PICTURE.md](TRAINING-PICTURE.md).

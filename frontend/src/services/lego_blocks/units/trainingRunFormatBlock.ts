@@ -1,0 +1,424 @@
+// The training-run format, as pure parsing and checking. A run's folder,
+// `model-diagrams/training/<run>/`, holds `<run>.model.yaml` (the model-diagram
+// format, read by modelDiagramFormatBlock), `run.yaml`, `world.json`,
+// `curve.json` and `snapshots/<step>.json`. The fields are described in the
+// vault's kai-workspace/universal/model-diagrams.md, "Training runs". Nothing
+// here reads a file: the caller hands the text in, and a file that does not
+// match its run is refused by name, so the picture only ever draws numbers
+// that agree with each other.
+
+import { load as loadYaml } from 'js-yaml'
+import type { ModelFormatProblemBlock, ModelParseResultBlock } from './modelDiagramFormatBlock'
+
+export const TRAINING_PIECE_KINDS = ['word', 'letter', 'digit', 'symbol', 'mark'] as const
+export type TrainingPieceKindBlock = (typeof TRAINING_PIECE_KINDS)[number]
+
+export interface TrainingMenuPieceBlock { id: number; piece: string; kind: TrainingPieceKindBlock }
+
+/** One question of the drawn batch: where it sits in its window and what it says. */
+export interface TrainingDrawnQuestionBlock {
+  window: number
+  start: number
+  length: number
+  /** Position of the separator inside the question (where the answer starts). */
+  sep: number
+  index: number
+  kind: string
+  text: string
+}
+
+/** 'q': this position predicts a question piece (or the separator); 'a': an answer piece (or the end mark); '-': nothing is scored. */
+export type TrainingPartBlock = 'q' | 'a' | '-'
+
+export interface TrainingDrawnWindowBlock {
+  area: string
+  pieces: number[]
+  part: TrainingPartBlock[]
+  /** For each position, the index of its question in `questions`, counted within this window. */
+  question: number[]
+}
+
+export interface TrainingChosenPositionBlock { window: number; position: number; what: string; next_piece: string }
+export interface TrainingChosenWeightBlock { table: string; at: number[]; what: string }
+export interface TrainingHeldBackBlock { index: number; kind: string; sep: number; pieces: number[]; text: string }
+
+export interface TrainingRunBlock {
+  run_id: string
+  commit: string
+  dataset: string
+  menu: TrainingMenuPieceBlock[]
+  model: { layers: number; width: number; heads: number; window: number; vocab: number }
+  snapshot_steps: number[]
+  windows: TrainingDrawnWindowBlock[]
+  questions: TrainingDrawnQuestionBlock[]
+  chosen_positions: TrainingChosenPositionBlock[]
+  chosen_weights: TrainingChosenWeightBlock[]
+  held_back: TrainingHeldBackBlock[]
+  steps: number | null
+  pieces_read: number | null
+  questions_read: number | null
+  batch_windows: number | null
+  /** The share of the input table's spread the three arrow directions hold. */
+  share_of_spread_held: number | null
+}
+
+/** Counted at one level: how often the condition occurred, the top next pieces and their shares, and the rest as one share. */
+export interface TrainingCountedLevelBlock { times: number; ids: number[]; shares: number[]; other: number }
+
+export interface TrainingWorldPositionBlock {
+  window: number
+  position: number
+  part: 'q' | 'a'
+  next_piece: number
+  /** Level n: the last n pieces. Keys 1, 2, 3. */
+  levels: Record<number, TrainingCountedLevelBlock>
+  /** Answer pieces only: the piece the maths decides, and its share (1). */
+  true_share: { id: number; share: number } | null
+}
+
+export interface TrainingWorldBlock {
+  dataset: string
+  start_mark: number
+  positions: TrainingWorldPositionBlock[]
+  held_back: { index: number; kind: string; times_in_training: number }[]
+  check: Record<string, unknown>
+}
+
+export const TRAINING_AREA_ORDER = ['algebra', 'arithmetic', 'calculus', 'comparison', 'measurement', 'numbers', 'polynomials', 'probability']
+
+export interface TrainingCurvePointBlock {
+  step: number
+  loss: number
+  question_loss: number
+  answer_loss: number
+  answer_loss_by_area: Record<string, number>
+}
+export interface TrainingAreaScoreBlock { accuracy: number; answer_loss: number; question_loss: number }
+export interface TrainingCurveSnapshotBlock {
+  step: number
+  interpolate: Record<string, TrainingAreaScoreBlock>
+  extrapolate: Record<string, TrainingAreaScoreBlock>
+}
+export interface TrainingCurveBlock { train: TrainingCurvePointBlock[]; snapshots: TrainingCurveSnapshotBlock[] }
+
+/** The model's guess at one scored position: the right piece's share, its loss, and the top 16. */
+export interface TrainingGuessBlock { share: number; loss: number; ids: number[]; shares: number[] }
+export interface TrainingChosenGuessBlock { window: number; position: number; shares: number[]; score_slopes: number[] }
+export interface TrainingFewWeightBlock { table: string; at: number[]; weight: number; averaged_slope: number; nudge_slope: number; each_piece: number[] }
+export interface TrainingTableSizeBlock { table: string; slope_size: number | null; change_size: number | null; weight_size: number | null }
+
+export interface TrainingSnapshotBlock {
+  step: number
+  pieces_read: number
+  drawn_loss: number | null
+  /** [window][position], null where nothing is scored. */
+  positions: (TrainingGuessBlock | null)[][]
+  chosen: TrainingChosenGuessBlock[]
+  few_weights: TrainingFewWeightBlock[]
+  /** For each held-back question, the right piece's share at each answer position. */
+  held_back: number[][]
+  checks: { passed: boolean; failures: unknown[] }
+  tables: TrainingTableSizeBlock[]
+  tables_note: string | null
+  arrows: { share_of_spread_held: number; pieces: [number, number, number][]; chosen_outputs: [number, number, number][] }
+}
+
+export const TRAINING_SNAPSHOT_MAX_BYTES = 2 * 1024 * 1024
+
+// ── small readers ───────────────────────────────────────────────────────────
+
+type Problems = ModelFormatProblemBlock[]
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const numOr = (v: unknown, fallback: number | null = null): number | null => num(v) ?? fallback
+const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
+const nums = (v: unknown): number[] | null => (Array.isArray(v) && v.every(x => typeof x === 'number') ? (v as number[]) : null)
+const triple = (v: unknown): [number, number, number] | null => {
+  const n = nums(v)
+  return n && n.length === 3 ? [n[0], n[1], n[2]] : null
+}
+const fail = <T>(problems: Problems): ModelParseResultBlock<T> => ({ ok: false, problems })
+
+function parseJson(source: string, what: string, problems: Problems): unknown {
+  try {
+    return JSON.parse(source)
+  } catch (error) {
+    problems.push({ at: what, message: `is not JSON: ${(error as Error).message}` })
+    return null
+  }
+}
+
+// ── run.yaml ────────────────────────────────────────────────────────────────
+
+export function parseTrainingRunBlock(source: string): ModelParseResultBlock<TrainingRunBlock> {
+  const problems: Problems = []
+  let doc: unknown
+  try {
+    doc = loadYaml(source)
+  } catch (error) {
+    return fail([{ at: 'run.yaml', message: `is not YAML: ${(error as Error).message}` }])
+  }
+  if (!isObj(doc)) return fail([{ at: 'run.yaml', message: 'is not a map of fields' }])
+
+  const menu: TrainingMenuPieceBlock[] = []
+  if (!Array.isArray(doc.menu)) problems.push({ at: 'menu', message: 'is missing' })
+  else doc.menu.forEach((entry, at) => {
+    const kind = isObj(entry) ? str(entry.kind) : ''
+    if (!isObj(entry) || num(entry.id) !== at) problems.push({ at: `menu[${at}]`, message: 'its id is not its place in the list' })
+    else if (!(TRAINING_PIECE_KINDS as readonly string[]).includes(kind)) problems.push({ at: `menu[${at}]`, message: `has an unknown kind "${kind}"` })
+    else menu.push({ id: at, piece: str(entry.piece), kind: kind as TrainingPieceKindBlock })
+  })
+
+  const m = isObj(doc.model) ? doc.model : {}
+  const model = { layers: num(m.layers) ?? 0, width: num(m.width) ?? 0, heads: num(m.heads) ?? 0, window: num(m.window) ?? 0, vocab: num(m.vocab) ?? menu.length }
+  if (model.vocab !== menu.length) problems.push({ at: 'model.vocab', message: `says ${model.vocab}, but the menu has ${menu.length} pieces` })
+
+  const steps = nums(doc.snapshot_steps)
+  if (!steps || steps.length === 0) problems.push({ at: 'snapshot_steps', message: 'is missing or not a list of numbers' })
+  else if (steps.some((s, i) => i > 0 && s <= steps[i - 1])) problems.push({ at: 'snapshot_steps', message: 'is not in rising order' })
+
+  const batch = isObj(doc.drawn_batch) ? doc.drawn_batch : null
+  if (!batch) problems.push({ at: 'drawn_batch', message: 'is missing' })
+  const windows: TrainingDrawnWindowBlock[] = []
+  ;(Array.isArray(batch?.windows) ? batch!.windows : []).forEach((w: unknown, at: number) => {
+    if (!isObj(w)) return void problems.push({ at: `drawn_batch.windows[${at}]`, message: 'is not a map' })
+    const pieces = nums(w.pieces) ?? []
+    const part = Array.isArray(w.part) ? w.part.map(p => (p === 'q' || p === 'a' ? p : '-') as TrainingPartBlock) : []
+    const question = nums(w.question) ?? []
+    if (pieces.length !== part.length || pieces.length !== question.length) problems.push({ at: `drawn_batch.windows[${at}]`, message: `pieces, part and question differ in length (${pieces.length}, ${part.length}, ${question.length})` })
+    if (pieces.some(id => id < 0 || id >= menu.length)) problems.push({ at: `drawn_batch.windows[${at}].pieces`, message: 'names a piece that is not on the menu' })
+    windows.push({ area: str(w.area), pieces, part, question })
+  })
+  const questions: TrainingDrawnQuestionBlock[] = (Array.isArray(batch?.questions) ? batch!.questions : []).filter(isObj).map((q: Record<string, unknown>) => ({
+    window: num(q.window) ?? 0, start: num(q.start) ?? 0, length: num(q.length) ?? 0, sep: num(q.sep) ?? 0,
+    index: num(q.index) ?? 0, kind: str(q.kind), text: str(q.text),
+  }))
+
+  const chosen_positions = (Array.isArray(doc.chosen_positions) ? doc.chosen_positions : []).filter(isObj).map(c => ({
+    window: num(c.window) ?? 0, position: num(c.position) ?? 0, what: str(c.what), next_piece: str(c.next_piece),
+  }))
+  chosen_positions.forEach((c, at) => {
+    const w = windows[c.window]
+    if (!w || c.position < 0 || c.position >= w.pieces.length) problems.push({ at: `chosen_positions[${at}]`, message: 'points outside the drawn batch' })
+  })
+  const chosen_weights = (Array.isArray(doc.chosen_weights) ? doc.chosen_weights : []).filter(isObj).map(c => ({
+    table: str(c.table), at: nums(c.at) ?? [], what: str(c.what),
+  }))
+  const held_back = (Array.isArray(doc.held_back) ? doc.held_back : []).filter(isObj).map(h => ({
+    index: num(h.index) ?? 0, kind: str(h.kind), sep: num(h.sep) ?? 0, pieces: nums(h.pieces) ?? [], text: str(h.text),
+  }))
+  const summary = isObj(doc.snapshot_summary) ? doc.snapshot_summary : {}
+
+  if (problems.length) return fail(problems)
+  return {
+    ok: true,
+    value: {
+      run_id: str(doc.run_id), commit: str(doc.commit), dataset: str(doc.dataset), menu, model,
+      snapshot_steps: steps!, windows, questions, chosen_positions, chosen_weights, held_back,
+      steps: numOr(doc.steps), pieces_read: numOr(doc.pieces_read), questions_read: numOr(doc.questions_read),
+      batch_windows: numOr(doc.batch_windows), share_of_spread_held: numOr(summary.share_of_spread_held),
+    },
+  }
+}
+
+// ── world.json ──────────────────────────────────────────────────────────────
+
+function countedLevel(v: unknown): TrainingCountedLevelBlock | null {
+  if (!Array.isArray(v) || v.length !== 4) return null
+  const times = num(v[0]); const ids = nums(v[1]); const shares = nums(v[2]); const other = num(v[3])
+  if (times === null || !ids || !shares || other === null || ids.length !== shares.length) return null
+  return { times, ids, shares, other }
+}
+
+export function parseTrainingWorldBlock(source: string, run: TrainingRunBlock): ModelParseResultBlock<TrainingWorldBlock> {
+  const problems: Problems = []
+  const doc = parseJson(source, 'world.json', problems)
+  if (!isObj(doc)) return fail(problems.length ? problems : [{ at: 'world.json', message: 'is not a map of fields' }])
+  const positions: TrainingWorldPositionBlock[] = []
+  ;(Array.isArray(doc.positions) ? doc.positions : []).forEach((p: unknown, at: number) => {
+    if (!isObj(p) || !isObj(p.levels)) return void problems.push({ at: `positions[${at}]`, message: 'has no levels' })
+    const window = num(p.window) ?? -1; const position = num(p.position) ?? -1
+    const w = run.windows[window]
+    if (!w || w.part[position] !== p.part) return void problems.push({ at: `positions[${at}]`, message: `window ${window} position ${position} is not a scored "${str(p.part)}" position of the drawn batch` })
+    const levels: Record<number, TrainingCountedLevelBlock> = {}
+    for (const [key, value] of Object.entries(p.levels)) {
+      const level = countedLevel(value)
+      if (!level) problems.push({ at: `positions[${at}].levels.${key}`, message: 'is not [times, ids, shares, other]' })
+      else levels[Number(key)] = level
+    }
+    const truth = Array.isArray(p.true_share) && num(p.true_share[0]) !== null ? { id: p.true_share[0] as number, share: num(p.true_share[1]) ?? 1 } : null
+    positions.push({ window, position, part: p.part as 'q' | 'a', next_piece: num(p.next_piece) ?? -1, levels, true_share: truth })
+  })
+  const held_back = (Array.isArray(doc.held_back) ? doc.held_back : []).filter(isObj).map(h => ({
+    index: num(h.index) ?? 0, kind: str(h.kind), times_in_training: num(h.times_in_training) ?? 0,
+  }))
+  if (held_back.length !== run.held_back.length) problems.push({ at: 'held_back', message: `has ${held_back.length} questions, the run has ${run.held_back.length}` })
+  if (problems.length) return fail(problems)
+  return { ok: true, value: { dataset: str(doc.dataset), start_mark: num(doc.start_mark) ?? run.menu.length, positions, held_back, check: isObj(doc.check) ? doc.check : {} } }
+}
+
+// ── curve.json ──────────────────────────────────────────────────────────────
+
+const areaScores = (v: unknown): Record<string, TrainingAreaScoreBlock> => {
+  const out: Record<string, TrainingAreaScoreBlock> = {}
+  if (isObj(v)) for (const [area, s] of Object.entries(v)) if (isObj(s)) out[area] = { accuracy: num(s.accuracy) ?? 0, answer_loss: num(s.answer_loss) ?? 0, question_loss: num(s.question_loss) ?? 0 }
+  return out
+}
+
+export function parseTrainingCurveBlock(source: string, run: TrainingRunBlock): ModelParseResultBlock<TrainingCurveBlock> {
+  const problems: Problems = []
+  const doc = parseJson(source, 'curve.json', problems)
+  if (!isObj(doc)) return fail(problems.length ? problems : [{ at: 'curve.json', message: 'is not a map of fields' }])
+  const train = (Array.isArray(doc.train) ? doc.train : []).filter(isObj).map(p => ({
+    step: num(p.step) ?? 0, loss: num(p.loss) ?? 0, question_loss: num(p.question_loss) ?? 0, answer_loss: num(p.answer_loss) ?? 0,
+    answer_loss_by_area: Object.fromEntries(Object.entries(isObj(p.answer_loss_by_area) ? p.answer_loss_by_area : {}).map(([k, v]) => [k, num(v) ?? 0])),
+  }))
+  const snapshots = (Array.isArray(doc.snapshots) ? doc.snapshots : []).filter(isObj).map(s => ({
+    step: num(s.step) ?? 0, interpolate: areaScores(s.interpolate), extrapolate: areaScores(s.extrapolate),
+  }))
+  const missing = run.snapshot_steps.filter(step => !snapshots.some(s => s.step === step))
+  if (missing.length) problems.push({ at: 'curve.json snapshots', message: `has no scores for step ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}` })
+  if (problems.length) return fail(problems)
+  return { ok: true, value: { train, snapshots } }
+}
+
+// ── snapshots/<step>.json ───────────────────────────────────────────────────
+
+export function parseTrainingSnapshotBlock(source: string, step: number, run: TrainingRunBlock): ModelParseResultBlock<TrainingSnapshotBlock> {
+  const problems: Problems = []
+  const at = `snapshots/${step}.json`
+  if (source.length > TRAINING_SNAPSHOT_MAX_BYTES * 1.05) problems.push({ at, message: `is ${(source.length / 1048576).toFixed(1)} MB, over the 2 MB cap` })
+  const doc = parseJson(source, at, problems)
+  if (!isObj(doc)) return fail(problems.length ? problems : [{ at, message: 'is not a map of fields' }])
+  if (num(doc.step) !== step) problems.push({ at: `${at} step`, message: `says ${str(doc.step)}, the file name says ${step}` })
+  const shares = isObj(doc.shares) ? doc.shares : {}
+  const rawPositions = Array.isArray(shares.positions) ? shares.positions : []
+  if (rawPositions.length !== run.windows.length) problems.push({ at: `${at} shares.positions`, message: `has ${rawPositions.length} windows, the drawn batch has ${run.windows.length}` })
+  const positions = rawPositions.map((window: unknown) => (Array.isArray(window) ? window : []).map((g: unknown): TrainingGuessBlock | null => {
+    if (!Array.isArray(g) || g.length !== 4) return null
+    const share = num(g[0]); const loss = num(g[1]); const ids = nums(g[2]); const top = nums(g[3])
+    return share === null || loss === null || !ids || !top ? null : { share, loss, ids, shares: top }
+  }))
+  const vocab = run.menu.length
+  const chosen = (Array.isArray(shares.chosen) ? shares.chosen : []).filter(isObj).map(c => ({
+    window: num(c.window) ?? 0, position: num(c.position) ?? 0, shares: nums(c.shares) ?? [], score_slopes: nums(c.score_slopes) ?? [],
+  }))
+  chosen.forEach((c, i) => {
+    if (c.shares.length !== vocab || c.score_slopes.length !== vocab) problems.push({ at: `${at} shares.chosen[${i}]`, message: `needs ${vocab} shares and score slopes` })
+  })
+  const few_weights = (Array.isArray(doc.few_weights) ? doc.few_weights : []).filter(isObj).map(f => ({
+    table: str(f.table), at: nums(f.at) ?? [], weight: num(f.weight) ?? 0, averaged_slope: num(f.averaged_slope) ?? 0,
+    nudge_slope: num(f.nudge_slope) ?? 0, each_piece: nums(f.each_piece) ?? [],
+  }))
+  const held_back = (Array.isArray(doc.held_back) ? doc.held_back : []).map((h: unknown) => nums(h) ?? [])
+  const tablesDoc = isObj(doc.tables) ? doc.tables : {}
+  const tables = (Array.isArray(tablesDoc.entries) ? tablesDoc.entries : []).filter(isObj).map(t => ({
+    table: str(t.table), slope_size: num(t.slope_size), change_size: num(t.change_size), weight_size: num(t.weight_size),
+  }))
+  const arrowsDoc = isObj(doc.arrows) ? doc.arrows : {}
+  const pieces = (Array.isArray(arrowsDoc.pieces) ? arrowsDoc.pieces : []).map(triple)
+  const outputs = (Array.isArray(arrowsDoc.chosen_outputs) ? arrowsDoc.chosen_outputs : []).map(triple)
+  if (pieces.length !== vocab || pieces.some(p => !p)) problems.push({ at: `${at} arrows.pieces`, message: `needs one 3-number shadow for each of the ${vocab} pieces` })
+  const checksDoc = isObj(doc.checks) ? doc.checks : {}
+  if (problems.length) return fail(problems)
+  return {
+    ok: true,
+    value: {
+      step, pieces_read: num(doc.pieces_read) ?? 0, drawn_loss: num(doc.drawn_loss), positions, chosen, few_weights, held_back,
+      checks: { passed: checksDoc.passed === true, failures: Array.isArray(checksDoc.failures) ? checksDoc.failures : [] },
+      tables, tables_note: typeof tablesDoc.note === 'string' ? tablesDoc.note : null,
+      arrows: {
+        share_of_spread_held: num(arrowsDoc.share_of_spread_held) ?? run.share_of_spread_held ?? 0,
+        pieces: pieces as [number, number, number][],
+        chosen_outputs: outputs.filter((o): o is [number, number, number] => o !== null),
+      },
+    },
+  }
+}
+
+// ── lookups the picture uses ────────────────────────────────────────────────
+
+/** The question a drawn-batch position belongs to. */
+export function trainingQuestionAtBlock(run: TrainingRunBlock, window: number, position: number): TrainingDrawnQuestionBlock | null {
+  const inWindow = run.questions.filter(q => q.window === window)
+  return inWindow.find(q => position >= q.start && position < q.start + q.length) ?? null
+}
+
+/** The counted shares for one scored position, if the world has them. */
+export function trainingWorldAtBlock(world: TrainingWorldBlock, window: number, position: number): TrainingWorldPositionBlock | null {
+  return world.positions.find(p => p.window === window && p.position === position) ?? null
+}
+
+/** Index of the snapshot step nearest to `step`. */
+export function nearestSnapshotIndexBlock(steps: number[], step: number): number {
+  let best = 0
+  for (let i = 1; i < steps.length; i++) if (Math.abs(steps[i] - step) < Math.abs(steps[best] - step)) best = i
+  return best
+}
+
+/** The weight tables grouped by where they sit on the way back: the output/input table, each block, the final norm. */
+export function trainingTableGroupBlock(table: string): string {
+  const block = /^blocks\.(\d+)\./.exec(table)
+  if (block) return `block ${Number(block[1]) + 1}`
+  if (table.startsWith('embed')) return 'piece table'
+  if (table.startsWith('norm')) return 'final norm'
+  return table
+}
+
+// ── one chosen position at one snapshot, as the picture reads it ────────────
+
+export interface TrainingFocusBlock {
+  chosen: TrainingChosenPositionBlock
+  index: number
+  window: number
+  position: number
+  area: string
+  part: 'q' | 'a'
+  question: TrainingDrawnQuestionBlock | null
+  /** The piece that actually came next. */
+  right: number
+  world: TrainingWorldPositionBlock | null
+  /**
+   * The outline the guess should fill: for an answer piece the true share
+   * (the maths decides it, all on the right piece); for a question piece the
+   * shares counted from the last 3 pieces, since its true shares are not yet known.
+   */
+  target: { ids: number[]; shares: number[]; other: number; label: string; times: number | null } | null
+  /** All the guessed shares at this position (null before the snapshot loads). */
+  guessed: number[] | null
+  scoreSlopes: number[] | null
+}
+
+/** The deepest counted level a position has. */
+export function deepestCountedLevelBlock(world: TrainingWorldPositionBlock | null): { level: number; counted: TrainingCountedLevelBlock } | null {
+  if (!world) return null
+  const levels = Object.keys(world.levels).map(Number).sort((a, b) => b - a)
+  return levels.length ? { level: levels[0], counted: world.levels[levels[0]] } : null
+}
+
+export function trainingFocusBlock(run: TrainingRunBlock, world: TrainingWorldBlock, snapshot: TrainingSnapshotBlock | null, index: number): TrainingFocusBlock | null {
+  const chosen = run.chosen_positions[index]
+  if (!chosen) return null
+  const w = run.windows[chosen.window]
+  const worldAt = trainingWorldAtBlock(world, chosen.window, chosen.position)
+  const right = worldAt?.next_piece ?? w.pieces[chosen.position + 1] ?? -1
+  const part = (w.part[chosen.position] === 'a' ? 'a' : 'q') as 'q' | 'a'
+  let target: TrainingFocusBlock['target'] = null
+  if (worldAt?.true_share) target = { ids: [worldAt.true_share.id], shares: [worldAt.true_share.share], other: Math.max(0, 1 - worldAt.true_share.share), label: 'decided by the maths', times: null }
+  else {
+    const deepest = deepestCountedLevelBlock(worldAt)
+    if (deepest) target = { ...deepest.counted, label: `counted, last ${deepest.level} pieces`, times: deepest.counted.times }
+  }
+  const guess = snapshot?.chosen.find(c => c.window === chosen.window && c.position === chosen.position) ?? null
+  return {
+    chosen, index, window: chosen.window, position: chosen.position, area: w.area, part,
+    question: trainingQuestionAtBlock(run, chosen.window, chosen.position), right, world: worldAt, target,
+    guessed: guess?.shares ?? null, scoreSlopes: guess?.score_slopes ?? null,
+  }
+}
+
+/** The share a counted level gives one piece: its own share when named, else null (it sits somewhere in "other"). */
+export function countedShareOfBlock(level: TrainingCountedLevelBlock, id: number): number | null {
+  const at = level.ids.indexOf(id)
+  return at < 0 ? null : level.shares[at]
+}
