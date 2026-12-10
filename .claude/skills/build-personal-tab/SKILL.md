@@ -1,0 +1,143 @@
+---
+name: build-personal-tab
+description: Build or change a personal tab in Thinking Space (a workspace made for one person, with its own icon in the side rail, such as a tracker, log, list, planner or dashboard), from a sentence, a screenshot, an artifact or another app. Use when the user says "build me a tab", "make me a tracker / dashboard / log for …", "I want this in Thinking Space", "turn this artifact into a tab", "add … to my … tab", or asks for something personal that would otherwise be a spreadsheet or a separate small app.
+---
+
+# Build a personal tab
+
+A personal tab is a workspace for one person, with its own icon in the side rail and its own sidebar, built the way F9 is. Its code lives in the person's own git repository at `frontend/src/personal_extension/my-tabs/`. Its data lives in their vault as plain files.
+
+Follow the steps in order. Each step says what to read. **Read only what the step names.**
+
+The person may know nothing about code or design. Talk in plain words. Never ask them about layout, components, file names or git. Those are your decisions.
+
+## The four rules
+
+1. **Everything on screen comes from the kit**: `import { … } from '@/components/kit'`. Never build a button, table, input, dialog, panel, sidebar or empty state by hand. No backgrounds, borders or colours of your own.
+2. **Copy a starter, then change it.** Never start from an empty file.
+3. **Only touch files inside `frontend/src/personal_extension/my-tabs/`.** Adding a tab changes no other file.
+4. **Data goes in the vault through the data hooks.** Never browser storage.
+
+`npm run tabs:check` (from `frontend/`) checks rules 1, 3 and 4. Run it after every edit. Each problem it prints has a `found:` line and a `do:` line. Do what `do:` says.
+
+## Step 1: Is a tab the right thing?
+
+Read `docs/personal-tabs/README.md`, section "When to offer one".
+
+- The thing would read or write nothing the person wants with their notes (a unit converter, a game): say a separate small app is fine, and stop.
+- The change is to the app for everyone: this skill does not apply.
+- Otherwise continue.
+
+## Step 2: Set up (skip what already exists)
+
+Read `docs/personal-tabs/README.md`, section "Setting up, once per computer".
+
+Check, in this order:
+
+```bash
+ls frontend/src/personal_extension/my-tabs/.git   # exists → the tabs repository is set up
+ls frontend/src/personal_extension/my-tabs        # which tabs exist already
+```
+
+- Set up, and the request is about an existing tab: go to step 3 and change that tab.
+- Not set up: you need a git repository for the tabs. If the person gave an address, clone it there. If not, ask once: "I need a private repository on your GitHub to keep your tabs in. Shall I create one called thinking-space-tabs?" Create it only after a yes.
+
+## Step 3: Understand what they want
+
+Read `docs/personal-tabs/DESIGN.md`, "The test for every decision" and steps 1 to 6. If F9 is in this checkout, or the dev server is running, look at F9 or a starter tab first: that is what a finished tab looks like.
+
+If there is a reference (screenshot, artifact, link, another app), study it first. For an artifact link, read it with the artifact tools if you have them; otherwise ask for a screenshot. A reference tells you **the things, their fields and the everyday action**. Its colours and layout are not copied.
+
+Write down, for yourself:
+
+```
+Things:          (for example: books)
+Each has:        (title, author, status, pages; nothing gathers around a book over time)
+Verbs:           (add, move between to-read/reading/done, look one up, remove)
+Everyday verb:   (move a book to the next stage)
+Questions:       (how many have I read this year; what am I reading now)
+Sidebar:         (views: Library, Stages · books grouped by status)   ← DESIGN.md step 2
+Pages:           (Library: month strip + grouped table + summary · Stages: board · a book: facts + notes)   ← step 3
+Add / edit in:   (one side panel)                                     ← step 4
+Data shape:      (records)                                            ← next step
+```
+
+Ask at most three plain questions, and only for what you cannot fill in. If the request is clear, ask none.
+
+Then tell the person the plan in two or three sentences, in their words ("A Books tab with its own icon. A library with everything you've read and when, a board to move books between To read, Reading and Done, and a page for each book with your notes."), and start. Do not wait for approval unless they asked to approve.
+
+## Step 4: Choose the data shape
+
+Read `docs/personal-tabs/DATA.md`, sections "Two ways that work, and when each helps" and "Pick the shape". The structure is the real decision; get it right before writing code, because files on disk are hard to rename later.
+
+| One of them is… | Shape |
+|---|---|
+| a thing with a name, maybe notes, and nothing else gathers around it | records → `useTabRecordsBlock` |
+| a thing that gathers its own history (a log, a journal, more notes) | things, a folder each → `useTabThingsBlock` |
+| a dated line of numbers, hundreds a year | log → `useTabLogBlock` (`key: 'day'` for one a day) |
+| what was planned or judged at the time | journal → `useTabJournalBlock` |
+| a choice about the tab | settings → `useTabSettingsBlock` |
+
+If the person already keeps this part of their life in a folder in their vault, ask which, and keep the data there (`folder:`). Otherwise use the default.
+
+## Step 5: Copy the nearest starter
+
+Read `docs/personal-tabs/STARTERS.md`, sections "Which one to copy" and "How to copy one". Then read the starter's files in full before changing anything: they are short and the comments explain each choice.
+
+The tab's id is the folder's name: lowercase words joined by dashes, the person's word for the thing (`plants`, `reading-list`).
+
+## Step 6: Build
+
+Keep `docs/personal-tabs/KIT.md` open. Its first table, "Find a piece by what you need", answers "what do I use for X".
+
+Order of work:
+
+1. `tab.tsx`: id, label, icon, description, `load`.
+2. The data file (`…Block.ts`): the collection, things or log, its type, the label maps, the groups.
+3. The frame (`…TabOrch.tsx`): one `TabWorkspaceBlock`; the data hook; what is selected; the sidebar's `sections`.
+4. Each page (`…PageBlock.tsx`): one `TabPageBlock` each, with `DataStateBlock` around what it shows. The first view first, then a thing's own page.
+5. The add/edit panel or dialog, if there is one.
+
+After each file: `cd frontend && npm run tabs:check && npm run typecheck:src`. Fix what they report before writing the next file.
+
+If the kit has no piece for something, read `docs/personal-tabs/README.md`, section "When the kit is missing something". Do not work around the check any other way.
+
+## Step 7: Look at it and fix it
+
+Start the app (`./build.sh dev`, then http://localhost:5173 → your tab's icon in the side rail). If you can drive a browser, do; if not, ask the person to open it and send a screenshot.
+
+Go through the checklist in `docs/personal-tabs/DESIGN.md`, step 8, line by line, against what is actually on screen. Add five or more realistic items yourself to see it with data, with real names and varied dates. Fix what fails and look again. Three rounds at most.
+
+Do not say the tab is done before you have seen it on screen.
+
+## Step 8: Hand it over
+
+Tell the person, in plain words:
+
+- that the dev server is up and where to click;
+- what the tab does, in two or three sentences;
+- where their data is kept (which folder in their vault, as ordinary files they can open);
+- anything from the checklist you could not make pass.
+
+When they say it is right, save it in the tabs repository (not the app's), and add a line for it to `my-tabs/README.md` (create the file if missing: a title and one line per tab, `- **Books** (books/): what it is for`):
+
+```bash
+cd frontend/src/personal_extension/my-tabs
+git add -A && git commit -m "<Tab name>: <what changed>" && git push
+```
+
+To put it in their installed app, run `./scripts/checkpoint-ship.sh` from the app's folder once they ask for it.
+
+## Step 9: Leave it better
+
+Before finishing, if any of these happened, fix the cause now, in the same session:
+
+| What happened | What to change |
+|---|---|
+| You looked for a piece in KIT.md under a word that was not there, and it existed under another | Add your word to the "Find a piece by what you need" table |
+| You built something marked `kit-candidate` | Say so in the hand-over, so it can be considered for the kit |
+| You needed a piece that F9 or another tab already has under its own name | In the app's repository: move it into the kit under a general name. Elsewhere: say so in the hand-over |
+| A step here was wrong, unclear, or sent you to the wrong file | Correct the step |
+| `tabs:check` allowed something that broke the tab, or refused something correct | Fix the rule in `frontend/scripts/personal-tabs-check.mjs` and add a case to `frontend/tests/personalTabsCheck.test.ts` |
+
+These files belong to the app's repository. If you are working in a person's own checkout rather than the app's, tell them what you would change instead of changing it, so it can be sent upstream.

@@ -1,0 +1,133 @@
+// THE KIT: everything a personal tab is built from, behind one import.
+//
+//   import { TabPageBlock, DataTableBlock, useTabRecordsBlock, tabField } from '@/components/kit'
+//
+// A tab imports from here, from `react`, from `lucide-react` (icons) and from
+// its own folder. Nothing else. `npm run tabs:check` enforces that, and
+// docs/personal-tabs/KIT.md says what each piece is for and when to pick it.
+//
+// Adding to the kit: write the piece where the architecture contract puts it
+// (docs/contracts/CODE-ARCHITECTURE.md), export it here under its real name,
+// and give it a section in KIT.md. A test fails until all three agree.
+//
+// This is the one barrel file in the app. It exists because "one place to look"
+// is what stops an agent rebuilding what is already here.
+
+// ── Declaring a tab ──
+export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+
+// ── The tab's frame and its pages ──
+export { TabWorkspaceBlock } from '@/components/lego_blocks/integrations/TabWorkspaceBlock'
+export type { WorkspaceNavSectionBlock, WorkspaceNavGroupBlock, WorkspaceNavItemBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
+export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
+export { WorkspacePanelBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'
+export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+export { SidePanelBlock, DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
+
+// ── Showing things ──
+export { DataTableBlock, TableCellBlock, type DataTableColumnBlock, type DataTableGroupBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
+export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
+export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
+export { BoardBlock, type BoardColumnBlock } from '@/components/lego_blocks/units/ui/BoardBlock'
+export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
+export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
+export { SummaryPanelBlock, StatBlock, StatRowBlock, type SummaryRowBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export { ChartBlock, SparklineBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
+export { default as ChipBadgeBlock, type ChipColorBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
+export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
+
+// ── Nothing to show, still loading, something broke ──
+export {
+  DataStateBlock,
+  EmptyStateBlock,
+  LoadingStateBlock,
+  ErrorStateBlock,
+  BannerBlock,
+  UnreadableFilesBlock,
+  ProgressBarBlock,
+  type BannerToneBlock,
+} from '@/components/lego_blocks/units/ui/StateBlock'
+export { showTabNoticeBlock, showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+
+// ── Typing and picking ──
+export { Button } from '@/components/lego_blocks/units/ui/button'
+export {
+  FormBlock,
+  FormActionsBlock,
+  FieldRowBlock,
+  FieldBlock,
+  TextFieldBlock,
+  TextAreaFieldBlock,
+  NumberFieldBlock,
+  DateFieldBlock,
+  SelectFieldBlock,
+  SwitchFieldBlock,
+  CheckboxBlock,
+  SearchFieldBlock,
+  TagsFieldBlock,
+  SecretFieldBlock,
+  type SelectOptionBlock,
+} from '@/components/lego_blocks/units/ui/FieldsBlock'
+export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+
+// ── Keeping data (plain files in the vault) ──
+export { tabField, type TabRecordBlock, type TabValuesBlock, type TabFieldsBlock } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+export {
+  defineTabCollectionOrch,
+  defineTabThingsOrch,
+  defineTabLogOrch,
+  defineTabJournalOrch,
+  tabThingCollectionOrch,
+  tabThingLogOrch,
+  tabThingJournalOrch,
+  loadTabLogRowsOrch,
+  appendTabLogRowOrch,
+  type TabCollectionBlock,
+  type TabLogBlock,
+  type TabJournalBlock,
+  type TabJournalEntryBlock,
+  type TabLogRowBlock,
+  type TabRecordPatchBlock,
+  type TabUnreadableFileBlock,
+} from '@/services/orchestrators/tabDataOrch'
+export { useTabRecordsBlock, type UseTabRecordsBlock } from '@/components/lego_blocks/hooks/useTabRecordsBlock'
+export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blocks/hooks/useTabThingsBlock'
+export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
+export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
+export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
+export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
+export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
+
+// ── Doing things beyond the tab ──
+export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
+export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
+export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
+export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
+export {
+  askTabAiOrch,
+  fetchTabWebTextOrch,
+  fetchTabWebJsonOrch,
+  requestWithTabSecretOrch,
+  searchTabVaultOrch,
+  toTabCsvOrch,
+  downloadTabTextFileOrch,
+  copyTabTextOrch,
+  type TabVaultHitBlock,
+  type TabWebAnswerBlock,
+} from '@/services/orchestrators/tabServicesOrch'
+
+// ── Writing numbers and days for people ──
+export {
+  formatTabDayBlock,
+  formatTabDayFromNowBlock,
+  formatTabTimeAgoBlock,
+  formatTabNumberBlock,
+  formatTabMoneyBlock,
+  formatTabPercentBlock,
+  formatTabCountBlock,
+  toTabDayBlock,
+  parseTabDayBlock,
+} from '@/services/lego_blocks/units/tabFormatBlock'

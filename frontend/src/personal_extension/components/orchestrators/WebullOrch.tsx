@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { IGNORED_COMPANIES_CHANGED_EVENT_BLOCK } from '@/personal_extension/thinkingspace-personal/services/lego_blocks/integrations/marketVaultBlock'
+import { IGNORED_COMPANIES_CHANGED_EVENT_BLOCK } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useSearchParams } from 'react-router-dom'
 import { loadF9SyncEngineBlock } from '../lego_blocks/hooks/useF9AppSyncBlock'
 import { subscribeWebullPullOrch } from '@/personal_extension/services/orchestrators/webullAccountSyncOrch'

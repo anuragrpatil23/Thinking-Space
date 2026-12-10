@@ -1,0 +1,173 @@
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+
+// What a personal tab can ask the app to do besides keep its data
+// (tabDataOrch): ask the AI, read a web page, use a saved secret, search the
+// vault, hand a file to the person. Each is a thin door onto a service the app
+// already has, so a tab never opens its own.
+//
+// The heavy services are imported when first used, not when a tab loads
+// (docs/contracts/STARTUP-PERFORMANCE.md).
+
+// ── AI ──
+
+/**
+ * Ask the AI the person has set up in Settings and get its answer as text.
+ * Throws a plain sentence when no AI is set up.
+ */
+export async function askTabAiOrch(prompt: string, options: { tab?: string; instructions?: string } = {}): Promise<string> {
+  const question = prompt.trim()
+  if (!question) throw new Error('There is nothing to ask.')
+  const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([
+    import('@/services/orchestrators/aiSettingsOrch'),
+    import('@/services/orchestrators/chatOrch'),
+  ])
+  const selection = await resolveAiSelectionOrch()
+  if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under AI.')
+  const content = options.instructions?.trim() ? `${options.instructions.trim()}\n\n${question}` : question
+  const { response } = await sendChatWithTelemetryOrch(
+    selection.provider,
+    [{ role: 'user', content }],
+    { model: selection.model },
+    { useCase: `personal-tab.${options.tab ?? 'unknown'}` },
+  )
+  return response.content.trim()
+}
+
+// ── the web ──
+
+export interface TabWebAnswerBlock {
+  status: number
+  body: string
+  /** True for a 2xx status. */
+  ok: boolean
+}
+
+/**
+ * Read a public web address as text. In the desktop app the request is made by
+ * the main process, so a site that refuses browser pages still answers.
+ */
+export async function fetchTabWebTextOrch(url: string): Promise<TabWebAnswerBlock> {
+  if (!/^https?:\/\//i.test(url)) throw new Error('A web address starts with https://')
+  if (isElectron() && window.electronAPI?.fetchText) {
+    const { status, body } = await window.electronAPI.fetchText(url)
+    return { status, body, ok: status >= 200 && status < 300 }
+  }
+  const response = await fetch(url)
+  return { status: response.status, body: await response.text(), ok: response.ok }
+}
+
+/** The same, with the answer read as JSON. Throws on a failed status or text that is not JSON. */
+export async function fetchTabWebJsonOrch<T = unknown>(url: string): Promise<T> {
+  const answer = await fetchTabWebTextOrch(url)
+  if (!answer.ok) throw new Error(`The site answered ${answer.status}.`)
+  try {
+    return JSON.parse(answer.body) as T
+  } catch {
+    throw new Error('The site did not answer with data.')
+  }
+}
+
+// ── secrets ──
+
+export interface TabSecretStatusBlock {
+  saved: boolean
+  /** "…a1b2", to recognise the secret; never the secret itself. */
+  hint: string
+  /** The one site the secret is ever sent to. */
+  host: string
+}
+
+const NO_SECRET: TabSecretStatusBlock = { saved: false, hint: '', host: '' }
+
+/** Secrets are kept by the desktop app only; on the phone and in a browser a tab has none. */
+export function canKeepTabSecretsOrch(): boolean {
+  return isElectron() && Boolean(window.electronAPI?.tabSecretSave)
+}
+
+export async function readTabSecretStatusOrch(tab: string, name: string): Promise<TabSecretStatusBlock> {
+  if (!canKeepTabSecretsOrch()) return NO_SECRET
+  return window.electronAPI!.tabSecretStatus!(tab, name)
+}
+
+/** Save a key or token for one site (`host`, such as "api.example.com"). The page never reads it back. */
+export async function saveTabSecretOrch(tab: string, name: string, value: string, host: string): Promise<TabSecretStatusBlock> {
+  if (!canKeepTabSecretsOrch()) throw new Error('Secrets can be saved in the desktop app only.')
+  return window.electronAPI!.tabSecretSave!(tab, name, value, host)
+}
+
+export async function clearTabSecretOrch(tab: string, name: string): Promise<TabSecretStatusBlock> {
+  if (!canKeepTabSecretsOrch()) return NO_SECRET
+  return window.electronAPI!.tabSecretClear!(tab, name)
+}
+
+/**
+ * Ask the desktop app to make a request with a saved secret. Write `{{secret}}`
+ * where the secret goes, in a header or in the address's query:
+ *
+ *   requestWithTabSecretOrch('weather', 'api-key', {
+ *     url: 'https://api.example.com/v1/today?city=Austin',
+ *     headers: { Authorization: 'Bearer {{secret}}' },
+ *   })
+ *
+ * The address must be https, on the site the secret was saved for.
+ */
+export async function requestWithTabSecretOrch(
+  tab: string,
+  name: string,
+  request: { url: string; method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; headers?: Record<string, string>; body?: string },
+): Promise<TabWebAnswerBlock> {
+  if (!canKeepTabSecretsOrch()) throw new Error('Secrets can be used in the desktop app only.')
+  const { status, body } = await window.electronAPI!.tabSecretRequest!({ tab, name, ...request })
+  return { status, body, ok: status >= 200 && status < 300 }
+}
+
+// ── the vault ──
+
+export interface TabVaultHitBlock {
+  /** Relative to the vault. */
+  path: string
+  /** The file's name without its folder or `.md`. */
+  name: string
+}
+
+/** Notes and files in the vault that match some words, best first. */
+export async function searchTabVaultOrch(query: string, limit = 20): Promise<TabVaultHitBlock[]> {
+  if (!query.trim()) return []
+  const { searchVaultOrch } = await import('@/services/orchestrators/vaultSearchOrch')
+  const { hits } = await searchVaultOrch(query, { limit })
+  return hits
+    .filter(hit => hit.kind === 'file')
+    .map(hit => ({ path: hit.path, name: (hit.path.split('/').pop() ?? hit.path).replace(/\.md$/, '') }))
+}
+
+/** The route that opens a vault file in the app's own viewer and editor. */
+export function tabVaultFileRouteOrch(path: string): string {
+  return `/thinking-space?file=${encodeURIComponent(path)}`
+}
+
+// ── handing things to the person ──
+
+/** Rows as CSV text, for a download or the clipboard. */
+export function toTabCsvOrch(header: string[], rows: Array<Array<string | number | boolean | null | undefined>>): string {
+  const cell = (value: string | number | boolean | null | undefined): string => {
+    const text = value === null || value === undefined ? '' : String(value)
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  }
+  return `${[header, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`
+}
+
+/** Save some text as a file the person picks up from their downloads. */
+export function downloadTabTextFileOrch(fileName: string, text: string, mimeType = 'text/plain'): void {
+  const url = URL.createObjectURL(new Blob([text], { type: `${mimeType};charset=utf-8` }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+export async function copyTabTextOrch(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text)
+}

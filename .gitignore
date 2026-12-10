@@ -57,3 +57,6 @@ frontend/electron/src/cli/bin/
 # Private Gaps tab: its own private repo, cloned into this folder.
 frontend/src/personal_extension/thinkingspace-personal/
 frontend/tests/.model-diagram-check/
+
+# A person's own tabs: their own repository, cloned into this folder (docs/personal-tabs/README.md).
+frontend/src/personal_extension/my-tabs/

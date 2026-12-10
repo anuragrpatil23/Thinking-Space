@@ -43,6 +43,27 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - If an exception is unavoidable, document it in `CLAUDE.md` and in this file in the same change.
 - Caution: keep UI orchestrators thin. Extract reusable logic and heavy transformations into lego blocks/hooks/services before orchestrator complexity grows.
 
+## Workspace Tabs and the Kit
+
+- F9 and every personal tab are drawn from the same general pieces: the frame
+  (`WorkspaceShellBlock`, `useWorkspaceShellBlock`), the sidebar (`WorkspaceSidebarBlock`) and
+  the visual parts (`frontend/src/components/lego_blocks/units/ui/WorkspacePartsBlock.tsx`).
+  A piece that more than one tab could use is written once, under a general name, in the
+  shared folders. If it exists under a feature's name (`F9…`, `Webull…`), move it and rename
+  it; do not write a second one. The old name may stay as a one-line re-export only while a
+  separate repository still imports it.
+- `frontend/src/components/kit/index.ts` is the one barrel file in the app (the exception to
+  "no barrels"). It is the only app import a personal tab may use. Everything it exports has
+  an entry in `docs/personal-tabs/KIT.md`; `frontend/tests/kitCatalog.test.ts` keeps the two
+  the same list.
+- A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `starter-tabs/<id>/`) is one
+  folder, found on disk (`personalTabsBlock.ts`). Adding one edits no file outside its folder.
+  It imports only the kit, `react`, `lucide-react` and its own files, and keeps data only
+  through the kit's data hooks. `npm run tabs:check` (`frontend/scripts/personal-tabs-check.mjs`)
+  enforces this.
+- Inside a tab's folder the same naming holds: the frame is `…TabOrch.tsx`, everything else
+  `…Block.ts(x)` or `use….ts`.
+
 ## Service Architecture Contract
 
 - Low-level reusable service primitives must live in `frontend/src/services/lego_blocks/units/*`.

@@ -25,6 +25,7 @@
     "agent:workspace:bootstrap": "vite-node scripts/agent/bootstrapAgentWorkspace.ts",
     "agent:workspace:restructure": "vite-node scripts/agent/restructureAgentWorkspace.ts",
     "lint": "eslint .",
+    "tabs:check": "node scripts/personal-tabs-check.mjs",
     "preview": "vite preview",
     "prices:check": "node ../scripts/refresh-ai-prices.mjs --check",
     "prices:refresh": "node ../scripts/refresh-ai-prices.mjs --write",

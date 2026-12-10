@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Area, AreaChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { WebullPricePointBlock } from '@/personal_extension/services/lego_blocks/units/webullCompanyDossierBlock'
 import type { PriceBandBlock } from '@/personal_extension/services/lego_blocks/units/priceBandsBlock'
-import { F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK, F9_CHART_TOOLTIP_STYLE_BLOCK } from './F9NativeBlock'
+import { WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK, WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 /** A price band that holds over a stretch of time: from a day, until a day (or the chart's end). */
 export interface TimedPriceBandBlock {
@@ -134,8 +134,8 @@ export function F9PriceChartBlock({ points, range, bands = [], timedBands = [], 
           <Tooltip
             formatter={(value) => [Number.isFinite(Number(value)) ? priceLabelBlock(Number(value)) : '—', 'Price']}
             labelFormatter={(label) => dateLabelBlock(String(label))}
-            contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-            labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+            contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+            labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
           />
           <Area type="monotone" dataKey="price" stroke="currentColor" strokeWidth={2} fill={`url(#f9-price-fill-${idKey})`} isAnimationActive={false} />
         </AreaChart>

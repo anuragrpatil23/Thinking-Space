@@ -1,0 +1,81 @@
+// How a personal tab writes numbers, money and days for a person to read.
+// One place, so every tab says "Dec 10" and "1,240" the same way. All of it
+// uses the device's own language and region.
+
+const DAY_MS = 86_400_000
+
+/** A `YYYY-MM-DD` day as a local date (not midnight UTC, which is the day before in the Americas). */
+export function parseTabDayBlock(day: string | null | undefined): Date | null {
+  const match = typeof day === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(day) : null
+  if (!match) return null
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** A local date as the `YYYY-MM-DD` a `date` field stores. */
+export function toTabDayBlock(date: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** "Dec 10", or "Dec 10, 2025" when the year is not this one. Empty for no day. */
+export function formatTabDayBlock(day: string | null | undefined, now: Date = new Date()): string {
+  const date = parseTabDayBlock(day)
+  if (!date) return ''
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  })
+}
+
+/** "Today", "Yesterday", "Tomorrow", "in 3 days", "5 days ago", then the day itself past two weeks. */
+export function formatTabDayFromNowBlock(day: string | null | undefined, now: Date = new Date()): string {
+  const date = parseTabDayBlock(day)
+  if (!date) return ''
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const days = Math.round((date.getTime() - today.getTime()) / DAY_MS)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  if (days === -1) return 'Yesterday'
+  if (days > 1 && days <= 14) return `in ${days} days`
+  if (days < -1 && days >= -14) return `${-days} days ago`
+  return formatTabDayBlock(day, now)
+}
+
+/** An ISO time ("2026-12-10T09:30:00Z") as "just now", "12 min ago", "3 h ago", then the day. */
+export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date = new Date()): string {
+  const time = iso ? Date.parse(iso) : Number.NaN
+  if (Number.isNaN(time)) return ''
+  const minutes = Math.round((now.getTime() - time) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`
+  return formatTabDayBlock(toTabDayBlock(new Date(time)), now)
+}
+
+/**
+ * "1,240" or "1,240.5"; "—" for nothing. Give `minDecimals` in a column of
+ * numbers so they line up: (72, 1, 1) is "72.0", beside "71.9".
+ */
+export function formatTabNumberBlock(value: number | null | undefined, maxDecimals = 2, minDecimals = 0): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  return value.toLocaleString(undefined, { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
+}
+
+/** "$1,240.50"; "—" for nothing. */
+export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD'): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  return value.toLocaleString(undefined, { style: 'currency', currency })
+}
+
+/** 0.42 as "42%"; "—" for nothing. */
+export function formatTabPercentBlock(fraction: number | null | undefined, maxDecimals = 0): string {
+  if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return '—'
+  return fraction.toLocaleString(undefined, { style: 'percent', maximumFractionDigits: maxDecimals })
+}
+
+/** "1 book", "3 books". */
+export function formatTabCountBlock(count: number, one: string, many: string = `${one}s`): string {
+  return `${count.toLocaleString()} ${count === 1 ? one : many}`
+}

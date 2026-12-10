@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { groupFeedNotesByDayBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
 import { useFeedNotesBlock } from '../hooks/useFeedNotesBlock'
-import { F9PanelBlock } from '../units/F9NativeBlock'
+import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { FeedNotesByDayBlock } from './FeedNotesByDayBlock'
 
 /** Days shown on the Overview; everything stays in Noticed and the notes file. */
@@ -19,7 +19,7 @@ export function FeedReadingNotesPanelBlock({ feeds, onOpenItem }: { feeds: RssFe
   if (days.length === 0) return null
 
   return (
-    <F9PanelBlock className="px-5 pb-2 pt-[18px] text-[13px]">
+    <WorkspacePanelBlock className="px-5 pb-2 pt-[18px] text-[13px]">
       <p className="font-semibold">From your reading</p>
       <p className="mb-1 text-[11px] text-zinc-500 dark:text-zinc-400">Press Q or C while reading to add one</p>
       <FeedNotesByDayBlock
@@ -31,6 +31,6 @@ export function FeedReadingNotesPanelBlock({ feeds, onOpenItem }: { feeds: RssFe
           return item ? () => onOpenItem(item) : null
         }}
       />
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }

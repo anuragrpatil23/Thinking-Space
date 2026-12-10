@@ -3,7 +3,7 @@ import { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
 import { F9PriceChartBlock, type TimedPriceBandBlock } from '../units/F9PriceChartBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
-import { F9SidePanelBlock } from '@/personal_extension/components/lego_blocks/units/F9SidePanelBlock'
+import { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'
 import { secFilingTitleBlock, secFilingUrlBlock, type SecFilingBlock } from '@/personal_extension/services/lego_blocks/units/secFilingsBlock'
 import FileCopyMenuHostBlock, { openFileCopyMenuBlock } from '@/components/lego_blocks/integrations/FileCopyMenuBlock'
 import { ChevronRight, Download, Loader2 } from 'lucide-react'
@@ -14,12 +14,7 @@ import { useEarningsCallsCompanyBlock } from '@/personal_extension/components/le
 import { useWebullTrackRecordBlock } from '@/personal_extension/components/lego_blocks/hooks/useWebullTrackRecordBlock'
 import { f9SignedMoneyKBlock, type WebullCompanyTrackRecordBlock } from '@/personal_extension/services/lego_blocks/units/webullTrackRecordBlock'
 import { F9TrackRowBlock } from '@/personal_extension/components/lego_blocks/units/F9TrackRecordPartsBlock'
-import {
-  F9FactRowBlock,
-  F9PanelBlock,
-  F9SectionLabelBlock,
-  F9SegmentedBlock,
-} from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
+import { WorkspaceFactRowBlock, WorkspacePanelBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { PrivateFeedDropsBlock, PrivateCompanyGapsBlock, PrivateCompanyNoticedBlock, PrivateCompanyPanelsBlock, readPrivateSecFilingBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { valueLineDueBlock, valueLineIssueLabelBlock, valueLineIssueRowsBlock, type ValueLineIssueRowBlock, type WebullResearchFileBlock, type WebullResearchGroupBlock } from '@/personal_extension/services/lego_blocks/units/webullCompanyDossierBlock'
 import { useSyncedPriceBlock } from '@/personal_extension/components/lego_blocks/hooks/useSyncedPriceBlock'
@@ -446,7 +441,7 @@ function ResearchPanelBlock({ reports, calls, filings, annualReports, optionMont
   const [dropsOpen, setDropsOpen] = useState(false)
   const toggle = (label: string) => setOpenGroup(prev => (prev === label ? null : label))
   return (
-    <F9PanelBlock id="webull-company-research" className="scroll-mt-4 overflow-hidden">
+    <WorkspacePanelBlock id="webull-company-research" className="scroll-mt-4 overflow-hidden">
       <ValueLineRowBlock
         reports={reports}
         valueLine={valueLine}
@@ -507,11 +502,11 @@ function ResearchPanelBlock({ reports, calls, filings, annualReports, optionMont
         )
       })}
       {dropsOpen && PrivateFeedDropsBlock && (
-        <F9SidePanelBlock title={`${ticker} in Drops`} subtitle="Its row of the Drops table: the drop, the valuation, and the calls 4 to 24 months out" onClose={() => setDropsOpen(false)}>
+        <WorkspaceWidePanelBlock title={`${ticker} in Drops`} subtitle="Its row of the Drops table: the drop, the valuation, and the calls 4 to 24 months out" onClose={() => setDropsOpen(false)}>
           <Suspense fallback={null}><PrivateFeedDropsBlock groups={{}} only={ticker} /></Suspense>
-        </F9SidePanelBlock>
+        </WorkspaceWidePanelBlock>
       )}
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -525,7 +520,7 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
 }) {
   const through = new Date(`${record.throughStatement}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return (
-    <F9PanelBlock className="px-4 py-3.5 text-[13px]">
+    <WorkspacePanelBlock className="px-4 py-3.5 text-[13px]">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">Track record</span>
         <span className="text-xs text-zinc-400" title="From the Webull statements; re-run webull_statements_to_csv.py for newer ones">through {through}</span>
@@ -552,7 +547,7 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
           Full history ›
         </button>
       )}
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -708,12 +703,12 @@ export default function WebullCompanyPageBlock({
       {error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading && !dossier && <div className="h-1 w-full animate-pulse rounded-full bg-gradient-to-r from-transparent via-primary/40 to-transparent" />}
 
-      <F9PanelBlock className="flex flex-1 flex-col p-4">
+      <WorkspacePanelBlock className="flex flex-1 flex-col p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {PrivateCompanyPanelsBlock && executionRoot && ticker
-            ? <F9SegmentedBlock ariaLabel="Price chart" value={priceChart} onChange={setPriceChart} options={[{ value: 'price' as const, label: 'Price' }, { value: 'range' as const, label: '365-day range' }]} />
+            ? <WorkspaceSegmentedBlock ariaLabel="Price chart" value={priceChart} onChange={setPriceChart} options={[{ value: 'price' as const, label: 'Price' }, { value: 'range' as const, label: '365-day range' }]} />
             : <span className="text-[13px] font-semibold">Price</span>}
-          <F9SegmentedBlock
+          <WorkspaceSegmentedBlock
             ariaLabel="Price window"
             value={priceWindow}
             onChange={setPriceWindow}
@@ -734,22 +729,22 @@ export default function WebullCompanyPageBlock({
         ) : (
           <p className="py-10 text-center text-sm text-zinc-500">{dossier ? 'No prices yet: they fill in with the next daily pass (Feed → Sources → Prices).' : 'Loading…'}</p>
         )}
-      </F9PanelBlock>
+      </WorkspacePanelBlock>
 
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:row-start-1 lg:col-start-2">
         {holding && (
-          <F9PanelBlock className="flex-1 px-5 pb-3 pt-[18px] text-[13px]">
+          <WorkspacePanelBlock className="flex-1 px-5 pb-3 pt-[18px] text-[13px]">
             <p className="font-semibold">Holding</p>
             <p className="mt-2.5 text-2xl font-semibold tabular-nums">{holding.totalCost}</p>
             <p className="mb-1.5 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Total cost · {holding.portfolioShare} of portfolio</p>
-            <F9FactRowBlock divided label="Stock" value={holding.stockCost} sub={`${holding.stockShare} of cost`} />
-            <F9FactRowBlock label="Options" value={holding.optionCost} sub={`${holding.optionShare} of cost`} />
-            <F9FactRowBlock divided label="Open P/L" value={holding.pl} sub={holding.plReturn} tone={holding.plTone} />
-            <F9FactRowBlock label="Stock P/L" value={holding.stockPl} sub={holding.stockPlReturn} tone={holding.stockPlTone} />
-            <F9FactRowBlock label="Options P/L" value={holding.optionPl} sub={holding.optionPlReturn} tone={holding.optionPlTone} />
-          </F9PanelBlock>
+            <WorkspaceFactRowBlock divided label="Stock" value={holding.stockCost} sub={`${holding.stockShare} of cost`} />
+            <WorkspaceFactRowBlock label="Options" value={holding.optionCost} sub={`${holding.optionShare} of cost`} />
+            <WorkspaceFactRowBlock divided label="Open P/L" value={holding.pl} sub={holding.plReturn} tone={holding.plTone} />
+            <WorkspaceFactRowBlock label="Stock P/L" value={holding.stockPl} sub={holding.stockPlReturn} tone={holding.stockPlTone} />
+            <WorkspaceFactRowBlock label="Options P/L" value={holding.optionPl} sub={holding.optionPlReturn} tone={holding.optionPlTone} />
+          </WorkspacePanelBlock>
         )}
       </div>
 
@@ -792,8 +787,8 @@ export default function WebullCompanyPageBlock({
         const tab = !positionsSlot ? 'closed' : hasClosed ? positionsTab : 'open'
         return (
           <section id="webull-company-positions" className="scroll-mt-4">
-            <F9SectionLabelBlock trailing={tab === 'open' ? positionsActions : closedActions}>
-              <F9SegmentedBlock
+            <WorkspaceSectionLabelBlock trailing={tab === 'open' ? positionsActions : closedActions}>
+              <WorkspaceSegmentedBlock
                 ariaLabel="Open or closed positions"
                 value={tab}
                 onChange={setPositionsTab}
@@ -802,7 +797,7 @@ export default function WebullCompanyPageBlock({
                   ...(hasClosed ? [{ value: 'closed' as const, label: 'Closed', count: closedCount }] : []),
                 ]}
               />
-            </F9SectionLabelBlock>
+            </WorkspaceSectionLabelBlock>
             {tab === 'open' ? positionsSlot : closedSlot}
           </section>
         )
@@ -815,7 +810,7 @@ export default function WebullCompanyPageBlock({
       <aside aria-label={`${ticker} details`} className="flex min-w-0 flex-col gap-4 self-start">
         {trackRecord && <TrackRecordPanelBlock record={trackRecord} reportPath={reportPath} onOpenFile={onOpenFile} />}
 
-        <F9PanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-[13px]">
+        <WorkspacePanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-[13px]">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Study</span>
             {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">Open</button>}
@@ -856,7 +851,7 @@ export default function WebullCompanyPageBlock({
           ) : (
             <p className="mt-1 text-zinc-500">{dossier ? `No study record for ${ticker} yet.` : 'Loading…'}</p>
           )}
-        </F9PanelBlock>
+        </WorkspacePanelBlock>
 
         {/* Its own card under the study: levels change more often than a study, and companies without one need them too. */}
         {PrivateCompanyPanelsBlock && executionRoot && ticker && (

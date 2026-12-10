@@ -1,0 +1,80 @@
+import type { HTMLAttributes, ReactNode, Ref } from 'react'
+import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { cn } from '@/lib/utils'
+
+// The frame of a workspace tab: a sidebar column on the left that folds away,
+// and the page beside it. F9 and every personal tab are drawn in this one
+// frame, so a tab's sidebar is the same width, folds the same way and behaves
+// the same on the iPhone wherever you are.
+//
+// Its behaviour comes from useWorkspaceShellBlock; this draws it.
+
+/** The soft grey ground a workspace page sits on, with its margins. White panels go on top of it. */
+export const WORKSPACE_GROUND_CLASS_BLOCK = 'bg-[#F5F5F7] px-7 py-6 dark:bg-zinc-950'
+
+export function WorkspaceShellBlock({
+  shell,
+  sidebar,
+  sidebarFooter,
+  shellRef,
+  paneClassName = WORKSPACE_GROUND_CLASS_BLOCK,
+  paneProps,
+  children,
+}: {
+  shell: WorkspaceShellStateBlock
+  /** The sidebar's content (a WorkspaceSidebarBlock, given `shell.phoneListMode`). */
+  sidebar: ReactNode
+  /** Pinned under the sidebar on desktop: how fresh the data is, a sync button. */
+  sidebarFooter?: ReactNode
+  shellRef?: Ref<HTMLDivElement>
+  /** The page pane's ground and margins. Defaults to the grey workspace ground. */
+  paneClassName?: string
+  paneProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>
+  children: ReactNode
+}) {
+  const { phoneListMode, phoneDetailMode, collapsed } = shell
+  return (
+    <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
+      {/* On iPhone, the desktop collapse state is ignored — list/detail mode
+          is the sole authority. Sidebar always shows in list mode. */}
+      {!phoneDetailMode && (
+        <aside
+          className={cn(
+            'overflow-hidden',
+            phoneListMode
+              ? 'flex-1'
+              : cn(
+                  'shrink-0 transition-[width,opacity] duration-200 ease-out',
+                  collapsed ? 'w-0 opacity-0' : 'w-[220px] opacity-100',
+                ),
+          )}
+          aria-hidden={!phoneListMode && collapsed}
+        >
+          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : 'w-[220px] border-r border-border/60')}>
+            <div className={cn(
+              'min-h-0 flex-1 overflow-y-auto px-3 py-4',
+              phoneListMode ? 'w-full bg-background/40' : 'bg-background/40 px-2.5',
+              // The native dock floats over the web view (64pt above the home
+              // indicator) — nothing reserves room for it, so the last row sat
+              // under it with no way to scroll clear.
+              // No padding of its own: the large-title bar spans edge to edge and
+              // the list cards inset themselves.
+              phoneListMode && 'px-0 pt-0 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
+              !phoneListMode && collapsed && 'pointer-events-none',
+            )}>
+              {sidebar}
+            </div>
+            {!phoneListMode && sidebarFooter && <div className="bg-background/40">{sidebarFooter}</div>}
+          </div>
+        </aside>
+      )}
+
+      <div
+        {...paneProps}
+        className={cn('relative min-w-0 overflow-auto', paneClassName, phoneListMode ? 'hidden' : 'flex-1')}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}

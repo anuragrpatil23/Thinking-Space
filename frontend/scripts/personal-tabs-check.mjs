@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// Checks every personal tab against the rules that keep tabs consistent and
+// the app safe to update. Run from frontend/:
+//
+//   npm run tabs:check
+//
+// It reads source text only (no build), so it takes a moment and can be run
+// after every edit. Each problem says what to do instead. A line can opt out
+// with a comment on it or on the line above:
+//
+//   // kit-exception: <why the kit cannot do this>
+//
+// and a piece built inside a tab because the kit lacks it is marked
+//
+//   // kit-candidate: <what it is>
+//
+// Both are listed at the end of a run. That list is how the kit grows: when
+// two tabs carry the same candidate, it moves into the kit
+// (docs/personal-tabs/README.md, "When the kit is missing something").
+
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/starter-tabs']
+const KIT_IMPORT = '@/components/kit'
+const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
+const TAB_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+// A hand-built element, and the kit piece that already does its job.
+const HAND_BUILT = [
+  [/<button[\s>]/, 'a hand-built <button>', 'Button, IconButtonBlock, or an `actions` list (ActionBarBlock)'],
+  [/<table[\s>]/, 'a hand-built <table>', 'DataTableBlock'],
+  [/<input[\s/>]/, 'a hand-built <input>', 'TextFieldBlock, NumberFieldBlock, DateFieldBlock, CheckboxBlock or SearchFieldBlock'],
+  [/<select[\s>]/, 'a hand-built <select>', 'SelectFieldBlock (or SegmentedToggleBlock for two or three choices)'],
+  [/<textarea[\s>]/, 'a hand-built <textarea>', 'TextAreaFieldBlock'],
+  [/<form[\s>]/, 'a hand-built <form>', 'FormBlock, or `onSubmit` on SidePanelBlock'],
+  [/<dialog[\s>]/, 'a hand-built <dialog>', 'DialogBlock, ConfirmDialogBlock or SidePanelBlock'],
+  [/<h1[\s>]/, 'a hand-built page title', "TabPageBlock's `title`"],
+  [/\bbg-card\b|\bbg-white\b|shadow-\[|\bborder-border\b/, 'a hand-built panel (its own background, border or shadow)', 'WorkspacePanelBlock, or the piece that already comes as a panel (SummaryPanelBlock, DataTableBlock, ListGroupBlock, ChartBlock)'],
+]
+
+// Things a tab must reach through the kit, and why.
+const OFF_LIMITS = [
+  [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault), or useSessionStateBlock for what only this visit needs'],
+  [/(?<![\w.])fetch\s*\(/, 'a direct fetch()', 'fetchTabWebTextOrch / fetchTabWebJsonOrch, or requestWithTabSecretOrch when a key is needed'],
+  [/window\.electronAPI/, 'the desktop bridge used directly', 'the kit function for that job; if there is none, mark a kit-candidate'],
+  [/\bsetInterval\s*\(/, 'a repeating timer', 'nothing: tabs reload when their data changes and when the window returns (docs/contracts/ENERGY.md)'],
+  [/\bgetVaultFS\b/, 'the vault file layer used directly', 'the data hooks, which never overwrite a file they could not read'],
+  [/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-zA-Z-])|\brgba?\(/, 'a colour written by hand', "the theme's classes (text-foreground, bg-card, border-border…) or a ChipBadgeBlock colour"],
+  [/(api[_-]?key|secret|token|password)\s*[:=]\s*['"`][A-Za-z0-9_\-]{16,}['"`]/i, 'what looks like a key written into the code', 'useTabSecretBlock + SecretFieldBlock: a key is typed by the person and kept encrypted, never committed'],
+]
+
+function listFiles(dir) {
+  const out = []
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith('.') || name === 'node_modules') continue
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) out.push(...listFiles(full))
+    else if (/\.(ts|tsx)$/.test(name)) out.push(full)
+  }
+  return out
+}
+
+/** Blank out comments and strings' contents so a rule never fires on prose; line numbers are kept. */
+function codeOnly(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:'"`\\])\/\/.*$/gm, (match, lead) => lead + ' '.repeat(match.length - lead.length))
+}
+
+/**
+ * Check one tab. `files` maps each path relative to the tab's folder to its
+ * text. Returns problems (must be fixed) and notes (exceptions and candidates).
+ */
+export function checkTabBlock(folderName, files) {
+  const problems = []
+  const notes = []
+  const add = (file, line, what, instead) => problems.push({ file, line, what, instead })
+
+  if (!TAB_ID.test(folderName)) add('', 0, `the folder name "${folderName}" is not a valid tab id`, 'lowercase letters, digits and dashes, such as "reading-list"')
+
+  const manifestPath = files['tab.tsx'] !== undefined ? 'tab.tsx' : files['tab.ts'] !== undefined ? 'tab.ts' : null
+  let pageFile = null
+  if (!manifestPath) {
+    add('', 0, 'the folder has no tab.tsx', "a tab.tsx that default-exports definePersonalTabBlock({ id, label, icon, load })")
+  } else {
+    const text = files[manifestPath]
+    if (!/export default definePersonalTabBlock\(/.test(text)) add(manifestPath, 1, 'tab.tsx does not default-export definePersonalTabBlock({ … })', 'copy tab.tsx from a starter tab')
+    const id = /\bid:\s*['"]([^'"]+)['"]/.exec(text)?.[1]
+    if (id !== folderName) add(manifestPath, 1, `the id is "${id ?? '(missing)'}" but the folder is "${folderName}"`, 'make them the same: the id is also the address and the data folder')
+    const load = /load:\s*\(\)\s*=>\s*import\(\s*['"]\.\/([^'"]+)['"]\s*\)/.exec(text)?.[1]
+    if (!load) {
+      add(manifestPath, 1, "there is no load: () => import('./…TabOrch')", 'the page must be imported lazily, so it is fetched only when the tab is opened')
+    } else {
+      pageFile = [`${load}.tsx`, `${load}.ts`, load].find(candidate => files[candidate] !== undefined) ?? null
+      if (!pageFile) add(manifestPath, 1, `load points at "./${load}", which does not exist`, 'point it at the tab\'s page file')
+      else if (!/TabOrch\.tsx$/.test(pageFile)) add(pageFile, 1, 'the page file is not named …TabOrch.tsx', 'rename it (for example ReadingListTabOrch.tsx); orchestrators end in Orch')
+    }
+    for (const match of text.matchAll(/^import\s[^'"]*['"]([^'"]+)['"]/gm)) {
+      if (match[1] !== KIT_IMPORT && match[1] !== 'lucide-react') add(manifestPath, 1, `tab.tsx imports "${match[1]}"`, 'tab.tsx is loaded at app start: it may import only the kit and an icon. Everything else belongs in the page file')
+    }
+  }
+
+  if (pageFile && !/<TabWorkspaceBlock[\s>]/.test(files[pageFile])) add(pageFile, 1, 'the tab is not built in a TabWorkspaceBlock', 'wrap the whole tab in <TabWorkspaceBlock tab=… title=… sections=…>: it is the frame (sidebar, ground, notices) every tab shares with F9')
+  if (!Object.values(files).some(text => /<TabPageBlock[\s>]/.test(text))) add(pageFile ?? '', 1, 'no page is built in a TabPageBlock', 'each view and each thing gets a <TabPageBlock title=…>: it owns the title, the actions and the summary column')
+
+  for (const [file, text] of Object.entries(files)) {
+    const base = file.split('/').pop()
+    if (file !== manifestPath && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
+      add(file, 1, `"${base}" does not follow the naming rule`, 'name files …Block.ts(x), use….ts or …Orch.tsx (docs/contracts/CODE-ARCHITECTURE.md)')
+    }
+    const rawLines = text.split('\n')
+    const lines = codeOnly(text).split('\n')
+    // The words after a marker, without a comment's closing `*/}`. Null when the line has no such marker.
+    const markerText = (raw, marker) => {
+      const found = new RegExp(`${marker}:(.*)$`).exec(raw ?? '')
+      return found ? found[1].split('*/')[0].trim() : null
+    }
+    // Only an exception that gives its reason switches a rule off.
+    const excused = index => Boolean(markerText(rawLines[index], 'kit-exception') || markerText(rawLines[index - 1], 'kit-exception'))
+    rawLines.forEach((raw, index) => {
+      const exception = markerText(raw, 'kit-exception')
+      if (exception) notes.push({ kind: 'exception', file, line: index + 1, text: exception })
+      if (exception === '') add(file, index + 1, 'a kit-exception with no reason', 'say why the kit cannot do this, after the colon')
+      const candidate = markerText(raw, 'kit-candidate')
+      if (candidate) notes.push({ kind: 'candidate', file, line: index + 1, text: candidate })
+    })
+    lines.forEach((line, index) => {
+      if (excused(index)) return
+      const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])
+      const source = line.trim() && from ? (from[1] ?? from[2] ?? from[3]) : null
+      if (source) {
+        if (source.startsWith('.')) {
+          const target = relative('.', join(dirname(file), source)).split('\\').join('/')
+          if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
+        } else if (!ALLOWED_PACKAGES.has(source)) {
+          add(file, index + 1, `an import from "${source}"`, `import from '${KIT_IMPORT}'. If the kit has no such piece, build it in this folder and mark it "// kit-candidate: …"`)
+        }
+      }
+      for (const [pattern, what, instead] of HAND_BUILT) if (pattern.test(line)) add(file, index + 1, what, `use ${instead} from the kit`)
+      // Rules about values look at the raw line: the stripped one has no string contents left... except
+      // that comments are gone from `line`, so test raw only where the line still has code.
+      if (!line.trim()) return
+      for (const [pattern, what, instead] of OFF_LIMITS) if (pattern.test(rawLines[index].replace(/\/\/.*$/, ''))) add(file, index + 1, what, `use ${instead}`)
+    })
+  }
+  return { problems, notes }
+}
+
+function run() {
+  let tabCount = 0
+  let problemCount = 0
+  const allNotes = []
+  for (const root of TAB_ROOTS) {
+    const rootDir = join(FRONTEND, root)
+    if (!existsSync(rootDir)) continue
+    for (const name of readdirSync(rootDir).sort()) {
+      const tabDir = join(rootDir, name)
+      if (name.startsWith('.') || !statSync(tabDir).isDirectory()) continue
+      // A repository's own folders (docs, scripts) are not tabs unless they hold a tab.tsx or look like one.
+      const files = Object.fromEntries(listFiles(tabDir).map(full => [relative(tabDir, full).split('\\').join('/'), readFileSync(full, 'utf-8')]))
+      if (Object.keys(files).length === 0) continue
+      tabCount += 1
+      const { problems, notes } = checkTabBlock(name, files)
+      for (const note of notes) allNotes.push({ ...note, tab: `${root}/${name}` })
+      if (problems.length === 0) {
+        console.log(`ok    ${root}/${name}`)
+        continue
+      }
+      problemCount += problems.length
+      console.log(`FAIL  ${root}/${name}`)
+      for (const problem of problems) {
+        const where = problem.file ? `${root}/${name}/${problem.file}${problem.line ? `:${problem.line}` : ''}` : `${root}/${name}`
+        console.log(`  ${where}\n      found: ${problem.what}\n      do:    ${problem.instead}`)
+      }
+    }
+  }
+  const candidates = allNotes.filter(note => note.kind === 'candidate')
+  const exceptions = allNotes.filter(note => note.kind === 'exception')
+  if (candidates.length > 0) {
+    console.log('\nKit candidates (built inside a tab because the kit lacks them; when two tabs need one, move it into the kit):')
+    for (const note of candidates) console.log(`  ${note.tab}/${note.file}:${note.line}  ${note.text}`)
+  }
+  if (exceptions.length > 0) {
+    console.log('\nKit exceptions (rules switched off on purpose):')
+    for (const note of exceptions) console.log(`  ${note.tab}/${note.file}:${note.line}  ${note.text}`)
+  }
+  console.log(`\n${tabCount} tab${tabCount === 1 ? '' : 's'} checked, ${problemCount} problem${problemCount === 1 ? '' : 's'}.`)
+  if (problemCount > 0) {
+    console.log('Fix each "found" by doing its "do". What each kit piece is for: docs/personal-tabs/KIT.md')
+    process.exit(1)
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()

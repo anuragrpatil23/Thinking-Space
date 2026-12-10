@@ -1,0 +1,318 @@
+import { useState, type ReactNode } from 'react'
+import { Bell, CalendarDays, Cloud, Eye, FileSearch, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout, Trash2 } from 'lucide-react'
+import {
+  BannerBlock,
+  Button,
+  CalendarMonthBlock,
+  CardGridBlock,
+  CheckboxBlock,
+  ChipBadgeBlock,
+  ConfirmDialogBlock,
+  EmptyStateBlock,
+  ErrorStateBlock,
+  IconButtonBlock,
+  InfoCardBlock,
+  InitialMarkBlock,
+  LightMarkdownTextBlock,
+  ListGroupBlock,
+  ListRowBlock,
+  LoadingStateBlock,
+  SearchFieldBlock,
+  SecretFieldBlock,
+  SwitchFieldBlock,
+  TabPageBlock,
+  TabSectionBlock,
+  SummaryPanelBlock,
+  TabWorkspaceBlock,
+  WorkspacePanelBlock,
+  TextAreaFieldBlock,
+  TimelineBlock,
+  askTabAiOrch,
+  fetchTabWebJsonOrch,
+  formatTabDayFromNowBlock,
+  monthOfTabDayBlock,
+  requestWithTabSecretOrch,
+  searchTabVaultOrch,
+  showTabNoticeBlock,
+  toTabDayBlock,
+  useOpenVaultFileBlock,
+  useTabSecretBlock,
+  useSessionStateBlock,
+  useTabTaskBlock,
+  type WorkspaceNavSectionBlock,
+} from '@/components/kit'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STARTER TAB 4 of 4: the gallery. Sample data only; nothing is saved.
+//
+// Four views, by what the pieces are for:
+//   Show     lists, the facts about one thing, cards, a calendar, a timeline
+//   Tell     the states and messages a page uses to talk to the person
+//   Ask      the AI, a web page, the vault's search: slow things behind a button
+//   Connect  a secret key and a request made with it
+// The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type View = 'show' | 'tell' | 'ask' | 'connect'
+
+function dayFromToday(offset: number): string {
+  const date = new Date()
+  date.setDate(date.getDate() + offset)
+  return toTabDayBlock(date)
+}
+
+const PLANTS = [
+  { id: 'monstera', name: 'Monstera', room: 'Living room', water: dayFromToday(1), icon: Leaf, about: 'Likes bright, indirect light. Water when the top of the soil is dry.' },
+  { id: 'basil', name: 'Basil', room: 'Kitchen', water: dayFromToday(0), icon: Sprout, about: 'Thirsty. Pinch the tops off so it grows wide instead of tall.' },
+  { id: 'fern', name: 'Boston fern', room: 'Bathroom', water: dayFromToday(3), icon: Leaf, about: 'Wants damp air. The bathroom is the right place for it.' },
+  { id: 'snake', name: 'Snake plant', room: 'Bedroom', water: dayFromToday(9), icon: Sprout, about: 'Nearly impossible to kill. Water every two weeks at most.' },
+]
+
+const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; description: string }> = [
+  { id: 'show', label: 'Show', icon: Eye, title: 'Show', description: 'Lists, facts, cards, a calendar, a timeline.' },
+  { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
+  { id: 'ask', label: 'Ask', icon: Sparkles, title: 'Ask', description: 'The AI, a web page, the vault: slow things behind a button.' },
+  { id: 'connect', label: 'Connect', icon: KeyRound, title: 'Connect', description: 'A secret key, and a request made with it.' },
+]
+
+export default function KitGalleryTabOrch() {
+  const [view, setView] = useSessionStateBlock<View>('starter-kit-gallery:view', 'show')
+  const current = VIEWS.find(entry => entry.id === view) ?? VIEWS[0]
+  const sections: WorkspaceNavSectionBlock[] = [{
+    id: 'views',
+    label: 'Kit gallery',
+    items: VIEWS.map(entry => ({ id: entry.id, label: entry.label, icon: entry.icon, active: entry.id === current.id, onSelect: () => setView(entry.id) })),
+  }]
+  return (
+    <TabWorkspaceBlock tab="starter-kit-gallery" title="Kit gallery" sections={sections}>
+      <TabPageBlock title={current.title} description={current.description} meta="Sample data; nothing here is saved">
+        {current.id === 'show' && <ShowView />}
+        {current.id === 'tell' && <TellView />}
+        {current.id === 'ask' && <AskView />}
+        {current.id === 'connect' && <ConnectView />}
+      </TabPageBlock>
+    </TabWorkspaceBlock>
+  )
+}
+
+// A part of the gallery: what it shows, the names of the pieces, then the pieces themselves.
+function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <TabSectionBlock title={title}>
+      <p className="mx-1 -mt-0.5 max-w-[80ch] text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">{note}</p>
+      {children}
+    </TabSectionBlock>
+  )
+}
+
+function ShowView() {
+  const [watered, setWatered] = useState<string[]>([])
+  const [picked, setPicked] = useState<string | null>(null)
+  const [month, setMonth] = useState(monthOfTabDayBlock())
+  const plant = PLANTS.find(entry => entry.id === picked) ?? null
+  return (
+    <>
+      <Part title="A list" note="ListGroupBlock, ListRowBlock, CheckboxBlock. A list of things with one name and one detail each. A checkbox leads a row that can be ticked off.">
+        <ListGroupBlock heading="To water" footnote="A footnote says what the list does not show.">
+          {PLANTS.map(entry => (
+            <ListRowBlock
+              key={entry.id}
+              leading={(
+                <CheckboxBlock
+                  ariaLabel={`Watered ${entry.name}`}
+                  checked={watered.includes(entry.id)}
+                  onChange={on => setWatered(current => (on ? [...current, entry.id] : current.filter(id => id !== entry.id)))}
+                />
+              )}
+              title={entry.name}
+              subtitle={entry.room}
+              meta={formatTabDayFromNowBlock(entry.water)}
+              done={watered.includes(entry.id)}
+            />
+          ))}
+        </ListGroupBlock>
+      </Part>
+
+      <Part title="The facts about one thing" note="SummaryPanelBlock, InitialMarkBlock. A label, optionally one large figure, then rows. An empty value (Fertiliser) is left out. Pick a plant.">
+        <div className="grid gap-3 md:grid-cols-[260px_minmax(0,1fr)]">
+          <ListGroupBlock>
+            {PLANTS.map(entry => (
+              <ListRowBlock key={entry.id} leading={<InitialMarkBlock name={entry.name} size={22} />} title={entry.name} subtitle={entry.room} selected={entry.id === picked} onClick={() => setPicked(entry.id)} />
+            ))}
+          </ListGroupBlock>
+          {plant ? (
+            <SummaryPanelBlock
+              label={plant.name}
+              value={formatTabDayFromNowBlock(plant.water)}
+              note="Next watering"
+              rows={[
+                { label: 'Room', value: plant.room },
+                { label: 'Fertiliser', value: '' },
+                { label: 'Care', value: plant.about, divided: true },
+              ]}
+            />
+          ) : <EmptyStateBlock compact icon={Leaf} title="Pick a plant" />}
+        </div>
+      </Part>
+
+      <Part title="Cards" note="CardGridBlock, InfoCardBlock, ChipBadgeBlock. For things browsed by sight rather than compared by numbers.">
+        <CardGridBlock>
+          {PLANTS.map(entry => (
+            <InfoCardBlock
+              key={entry.id}
+              title={entry.name}
+              description={entry.about}
+              badge={<ChipBadgeBlock color={entry.water <= dayFromToday(0) ? 'amber' : 'emerald'}>{entry.water <= dayFromToday(0) ? 'thirsty' : 'fine'}</ChipBadgeBlock>}
+              footer={<span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{entry.room}</span>}
+              onClick={() => showTabNoticeBlock({ text: `Opened ${entry.name}` })}
+            />
+          ))}
+        </CardGridBlock>
+      </Part>
+
+      <Part title="A month" note="CalendarMonthBlock. For things whose date is the point.">
+        <CalendarMonthBlock
+          month={month}
+          onMonthChange={setMonth}
+          items={PLANTS}
+          itemKey={entry => entry.id}
+          dayOf={entry => entry.water}
+          itemLabel={entry => entry.name}
+          onItemClick={entry => showTabNoticeBlock({ text: `${entry.name}: water ${formatTabDayFromNowBlock(entry.water).toLowerCase()}` })}
+          onDayClick={day => showTabNoticeBlock({ text: `Would add something on ${day}` })}
+        />
+      </Part>
+
+      <Part title="A timeline" note="TimelineBlock. What happened, day by day, read as a story.">
+        <TimelineBlock
+          items={[
+            { key: '1', day: dayFromToday(0), title: 'Watered the basil', meta: '8:10', icon: Sprout },
+            { key: '2', day: dayFromToday(0), title: 'Moved the fern', description: 'From the hall to the bathroom, for the damp air.' },
+            { key: '3', day: dayFromToday(-1), title: 'Repotted the monstera', description: 'One size up. It had roots coming out of the bottom.', icon: Leaf },
+            { key: '4', day: dayFromToday(-6), title: 'Bought a snake plant', meta: '$18' },
+          ]}
+        />
+      </Part>
+    </>
+  )
+}
+
+function TellView() {
+  const [confirming, setConfirming] = useState(false)
+  const [quiet, setQuiet] = useState(true)
+  return (
+    <>
+      <Part title="Nothing yet" note="EmptyStateBlock. Nothing here yet: say what would be, and offer the one way to add it.">
+        <EmptyStateBlock icon={Leaf} title="No plants yet" description="Add the first one and it will show up here with its watering days." action={{ label: 'Add a plant', onClick: () => showTabNoticeBlock({ text: 'Would open the add panel' }) }} />
+      </Part>
+      <Part title="Loading" note="LoadingStateBlock. Stands in for what is loading, so the page does not jump.">
+        <LoadingStateBlock rows={3} />
+      </Part>
+      <Part title="Something broke" note="ErrorStateBlock. What failed, why in plain words, and a way to try again.">
+        <ErrorStateBlock description="The folder could not be read. Check that your vault is still connected." onRetry={() => showTabNoticeBlock({ text: 'Would load again' })} />
+      </Part>
+      <Part title="Messages that stay" note="BannerBlock. A message that stays until its cause is gone. Four tones.">
+        <BannerBlock tone="info" title="Watering days are estimates">They are worked out from how often each plant was watered before.</BannerBlock>
+        <BannerBlock tone="good" title="Everything is watered" />
+        <BannerBlock tone="warn" title="Two plants have no room set" action={{ label: 'Fix', onClick: () => showTabNoticeBlock({ text: 'Would open the first one' }) }}>They will not show in the by-room view.</BannerBlock>
+        <BannerBlock tone="bad" title="The weather could not be loaded">The site did not answer. The rest of the page is unaffected.</BannerBlock>
+      </Part>
+      <Part title="Messages that pass" note="showTabNoticeBlock. A message that passes. The data hooks already show them for a failed save and for Remove, with Undo.">
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
+        </div>
+      </Part>
+      <Part title="A question, icon buttons, a switch" note="ConfirmDialogBlock, IconButtonBlock, SwitchFieldBlock. A question only for what cannot be put back. Removing one item uses Undo instead.">
+        <WorkspacePanelBlock className="flex items-center gap-3 p-4">
+          <div className="min-w-0 flex-1">
+            <SwitchFieldBlock label="Quiet mode" description="No reminders before 9 in the morning." checked={quiet} onChange={setQuiet} />
+          </div>
+          <IconButtonBlock icon={Bell} label="Remind me now" onClick={() => showTabNoticeBlock({ text: 'Reminder set' })} />
+          <IconButtonBlock icon={Trash2} label="Clear the whole history" onClick={() => setConfirming(true)} />
+        </WorkspacePanelBlock>
+        {confirming && (
+          <ConfirmDialogBlock
+            title="Clear all 42 history entries?"
+            description="This removes every past watering. It cannot be undone."
+            confirmLabel="Clear history"
+            destructive
+            onConfirm={() => { setConfirming(false); showTabNoticeBlock({ text: 'History cleared (not really: this is the gallery)' }) }}
+            onCancel={() => setConfirming(false)}
+          />
+        )}
+      </Part>
+    </>
+  )
+}
+
+function AskView() {
+  const openFile = useOpenVaultFileBlock()
+  const [question, setQuestion] = useState('In two sentences: how often should basil be watered indoors?')
+  const [query, setQuery] = useState('')
+  // useTabTaskBlock turns anything slow into { run, busy, result, error }.
+  const answer = useTabTaskBlock((text: string) => askTabAiOrch(text, { tab: 'starter-kit-gallery' }))
+  const weather = useTabTaskBlock(() =>
+    fetchTabWebJsonOrch<{ current?: { temperature_2m?: number } }>('https://api.open-meteo.com/v1/forecast?latitude=30.27&longitude=-97.74&current=temperature_2m'))
+  const search = useTabTaskBlock((words: string) => searchTabVaultOrch(words, 8))
+
+  return (
+    <>
+      <Part title="Ask the AI" note="askTabAiOrch, useTabTaskBlock. Ask the AI the person set up in Settings. The button shows it working; a failure is said in a banner.">
+        <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
+          <TextAreaFieldBlock label="Question" value={question} onChange={setQuestion} rows={2} />
+          <div><Button type="button" size="sm" className="gap-1.5" disabled={answer.busy || !question.trim()} onClick={() => void answer.run(question)}><Sparkles className="h-4 w-4" />{answer.busy ? 'Thinking…' : 'Ask'}</Button></div>
+          {answer.error && <BannerBlock tone="bad" title="The AI could not answer">{answer.error}</BannerBlock>}
+          {answer.result && <LightMarkdownTextBlock text={answer.result} className="text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100" />}
+        </WorkspacePanelBlock>
+      </Part>
+
+      <Part title="Read the web" note="fetchTabWebJsonOrch. Read a public web address. In the desktop app the main process makes the request, so sites that refuse browser pages still answer.">
+        <WorkspacePanelBlock className="flex items-center gap-3 p-4">
+          <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
+          <span className="text-[13px] text-zinc-500 dark:text-zinc-400">
+            {weather.error ?? (weather.result ? `${weather.result.current?.temperature_2m ?? '—'} °C right now` : 'From open-meteo.com, which needs no key.')}
+          </span>
+        </WorkspacePanelBlock>
+      </Part>
+
+      <Part title="Search the vault" note="searchTabVaultOrch, useOpenVaultFileBlock. Find notes in the vault and open one. This is how a tab links to what the person has already written.">
+        <SearchFieldBlock value={query} onChange={(next) => { setQuery(next); void search.run(next) }} placeholder="Search your notes" />
+        {query.trim() && search.result && (
+          search.result.length === 0
+            ? <EmptyStateBlock compact icon={FileSearch} title={`No notes match “${query}”`} />
+            : (
+              <ListGroupBlock>
+                {search.result.map(hit => <ListRowBlock key={hit.path} title={hit.name} subtitle={hit.path} onClick={() => openFile(hit.path)} />)}
+              </ListGroupBlock>
+            )
+        )}
+      </Part>
+    </>
+  )
+}
+
+function ConnectView() {
+  // One secret, for one site. The page can save it and use it; it can never read it.
+  const key = useTabSecretBlock('starter-kit-gallery', 'demo-key', 'httpbin.org')
+  const call = useTabTaskBlock(() =>
+    requestWithTabSecretOrch('starter-kit-gallery', 'demo-key', {
+      url: 'https://httpbin.org/bearer',
+      headers: { Authorization: 'Bearer {{secret}}' },
+    }))
+  return (
+    <Part title="A secret key" note="useTabSecretBlock, SecretFieldBlock, requestWithTabSecretOrch. A key for a service. It is kept encrypted by the desktop app, tied to one site, and put into the request by the app, never by the page.">
+      <WorkspacePanelBlock className="flex flex-col gap-4 p-4">
+        <SecretFieldBlock secret={key} label="Demo key (any text; it is only ever sent to httpbin.org)" />
+        <div className="flex items-center gap-3">
+          <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
+          <span className="text-[13px] text-zinc-500 dark:text-zinc-400">
+            {call.error ?? (call.result ? (call.result.ok ? 'The site accepted the key.' : `The site answered ${call.result.status}.`) : 'Write {{secret}} where the key goes; the app fills it in.')}
+          </span>
+        </div>
+      </WorkspacePanelBlock>
+    </Part>
+  )
+}

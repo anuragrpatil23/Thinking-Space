@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils'
 import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBlock'
 import { Bar, BarChart, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { feedDayNowBlock, feedDayShortLabelBlock, feedDaysAgoBlock, feedDaysEndingBlock } from '@/personal_extension/services/lego_blocks/units/feedDayBlock'
-import { FEED_PASTELS_BLOCK, F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK, F9_CHART_TOOLTIP_STYLE_BLOCK, F9FactRowBlock, F9PanelBlock } from '../units/F9NativeBlock'
+import { WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK, WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { FEED_PASTELS_BLOCK } from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
 import { useRssTopicsBlock, type useFeedAiReadBlock } from './FeedAiReaderBlock'
 import { FeedReadingNotesPanelBlock } from './FeedReadingNotesPanelBlock'
 
@@ -33,7 +34,7 @@ function DayBarsBlock({ rows, day, onPickDay }: { rows: Array<{ day: string; sto
     <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: color }} />{label}</span>
   )
   return (
-    <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+    <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">{rows.length > 0 && rows[rows.length - 1].day !== localDayBlock(new Date()) ? `The week to ${feedDayShortLabelBlock(rows[rows.length - 1].day)}` : 'The last week'}</p>
         <span className="flex items-center gap-3 text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -56,8 +57,8 @@ function DayBarsBlock({ rows, day, onPickDay }: { rows: Array<{ day: string; sto
               <YAxis width={30} tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} allowDecimals={false} tickCount={3} />
               <Tooltip
                 cursor={{ fill: 'rgba(127,127,127,0.06)' }}
-                contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-                labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+                contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+                labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
                 formatter={(value, name) => [value, name === 'stories' ? 'Stories' : name === 'read' ? 'Read by you' : 'Read by the AI']}
               />
               <Bar dataKey="stories" fill={FEED_PASTELS_BLOCK.lavender.fill} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false}>{cells(FEED_PASTELS_BLOCK.lavender.fill)}</Bar>
@@ -66,7 +67,7 @@ function DayBarsBlock({ rows, day, onPickDay }: { rows: Array<{ day: string; sto
             </BarChart>
           </ResponsiveContainer>
         </div>
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -116,7 +117,7 @@ function ArrivalsChartBlock({ rows, dayLabel }: { rows: ReturnType<typeof feedAr
     <span className="inline-flex items-center gap-1.5"><span className={line ? 'h-0.5 w-3 rounded-full' : 'h-2 w-2 rounded-[3px]'} style={{ background: color }} />{label}</span>
   )
   return (
-    <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+    <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">{dayLabel ? `When it landed on ${dayLabel}` : 'When it landed today'}</p>
         <span className="flex items-center gap-3 text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -131,8 +132,8 @@ function ArrivalsChartBlock({ rows, dayLabel }: { rows: ReturnType<typeof feedAr
             <YAxis width={30} tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} allowDecimals={false} tickCount={3} />
             <Tooltip
               cursor={{ fill: 'rgba(127,127,127,0.06)' }}
-              contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-              labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+              contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+              labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
               labelFormatter={(hour) => `${hourLabelBlock(Number(hour))}–${hourLabelBlock((Number(hour) + 1) % 24)}`}
               formatter={(value, name) => [value ?? '–', name === 'today' ? (dayLabel ?? 'Today') : 'A usual day']}
             />
@@ -141,7 +142,7 @@ function ArrivalsChartBlock({ rows, dayLabel }: { rows: ReturnType<typeof feedAr
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -354,7 +355,7 @@ function FeedTopicsPanelBlock({ topics, sourceOf, onOpenItem, dayLabel }: { topi
   const themes = topicsByThemeBlock(subjects)
   const moodThemes = topicsByThemeBlock(mood)
   return (
-    <F9PanelBlock className="overflow-hidden text-[13px]">
+    <WorkspacePanelBlock className="overflow-hidden text-[13px]">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pb-2 pt-[18px]">
         <p className="font-semibold">{dayLabel ? `What happened on ${dayLabel}` : "What's happening today"}</p>
         <span className="text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -388,7 +389,7 @@ function FeedTopicsPanelBlock({ topics, sourceOf, onOpenItem, dayLabel }: { topi
             </button>
           )
       )}
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -501,19 +502,19 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
             </OutsideCountsContextBlock.Provider>
           )
           : !isToday && todayStories.length > 0 && (
-            <F9PanelBlock className="px-5 py-4 text-[13px] text-zinc-500 dark:text-zinc-400">
+            <WorkspacePanelBlock className="px-5 py-4 text-[13px] text-zinc-500 dark:text-zinc-400">
               {reader.progress?.kind === 'topics'
                 ? `The AI is sorting the news · ${reader.progress.done} of ${reader.progress.total}`
                 : reader.available && reader.settings.on
                   ? `The AI sorts ${dayLabel}'s news into topics once today's reading is done.`
                   : `${dayLabel}'s news was never sorted into topics; turn the AI reader on in Settings → Webull to sort it.`}
-            </F9PanelBlock>
+            </WorkspacePanelBlock>
           )}
       </div>
 
       {/* Where things stand, beside the charts */}
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-        <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+        <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
           <p className="font-semibold">{isToday ? 'Today' : rssDayLabelBlock(day)}</p>
           <p className="mt-2.5 text-2xl font-semibold tabular-nums">{todayStories.length} {todayStories.length === 1 ? 'story' : 'stories'}</p>
           <p className="mb-1.5 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
@@ -542,25 +543,25 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
           )}
           <ShareRowBlock divided label="Read by you" count={todayStories.filter(s => s.read).length} total={todayStories.length} color={FEED_PASTELS_BLOCK.mint.line} />
           <ShareRowBlock label="Read by the AI" count={todayStories.filter(storyReadByAiBlock).length} total={todayStories.length} color={FEED_PASTELS_BLOCK.peach.line} />
-          {newStories !== null && <F9FactRowBlock divided label="New since your last visit" value={newStories} />}
-          <F9FactRowBlock divided={newStories === null} label={isToday ? 'This week' : `The week to ${dayLabel}`} value={weekStories} sub={(() => { const read = history.reduce((n, d) => n + d.read, 0); return `${read} read by you${weekStories ? ` · ${Math.round((read / weekStories) * 100)}%` : ''}` })()} />
-        </F9PanelBlock>
+          {newStories !== null && <WorkspaceFactRowBlock divided label="New since your last visit" value={newStories} />}
+          <WorkspaceFactRowBlock divided={newStories === null} label={isToday ? 'This week' : `The week to ${dayLabel}`} value={weekStories} sub={(() => { const read = history.reduce((n, d) => n + d.read, 0); return `${read} read by you${weekStories ? ` · ${Math.round((read / weekStories) * 100)}%` : ''}` })()} />
+        </WorkspacePanelBlock>
 
         {side}
 
         {sourcesToday.length > 0 && (
-          <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+          <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
             <p className="mb-1 font-semibold">{isToday ? 'Where it came from today' : `Where it came from on ${dayLabel}`}</p>
             {sourcesToday.map(([title, count], index) => (
-              <F9FactRowBlock key={title} divided={index > 0} label={title} value={count} />
+              <WorkspaceFactRowBlock key={title} divided={index > 0} label={title} value={count} />
             ))}
-          </F9PanelBlock>
+          </WorkspacePanelBlock>
         )}
 
         <FeedReadingNotesPanelBlock feeds={feeds} onOpenItem={onOpenItem} />
 
         {warnings.length > 0 && (
-          <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+          <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
             <p className="mb-1.5 font-semibold">Worth a look</p>
             {warnings.map((w, i) => (
               <div key={w} className={cn('flex items-start gap-2.5 py-2 text-zinc-600 dark:text-zinc-300', i > 0 && 'border-t border-zinc-200/80 dark:border-zinc-800')}>
@@ -568,7 +569,7 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
                 {w}
               </div>
             ))}
-          </F9PanelBlock>
+          </WorkspacePanelBlock>
         )}
       </div>
     </div>

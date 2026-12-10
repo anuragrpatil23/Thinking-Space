@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { closedPositionsBlock } from '@/personal_extension/services/lego_blocks/units/webullClosedPositionsBlock'
-import { setCompanyIgnoredBlock } from '@/personal_extension/thinkingspace-personal/services/lego_blocks/integrations/marketVaultBlock'
+import { privateSetCompanyIgnoredBlock as setCompanyIgnoredBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { BookOpen, ChevronRight, Binoculars, Crosshair, Eye, EyeOff, History, Rss, Wallet, type LucideIcon } from 'lucide-react'
-import {
-  dispatchWebullSidebarChromeStateBlock,
-  Webull_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK,
-} from '@/personal_extension/services/lego_blocks/units/webullSidebarChromeBlock'
+import { webullSidebarChromeBlock } from '@/personal_extension/services/lego_blocks/units/webullSidebarChromeBlock'
+import { WorkspaceShellBlock, WORKSPACE_GROUND_CLASS_BLOCK } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import BacklogListBlock from '@/components/lego_blocks/integrations/BacklogListBlock'
 import { chipColorClassBlock, type ChipColorBlock } from '@/services/lego_blocks/units/chipColorBlock'
 import NodeDetailPanelBlock from '@/components/lego_blocks/integrations/NodeDetailPanelBlock'
@@ -25,7 +24,7 @@ import { F9SyncLineBlock, openF9SyncPanelBlock } from '../units/F9SyncLineBlock'
 import { useWebullCompanyUniverseBlock } from '@/personal_extension/components/lego_blocks/hooks/useWebullCompanyUniverseBlock'
 import { loadF9SyncEngineBlock } from '@/personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
 import type { WebullUniverseCompanyBlock } from '@/personal_extension/services/lego_blocks/units/webullCompanyUniverseBlock'
-import { F9_PANEL_CLASS_BLOCK } from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
+import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { scanWebullStudyVaultBlock } from '@/personal_extension/services/lego_blocks/integrations/webullStudyVaultBlock'
 import TickerLogoBlock from '@/personal_extension/components/lego_blocks/units/TickerLogoBlock'
 import WebullFeedBlock from './WebullFeedBlock'
@@ -37,15 +36,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/lego_blocks/units/ui/card'
 import { cn } from '@/lib/utils'
-import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/useAppWorkAttentionBlock'
-import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
-import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  pushNativeWithForwardBlock,
-  setNativeNavigationStackBlock,
-} from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 import { getAllNodes, type NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/orchestrators/storageOrch'
 import {
@@ -1075,39 +1066,19 @@ export default function WebullWorkspaceBlock({
   onOpenNodeFile,
   onOpenFileForReading,
 }: WebullWorkspaceBlockProps) {
-  const { layout } = useUILayoutBlock()
-  const isIos = layout.surface === 'capacitor-ios'
-  const isIPhoneIosSurface = isIos && layout.mode === 'phone'
 
   // iPhone list/detail: Webull sidebar (subtabs + companies + add) is the
   // list page; tapping a subtab or company pushes into its content view.
   // Back returns to list. Add-company input stays in the list.
-  const [phonePickedItem, setPhonePickedItem] = useState(false)
-  const phoneListMode = isIPhoneIosSurface && !phonePickedItem
-  const phoneDetailMode = isIPhoneIosSurface && phonePickedItem
-  useNativeBackHandlerBlock({
-    active: phoneDetailMode,
-    onBack: () => setPhonePickedItem(false),
+  const shell = useWorkspaceShellBlock({
+    route: '/webull',
+    chrome: webullSidebarChromeBlock,
+    label: 'webull',
+    collapsedStorageKey: Webull_SIDE_TABS_COLLAPSED_STORAGE_KEY_BLOCK,
+    // F9 stays mounted while another tab is in front, so it keeps its button's state.
+    releaseChromeOnUnmount: false,
   })
-  const pushDetailIfPhone = useCallback((mutation: () => void) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
-      mutation()
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock(['/webull'])
-        await pushNativeWithForwardBlock('/webull', () => {
-          mutation()
-          setPhonePickedItem(true)
-        })
-      } catch (err) {
-        console.warn('[Webull] phone push failed, falling back', err)
-        mutation()
-        setPhonePickedItem(true)
-      }
-    })()
-  }, [isIPhoneIosSurface])
+  const { phoneListMode, select: pushDetailIfPhone } = shell
 
   const allWarnings = [...warnings, ...executionSyncWarnings]
   const overallRows = useMemo(() => {
@@ -1119,10 +1090,6 @@ export default function WebullWorkspaceBlock({
     [accountBalanceLegacy, assetsAccount],
   )
   const [preserveOverallContext, setPreserveOverallContext] = useState(false)
-  const [sideTabsCollapsed, setSideTabsCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false
-    return window.localStorage.getItem(Webull_SIDE_TABS_COLLAPSED_STORAGE_KEY_BLOCK) === '1'
-  })
   const [companyOrder, setCompanyOrder] = useState<string[]>(() => readPersistedCompanyOrderBlock())
   const [showArchivedByDefault, setShowArchivedByDefault] = useState<boolean>(() => readPersistedShowArchivedDefaultBlock())
   const [archivedOverrides, setArchivedOverrides] = useState<Record<string, boolean>>(() => readPersistedArchivedOverridesBlock())
@@ -1182,26 +1149,6 @@ export default function WebullWorkspaceBlock({
     return () => { cancelled = true }
   }, [executionRoot])
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(Webull_SIDE_TABS_COLLAPSED_STORAGE_KEY_BLOCK, sideTabsCollapsed ? '1' : '0')
-  }, [sideTabsCollapsed])
-
-  useEffect(() => {
-    dispatchWebullSidebarChromeStateBlock({
-      enabled: true,
-      collapsed: sideTabsCollapsed,
-      label: 'webull',
-    })
-  }, [sideTabsCollapsed])
-
-  useEffect(() => {
-    const handler = () => setSideTabsCollapsed(prev => !prev)
-    window.addEventListener(Webull_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-    return () => window.removeEventListener(Webull_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-  }, [])
-
-  const handleToggleSidebar = useCallback(() => setSideTabsCollapsed(prev => !prev), [])
   // Stable callbacks for BacklogListBlock — without these, the inline arrows
   // at the call sites broke React.memo on BacklogListBlock and forced the
   // full hierarchy list to re-render on every parent render.
@@ -1238,12 +1185,6 @@ export default function WebullWorkspaceBlock({
       </div>
     )
   }, [backlogLayoutEditMode, executionRoot, isArchivedVisibleForTickerBlock, toggleArchivedOverrideForTicker])
-  useIosSidebarSwipeBlock({
-    isIos,
-    isOpen: !sideTabsCollapsed,
-    keyboardVisible: layout.keyboardVisible,
-    onToggle: handleToggleSidebar,
-  })
 
   const selectedCompany = useMemo(
     () => executionOverview?.companies.find((company) => company.companyTicker === activeCompanyTicker) ?? null,
@@ -2680,7 +2621,7 @@ export default function WebullWorkspaceBlock({
     </div>
   )
   const overallPositionsTable = (
-    <div className={cn(F9_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
+    <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
       {backlogLayoutEditMode && (
         <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
           <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-500">
@@ -2768,7 +2709,7 @@ export default function WebullWorkspaceBlock({
   )
   const closedPositionsTable = (
     <div className="space-y-2">
-      <div className={cn(F9_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
+      <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
         <ScrollableZoomSurfaceBlock
           minWidthClassName={Webull_WIDE_TABLE_MIN_WIDTH_CLASS_BLOCK}
           controlsLabel="Zoom"
@@ -2823,83 +2764,56 @@ export default function WebullWorkspaceBlock({
   )
 
   return (
-    <div ref={tabWorkRef} className="ltm-webull-shell flex h-full min-h-0 w-full">
-      {/* On iPhone, the desktop collapse state is ignored — list/detail mode
-          is the sole authority. Sidebar always shows in list mode. */}
-      {!phoneDetailMode && (
-        <aside
-          className={cn(
-            'ltm-webull-shell-nav overflow-hidden',
-            phoneListMode
-              ? 'flex-1'
-              : cn(
-                  'shrink-0 transition-[width,opacity] duration-200 ease-out',
-                  sideTabsCollapsed ? 'w-0 opacity-0' : 'w-[220px] opacity-100',
-                ),
-          )}
-          aria-hidden={!phoneListMode && sideTabsCollapsed}
-        >
-        <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : 'w-[220px] border-r border-border/60')}>
-        <div className={cn(
-          'min-h-0 flex-1 overflow-y-auto px-3 py-4',
-          phoneListMode ? 'w-full bg-background/40' : 'bg-background/40 px-2.5',
-          // The native dock floats over the web view (64pt above the home
-          // indicator) — nothing reserves room for it, so the last company
-          // row sat under it with no way to scroll clear.
-          // No padding of its own: the large-title bar spans edge to edge and
-          // the list cards inset themselves.
-          phoneListMode && 'px-0 pt-0 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
-          !phoneListMode && sideTabsCollapsed && 'pointer-events-none',
-        )}>
-          <WebullSidebarBlock
-            phoneListMode={phoneListMode}
-            executionRoot={executionRoot}
-            views={subtabs.map((subtab) => ({
-              id: subtab.id,
-              label: subtab.label,
-              icon: WEBULL_SUBTAB_ICONS[subtab.id],
-              active: activeSubtabId === subtab.id && !companyPageOpen,
-              onSelect: () => pushDetailIfPhone(() => {
-                onSelectSubtab(subtab.id)
-                setPreserveOverallContext(false)
-                setVirtualCompany(null)
-                onSelectCompanyTicker(null)
-              }),
-            }))}
-            companies={companyUniverse}
-            activeCompanyKey={showCompanyView && selectedCompany
-              ? selectedCompany.companyTicker.toUpperCase()
-              : showVirtualCompany ? virtualCompany?.key ?? null : null}
-            onSelectCompany={(company) => pushDetailIfPhone(() => {
+    <WorkspaceShellBlock
+      shell={shell}
+      shellRef={tabWorkRef}
+      sidebar={(
+        <WebullSidebarBlock
+          phoneListMode={phoneListMode}
+          executionRoot={executionRoot}
+          views={subtabs.map((subtab) => ({
+            id: subtab.id,
+            label: subtab.label,
+            icon: WEBULL_SUBTAB_ICONS[subtab.id],
+            active: activeSubtabId === subtab.id && !companyPageOpen,
+            onSelect: () => pushDetailIfPhone(() => {
+              onSelectSubtab(subtab.id)
               setPreserveOverallContext(false)
-              const folder = company.hasExecutionFolder && company.ticker
-                ? executionOverview?.companies.find(c => c.companyTicker.toUpperCase() === company.ticker)
-                : undefined
-              if (folder) {
-                setVirtualCompany(null)
-                onSelectCompanyTicker(folder.companyTicker)
-              } else {
-                onSelectCompanyTicker(null)
-                setVirtualCompany(company)
-              }
-            })}
-          />
-        </div>
-        {/* How fresh your data is, and Sync yours (desktop) */}
-        {!phoneListMode && <div className="bg-background/40"><F9SyncLineBlock account={{ details: webullAccountDetails, warnings: allWarnings.length, fetchedAt: fetchedAt ?? null }} /></div>}
-        </div>
-        </aside>
+              setVirtualCompany(null)
+              onSelectCompanyTicker(null)
+            }),
+          }))}
+          companies={companyUniverse}
+          activeCompanyKey={showCompanyView && selectedCompany
+            ? selectedCompany.companyTicker.toUpperCase()
+            : showVirtualCompany ? virtualCompany?.key ?? null : null}
+          onSelectCompany={(company) => pushDetailIfPhone(() => {
+            setPreserveOverallContext(false)
+            const folder = company.hasExecutionFolder && company.ticker
+              ? executionOverview?.companies.find(c => c.companyTicker.toUpperCase() === company.ticker)
+              : undefined
+            if (folder) {
+              setVirtualCompany(null)
+              onSelectCompanyTicker(folder.companyTicker)
+            } else {
+              onSelectCompanyTicker(null)
+              setVirtualCompany(company)
+            }
+          })}
+        />
       )}
-
-      {/* data-f9-pane: a record board that is the whole page (the private
-          RecordBoardPageBlock) lays itself over this pane, edge to edge. */}
-      <div data-f9-pane className={cn(
-        'relative min-w-0 overflow-auto px-6 py-5',
+      // How fresh your data is, and Sync yours (desktop)
+      sidebarFooter={<F9SyncLineBlock account={{ details: webullAccountDetails, warnings: allWarnings.length, fetchedAt: fetchedAt ?? null }} />}
+      // data-f9-pane: a record board that is the whole page (the private
+      // RecordBoardPageBlock) lays itself over this pane, edge to edge.
+      paneProps={{ 'data-f9-pane': '' }}
+      paneClassName={cn(
+        'px-6 py-5',
         // The company page is the first F9 view on the native ground: grey,
         // with white panels instead of one big card.
-        nativeView && 'bg-[#F5F5F7] px-7 py-6 dark:bg-zinc-950',
-        phoneListMode ? 'hidden' : 'flex-1',
-      )}>
+        nativeView && WORKSPACE_GROUND_CLASS_BLOCK,
+      )}
+    >
       {pageTitle && !privateViewActive && !nativeView && (
         <div className="mb-4">
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{pageTitle}</h1>
@@ -2934,7 +2848,7 @@ export default function WebullWorkspaceBlock({
 
         <CardContent className={cn('space-y-4', nativeView && 'p-0')}>
           {projectTagsOpen && !privateViewActive && (
-            <div id="webull-project-tags" className={cn('scroll-mt-4 p-3', nativeView ? F9_PANEL_CLASS_BLOCK : 'rounded-xl border bg-background')}>
+            <div id="webull-project-tags" className={cn('scroll-mt-4 p-3', nativeView ? WORKSPACE_PANEL_CLASS_BLOCK : 'rounded-xl border bg-background')}>
               <TagListEditorBlock
                 heading="Project Tags"
                 tags={availableProjectPresetTags}
@@ -3137,7 +3051,7 @@ export default function WebullWorkspaceBlock({
                 <div className="space-y-3">
                   {PrivateCompanyWhatIfBlock && executionRoot && (
                     <Suspense fallback={null}>
-                      <div className={cn(F9_PANEL_CLASS_BLOCK, 'px-4 py-3')}>
+                      <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'px-4 py-3')}>
                         <PrivateCompanyWhatIfBlock
                           ticker={selectedCompany.companyTicker}
                           executionRoot={executionRoot}
@@ -3148,7 +3062,7 @@ export default function WebullWorkspaceBlock({
                       </div>
                     </Suspense>
                   )}
-                  <div className={cn(F9_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
+                  <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
                     {backlogLayoutEditMode && (
                     <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
                         <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-500">
@@ -3442,7 +3356,6 @@ export default function WebullWorkspaceBlock({
           onOpenFile={() => onOpenNodeFile(detailPanelNode.filePath)}
         />
       )}
-      </div>
-    </div>
+    </WorkspaceShellBlock>
   )
 }

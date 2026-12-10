@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { IGNORED_COMPANIES_CHANGED_EVENT_BLOCK, ignoredTickersBlock, setCompanyIgnoredBlock } from '@/personal_extension/thinkingspace-personal/services/lego_blocks/integrations/marketVaultBlock'
+import { IGNORED_COMPANIES_CHANGED_EVENT_BLOCK, privateIgnoredTickersBlock as ignoredTickersBlock, privateSetCompanyIgnoredBlock as setCompanyIgnoredBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 
 /**
  * Settings → Webull → Ignored: the companies set to Ignore (from a company

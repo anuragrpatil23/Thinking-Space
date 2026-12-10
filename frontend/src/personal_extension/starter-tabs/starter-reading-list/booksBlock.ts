@@ -1,0 +1,46 @@
+import { defineTabCollectionOrch, tabField, type ChipColorBlock, type TabRecordBlock } from '@/components/kit'
+
+// How a book is stored, and the words and colours for its stored values.
+// Declared once, here, and imported by the page and the panel.
+//
+// Each field is a line in the note's frontmatter. `title` and the note's text
+// (`body`) come with every record and are not declared.
+//
+//   personal-tabs/starter-reading-list/books/dune-4f2a.md
+//   ---
+//   title: Dune
+//   author: Frank Herbert
+//   status: reading
+//   pages: 612
+//   tags: [sci-fi]
+//   ---
+//   Notes about the book, as ordinary markdown.
+
+export const BOOK_STATUSES = ['to-read', 'reading', 'done'] as const
+export type BookStatus = (typeof BOOK_STATUSES)[number]
+
+export const books = defineTabCollectionOrch({
+  tab: 'starter-reading-list',
+  name: 'books',
+  fields: {
+    author: tabField.text(),
+    status: tabField.choice(BOOK_STATUSES),
+    pages: tabField.number(),
+    finished: tabField.date(),
+    tags: tabField.list(),
+  },
+})
+
+export type Book = TabRecordBlock<typeof books.fields>
+
+// Stored values are plain words that read well in the file ("to-read");
+// what the person sees is said here.
+export const BOOK_STATUS_LABEL: Record<BookStatus, string> = { 'to-read': 'To read', reading: 'Reading', done: 'Done' }
+export const BOOK_STATUS_COLOR: Record<BookStatus, ChipColorBlock> = { 'to-read': 'zinc', reading: 'blue', done: 'emerald' }
+
+/** Table and sidebar group headings, in the order a book moves through them. */
+export const BOOK_GROUPS: Array<{ id: BookStatus; label: string; dot: 'sky' | 'zinc' | 'emerald'; hint: string }> = [
+  { id: 'reading', label: 'Reading', dot: 'sky', hint: 'Books you are in the middle of' },
+  { id: 'to-read', label: 'To read', dot: 'zinc', hint: 'Books waiting their turn' },
+  { id: 'done', label: 'Done', dot: 'emerald', hint: 'Books you finished' },
+]

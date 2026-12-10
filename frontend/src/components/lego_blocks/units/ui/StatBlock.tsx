@@ -1,0 +1,130 @@
+import type { ComponentType, ReactNode } from 'react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { WORKSPACE_PANEL_CLASS_BLOCK, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { cn } from '@/lib/utils'
+
+export interface StatTrendBlock {
+  direction: 'up' | 'down' | 'flat'
+  /** "+2 this week", "−1.4 kg since Nov". */
+  text: string
+  /**
+   * Whether this direction is good news. It sets the colour, because up is not
+   * always good (weight, spending). Leave out for a neutral grey.
+   */
+  good?: boolean
+}
+
+/**
+ * One number that matters, with its name above and, optionally, how it is
+ * moving below. Use two to four in a StatRowBlock at the top of a page; more
+ * than four and none of them reads as important.
+ */
+export function StatBlock({
+  label,
+  value,
+  hint,
+  trend,
+  icon: Icon,
+  aside,
+  onClick,
+}: {
+  label: string
+  /** Already formatted: "1,240", "$82.50", "68%". */
+  value: ReactNode
+  /** A quiet line under the number, when there is no trend: "of 24 books". */
+  hint?: ReactNode
+  trend?: StatTrendBlock
+  icon?: ComponentType<{ className?: string }>
+  /** Something small on the right, such as a SparklineBlock. */
+  aside?: ReactNode
+  onClick?: () => void
+}) {
+  const TrendIcon = trend?.direction === 'up' ? ArrowUpRight : trend?.direction === 'down' ? ArrowDownRight : ArrowRight
+  const trendClass = trend?.good === undefined ? 'text-muted-foreground'
+    : trend.good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+  const body = (
+    <>
+      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        {Icon && <Icon className="h-3.5 w-3.5" />}
+        <span className="truncate">{label}</span>
+      </div>
+      <div className="mt-1.5 flex items-end justify-between gap-3">
+        <div className="truncate text-[24px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}</div>
+        {aside && <div className="shrink-0">{aside}</div>}
+      </div>
+      {trend ? (
+        <div className={cn('mt-2 flex items-center gap-1 text-[12px]', trendClass)}>
+          <TrendIcon className="h-3.5 w-3.5" />
+          <span className="truncate">{trend.text}</span>
+        </div>
+      ) : hint ? <div className="mt-2 truncate text-[12px] text-muted-foreground">{hint}</div> : null}
+    </>
+  )
+  // A button lays its content out in a row unless told otherwise, so the column is explicit.
+  const frame = cn(WORKSPACE_PANEL_CLASS_BLOCK, 'flex flex-col items-stretch p-4 text-left')
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cn(frame, 'transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>
+        {body}
+      </button>
+    )
+  }
+  return <div className={frame}>{body}</div>
+}
+
+/** Lays StatBlocks out in an even row that wraps to two columns on a phone. */
+export function StatRowBlock({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+}
+
+export interface SummaryRowBlock {
+  label: ReactNode
+  value: ReactNode
+  /** A second, quieter line under the value. */
+  sub?: ReactNode
+  /** Colours the value: `up` green, `down` red. Use only where up and down mean good and bad. */
+  tone?: 'up' | 'down' | null
+  /** Starts a new group: a hairline above it. */
+  divided?: boolean
+}
+
+/**
+ * A page's answer in a few numbers: a small label, optionally one large
+ * figure with a line under it, then rows of label and value. It is what goes
+ * in a TabPageBlock's `aside` ("Studied · 23 businesses · This year 23 · …"),
+ * and, without the large figure, the facts about one thing on its own page.
+ * A row whose value is empty is left out, so the panel never has holes.
+ */
+export function SummaryPanelBlock({
+  label,
+  value,
+  note,
+  rows = [],
+  children,
+  className,
+}: {
+  label: string
+  /** The headline figure, already formatted: "23 businesses". */
+  value?: ReactNode
+  /** One quiet line under the figure: "Latest: Dune, Dec 8". */
+  note?: ReactNode
+  rows?: SummaryRowBlock[]
+  /** Anything else that belongs in the panel, under the rows. */
+  children?: ReactNode
+  className?: string
+}) {
+  const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false)
+  return (
+    <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-[13px]', className)}>
+      <p className="font-semibold text-zinc-900 dark:text-zinc-50">{label}</p>
+      {value !== undefined && <p className="mt-2 text-[22px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>}
+      {note && <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{note}</p>}
+      <div className={cn('divide-y divide-zinc-200/80 dark:divide-zinc-800', (value !== undefined || note) ? 'mt-2' : 'mt-1')}>
+        {filled.map((row, index) => (
+          <WorkspaceFactRowBlock key={index} label={row.label} value={row.value} sub={row.sub} tone={row.tone} divided={row.divided} />
+        ))}
+      </div>
+      {children}
+    </WorkspacePanelBlock>
+  )
+}

@@ -48,6 +48,9 @@ const PasswordManager = lazy(() => import('./pages/PasswordManager'))
 const WebullPage = lazy(() => import('./personal_extension/pages/WebullPage'))
 import ToolsShellBlock, { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
 import ToolsLandingBlock from './components/lego_blocks/units/ui/ToolsLandingBlock'
+import PersonalTabHostBlock from './components/lego_blocks/integrations/PersonalTabHostBlock'
+import { isPersonalTabRouteBlock, personalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
+import { PERSONAL_TABS_BLOCK } from './components/lego_blocks/units/personalTabsBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
 import { FrozenRouteBlock } from './components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from './components/lego_blocks/units/RouteActivityProviderBlock'
@@ -206,6 +209,10 @@ import {
   type SiResearchSidebarChromeStateBlock,
 } from '@/personal_extension/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import {
+  workspaceTabSidebarChromeBlock,
+  type WorkspaceTabSidebarChromeStateBlock,
+} from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
+import {
   toolsSidebarChromeBlock,
   type ToolsSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
@@ -360,6 +367,8 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   // keeps its own address.
   { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
+  // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
+  ...PERSONAL_TABS_BLOCK.map(tab => ({ to: personalTabRouteBlock(tab.id), label: tab.label, icon: tab.icon })),
 ].filter(item => !isHiddenInStaticWebBuildBlock(item.to))
 
 // The native iOS rail is a fixed list (RailView.swift); these two rows show
@@ -649,6 +658,10 @@ function App() {
     collapsed: false,
     label: 'si-research',
   })
+  const [workspaceTabSidebarChromeState, setWorkspaceTabSidebarChromeState] = useState<WorkspaceTabSidebarChromeStateBlock>({
+    enabled: false,
+    collapsed: false,
+  })
   const [toolsSidebarChromeState, setToolsSidebarChromeState] = useState<ToolsSidebarChromeStateBlock>({
     enabled: false,
     collapsed: false,
@@ -780,6 +793,7 @@ function App() {
   const showOrganizerHeaderToggle = showOrganizerSidebarChromeControl && organizerSidebarChromeState.showHeaderToggle
   const showWebullSidebarChromeControl = location.pathname === '/webull' && webullSidebarChromeState.enabled
   const showSiResearchSidebarChromeControl = location.pathname === '/si-research' && siResearchSidebarChromeState.enabled
+  const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
   const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled && TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname)
   const showSettingsSidebarChromeControl = location.pathname === '/settings' && settingsSidebarChromeState.enabled
   // Reading and AI Textbooks share one side menu, so they share its button.
@@ -792,6 +806,7 @@ function App() {
     || showOrganizerSidebarChromeControl
     || showWebullSidebarChromeControl
     || showSiResearchSidebarChromeControl
+    || showWorkspaceTabSidebarChromeControl
     || showToolsSidebarChromeControl
     || showSettingsSidebarChromeControl
   const isElectronDesktopSurface = layout.surface === 'electron' && layout.mode === 'desktop'
@@ -1134,6 +1149,13 @@ function App() {
       toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {
+      id: 'workspace-tab',
+      show: showWorkspaceTabSidebarChromeControl,
+      block: workspaceTabSidebarChromeBlock,
+      collapsed: Boolean(workspaceTabSidebarChromeState.collapsed),
+      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
+    },
+    {
       id: 'tools',
       show: showToolsSidebarChromeControl,
       block: toolsSidebarChromeBlock,
@@ -1288,6 +1310,14 @@ function App() {
         label: siResearchSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
       }
     }
+    if (showWorkspaceTabSidebarChromeControl) {
+      return {
+        kind: 'workspace-tab-sidebar',
+        enabled: layout.mode !== 'phone',
+        active: !workspaceTabSidebarChromeState.collapsed,
+        label: workspaceTabSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
+      }
+    }
     if (showSettingsSidebarChromeControl) {
       return {
         kind: 'settings-sidebar',
@@ -1327,6 +1357,8 @@ function App() {
     showWebullSidebarChromeControl,
     showSiResearchSidebarChromeControl,
     siResearchSidebarChromeState.collapsed,
+    showWorkspaceTabSidebarChromeControl,
+    workspaceTabSidebarChromeState.collapsed,
     settingsSidebarChromeState.collapsed,
     thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
     webSidebarChromeState.collapsed,
@@ -1921,6 +1953,9 @@ function App() {
         return
       case 'si-research-sidebar':
         siResearchSidebarChromeBlock.dispatchToggle()
+        return
+      case 'workspace-tab-sidebar':
+        workspaceTabSidebarChromeBlock.dispatchToggle()
         return
       case 'settings-sidebar':
         settingsSidebarChromeBlock.dispatchToggle()
@@ -2585,6 +2620,16 @@ function App() {
     },
   )
 
+  useChromeStateEventBlock<WorkspaceTabSidebarChromeStateBlock>(
+    workspaceTabSidebarChromeBlock.stateEvent,
+    (detail) => {
+      setWorkspaceTabSidebarChromeState({
+        enabled: Boolean(detail.enabled),
+        collapsed: Boolean(detail.collapsed),
+      })
+    },
+  )
+
   useChromeStateEventBlock<ReadingSidebarChromeStateBlock>(
     readingSidebarChromeBlock.stateEvent,
     (detail) => {
@@ -3203,6 +3248,9 @@ function App() {
                   <Route path="/vault-graph" element={<VaultGraph />} />
                   <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
                   {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
+                  {PERSONAL_TABS_BLOCK.map(tab => (
+                    <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabHostBlock tab={tab} /></div>} />
+                  ))}
                   {PrivateSiResearchBlock && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchBlock /></div>} />}
                   <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
                   <Route path="/worked-on" element={<HomeSection section="worked-on" />} />

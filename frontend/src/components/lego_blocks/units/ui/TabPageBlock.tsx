@@ -1,0 +1,155 @@
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
+import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
+import {
+  dismissTabNoticeBlock,
+  getTabNoticesBlock,
+  subscribeTabNoticesBlock,
+  type TabNoticeBlock,
+} from '@/services/lego_blocks/units/tabNoticeBlock'
+import { cn } from '@/lib/utils'
+
+// One page of a workspace tab, in the shape F9's pages have: a large title
+// with one line under it, the page's actions on the right, then the content,
+// with an optional column of summary panels beside it.
+//
+// It sits inside a TabWorkspaceBlock, which gives it the grey ground and the
+// margins. It owns the title's size, where actions go and how the two columns
+// behave, so a tab never sets those itself.
+
+export function TabPageBlock({
+  title,
+  description,
+  meta,
+  actions = [],
+  toolbar,
+  aside,
+  children,
+}: {
+  title: string
+  /** One line under the title: what this page is for ("Understand a business really well."), or a live summary. */
+  description?: ReactNode
+  /** Small quiet text on the right of the title: how fresh the data is, a count. */
+  meta?: ReactNode
+  /** Everything the page can do. The bar shows what fits and puts the rest in a menu. */
+  actions?: TabActionBlock[]
+  /** A row under the title for finding things: a SearchFieldBlock, a WorkspaceSegmentedBlock. */
+  toolbar?: ReactNode
+  /**
+   * A narrow column on the right: the page's answer in a few numbers
+   * (SummaryPanelBlocks). On a narrow window it moves above the content.
+   */
+  aside?: ReactNode
+  children: ReactNode
+}) {
+  const { isPhone } = useTabLayoutBlock()
+  return (
+    <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-[13px] text-zinc-900 dark:text-zinc-100', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-bold leading-tight tracking-tight">{title}</h1>
+          {description && <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">{description}</p>}
+        </div>
+        <div className="flex items-center gap-3 pt-1">
+          {meta && <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{meta}</div>}
+          <ActionBarBlock actions={actions} />
+        </div>
+      </header>
+      {toolbar && <div className="flex flex-wrap items-center gap-2">{toolbar}</div>}
+      {aside ? (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-4">{children}</div>
+          <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-none">{aside}</aside>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      )}
+    </div>
+  )
+}
+
+/** A titled part of a page: a small grey label, then its content. Do not nest them. */
+export function TabSectionBlock({
+  title,
+  trailing,
+  children,
+  className,
+}: {
+  title: string
+  /** On the label's line, at its end: a WorkspaceSegmentedBlock, a count, a quiet link. */
+  trailing?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={className}>
+      <WorkspaceSectionLabelBlock trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
+      <div className="flex flex-col gap-3">{children}</div>
+    </section>
+  )
+}
+
+const NOTICE_TONE_CLASS: Record<TabNoticeBlock['tone'], string> = {
+  plain: 'border-border/70 bg-card text-foreground',
+  good: 'border-emerald-500/30 bg-card text-foreground',
+  bad: 'border-red-500/40 bg-card text-foreground',
+}
+
+function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => dismissTabNoticeBlock(notice.id), notice.durationMs)
+    return () => window.clearTimeout(timer)
+  }, [notice.id, notice.durationMs])
+  return (
+    <div
+      role={notice.tone === 'bad' ? 'alert' : 'status'}
+      className={cn(
+        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_8px_30px_rgba(20,20,24,0.16)] ltm-animate-fade-in',
+        NOTICE_TONE_CLASS[notice.tone],
+      )}
+    >
+      <span
+        className={cn(
+          'h-1.5 w-1.5 shrink-0 rounded-full',
+          notice.tone === 'good' ? 'bg-emerald-500' : notice.tone === 'bad' ? 'bg-red-500' : 'bg-muted-foreground/50',
+        )}
+      />
+      <span className="min-w-0 flex-1 leading-snug">{notice.text}</span>
+      {notice.action && (
+        <button
+          type="button"
+          className="shrink-0 rounded-md px-2 py-1 text-[13px] font-semibold text-foreground underline-offset-2 hover:underline"
+          onClick={() => {
+            void notice.action?.run()
+            dismissTabNoticeBlock(notice.id)
+          }}
+        >
+          {notice.action.label}
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="Dismiss"
+        className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        onClick={() => dismissTabNoticeBlock(notice.id)}
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )
+}
+
+/** Draws the notices from `showTabNoticeBlock`. TabWorkspaceBlock includes it; a tab never adds one. */
+export function TabNoticeHostBlock() {
+  const notices = useSyncExternalStore(subscribeTabNoticesBlock, getTabNoticesBlock, getTabNoticesBlock)
+  if (notices.length === 0 || typeof document === 'undefined') return null
+  return createPortal(
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--ltm-safe-bottom,0px)+1.25rem)] z-[140] flex flex-col items-center gap-2 px-4 max-sm:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
+      {notices.map(notice => <TabNoticeItem key={notice.id} notice={notice} />)}
+    </div>,
+    document.body,
+  )
+}

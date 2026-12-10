@@ -11,7 +11,7 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { useStatementsChangedBlock } from '@/personal_extension/components/lego_blocks/hooks/useStatementsChangedBlock'
-import { F9PanelBlock } from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
+import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
   statementFoldersBlock,
   statementAccountsBlock,
@@ -161,7 +161,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
   }
 
   return (
-    <F9PanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <WorkspacePanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0 space-y-4">
         {accounts === null ? <p className="text-zinc-500">Reading the statements folder…</p>
           : rows.length + inbox.length === 0 ? <p className="text-zinc-500">No statements in {root} yet.</p>
@@ -264,6 +264,6 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
         <input ref={input} type="file" multiple accept="application/pdf,.pdf" className="hidden" onChange={e => { const files = e.target.files; void take(files).finally(() => { e.target.value = '' }) }} />
         {error && <p className="mt-2 text-[12px] text-red-600 dark:text-red-400">{error}</p>}
       </div>
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }

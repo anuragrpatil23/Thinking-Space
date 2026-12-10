@@ -190,6 +190,10 @@ interface ElectronAPI {
   selectVaultFolder(): Promise<string | null>
   openExternal?(url: string): Promise<void>
   fetchText?(url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }>
+  tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
+  tabSecretSave?(tab: string, name: string, value: string, host: string): Promise<{ saved: boolean; hint: string; host: string }>
+  tabSecretClear?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
+  tabSecretRequest?(input: { tab: string; name: string; url: string; method?: string; headers?: Record<string, string>; body?: string }): Promise<{ status: number; body: string }>
   runAfterDailyPassHook?(): Promise<{ ran: boolean; code: number | null; output: string }>
   fetchBytes?(url: string, options?: { userAgent?: string }): Promise<{ status: number; bytesBase64: string; contentType: string | null }>
   /** An SEC filing document (www.sec.gov only), rendered and printed to PDF in main */

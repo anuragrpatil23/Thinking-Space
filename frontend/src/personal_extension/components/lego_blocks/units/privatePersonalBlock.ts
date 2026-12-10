@@ -13,6 +13,25 @@ const GAPS_MODULES = import.meta.glob<{ default: ComponentType }>('../../../thin
 const loadGaps = Object.values(GAPS_MODULES)[0]
 
 export const GAPS_TAB_AVAILABLE = Boolean(loadGaps)
+
+// Ignoring a company is written by the private folder's market vault block.
+// Public code reaches it only through here, so the app still starts when the
+// folder is missing: then no company is ignored and setting one does nothing.
+// The event's name is repeated from that block; the two must stay the same.
+export const IGNORED_COMPANIES_CHANGED_EVENT_BLOCK = 'thinkingspace:ignored-companies-changed'
+const MARKET_VAULT_MODULES = import.meta.glob<{
+  ignoredTickersBlock: (executionRoot: string) => Promise<string[]>
+  setCompanyIgnoredBlock: (executionRoot: string, ticker: string, ignored: boolean) => Promise<void>
+}>('../../../thinkingspace-personal/services/lego_blocks/integrations/marketVaultBlock.ts')
+const loadMarketVault = Object.values(MARKET_VAULT_MODULES)[0]
+
+export async function privateIgnoredTickersBlock(executionRoot: string): Promise<string[]> {
+  return loadMarketVault ? (await loadMarketVault()).ignoredTickersBlock(executionRoot) : []
+}
+
+export async function privateSetCompanyIgnoredBlock(executionRoot: string, ticker: string, ignored: boolean): Promise<void> {
+  if (loadMarketVault) await (await loadMarketVault()).setCompanyIgnoredBlock(executionRoot, ticker, ignored)
+}
 export const PrivateGapsBlock = loadGaps ? lazy(loadGaps) : null
 
 // The company page's gaps section lives in the same private folder; without it

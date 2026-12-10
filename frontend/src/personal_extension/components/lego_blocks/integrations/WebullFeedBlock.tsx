@@ -46,7 +46,7 @@ import { writeFeedReadLogsOrch } from '@/personal_extension/services/orchestrato
 import { readWebullExecutionSettingsOrch } from '@/personal_extension/services/orchestrators/webullExecutionSettingsOrch'
 import { feedReadLogPathBlock, feedThemeListPathBlock } from '@/personal_extension/services/lego_blocks/units/feedReadLogBlock'
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
-import { F9_CHART_TOOLTIP_STYLE_BLOCK, F9PanelBlock, F9SegmentedBlock } from '../units/F9NativeBlock'
+import { WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK, WorkspacePanelBlock, WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 // F9's Feed: the front of the loop, where things are first seen. One product
 // in three views: Overview (where things stand, what is loud, what needs
@@ -157,7 +157,7 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
     return <p className="mx-1 text-[12px] text-zinc-500 dark:text-zinc-400">Library full text is filled in from the desktop app.</p>
   }
   return (
-    <F9PanelBlock className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[13px]">
+    <WorkspacePanelBlock className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[13px]">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Show each article in the pass" className="inline-flex items-center gap-1 font-semibold hover:underline">
         <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />Library
       </button>
@@ -196,7 +196,7 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
       <span className="basis-full text-[12px] text-zinc-500 dark:text-zinc-400">
         Prices, Value Line, earnings calls and the rest of the market data: the sync line at the bottom of the F9 sidebar.
       </span>
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -263,7 +263,7 @@ function VolumeTooltipBlock({ active, payload, colors }: {
     </div>
   )
   return (
-    <div style={F9_CHART_TOOLTIP_STYLE_BLOCK} className="min-w-[150px] space-y-1 px-3 py-2">
+    <div style={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK} className="min-w-[150px] space-y-1 px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-zinc-500 dark:text-zinc-400">{d.label}{d.today ? ', so far' : ''}</span>
         <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{d.all.toLocaleString()}</span>
@@ -309,7 +309,7 @@ function VolumeChartBlock({ day, onPickDay }: { day: string; onPickDay: (day: st
   )
   const tick = { fontSize: 10, fill: isDark ? '#71717a' : '#8E8E93' }
   return (
-    <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+    <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
       <div ref={hostRef} className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex items-baseline gap-2">
           <p className="font-semibold">Articles per day</p>
@@ -355,7 +355,7 @@ function VolumeChartBlock({ day, onPickDay }: { day: string; onPickDay: (day: st
           </BarChart>
         </ResponsiveContainer>
       </div>
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -535,7 +535,7 @@ function SourcesBlock() {
   })
 
   if (groups.length === 0 && aiGroups.length === 0) {
-    return <F9PanelBlock className="px-5 py-6 text-[13px] text-zinc-500 dark:text-zinc-400">No sources yet. Add feeds in Settings → RSS.</F9PanelBlock>
+    return <WorkspacePanelBlock className="px-5 py-6 text-[13px] text-zinc-500 dark:text-zinc-400">No sources yet. Add feeds in Settings → RSS.</WorkspacePanelBlock>
   }
 
   const sourceRow = (feed: (typeof groups)[number]['feeds'][number], indent: boolean) => {
@@ -572,7 +572,7 @@ function SourcesBlock() {
   return (
     <div className="flex flex-col gap-4">
       {attention.length > 0 && (
-        <F9PanelBlock className="overflow-hidden text-[13px]">
+        <WorkspacePanelBlock className="overflow-hidden text-[13px]">
           <div className="px-5 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Needs attention</div>
           {attention.map(({ feed, reason, detail, tone }) => (
             <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pl-5 pr-4 dark:border-zinc-800">
@@ -587,10 +587,10 @@ function SourcesBlock() {
               />
             </div>
           ))}
-        </F9PanelBlock>
+        </WorkspacePanelBlock>
       )}
 
-      <F9PanelBlock className="overflow-hidden text-[13px]">
+      <WorkspacePanelBlock className="overflow-hidden text-[13px]">
         <div className="flex items-center gap-4 px-5 pb-1.5 pt-3 text-[11px] text-zinc-500 dark:text-zinc-400">
           <span className="flex-1 font-semibold uppercase tracking-wide">Sources</span>
           <span>Readable this week</span>
@@ -639,7 +639,7 @@ function SourcesBlock() {
             </div>
           )
         })}
-      </F9PanelBlock>
+      </WorkspacePanelBlock>
 
       {aiGroups.length > 0 && <AiReadsPanelBlock groups={aiGroups} healthById={healthById} errorById={errorById} lastItemById={lastItemById} />}
     </div>
@@ -671,7 +671,7 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
   })
   const silent = (id: string) => (errorById.get(id) && !healthById.get(id)?.total) || Date.now() - (lastItemById.get(id) ?? 0) > 14 * 86_400_000
   return (
-    <F9PanelBlock className="overflow-hidden text-[13px]">
+    <WorkspacePanelBlock className="overflow-hidden text-[13px]">
       <div className="px-5 pb-2 pt-3">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">AI reads</div>
         <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -714,7 +714,7 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
           </div>
         )
       })}
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -904,7 +904,7 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
           </h1>
           {!compactHeader && <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">Where things are first seen. Write down what you notice.</p>}
         </div>
-        <F9SegmentedBlock ariaLabel="Feed view" value={view} onChange={setView} options={[
+        <WorkspaceSegmentedBlock ariaLabel="Feed view" value={view} onChange={setView} options={[
           { value: 'overview', label: 'Overview' },
           { value: 'reading', label: 'Reading' },
           ...(FEED_DROPS_AVAILABLE ? [{ value: 'drops' as const, label: 'Drops' }] : []),
@@ -954,16 +954,16 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
           <div className="flex min-h-0">
             {/* The sources as notebook tabs: their own narrow column, flush against the card's left edge */}
             <div ref={setSourceTabsHost} className="relative z-10 w-[30px] shrink-0 pt-14" />
-            <F9PanelBlock className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><div className="h-full min-h-0 flex-1">{panel}</div></F9PanelBlock>
+            <WorkspacePanelBlock className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><div className="h-full min-h-0 flex-1">{panel}</div></WorkspacePanelBlock>
           </div>
-          <F9PanelBlock className="flex min-h-0 flex-col overflow-hidden">
+          <WorkspacePanelBlock className="flex min-h-0 flex-col overflow-hidden">
             {reader
               // The reader fills its pane, as it does in the Explorer
               ? <div className="h-full min-h-0 flex-1">{reader}</div>
               : digestView
                 ? <div className="h-full min-h-0 flex-1">{digestView}</div>
                 : <p className="flex h-full items-center justify-center p-8 text-[13px] text-zinc-500 dark:text-zinc-400">Pick an article on the left.</p>}
-          </F9PanelBlock>
+          </WorkspacePanelBlock>
         </div>
       )}
     </div>

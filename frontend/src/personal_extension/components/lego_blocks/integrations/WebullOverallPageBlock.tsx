@@ -5,7 +5,7 @@ import { Bar, BarChart, Cell, LabelList, Pie, PieChart, ReferenceLine, Responsiv
 import { useWebullOverallTrackRecordBlock } from '@/personal_extension/components/lego_blocks/hooks/useWebullTrackRecordBlock'
 import { F9TrackRowBlock, F9TrackShareBlock } from '@/personal_extension/components/lego_blocks/units/F9TrackRecordPartsBlock'
 import { f9SignedMoneyKBlock, WEBULL_SHORT_DATED_DAYS_BLOCK, type WebullOverallTrackRecordBlock } from '@/personal_extension/services/lego_blocks/units/webullTrackRecordBlock'
-import { F9FactRowBlock, F9PanelBlock, F9SectionLabelBlock, F9SegmentedBlock, F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK, F9_CHART_TOOLTIP_STYLE_BLOCK } from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
+import { WorkspaceFactRowBlock, WorkspacePanelBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK, WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 // Overall Positions in F9's native layout: the header and allocation in the
@@ -147,8 +147,8 @@ function OpenPlViewBlock({ legend, formatMoneyK, onSelectTicker }: {
             <ReferenceLine y={0} stroke="#D4D4D8" />
             <Tooltip
               cursor={{ fill: 'rgba(0,0,0,0.03)' }}
-              contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-              labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+              contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+              labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
               formatter={(value) => [`${Number(value) >= 0 ? '+' : '−'}${formatMoneyK(Math.abs(Number(value)))}`, 'Open P/L']}
             />
             <Bar
@@ -267,13 +267,13 @@ function AllocationPanelBlock({ allocation, formatMoney, formatMoneyK, onSelectT
 }) {
   const [view, setView] = useState<AllocationViewBlock>('cost')
   return (
-    <F9PanelBlock className="flex flex-1 flex-col p-4">
+    <WorkspacePanelBlock className="flex flex-1 flex-col p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-baseline gap-2">
           <span className="text-[13px] font-semibold">Allocation</span>
           <span className="text-[13px] tabular-nums text-zinc-500 dark:text-zinc-400" title="Total cost of what is held">{formatMoney(allocation.total)}</span>
         </span>
-        <F9SegmentedBlock
+        <WorkspaceSegmentedBlock
           ariaLabel="Allocation view"
           value={view}
           onChange={setView}
@@ -283,7 +283,7 @@ function AllocationPanelBlock({ allocation, formatMoney, formatMoneyK, onSelectT
       {view === 'cost' && <CostViewBlock allocation={allocation} formatMoney={formatMoney} formatMoneyK={formatMoneyK} onSelectTicker={onSelectTicker} />}
       {view === 'pl' && <OpenPlViewBlock legend={allocation.legend} formatMoneyK={formatMoneyK} onSelectTicker={onSelectTicker} />}
       {view === 'expiry' && <ExpiryViewBlock optionExpiries={allocation.optionExpiries} total={allocation.total} formatMoneyK={formatMoneyK} onSelectTicker={onSelectTicker} />}
-    </F9PanelBlock>
+    </WorkspacePanelBlock>
   )
 }
 
@@ -426,8 +426,8 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
               </Pie>
               <Tooltip
                 cursor={false}
-                contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-                labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+                contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+                labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
                 formatter={(value, _name, item) => {
                   const numeric = typeof value === 'number' ? value : Number(value)
                   const share = total > 0 ? (numeric / total) * 100 : 0
@@ -565,7 +565,7 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
   // Track record, or the statements it is read from (where a new one is added).
   const [tab, setTab] = useState<'record' | 'statements'>('record')
   const tabs = executionRoot ? (
-    <F9SegmentedBlock ariaLabel="Track record or statements" value={tab} onChange={setTab} options={[{ value: 'record' as const, label: 'Results' }, { value: 'statements' as const, label: 'Statements' }]} />
+    <WorkspaceSegmentedBlock ariaLabel="Track record or statements" value={tab} onChange={setTab} options={[{ value: 'record' as const, label: 'Results' }, { value: 'statements' as const, label: 'Statements' }]} />
   ) : null
   // Room under the lowest and above the highest bar so value labels clear the axis.
   const values = record.byYear.flatMap(year => [year.shortDated, year.longerDated])
@@ -606,14 +606,14 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
   if (tab === 'statements' && executionRoot) {
     return (
       <section className="min-w-0 lg:col-span-2">
-        <F9SectionLabelBlock trailing={tabs}>Track record</F9SectionLabelBlock>
+        <WorkspaceSectionLabelBlock trailing={tabs}>Track record</WorkspaceSectionLabelBlock>
         <WebullStatementsPanelBlock executionRoot={executionRoot} onOpenFile={onOpenFile} />
       </section>
     )
   }
   return (
     <section className="min-w-0 lg:col-span-2">
-      <F9SectionLabelBlock
+      <WorkspaceSectionLabelBlock
         trailing={(
           <span className="flex items-center gap-3 text-xs">
             <span className="text-zinc-400" title="From the Webull statements; add newer ones under Statements">through {through}</span>
@@ -625,8 +625,8 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
         )}
       >
         Track record
-      </F9SectionLabelBlock>
-      <F9PanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-0">
+      </WorkspaceSectionLabelBlock>
+      <WorkspacePanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-0">
         <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800">
           <div className="flex items-baseline justify-between gap-3 pb-2">
             <span className="font-semibold">Total</span>
@@ -670,8 +670,8 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
                 <ReferenceLine y={0} stroke="#D4D4D8" />
                 <Tooltip
                   cursor={{ fill: 'rgba(0,0,0,0.03)' }}
-                  contentStyle={F9_CHART_TOOLTIP_STYLE_BLOCK}
-                  labelStyle={F9_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
+                  contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
+                  labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
                   formatter={(value, name) => [f9SignedMoneyKBlock(Number(value)), name === 'shortDated' ? 'Short-dated' : 'Longer-dated']}
                 />
                 <Bar dataKey="shortDated" fill={TRACK_SHORT_COLOR_BLOCK} radius={[3, 3, 3, 3]} isAnimationActive={false}>
@@ -684,7 +684,7 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
             </ResponsiveContainer>
           </div>
         </div>
-      </F9PanelBlock>
+      </WorkspacePanelBlock>
     </section>
   )
 }
@@ -729,29 +729,29 @@ export default function WebullOverallPageBlock({
         </header>
         {allocation
           ? <AllocationPanelBlock allocation={allocation} formatMoney={formatMoney} formatMoneyK={formatMoneyK} onSelectTicker={onSelectTicker} />
-          : <F9PanelBlock className="flex flex-1 items-center justify-center p-8 text-sm text-zinc-500">No allocation yet: nothing held at cost.</F9PanelBlock>}
+          : <WorkspacePanelBlock className="flex flex-1 items-center justify-center p-8 text-sm text-zinc-500">No allocation yet: nothing held at cost.</WorkspacePanelBlock>}
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
-        <F9PanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+        <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
           <p className="font-semibold">Value</p>
           <p className="mt-2.5 text-2xl font-semibold tabular-nums">{value.overallValue}</p>
           <p className="mb-1.5 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Overall value · across {accountCount || '—'} {accountCount === 1 ? 'account' : 'accounts'}</p>
-          <F9FactRowBlock divided label="Invested" value={value.invested} sub={value.investedShare !== null ? `${value.investedShare.toFixed(1)}% of value` : undefined} />
-          <F9FactRowBlock
+          <WorkspaceFactRowBlock divided label="Invested" value={value.invested} sub={value.investedShare !== null ? `${value.investedShare.toFixed(1)}% of value` : undefined} />
+          <WorkspaceFactRowBlock
             label="Cash & equivalents"
             value={value.cash}
             sub={[value.cashShare !== null ? `${value.cashShare.toFixed(1)}% of value` : null, value.cashNote].filter(Boolean).join(' · ') || undefined}
           />
-          {allocation && <F9FactRowBlock divided label="Allocated at cost" value={formatMoney(allocation.total)} sub={`${allocation.legend.length} businesses`} />}
-        </F9PanelBlock>
+          {allocation && <WorkspaceFactRowBlock divided label="Allocated at cost" value={formatMoney(allocation.total)} sub={`${allocation.legend.length} businesses`} />}
+        </WorkspacePanelBlock>
         {accounts.length > 0 && (
-          <F9PanelBlock className="px-4 py-3.5 text-[13px]">
+          <WorkspacePanelBlock className="px-4 py-3.5 text-[13px]">
             <p className="mb-1 font-semibold">Accounts</p>
             {accounts.map((account, index) => (
-              <F9FactRowBlock key={`${account.label}-${index}`} divided={index > 0} label={account.label} value={<span className="text-xs font-normal">{account.detail}</span>} />
+              <WorkspaceFactRowBlock key={`${account.label}-${index}`} divided={index > 0} label={account.label} value={<span className="text-xs font-normal">{account.detail}</span>} />
             ))}
-          </F9PanelBlock>
+          </WorkspacePanelBlock>
         )}
       </div>
 
@@ -761,7 +761,7 @@ export default function WebullOverallPageBlock({
         {PrivateBuysSellsBlock && executionRoot ? (
           <>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <F9SegmentedBlock
+              <WorkspaceSegmentedBlock
                 ariaLabel="Positions or buys and sells"
                 value={tab}
                 onChange={setTab}
@@ -781,7 +781,7 @@ export default function WebullOverallPageBlock({
           </>
         ) : (
           <>
-            <F9SectionLabelBlock trailing={positionsActions}>Positions · {positionCount}</F9SectionLabelBlock>
+            <WorkspaceSectionLabelBlock trailing={positionsActions}>Positions · {positionCount}</WorkspaceSectionLabelBlock>
             {positionsSlot}
           </>
         )}

@@ -1,0 +1,312 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { tabField } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import {
+  addTabRecordOrch,
+  appendTabJournalEntryOrch,
+  appendTabLogRowOrch,
+  defineTabJournalOrch,
+  defineTabThingsOrch,
+  loadTabJournalOrch,
+  setTabThingAsideOrch,
+  tabThingCollectionOrch,
+  tabThingJournalOrch,
+  tabThingLogOrch,
+  defineTabCollectionOrch,
+  defineTabLogOrch,
+  loadTabLogOrch,
+  loadTabRecordsOrch,
+  loadTabSettingsOrch,
+  removeTabLogRowOrch,
+  removeTabRecordOrch,
+  resetTabDataCachesOrch,
+  saveTabSettingsOrch,
+  updateTabLogRowOrch,
+  updateTabRecordOrch,
+} from '@/services/orchestrators/tabDataOrch'
+import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+
+const books = defineTabCollectionOrch({
+  tab: 'reading-list',
+  name: 'books',
+  fields: {
+    author: tabField.text(),
+    pages: tabField.number(),
+    finished: tabField.boolean(),
+    started: tabField.date(),
+    tags: tabField.list(),
+    status: tabField.choice(['to-read', 'reading', 'done'] as const),
+  },
+})
+
+let vault: ReturnType<typeof createMemoryVaultFsBlock>
+
+beforeEach(() => {
+  resetVaultFSInstance()
+  resetTabDataCachesOrch()
+  vault = createMemoryVaultFsBlock()
+  setVaultFSInstance(vault.fs)
+})
+
+describe('tab records', () => {
+  it('writes one readable note per item and reads it back typed', async () => {
+    const added = await addTabRecordOrch(books, { title: 'Dune', author: 'Frank Herbert', pages: 612, started: '2026-12-01', tags: ['sci-fi'] })
+    expect(added.id).toMatch(/^dune-[a-z0-9]{4}$/)
+    expect(added.status).toBe('to-read')
+    const text = vault.files.get(`personal-tabs/reading-list/books/${added.id}.md`)!
+    expect(text.startsWith('---\ntitle: Dune\nauthor: Frank Herbert\npages: 612\n')).toBe(true)
+    expect(text).toContain('tab_record: reading-list/books')
+
+    const { records, unreadable } = await loadTabRecordsOrch(books)
+    expect(unreadable).toEqual([])
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({ title: 'Dune', pages: 612, finished: false, started: '2026-12-01', tags: ['sci-fi'] })
+  })
+
+  it('refuses an item with no name', async () => {
+    await expect(addTabRecordOrch(books, { title: '   ' })).rejects.toThrow('needs a name')
+    expect(vault.files.size).toBe(0)
+  })
+
+  it('applies a change to the file as it is on disk, keeping fields it does not know', async () => {
+    const added = await addTabRecordOrch(books, { title: 'Dune', pages: 612 })
+    const path = `personal-tabs/reading-list/books/${added.id}.md`
+    // Someone else (Obsidian, an agent, another device) edits the note after the tab read it.
+    vault.files.set(path, vault.files.get(path)!.replace('pages: 612', 'pages: 700\nrating: 5').replace(/\n$/, '\nMy notes.\n'))
+
+    const updated = await updateTabRecordOrch(books, added.id, { status: 'reading' })
+    expect(updated).toMatchObject({ pages: 700, status: 'reading', body: 'My notes.\n' })
+    const text = vault.files.get(path)!
+    expect(text).toContain('rating: 5')
+    expect(text).toContain('My notes.')
+  })
+
+  it('reads a mistyped field as its fallback and a hand-written day as a day', async () => {
+    vault.files.set('personal-tabs/reading-list/books/by-hand.md', '---\ntitle: By hand\npages: lots\nstarted: 2026-11-05\nstatus: abandoned\n---\n')
+    const { records } = await loadTabRecordsOrch(books)
+    expect(records[0]).toMatchObject({ id: 'by-hand', pages: null, started: '2026-11-05', status: 'to-read' })
+  })
+
+  it('reports a file it cannot read and never overwrites it', async () => {
+    const broken = '---\ntitle: [unclosed\n---\nkeep me\n'
+    vault.files.set('personal-tabs/reading-list/books/broken.md', broken)
+    const { records, unreadable } = await loadTabRecordsOrch(books)
+    expect(records).toEqual([])
+    expect(unreadable).toHaveLength(1)
+    expect(unreadable[0].path).toBe('personal-tabs/reading-list/books/broken.md')
+    await expect(updateTabRecordOrch(books, 'broken', { pages: 1 })).rejects.toThrow('nothing was changed')
+    expect(vault.files.get('personal-tabs/reading-list/books/broken.md')).toBe(broken)
+  })
+
+  it('removes by moving aside, and puts back byte for byte', async () => {
+    const added = await addTabRecordOrch(books, { title: 'Dune', body: 'notes' })
+    const path = `personal-tabs/reading-list/books/${added.id}.md`
+    const before = vault.files.get(path)
+    const removal = await removeTabRecordOrch(books, added.id)
+    expect(vault.files.has(path)).toBe(false)
+    expect(vault.files.get(`personal-tabs/reading-list/books/_removed/${added.id}.md`)).toBe(before)
+    expect((await loadTabRecordsOrch(books)).records).toEqual([])
+
+    const restored = await removal.restore()
+    expect(restored.title).toBe('Dune')
+    expect(vault.files.get(path)).toBe(before)
+    expect(vault.files.has(`personal-tabs/reading-list/books/_removed/${added.id}.md`)).toBe(false)
+  })
+
+  it('does not lose either of two changes made at once', async () => {
+    const added = await addTabRecordOrch(books, { title: 'Dune' })
+    await Promise.all([
+      updateTabRecordOrch(books, added.id, { pages: 612 }),
+      updateTabRecordOrch(books, added.id, { finished: true }),
+    ])
+    const { records } = await loadTabRecordsOrch(books)
+    expect(records[0]).toMatchObject({ pages: 612, finished: true })
+  })
+
+  it('leaves empty fields out of the file, but keeps a cleared field cleared when its fallback is not empty', async () => {
+    const plain = await addTabRecordOrch(books, { title: 'Plain' })
+    const text = vault.files.get(`personal-tabs/reading-list/books/${plain.id}.md`)!
+    expect(text).not.toContain('author:')
+    expect(text).not.toContain('tags:')
+    expect(text).not.toContain('pages:')
+
+    const goals = defineTabCollectionOrch({ tab: 'reading-list', name: 'goals', fields: { target: tabField.number(12) } })
+    const goal = await addTabRecordOrch(goals, { title: 'This year' })
+    expect(goal.target).toBe(12)
+    await updateTabRecordOrch(goals, goal.id, { target: null })
+    expect((await loadTabRecordsOrch(goals)).records[0].target).toBeNull()
+  })
+
+  it('refuses names that would collide or escape the folder', () => {
+    expect(() => defineTabCollectionOrch({ tab: '../x', name: 'a', fields: {} })).toThrow()
+    expect(() => defineTabCollectionOrch({ tab: 'x', name: 'a', fields: { title: tabField.text() } })).toThrow('already has')
+  })
+})
+
+describe('tab log', () => {
+  const weights = defineTabLogOrch({ tab: 'health', name: 'weight', columns: { day: tabField.date(), kg: tabField.number(), note: tabField.text() } })
+
+  it('appends, changes and removes rows by id, keeping columns it does not know', async () => {
+    const first = await appendTabLogRowOrch(weights, { day: '2026-12-01', kg: 70.5, note: 'after "run", tired' })
+    await appendTabLogRowOrch(weights, { day: '2026-12-02', kg: 70.1 })
+    const path = 'personal-tabs/health/weight.csv'
+    expect(vault.files.get(path)!.split('\n')[0]).toBe('id,day,kg,note')
+    // A column added by hand survives later writes.
+    vault.files.set(path, vault.files.get(path)!.split('\n').map((line, index) => (line ? `${line},${index === 0 ? 'mood' : 'ok'}` : line)).join('\n'))
+
+    await updateTabLogRowOrch(weights, first.id, { kg: 70.4 })
+    let { rows } = await loadTabLogOrch(weights)
+    expect(rows.map(row => row.kg)).toEqual([70.4, 70.1])
+    expect(rows[0].note).toBe('after "run", tired')
+    expect(vault.files.get(path)).toContain(',ok')
+
+    const removal = await removeTabLogRowOrch(weights, first.id)
+    expect((await loadTabLogOrch(weights)).rows).toHaveLength(1)
+    await removal.restore()
+    rows = (await loadTabLogOrch(weights)).rows
+    expect(rows.map(row => row.day)).toEqual(['2026-12-01', '2026-12-02'])
+  })
+
+  it('reports a log it cannot read and leaves it alone', async () => {
+    vault.files.set('personal-tabs/health/weight.csv', 'day,kg\n2026-12-01,70\n')
+    const loaded = await loadTabLogOrch(weights)
+    expect(loaded.unreadable).toHaveLength(1)
+    await expect(appendTabLogRowOrch(weights, { kg: 1 })).rejects.toThrow('nothing was changed')
+    expect(vault.files.get('personal-tabs/health/weight.csv')).toBe('day,kg\n2026-12-01,70\n')
+  })
+})
+
+describe('tab settings', () => {
+  it('saves part of the settings and keeps the rest', async () => {
+    await saveTabSettingsOrch('health', { unit: 'kg' })
+    await saveTabSettingsOrch('health', { goal: 68 })
+    expect((await loadTabSettingsOrch('health', { unit: 'lb', goal: 0, view: 'chart' })).settings).toEqual({ unit: 'kg', goal: 68, view: 'chart' })
+  })
+
+  it('reads a broken settings file as the defaults and will not overwrite it', async () => {
+    vault.files.set('personal-tabs/health/settings.json', '{oops')
+    const loaded = await loadTabSettingsOrch('health', { unit: 'lb' })
+    expect(loaded.settings).toEqual({ unit: 'lb' })
+    expect(loaded.unreadable).toHaveLength(1)
+    await expect(saveTabSettingsOrch('health', { unit: 'kg' })).rejects.toThrow('nothing was changed')
+  })
+})
+
+describe('a folder the tab names', () => {
+  it('keeps the notes where the person keeps that part of their life', async () => {
+    const trips = defineTabCollectionOrch({ tab: 'travel', name: 'trips', folder: 'life/travel/trips', fields: { year: tabField.number() } })
+    const added = await addTabRecordOrch(trips, { title: 'Lisbon', year: 2026 })
+    expect(added.path).toBe(`life/travel/trips/${added.id}.md`)
+    expect((await loadTabRecordsOrch(trips)).records).toHaveLength(1)
+  })
+
+  it('refuses a folder that climbs out of the vault or hides', () => {
+    for (const folder of ['../outside', '/abs', 'a/../b', '.hidden/x', 'a//b']) {
+      expect(() => defineTabCollectionOrch({ tab: 'travel', name: 'trips', folder, fields: {} }), folder).toThrow()
+    }
+  })
+})
+
+describe('fields the tab did not declare', () => {
+  it('are handed to the page as well as kept on save', async () => {
+    vault.files.set('personal-tabs/reading-list/books/by-agent.md', '---\ntitle: By agent\nrating: 5\nrecommended_by: Sam\npages: 100\n---\n')
+    const { records } = await loadTabRecordsOrch(books)
+    expect(records[0].extra).toEqual({ rating: 5, recommended_by: 'Sam' })
+    await updateTabRecordOrch(books, 'by-agent', { pages: 120 })
+    expect(vault.files.get('personal-tabs/reading-list/books/by-agent.md')).toContain('recommended_by: Sam')
+  })
+})
+
+describe('things: a folder per item', () => {
+  const plants = defineTabThingsOrch({ tab: 'garden', name: 'plants', fields: { room: tabField.text() } })
+
+  it('gives each thing its own folder, and its own files inside it', async () => {
+    const fern = await addTabRecordOrch(plants, { title: 'Boston fern', room: 'Bathroom' })
+    expect(fern.path).toBe(`personal-tabs/garden/plants/${fern.id}/${fern.id}.md`)
+
+    const watering = tabThingLogOrch(plants, fern.id, { name: 'watering', columns: { day: tabField.date(), ml: tabField.number() }, key: 'day' })
+    await appendTabLogRowOrch(watering, { day: '2026-12-01', ml: 200 })
+    const care = tabThingJournalOrch(plants, fern.id, 'care')
+    await appendTabJournalEntryOrch(care, { day: '2026-12-02', text: 'Moved to the bathroom.' })
+    const photos = tabThingCollectionOrch(plants, fern.id, { name: 'notes', fields: {} })
+    await addTabRecordOrch(photos, { title: 'New frond' })
+
+    const paths = [...vault.files.keys()].map(path => path.replace(`personal-tabs/garden/plants/${fern.id}/`, '')).sort()
+    expect(paths.filter(path => !path.startsWith('notes/'))).toEqual([`${fern.id}.md`, 'care.md', 'watering.csv'].sort())
+    expect(paths.filter(path => path.startsWith('notes/'))).toHaveLength(1)
+    // The files inside a thing are not mistaken for things.
+    expect((await loadTabRecordsOrch(plants)).records.map(plant => plant.title)).toEqual(['Boston fern'])
+  })
+
+  it('sets a thing aside instead of removing it, leaving every file where it was', async () => {
+    const fern = await addTabRecordOrch(plants, { title: 'Boston fern' })
+    await appendTabLogRowOrch(tabThingLogOrch(plants, fern.id, { name: 'watering', columns: { day: tabField.date() } }), { day: '2026-12-01' })
+    const before = new Set(vault.files.keys())
+    await expect(removeTabRecordOrch(plants, fern.id)).rejects.toThrow('set aside')
+
+    expect((await setTabThingAsideOrch(plants, fern.id, true)).setAside).toBe(true)
+    expect(new Set(vault.files.keys())).toEqual(before)
+    expect((await loadTabRecordsOrch(plants)).records[0].setAside).toBe(true)
+    expect(vault.files.get(fern.path)).toContain('set_aside: true')
+
+    await setTabThingAsideOrch(plants, fern.id, false)
+    expect(vault.files.get(fern.path)).not.toContain('set_aside')
+    expect((await loadTabRecordsOrch(plants)).records[0].setAside).toBe(false)
+  })
+
+  it('ignores a folder that has no note of its own', async () => {
+    vault.files.set('personal-tabs/garden/plants/scratch/readme.txt', 'not a plant')
+    expect(await loadTabRecordsOrch(plants)).toEqual({ records: [], unreadable: [] })
+  })
+})
+
+describe('a log with a key', () => {
+  const steps = defineTabLogOrch({ tab: 'health', name: 'steps', columns: { day: tabField.date(), count: tabField.number(), note: tabField.text() }, key: 'day' })
+
+  it('keeps one row a day: a second entry for the day replaces the first, in place', async () => {
+    await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 4000, note: 'morning' })
+    await appendTabLogRowOrch(steps, { day: '2026-12-02', count: 9000 })
+    const again = await appendTabLogRowOrch(steps, { day: '2026-12-01', count: 7500 })
+    const { rows } = await loadTabLogOrch(steps)
+    expect(rows.map(row => [row.day, row.count])).toEqual([['2026-12-01', 7500], ['2026-12-02', 9000]])
+    // What the second entry did not mention is kept.
+    expect(rows[0].note).toBe('morning')
+    expect(again.id).toBe(rows[0].id)
+  })
+
+  it('refuses a key that is not a column', () => {
+    expect(() => defineTabLogOrch({ tab: 'health', name: 'x', columns: { day: tabField.date() }, key: 'nope' as 'day' })).toThrow()
+  })
+})
+
+describe('a journal', () => {
+  const plan = defineTabJournalOrch({ tab: 'health', name: 'plan' })
+
+  it('only ever adds: an earlier entry is never rewritten', async () => {
+    await appendTabJournalEntryOrch(plan, { day: '2026-12-01', text: 'Run three times a week.' })
+    const first = vault.files.get('personal-tabs/health/plan.md')!
+    await appendTabJournalEntryOrch(plan, { day: '2026-12-08', text: 'Twice is what actually happens.' })
+    await appendTabJournalEntryOrch(plan, { day: '2026-12-08', text: 'And never on Mondays.' })
+    const text = vault.files.get('personal-tabs/health/plan.md')!
+    expect(text.startsWith(first)).toBe(true)
+    const { entries } = await loadTabJournalOrch(plan)
+    expect(entries.map(entry => entry.id)).toEqual(['2026-12-01#1', '2026-12-08#1', '2026-12-08#2'])
+    expect(entries[2].text).toBe('And never on Mondays.')
+  })
+
+  it('shows text written above the first date as one undated entry, and keeps it', async () => {
+    vault.files.set('personal-tabs/health/plan.md', 'Written by hand before the tab existed.\n')
+    await appendTabJournalEntryOrch(plan, { day: '2026-12-01', text: 'First dated entry.' })
+    const { entries } = await loadTabJournalOrch(plan)
+    expect(entries).toEqual([
+      { id: 'undated', day: null, text: 'Written by hand before the tab existed.' },
+      { id: '2026-12-01#1', day: '2026-12-01', text: 'First dated entry.' },
+    ])
+  })
+
+  it('refuses an empty entry and a day that is not a day', async () => {
+    await expect(appendTabJournalEntryOrch(plan, { text: '  ' })).rejects.toThrow()
+    await expect(appendTabJournalEntryOrch(plan, { text: 'x', day: 'tomorrow' })).rejects.toThrow()
+    expect(vault.files.size).toBe(0)
+  })
+})

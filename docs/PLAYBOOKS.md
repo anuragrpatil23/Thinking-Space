@@ -45,6 +45,9 @@ task output verbatim.
 
 ## 2. Add a new page/route
 
+For a page that is for one person (a tracker, a log, a dashboard of their own things), do not
+add a route: build a personal tab (section 14). This section is for pages of the app itself.
+
 1. Create `frontend/src/pages/<Name>.tsx` — thin: mounts `<NameOrch />`.
 2. Create `components/orchestrators/<Name>Orch.tsx` following
    `agents/TEMPLATES/ORCHESTRATOR_TEMPLATE.md`.
@@ -254,6 +257,17 @@ official change) rather than silently choosing.
 - API keys and OAuth tokens are never stored in this build: `storageKeyBlock.ts` refuses to read or write them, and `purgeStaticWebSecretsBlock()` (from `main.tsx`) deletes any an earlier build left behind.
 - The owner's personal tools (Webull, Passwords) are left out of this build: `staticWebBuildBlock.ts` lists the hidden routes and Settings tabs, nav lists filter on `isHiddenInStaticWebBuildBlock`, and `App.tsx` sends those routes home (Webull renders outside `<Routes>`, so a route redirect alone would miss it). A new personal tool goes on that list.
 - Test locally without the native folder dialog: serve the build under a subpath (`python3 -m http.server`), then in the page override `window.showDirectoryPicker` to return a folder from `navigator.storage.getDirectory()`.
+
+## 14. Build or change a personal tab
+
+A personal tab is a workspace for one person: its own rail icon and sidebar, built from the
+kit, with its code in the person's own repository and its data in their vault. Follow the
+skill, step by step: `.claude/skills/build-personal-tab/SKILL.md`. Background and the reasons:
+[personal-tabs/README.md](personal-tabs/README.md).
+
+Changing the kit itself (a piece every tab uses) is app development: follow
+[personal-tabs/KIT.md](personal-tabs/KIT.md#adding-a-piece-to-the-kit), look at the starter
+tabs and at F9 afterwards (they share the pieces), and run `npm run tabs:check` and the tests.
 
 ## Security-critical files
 

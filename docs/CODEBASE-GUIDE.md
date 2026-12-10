@@ -54,7 +54,16 @@ Naming is **mandatory** and is how you find things:
   transformations belong in blocks.
 
 `frontend/src/personal_extension/` mirrors the same structure for personal-only, first-party
-features (Webull, personal tools). Public/launch builds should not grow dependencies on it.
+features (F9/Webull). Public/launch builds should not grow dependencies on it. It also holds
+the two folders of **personal tabs**: `starter-tabs/` (examples, shown by the dev server only)
+and `my-tabs/` (a person's own repository, ignored by this one). Its
+`frontend/src/personal_extension/README.md` says which folder is what.
+
+**The kit** (`frontend/src/components/kit/index.ts`) is the one import a personal tab uses.
+It re-exports the general workspace pieces (frame, sidebar, panels, table, fields, data hooks)
+from where the rules above put them. Before writing a UI piece, look in
+[personal-tabs/KIT.md](personal-tabs/KIT.md): F9 and personal tabs share those pieces, and a
+piece that exists under a feature's own name should be made general, not written twice.
 
 ## Renderer tour (`frontend/src/`)
 
@@ -126,15 +135,5 @@ Search the organizer for prior work and decisions before starting anything non-t
 
 ## Docs index
 
-| Doc | Read when |
-|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | first onboarding; any cross-cutting change |
-| this file | finding/placing code |
-| [PLAYBOOKS.md](PLAYBOOKS.md) | making a specific kind of change |
-| [ADR-004-YAML-Architecture.md](ADR-004-YAML-Architecture.md) | touching frontmatter schema/hierarchy |
-| [ADR-005-Agent-Capabilities.md](ADR-005-Agent-Capabilities.md) | touching the capability system |
-| [ADR-006-Agent-Workspace-Schema.md](ADR-006-Agent-Workspace-Schema.md) | touching workspace/operation fields |
-| [EPIC-3-LOCAL-EXTENSION-PLATFORM.md](EPIC-3-LOCAL-EXTENSION-PLATFORM.md) | extension platform work |
-| [BUILD-macOS-LOCAL.md](BUILD-macOS-LOCAL.md) / [BUILD-iOS.md](BUILD-iOS.md) | packaging |
-| `agents/README.md` + `agents/TEMPLATES/*` | multi-agent protocol, handoffs, commit format |
-| `CLAUDE.md` + `docs/contracts/` | always — enforced contracts |
+[README.md](README.md) in this folder lists every doc and when to read it. It is the only
+full list; a test (`frontend/tests/docsIntegrity.test.ts`) fails when a doc is missing from it.

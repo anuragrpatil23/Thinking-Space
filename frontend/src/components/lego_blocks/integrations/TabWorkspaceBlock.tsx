@@ -1,0 +1,82 @@
+import { useMemo, type ReactNode } from 'react'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
+import { WorkspaceSidebarBlock, type WorkspaceNavSectionBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
+import { workspaceTabSidebarChromeBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
+
+/**
+ * A personal tab's whole frame: the same one F9 is drawn in. A sidebar with
+ * the tab's views and the things it is about, and the page beside it on the
+ * grey workspace ground.
+ *
+ *   <TabWorkspaceBlock tab="reading-list" title="Reading list" sections={[
+ *     { id: 'views', label: 'Reading list', items: [ …the views… ] },
+ *     { id: 'books', label: 'Books', trailing: '3/12 read', groups: [ …books by status… ] },
+ *   ]}>
+ *     {the page for whatever is selected: a TabPageBlock}
+ *   </TabWorkspaceBlock>
+ *
+ * The tab keeps "what is selected" itself (useSessionStateBlock) and marks the
+ * matching sidebar item `active`. Folding the sidebar, the top bar's button,
+ * the iPad's swipe and the iPhone's list-then-page flow all come with it.
+ *
+ * A tab with a single page and no list of things passes no `sections`: there
+ * is then no sidebar at all, just the page on the same ground.
+ */
+export function TabWorkspaceBlock({
+  tab,
+  title,
+  sections = [],
+  sidebarFooter,
+  children,
+}: {
+  /** The tab's id (its folder's name). */
+  tab: string
+  /** The tab's name: the iPhone list's large title, and what the top bar calls it. */
+  title: string
+  sections?: WorkspaceNavSectionBlock[]
+  /** Pinned under the sidebar: how fresh the data is, a refresh. */
+  sidebarFooter?: ReactNode
+  children: ReactNode
+}) {
+  const hasSidebar = sections.length > 0
+  const shell = useWorkspaceShellBlock({
+    route: personalTabRouteBlock(tab),
+    chrome: workspaceTabSidebarChromeBlock,
+    label: title,
+    collapsedStorageKey: `personal-tab:${tab}:sidebar-collapsed`,
+    hasSidebar,
+  })
+  const { select } = shell
+  // Every selection goes through the shell, so on the iPhone it also moves from the list to the page.
+  const wired = useMemo<WorkspaceNavSectionBlock[]>(() => sections.map(section => ({
+    ...section,
+    items: section.items?.map(item => ({ ...item, onSelect: () => select(item.onSelect) })),
+    groups: section.groups?.map(group => ({
+      ...group,
+      items: group.items.map(item => ({ ...item, onSelect: () => select(item.onSelect) })),
+    })),
+  })), [sections, select])
+
+  return (
+    <>
+      <WorkspaceShellBlock
+        shell={shell}
+        sidebar={hasSidebar && (
+          <WorkspaceSidebarBlock
+            title={title}
+            sections={wired}
+            phoneListMode={shell.phoneListMode}
+            openGroupsStorageKey={`personal-tab:${tab}:open-groups`}
+          />
+        )}
+        sidebarFooter={sidebarFooter}
+      >
+        {children}
+      </WorkspaceShellBlock>
+      <TabNoticeHostBlock />
+    </>
+  )
+}

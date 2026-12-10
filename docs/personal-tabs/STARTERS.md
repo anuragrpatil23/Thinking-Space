@@ -1,0 +1,87 @@
+# Starter tabs and other references
+
+Do not start a tab from an empty file. Copy the nearest working one and change it.
+
+The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs: run `./build.sh dev`, open http://localhost:5173, and each has its own icon in the side rail. (They show in the dev server only, never in the installed app.) Their data goes to `personal-tabs/starter-…/` in the vault.
+
+The standard they were built to is F9 itself. If F9 is in your checkout, open it beside a starter: same frame, same sidebar, same panels.
+
+## Which one to copy
+
+| The person wants… | Copy | Data shape | It shows |
+|---|---|---|---|
+| to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with two views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board view; a page per thing; one side panel to add and edit; remove with Undo |
+| things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a page per thing with a month strip of its log and its journal; a row action that writes to one thing's file; set aside instead of remove; add in a dialog |
+| to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
+| a piece not in those three: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
+
+A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other.
+
+## How to copy one
+
+```bash
+cd frontend/src/personal_extension
+cp -R starter-tabs/starter-reading-list my-tabs/recipes
+```
+
+Then, in `my-tabs/recipes/`:
+
+1. `tab.tsx`: set `id` to the folder's name (`recipes`), and the `label`, `icon`, `description`, `load`. Delete the `order` line.
+2. Rename the files to the new thing: `RecipesTabOrch.tsx`, `recipesBlock.ts`, `RecipePageBlock.tsx`, ….
+3. In the data file: set `tab` to the same id, rename the collection, replace the fields and the groups.
+4. Replace every `starter-reading-list` string (the `tab=` on `TabWorkspaceBlock`, session-state keys, panel keys).
+5. Delete the `STARTER` comments; keep the ones that explain a choice that still holds.
+6. `npm run tabs:check` until it prints `ok`.
+
+## What each starter file teaches
+
+`starter-reading-list/`
+
+| File | Read it for |
+|---|---|
+| `tab.tsx` | the whole of what the app needs to know about a tab |
+| `booksBlock.ts` | declaring a collection; stored words versus shown words; the groups used by both the sidebar and the table |
+| `ReadingListTabOrch.tsx` | the frame: the data hook, what is selected, the sidebar's sections, which page shows, the one add/edit panel |
+| `LibraryPageBlock.tsx` | a view that reads as an answer: month strip, grouped table, summary column, one `DataStateBlock` |
+| `StagesPageBlock.tsx` | the same things as a board, as a second view |
+| `BookPageBlock.tsx` | a thing's own page: facts beside it, a one-click status, a gap said in words |
+| `BookPanelBlock.tsx` | a form in a side panel: local state until Save, an error only after the first try, a field that appears when it applies |
+
+`starter-plants/`
+
+| File | Read it for |
+|---|---|
+| `plantsBlock.ts` | declaring things; one fact, one file; a per-thing log with a key and a per-thing journal; a value that is worked out, not stored |
+| `PlantsTabOrch.tsx` | reading one figure from each thing's own file for the sidebar and the Today view |
+| `TodayPageBlock.tsx` | one question answered across all things; a row action that writes to one thing's log |
+| `PlantPageBlock.tsx` | a page that gives every file in the thing's folder a home; append-only journal; set aside and bring back |
+| `AddPlantDialogBlock.tsx` | adding with three fields in a dialog |
+
+`starter-daily-log/`
+
+| File | Read it for |
+|---|---|
+| `weightLogBlock.ts` | declaring a log; why a log and not records; settings defaults |
+| `DailyLogTabOrch.tsx` | a workspace with views and no things; a setting changed from a dialog |
+| `OverviewPageBlock.tsx` | the everyday entry on the page; a chart with its range on the section's line; a summary whose colour knows which direction is good |
+| `EntriesPageBlock.tsx` | the same numbers as a table, with remove and export |
+
+`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
+
+## Where the pieces came from
+
+The kit's frame and visual parts are F9's, moved to shared files under general names so that F9 and personal tabs use the same ones:
+
+| Piece | File | First used by |
+|---|---|---|
+| the frame and its behaviour | `frontend/src/components/lego_blocks/integrations/WorkspaceShellBlock.tsx`, `frontend/src/components/lego_blocks/hooks/useWorkspaceShellBlock.ts` | F9's workspace |
+| the sidebar | `frontend/src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx` | F9's sidebar of views and businesses |
+| panels, labels, segmented control, fact rows | `frontend/src/components/lego_blocks/units/ui/WorkspacePartsBlock.tsx` | every F9 page |
+| the month strip | `frontend/src/components/lego_blocks/units/ui/MonthStripBlock.tsx` | F9's Study, Noticed and Gaps |
+| the wide look-at panel | `frontend/src/components/lego_blocks/units/ui/WorkspaceWidePanelBlock.tsx` | F9's company rows |
+
+When a tab needs something F9 or another tab already has under its own name, move that piece and give it a general name ([KIT.md](KIT.md#adding-a-piece-to-the-kit)). Do not write a second one.
+
+## Keeping the starters honest
+
+The starters are checked like any tab (`npm run tabs:check`) and by `frontend/tests/personalTabsCheck.test.ts`. When a kit piece changes, the starters are where it is seen working, so update them in the same change.

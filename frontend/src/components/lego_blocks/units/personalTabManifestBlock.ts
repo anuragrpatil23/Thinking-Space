@@ -1,0 +1,86 @@
+import type { ComponentType } from 'react'
+
+// What a personal tab says about itself, and how the app reads those
+// statements. A tab is one folder; its `tab.tsx` default-exports the result of
+// `definePersonalTab`. The app finds every such file by itself
+// (personalTabsBlock.ts): nothing in the app's own code is edited to add a tab.
+//
+// This file is the pure half (no file discovery), so it can be tested.
+
+export interface PersonalTabManifestBlock {
+  /** Lowercase words joined by dashes. Also the tab's address, its data folder and its folder's name. */
+  id: string
+  /** The name under its icon in the side rail, and in ⌘K. One or two words. */
+  label: string
+  /** A lucide-react icon. */
+  icon: ComponentType<{ className?: string }>
+  /** One sentence saying what the tab is for. */
+  description?: string
+  /** `() => import('./SomethingTabOrch')`: the page, fetched when the tab is first opened. */
+  load: () => Promise<{ default: ComponentType }>
+  /** Lower numbers come first in the list; ties go by label. Default 100. */
+  order?: number
+}
+
+export interface PersonalTabProblemBlock {
+  /** The `tab.tsx` that could not be used. */
+  path: string
+  reason: string
+}
+
+const TAB_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+/** Declare a tab. Returns its argument; exists so the shape is checked where the tab is written. */
+export function definePersonalTabBlock(manifest: PersonalTabManifestBlock): PersonalTabManifestBlock {
+  return manifest
+}
+
+/** The address a tab is shown at. */
+export function personalTabRouteBlock(id: string): string {
+  return `/tab/${id}`
+}
+
+/** Whether an address is some personal tab's. */
+export function isPersonalTabRouteBlock(pathname: string): boolean {
+  return /^\/tab\/[a-z0-9][a-z0-9-]*$/.test(pathname)
+}
+
+function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock | string {
+  if (!value || typeof value !== 'object') return 'tab.tsx must default-export definePersonalTab({ … }).'
+  const manifest = value as Partial<PersonalTabManifestBlock>
+  if (typeof manifest.id !== 'string' || !TAB_ID_PATTERN.test(manifest.id)) return 'The id must be lowercase letters, digits and dashes.'
+  if (manifest.id !== folder) return `The id "${manifest.id}" must be the same as its folder's name, "${folder}".`
+  if (typeof manifest.label !== 'string' || !manifest.label.trim()) return 'The tab needs a label.'
+  if (typeof manifest.icon !== 'function' && typeof manifest.icon !== 'object') return 'The tab needs an icon from lucide-react.'
+  if (typeof manifest.load !== 'function') return "The tab needs load: () => import('./…TabOrch')."
+  return manifest as PersonalTabManifestBlock
+}
+
+/**
+ * Turn the modules found on disk into the list of tabs. A file that is not a
+ * usable tab is reported and left out; it never stops the others, or the app.
+ * `modules` maps each `…/<folder>/tab.tsx` path to what it exports.
+ */
+export function collectPersonalTabsBlock(modules: Record<string, unknown>): {
+  tabs: PersonalTabManifestBlock[]
+  problems: PersonalTabProblemBlock[]
+} {
+  const tabs: PersonalTabManifestBlock[] = []
+  const problems: PersonalTabProblemBlock[] = []
+  const seen = new Set<string>()
+  for (const path of Object.keys(modules).sort()) {
+    const folder = path.split('/').slice(-2, -1)[0] ?? ''
+    const exported = (modules[path] as { default?: unknown } | null)?.default
+    const checked = checkManifest(exported, folder)
+    if (typeof checked === 'string') {
+      problems.push({ path, reason: checked })
+    } else if (seen.has(checked.id)) {
+      problems.push({ path, reason: `Another tab already uses the id "${checked.id}".` })
+    } else {
+      seen.add(checked.id)
+      tabs.push(checked)
+    }
+  }
+  tabs.sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.label.localeCompare(b.label))
+  return { tabs, problems }
+}

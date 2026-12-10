@@ -1,0 +1,48 @@
+import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+
+/** A vault held in memory, for tests of code that reads and writes through `getVaultFS()`. */
+export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
+  const files = new Map<string, string>(Object.entries(initial))
+  const folders = new Set<string>()
+  let clock = 1000
+  const mtimes = new Map<string, number>()
+  for (const path of files.keys()) mtimes.set(path, clock)
+  const under = (folder: string, path: string) => path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes('/')
+  const fs: VaultFS = {
+    async read(path) {
+      const text = files.get(path)
+      if (text === undefined) throw new Error(`No such file: ${path}`)
+      return text
+    },
+    async write(path, data) {
+      files.set(path, data)
+      clock += 1
+      mtimes.set(path, clock)
+    },
+    async readBytes() { throw new Error('not used') },
+    async writeBytes() { throw new Error('not used') },
+    async create(path, data) { await fs.write(path, data) },
+    async list(folder) {
+      return {
+        files: [...files.keys()].filter(path => under(folder, path)).map(path => path.slice(folder.length + 1)),
+        folders: [...new Set([...files.keys(), ...[...folders].map(name => `${name}/`)]
+          .filter(path => path.startsWith(`${folder}/`) && path.slice(folder.length + 1).includes('/'))
+          .map(path => path.slice(folder.length + 1).split('/')[0]))],
+      }
+    },
+    async listFileStats(folder) {
+      return [...files.keys()].filter(path => under(folder, path)).map(path => ({
+        name: path.slice(folder.length + 1),
+        mtimeMs: mtimes.get(path) ?? 0,
+        size: files.get(path)!.length,
+      }))
+    },
+    async walkVault() { return [] },
+    async stat(path) { return { size: files.get(path)?.length ?? 0, mtime: mtimes.get(path) ?? 0 } },
+    async exists(path) { return files.has(path) || folders.has(path) || [...files.keys()].some(file => file.startsWith(`${path}/`)) },
+    async mkdir(path) { folders.add(path) },
+    async delete(path) { files.delete(path) },
+    async process(path, fn) { await fs.write(path, fn(await fs.read(path))) },
+  }
+  return { fs, files }
+}
