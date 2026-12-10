@@ -251,7 +251,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     const right = WX - 9, x0 = right - (all.length - 1) * 2.7
     all.forEach((a, n) => {
       const x = x0 + n * 2.7, slot = AREA_SLOT[a] ?? 'c7'
-      scene.slabs.push({ c: [x, y + 0.6, 0], w: 2.1, h: 7.4, d: 2.1, color: slot, opacity: 0.2, edge: slot, edgeOpacity: 0.9, pick: { stop: id } })
+      scene.slabs.push({ c: [x, y + 0.6, 0], w: 2.1, h: 7.4, d: 2.1, color: slot, opacity: 0.32, edge: slot, edgeOpacity: 0.9, pick: { stop: id } })
       // the columns have no lid: the world has no end
       thin([x - 1.05, y + 4.3, 0], [x - 1.05, y + 5.6, 0], slot, 0.5); thin([x + 1.05, y + 4.3, 0], [x + 1.05, y + 5.6, 0], slot, 0.5)
       lab(`step:${id}`, 'word', x, y - 3.7 - (n % 2) * 0.55, 0.2, [['', a]])
@@ -584,24 +584,27 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
       thin(C, tip, slot, 0.22)
       scene.dots.push({ p: tip, r: isRight ? 0.36 : 0.19, color: isRight ? 'fg' : slot })
       const named = kind === 'digit' || isRight || (kind === 'word' && words++ < 6)
-      if (named) lab(`step:${id}`, isRight ? 'word on' : 'word', tip[0], tip[1] + 0.45, tip[2], [['', trainingPieceNameBlock(run.menu[n].piece)]], { mode: undefined, rank: isRight ? 70 : 35 })
+      if (named) lab(`step:${id}`, isRight ? 'pill on' : 'pill', tip[0], tip[1] + 0.6, tip[2], [['', trainingPieceNameBlock(run.menu[n].piece)]], { mode: 'nudge', rank: isRight ? 90 : kind === 'digit' ? 80 : 60 })
     })
     title(id, AX, AY + AR + 4.2)
-    lab(`step:${id}`, '', AX, AY + AR + 1.2, 0, [
-      ['', held === null ? 'the share of the spread these 3 directions hold was not recorded' : `3 of ${run.model.width} directions, holding ${Math.round(held * 100)}% of the table’s spread: a shadow, not the whole arrow`],
+    // said in every view: the cloud is a shadow, and how much of the table it holds
+    lab('*', 'pu', AX + 8.5, AY - AR - 0.6, 0.2, [['', held === null ? 'a shadow: the share it holds was not recorded' : `a shadow: ${Math.round(held * 100)}% of the table’s spread`]], { mode: 'slide', rank: 96 })
+    lab(`step:${id}`, '', AX, AY + AR + 1.4, 0, [
+      ['', `3 of ${run.model.width} directions are drawn; the rest of each arrow is not`],
       ['', 'words orange, letters blue, digits green, symbols pink, marks olive. Drag to turn'],
     ])
     // the loop: the changed table is the pieces' new arrows, and the next batch is read with them
     flow(id, [[FX - FW / 2 + AR - 2, BY + FH / 2 + 0.4, 0.2], [AX, AY - AR - 1.2, 0.2]], 'ex')
     flow(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]], 'ex')
     lab('*', 'ex', (AX + AR + WX - (SC * SP) / 2) / 2, WY + 0.9, 0.2, [['', 'next batch']], { mode: 'slide' })
-    frames.set(id, { cx: AX, cy: AY - 0.4, hw: AR + 6, hh: AR + 4.2 }); outs.set(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]])
+    frames.set(id, { cx: AX, cy: AY + 0.4, hw: AR + 6, hh: AR + 5 }); outs.set(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]])
   }
   {
     const x0 = Math.min(AX - AR - 3, WX - 9 - 8 * 2.7 - 3), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
     scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }
     // the slopes run back through all of it, so that step is seen whole
-    frames.set('train.back', scene.all)
+    // the slopes' road: out of the ladder, back through the box, down to the chart of their sizes
+    { const l = BL - 2, r = LX + 9, b = BASE - 3, t = MY + BOXH / 2 + 2.5; frames.set('train.back', { cx: (l + r) / 2, cy: (b + t) / 2, hw: (r - l) / 2, hh: (t - b) / 2 }) }
   }
 
   // ---- the stops and the strip: the loop's own steps, then the steps inside the model

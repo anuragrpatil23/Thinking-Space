@@ -12,12 +12,12 @@ The loop is the scene, numbered in its own order:
 4. The model: one glass box with its machinery inside. In focus it opens into its own steps, numbered 4.1, 4.2 and so on.
 5. The model's guess: purple columns inside the outlines.
 6. The gap, on the log ladder. The loss over the whole run sits in the corner above the ladder: one line per area of maths, an upright line at the current training step, and a purple point for the saved batch's loss. It is part of the scene, so it moves with the training step and with Play. Its axis starts at the first step the run wrote a loss for.
-7. Slopes flow back (red, along the model's own lines, the other way).
+7. Slopes flow back (red, along the model's own lines, the other way). In focus the view is the slopes' own road: ladder, box, chart of sizes.
 8. What one slope means (the three chosen weights, as triangles).
 9. Average over the pieces.
 10. The update.
 11. The piece table: all 354 x 128 weights as red and blue bars.
-12. The pieces, as arrows: the same table as a cloud of points. Then the next batch.
+12. The pieces, as arrows: the same table as a cloud of points. Then the next batch. A note beside the cloud, in every view, says it is a shadow and what share of the table's spread it holds (22% for maths-1m). In focus the ten digits, the right piece and the first six words of the menu are named.
 
 Under the drawing there is one companion only: the held-back questions. There is no separate loss graph.
 
