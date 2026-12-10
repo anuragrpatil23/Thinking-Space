@@ -112,6 +112,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     expect(picked.index).toBe(-1)
     expect(picked.partial).toBe(true)
     expect(picked.guessed![picked.right]).toBeCloseTo(snapshot.positions[w][at]!.share, 6)
+    expect(new Set(picked.savedIds)).toEqual(new Set([...snapshot.positions[w][at]!.ids, picked.right]))
     expect(trainingFocusAtBlock(run, world, snapshot, w, run.windows[w].part.indexOf('-'))).toBeNull()
     const c = run.chosen_positions[0]
     expect(trainingFocusAtBlock(run, world, snapshot, c.window, c.position)!.index).toBe(0)

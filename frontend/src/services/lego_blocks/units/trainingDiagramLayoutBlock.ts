@@ -11,7 +11,7 @@ import {
   type ModelDiagramCardItemBlock, type ModelDiagramColBlock, type ModelDiagramFrameBlock, type ModelDiagramLabelBlock,
   type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock, type ModelDiagramStopBlock, type ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
-import { modelDiagramAnchorsBlock, paintModelDiagramOverlayBlock } from './modelDiagramLayoutBlock'
+import { modelDiagramAnchorsBlock, modelDiagramPartBoxBlock, paintModelDiagramOverlayBlock } from './modelDiagramLayoutBlock'
 import {
   TRAINING_AREA_ORDER, trainingFocusAtBlock, trainingFocusBlock, trainingTableGroupBlock,
   type TrainingCurveBlock, type TrainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingWorldBlock,
@@ -124,7 +124,7 @@ export function trainingModelValuesBlock(run: TrainingRunBlock, snapshot: Traini
     tokens.push(trainingPieceNameBlock(menu.get(w.pieces[q])?.piece ?? String(w.pieces[q])))
     const guess = snapshot?.positions[focus.window]?.[q] ?? null
     rows.push(shown.map((id) => {
-      if (q === last && focus.guessed) return focus.guessed[id] ?? NaN
+      if (q === last && focus.guessed) return focus.savedIds && !focus.savedIds.includes(id) ? NaN : focus.guessed[id] ?? NaN
       const at = guess ? guess.ids.indexOf(id) : -1
       return at >= 0 ? guess!.shares[at] : NaN
     }))
@@ -376,7 +376,9 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   // ---- the share bars: the same few pieces in both, the right one first
   const shown = focus ? trainingShownPiecesBlock(run, focus) : []
   const target = focus?.target ?? null, guessed = focus?.guessed ?? null
-  const cols = shown.map((pid) => ({ name: nameOf(pid), counted: target ? (target.ids.includes(pid) ? target.shares[target.ids.indexOf(pid)] : 0) : null, guess: guessed ? guessed[pid] ?? 0 : null, right: pid === focus?.right }))
+  // at a picked piece only some shares were saved: a piece without one is drawn with no column and the words "not saved"
+  const savedOnly = focus?.partial ? new Set(focus.savedIds ?? []) : null
+  const cols = shown.map((pid) => ({ name: nameOf(pid), counted: target ? (target.ids.includes(pid) ? target.shares[target.ids.indexOf(pid)] : 0) : null, guess: guessed && (!savedOnly || savedOnly.has(pid)) ? guessed[pid] ?? 0 : null, right: pid === focus?.right }))
   const sum = (f: (c: (typeof cols)[number]) => number | null) => cols.reduce((s, c) => s + (f(c) ?? 0), 0)
   cols.push({ name: `other ${run.model.vocab - shown.length}`, counted: target ? Math.max(0, 1 - sum((c) => c.counted)) : null, guess: guessed ? Math.max(0, 1 - sum((c) => c.guess)) : null, right: false })
   const PITCH = 1.5, CH = 6.4, chartW = cols.length * PITCH
@@ -405,7 +407,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   // ---- 3. the model: a glass box with its machinery inside; in focus it opens into its own steps
   {
     const id = 'train.model'
-    if (!open) scene.slabs.push({ c: [MX, MY, 0.2], w: BOXW + 1.2, h: BOXH, d: 3.2, color: 'tile', opacity: 0.3, edge: 'neuron', edgeOpacity: 1, pick: { stop: id } })
+    if (!open) scene.slabs.push(modelDiagramPartBoxBlock([MX, MY, 0.2], BOXW + 1.2, BOXH, id))
     else for (const [x, y] of [[BL - 0.6, MY - BOXH / 2], [BR + 0.6, MY - BOXH / 2]] as [number, number][]) thin([x, y, 0], [x, y + BOXH, 0], 'neuron', 0.8)
     title(id, MX, MY + BOXH / 2 + 1.0)
     if (!open) lab('*', 'pu', MX, MY - BOXH / 2 - 1.9, 0.2, [['', `${run.model.layers} blocks, ${run.model.width} wide, ${run.model.heads} heads. Click the box to open it`]], { rank: 96, mode: 'slide' })
@@ -421,7 +423,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
       if (c.counted !== null && c.counted > 0) outline(id, x, CB, c.counted)
       scene.slabs.push({ c: [x, CB + Math.max(0.03, g * CH) / 2, 0], w: 0.62, h: Math.max(0.03, g * CH), d: 0.62, color: c.right ? 'neuron' : ['tile', 'neuron', 0.45], opacity: 1, edge: 'neuron', edgeOpacity: c.guess === null ? 0.3 : 0.9, pick: { stop: id } })
       lab(`step:${id}`, `word${c.right ? ' on' : ''}`, x, CB - 0.55, 0.2, [['', c.name]])
-      lab(`step:${id}`, 'pu', x, CB - 1.15, 0.2, [['', c.guess === null ? '·' : formatShareBlock(c.guess)]], { mode: 'fixed' })
+      lab(`step:${id}`, 'pu', x, CB - 1.15, 0.2, [['', c.guess === null ? (savedOnly && guessed ? 'not saved' : '·') : formatShareBlock(c.guess)]], { mode: 'fixed' })
     })
     rod([x0 - PITCH * 0.6, CB, 0], [x0 + (cols.length - 0.4) * PITCH, CB, 0], 0.05, 'bar')
     title(id, CX, CB + CH + 2.6)
@@ -768,7 +770,7 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
       break
     case 'train.guess':
       p('Purple is the share the model gives each piece now. Training is the purple growing into the orange outlines.')
-      if (focus?.partial) note('At a piece you pick, the run saved the right piece\u2019s share and the 16 most likely pieces. Any other piece is drawn with no share; its real share is small but was not saved. The run\u2019s 12 chosen positions have every share.')
+      if (focus?.partial) note('At a piece you pick, the run saved the right piece\u2019s share and the 16 most likely pieces. Any other piece is marked \u201Cnot saved\u201D and has no column; its share is inside \u201Cother\u201D. The run\u2019s 12 chosen positions have every share.')
       if (x.guessedRight !== null) sizes(`guessed share of ${right}: ${formatShareBlock(x.guessedRight)}`, x.targetRight !== null ? `its target: ${formatShareBlock(x.targetRight)}` : 'its target is not among the counted pieces saved')
       break
     case 'train.gap':
@@ -812,7 +814,7 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
 /** The questions kept out of training, each with its answer and the share the model gives its weakest piece at this step. */
 function heldBackTable(x: CardFacts): ModelDiagramCardItemBlock {
   const names = new Map(x.run.menu.map((m) => [m.id, m.piece]))
-  const rows = [{ cells: ['never read', 'answer', 'surest of'] }, ...x.run.held_back.map((h, k) => {
+  const rows = [{ cells: ['never read', 'answer', 'weakest'] }, ...x.run.held_back.map((h, k) => {
     const sh = x.snapshot?.held_back[k] ?? [], weak = sh.length ? Math.min(...sh) : null
     // the answer's pieces are the ones after the separator; the last is the end mark
     const answer = h.pieces.slice(h.sep + 1, h.sep + 1 + Math.max(0, sh.length - 1)).map((id) => names.get(id) ?? '').join('')

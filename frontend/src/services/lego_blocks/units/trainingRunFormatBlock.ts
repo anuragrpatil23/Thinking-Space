@@ -383,6 +383,8 @@ export interface TrainingFocusBlock {
   index: number
   /** The guess holds only the right piece and the 16 most likely: the others were not saved at this position. */
   partial?: boolean
+  /** With a partial guess: the pieces whose share was saved. Every other entry of `guessed` is a placeholder, not a share. */
+  savedIds?: number[]
   window: number
   position: number
   area: string
@@ -434,6 +436,7 @@ export function trainingFocusAtBlock(run: TrainingRunBlock, world: TrainingWorld
     saved.ids.forEach((id, k) => { shares[id] = saved.shares[k] ?? 0 })
     if (focus.right >= 0) shares[focus.right] = saved.share
     focus.guessed = shares; focus.partial = true
+    focus.savedIds = [...new Set([...saved.ids, ...(focus.right >= 0 ? [focus.right] : [])])]
   }
   return focus
 }

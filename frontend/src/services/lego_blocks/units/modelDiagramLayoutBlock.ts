@@ -608,6 +608,13 @@ function specSteps(spec: ModelSpec) {
  * same scene.
  */
 export function layoutModelDiagramBlock(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock): ModelDiagramSceneBlock {
+  const scene = layoutShifted(spec, values, state)
+  // a model built from other models: each one it uses is drawn as a box that opens
+  const parts = (spec as ModelSpec & { parts?: ModelDiagramPartBlock[] }).parts
+  return parts?.length ? drawModelDiagramPartsBlock(scene, parts, state.focus) : scene
+}
+
+function layoutShifted(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock): ModelDiagramSceneBlock {
   const first = layoutOnce(spec, values, state)
   const stop = state.focus ? first.stops.find((s) => s.id === state.focus) : undefined
   if (!stop) return first
@@ -1488,4 +1495,54 @@ export function paintModelDiagramOverlayBlock(scene: ModelDiagramSceneBlock, anc
     })
   }
   return missing
+}
+
+// ---- Parts: a model used inside another is drawn as a glass box that opens.
+//
+// The look is the one the training picture gave its model (asked for by Anurag on 2026-12-09: "a box
+// which when zoomed in opens up"): closed, a part keeps its machinery and loses its words, under one
+// name; with a step inside it in focus, it is open and its steps are named as in any model.
+
+/** One model used inside another: its name, and the ids of the ops it became when the use was expanded. */
+export interface ModelDiagramPartBlock { id: string; model: string; name?: string; repeat?: number; ops: string[] }
+
+/** The glass box a closed part is drawn as. A click on it goes to `stop`. */
+export function modelDiagramPartBoxBlock(c: V3, w: number, h: number, stop: string, d = 3.2): ModelDiagramSlabBlock {
+  return { c, w, h, d, color: 'tile', opacity: 0.3, edge: 'neuron', edgeOpacity: 1, pick: { stop } }
+}
+
+/**
+ * Draw every part of a laid-out scene as a box around what it holds. A part is open when the step in
+ * focus is one of its own; otherwise it is closed: boxed, named, and its steps' words left out. A part
+ * with nothing drawn (none of its ops has a stop) is skipped and named in the result's `what` notes,
+ * never drawn empty.
+ */
+export function drawModelDiagramPartsBlock(scene: ModelDiagramSceneBlock, parts: ModelDiagramPartBlock[], focus: string | null): ModelDiagramSceneBlock {
+  const out: ModelDiagramSceneBlock = { ...scene, slabs: [...scene.slabs], labels: [...scene.labels], what: [...scene.what] }
+  const hidden = new Set<string>()
+  for (const part of parts) {
+    const ops = new Set(part.ops), stops = scene.stops.filter((s) => ops.has(s.opId)), ids = new Set(stops.map((s) => s.id))
+    if (!stops.length) { out.what.push({ t: 'note', text: `The part \u201C${part.name ?? part.model}\u201D has no step of its own in this drawing, so no box is drawn for it.` }); continue }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+    const take = (x: number, y: number, hw: number, hh: number) => { x0 = Math.min(x0, x - hw); x1 = Math.max(x1, x + hw); y0 = Math.min(y0, y - hh); y1 = Math.max(y1, y + hh) }
+    for (const sp of scene.sprites) if (ids.has(sp.stop)) take(sp.p[0], sp.p[1], 1.4, 1.4)
+    for (const g of scene.grids) if (g.pick && ids.has(g.pick.stop)) take(g.cx, g.cy, g.w / 2, g.h / 2)
+    if (!Number.isFinite(x0)) for (const s of stops) take(s.frame.cx, s.frame.cy, s.frame.hw * 0.5, s.frame.hh * 0.5)
+    const open = !!focus && ids.has(focus), pad = 2.2
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2
+    const title = `${part.name ?? part.model}${(part.repeat ?? 1) > 1 ? `, ${part.repeat} times` : ''}`
+    if (open) {
+      // open: only the outline stays, so the part's edge is still seen
+      for (const [a, b] of [[[x0 - pad, y0 - pad], [x1 + pad, y0 - pad]], [[x1 + pad, y0 - pad], [x1 + pad, y1 + pad]], [[x1 + pad, y1 + pad], [x0 - pad, y1 + pad]], [[x0 - pad, y1 + pad], [x0 - pad, y0 - pad]]] as [number[], number[]][])
+        out.lines = [...out.lines, { a: [a[0], a[1], 0], b: [b[0], b[1], 0], color: 'neuron', opacity: 0.6 }]
+    } else {
+      out.slabs.push(modelDiagramPartBoxBlock([cx, cy, 0.2], w, h, stops[0].id))
+      for (const id of ids) hidden.add(id)
+      out.labels.push({ p: [cx, y0 - pad - 1.2, 0.2], cls: 'pu', parts: [['', 'Click the box to open it']], tag: '*', rank: 96, mode: 'slide' })
+    }
+    out.labels.push({ p: [cx, y1 + pad + 1.0, 0.4], cls: 'ttl big', parts: [['', title]], tag: '*', stop: stops[0].id, rank: 190, mode: 'slide', anchor: 'bottom' })
+  }
+  // a closed part's own words: the titles of its steps, and what shows only when one of them is in focus
+  if (hidden.size) out.labels = out.labels.filter((l) => !(l.stop && hidden.has(l.stop) && !l.cls.includes('big')) && !(l.tag.startsWith('step:') && hidden.has(l.tag.slice(5))))
+  return out
 }
