@@ -20,6 +20,8 @@ import { createModelDiagramRendererBlock, type ModelDiagramRendererBlock, type M
 export interface ModelDiagramTrainingPropsBlock {
   run: TrainingRunBlock
   world: TrainingWorldBlock
+  /** The run's method file (`<run>.method.yaml`): the parts of one training step, their order and where they stand. Without it the picture says the file is missing and draws nothing else. */
+  method?: MethodSpec | null
   /** The loss over the run, drawn small in the scene's corner. */
   curve?: TrainingCurveBlock
   /** Which training steps and questions the run saved the numbers inside the model for, and how to read one; without them the inside is drawn as shape only. */
@@ -121,7 +123,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   const { spec } = props
   const method = isMethodSpecBlock(spec) ? spec : null
   const training = !method ? props.training ?? null : null
-  const stops = method ? methodDiagramStopsBlock(method) : training ? trainingDiagramStopsBlock(spec as ModelSpec) : modelDiagramStopsBlock(spec as ModelSpec)
+  const stops = method ? methodDiagramStopsBlock(method) : training ? trainingDiagramStopsBlock(spec as ModelSpec, training.method) : modelDiagramStopsBlock(spec as ModelSpec)
   const wholeName = method ? 'The whole method' : training ? 'The whole training step' : 'The whole model'
   // ---- a training run: the snapshot wanted, the one drawn (the last that has arrived), and the few kept in hand
   const snaps = new Map<number, TrainingSnapshotBlock>(), snapLoading = new Set<number>()
@@ -238,7 +240,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     let s = scenes.get(key)
     if (!s) {
       s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state)
-        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, landscape: training.landscape, values: inside, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
+        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, method: training.method, landscape: training.landscape, values: inside, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
           : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
       if (scenes.size >= 6) scenes.delete(scenes.keys().next().value as string)
       scenes.set(key, s)

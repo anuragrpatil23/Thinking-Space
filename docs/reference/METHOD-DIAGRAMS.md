@@ -73,6 +73,24 @@ The standard form in Ko 2026 (arXiv 2603.11137, equation 1), for one attempt and
 - **How much a few marks carry.** Ko's "update energy" (equation 3) is mark squared times one minus the sum of the student's squared chances, over the most negative marks. The share of the sum of |mark| is a different measure. A page names the one it gives and does not compare the two.
 - **Both models need the same words.** The run checks that the prompts and vocabularies match before it samples.
 
+## The registry, the source, and rows (2026-12-10)
+
+**One registry of kinds.** `methodDiagramRegistryBlock.ts` maps every kind a method file may name to one entry: what it gives and reads, its size, drawing, card, numbers, legend rows, the colour of its line, and any second drawing of the same meaning (`as`). The format asks the registry what a part gives and may read; the layout asks it for sizes and drawings. Neither holds a list of kinds. The eleven kinds drawn on words are in `methodDiagramWordKindsBlock.ts`; their scenes were hashed before the move (`tests/fixtures/method-diagrams/scenes.before.json`) and a test holds them to that. A new kind is one entry, plus its name in `METHOD_PART_KINDS` and in `docs/contracts/diagram-formats.schema.json`.
+
+**A source, not a file.** A part asks a `MethodSourceBlock` for its numbers: `values` (a values file, as before), `run` (a training run at one of its steps), and `about()` for the whole view's card. Two providers: `methodValuesSourceBlock` and `trainingMethodSourceBlock`. `layoutMethodDiagramBlock` takes either a values file or a source, so no run file is copied into a values file.
+
+**What the file may now say** (all optional; a file without them lays out exactly as before):
+
+- `rows`: each row a list of part ids, or `{parts, direction: left}` for a row that comes back right to left. Every part that is not a side piece is in one row. A row that runs left starts under the right edge of the part its first part reads.
+- `side_of` and `side` (above, below, left, right) on a part: a side piece stands beside its part, in no row, and its card is shown with that part's step.
+- `as` on a part: another drawing of the same kind. Today: text as `batch`; chances as `target` or `bars`; a surprise mark as `ladder`; model as `inside` (it opens in place into its own steps); combine as `tiles`; update as `sizes`.
+- `line` on a part: words on the line into it. `view` on a step: other parts its view takes in.
+- With `rows`, the loop may start from any part that follows an update and go back to any part listed before it.
+
+New kinds, all drawn from a training run: `world`, `held_back`, `curve`, `surface`, `landscape`, `slopes`, `slope`, `weights`, `arrows` (`trainingMethodForwardKindsBlock.ts`, `trainingMethodSurfaceKindsBlock.ts`, `trainingMethodBackKindsBlock.ts`). A part whose data is absent has no size: it stands nowhere and no line goes to it.
+
+Positions come from sizes alone (`methodDiagramRowsBlock.ts`): a part's size holds its own words, the layout adds the title, the gaps and the lines. A line's path follows from where its two parts stand.
+
 ## How to check
 
 ```

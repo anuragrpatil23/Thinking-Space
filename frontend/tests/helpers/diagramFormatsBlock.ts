@@ -151,6 +151,7 @@ export function diagramFolderFilesBlock(folder: string): Array<{ path: string; k
     return statSync(join(folder, path)).isDirectory() ? walk(path) : [path]
   })
   const paths = walk('')
-  const method = paths.some(path => !path.includes('/') && path.endsWith('.method.yaml'))
+  // a run's folder may hold a method file too: it is drawn from the run's own files, so its values stay a model's values
+  const method = paths.some(path => !path.includes('/') && path.endsWith('.method.yaml')) && !paths.includes('run.yaml')
   return paths.flatMap((path) => { const kind = diagramFileKindBlock(path, method); return kind ? [{ path, kind }] : [] })
 }

@@ -202,7 +202,10 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     const mine = [s.id, ...(s.with ?? []), ...(s.view ?? [])].filter((id) => framed.has(id) && boxes.has(id)).map((id) => boxes.get(id)!)
     if (!mine.length) mine.push(b)
     const [l, r, lo, hi] = [Math.min(...mine.map((m) => m.x - m.w / 2)), Math.max(...mine.map((m) => m.x + m.w / 2)), Math.min(...mine.map((m) => m.y - m.h / 2)), Math.max(...mine.map((m) => m.y + m.h / 2))]
-    const frame: ModelDiagramFrameBlock = { cx: (l + r) / 2, cy: (lo + hi) / 2 + 0.6, hw: Math.max(13, (r - l) / 2 + 3), hh: Math.max(9, (hi - lo) / 2 + 4) }
+    // where the file places the parts, a part's own words are inside its size: the view adds room for the title over it and a little under it
+    const frame: ModelDiagramFrameBlock = placed
+      ? { cx: (l + r) / 2, cy: (lo + hi) / 2 + 1.8, hw: (r - l) / 2 + 3, hh: (hi - lo) / 2 + 2.8 }
+      : { cx: (l + r) / 2, cy: (lo + hi) / 2 + 0.6, hw: Math.max(13, (r - l) / 2 + 3), hh: Math.max(9, (hi - lo) / 2 + 4) }
     // the sum written out sits in the top left corner, so the parts stand lower, clear of it
     if (methodEquationBlock(p, context(p)).length) { const room = frame.hh * 0.3; frame.hh += room; frame.cy += room }
     const line = [s.id, ...(s.with ?? [])].flatMap((id) => paths.get(id)!)
@@ -264,7 +267,7 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     left = side - wide
   }
   scene.all = { cx: (left + farRight) / 2, cy: (y0 + y1) / 2 + 2, hw: (farRight - left) / 2 + 5, hh: (y1 - y0) / 2 + 8 }
-  if (placed) { const x1 = Math.max(...all.map((b) => b.x + b.w / 2)); scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 1, hw: (x1 - x0) / 2 + 4, hh: (y1 - y0) / 2 + 5 } }
+  if (placed) { const x1 = Math.max(...all.map((b) => b.x + b.w / 2)); scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 1, hw: (x1 - x0) / 2 + 9, hh: (y1 - y0) / 2 + 5 } }
 
   // ---- a part that opened into a drawing of its own: its steps follow the method's, and one of them may be the step in view
   const inner = [...kept.values()][0] ?? null
@@ -278,7 +281,8 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
   const part = focus ? parts.get(focus)! : null
   if (part) {
     const step = spec.steps[stepOf.get(part.id)!]
-    const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
+    // where the file places the parts the walk-through is a numbered loop, and the card says which step of how many this is
+    const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: placed ? `Step ${stepOf.get(part.id)! + 1} of ${spec.steps.length}: ${step.name ?? nameOf(part)}` : step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
     if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training step went. It is not part of the training loop.' })
     if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
     if (part.note) items.push({ t: 'note', text: part.note })

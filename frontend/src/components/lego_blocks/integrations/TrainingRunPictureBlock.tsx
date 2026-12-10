@@ -40,7 +40,7 @@ const DETAIL_KEYS = [PICK_KEY]
 const noValues = () => Promise.reject(new Error('A training picture has no values files.'))
 
 export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable, loadValues, index, position, step, part, onPlace, onStep }: TrainingRunPictureBlockProps) {
-  const { run, world, curve, spec, landscape, valuesIndex } = data
+  const { run, world, curve, spec, landscape, valuesIndex, method } = data
   const steps = run.snapshot_steps
   // One fetch per snapshot, shared by the drawing and the companions under it.
   const cache = useRef(new Map<number, Promise<TrainingSnapshotBlock>>())
@@ -57,7 +57,7 @@ export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable,
   }, [loadSnapshot, steps])
   const loadByIndex = useCallback((i: number) => load(steps[i]), [load, steps])
   const tableByIndex = useMemo(() => (loadTable ? (i: number) => loadTable(steps[i]) : undefined), [loadTable, steps])
-  const training = useMemo(() => ({ run, world, curve, landscape, valuesIndex, loadValues, index, position, loadSnapshot: loadByIndex, loadTable: tableByIndex, onPlace }), [run, world, curve, landscape, valuesIndex, loadValues, index, position, loadByIndex, tableByIndex, onPlace])
+  const training = useMemo(() => ({ run, world, curve, landscape, method, valuesIndex, loadValues, index, position, loadSnapshot: loadByIndex, loadTable: tableByIndex, onPlace }), [run, world, curve, landscape, method, valuesIndex, loadValues, index, position, loadByIndex, tableByIndex, onPlace])
 
   // The snapshot shown, for the detail beside the drawing (the same fetch the drawing makes).
   const [snapshot, setSnapshot] = useState<TrainingSnapshotBlock | null>(null)

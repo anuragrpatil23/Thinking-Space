@@ -146,6 +146,14 @@ Added 2026-12-09. A model file can use another model file, so a model drawn once
 
 **Not done.** The layout does not yet draw a used model as a closed box (it reads the flat spec; `spec.parts` is there for it). Values files are not mapped onto expanded ids: a slice for `block/attn.out` has to be written under that id. A block with `repeat: 1` that is factored comes back without its block, since a use that runs once makes none. A caller's block cannot list a use among its ops. The generator's own `modeldiagram check` (Learn-AI) does not know `kind: use`, so it refuses a file with one. Literal sizes inside a used model (a weight written as `[width, 24]`) do not follow `with`; the shape rules catch the cases they cover.
 
+## Op kinds are a registry (2026-12-10)
+
+`modelDiagramOpKindsBlock.ts` holds one entry per op kind in `MODEL_OP_KINDS`: how an op of that kind is planned into bars and steps where it can stand (opening the stream, in a block's branch, closing a branch, or along the stream after the blocks), which branch a block holding it is, and whether it starts a tower. The planner in `modelDiagramLayoutBlock.ts` walks the ops and asks the registry; it no longer branches on kinds. A new op kind is one entry there.
+
+What a step looks like and what its card says stay with its unit (sum, lookup, linear, softmax ...), because several op kinds share a unit. The drawing half still checks two kinds by name (a `position` op's sum, an `attention` op's heads), and the planner finds the first attention and MLP by kind for the model's facts.
+
+Guard: `tests/modelDiagramOpKinds.test.ts` holds the whole view and every step of gpt-2, qwen3.5-9b, maths-1m, transformer-block and maths-1m-from-parts, with and without numbers, to hashes taken before the move (`tests/fixtures/model-diagram-engine/scenes.before.json`). `MODEL_SCENES_WRITE=1` takes them again, on purpose only.
+
 ## Surfaces
 
 Added 2026-12-09. The scene has one more kind of thing, beside grids, slabs, rods, lines, sprites and dots: `scene.surfaces` (optional; a drawing with none leaves it out), each a `ModelDiagramSurfaceBlock`. A surface is a height over every point of a rectangle of ground, drawn as one smooth coloured sheet with a fine mesh on it.

@@ -7,6 +7,8 @@
 //
 //   node scripts/model-diagram-check.mjs [--spec <model.yaml>] [--values <input.json>] [--weights <weights.json>] [--name <label>]
 //        (a <method>.method.yaml is drawn the same way, with the values file of one run)
+//        (--run <a run's picture folder> draws a training run: its model, its run files, and its method file,
+//         which is <folder>/<run>.method.yaml unless --method <file> names another)
 //        [--ref <reference.html>] [--out <dir>] [--chrome <binary>]
 //
 // With --ref (the hand-built gpt-with-sparse-network.html) the reference page is
@@ -24,7 +26,11 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const frontend = resolve(here, '..')
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback }
-const specPath = resolve(arg('spec', join(frontend, 'tests/fixtures/model-diagram-engine/gpt-2.model.yaml')))
+const runDir = arg('run', '') ? resolve(arg('run', '')) : ''
+const runFile = (name) => (existsSync(join(runDir, name)) ? readFileSync(join(runDir, name), 'utf8') : null)
+const runModel = runDir ? readdirSync(runDir).find((x) => x.endsWith('.model.yaml')) : null
+const runMethod = runDir ? resolve(arg('method', join(runDir, readdirSync(runDir).find((x) => x.endsWith('.method.yaml')) ?? 'none.method.yaml'))) : ''
+const specPath = resolve(runModel ? join(runDir, runModel) : arg('spec', join(frontend, 'tests/fixtures/model-diagram-engine/gpt-2.model.yaml')))
 const valuesPath = resolve(arg('values', join(frontend, 'tests/fixtures/model-diagram-engine/values/sky.json')))
 const weightsPath = arg('weights', join(dirname(dirname(valuesPath)), 'weights.json'))
 const refPath = arg('ref', '')
@@ -58,6 +64,7 @@ writeFileSync(join(work, 'entry.ts'), `
 import { mountModelDiagram } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/integrations/modelDiagramMountBlock.ts'))}
 import { parseModelSpecBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/modelDiagramFormatBlock.ts'))}
 import { parseMethodSpecBlock, parseMethodValuesBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/methodDiagramFormatBlock.ts'))}
+import { parseTrainingCurveBlock, parseTrainingLandscapeBlock, parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock } from ${JSON.stringify(join(frontend, 'src/services/lego_blocks/units/trainingRunFormatBlock.ts'))}
 const w = window as any
 const method = ${JSON.stringify(specPath.endsWith('.method.yaml'))}
 const p: any = method ? parseMethodSpecBlock(w.__SPEC__) : parseModelSpecBlock(w.__SPEC__)
@@ -67,6 +74,19 @@ if (method) {
   if (!v.ok) throw new Error(JSON.stringify(v.problems))
   w.__VALUES__ = v.value
 }
+const must = (x: any, what: string) => { if (!x.ok) throw new Error(what + ': ' + JSON.stringify(x.problems)); return x.value }
+const training = (): any => {
+  const R = w.__RUN__
+  if (!R) return undefined
+  const run = must(parseTrainingRunBlock(R.run), 'run.yaml'), world = must(parseTrainingWorldBlock(R.world, run), 'world.json')
+  return {
+    run, world, curve: R.curve ? must(parseTrainingCurveBlock(R.curve, run), 'curve.json') : undefined,
+    landscape: R.landscape ? must(parseTrainingLandscapeBlock(R.landscape, run), 'landscape.json') : null,
+    method: R.method ? must(parseMethodSpecBlock(R.method), 'the method file') : null,
+    index: Math.floor(run.snapshot_steps.length / 2), position: 0,
+    loadSnapshot: async (i: number) => { const step = run.snapshot_steps[i]; const snap = must(parseTrainingSnapshotBlock(await (await fetch('/snap/' + step)).text(), step, run), 'snapshot'); w.__valuesAt = performance.now(); return snap },
+  }
+}
 w.__mount = () => {
   w.__ready = null
   w.__md = mountModelDiagram(document.getElementById('host')!, {
@@ -75,6 +95,7 @@ w.__mount = () => {
     onOpenModel: () => {},
     loadPicture: async () => (w.__PICTURE__ ? '/picture' : null),
     onReady: (i: any) => { w.__ready = i },
+    training: training(),
   })
 }
 w.__mount()
@@ -84,7 +105,7 @@ await esbuild.build({ entryPoints: [join(work, 'entry.ts')], bundle: true, forma
 // the picture that went in, when the model's folder has one for this input (inputs/<input>.png)
 const picturePath = join(dirname(dirname(valuesPath)), 'inputs', valuesPath.split('/').pop().replace(/\.json$/, '.png'))
 const valuesJson = () => {
-  if (!existsSync(valuesPath)) return 'null'
+  if (runDir || !existsSync(valuesPath)) return 'null'
   const v = JSON.parse(readFileSync(valuesPath, 'utf8'))
   if (existsSync(weightsPath)) v.slices = { ...JSON.parse(readFileSync(weightsPath, 'utf8')).slices, ...v.slices }
   return JSON.stringify(v)
@@ -92,12 +113,13 @@ const valuesJson = () => {
 const page = (theme) => `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8">
 <style>body{margin:0;background:${theme === 'dark' ? '#0f1218' : '#f6f7f9'}}.wrap{max-width:1642px;margin:0 auto;padding-inline:19px;padding-block:24px 56px}</style></head>
 <body><main class="wrap"><div id="host"></div></main>
-${process.argv.includes('--app') ? '<style>:root{--background:240 14% 97%;--foreground:0 0% 9%;--card:0 0% 100%;--muted-foreground:0 0% 45%;--border:0 0% 90%;--muted:0 0% 94%;--primary:0 0% 9%;--primary-foreground:0 0% 100%}body{background:hsl(var(--background))}</style><script>window.__APP__=1</script>' : ''}<script>window.__SPEC__=${JSON.stringify(readFileSync(specPath, 'utf8'))};window.__VALUES__=${valuesJson()};window.__PICTURE__=${existsSync(picturePath) ? 1 : 0}</script>
+${process.argv.includes('--app') ? '<style>:root{--background:240 14% 97%;--foreground:0 0% 9%;--card:0 0% 100%;--muted-foreground:0 0% 45%;--border:0 0% 90%;--muted:0 0% 94%;--primary:0 0% 9%;--primary-foreground:0 0% 100%}body{background:hsl(var(--background))}</style><script>window.__APP__=1</script>' : ''}<script>window.__SPEC__=${JSON.stringify(readFileSync(specPath, 'utf8'))};window.__VALUES__=${valuesJson()};window.__PICTURE__=${existsSync(picturePath) ? 1 : 0};window.__RUN__=${runDir ? JSON.stringify({ run: runFile('run.yaml'), world: runFile('world.json'), curve: runFile('curve.json'), landscape: runFile('landscape.json'), method: existsSync(runMethod) ? readFileSync(runMethod, 'utf8') : null }) : 'null'}</script>
 <script src="/bundle.js"></script></body></html>`
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x')
   if (url.pathname === '/engine') { res.setHeader('content-type', 'text/html'); res.end(page(url.searchParams.get('theme') ?? 'light')) }
   else if (url.pathname === '/picture' && existsSync(picturePath)) { res.setHeader('content-type', 'image/png'); res.end(readFileSync(picturePath)) }
+  else if (url.pathname.startsWith('/snap/') && runDir) { res.setHeader('content-type', 'application/json'); res.end(readFileSync(join(runDir, 'snapshots', `${Number(url.pathname.slice(6))}.json`))) }
   else if (url.pathname === '/bundle.js') { res.setHeader('content-type', 'text/javascript'); res.end(readFileSync(join(work, 'bundle.js'))) }
   else if (url.pathname === '/ref' && refPath) { res.setHeader('content-type', 'text/html'); res.end(readFileSync(refPath)) }
   else { res.statusCode = 404; res.end() }
@@ -118,7 +140,9 @@ const wsUrl = await new Promise((ok, bad) => {
   setTimeout(() => bad(new Error('Chrome did not start in 20 s')), 20000)
 })
 const port = new URL(wsUrl).port
-const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
+// the first page can take a moment to be listed
+let targets = []
+for (let tries = 0; tries < 40 && !targets.some((t) => t.type === 'page'); tries++) { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); if (!targets.some((t) => t.type === 'page')) await new Promise((r) => setTimeout(r, 250)) }
 const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl)
 await new Promise((r) => { ws.onopen = r })
 let seq = 0

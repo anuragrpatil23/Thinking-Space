@@ -199,7 +199,8 @@ def validate_folder(folder, description=None):
     root = description or load_description()
     folder = pathlib.Path(folder)
     paths = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
-    method = any(p.endswith(".method.yaml") and "/" not in p for p in paths)
+    # a run's folder may hold a method file too: it is drawn from the run's own files, so its values stay a model's values
+    method = any(p.endswith(".method.yaml") and "/" not in p for p in paths) and "run.yaml" not in paths
     checked, problems = 0, []
     for path in paths:
         kind = kind_of(path, method, root)

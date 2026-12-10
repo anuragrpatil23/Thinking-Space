@@ -10,6 +10,7 @@
 
 import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock, ModelParseResultBlock, ModelSpec } from './modelDiagramFormatBlock'
+import type { MethodSpec } from './methodDiagramFormatBlock'
 
 export const TRAINING_PIECE_KINDS = ['word', 'letter', 'digit', 'symbol', 'mark'] as const
 export type TrainingPieceKindBlock = (typeof TRAINING_PIECE_KINDS)[number]
@@ -178,6 +179,8 @@ export interface TrainingRunDataBlock {
   landscape?: TrainingLandscapeBlock | null
   /** Which real model values the run saved; null or absent when it has no `values/` folder, or its index was refused. */
   valuesIndex?: TrainingValuesIndexBlock | null
+  /** The run's method file (`<run>.method.yaml` in its folder), which its picture is laid out from; null or absent when the run has none, or its file was refused. */
+  method?: MethodSpec | null
 }
 
 /**
