@@ -139,7 +139,6 @@ interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string 
 
 interface ElectronAPI {
   isElectron: true
-  terminalSupported?: boolean
   windowGetContext?(): {
     browserWindowId: number | null
     sessionId: string
@@ -267,12 +266,6 @@ interface ElectronAPI {
   sourceRebuildApply?(newAppPath: string): Promise<{ ok: boolean; error?: string }>
   onSourceRebuildProgress?(handler: (event: { step: string; message: string; type: string }) => void): () => void
   onSourceRebuildDone?(handler: (result: { ok: boolean; newAppPath?: string; error?: string }) => void): () => void
-  terminalCreate?(opts: { cwd?: string; cols: number; rows: number; env?: Record<string, string> }): Promise<{ id: string }>
-  terminalInput?(id: string, data: string): Promise<void>
-  terminalResize?(id: string, cols: number, rows: number): Promise<void>
-  terminalKill?(id: string): Promise<void>
-  terminalDetach?(id: string): Promise<void>
-  terminalReattach?(id: string): Promise<{ buffer: string } | null>
   debugPerformanceSnapshot?(): Promise<{
     appCpuPercent: number
     appMemoryWorkingSetBytes: number
@@ -342,8 +335,6 @@ interface ElectronAPI {
       error?: string
     }
   }>
-  onTerminalData?(id: string, handler: (data: string) => void): () => void
-  onTerminalExit?(id: string, handler: (exitCode: number) => void): () => void
   // Write-through of the open-source AI base URL into main-process persistence,
   // so setupContentSecurityPolicy can allow this origin in connect-src next launch.
   opensourceAiBaseUrlSetPersisted?(baseUrl: string | null): Promise<void>
@@ -1608,11 +1599,6 @@ function createVaultFS(): VaultFS {
 export function isElectron(): boolean {
   if (typeof window === 'undefined') return false
   return !!window.electronAPI?.isElectron
-}
-
-export function isEmbeddedTerminalSupported(): boolean {
-  if (!isElectron()) return false
-  return window.electronAPI?.terminalSupported !== false
 }
 
 export function isCapacitorNative(): boolean {

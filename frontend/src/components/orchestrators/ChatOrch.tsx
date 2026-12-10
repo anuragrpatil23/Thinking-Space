@@ -316,7 +316,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
         )}
         aria-hidden={sidebarCollapsed && !phoneListMode}
       >
-        <ToolsBreadcrumbHeaderBlock currentId="ai" />
+        <ToolsBreadcrumbHeaderBlock label="AI" />
         <div className="flex shrink-0 items-center justify-between gap-1 px-2 pb-2">
           <SubNavTabsBlock
             ariaLabel="AI section"

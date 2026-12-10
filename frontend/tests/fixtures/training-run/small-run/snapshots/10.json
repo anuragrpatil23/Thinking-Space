@@ -1,0 +1,124 @@
+{
+ "step": 10,
+ "pieces_read": 60,
+ "drawn_loss": 1.2,
+ "shares": {
+  "positions": [
+   [
+    [
+     0.5,
+     0.69,
+     [
+      2,
+      3
+     ],
+     [
+      0.5,
+      0.5
+     ]
+    ],
+    null,
+    null,
+    [
+     0.25,
+     1.39,
+     [
+      1,
+      0
+     ],
+     [
+      0.25,
+      0.75
+     ]
+    ],
+    null,
+    null
+   ]
+  ],
+  "chosen": [
+   {
+    "window": 0,
+    "position": 3,
+    "shares": [
+     0.75,
+     0.25,
+     0,
+     0
+    ],
+    "score_slopes": [
+     0.75,
+     -0.75,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "few_weights": [
+  {
+   "table": "embed.weight",
+   "at": [
+    1,
+    0
+   ],
+   "weight": 0.1,
+   "averaged_slope": 0.5,
+   "nudge_slope": 0.5,
+   "each_piece": [
+    1,
+    0
+   ]
+  }
+ ],
+ "held_back": [
+  [
+   0.4
+  ]
+ ],
+ "checks": {
+  "passed": true,
+  "failures": []
+ },
+ "tables": {
+  "entries": [
+   {
+    "table": "embed.weight",
+    "slope_size": 1,
+    "change_size": 0.1,
+    "weight_size": 2
+   }
+  ]
+ },
+ "arrows": {
+  "share_of_spread_held": 0.5,
+  "pieces": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "chosen_outputs": [
+   [
+    1,
+    1,
+    1
+   ]
+  ]
+ }
+}

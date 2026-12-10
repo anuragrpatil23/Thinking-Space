@@ -199,7 +199,6 @@ import {
   MIN_APP_BUILD_NODE_MAJOR_BLOCK,
   nodeMeetsAppBuildMinimumBlock,
 } from './lego_blocks/nodeEnvCheckBlock';
-import { isTerminalEnabledBlock } from './lego_blocks/terminalSupportBlock';
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
 import {
   createHierarchyEdgeOrch,
@@ -224,20 +223,6 @@ import {
   invokeSandboxedExtensionActionBlock,
   type ExtensionRuntimeInvokePayload,
 } from './lego_blocks/extensionRuntimeSandboxBlock';
-
-type PtyManagerBlockModule = typeof import('./lego_blocks/ptyManagerBlock');
-
-let ptyManagerBlockModule: PtyManagerBlockModule | null = null;
-
-function getPtyManagerBlockModule(): PtyManagerBlockModule {
-  if (!isTerminalEnabledBlock()) {
-    throw new Error('Embedded terminal is disabled in this build.');
-  }
-  if (!ptyManagerBlockModule) {
-    ptyManagerBlockModule = require('./lego_blocks/ptyManagerBlock') as PtyManagerBlockModule;
-  }
-  return ptyManagerBlockModule;
-}
 
 // Graceful handling of unhandled errors.
 unhandled();
@@ -612,14 +597,6 @@ app.on('will-quit', () => {
   stopHeartbeatBlock();
 });
 
-// Clean up PTYs when a window is closed.
-app.on('web-contents-created', (_event, wc) => {
-  wc.on('destroyed', () => {
-    if (!isTerminalEnabledBlock()) return;
-    getPtyManagerBlockModule().killPtysForWebContentsBlock(wc.id);
-  });
-});
-
 // Handle when all of our windows are close (platforms have their own expectations).
 app.on('window-all-closed', function () {
   // On OS X it is common for applications and their menu bar
@@ -790,13 +767,6 @@ ipcMain.handle('profiles:open-window', async (_event, profileId: string) => {
 
 ipcMain.on('window:context:getSync', (event) => {
   event.returnValue = myCapacitorApp.getWindowContextForWebContents(event.sender);
-});
-
-// Terminal-enabled flag, resolved in the main process. The preload used to
-// compute this itself, but a sandboxed renderer's preload can't read
-// package.json / process.env, so it asks main synchronously at preload time.
-ipcMain.on('terminal:enabled:getSync', (event) => {
-  event.returnValue = isTerminalEnabledBlock();
 });
 
 ipcMain.handle('window:context:get', (event) => {
@@ -1013,46 +983,6 @@ ipcMain.handle('schedules:list-launchd-labels', async () => {
 ipcMain.handle('schedules:telegram-conv-status', async (_event, scheduleKey: string) => {
   return getLatestConvForScheduleKeyBlock(scheduleKey);
 });
-
-// =====================================================================
-// IPC Handlers — Embedded Terminal (node-pty)
-// =====================================================================
-
-if (isTerminalEnabledBlock()) {
-  ipcMain.handle('terminal:create', (event, opts: { cwd?: string; cols: number; rows: number; env?: Record<string, string> }) => {
-    const id = getPtyManagerBlockModule().createPtyBlock({
-      // Default new terminals to the vault, not $HOME — shells starting in the
-      // home dir rack up Desktop/Documents/Downloads TCC prompts under the
-      // app's identity.
-      cwd: opts.cwd ?? readPersistedVaultRootBlock() ?? undefined,
-      cols: opts.cols,
-      rows: opts.rows,
-      webContentsId: event.sender.id,
-      env: opts.env,
-    });
-    return { id };
-  });
-
-  ipcMain.handle('terminal:input', (_event, { id, data }: { id: string; data: string }) => {
-    getPtyManagerBlockModule().writePtyBlock(id, data);
-  });
-
-  ipcMain.handle('terminal:resize', (_event, { id, cols, rows }: { id: string; cols: number; rows: number }) => {
-    getPtyManagerBlockModule().resizePtyBlock(id, cols, rows);
-  });
-
-  ipcMain.handle('terminal:kill', (_event, { id }: { id: string }) => {
-    getPtyManagerBlockModule().killPtyBlock(id);
-  });
-
-  ipcMain.handle('terminal:detach', (_event, { id }: { id: string }) => {
-    getPtyManagerBlockModule().detachPtyBlock(id);
-  });
-
-  ipcMain.handle('terminal:reattach', (event, { id }: { id: string }) => {
-    return getPtyManagerBlockModule().reattachPtyBlock(id, event.sender.id);
-  });
-}
 
 ipcMain.handle('codex:profiles:list', (_event, siteIds: string[]) => {
   return listCodexProfilesBlock(Array.isArray(siteIds) ? siteIds : []);

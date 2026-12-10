@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildCodexDashboardGroupOptionsBlock,
-  buildCodexTerminalRouteBlock,
   formatCodexProfileStateLabelBlock,
   listWebSitesForCodexDashboardGroupBlock,
   resolveCodexDashboardSourceGroupIdBlock,
@@ -59,17 +58,5 @@ describe('codexProfileBlock', () => {
     expect(formatCodexProfileStateLabelBlock({ ...readyStatus, active: true })).toBe('Active')
     expect(formatCodexProfileStateLabelBlock({ ...readyStatus, hasAuthFile: false })).toBe('Needs login')
     expect(formatCodexProfileStateLabelBlock(null)).toBe('Unavailable')
-  })
-
-  it('builds terminal routes that carry the selected profile and label', () => {
-    const route = buildCodexTerminalRouteBlock('site-1', 'Alpha', {
-      homePath: '/tmp/site-1',
-      initialCommand: 'codex login',
-    })
-    expect(route).toContain('/terminal?')
-    expect(route).toContain('codexProfile=site-1')
-    expect(route).toContain('label=Alpha')
-    expect(route).toContain('codexHome=%2Ftmp%2Fsite-1')
-    expect(route).toContain('initialCommand=codex+login')
   })
 })

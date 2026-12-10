@@ -1,0 +1,70 @@
+{
+ "dataset": "d1",
+ "start_mark": 4,
+ "positions": [
+  {
+   "window": 0,
+   "position": 0,
+   "part": "q",
+   "next_piece": 2,
+   "levels": {
+    "1": [
+     10,
+     [
+      2,
+      3
+     ],
+     [
+      0.7,
+      0.3
+     ],
+     0
+    ],
+    "2": [
+     5,
+     [
+      2
+     ],
+     [
+      1
+     ],
+     0
+    ]
+   }
+  },
+  {
+   "window": 0,
+   "position": 3,
+   "part": "a",
+   "next_piece": 1,
+   "levels": {
+    "1": [
+     8,
+     [
+      1,
+      0
+     ],
+     [
+      0.6,
+      0.4
+     ],
+     0
+    ]
+   },
+   "true_share": [
+    1,
+    1.0
+   ]
+  }
+ ],
+ "held_back": [
+  {
+   "index": 9,
+   "kind": "arithmetic__add",
+   "times_in_training": 0
+  }
+ ],
+ "check": {
+  "two_piece_folded_equals_one_piece": true
+ }
+}

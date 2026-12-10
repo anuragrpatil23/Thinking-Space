@@ -130,11 +130,6 @@ schema (`extensionActionBlock`), loader/UI/builder orchestrators (`extensionLoad
 `extensionUiOrch`, `extensionBuilderOrch`), sandboxed runtime invoke in main
 (`extensionRuntimeSandboxBlock`). Feature-flagged off by default.
 
-### Embedded terminal
-xterm.js in the renderer, node-pty in main (`ptyManagerBlock.ts`), routed by `webContentsId`.
-PTYs default to the **vault root** cwd (not `$HOME` — macOS TCC reasons). All terminal tabs
-stay mounted (`visibility:hidden`) so shells survive tab switches.
-
 ### Live Source Mode
 User modifications live in the user's own GitHub fork, cloned locally and set as `sourcePath`
 (Settings → Developer) — the app does not ship or extract its own source. From that clone the

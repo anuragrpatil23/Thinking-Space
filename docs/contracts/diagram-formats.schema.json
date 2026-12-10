@@ -1,0 +1,2507 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "The model-drawing file formats",
+ "$comment": "The one description of the files Thinking Space draws models, training runs and training methods from. Source of truth: Thinking-Space/docs/contracts/diagram-formats.schema.json (rules: docs/contracts/DIAGRAM-FORMATS.md). Any other copy is written by scripts/diagram_formats.py copy and never edited. A format change is a change here first, then to the writers and the parsers. Only these keywords are used: $ref, type, enum, const, required, properties, additionalProperties, items, minItems, maxItems, minimum, minLength, anyOf, allOf, if, then. An object takes only the fields listed for it unless it says otherwise.",
+ "kinds": {
+  "model": {
+   "file": "<model>.model.yaml",
+   "path": "^[^/]+\\.model\\.yaml$",
+   "written_by": "Learn-AI model-diagrams (modeldiagram/build.py), the engine's composer, or by hand",
+   "read_by": "modelDiagramFormatBlock.ts parseModelSpecBlock"
+  },
+  "method": {
+   "file": "<method>.method.yaml",
+   "path": "^[^/]+\\.method\\.yaml$",
+   "written_by": "by hand, in the vault",
+   "read_by": "methodDiagramFormatBlock.ts parseMethodSpecBlock"
+  },
+  "run": {
+   "file": "run.yaml",
+   "path": "^run\\.yaml$",
+   "written_by": "Learn-AI math-world/snapshots.py",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingRunBlock"
+  },
+  "world": {
+   "file": "world.json",
+   "path": "^world\\.json$",
+   "written_by": "Learn-AI math-world/world.py",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingWorldBlock"
+  },
+  "curve": {
+   "file": "curve.json",
+   "path": "^curve\\.json$",
+   "written_by": "Learn-AI math-world/snapshots.py",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingCurveBlock"
+  },
+  "landscape": {
+   "file": "landscape.json",
+   "path": "^landscape\\.json$",
+   "written_by": "Learn-AI math-world/landscape.py",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingLandscapeBlock"
+  },
+  "snapshot": {
+   "file": "snapshots/<step>.json",
+   "path": "^snapshots/[0-9]+\\.json$",
+   "written_by": "Learn-AI math-world/snapshots.py",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingSnapshotBlock"
+  },
+  "input_table_index": {
+   "file": "input_table/index.json",
+   "path": "^input_table/index\\.json$",
+   "written_by": "Learn-AI math-world/snapshots.py",
+   "read_by": "nothing yet"
+  },
+  "input_table": {
+   "file": "input_table/<step>.json",
+   "path": "^input_table/[0-9]+\\.json$",
+   "written_by": "Learn-AI math-world (beside each <step>.f16)",
+   "read_by": "diagramDataAddressBlock.ts decodeJsonInputTableBlock"
+  },
+  "values_index": {
+   "file": "values/index.json of a run",
+   "path": "^values/index\\.json$",
+   "written_by": "Learn-AI math-world",
+   "read_by": "trainingRunFormatBlock.ts parseTrainingValuesIndexBlock"
+  },
+  "weights": {
+   "file": "weights.json; a run's values/<step>/weights.json",
+   "path": "^(values/[0-9]+/)?weights\\.json$",
+   "written_by": "Learn-AI modeldiagram/values.py; math-world",
+   "read_by": "modelDiagramFormatBlock.ts parseModelWeightsBlock"
+  },
+  "values": {
+   "file": "values/<input>.json; a run's values/<step>/q<question>.json",
+   "path": "^values/([0-9]+/q[0-9]+|[^/]+)\\.json$",
+   "written_by": "Learn-AI modeldiagram/values.py; math-world",
+   "read_by": "modelDiagramFormatBlock.ts parseModelValuesBlock"
+  },
+  "method_values": {
+   "file": "a method's values/<run>.json",
+   "path": "^values/[^/]+\\.json$",
+   "written_by": "the run that trained with the method",
+   "read_by": "methodDiagramFormatBlock.ts parseMethodValuesBlock"
+  }
+ },
+ "definitions": {
+  "op_kind": {
+   "description": "The fixed list of op kinds of a model file; each has one standard shape in the engine. Thinking Space: MODEL_OP_KINDS. Learn-AI: modeldiagram/kinds.py OP_KINDS.",
+   "enum": [
+    "input",
+    "embed",
+    "patchify",
+    "position",
+    "norm",
+    "linear",
+    "attention",
+    "memory",
+    "mlp",
+    "act",
+    "add",
+    "join",
+    "unembed",
+    "output"
+   ]
+  },
+  "part_kind": {
+   "description": "The fixed list of part kinds of a method file. Thinking Space: METHOD_PART_KINDS.",
+   "enum": [
+    "question",
+    "text",
+    "model",
+    "chances",
+    "pick",
+    "mark",
+    "verdict",
+    "standing",
+    "share",
+    "combine",
+    "update"
+   ]
+  },
+  "mark_rule": {
+   "description": "How a method's mark is worked out. Thinking Space: METHOD_MARK_RULES.",
+   "enum": [
+    "surprise",
+    "log",
+    "log_ratio",
+    "product",
+    "scale",
+    "given"
+   ]
+  },
+  "piece_kind": {
+   "description": "What a piece on a training run's menu is. Thinking Space: TRAINING_PIECE_KINDS.",
+   "enum": [
+    "word",
+    "letter",
+    "digit",
+    "symbol",
+    "mark"
+   ]
+  },
+  "axis_ref": {
+   "description": "An axis: its name in the model's axes, or a plain size.",
+   "anyOf": [
+    {
+     "type": "integer",
+     "minimum": 1
+    },
+    {
+     "type": "string",
+     "minLength": 1
+    }
+   ]
+  },
+  "ids": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "rows": {
+   "description": "Rows of numbers. A table with one row may be written as that row's numbers.",
+   "type": "array",
+   "items": {
+    "anyOf": [
+     {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     {
+      "type": "number"
+     }
+    ]
+   }
+  },
+  "grid": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    }
+   }
+  },
+  "slice": {
+   "type": "object",
+   "properties": {
+    "shape": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "description": "The tensor's full shape."
+    },
+    "rows": {
+     "$ref": "#/definitions/rows",
+     "description": "The first rows and columns (up to 32 by 32), or the rows named in row_ids and the columns named in col_ids."
+    },
+    "row_ids": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "description": "The row number of each row given; one for each row."
+    },
+    "col_ids": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "description": "The column number of each column given."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "shape",
+    "rows"
+   ],
+   "description": "A slice of one tensor or of an op's inner part."
+  },
+  "head_map": {
+   "description": "One head's map: its rows, or { rows, row_ids, col_ids } when the rows or columns were chosen. Every row is col_ids long.",
+   "anyOf": [
+    {
+     "$ref": "#/definitions/grid"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "rows": {
+       "$ref": "#/definitions/grid"
+      },
+      "row_ids": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "col_ids": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "rows"
+     ]
+    }
+   ]
+  },
+  "maps_by_head": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+     "$ref": "#/definitions/head_map"
+    }
+   },
+   "description": "attention op id, then head index, then that head's map."
+  },
+  "model": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "object",
+     "properties": {
+      "model": {
+       "type": "string",
+       "minLength": 1
+      },
+      "revision": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "generator_commit": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "date": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "run": {
+       "type": "string",
+       "minLength": 1,
+       "description": "A training run's model: the run it is the model of."
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "model"
+     ]
+    },
+    "params": {
+     "$ref": "#/definitions/ids",
+     "description": "The axes a caller may set; left out, every axis."
+    },
+    "inputs": {
+     "$ref": "#/definitions/ids"
+    },
+    "outputs": {
+     "$ref": "#/definitions/ids"
+    },
+    "axes": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "tensors": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "axes": {
+        "type": "array",
+        "items": {
+         "$ref": "#/definitions/axis_ref"
+        },
+        "minItems": 1
+       },
+       "role": {
+        "enum": [
+         "activation",
+         "weight"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "axes",
+       "role"
+      ]
+     },
+     "minItems": 1
+    },
+    "ops": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string"
+       },
+       "kind": {
+        "anyOf": [
+         {
+          "$ref": "#/definitions/op_kind"
+         },
+         {
+          "const": "use"
+         }
+        ],
+        "description": "One of the op kinds, or use: a call of another model, expanded before anything is drawn."
+       },
+       "in": {
+        "$ref": "#/definitions/ids"
+       },
+       "out": {
+        "$ref": "#/definitions/ids"
+       },
+       "weights": {
+        "$ref": "#/definitions/ids"
+       },
+       "block": {
+        "type": "string",
+        "minLength": 1
+       },
+       "note": {
+        "type": "string"
+       },
+       "mask": {
+        "enum": [
+         "causal",
+         "none"
+        ]
+       },
+       "heads": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "kv_heads": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "state": {
+        "type": "array",
+        "items": {
+         "$ref": "#/definitions/axis_ref"
+        }
+       },
+       "act": {
+        "type": "string"
+       },
+       "gated": {
+        "type": "boolean"
+       },
+       "model": {
+        "type": "string",
+        "minLength": 1,
+        "description": "use only: the called model, by name or path."
+       },
+       "with": {
+        "type": "object",
+        "additionalProperties": {
+         "$ref": "#/definitions/axis_ref"
+        }
+       },
+       "repeat": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "pattern": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "kind"
+      ],
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "attention"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "heads"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "memory"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "state"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "use"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "model",
+          "out"
+         ],
+         "properties": {
+          "out": {
+           "type": "array",
+           "minItems": 1
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    "blocks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string"
+       },
+       "ops": {
+        "$ref": "#/definitions/ids"
+       },
+       "repeat": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "pattern": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "ops"
+      ]
+     }
+    },
+    "stream": {
+     "$ref": "#/definitions/ids"
+    },
+    "streams": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/definitions/ids"
+     }
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "text"
+      ]
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "source",
+    "axes",
+    "tensors",
+    "ops",
+    "steps"
+   ],
+   "description": "<model>.model.yaml: a model's structure. What a schema cannot say, the parsers check: every id resolves, shapes agree, an op reads what was made before it."
+  },
+  "values": {
+   "type": "object",
+   "properties": {
+    "run_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The run the numbers came from."
+    },
+    "sha256": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The hash of the raw dump the numbers were trimmed from."
+    },
+    "source": {
+     "type": "string"
+    },
+    "tokens": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "token_ids": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "prompt_tokens": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "How many tokens were the input; the rest is the reply."
+    },
+    "picture": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "first_row": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "last_row": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "grid": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "letter_tokens": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "object_tokens": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "first_row",
+      "last_row"
+     ]
+    },
+    "slices": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/definitions/slice"
+     },
+     "description": "tensor id, or an op's inner part by its fixed name (<op>.q, <op>.scores, <op>.<part>.weight, <unembed>.top)."
+    },
+    "attention": {
+     "$ref": "#/definitions/maps_by_head"
+    },
+    "attention_scores": {
+     "$ref": "#/definitions/maps_by_head",
+     "description": "Every head's scores, laid out as attention is; masked cells are -1e9."
+    },
+    "attention_heads": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "q": {
+         "$ref": "#/definitions/grid"
+        },
+        "k": {
+         "$ref": "#/definitions/grid"
+        },
+        "v": {
+         "$ref": "#/definitions/grid"
+        },
+        "row_ids": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    },
+    "attention_last_row": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "attention_last_row_every": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "row_lengths_every": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "tensor id, then how many rows apart its row_lengths entries are. Written for long inputs; not read by the app yet."
+    },
+    "row_lengths": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "row_stats": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "mean": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "sd": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "rms": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "row_ids": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "labels": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "top_by_pass": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "unembed.top": {
+        "$ref": "#/definitions/grid"
+       },
+       "output.top": {
+        "$ref": "#/definitions/grid"
+       },
+       "unembed.top.weight": {
+        "$ref": "#/definitions/grid"
+       },
+       "labels": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "row_ids": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "reply": {
+     "type": "string"
+    },
+    "answered_right": {
+     "type": "boolean",
+     "description": "A training run's values: whether greedy decoding gives the right answer. Not read by the app yet."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "sha256",
+    "tokens",
+    "slices"
+   ],
+   "description": "values/<input>.json of a model, and values/<step>/q<question>.json of a training run: the real numbers of one pass. At most 2 MB."
+  },
+  "weights": {
+   "type": "object",
+   "properties": {
+    "run_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "minLength": 1
+    },
+    "slices": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/definitions/slice"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "sha256",
+    "slices"
+   ],
+   "description": "weights.json of a model, and values/<step>/weights.json of a training run: weight slices only, each at most 32 by 32, shared by every input."
+  },
+  "run": {
+   "type": "object",
+   "properties": {
+    "run_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "commit": {
+     "type": "string",
+     "minLength": 1
+    },
+    "dataset": {
+     "type": "string",
+     "minLength": 1
+    },
+    "menu": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "piece": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "kind": {
+        "$ref": "#/definitions/piece_kind"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "piece",
+       "kind"
+      ]
+     },
+     "minItems": 1
+    },
+    "model": {
+     "type": "object",
+     "properties": {
+      "layers": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "width": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "heads": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "window": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "vocab": {
+       "type": "integer",
+       "minimum": 1
+      }
+     },
+     "additionalProperties": true,
+     "required": [
+      "layers",
+      "width",
+      "heads",
+      "window",
+      "vocab"
+     ]
+    },
+    "snapshot_steps": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 1,
+     "description": "Rising."
+    },
+    "drawn_batch": {
+     "type": "object",
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "windows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "area": {
+          "type": "string"
+         },
+         "pieces": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0
+          }
+         },
+         "part": {
+          "type": "array",
+          "items": {
+           "enum": [
+            "q",
+            "a",
+            "-"
+           ]
+          }
+         },
+         "question": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "area",
+         "pieces",
+         "part",
+         "question"
+        ]
+       },
+       "minItems": 1
+      },
+      "questions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "window": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "start": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "length": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "sep": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "index": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "kind": {
+          "type": "string"
+         },
+         "text": {
+          "type": [
+           "string",
+           "number"
+          ]
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "window",
+         "start",
+         "length",
+         "sep",
+         "index",
+         "kind",
+         "text"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "windows",
+      "questions"
+     ]
+    },
+    "chosen_positions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "window": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "position": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "what": {
+        "type": "string"
+       },
+       "next_piece": {
+        "type": [
+         "string",
+         "number"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "window",
+       "position"
+      ]
+     }
+    },
+    "chosen_weights": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "table": {
+        "type": "string",
+        "minLength": 1
+       },
+       "at": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "what": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "table",
+       "at"
+      ]
+     }
+    },
+    "held_back": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "index": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "kind": {
+        "type": "string"
+       },
+       "sep": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "pieces": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "text": {
+        "type": [
+         "string",
+         "number"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "index",
+       "kind",
+       "sep",
+       "pieces",
+       "text"
+      ]
+     }
+    },
+    "steps": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "expected_steps": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "budget_questions": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pieces_read": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "questions_read": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "batch_windows": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "snapshot_summary": {
+     "type": "object",
+     "properties": {
+      "share_of_spread_held": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "commit",
+    "dataset",
+    "menu",
+    "model",
+    "snapshot_steps",
+    "drawn_batch"
+   ],
+   "description": "run.yaml: what a training run was and what the picture draws of it."
+  },
+  "world": {
+   "type": "object",
+   "properties": {
+    "note": {
+     "type": "string"
+    },
+    "dataset": {
+     "type": "string",
+     "minLength": 1
+    },
+    "start_mark": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "positions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "window": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "position": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "part": {
+        "enum": [
+         "q",
+         "a"
+        ]
+       },
+       "next_piece": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "levels": {
+        "type": "object",
+        "additionalProperties": {
+         "description": "[times, ids, shares, other]: how often the condition occurred, the top next pieces, their shares, and the rest as one share.",
+         "type": "array",
+         "items": [
+          {
+           "type": "integer",
+           "minimum": 0
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 0
+           }
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "number"
+           }
+          },
+          {
+           "type": "number"
+          }
+         ],
+         "minItems": 4,
+         "maxItems": 4
+        },
+        "description": "Level n counts on the last n pieces; keys 1, 2, 3."
+       },
+       "true_share": {
+        "description": "Answer pieces only: [piece id, its share].",
+        "type": "array",
+        "items": [
+         {
+          "type": "integer",
+          "minimum": 0
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "window",
+       "position",
+       "part",
+       "next_piece",
+       "levels"
+      ]
+     }
+    },
+    "held_back": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "index": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "kind": {
+        "type": "string"
+       },
+       "times_in_training": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "note": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "index",
+       "kind",
+       "times_in_training"
+      ]
+     }
+    },
+    "check": {
+     "type": "object",
+     "additionalProperties": {}
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "dataset",
+    "positions",
+    "held_back"
+   ],
+   "description": "world.json: what the training data itself says at each scored position of the drawn batch."
+  },
+  "curve": {
+   "type": "object",
+   "properties": {
+    "train": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "step": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "pieces_read": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "loss": {
+        "type": "number"
+       },
+       "question_loss": {
+        "type": "number"
+       },
+       "answer_loss": {
+        "type": "number"
+       },
+       "answer_loss_by_area": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "number"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "step",
+       "loss",
+       "question_loss",
+       "answer_loss"
+      ]
+     }
+    },
+    "snapshots": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "step": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "pieces_read": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "interpolate": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "accuracy": {
+           "type": "number"
+          },
+          "answer_loss": {
+           "type": "number"
+          },
+          "question_loss": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "accuracy",
+          "answer_loss",
+          "question_loss"
+         ]
+        }
+       },
+       "extrapolate": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "accuracy": {
+           "type": "number"
+          },
+          "answer_loss": {
+           "type": "number"
+          },
+          "question_loss": {
+           "type": "number"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "accuracy",
+          "answer_loss",
+          "question_loss"
+         ]
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "step",
+       "interpolate",
+       "extrapolate"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "train",
+    "snapshots"
+   ],
+   "description": "curve.json: the loss as training went, and the scores at each snapshot step."
+  },
+  "snapshot": {
+   "type": "object",
+   "properties": {
+    "step": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pieces_read": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "drawn_loss": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "shares": {
+     "type": "object",
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "positions": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "description": "null where nothing is scored, else [the right piece's share, its loss, the top piece ids, their shares].",
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "array",
+           "items": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "integer",
+              "minimum": 0
+             }
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "number"
+             }
+            }
+           ],
+           "minItems": 4,
+           "maxItems": 4
+          }
+         ]
+        }
+       },
+       "description": "[window][position]"
+      },
+      "chosen": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "window": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "position": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "shares": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         },
+         "score_slopes": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "window",
+         "position",
+         "shares",
+         "score_slopes"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "positions",
+      "chosen"
+     ]
+    },
+    "few_weights": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "table": {
+        "type": "string",
+        "minLength": 1
+       },
+       "at": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "weight": {
+        "type": "number"
+       },
+       "averaged_slope": {
+        "type": "number"
+       },
+       "nudge_slope": {
+        "type": "number"
+       },
+       "each_piece": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "table",
+       "at",
+       "weight",
+       "averaged_slope",
+       "nudge_slope",
+       "each_piece"
+      ]
+     }
+    },
+    "held_back": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "description": "For each held-back question, the right piece's share at each answer position."
+    },
+    "checks": {
+     "type": "object",
+     "properties": {
+      "passed": {
+       "type": "boolean"
+      },
+      "failures": {
+       "type": "array",
+       "items": {}
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "passed",
+      "failures"
+     ]
+    },
+    "tables": {
+     "type": "object",
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "clip_scale": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "entries": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "table": {
+          "type": "string",
+          "minLength": 1
+         },
+         "slope_size": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "change_size": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "weight_size": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "op": {
+          "type": "string"
+         },
+         "block": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "table"
+        ]
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "entries"
+     ]
+    },
+    "arrows": {
+     "type": "object",
+     "properties": {
+      "note": {
+       "type": "string"
+      },
+      "share_of_spread_held": {
+       "type": "number"
+      },
+      "pieces": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "description": "One 3-number shadow for each piece of the menu."
+      },
+      "chosen_outputs": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "pieces",
+      "chosen_outputs"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "step",
+    "shares",
+    "few_weights",
+    "held_back",
+    "checks",
+    "tables",
+    "arrows"
+   ],
+   "description": "snapshots/<step>.json: the model's guesses and the sizes of its tables at one snapshot step. At most 2 MB."
+  },
+  "input_table": {
+   "type": "object",
+   "properties": {
+    "rows": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "columns": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "dtype": {
+     "const": "float16"
+    },
+    "base64": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The little-endian float16 bytes, row by row, in standard base64 (+ and /): rows x columns x 2 bytes."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "rows",
+    "columns",
+    "dtype",
+    "base64"
+   ],
+   "description": "input_table/<step>.json: the input table at one snapshot step, rows in menu order. The same bytes as <step>.f16, which a linked code folder cannot carry."
+  },
+  "input_table_index": {
+   "type": "object",
+   "properties": {
+    "note": {
+     "type": "string"
+    },
+    "rows": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "columns": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "dtype": {
+     "const": "float16"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "largest_size": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "rows",
+    "columns",
+    "dtype",
+    "steps"
+   ],
+   "description": "input_table/index.json: which steps have an input table. Not read by the app."
+  },
+  "values_index": {
+   "type": "object",
+   "properties": {
+    "note": {
+     "type": "string"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 1,
+     "description": "Rising."
+    },
+    "questions": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "minItems": 1,
+     "description": "Rising places in run.yaml drawn_batch.questions."
+    },
+    "step_details": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "step": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "snapshot_step": {
+        "type": "boolean",
+        "description": "false for weights saved apart from the snapshots, such as the final ones."
+       },
+       "source": {
+        "type": "string"
+       },
+       "sha256": {
+        "type": "string"
+       },
+       "answered_right": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "alone_vs_window_largest_gap": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "step",
+       "snapshot_step"
+      ]
+     }
+    },
+    "block": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0,
+     "description": "Which of the repeated blocks the numbers inside the blocks are from."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "steps",
+    "questions"
+   ],
+   "description": "values/index.json of a training run: the steps and drawn questions it saved real model values for."
+  },
+  "landscape": {
+   "type": "object",
+   "properties": {
+    "note": {
+     "type": "string"
+    },
+    "share_of_path_held": {
+     "type": "number"
+    },
+    "directions_share": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "grid": {
+     "type": "integer",
+     "minimum": 2,
+     "description": "Points along each side."
+    },
+    "a": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2
+    },
+    "b": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2
+    },
+    "loss": {
+     "$ref": "#/definitions/grid",
+     "description": "[index along a][index along b]"
+    },
+    "answer_loss": {
+     "$ref": "#/definitions/grid"
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "step": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "a": {
+        "type": "number"
+       },
+       "b": {
+        "type": "number"
+       },
+       "loss": {
+        "type": "number"
+       },
+       "loss_on_slice": {
+        "type": "number"
+       },
+       "answer_loss": {
+        "type": "number"
+       },
+       "answer_loss_on_slice": {
+        "type": "number"
+       },
+       "distance_from_final": {
+        "type": "number"
+       },
+       "share_of_distance_on_slice": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "step",
+       "a",
+       "b",
+       "loss",
+       "loss_on_slice",
+       "answer_loss",
+       "answer_loss_on_slice",
+       "distance_from_final",
+       "share_of_distance_on_slice"
+      ]
+     },
+     "minItems": 1
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "share_of_path_held",
+    "directions_share",
+    "grid",
+    "a",
+    "b",
+    "loss",
+    "answer_loss",
+    "path"
+   ],
+   "description": "landscape.json (math-world/landscape.py): the loss over a flat slice of weight space through the final weights, and each snapshot's place on it."
+  },
+  "method": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "method"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "known_as": {
+     "type": "string",
+     "minLength": 1
+    },
+    "summary": {
+     "type": "string",
+     "minLength": 1
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "kind": {
+        "$ref": "#/definitions/part_kind"
+       },
+       "name": {
+        "type": "string"
+       },
+       "in": {
+        "$ref": "#/definitions/ids"
+       },
+       "by": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "model": {
+        "type": "string"
+       },
+       "page": {
+        "type": "string"
+       },
+       "closed": {
+        "type": "boolean"
+       },
+       "setting": {
+        "type": "string",
+        "minLength": 1
+       },
+       "word": {
+        "type": "string"
+       },
+       "scale": {
+        "const": "log"
+       },
+       "rule": {
+        "$ref": "#/definitions/mark_rule"
+       },
+       "terms": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "times": {
+           "type": "number"
+          },
+          "of": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "times",
+          "of"
+         ]
+        },
+        "minItems": 1
+       },
+       "beside": {
+        "type": "string",
+        "minLength": 1
+       },
+       "names": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "over": {
+        "enum": [
+         "words",
+         "attempts"
+        ]
+       },
+       "how": {
+        "enum": [
+         "mean",
+         "sum"
+        ]
+       },
+       "spread": {
+        "enum": [
+         "population",
+         "sample"
+        ]
+       },
+       "plus": {
+        "type": "number"
+       },
+       "step": {
+        "enum": [
+         "plain",
+         "given"
+        ]
+       },
+       "direction": {
+        "enum": [
+         "down",
+         "up"
+        ]
+       },
+       "note": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "kind"
+      ],
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "text"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "by"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "model"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "role",
+          "model"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "mark"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "rule"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "verdict"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "by",
+          "terms"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "combine"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "over",
+          "how"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "standing"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "spread"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "update"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        "then": {
+         "required": [
+          "step"
+         ]
+        }
+       }
+      ]
+     },
+     "minItems": 1
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string",
+        "minLength": 1
+       },
+       "group": {
+        "type": "string"
+       },
+       "with": {
+        "$ref": "#/definitions/ids"
+       },
+       "check": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "text"
+      ]
+     }
+    },
+    "loop": {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string",
+       "minLength": 1
+      },
+      "to": {
+       "type": "string",
+       "minLength": 1
+      },
+      "label": {
+       "type": "string",
+       "minLength": 1
+      },
+      "note": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "from",
+      "to",
+      "label",
+      "note"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "format",
+    "name",
+    "summary",
+    "parts",
+    "steps"
+   ],
+   "description": "<method>.method.yaml: how one training step goes, as a list of parts. Described as at Thinking Space c1fd8d27. The format is being extended for training runs; its new parts are added here first, at the place marked in docs/contracts/DIAGRAM-FORMATS.md."
+  },
+  "method_values": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "method"
+    },
+    "input": {
+     "type": "string"
+    },
+    "run_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "minLength": 1
+    },
+    "raw": {
+     "type": "string",
+     "description": "The raw file the numbers were trimmed from."
+    },
+    "ran": {
+     "type": "object",
+     "properties": {
+      "where": {
+       "type": "string",
+       "minLength": 1
+      },
+      "date": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "additionalProperties": true,
+     "required": [
+      "where",
+      "date"
+     ]
+    },
+    "models": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "model": {
+        "type": "string",
+        "minLength": 1
+       },
+       "revision": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": true,
+      "required": [
+       "model"
+      ]
+     }
+    },
+    "attempts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "words": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "first_marked": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "ended": {
+        "enum": [
+         "stopped",
+         "cut_off"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "words",
+       "first_marked",
+       "ended"
+      ]
+     },
+     "minItems": 1
+    },
+    "parts": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "words": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       "rank": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       },
+       "attempts": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "inputs": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       },
+       "value": {
+        "type": "number"
+       },
+       "weight": {
+        "type": "string"
+       },
+       "shape": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "rate": {
+        "type": "number"
+       },
+       "before": {
+        "$ref": "#/definitions/grid"
+       },
+       "slope": {
+        "$ref": "#/definitions/grid"
+       },
+       "after": {
+        "$ref": "#/definitions/grid"
+       },
+       "weights_changed": {
+        "type": "number"
+       },
+       "result": {
+        "type": "object",
+        "properties": {
+         "before": {
+          "type": "number"
+         },
+         "after": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "before",
+         "after"
+        ]
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "run_id",
+    "sha256",
+    "ran",
+    "models",
+    "attempts",
+    "parts"
+   ],
+   "description": "values/<run>.json of a method: its real numbers from one run. Described as at Thinking Space c1fd8d27."
+  }
+ }
+}

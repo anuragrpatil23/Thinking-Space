@@ -11,7 +11,7 @@ set -euo pipefail
 #   electron:pack    Package Electron app (unpacked, for testing)
 #   mac              Package Electron .dmg for macOS
 #   win              Package Electron .nsis for Windows
-#   win-lite         Package Windows x64 without embedded terminal
+#   win-lite         Package Windows x64 without the native rebuild
 #   linux            Package Electron .AppImage for Linux
 #   ios              Build for iOS and open Xcode
 #   backend          Start FastAPI backend dev server
@@ -163,6 +163,12 @@ _build_frontend() {
   do_step "Sync AI prices" \
     bash -c "[ \"\$PRICES_CHECK\" = off ] || node '$ROOT_DIR/scripts/refresh-ai-prices.mjs' --build"
 
+  # Keep the vault's Obsidian Excalidraw plugin current. This was a button on
+  # the old Tools page; it only updates an installed plugin and never fails
+  # the build (offline is a skip).
+  do_step "Excalidraw plugin" \
+    node "$ROOT_DIR/scripts/update-excalidraw-plugin.mjs"
+
   do_step "Sync fonts" \
     node "$FRONTEND_DIR/scripts/syncExcalidrawFonts.mjs"
 
@@ -281,7 +287,7 @@ cmd_win_lite() {
   echo ""
   _build_frontend
   do_step "Electron compile (lite)" \
-    bash -c "cd '$ELECTRON_DIR' && THINKING_SPACE_ENABLE_TERMINAL=false npx tsc"
+    bash -c "cd '$ELECTRON_DIR' && npx tsc"
   do_step "Package (lite)" \
     bash -c "cd '$ELECTRON_DIR' && npx electron-builder build --win --x64 --publish never -c.npmRebuild=false -c.nodeGypRebuild=false -c electron-builder.win-lite.config.cjs"
   echo ""
@@ -389,7 +395,7 @@ cmd_help() {
   printf "  %-18s  %s\n" "electron:pack" "Package app unpacked (for testing)"
   printf "  %-18s  %s\n" "mac"           "Package .dmg for macOS"
   printf "  %-18s  %s\n" "win"           "Package .exe for Windows"
-  printf "  %-18s  %s\n" "win-lite"      "Package x64 Windows build without terminal"
+  printf "  %-18s  %s\n" "win-lite"      "Package x64 Windows build without native rebuild"
   printf "  %-18s  %s\n" "linux"         "Package .AppImage for Linux"
   printf "  %-18s  %s\n" "ios"           "Build for iOS and open Xcode"
   printf "  %-18s  %s\n" "backend"       "Start FastAPI backend dev server"

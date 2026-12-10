@@ -1,16 +1,4 @@
-const baseConfig = require('./electron-builder.config.json');
-
-module.exports = {
-  ...baseConfig,
-  files: [
-    ...(baseConfig.files || []).filter((entry) => entry !== 'node_modules/node-pty/**/*'),
-    '!node_modules/node-pty{,/**/*}',
-  ],
-  asarUnpack: (baseConfig.asarUnpack || []).filter((entry) => entry !== '**/node_modules/node-pty/**'),
-  extraMetadata: {
-    ...(baseConfig.extraMetadata || {}),
-    thinkingSpace: {
-      terminalEnabled: false,
-    },
-  },
-};
+// The lite Windows build once existed to leave out the embedded terminal's
+// native module. The terminal is gone, so lite now differs from the full build
+// only in skipping the native rebuild (see cmd_win_lite in build.sh).
+module.exports = require('./electron-builder.config.json');

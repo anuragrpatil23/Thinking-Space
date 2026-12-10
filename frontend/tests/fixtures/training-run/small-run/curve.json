@@ -1,0 +1,37 @@
+{
+ "train": [
+  {
+   "step": 5,
+   "loss": 1,
+   "question_loss": 1,
+   "answer_loss": 1,
+   "answer_loss_by_area": {
+    "arithmetic": 1
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "step": 0,
+   "interpolate": {
+    "arithmetic": {
+     "accuracy": 0,
+     "answer_loss": 1,
+     "question_loss": 1
+    }
+   },
+   "extrapolate": {}
+  },
+  {
+   "step": 10,
+   "interpolate": {
+    "arithmetic": {
+     "accuracy": 1,
+     "answer_loss": 1,
+     "question_loss": 1
+    }
+   },
+   "extrapolate": {}
+  }
+ ]
+}

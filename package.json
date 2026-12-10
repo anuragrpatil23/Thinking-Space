@@ -19,10 +19,6 @@
     "electron-serve": "~1.1.0",
     "electron-unhandled": "~4.0.1",
     "electron-updater": "^6.8.9",
-    "electron-window-state": "^5.0.3",
-    "node-pty": "^1.1.0"
-  },
-  "thinkingSpace": {
-    "terminalEnabled": false
+    "electron-window-state": "^5.0.3"
   }
 }

@@ -15,10 +15,7 @@ without mixing directly into shared product folders.
 
 ## Current Feature
 
-- Route: `/personal-tools`
-- UI orchestrator: `components/orchestrators/PersonalToolsOrch.tsx`
-- Service workflow: `services/orchestrators/headingAssignmentOrch.ts`
-- First tool: heading assignment exporter for markdown files with vault-persisted dropdown presets
+- Heading assignment exporter: service only (`services/orchestrators/headingAssignmentOrch.ts`); its page was removed with the Tools cleanup of 2026-12-10
 - Route: `/webull`
 - UI orchestrator: `components/orchestrators/WebullOrch.tsx`
 - Service workflow: `services/orchestrators/webullOverallOrch.ts`

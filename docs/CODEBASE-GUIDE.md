@@ -90,7 +90,7 @@ features (Webull, personal tools). Public/launch builds should not grow dependen
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,
-  `vaultWatcherBlock`, `ptyManagerBlock`, `hierarchyRepoBlock` (+ Db/Path/Schema siblings),
+  `vaultWatcherBlock`, `hierarchyRepoBlock` (+ Db/Path/Schema siblings),
   `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`,
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,
   `sourceConfigBlock`/`viteServerBlock`/`viteRebuildBlock` (Live Source Mode),

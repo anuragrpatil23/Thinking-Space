@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from '@/components/lego_blocks/units/ui/select'
 import {
-  buildCodexTerminalRouteBlock,
   formatCodexProfileStateLabelBlock,
   type CodexProfileRuntimeStatusBlock,
 } from '@/services/lego_blocks/units/codexProfileBlock'
@@ -35,7 +34,6 @@ import {
   saveCodexProfileDashboardPreferencesOrch,
   type CodexProfileDashboardDataOrch,
 } from '@/services/orchestrators/codexProfileOrch'
-import { isEmbeddedTerminalSupported } from '@/services/orchestrators/runtimeOrch'
 import { cn } from '@/lib/utils'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
@@ -75,7 +73,6 @@ function headlineToneClass(tone: 'healthy' | 'warning' | 'critical' | null): str
 
 export default function CodexUsageDashboardOrch() {
   const navigate = useNavigate()
-  const terminalSupported = isEmbeddedTerminalSupported()
   const routeActive = useRouteActivityBlock()
   const windowActive = useWindowActivityBlock()
   const [data, setData] = useState<CodexProfileDashboardDataOrch | null>(null)
@@ -153,7 +150,9 @@ export default function CodexUsageDashboardOrch() {
     } finally { setBusySiteId(null) }
   }, [data, reload])
 
-  const handleUseInTerminal = useCallback(async (siteId: string, siteName: string) => {
+  // Activating points new shells at this profile's Codex home; the person
+  // runs codex in their own terminal (the embedded one was removed).
+  const handleActivateProfile = useCallback(async (siteId: string, siteName: string) => {
     setBusySiteId(siteId)
     setActivationNote(null)
     setError(null)
@@ -162,20 +161,16 @@ export default function CodexUsageDashboardOrch() {
       const needsLogin = !result.profile.hasAuthFile
       setActivationNote(
         needsLogin
-          ? `Activated ${siteName} — terminal will run \`codex login\` inside ${result.profile.homePath}.`
+          ? `Activated ${siteName}. Run \`CODEX_HOME="${result.profile.homePath}" codex login\` in your terminal to sign in.`
           : result.warning
             ? `Activated ${siteName}. macOS launchd update failed: ${result.warning}`
             : `Activated ${siteName}. New terminals will use ${result.profile.homePath}.`,
       )
       await reload()
-      navigate(buildCodexTerminalRouteBlock(siteId, siteName, {
-        homePath: result.profile.homePath,
-        initialCommand: needsLogin ? 'codex login' : null,
-      }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to activate Codex profile.')
     } finally { setBusySiteId(null) }
-  }, [navigate, reload])
+  }, [reload])
 
   const handleRefresh = useCallback(() => {
     setProbeRefreshToken((v) => v + 1)
@@ -313,18 +308,16 @@ export default function CodexUsageDashboardOrch() {
 
                       {/* Actions */}
                       <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                        {terminalSupported && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => void handleUseInTerminal(site.id, site.name)}
-                            disabled={busy}
-                            className="h-7 gap-1 border-0 bg-foreground px-3 text-[11px] font-medium text-background hover:bg-foreground/90 dark:bg-white dark:text-slate-950 dark:hover:bg-white/90"
-                          >
-                            <TerminalSquare className="h-3 w-3" />
-                            {runtime?.hasAuthFile ? 'Terminal' : 'Login'}
-                          </Button>
-                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void handleActivateProfile(site.id, site.name)}
+                          disabled={busy}
+                          className="h-7 gap-1 border-0 bg-foreground px-3 text-[11px] font-medium text-background hover:bg-foreground/90 dark:bg-white dark:text-slate-950 dark:hover:bg-white/90"
+                        >
+                          <TerminalSquare className="h-3 w-3" />
+                          {runtime?.hasAuthFile ? 'Activate' : 'Set up'}
+                        </Button>
                         <Button
                           type="button"
                           size="sm"

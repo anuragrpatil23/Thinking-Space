@@ -36,7 +36,7 @@ export default function WebSitePanelBlock({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ToolsBreadcrumbHeaderBlock currentId="web" />
+      <ToolsBreadcrumbHeaderBlock label="Web" />
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {bookmarks.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">

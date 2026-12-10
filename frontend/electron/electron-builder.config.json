@@ -9,11 +9,7 @@
     "assets/**/*",
     "build/**/*",
     "capacitor.config.*",
-    "app/**/*",
-    "node_modules/node-pty/**/*"
-  ],
-  "asarUnpack": [
-    "**/node_modules/node-pty/**"
+    "app/**/*"
   ],
   "fileAssociations": [
     {

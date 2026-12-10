@@ -1,0 +1,20 @@
+{
+ "note": "the 1 drawn question at one snapshot",
+ "steps": [
+  10
+ ],
+ "questions": [
+  0
+ ],
+ "step_details": [
+  {
+   "step": 10,
+   "snapshot_step": true,
+   "source": "ckpt-10.pt",
+   "sha256": "ab12",
+   "answered_right": 1,
+   "alone_vs_window_largest_gap": 5.1e-06
+  }
+ ],
+ "block": 0
+}

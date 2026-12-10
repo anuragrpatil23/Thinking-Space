@@ -1,0 +1,77 @@
+{
+ "note": "the loss on the drawn batch over a flat slice of weight space through the final weights",
+ "share_of_path_held": 0.9731,
+ "directions_share": [
+  0.9012,
+  0.0719
+ ],
+ "grid": 3,
+ "a": [
+  -1.5,
+  0.25,
+  2
+ ],
+ "b": [
+  -0.4,
+  0.1,
+  0.6
+ ],
+ "loss": [
+  [
+   2.4011,
+   2.2,
+   2.3
+  ],
+  [
+   1.9,
+   1.2054,
+   1.6
+  ],
+  [
+   2.1,
+   1.8,
+   2.05
+  ]
+ ],
+ "answer_loss": [
+  [
+   2.6,
+   2.5,
+   2.55
+  ],
+  [
+   2.2,
+   1.4,
+   1.9
+  ],
+  [
+   2.3,
+   2.0,
+   2.2
+  ]
+ ],
+ "path": [
+  {
+   "step": 0,
+   "a": 1.61803,
+   "b": -0.31416,
+   "loss": 2.0794,
+   "loss_on_slice": 2.0611,
+   "answer_loss": 2.3026,
+   "answer_loss_on_slice": 2.2907,
+   "distance_from_final": 1.6712,
+   "share_of_distance_on_slice": 0.9863
+  },
+  {
+   "step": 10,
+   "a": 0.00012,
+   "b": -3e-05,
+   "loss": 1.2051,
+   "loss_on_slice": 1.2054,
+   "answer_loss": 1.4012,
+   "answer_loss_on_slice": 1.4015,
+   "distance_from_final": 0.0004,
+   "share_of_distance_on_slice": 0.3091
+  }
+ ]
+}

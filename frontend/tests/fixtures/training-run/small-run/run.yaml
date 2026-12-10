@@ -1,0 +1,27 @@
+# A run small enough to read: a menu of 4, one window of 6 pieces, one drawn question, snapshots at steps 0 and 10.
+# The same run as in tests/trainingRunFormatBlock.test.ts; every file here matches docs/contracts/diagram-formats.schema.json.
+run_id: r1
+commit: abc
+dataset: d1
+menu:
+- {id: 0, piece: <end>, kind: mark}
+- {id: 1, piece: '1', kind: digit}
+- {id: 2, piece: '+', kind: symbol}
+- {id: 3, piece: '=', kind: symbol}
+model: {layers: 1, width: 4, heads: 1, window: 6, vocab: 4}
+snapshot_steps: [0, 10]
+drawn_batch:
+  windows:
+  - area: arithmetic
+    pieces: [1, 2, 1, 3, 1, 0]
+    part: [q, q, q, a, a, '-']
+    question: [0, 0, 0, 0, 0, 0]
+  questions:
+  - {window: 0, start: 0, length: 6, sep: 3, index: 7, kind: arithmetic__add, text: '1+1=<sep>1<end>'}
+chosen_positions:
+- {window: 0, position: 3, what: answer digit, next_piece: '1'}
+chosen_weights:
+- {table: embed.weight, at: [1, 0], what: one weight}
+held_back:
+- {index: 9, kind: arithmetic__add, sep: 3, pieces: [1, 2, 1, 3, 1, 0], text: '1+1=1'}
+snapshot_summary: {share_of_spread_held: 0.5}

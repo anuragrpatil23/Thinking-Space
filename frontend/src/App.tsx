@@ -21,7 +21,6 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import treeOfLifeLogo from './assets/tree-of-life-logo.jpg'
-import excalidrawLogo from './assets/excalidraw-logo.svg'
 // Core pages — eagerly loaded (used on every session)
 import Home from './pages/Home'
 import HomeCanvas from './pages/HomeCanvas'
@@ -42,24 +41,11 @@ const AssignmentQueueDockBlock = lazy(
 )
 
 // Heavy / rarely-used pages — lazy loaded (code-split into separate chunks)
-const ExcalidrawPlus = lazy(() => import('./pages/ExcalidrawPlus'))
-const FormatExcalidraw = lazy(() => import('./pages/FormatExcalidraw'))
-const ExcalidrawPlugin = lazy(() => import('./pages/ExcalidrawPlugin'))
-const MindmapBuilder = lazy(() => import('./pages/MindmapBuilder'))
-const PdfToMarkdown = lazy(() => import('./pages/PdfToMarkdown'))
-const GitInsights = lazy(() => import('./pages/GitInsights'))
 const ReadingPage = lazy(() => import('./components/orchestrators/ReadingOrch'))
 const VaultGraph = lazy(() => import('./pages/VaultGraph'))
 const HomeSection = lazy(() => import('./pages/HomeSection'))
-const TranscriptCleaner = lazy(() => import('./pages/TranscriptCleaner'))
-const CapabilityDiscovery = lazy(() => import('./pages/CapabilityDiscovery'))
-const ExtensionBuilder = lazy(() => import('./pages/ExtensionBuilder'))
 const PasswordManager = lazy(() => import('./pages/PasswordManager'))
-const TerminalPage = lazy(() => import('./pages/TerminalPage'))
 const WebullPage = lazy(() => import('./personal_extension/pages/WebullPage'))
-const PersonalToolsPage = lazy(() => import('./personal_extension/pages/PersonalToolsPage'))
-const StewardQueueOrch = lazy(() => import('./components/orchestrators/StewardQueueOrch'))
-const OrganizerIntegrityOrch = lazy(() => import('./components/orchestrators/OrganizerIntegrityOrch'))
 import ToolsShellBlock, { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
 import ToolsLandingBlock from './components/lego_blocks/units/ui/ToolsLandingBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
@@ -93,10 +79,6 @@ import {
   installConsoleInterceptBlock,
   type DebugLogEntryBlock,
 } from './services/lego_blocks/units/debugLogBlock'
-import {
-  EXCALIDRAW_PLUS_ROOT_ROUTE,
-  EXCALIDRAW_PLUS_TOOL_ROUTES,
-} from './components/lego_blocks/units/ExcalidrawPlusRoutesBlock'
 import UniversalSearchBlock from './components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from './components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -118,7 +100,7 @@ import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/h
 import { PrivateSiResearchBlock, PrivateTextbooksBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { deriveAdaptiveShellStateOrch } from './services/orchestrators/uiNavigationOrch'
-import { isElectron, isEmbeddedTerminalSupported, setVaultRoot } from './services/orchestrators/runtimeOrch'
+import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
 import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync, type SyncResult } from './services/orchestrators/vaultSyncOrch'
 import { startVaultLiveRefresh } from './services/orchestrators/vaultLiveRefreshOrch'
 import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirrorOrch'
@@ -158,7 +140,6 @@ import {
   type SchedulerSettingsBlock,
   type ScheduledTaskBlock,
 } from './services/orchestrators/schedulerSettingsOrch'
-import { getCapabilityFeatureFlags } from './services/orchestrators/capabilityFeatureFlagsOrch'
 import { writeFileActivityIgnoredPaths } from './services/orchestrators/fileActivityOrch'
 import {
   BROWSER_VAULT_ROOT_BLOCK,
@@ -354,31 +335,14 @@ function formatSyncTimestamp(value: number | null): string {
 }
 
 
+// AI chat and Web are reached from ⌘K, not the Tools list, but they still
+// light the Tools rail item so the rail never shows nothing selected.
 const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
   '/tools',
   '/ai/chat',
   '/ai/schedules',
   '/web',
-  '/git-insights',
-  '/excalidraw-plus',
-  '/excalidraw-plus/plugin',
-  '/excalidraw-plus/format',
-  '/excalidraw-plus/mindmap',
-  '/excalidraw-plus/pdf',
-  '/excalidraw-plus/transcript',
-  '/excalidraw-plugin',
-  '/format-excalidraw',
-  '/mindmap-builder',
-  '/pdf-to-markdown',
-  '/transcript-cleaner',
-  '/capabilities',
-  '/extension-builder',
-  '/terminal',
   '/password-manager',
-  '/personal-tools',
-  '/personal-extension',
-  '/ai-steward',
-  '/ai-integrity',
 ]
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
@@ -420,26 +384,6 @@ const VAULT_GRAPH_NAV_ITEM: NavItem = {
   icon: Waypoints,
 }
 
-function ExcalidrawPlusIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`${className} inline-block`}
-      style={{
-        backgroundColor: 'currentColor',
-        maskImage: `url(${excalidrawLogo})`,
-        maskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        maskSize: 'contain',
-        WebkitMaskImage: `url(${excalidrawLogo})`,
-        WebkitMaskRepeat: 'no-repeat',
-        WebkitMaskPosition: 'center',
-        WebkitMaskSize: 'contain',
-      }}
-    />
-  )
-}
-
 // Custom Shapes glyph for Tools — lucide's Shapes layout (triangle top,
 // square bottom-left, circle bottom-right) and stroke weight, but with a
 // true equilateral triangle (side 7.8, height 7.8 × √3⁄2 ≈ 6.75), which the
@@ -477,13 +421,6 @@ function WebullTextNavIcon({ text, className = 'h-4 w-4' }: { text: string; clas
       {text}
     </span>
   )
-}
-
-const EXCALIDRAW_NAV_ITEM: NavItem = {
-  to: EXCALIDRAW_PLUS_ROOT_ROUTE,
-  label: 'Excalidraw++',
-  icon: ExcalidrawPlusIcon,
-  activePaths: EXCALIDRAW_PLUS_TOOL_ROUTES.flatMap(tool => [tool.route, tool.legacyRoute]),
 }
 
 function isNavItemActive(pathname: string, item: NavItem): boolean {
@@ -577,7 +514,6 @@ function App() {
   }, [location.pathname, navigate])
   const { layout } = useUILayoutBlock()
   const currentRoute = `${location.pathname}${location.search}${location.hash}`
-  const terminalSupported = isEmbeddedTerminalSupported()
   // Applies this window's profile accent to the shell (CSS var + data attr).
   useWorkspaceProfileBlock()
 
@@ -663,8 +599,6 @@ function App() {
   )
   const clearRailDraggedId = useCallback(() => { railDraggedIdRef.current = null }, [])
 
-  const featureFlags = getCapabilityFeatureFlags()
-  const extensionBuilderEnabled = featureFlags.extension_host_enabled && featureFlags.extension_builder_enabled
   const gitSyncToolsSupported = useMemo(() => isGitSyncToolsSupportedOrch(), [])
 
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -954,24 +888,11 @@ function App() {
       group: 'Tools' as const,
       activePaths: TOOLS_NAV_ITEM.activePaths,
     },
-    {
-      to: EXCALIDRAW_NAV_ITEM.to,
-      label: EXCALIDRAW_NAV_ITEM.label,
-      group: 'Tools' as const,
-      activePaths: EXCALIDRAW_NAV_ITEM.activePaths,
-    },
-    ...EXCALIDRAW_PLUS_TOOL_ROUTES.map(tool => ({
-      to: tool.route,
-      label: tool.label,
-      group: 'Tools' as const,
-      activePaths: [tool.legacyRoute],
-    })),
-    { to: '/capabilities', label: 'AI Capabilities', group: 'Tools' as const },
-    ...(terminalSupported ? [{ to: '/terminal', label: 'Terminal', group: 'Tools' as const }] : []),
+    // AI chat and Web left the Tools list; ⌘K is their door.
+    { to: '/ai/chat', label: 'AI Chat', group: 'Tools' as const, keywords: 'ai assistant chat', activePaths: ['/ai/schedules'] },
+    { to: '/web', label: 'Web', group: 'Tools' as const, keywords: 'browser site' },
     { to: '/password-manager', label: 'Passwords', group: 'Tools' as const },
-    { to: '/personal-tools', label: 'Heading Assignments', group: 'Tools' as const },
-    ...(extensionBuilderEnabled ? [{ to: '/extension-builder', label: 'Extension Builder', group: 'Tools' as const }] : []),
-  ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [extensionBuilderEnabled, primaryNavItems, terminalSupported, utilityNavItems])
+  ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [primaryNavItems, utilityNavItems])
 
   // ⌘K asks the shared vault search engine for files, and ranks its own
   // commands with the same scorer, so pages and files sort on one scale.
@@ -1079,7 +1000,6 @@ function App() {
       case '/textbooks':
         return '/reading'
       case '/tools':
-      case '/git-insights':
       case '/ai/chat':
       case '/ai/schedules':
       case '/web':
@@ -1962,15 +1882,12 @@ function App() {
       case '/':
       case '/thinking-space':
       case '/new-thought':
-      case '/git-insights':
       case '/ai/chat':
       case '/web':
       case '/webull':
       case '/thinking-organizer':
-      case '/terminal':
       case '/settings':
       case '/tools':
-      case '/personal-tools':
       case '/vault-graph':
       case '/reading':
       case '/textbooks':
@@ -3292,58 +3209,8 @@ function App() {
                   <Route path="/board" element={<HomeSection section="board" />} />
                   <Route element={<ToolsShellBlock />}>
                     <Route path="/tools" element={<ToolsLandingBlock />} />
-                    <Route path="/excalidraw-plus" element={<ExcalidrawPlus />}>
-                      <Route index element={<Navigate to="plugin" replace />} />
-                      <Route path="plugin" element={<ExcalidrawPlugin />} />
-                      <Route path="format" element={<FormatExcalidraw />} />
-                      <Route path="mindmap" element={<MindmapBuilder />} />
-                      <Route path="pdf" element={<PdfToMarkdown />} />
-                      <Route path="transcript" element={<TranscriptCleaner />} />
-                    </Route>
-                    <Route path="/terminal" element={terminalSupported ? <TerminalPage /> : <Navigate to="/settings?tab=developer" replace />} />
                     <Route path="/password-manager" element={<PasswordManager />} />
-                    <Route path="/personal-tools" element={<PersonalToolsPage />} />
-                    <Route path="/personal-extension" element={<Navigate to="/personal-tools" replace />} />
-                    <Route path="/git-insights" element={<GitInsights />} />
-                    <Route path="/capabilities" element={<CapabilityDiscovery />} />
-                    <Route
-                      path="/extension-builder"
-                      element={extensionBuilderEnabled ? <ExtensionBuilder /> : <Navigate to="/capabilities" replace />}
-                    />
-                    <Route
-                      path="/ai-steward"
-                      element={
-                        <div className="ltm-page">
-                          <div className="ltm-page-shell ltm-shell-wide">
-                            <header className="mb-6">
-                              <h1 className="text-2xl font-semibold tracking-tight">AI Steward</h1>
-                              <p className="text-muted-foreground">Review and act on steward proposals across the vault.</p>
-                            </header>
-                            <StewardQueueOrch />
-                          </div>
-                        </div>
-                      }
-                    />
-                    <Route
-                      path="/ai-integrity"
-                      element={
-                        <div className="ltm-page">
-                          <div className="ltm-page-shell ltm-shell-wide">
-                            <header className="mb-6">
-                              <h1 className="text-2xl font-semibold tracking-tight">AI Integrity Fix</h1>
-                              <p className="text-muted-foreground">Detect and repair organizer integrity issues.</p>
-                            </header>
-                            <OrganizerIntegrityOrch />
-                          </div>
-                        </div>
-                      }
-                    />
                   </Route>
-                  <Route path="/excalidraw-plugin" element={<Navigate to="/excalidraw-plus/plugin" replace />} />
-                  <Route path="/format-excalidraw" element={<Navigate to="/excalidraw-plus/format" replace />} />
-                  <Route path="/mindmap-builder" element={<Navigate to="/excalidraw-plus/mindmap" replace />} />
-                  <Route path="/pdf-to-markdown" element={<Navigate to="/excalidraw-plus/pdf" replace />} />
-                  <Route path="/transcript-cleaner" element={<Navigate to="/excalidraw-plus/transcript" replace />} />
                   <Route path="/webull" element={<WebullPage pageLabel={webullTabLabel} />} />
                   <Route
                     path="/settings"

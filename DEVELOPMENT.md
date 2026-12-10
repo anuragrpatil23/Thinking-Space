@@ -217,8 +217,8 @@ Completed: 55-capability registry with typed I/O contracts, capability router wi
 ### EPIC-3: Local-Only Extension Platform — Done
 Completed: extension manifest parser/validator + compatibility contract, extension loader/registry lifecycle orchestration, declarative action schema + slot routing, runtime extension UI slot integration, Electron JS/TS runtime sandbox with capability-bridge permission checks + audit propagation, in-app extension builder flow with permission approval gate.
 
-### Embedded Terminal — Done
-Completed: `ptyManagerBlock.ts` (node-pty PTY lifecycle, per-window cleanup), `TerminalBlock.tsx` (xterm.js renderer with VS Code dark theme, FitAddon, WebLinksAddon, ResizeObserver auto-fit), `TerminalPage.tsx` (multi-tab terminal — all tabs stay mounted with `visibility:hidden` so shells keep running), Terminal nav item in `App.tsx`. Electron IPC channels: `terminal:create`, `terminal:input`, `terminal:resize`, `terminal:kill`, `terminal:data`, `terminal:exit`. Defaults working directory to configured source path.
+### Embedded Terminal — Removed
+Built in v2.0, removed 2026-12-10 (page, xterm.js renderer, node-pty manager, `terminal:*` IPC, packaging entries). Users run agents in their own terminal.
 
 ### Live Source Mode — Done
 Completed: `sourceConfigBlock.ts` (reads/writes `userData/state/source-config.json`; mode: `live-source` | `locked`, sourcePath, vitePort), `viteServerBlock.ts` (spawns Vite dev server from source path, polls readiness with 45s timeout), `viteRebuildBlock.ts` (5-step pipeline: npm install → Vite build → cap sync → electron npm install+build → electron-builder `--dir`; `applyRebuildBlock()` writes detached bash swap script that sleeps 3s, moves new `.app` into place, relaunches). Settings → Developer tab (`LiveSourceSettingsBlock.tsx`, `AppRebuildBlock.tsx`). Note (2026-07): the original ship-source-in-DMG + extract-to-`userData/source/` model was removed — user modifications now live in the user's own GitHub fork, cloned locally and set as `sourcePath` (see `docs/PLAYBOOKS.md` §12).

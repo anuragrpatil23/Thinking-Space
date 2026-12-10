@@ -24,18 +24,6 @@ contextBridge.exposeInMainWorld('CapacitorCustomPlatform', {
   plugins: {},
 });
 
-// Resolved in the main process — a sandboxed preload can't read package.json or
-// process.env itself. Synchronous so `terminalSupported` is ready at exposure
-// time; defaults to enabled if the sync channel is somehow unavailable.
-function readTerminalSupportedSyncBlock(): boolean {
-  try {
-    return ipcRenderer.sendSync('terminal:enabled:getSync') !== false;
-  } catch {
-    return true;
-  }
-}
-const terminalSupportedBlock = readTerminalSupportedSyncBlock();
-
 interface ElectronWindowContextBlock {
   browserWindowId: number | null
   sessionId: string
@@ -198,7 +186,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   setNativeColorMode: (mode: 'light' | 'dark' | 'system') =>
     ipcRenderer.invoke('window:set-native-color-mode', mode),
-  terminalSupported: terminalSupportedBlock,
   versions: {
     app: appVersion,
     electron: process.versions.electron,
@@ -312,19 +299,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => { ipcRenderer.removeListener(channel, listener); };
   },
 
-  // Embedded terminal
-  terminalCreate: (opts: { cwd?: string; cols: number; rows: number; env?: Record<string, string> }): Promise<{ id: string }> =>
-    ipcRenderer.invoke('terminal:create', opts),
-  terminalInput: (id: string, data: string): Promise<void> =>
-    ipcRenderer.invoke('terminal:input', { id, data }),
-  terminalResize: (id: string, cols: number, rows: number): Promise<void> =>
-    ipcRenderer.invoke('terminal:resize', { id, cols, rows }),
-  terminalKill: (id: string): Promise<void> =>
-    ipcRenderer.invoke('terminal:kill', { id }),
-  terminalDetach: (id: string): Promise<void> =>
-    ipcRenderer.invoke('terminal:detach', { id }),
-  terminalReattach: (id: string): Promise<{ buffer: string } | null> =>
-    ipcRenderer.invoke('terminal:reattach', { id }),
   codexProfilesList: (siteIds: string[]): Promise<{
     activeHomePath: string
     launchctlHomePath: string | null
@@ -366,22 +340,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
       error?: string
     }
   }> => ipcRenderer.invoke('codex:profiles:activate', siteId),
-  onTerminalData: (id: string, handler: (data: string) => void) => {
-    const channel = 'terminal:data';
-    const listener = (_: unknown, payload: { id: string; data: string }) => {
-      if (payload.id === id) handler(payload.data);
-    };
-    ipcRenderer.on(channel, listener);
-    return () => { ipcRenderer.removeListener(channel, listener); };
-  },
-  onTerminalExit: (id: string, handler: (exitCode: number) => void) => {
-    const channel = 'terminal:exit';
-    const listener = (_: unknown, payload: { id: string; exitCode: number }) => {
-      if (payload.id === id) handler(payload.exitCode);
-    };
-    ipcRenderer.on(channel, listener);
-    return () => { ipcRenderer.removeListener(channel, listener); };
-  },
 
   // Window management
   newWindow: (route?: string) => ipcRenderer.invoke('window:new', route),

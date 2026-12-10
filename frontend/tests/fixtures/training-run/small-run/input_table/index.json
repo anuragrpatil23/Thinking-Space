@@ -1,0 +1,10 @@
+{
+ "note": "the input table at each snapshot step",
+ "rows": 4,
+ "columns": 4,
+ "dtype": "float16",
+ "steps": [
+  0
+ ],
+ "largest_size": 1.875
+}
