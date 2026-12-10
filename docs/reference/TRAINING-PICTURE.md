@@ -6,7 +6,7 @@ One training step of a real run, drawn as a loop in the model-diagram engine's 3
 
 The loop is the scene, numbered in its own order:
 
-1. The world, and the sample read: every area of maths as a glass column with no top, and beside it the small solid block that training read (questions read, pieces read, the dataset's name, how many questions were kept out).
+1. The world, and the sample read: a globe (asked for by Anurag on 2026-12-09, in place of the first glass columns). The sea is one ball; each area of maths is a land of small points around its own home on the ball, so the eight lands are the same size because the run did not record how many questions of each kind were read, and the page says so. Thin threads lift a few points off the globe into the small solid block that training read (questions read, pieces read, the dataset's name, how many questions were kept out). Built from the engine's existing dots and lines; nothing new in the renderer.
 2. The text and the batch: each saved window is a strip of pieces, coloured by its area of maths.
 3. What the text does: the counted shares, as fixed outlines.
 4. The model: one glass box with its machinery inside. In focus it opens into its own steps, numbered 4.1, 4.2 and so on.

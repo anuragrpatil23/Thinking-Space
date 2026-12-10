@@ -244,31 +244,65 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
 
   const WX = -44, WY = 0, SP = 0.2, SC = 128
   const stripsH = run.windows.length * 1.35
-  // ---- the world, and the sample read: every area of maths as a glass column with no top, and beside them the small block that was read
+  // ---- the world, and the sample read: a globe whose lands are the areas of maths, and beside it the small block that was read
   {
     const id = 'train.world', y = TB0 + 3.2, areas = TRAINING_AREA_ORDER.filter((a) => run.windows.some((w) => w.area === a))
     const all = areas.length ? areas : TRAINING_AREA_ORDER
-    const right = WX - 9, x0 = right - (all.length - 1) * 2.7
-    all.forEach((a, n) => {
-      const x = x0 + n * 2.7, slot = AREA_SLOT[a] ?? 'c7'
-      scene.slabs.push({ c: [x, y + 0.6, 0], w: 2.1, h: 7.4, d: 2.1, color: slot, opacity: 0.32, edge: slot, edgeOpacity: 0.9, pick: { stop: id } })
-      // the columns have no lid: the world has no end
-      thin([x - 1.05, y + 4.3, 0], [x - 1.05, y + 5.6, 0], slot, 0.5); thin([x + 1.05, y + 4.3, 0], [x + 1.05, y + 5.6, 0], slot, 0.5)
-      lab(`step:${id}`, 'word', x, y - 3.7 - (n % 2) * 0.55, 0.2, [['', a]])
+    const R = 4.6, right = WX - 6.5, gx = right - R, x0 = gx - R, G: V3 = [gx, y + 0.4, 0]
+    // points spread evenly over a ball (a sunflower spiral), turned a little so no land sits dead centre
+    const spread = (n: number, k: number): V3 => {
+      const yy = 1 - (2 * (k + 0.5)) / n, r = Math.sqrt(Math.max(0, 1 - yy * yy)), t = k * 2.399963
+      const v: V3 = [r * Math.cos(t), yy, r * Math.sin(t)], c1 = Math.cos(0.5), s1 = Math.sin(0.5), c2 = Math.cos(0.35), s2 = Math.sin(0.35)
+      const x1 = v[0] * c1 + v[2] * s1, z1 = -v[0] * s1 + v[2] * c1
+      return [x1, v[1] * c2 - z1 * s2, v[1] * s2 + z1 * c2]
+    }
+    const homes = all.map((_, k) => spread(all.length, k))
+    const on = (v: V3, r: number): V3 => [G[0] + v[0] * r, G[1] + v[1] * r, G[2] + v[2] * r]
+    // the sea: one ball. The lands: small points on it, each the colour of the nearest area's home, with ragged coasts
+    scene.dots.push({ p: G, r: R * 0.96, color: ['tile', 'c4', 0.5] })
+    const N = 900, taken: { p: V3; slot: Col }[] = []
+    for (let k = 0; k < N; k++) {
+      const v = spread(N, k)
+      let best = 0, top = -9, second = -9
+      homes.forEach((h, n) => {
+        const d = v[0] * h[0] + v[1] * h[1] + v[2] * h[2] + 0.05 * Math.sin(k * 12.9898 + n * 78.233) + 0.04 * Math.sin(v[0] * 9 + n) * Math.cos(v[1] * 7 - n)
+        if (d > top) { second = top; top = d; best = n } else if (d > second) second = d
+      })
+      // each area is a land around its home; the rest is sea
+      if (top < 0.86 || top - second < 0.04) continue
+      const slot = AREA_SLOT[all[best]] ?? 'c7', p = on(v, R)
+      scene.dots.push({ p, r: 0.17, color: slot })
+      if (v[2] > 0.2 && v[0] > 0 && taken.length < 14 && k % 7 === 0) taken.push({ p, slot })
+    }
+    // the tilted axis, and the line round the middle
+    const ax: V3 = [Math.sin(0.41), Math.cos(0.41), 0]
+    thin(on(ax, -R * 1.25), on(ax, R * 1.25), 'muted', 0.8)
+    for (let k = 0; k < 48; k++) {
+      const t0 = (k / 48) * Math.PI * 2, t1 = ((k + 1) / 48) * Math.PI * 2
+      const ring = (t: number): V3 => [Math.cos(t) * Math.cos(0.41), -Math.cos(t) * Math.sin(0.41), Math.sin(t)]
+      thin(on(ring(t0), R * 1.02), on(ring(t1), R * 1.02), 'muted', 0.55)
+    }
+    // a land facing the reader is named on it; one near the rim or behind is named just outside the rim
+    homes.forEach((h, n) => {
+      const flat = Math.hypot(h[0], h[1]), out = h[2] > 0.55 ? 1.12 : (R * 1.28) / Math.max(0.2, flat) / R
+      const z = h[2] > 0.55 ? h[2] * R * 1.12 : Math.max(0, h[2]) * R
+      lab(`step:${id}`, 'pill', G[0] + h[0] * R * out, G[1] + h[1] * R * out, z, [['', all[n]]], { mode: 'nudge', rank: 60 })
     })
+    // the sample: a few points lifted off the globe into the block
+    for (const t of taken) thin(t.p, [WX - 2.7, y + (t.p[1] - G[1]) * 0.2, 0.6], t.slot, 0.7)
     // the sample: one small solid block
     scene.slabs.push({ c: [WX, y, 0], w: 5.4, h: 2.6, d: 2.2, color: ['tile', 'neuron', 0.35], opacity: 1, edge: 'neuron', edgeOpacity: 1, pick: { stop: id } })
-    title(id, (x0 + WX) / 2, y + 6.6)
+    title(id, gx, y + R + 2.6)
     lab('*', 'pu', WX + 10.5, y + 2.4, 0.2, [['', run.questions_read ? `read: ${formatCountBlock(run.questions_read)} questions` : 'the text that was read']], { mode: 'slide', rank: 96 })
-    lab(`step:${id}`, '', (x0 + right) / 2, y + 5.2, 0, [['nm', 'Every question these areas of maths can ask'], ['', 'the columns have no top: there is no end to them']], { anchor: 'bottom' })
+    lab(`step:${id}`, '', gx, y - R - 1.4, 0, [['nm', 'The world: every question these areas of maths can ask'], ['', 'each colour is one area. How large each one is was not recorded. Drag to turn']])
     lab(`step:${id}`, 'pu', WX + 8.5, y - 2.4, 0.2, [['', run.pieces_read ? `${formatCountBlock(run.pieces_read)} pieces, over ${formatStepBlock(run.steps ?? 0)} training steps` : ''], ['', `dataset ${run.dataset}`]])
-    if (run.held_back.length) lab(`step:${id}`, 'or', (x0 + right) / 2, y - 5.2, 0.2, [['', `${run.held_back.length} questions were kept out of the sample: the model never reads them`]])
+    if (run.held_back.length) lab(`step:${id}`, 'or', gx, y - R - 3.2, 0.2, [['', `${run.held_back.length} questions were kept out of the sample: the model never reads them`]])
     const a: V3 = [right + 1.3, y, 0.2], b: V3 = [WX - 3.1, y, 0.2]
     flow(id, [a, b], 'fg', 0.07)
     lab(`step:${id}`, '', (a[0] + b[0]) / 2, y + 1.0, 0.2, [['', 'a sample']])
     // a batch at a time, down to the strips
     flow(id, [[WX, y - 1.6, 0.2], [WX, WY + stripsH / 2 + 0.5, 0.2]], 'neuron')
-    frames.set(id, { cx: (x0 + WX) / 2 + 0.6, cy: y + 0.8, hw: (WX - x0) / 2 + 5.5, hh: 8.2 }); outs.set(id, [a, b])
+    frames.set(id, { cx: (x0 + WX) / 2 + 1.5, cy: y - 0.2, hw: (WX - x0) / 2 + 6.5, hh: R + 5 }); outs.set(id, [a, b])
   }
 
   // ---- the text and the batch: each saved window a strip of pieces, coloured by its area of maths
@@ -600,7 +634,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     frames.set(id, { cx: AX, cy: AY + 0.4, hw: AR + 6, hh: AR + 5 }); outs.set(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]])
   }
   {
-    const x0 = Math.min(AX - AR - 3, WX - 9 - 8 * 2.7 - 3), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
+    const x0 = Math.min(AX - AR - 3, WX - 6.5 - 9.2 - 4), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
     scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }
     // the slopes run back through all of it, so that step is seen whole
     // the slopes' road: out of the ladder, back through the box, down to the chart of their sizes
