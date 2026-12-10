@@ -13,16 +13,18 @@ export interface ReadingSidebarItemBlock {
   count?: number
 }
 
-export default function ReadingSidebarBlock({ items, activeId, onSelect }: {
+export default function ReadingSidebarBlock({ items, activeId, onSelect, collapsed = false }: {
   items: readonly ReadingSidebarItemBlock[]
   activeId: string
   onSelect: (id: string) => void
+  /** The column is put away (the top bar's button). The narrow screen's row of views stays: it is the only way between them there. */
+  collapsed?: boolean
 }) {
   return (
     <>
       <nav
         aria-label="Reading"
-        className="hidden h-full w-[220px] shrink-0 overflow-y-auto border-r border-border/60 bg-background/40 px-2.5 py-4 md:block"
+        className={cn('hidden h-full w-[220px] shrink-0 overflow-y-auto border-r border-border/60 bg-background/40 px-2.5 py-4', !collapsed && 'md:block')}
       >
         <p className="mb-1.5 px-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">Reading</p>
         <ul className="space-y-0.5">

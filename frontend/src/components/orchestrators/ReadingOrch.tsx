@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
+import { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
+import { dispatchReadingSidebarChromeStateBlock, READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
@@ -31,6 +34,20 @@ import {
 export type ReadingViewOrch = 'review' | 'highlights' | 'textbooks'
 
 const VIEW_PARAM_ORCH = 'view'
+
+/* The rows of one document's list. Handwriting is saved a few strokes at a time, so a page of pencil notes is
+   many marks; shown one to a row they bury the highlights. Ink marks that follow one another on the same page,
+   and carry no words of their own, are one row. Nothing is changed in the store: this is only how they are listed. */
+function listRowsOrch<T extends { id: string; mark: ReadingMarkBlock }>(marks: readonly T[]): { first: T; rest: ReadingMarkBlock[] }[] {
+  const rows: { first: T; rest: ReadingMarkBlock[] }[] = []
+  const bare = (mark: ReadingMarkBlock) => mark.kind === 'ink' && !mark.quote && !mark.note
+  for (const item of marks) {
+    const last = rows[rows.length - 1]
+    if (last && bare(item.mark) && bare(last.first.mark) && typeof item.mark.loc.page === 'number' && item.mark.loc.page === last.first.mark.loc.page) last.rest.push(item.mark)
+    else rows.push({ first: item, rest: [] })
+  }
+  return rows
+}
 
 /* Open the document, at the mark when one is given. */
 function openSourceOrch(
@@ -61,6 +78,18 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
   const view: ReadingViewOrch = children
     ? 'textbooks'
     : params.get(VIEW_PARAM_ORCH) === 'highlights' ? 'highlights' : 'review'
+
+  /* The side menu can be put away with the top bar's button (or Cmd/Ctrl + \), as in the other tabs. */
+  const [sidebarCollapsed, setSidebarCollapsed] = useSessionStateBlock('reading-sidebar-collapsed', false)
+  useEffect(() => {
+    dispatchReadingSidebarChromeStateBlock({ enabled: true, collapsed: sidebarCollapsed, label: 'Reading' })
+    return () => dispatchReadingSidebarChromeStateBlock({ enabled: false, collapsed: false, label: 'Reading' })
+  }, [sidebarCollapsed])
+  useEffect(() => {
+    const handleToggleOrch = () => setSidebarCollapsed((was) => !was)
+    window.addEventListener(READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handleToggleOrch)
+    return () => window.removeEventListener(READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handleToggleOrch)
+  }, [setSidebarCollapsed])
 
   const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
   const [review, setReview] = useState<ReadingReviewOrch | null>(null)
@@ -119,8 +148,9 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden md:flex-row">
-      <ReadingSidebarBlock items={items} activeId={view} onSelect={selectViewOrch} />
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-[#F5F5F7] dark:bg-zinc-950">
+      <ReadingSidebarBlock items={items} activeId={view} onSelect={selectViewOrch} collapsed={sidebarCollapsed} />
+      {/* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */}
+      <main className={cn('relative flex min-w-0 flex-1 flex-col overflow-y-auto dark:bg-zinc-950', view === 'textbooks' ? 'bg-white [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-[#F5F5F7]')}>
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
@@ -164,21 +194,21 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <button
                     type="button"
                     onClick={() => gradeOrch('keep')}
-                    className="min-h-[44px] rounded-full bg-zinc-900 px-6 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-zinc-900 px-6 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
                   >
                     Keep
                   </button>
                   <button
                     type="button"
                     onClick={() => gradeOrch('less')}
-                    className="min-h-[44px] rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
                   >
                     Show less often
                   </button>
                   <button
                     type="button"
                     onClick={() => gradeOrch('never')}
-                    className="min-h-[44px] rounded-full px-4 text-sm text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-foreground dark:hover:bg-zinc-800"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-foreground dark:hover:bg-zinc-800"
                   >
                     Don’t show again
                   </button>
@@ -186,7 +216,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                     type="button"
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
-                    className="ml-auto min-h-[44px] rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 disabled:opacity-50 dark:hover:bg-zinc-800"
+                    className="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 disabled:opacity-50 dark:hover:bg-zinc-800"
                   >
                     Make a thought
                   </button>
@@ -226,16 +256,16 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <span className="shrink-0 text-[12px] tabular-nums text-zinc-500">{marks.length}</span>
                 </button>
                 <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
-                  {marks.map(({ id, mark }) => (
+                  {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
                     <li key={id}>
                       <button
                         type="button"
                         onClick={() => openSourceOrch(navigate, source, { id, mark })}
                         className="block w-full px-4 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted"
                       >
-                        <ReadingMarkCardBlock mark={mark} />
+                        <ReadingMarkCardBlock mark={mark} inkWith={rest} />
                         {readingMarkWhereBlock(mark) && (
-                          <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}</p>
+                          <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
                         )}
                       </button>
                     </li>

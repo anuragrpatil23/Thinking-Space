@@ -13,10 +13,12 @@ import {
    iPad that would mean loading a 40 MB PDF to show one sentence
    (docs/contracts/HIGHLIGHTS.md, rule 3). */
 
-function InkPreviewBlock({ mark }: { mark: ReadingMarkBlock }) {
+function InkPreviewBlock({ mark, more }: { mark: ReadingMarkBlock; more?: readonly ReadingMarkBlock[] }) {
   const drawing = useMemo(() => {
-    const strokes = (mark.strokes ?? []).map((stroke) =>
-      unpackReadingMarkStrokeOrch(stroke, mark.dims ?? 2, mark.unit ?? 100))
+    /* Handwriting made on the same page is one note written in several goes: it is drawn together, each
+       stroke where it stands on the page. */
+    const strokes = [mark, ...(more ?? [])].flatMap((one) => (one.strokes ?? []).map((stroke) =>
+      unpackReadingMarkStrokeOrch(stroke, one.dims ?? 2, one.unit ?? 100)))
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
@@ -34,7 +36,7 @@ function InkPreviewBlock({ mark }: { mark: ReadingMarkBlock }) {
     const paths = strokes.map((stroke) => stroke.map((point, index) =>
       `${index === 0 ? 'M' : 'L'}${(point.x - minX + pad).toFixed(2)} ${((flip ? maxY - point.y : point.y - minY) + pad).toFixed(2)}`).join(' '))
     return { paths, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 }
-  }, [mark])
+  }, [mark, more])
 
   if (!drawing) return null
   const [r, g, b] = resolveReadingMarkRgbOrch(mark.color)
@@ -68,8 +70,10 @@ export function readingMarkWhereBlock(mark: ReadingMarkBlock): string {
   return ''
 }
 
-export default function ReadingMarkCardBlock({ mark, size = 'row', className }: {
+export default function ReadingMarkCardBlock({ mark, inkWith, size = 'row', className }: {
   mark: ReadingMarkBlock
+  /** More handwriting from the same page, drawn with this mark's as one note. */
+  inkWith?: readonly ReadingMarkBlock[]
   /** 'row' in a list; 'card' when the mark is the only thing on screen. */
   size?: 'row' | 'card'
   className?: string
@@ -84,7 +88,7 @@ export default function ReadingMarkCardBlock({ mark, size = 'row', className }: 
         style={{ background: `rgb(${r} ${g} ${b})` }}
       />
       <div className="min-w-0 flex-1">
-        {mark.kind === 'ink' && <InkPreviewBlock mark={mark} />}
+        {mark.kind === 'ink' && <InkPreviewBlock mark={mark} more={inkWith} />}
         {mark.quote && (
           <p className={cn(
             'whitespace-pre-wrap font-serif text-foreground',

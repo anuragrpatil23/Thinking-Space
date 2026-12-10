@@ -229,6 +229,10 @@ import {
   type ToolsSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import {
+  readingSidebarChromeBlock,
+  type ReadingSidebarChromeStateBlock,
+} from '@/services/lego_blocks/units/readingSidebarChromeBlock'
+import {
   settingsSidebarChromeBlock,
   type SettingsSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
@@ -716,6 +720,11 @@ function App() {
     collapsed: false,
     label: 'Tools',
   })
+  const [readingSidebarChromeState, setReadingSidebarChromeState] = useState<ReadingSidebarChromeStateBlock>({
+    enabled: false,
+    collapsed: false,
+    label: 'Reading',
+  })
   const [settingsSidebarChromeState, setSettingsSidebarChromeState] = useState<SettingsSidebarChromeStateBlock>({
     enabled: false,
     collapsed: false,
@@ -839,6 +848,8 @@ function App() {
   const showSiResearchSidebarChromeControl = location.pathname === '/si-research' && siResearchSidebarChromeState.enabled
   const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled && TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname)
   const showSettingsSidebarChromeControl = location.pathname === '/settings' && settingsSidebarChromeState.enabled
+  // Reading and AI Textbooks share one side menu, so they share its button.
+  const showReadingSidebarChromeControl = readingSidebarChromeState.enabled && (location.pathname === '/reading' || location.pathname === '/textbooks')
   // On Capacitor, each of these tabs owns its own edge-swipe gesture.
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
@@ -1207,6 +1218,13 @@ function App() {
       show: showToolsSidebarChromeControl,
       block: toolsSidebarChromeBlock,
       collapsed: toolsSidebarChromeState.collapsed,
+      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
+    },
+    {
+      id: 'reading',
+      show: showReadingSidebarChromeControl,
+      block: readingSidebarChromeBlock,
+      collapsed: Boolean(readingSidebarChromeState.collapsed),
       toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {
@@ -2646,6 +2664,17 @@ function App() {
         enabled: Boolean(detail.enabled),
         collapsed: Boolean(detail.collapsed),
         label: typeof detail.label === 'string' ? detail.label : 'si-research',
+      })
+    },
+  )
+
+  useChromeStateEventBlock<ReadingSidebarChromeStateBlock>(
+    readingSidebarChromeBlock.stateEvent,
+    (detail) => {
+      setReadingSidebarChromeState({
+        enabled: Boolean(detail.enabled),
+        collapsed: Boolean(detail.collapsed),
+        label: typeof detail.label === 'string' ? detail.label : 'Reading',
       })
     },
   )
