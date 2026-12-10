@@ -10,8 +10,23 @@ import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK } from '../src/services/lego_blocks/un
 import { modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, modelDiagramSurfacePointsBlock, type ModelDiagramSceneBlock, type ModelDiagramVec3Block } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import {
   TRAINING_BOWL_REACH_BLOCK, TRAINING_BOWL_SIDE_BLOCK, trainingBowlLossBlock, trainingBowlSharesBlock,
-  TRAINING_DIAGRAM_STOPS_BLOCK, decodeFloat16Block, shrinkModelSceneBlock, trainingInsideValuesBlock, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
+  decodeFloat16Block, shrinkModelSceneBlock, trainingInsideValuesBlock, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
 } from '../src/services/lego_blocks/units/trainingDiagramLayoutBlock'
+import { parseMethodSpecBlock } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
+
+// The run's method file, as the fixture holds it: the picture is drawn from it, and the run is where its numbers come from.
+const METHOD = (() => {
+  const parsed = parseMethodSpecBlock(readFileSync(join(__dirname, 'fixtures/method-diagrams/maths-1m.method.yaml'), 'utf8'))
+  if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems))
+  return parsed.value
+})()
+const TRAINING_DIAGRAM_STOPS_BLOCK = METHOD.steps.map((s) => ({ id: s.id, chip: s.name }))
+// Where a part stands is worked out by the layout from the parts' sizes, so the tests find the model's box where the
+// layout put it, and compare places to a millionth of a unit.
+const near = <T,>(x: T): T => JSON.parse(JSON.stringify(x, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)))
+const modelAt = (scene: ModelDiagramSceneBlock): [number, number] => { const f = scene.stops.find((x) => x.id === 'train.model')!.frame; return [f.cx, f.cy - 1.8] }
+const holds = (all: unknown[], some: unknown[]) => { const have = new Set(near(all).map((x) => JSON.stringify(x))); for (const x of near(some)) expect(have.has(JSON.stringify(x))).toBe(true) }
+const layout = (spec: Parameters<typeof layoutTrainingDiagramBlock>[0], src: Parameters<typeof layoutTrainingDiagramBlock>[1], state: Parameters<typeof layoutTrainingDiagramBlock>[2]) => layoutTrainingDiagramBlock(spec, { method: METHOD, ...src }, state)
 
 describe('the training picture, small parts', () => {
   it('reads float16 numbers', () => {
@@ -85,7 +100,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
 
     it(`${name}: the loop's steps come first and are numbered on their own; the model's are numbered under the model`, () => {
       const { run, world, spec, snapshot } = load()
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
       const tops = scene.stops.filter(s => !s.sub)
       expect(tops.map(s => s.id)).toEqual(TRAINING_DIAGRAM_STOPS_BLOCK.map(s => s.id))
       expect(tops.map(s => s.n)).toEqual(tops.map((_, k) => k + 1))
@@ -93,7 +108,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       expect(inner.length).toBeGreaterThan(5)
       expect(inner[0].label).toMatch(/^4\.1 /)
       // the same stops, in the same order, as the list the mount walks
-      expect(scene.stops.map(s => s.id)).toEqual(trainingDiagramStopsBlock(spec).map(s => s.id))
+      expect(scene.stops.map(s => s.id)).toEqual(trainingDiagramStopsBlock(spec, METHOD).map(s => s.id))
       // closed, the model shows none of its own titles: only the loop's
       expect(scene.labels.filter(l => l.cls.startsWith('ttl')).map(l => l.stop)).toEqual(expect.arrayContaining(['train.text', 'train.model']))
       expect(scene.labels.some(l => l.parts.some(p => /^4\.\d+ /.test(p[1])))).toBe(false)
@@ -101,19 +116,19 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
 
     it(`${name}: the model fits inside its box, and opens into its own steps`, () => {
       const { run, world, spec, snapshot } = load()
-      const closed = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+      const closed = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
       const box = closed.stops.find(s => s.id === 'train.model')!.frame
       for (const s of closed.stops.filter(x => x.sub)) {
         expect(Math.abs(s.frame.cx - box.cx)).toBeLessThan(box.hw)
         expect(Math.abs(s.frame.cy - box.cy)).toBeLessThan(box.hh)
       }
-      const open = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.model', t: 99, sel: {} })
+      const open = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.model', t: 99, sel: {} })
       expect(open.labels.some(l => l.parts.some(p => /^4\.1 /.test(p[1])))).toBe(true)
     })
 
     it(`${name}: the guess drawn is the snapshot's, and every frame is a real place`, () => {
       const { run, world, spec, snapshot } = load()
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.guess', t: 99, sel: {} })
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.guess', t: 99, sel: {} })
       const chosen = run.chosen_positions[0]
       const guess = snapshot.chosen.find(c => c.window === chosen.window && c.position === chosen.position)!
       const right = run.windows[chosen.window].pieces[chosen.position + 1]
@@ -133,8 +148,8 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     // a run that names the op itself is believed over the name, and an op the model file lacks has no place
     expect(trainingTableAddressBlock({ table: 'anything', slope_size: 1, change_size: 1, weight_size: 1, op: 'attn', block: 1 }, spec)).toEqual({ op: 'attn', block: 1 })
     expect(trainingTableAddressBlock({ table: 'blocks.0.up.weight', slope_size: 1, change_size: 1, weight_size: 1, op: 'no-such-op', block: 0 }, spec)).toBeNull()
-    const a = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
-    const b = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.block': 3 } })
+    const a = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+    const b = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.block': 3 } })
     expect(a.labels.some((l) => l.parts.some((x) => /at block 1 of 5/.test(x[1])))).toBe(true)
     expect(b.labels.some((l) => l.parts.some((x) => /at block 4 of 5/.test(x[1])))).toBe(true)
     expect(a.labels.some((l) => l.parts.some((x) => /no place in the drawing/.test(x[1])))).toBe(false)
@@ -159,12 +174,12 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       const ids = TRAINING_DIAGRAM_STOPS_BLOCK.map((s) => s.id)
       expect(ids.indexOf('train.surface')).toBe(ids.indexOf('train.gap') + 1)
       expect(TRAINING_DIAGRAM_STOPS_BLOCK.find((s) => s.id === 'train.surface')!.chip).toBe('The loss as a surface')
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
       const n = ids.indexOf('train.surface') + 1
       expect(scene.what[0]).toEqual({ t: 'h2', text: `Step ${n} of ${ids.length}: The loss as a surface` })
       expect(says(scene, new RegExp(`^${n}\\. The loss as a surface$`))).toBe(true)
       // the bowl, its axes' words and its captions are inside the step's frame, with room round them
-      const bowl = sheetOf(scene, 'train.bowl')!, f = scene.stops.find((x) => x.id === 'train.surface')!.frame
+      const bowl = sheetOf(scene, 'train.surface')!, f = scene.stops.find((x) => x.id === 'train.surface')!.frame
       for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) for (const h of [0, 6.5]) {
         const q = modelDiagramSurfacePointBlock(bowl, a, b, h)
         expect(f.hw - Math.abs(q[0] - f.cx)).toBeGreaterThan(3); expect(f.hh - Math.abs(q[1] - f.cy)).toBeGreaterThan(3)
@@ -175,15 +190,16 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       }
       // the gap's frame holds no part of the bowl: the ladder is as large as it was
       const gap = scene.stops.find((x) => x.id === 'train.gap')!.frame
-      expect(gap.hw).toBe(13.5)
+      // no wider than the ladder with its words and a margin, which the layout works out from the ladder's own size
+      expect(gap.hw).toBeLessThan(16); expect(gap.hw).toBeGreaterThan(12)
       expect(bowl.c[0] - bowl.w / 2).toBeGreaterThan(gap.cx + gap.hw)
       expect(scene.labels.filter((x) => x.tag === 'step:train.gap').some((l) => /score|surface|downhill/.test(l.parts.map((x) => x[1]).join(' ')))).toBe(false)
     })
 
     it(`${name}: the loss bowl is worked out from this position's own shares, with the dot on it and the arrow going downhill`, () => {
       const { run, world, spec, snapshot } = load()
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
-      const bowl = sheetOf(scene, 'train.bowl')!
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
+      const bowl = sheetOf(scene, 'train.surface')!
       const N = TRAINING_BOWL_SIDE_BLOCK, R = TRAINING_BOWL_REACH_BLOCK, mid = (N - 1) / 2
       expect([bowl.nx, bowl.ny, bowl.heights.length]).toEqual([N, N, N * N])
       // a mesh every fourth row and column, colour stops by height over the whole height, a little see-through
@@ -235,24 +251,24 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     it(`${name}: a click on the bowl is kept as a place on it, and that place's two scores and loss are written there`, () => {
       const { run, world, spec, snapshot } = load()
       const N = TRAINING_BOWL_SIDE_BLOCK, R = TRAINING_BOWL_REACH_BLOCK, k = 31 * N + 7
-      const plain = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
-      expect(sheetOf(plain, 'train.bowl')!.pick).toEqual({ stop: 'train.surface', sel: { key: 'train.bowl' } })
+      const plain = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
+      expect(sheetOf(plain, 'train.surface')!.pick).toEqual({ stop: 'train.surface', sel: { key: 'train.surface' } })
       expect(says(plain, /^here: /)).toBe(false)
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: { 'train.bowl': k } })
-      const bowl = sheetOf(scene, 'train.bowl')!, shares = trainingBowlSharesBlock(trainingFocusBlock(run, world, snapshot, 0)!)!
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: { 'train.surface': k } })
+      const bowl = sheetOf(scene, 'train.surface')!, shares = trainingBowlSharesBlock(trainingFocusBlock(run, world, snapshot, 0)!)!
       const a = -R + (2 * R * 7) / (N - 1), b = -R + (2 * R * 31) / (N - 1)
       expect(scene.dots.filter((d) => d.color === 'fg' && d.r === 0.2 && same(d.p, modelDiagramSurfacePointsBlock(bowl)[k]))).toHaveLength(1)
       expect(says(scene, new RegExp(`loss ${trainingBowlLossBlock(shares.pr, shares.pw, a, b).toFixed(2)}$`))).toBe(true)
       // a number that is no place on the sheet is ignored
-      expect(says(layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: { 'train.bowl': N * N } }), /^here: /)).toBe(false)
+      expect(says(layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: { 'train.surface': N * N } }), /^here: /)).toBe(false)
     })
 
     it(`${name}: the loss bowl changes with the training step and with the position followed, and says when a picked piece's shares are partial`, () => {
       const { run, world, spec, snapshot } = load()
       const N = TRAINING_BOWL_SIDE_BLOCK, mid = ((N - 1) / 2) * (N + 1)
-      const at = (snap: typeof snapshot, position: number, sel: Record<string, number> = {}) => layoutTrainingDiagramBlock(spec, { run, world, snapshot: snap, first: null, position }, { focus: 'train.surface', t: 99, sel })
+      const at = (snap: typeof snapshot, position: number, sel: Record<string, number> = {}) => layout(spec, { run, world, snapshot: snap, first: null, position }, { focus: 'train.surface', t: 99, sel })
       const early = snapAt(run, run.snapshot_steps[0]), late = snapAt(run, run.snapshot_steps[run.snapshot_steps.length - 1])
-      const a = sheetOf(at(early, 0), 'train.bowl')!, b = sheetOf(at(late, 0), 'train.bowl')!
+      const a = sheetOf(at(early, 0), 'train.surface')!, b = sheetOf(at(late, 0), 'train.surface')!
       expect(a.heights).not.toEqual(b.heights)
       // at each step the sheet fills the height, on that step's own scale, and the dot stands at that step's own loss
       const fa = trainingBowlSharesBlock(trainingFocusBlock(run, world, early, 0)!)!, fb = trainingBowlSharesBlock(trainingFocusBlock(run, world, late, 0)!)!
@@ -263,7 +279,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       }
       expect(says(at(early, 0), new RegExp(`^now: loss ${(-Math.log(fa.pr)).toFixed(2)}$`))).toBe(true)
       expect(says(at(late, 0), new RegExp(`^now: loss ${(-Math.log(fb.pr)).toFixed(2)}$`))).toBe(true)
-      if (run.chosen_positions.length > 1) expect(sheetOf(at(snapshot, 1), 'train.bowl')!.heights).not.toEqual(sheetOf(at(snapshot, 0), 'train.bowl')!.heights)
+      if (run.chosen_positions.length > 1) expect(sheetOf(at(snapshot, 1), 'train.surface')!.heights).not.toEqual(sheetOf(at(snapshot, 0), 'train.surface')!.heights)
       // a piece picked in the batch: the wrong piece is the largest saved one, and the picture says so
       const w = run.windows.findIndex((x) => x.part.includes('a')), pos = run.windows[w].part.findIndex((x, i) => x === 'a' && !run.chosen_positions.some((c) => c.window === w && c.position === i))
       const picked = trainingFocusAtBlock(run, world, snapshot, w, pos)!, shares = trainingBowlSharesBlock(picked)
@@ -273,12 +289,12 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
         expect(shares.pr).toBeCloseTo(guess.share, 9)
         expect(shares.pw).toBe(Math.max(...guess.ids.map((id, k) => (id === picked.right ? -1 : guess.shares[k]))))
         const want = bowlOf(shares.pr, shares.pw)
-        expect(sheetOf(scene, 'train.bowl')!.heights[mid]).toBeCloseTo(want.heights[mid], 9)
+        expect(sheetOf(scene, 'train.surface')!.heights[mid]).toBeCloseTo(want.heights[mid], 9)
         expect(says(scene, /only some shares were saved/)).toBe(true)
-      } else expect(sheetOf(scene, 'train.bowl')).toBeUndefined()
+      } else expect(sheetOf(scene, 'train.surface')).toBeUndefined()
       // with no snapshot yet there are no shares, so no bowl, and the step says it is loading
-      const empty = layoutTrainingDiagramBlock(spec, { run, world, snapshot: null, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
-      expect(sheetOf(empty, 'train.bowl')).toBeUndefined()
+      const empty = layout(spec, { run, world, snapshot: null, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
+      expect(sheetOf(empty, 'train.surface')).toBeUndefined()
       expect(says(empty, /^loading this training step$/)).toBe(true)
       for (const v of Object.values(empty.stops.find((x) => x.id === 'train.surface')!.frame)) expect(Number.isFinite(v)).toBe(true)
     })
@@ -287,8 +303,8 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       const { run, world, spec, snapshot } = load()
       const curve = parseTrainingCurveBlock(readFileSync(join(folder, 'curve.json'), 'utf8'), run)
       if (!curve.ok) throw new Error('curve')
-      const without = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.gap', t: 99, sel: {} })
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, curve: curve.value }, { focus: 'train.gap', t: 99, sel: {} })
+      const without = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.gap', t: 99, sel: {} })
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0, curve: curve.value }, { focus: 'train.gap', t: 99, sel: {} })
       // no surface: loss against step has one real axis, so it is lines in the drawing's plane
       expect((scene.surfaces ?? []).filter((f) => f.key.startsWith('train.loss.'))).toEqual([])
       expect((scene.surfaces ?? []).map((f) => f.key)).toEqual((without.surfaces ?? []).map((f) => f.key))
@@ -297,12 +313,13 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       // one line for each area: its stretches are the rods the chart adds, in a colour of its own, as many as its thinned points less one
       const last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1]
       const thinned = (area: string) => thinOnLogAxisBlock(curve.value.train.filter((p) => p.answer_loss_by_area[area] !== undefined).map((p) => [p.step, p.answer_loss_by_area[area]] as [number, number]), last, 60)
-      const had = new Set(without.rods.map((r) => JSON.stringify(r))), added = scene.rods.filter((r) => !had.has(JSON.stringify(r)) && r.r === 0.045)
+      // (the ladder's rungs are as thin, in the colour of the target; with the chart above it the ladder's neighbours stand further right)
+      const had = new Set(without.rods.map((r) => JSON.stringify(r))), added = scene.rods.filter((r) => !had.has(JSON.stringify(r)) && r.r === 0.045 && r.color !== 'bar')
       const colours = [...new Set(added.map((r) => String(r.color)))]
       expect(colours).toHaveLength(8)
       expect(colours.map((c) => added.filter((r) => String(r.color) === c).length).sort((a, b) => a - b)).toEqual(areas.map((a) => thinned(a).length - 1).sort((a, b) => a - b))
       // every stretch lies flat in the drawing's plane, inside the chart, and the tallest point of all touches the top
-      const ys = added.flatMap((r) => [r.a[1], r.b[1]]), y0 = Math.min(...scene.rods.filter((r) => !had.has(JSON.stringify(r)) && r.color === 'muted').map((r) => r.a[1]))
+      const ys = added.flatMap((r) => [r.a[1], r.b[1]]), y0 = scene.rods.find((r) => !had.has(JSON.stringify(r)) && r.color === 'muted' && r.r === 0.05 && r.a[1] === r.b[1] && Math.abs(Math.abs(r.b[0] - r.a[0]) - 24) < 1e-9)!.a[1]
       for (const r of added) { expect(r.a[2]).toBe(0.1); expect(r.b[2]).toBe(0.1) }
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(y0); expect(Math.max(...ys)).toBeCloseTo(y0 + 9.5, 9)
       // each area is named once, in its line's colour, and no two names are closer than a line of text
@@ -327,10 +344,10 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
 
     it(`${name}: the loss landscape is drawn only when the run has one, with the path and this step's point on it`, () => {
       const { run, world, spec, snapshot } = load()
-      const none = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
+      const none = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.surface', t: 99, sel: {} })
       expect(sheetOf(none, 'train.landscape')).toBeUndefined()
       expect(says(none, /landscape/)).toBe(false)
-      expect(layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, landscape: null }, { focus: 'train.surface', t: 99, sel: {} })).toEqual(none)
+      expect(layout(spec, { run, world, snapshot, first: null, position: 0, landscape: null }, { focus: 'train.surface', t: 99, sel: {} })).toEqual(none)
 
       // a made-up landscape, for this test only: a bowl 5 by 4 whose places are not evenly spaced, and three steps of a path
       const a = [-2, -1, 0, 1, 3], b = [-1, 0, 0.5, 2], loss = a.map((x) => b.map((y) => 1 + x * x + 0.5 * y * y))
@@ -338,7 +355,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       const point = (step: number, x: number, y: number) => ({ step, a: x, b: y, loss: 2 + x * x + 0.5 * y * y, loss_on_slice: 1 + x * x + 0.5 * y * y, answer_loss: 0, answer_loss_on_slice: 0, distance_from_final: 1, share_of_distance_on_slice: 0.8 })
       const path = [point(Math.min(other, snapshot.step), 2, 1.5), point(Math.max(other, snapshot.step), 0.5, 0.25)]
       const land: TrainingLandscapeBlock = { note: null, share_of_path_held: 0.83, directions_share: [0.6, 0.23], grid: 5, a, b, loss, answer_loss: loss, path: [...path, point(Math.max(...steps) + 1, 9, 9)] }
-      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, landscape: land }, { focus: 'train.surface', t: 99, sel: {} })
+      const scene = layout(spec, { run, world, snapshot, first: null, position: 0, landscape: land }, { focus: 'train.surface', t: 99, sel: {} })
       const f = sheetOf(scene, 'train.landscape')!
       expect([f.nx, f.ny]).toEqual([5, 4])
       expect(f.us).toEqual([0, 0.2, 0.4, 0.6, 1]); expect(f.vs).toEqual([0, 1 / 3, 0.5, 1])
@@ -350,8 +367,8 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       expect(says(scene, new RegExp(`^loss ${least.toFixed(2)}$`))).toBe(true); expect(says(scene, new RegExp(`^loss ${most.toFixed(2)}$`))).toBe(true)
       // the same colour stops and mesh as the bowl, and it stands beside the bowl, not on it
       expect(f.colors).toEqual({ stops: MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, from: 0, to: 6 }); expect(f.mesh).toBe(true)
-      const bowl = sheetOf(scene, 'train.bowl')!
-      expect(f.c[0] - bowl.c[0]).toBeGreaterThan(20); expect(f.c[1]).toBe(bowl.c[1])
+      const bowl = sheetOf(scene, 'train.surface')!
+      expect(f.c[0] - bowl.c[0]).toBeGreaterThan(20); expect(Math.abs(f.c[1] - bowl.c[1])).toBeLessThan(0.5)
       // this step's point: on the path, at the loss measured at its shadow
       const mine = path.find((q) => q.step === snapshot.step)!
       const where = modelDiagramSurfacePointBlock(f, (mine.a + 2) / 5, (mine.b + 1) / 3, (mine.loss_on_slice - least) * unit + 0.05)
@@ -363,7 +380,7 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       expect(says(scene, /1 of the 3 saved steps fall outside the slice and are not drawn/)).toBe(true)
       expect(says(scene, /the final weights/)).toBe(true)
       // a step the path has no point for is said, not guessed
-      const gone = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, landscape: { ...land, path: path.filter((q) => q.step !== snapshot.step) } }, { focus: 'train.surface', t: 99, sel: {} })
+      const gone = layout(spec, { run, world, snapshot, first: null, position: 0, landscape: { ...land, path: path.filter((q) => q.step !== snapshot.step) } }, { focus: 'train.surface', t: 99, sel: {} })
       expect(says(gone, /this training step has no saved place on the path/)).toBe(true)
       expect(gone.dots.filter((d) => d.r === 0.32)).toHaveLength(0)
       // the frame of the step and of the whole picture hold it
@@ -396,18 +413,16 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       // the one place that reads them: these values as they are, and the followed piece's place in its question
       expect(trainingInsideValuesBlock({ run, snapshot, values: given }, focus)).toMatchObject({ values, t: row, real: true, step: snapshot.step })
       for (const focusOn of [null, 'train.model', 'INNER'] as const) {
-        const first = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: null, t: 99, sel: {} })
+        const first = layout(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: null, t: 99, sel: {} })
         const at = focusOn === 'INNER' ? inner(first)[2].id : focusOn
-        const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: at, t: 99, sel: {} })
+        const scene = layout(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: at, t: 99, sel: {} })
         // what a model page's layout gives for the same model and values, made small and set in the box
         const page = layoutModelDiagramBlock(spec, values, { focus: focusOn === 'INNER' ? at : null, t: row, sel: {}, feedback: false, pass: 0, showNew: false, open: null })
-        const small = shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), 22, 0)
-        expect(scene.grids.slice(0, small.grids.length)).toEqual(small.grids)
-        expect(scene.sprites.slice(0, small.sprites.length)).toEqual(small.sprites)
-        expect(scene.rods.slice(0, small.rods.length)).toEqual(small.rods)
+        const small = shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), ...modelAt(scene))
+        holds(scene.grids, small.grids); holds(scene.sprites, small.sprites); holds(scene.rods, small.rods)
         expect(scene.tokens).toEqual(page.tokens)
         expect(scene.tokens).toEqual(values.tokens.slice(0, 32))
-        expect(inner(scene).map((x) => [x.id, x.frame])).toEqual(small.stops.map((x) => [x.id, x.frame]))
+        expect(near(inner(scene).map((x) => [x.id, x.frame]))).toEqual(near(small.stops.map((x) => [x.id, x.frame])))
         if (focusOn === 'INNER') { expect(scene.at).toEqual(page.at); expect(scene.at!.t).toBe(Math.min(row, scene.tokens.length - 1)) }
         // the saved bar is drawn from its numbers, and the picture does not call the inside shape only or from another step
         const bar = scene.grids.find((g) => g.key === spec.stream[0])!
@@ -429,16 +444,16 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       const src = { run, world, snapshot, first: null, position: 0, values: { values, step: other, question: run.questions.indexOf(q) } }
       const note = new RegExp(`the numbers inside are from training step ${other.toLocaleString('en-US')}, the nearest one saved`, 'i')
       // on the open box, once; in every inner step's card; not in the closed whole picture
-      const open = layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} })
+      const open = layout(spec, src, { focus: 'train.model', t: 99, sel: {} })
       expect(open.labels.filter((l) => l.parts.some((x) => note.test(x[1])))).toHaveLength(1)
-      const stepIn = layoutTrainingDiagramBlock(spec, src, { focus: inner(open)[1].id, t: 99, sel: {} })
+      const stepIn = layout(spec, src, { focus: inner(open)[1].id, t: 99, sel: {} })
       expect(stepIn.labels.filter((l) => l.parts.some((x) => note.test(x[1])))).toHaveLength(1)
       expect(stepIn.what.filter((it) => it.t === 'note' && note.test(it.text))).toHaveLength(1)
-      expect(allText(layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(note)
+      expect(allText(layout(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(note)
       // numbers saved for a different question are not this question's: the inside is shape only, and says so
       const wrong = { ...src, values: { values, step: snapshot.step, question: run.questions.indexOf(q) + 1 } }
       expect(trainingInsideValuesBlock(wrong, focus).real).toBe(false)
-      expect(allText(layoutTrainingDiagramBlock(spec, wrong, { focus: 'train.model', t: 99, sel: {} }))).toMatch(/the run saved no numbers from inside the model/)
+      expect(allText(layout(spec, wrong, { focus: 'train.model', t: 99, sel: {} }))).toMatch(/the run saved no numbers from inside the model/)
     })
 
     const VALUES = join(folder, 'values')
@@ -463,13 +478,13 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
           expect(inside.missed).toBeNull(); expect(kept[inside.t!]).toBe(place)
           drawn++
         } else { expect(inside.missed).toEqual({ kept: kept.length, last: kept.every((id, k) => id === q.length - kept.length + k) }); expect(inside.t).toBe(kept.length - 1); missed++ }
-        const open = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position, values: given }, { focus: 'train.model', t: 99, sel: {} })
+        const open = layout(spec, { run, world, snapshot, first: null, position, values: given }, { focus: 'train.model', t: 99, sel: {} })
         const at = inner(open).find((x) => x.opId === 'attn') ?? inner(open)[2]
-        const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position, values: given }, { focus: at.id, t: 99, sel: {} })
+        const scene = layout(spec, { run, world, snapshot, first: null, position, values: given }, { focus: at.id, t: 99, sel: {} })
         expect(scene.at!.t).toBe(inside.t)
         // as a model page draws the same file
         const page = layoutModelDiagramBlock(spec, values, { focus: at.id, t: inside.t!, sel: {}, feedback: false, pass: 0, showNew: false, open: null })
-        expect(scene.grids.slice(0, page.grids.length)).toEqual(shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), 22, 0).grids)
+        holds(scene.grids, shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), ...modelAt(scene)).grids)
         // nothing is called shape only; the other step is named once on the box and once in the card; a missing row is said
         const text = allText(scene)
         expect(text).not.toMatch(/saved no numbers|not saved: drawn flat/)
@@ -484,11 +499,11 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     it(`${name}: without numbers from inside the model it says so in one line, and marks no bar or step one by one`, () => {
       const { run, world, spec, snapshot } = load()
       const src = { run, world, snapshot, first: null, position: 0 }
-      const open = layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} })
+      const open = layout(spec, src, { focus: 'train.model', t: 99, sel: {} })
       const line = /the run saved no numbers from inside the model: the bars inside show its shape, and the rows are the pieces read/
       expect(open.labels.filter((l) => l.parts.some((x) => line.test(x[1])))).toHaveLength(1)
       for (const st of inner(open)) {
-        const scene = layoutTrainingDiagramBlock(spec, src, { focus: st.id, t: 99, sel: {} })
+        const scene = layout(spec, src, { focus: st.id, t: 99, sel: {} })
         expect(allText(scene)).not.toMatch(/not saved: drawn flat|were not saved for this model/)
         expect(scene.labels.filter((l) => l.parts.some((x) => line.test(x[1])))).toHaveLength(1)
         expect(scene.what.filter((it) => it.t === 'note' && /saved no numbers from inside the model/.test(it.text))).toHaveLength(1)
@@ -497,28 +512,28 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       const focus = trainingFocusBlock(run, world, snapshot, 0)!
       expect(open.tokens).toHaveLength(Math.min(11, focus.position - focus.question!.start + 1))
       // the closed box and the whole picture carry neither line
-      expect(allText(layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(/saved no numbers|not saved: drawn flat/)
+      expect(allText(layout(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(/saved no numbers|not saved: drawn flat/)
     })
 
     it(`${name}: the red and blue columns stand on the model in the whole picture, and inside one step their numbers are written instead`, () => {
       const { run, world, spec, snapshot } = load()
       const src = { run, world, snapshot, first: null, position: 0 }
-      const whole = layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} })
+      const whole = layout(spec, src, { focus: null, t: 99, sel: {} })
       const columns = overlayColumns(whole)
       expect(columns.length).toBeGreaterThan(4)
       expect(says(whole, /red: slope, blue: change, at block 1 of/)).toBe(true)
       // unchanged with the box open, or with a step of the loop in focus
-      expect(overlayColumns(layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} }))).toHaveLength(columns.length)
-      expect(overlayColumns(layoutTrainingDiagramBlock(spec, src, { focus: 'train.back', t: 99, sel: {} }))).toHaveLength(columns.length)
+      expect(overlayColumns(layout(spec, src, { focus: 'train.model', t: 99, sel: {} }))).toHaveLength(columns.length)
+      expect(overlayColumns(layout(spec, src, { focus: 'train.back', t: 99, sel: {} }))).toHaveLength(columns.length)
       // inside any one step of the model: no column at all, so nothing stands over the step or its words
       for (const st of inner(whole)) {
-        const scene = layoutTrainingDiagramBlock(spec, src, { focus: st.id, t: 99, sel: {} })
+        const scene = layout(spec, src, { focus: st.id, t: 99, sel: {} })
         expect(overlayColumns(scene), st.id).toHaveLength(0)
         expect(says(scene, /red: slope, blue: change/)).toBe(false)
       }
       // a step whose op has weight tables writes their slope and change sizes under itself, inside its own frame
       const mlp = inner(whole).find((x) => x.opId === 'mlp')!
-      const scene = layoutTrainingDiagramBlock(spec, src, { focus: mlp.id, t: 99, sel: { 'train.block': 2 } })
+      const scene = layout(spec, src, { focus: mlp.id, t: 99, sel: { 'train.block': 2 } })
       const words = scene.labels.filter((l) => l.tag === `step:${mlp.id}` && l.parts.some((x) => /^This step\u2019s weight tables at training step .*, block 3 of 5$/.test(x[1])))
       expect(words).toHaveLength(1)
       const mine = snapshot.tables.filter((t) => { const where = trainingTableAddressBlock(t, spec); return where?.op === 'mlp' && where.block === 2 })
@@ -539,8 +554,97 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     expect(trainingFocusAtBlock(run, world, snapshot, w, run.windows[w].part.indexOf('-'))).toBeNull()
     const c = run.chosen_positions[0]
     expect(trainingFocusAtBlock(run, world, snapshot, c.window, c.position)!.index).toBe(0)
-    const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.pick': w * 100000 + at } })
+    const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.pick': w * 100000 + at } })
     expect(scene.labels.some((l) => l.parts.some((x) => /following the piece you picked/.test(x[1])))).toBe(true)
   })
   }
+})
+
+describe('a training picture is its method file', () => {
+  const folder = runs.length ? diagramDataFolderBlock(join(VAULT, runs[0])) : ''
+  const load = () => {
+    const run = parseTrainingRunBlock(readFileSync(join(folder, 'run.yaml'), 'utf8'))
+    if (!run.ok) throw new Error('run')
+    const world = parseTrainingWorldBlock(readFileSync(join(folder, 'world.json'), 'utf8'), run.value)
+    const spec = parseModelSpecBlock(readFileSync(join(folder, readdirSync(folder).find((file) => file.endsWith('.model.yaml'))!), 'utf8'))
+    if (!world.ok || !spec.ok) throw new Error('world or model')
+    const step = run.value.snapshot_steps[Math.floor(run.value.snapshot_steps.length / 2)]
+    const snap = parseTrainingSnapshotBlock(readFileSync(join(folder, 'snapshots', `${step}.json`), 'utf8'), step, run.value)
+    if (!snap.ok) throw new Error('snapshot')
+    return { run: run.value, world: world.value, spec: spec.value, snapshot: snap.value }
+  }
+  const source = readFileSync(join(__dirname, 'fixtures/method-diagrams/maths-1m.method.yaml'), 'utf8')
+  const method = (text: string) => { const p = parseMethodSpecBlock(text); if (!p.ok) throw new Error(JSON.stringify(p.problems)); return p.value }
+  const box = (scene: ModelDiagramSceneBlock, id: string) => scene.stops.find((x) => x.id === id)!.frame
+
+  it.skipIf(runs.length === 0)('without a method file it says so in plain words and draws nothing else', () => {
+    const { run, world, spec, snapshot } = load()
+    const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+    expect(scene.stops).toHaveLength(0); expect(scene.grids).toHaveLength(0); expect(scene.slabs).toHaveLength(0); expect(scene.rods).toHaveLength(0)
+    expect(JSON.stringify(scene.what)).toContain('has no method file')
+    expect(says(scene, /no method file/)).toBe(true)
+    expect(trainingDiagramStopsBlock(spec, null).every((s) => s.specStep > 100)).toBe(true)
+  })
+
+  it.skipIf(runs.length === 0)('the loop comes out as a forward row, a row back under it right to left, and side pieces by their owners', () => {
+    const { run, world, spec, snapshot } = load()
+    const scene = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+    // a part's title stands over its middle, whatever else its step's view takes in
+    const title = (id: string) => scene.labels.find((l) => l.stop === id && l.cls.startsWith('ttl'))!.p
+    const x = (id: string) => title(id)[0], y = (id: string) => title(id)[1]
+    const forward = ['train.text', 'train.model', 'train.guess', 'train.gap', 'train.surface'], back = ['train.back', 'train.triangles', 'train.average', 'train.update', 'train.table']
+    for (let k = 1; k < forward.length; k++) expect(x(forward[k])).toBeGreaterThan(x(forward[k - 1]))
+    for (let k = 1; k < back.length; k++) expect(x(back[k])).toBeLessThan(x(back[k - 1]))
+    for (const id of back) expect(y(id)).toBeLessThan(Math.min(...forward.map(y)) - 5)
+    // the row back starts under the gap it reads; the cloud of arrows closes the loop at the left of the forward row
+    expect(Math.abs(x('train.back') - x('train.gap'))).toBeLessThan(box(scene, 'train.gap').hw)
+    expect(x('train.arrows')).toBeLessThan(x('train.text'))
+    // side pieces: the target over the model, the world over the batch
+    expect(y('train.counted')).toBeGreaterThan(y('train.model')); expect(Math.abs(x('train.counted') - x('train.model'))).toBeLessThan(1)
+    expect(y('train.world')).toBeGreaterThan(y('train.text'))
+    expect(says(scene, /^next batch$/)).toBe(true); expect(says(scene, /^the pieces go in$/)).toBe(true)
+  })
+
+  it.skipIf(runs.length === 0)('another way of training is another file: two parts swapped, one left out, and no code changed', () => {
+    const { run, world, spec, snapshot } = load()
+    // made up: the surface is left out, and the triangles and the average change places in the row back
+    const other = method(source
+      .replace('name: One training step, as a loop', 'name: A made-up second method')
+      .replace('train.guess, train.gap, train.surface]', 'train.guess, train.gap]')
+      .replace('[train.back, train.triangles, train.average, train.update, train.table]', '[train.back, train.average, train.triangles, train.update, train.table]')
+      .replace("  - {id: train.surface, kind: surface, in: [train.gap]}\n", '').replace("  - {id: train.landscape, kind: landscape, side_of: train.surface, side: right}\n", '')
+      .replace(/  - id: train\.surface\n(    .*\n)+/, ''))
+    expect(other.steps).toHaveLength(12)
+    for (const focus of [null, ...other.steps.map((s) => s.id)]) {
+      const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, method: other }, { focus, t: 99, sel: {} })
+      expect(scene.stops.filter((s) => !s.sub).map((s) => s.id)).toEqual(other.steps.map((s) => s.id))
+      expect(scene.surfaces ?? []).toHaveLength(0)
+      for (const s of scene.stops) for (const v of Object.values(s.frame)) expect(Number.isFinite(v)).toBe(true)
+      if (focus) expect(scene.what[0]).toMatchObject({ t: 'h2' })
+      else expect(scene.what[0]).toEqual({ t: 'h2', text: 'A made-up second method' })
+    }
+    const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, method: other }, { focus: null, t: 99, sel: {} })
+    const over = (id: string) => scene.labels.find((l) => l.stop === id && l.cls.startsWith('ttl'))!.p[0]
+    expect(over('train.average')).toBeGreaterThan(over('train.triangles'))
+    // the steps are numbered as this file orders them
+    expect(says(scene, /^7\. Slopes flow back$/)).toBe(true)
+  })
+
+  it.skipIf(runs.length === 0)('no part draws from the method\u2019s name: under another name and other ids the same shapes come out', () => {
+    const { run, world, spec, snapshot } = load()
+    const renamed = method(source.replace('name: One training step, as a loop', 'name: Something else entirely').replace(/known_as: .*\n/, '').replace(/train\./g, 'x.'))
+    const a = layout(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+    const b = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, method: renamed }, { focus: null, t: 99, sel: {} })
+    expect(b.rods).toEqual(a.rods); expect(b.dots).toEqual(a.dots); expect(b.lines).toEqual(a.lines)
+    expect(b.slabs.map((s) => [s.c, s.w, s.h, s.d])).toEqual(a.slabs.map((s) => [s.c, s.w, s.h, s.d]))
+    expect(b.labels.map((l) => l.parts)).toEqual(a.labels.map((l) => l.parts))
+  })
+
+  it('no file that draws a part names a method, a run or a part of one', () => {
+    const units = join(__dirname, '../src/services/lego_blocks/units')
+    for (const file of ['trainingMethodForwardKindsBlock.ts', 'trainingMethodSurfaceKindsBlock.ts', 'trainingMethodBackKindsBlock.ts', 'methodDiagramWordKindsBlock.ts', 'methodDiagramRowsBlock.ts']) {
+      const code = readFileSync(join(units, file), 'utf8')
+      expect(code).not.toMatch(/spec\.name|\.known_as|maths-1m|'train\.[a-z]+'/)
+    }
+  })
 })

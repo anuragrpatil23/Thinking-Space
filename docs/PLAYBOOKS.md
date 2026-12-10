@@ -255,7 +255,7 @@ official change) rather than silently choosing.
 - There is no backend on Pages; the setup screen hides "Connect to Backend" in this build.
 - The build ships a strict Content-Security-Policy as a `<meta>` tag (`PAGES_CSP` in `vite.config.ts`): the page talks only to its own origin, with no outside fetches, images or frames. So everything that must reach another host is left out of this build too: AI chat and schedules, the Web tab, RSS, and the AI/Google settings tabs. Remote images in notes don't load. Check a change with a `securitypolicyviolation` listener in the served build.
 - API keys and OAuth tokens are never stored in this build: `storageKeyBlock.ts` refuses to read or write them, and `purgeStaticWebSecretsBlock()` (from `main.tsx`) deletes any an earlier build left behind.
-- The owner's personal tools (Webull, Passwords) are left out of this build: `staticWebBuildBlock.ts` lists the hidden routes and Settings tabs, nav lists filter on `isHiddenInStaticWebBuildBlock`, and `App.tsx` sends those routes home (Webull renders outside `<Routes>`, so a route redirect alone would miss it). A new personal tool goes on that list.
+- The owner's personal tools (Webull) are left out of this build: `staticWebBuildBlock.ts` lists the hidden routes and Settings tabs, nav lists filter on `isHiddenInStaticWebBuildBlock`, and `App.tsx` sends those routes home (Webull renders outside `<Routes>`, so a route redirect alone would miss it). A new personal tool goes on that list.
 - Test locally without the native folder dialog: serve the build under a subpath (`python3 -m http.server`), then in the page override `window.showDirectoryPicker` to return a folder from `navigator.storage.getDirectory()`.
 
 ## 14. Build or change a personal tab

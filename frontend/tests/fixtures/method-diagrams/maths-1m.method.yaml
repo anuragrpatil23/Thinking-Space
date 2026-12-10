@@ -1,0 +1,95 @@
+# How the maths-1m run trains, as a method: which parts one training step has, what each reads,
+# the order they are walked through, and where they stand. The numbers are not here: they come
+# from the run's own files (run.yaml, world.json, snapshots/, values/), read at the training
+# step the page is on. Format: docs/reference/METHOD-DIAGRAMS.md.
+format: method
+name: One training step, as a loop
+known_as: Next-token prediction, trained by backpropagation and gradient descent
+summary: Text goes in, the model guesses what comes next, the guess is held against what the text really does, and every weight moves a little to close the gap. Then the next batch. Press Play to watch it happen over the run; click any part to fly in.
+
+# Where the parts stand: the forward row, then the row that comes back under it, right to left.
+rows:
+  - [train.arrows, train.text, train.model, train.guess, train.gap, train.surface]
+  - {parts: [train.back, train.triangles, train.average, train.update, train.table], direction: left}
+
+parts:
+  - {id: train.world, kind: world, side_of: train.text, side: above}
+  - {id: train.heldback, kind: held_back, in: [train.world], side_of: train.world, side: left}
+  - {id: train.text, kind: text, as: batch, by: the dataset, in: [train.world]}
+  - {id: train.counted, kind: chances, as: target, in: [train.world], side_of: train.model, side: above}
+  - {id: train.model, kind: model, as: inside, role: student, model: maths-1m, in: [train.text], line: the pieces go in}
+  - {id: train.guess, kind: chances, as: bars, in: [train.model, train.counted]}
+  - {id: train.gap, kind: mark, rule: surprise, as: ladder, in: [train.guess, train.text]}
+  - {id: train.curve, kind: curve, in: [train.gap], side_of: train.gap, side: above}
+  - {id: train.surface, kind: surface, in: [train.gap]}
+  - {id: train.landscape, kind: landscape, side_of: train.surface, side: right}
+  - {id: train.back, kind: slopes, in: [train.gap, train.model], line: a slope for every weight}
+  - {id: train.triangles, kind: slope, in: [train.back]}
+  - {id: train.average, kind: combine, as: tiles, over: words, how: mean, in: [train.triangles]}
+  - {id: train.update, kind: update, as: sizes, step: given, in: [train.average]}
+  - {id: train.table, kind: weights, in: [train.update]}
+  - {id: train.arrows, kind: arrows, in: [train.table]}
+
+steps:
+  - id: train.world
+    name: The world, and the sample read
+    group: "Training: Forward"
+    with: [train.heldback]
+    text: The world is every question these areas of maths can ask. There is no end to them. Training reads a sample. Whatever the model learns, it learns from that sample alone.
+  - id: train.text
+    name: The text and the batch
+    group: "Training: Forward"
+    text: Training reads text. At every piece the question is the same. Given the pieces so far, what comes next? The text already holds the answer, one tile to the right.
+  - id: train.counted
+    name: What the text does
+    group: "Training: Forward"
+    text: The target is what the text really does at this place. It is fixed for the whole run.
+  - id: train.model
+    name: The model
+    group: "Training: Forward"
+    text: The model reads the pieces so far and gives a share to every piece that could come next.
+  - id: train.guess
+    name: The model’s guess
+    group: "Training: Forward"
+    text: Purple is the share the model gives each piece now. Training is the purple growing into the orange outlines.
+  - id: train.gap
+    name: The gap, on the log ladder
+    group: "Training: Forward"
+    with: [train.curve]
+    text: Take the share given to the piece that really came next, and count the rungs down from 100%. Each rung is about 2.7 times smaller. That count is the loss.
+  - id: train.surface
+    name: The loss as a surface
+    group: "Training: Forward"
+    with: [train.landscape]
+    text: The same loss as a height. Move the score of the right piece and the score of the strongest wrong piece, hold every other score still, and the loss changes. That is the sheet. The dot is where the model stands now, and the arrow points downhill.
+  - id: train.back
+    name: Slopes flow back
+    group: "Training: Back"
+    view: [train.model, train.guess, train.gap]
+    text: For every weight, if it were a little larger, would the loss go up or down? Those slopes are worked out backwards through the model, along the same lines, and the stream carries them straight past each block.
+  - id: train.triangles
+    name: What one slope means
+    group: "Training: Back"
+    text: A slope is a triangle. Move the weight a little, and the loss changes by the slope times that little. Each was checked by moving the weight by hand, and the two agree.
+  - id: train.average
+    name: Average over the pieces
+    group: "Training: Back"
+    text: Every scored piece has its own opinion about each weight. The slope used is the plain average of them all.
+  - id: train.update
+    name: The update
+    group: "Training: Back"
+    text: Every weight moves a little against its slope. Then the next batch is read.
+  - id: train.table
+    name: The piece table
+    group: "Training: Back"
+    text: The first table the model uses is a row of numbers for each piece. It starts as noise. Move the training step and watch structure appear.
+  - id: train.arrows
+    name: The pieces, as arrows
+    group: "Training: Back"
+    text: The same table as a cloud. Each piece is a point. Pieces the model treats alike drift together as training goes.
+
+loop:
+  from: train.arrows
+  to: train.text
+  label: next batch
+  note: The changed table is the pieces’ new arrows, and the next batch is read with them.

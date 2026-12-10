@@ -104,11 +104,11 @@ function cardModel(_: MethodPartBlock, c: MethodPartContextBlock): Card {
 // ---------------------------------------------------------------- a chart of every weight table, for the slopes and for the update
 
 const COLH = 4.4, PITCH = 0.44
-const chartSize = (r: TrainingMethodRunBlock): MethodShapeBlock => ({ w: (r.tables.length || 43) * PITCH + 2, h: COLH + 5 })
+const chartSize = (r: TrainingMethodRunBlock): MethodShapeBlock => ({ w: (r.tables.length || 43) * PITCH + 2, h: COLH + 2.6 })
 /** One column for each weight table, on a log scale; a click on a column picks its block. Returns the columns' foot. */
 function chart(c: MethodPartContextBlock, cx: number, cy: number, field: Field, color: string): number {
   const r = c.run!, { scene } = c, { tag, lab, rod } = trainingMethodPenBlock(c), id = c.stop
-  const n = r.tables.length || 43, x0 = cx - ((n - 1) / 2) * PITCH, top = high(r, field), BASE = cy - (COLH + 5) / 2 + 1.6
+  const n = r.tables.length || 43, x0 = cx - ((n - 1) / 2) * PITCH, top = high(r, field), BASE = cy - (COLH + 2.6) / 2 + 1.6
   const groups: { name: string; from: number; to: number }[] = []
   for (let k = 0; k < n; k++) {
     const t = r.tables[k], v = t ? t[field] : null, level = v === null || v === undefined ? 0 : logLevelBlock(v, top / 1e4, top), h = 0.12 + level * COLH

@@ -60,7 +60,7 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
       handleRef.current = mountModelDiagram(host, {
         spec: p.spec, inputs: p.inputs, step: p.step, part: p.part, theme: p.theme, appearance: 'app',
         training: p.training ? {
-          run: p.training.run, world: p.training.world, curve: p.training.curve, landscape: p.training.landscape, valuesIndex: p.training.valuesIndex,
+          run: p.training.run, world: p.training.world, curve: p.training.curve, landscape: p.training.landscape, method: p.training.method, valuesIndex: p.training.valuesIndex,
           loadValues: p.training.loadValues ? (step, question) => latest.current.training!.loadValues!(step, question) : undefined,
           index: p.training.index, position: p.training.position,
           loadSnapshot: (index) => latest.current.training!.loadSnapshot(index),

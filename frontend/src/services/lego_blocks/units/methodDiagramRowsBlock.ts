@@ -10,7 +10,7 @@ type V3 = ModelDiagramVec3Block
 
 /** The space between two parts in a row, between a part and a side piece (its title stands in it), and between rows. */
 const GAP_X = 5
-const GAP_SIDE = 6.5
+const GAP_SIDE = 8.5
 const GAP_ROW = 11
 
 export interface MethodPlacedBoxBlock extends MethodBoxBlock { row: number }

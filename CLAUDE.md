@@ -77,7 +77,7 @@ These are architecture constraints, not optional positioning variants:
 
 Current status (v2.8) — DONE: Phase 0–5, Agent Capability Transport, EPIC-3 (Extension Platform), Live Source Mode + Rebuild Pipeline, Notebook workspace upgrades, native iPhone shell/chrome.
 
-The Embedded Terminal was **removed** on 2026-12-10 (decided 2026-07-16: overkill; users run agents in their own terminal). Do not bring it back. The Tools tab was emptied the same day: it holds only Passwords and is kept as a slot; AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain for `thinkspc`.
+The Embedded Terminal was **removed** on 2026-12-10 (decided 2026-07-16: overkill; users run agents in their own terminal). Do not bring it back. The Tools tab was emptied the same day: it is an empty slot kept for a planned use (the password manager went too, all of its code; the encrypted vault file `.thinking-space/password-manager/vault.ltm-passwords.json` in the notes vault is left in place); AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain for `thinkspc`.
 
 Personal tabs (added 2026-12-10) are how the app is extended for one person: a folder found on disk, its own rail icon, the same frame and pieces as F9. They are not the EPIC-3 vault extension platform, and they do not live in the Tools tab.
 

@@ -10,25 +10,15 @@ import {
 } from 'react'
 import { Check, ChevronLeft, Link2, ExternalLink, Globe, Loader2, RotateCw, X } from 'lucide-react'
 import { copyTextToClipboard } from '@/components/lego_blocks/units/BacklogListDomainBlock'
-import { useNavigate } from 'react-router-dom'
 import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/webviewShortcutRelayBlock'
 import { startWebviewMagnifierBlock } from '@/services/lego_blocks/units/webviewPinchZoomBlock'
 import { startWebviewSiteCleanupBlock } from '@/services/lego_blocks/units/webviewSiteCleanupBlock'
 import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
-import PasswordAutofillOverlayBlock from '@/components/lego_blocks/integrations/PasswordAutofillOverlayBlock'
 import { readUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
 import { isValidHttpUrlBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { createPasswordVaultEntryIdOrch } from '@/services/orchestrators/passwordManagerOrch'
-import {
-  getPasswordVaultSessionSnapshotOrch,
-  savePasswordVaultSessionVaultOrch,
-  subscribePasswordVaultSessionOrch,
-  unlockPasswordVaultSessionOrch,
-} from '@/services/orchestrators/passwordManagerSessionOrch'
-import type { PasswordVaultEntryBlock } from '@/services/orchestrators/passwordManagerOrch'
 import {
   openInlineWebViewBlock,
   closeInlineWebViewBlock,
@@ -39,16 +29,6 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import {
-  derivePasswordEntryTitleBlock,
-  findMatchingPasswordEntriesBlock,
-  findPasswordSaveTargetBlock,
-  type PasswordAutofillWebContextBlock,
-} from '@/services/lego_blocks/units/passwordAutofillMatchBlock'
-import {
-  buildPasswordAutofillFillScriptBlock,
-  probePasswordAutofillContextBlock,
-} from '@/services/lego_blocks/units/passwordAutofillWebviewBlock'
 import { cn } from '@/lib/utils'
 import { getCurrentWorkspaceProfileBlock } from '@/services/lego_blocks/units/profileContextBlock'
 
@@ -135,7 +115,6 @@ function UrlDocumentBlock({
   suspended,
   scrollerRef,
 }: UrlDocumentBlockProps) {
-  const navigate = useNavigate()
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(directUrl ?? null)
   const [loading, setLoading] = useState(!directUrl)
   const [error, setError] = useState<string | null>(null)
@@ -144,7 +123,6 @@ function UrlDocumentBlock({
   const [electronWebviewInstanceKey, setElectronWebviewInstanceKey] = useState(0)
   const webviewRef = useRef<ElectronWebviewElementBlock | null>(null)
   const contentAreaRef = useRef<HTMLDivElement | null>(null)
-  const passwordProbeInFlightRef = useRef(false)
   const isElectronRuntime = Boolean(window.electronAPI?.isElectron)
   // Force the guest site's prefers-color-scheme to match the app. Electron
   // webviews already inherit this via nativeTheme.themeSource (uiThemeOrch);
@@ -214,52 +192,10 @@ function UrlDocumentBlock({
   }, [isElectronRuntime])
 
   const displayUrl = resolvedUrl ?? ''
-  const [passwordSession, setPasswordSession] = useState(() => getPasswordVaultSessionSnapshotOrch())
-  const [passwordAutofillContext, setPasswordAutofillContext] = useState<PasswordAutofillWebContextBlock | null>(null)
-  const [passwordAutofillUnlockInput, setPasswordAutofillUnlockInput] = useState('')
-  const [passwordAutofillBusyAction, setPasswordAutofillBusyAction] = useState<'unlock' | 'fill' | 'save' | null>(null)
-  const [passwordAutofillError, setPasswordAutofillError] = useState<string | null>(null)
   const displayTitle = useMemo(() => {
     try { return new URL(displayUrl).hostname }
     catch { return 'Website' }
   }, [displayUrl])
-  const passwordAutofillEnabled = isElectronRuntime && isTrusted && !shouldPauseElectronGuest
-  const passwordAutofillMatches = useMemo(
-    () => passwordAutofillContext && passwordSession.vaultState
-      ? findMatchingPasswordEntriesBlock(passwordSession.vaultState.vault.entries, passwordAutofillContext)
-      : [],
-    [passwordAutofillContext, passwordSession.vaultState],
-  )
-  const passwordAutofillSaveTarget = useMemo(
-    () => passwordAutofillContext && passwordSession.vaultState
-      ? findPasswordSaveTargetBlock(passwordSession.vaultState.vault.entries, passwordAutofillContext)
-      : null,
-    [passwordAutofillContext, passwordSession.vaultState],
-  )
-  const passwordAutofillCanSave = Boolean(
-    passwordSession.unlocked
-    && passwordAutofillContext
-    && passwordAutofillContext.passwordValue.trim(),
-  )
-  const passwordAutofillStyle = useMemo(() => {
-    const containerWidth = contentAreaRef.current?.clientWidth ?? 0
-    const containerHeight = contentAreaRef.current?.clientHeight ?? 0
-    const cardWidth = 320
-    const cardHeight = passwordSession.unlocked ? 260 : 220
-    const fallbackLeft = 16
-    const fallbackTop = 16
-    const rect = passwordAutofillContext?.rect
-    if (!rect || containerWidth <= 0 || containerHeight <= 0) {
-      return { left: fallbackLeft, top: fallbackTop }
-    }
-    const maxLeft = Math.max(fallbackLeft, containerWidth - cardWidth - 12)
-    const maxTop = Math.max(fallbackTop, containerHeight - cardHeight - 12)
-    return {
-      left: Math.min(Math.max(rect.left, fallbackLeft), maxLeft),
-      top: Math.min(Math.max(rect.bottom + 10, fallbackTop), maxTop),
-    }
-  }, [passwordAutofillContext, passwordSession.unlocked])
-
   useEffect(() => {
     if (!isElectronRuntime) return
     if (!shouldPauseElectronGuest) {
@@ -321,8 +257,6 @@ function UrlDocumentBlock({
     if (webview.getAttribute('src') === resolvedUrl) return
     webview.setAttribute('src', resolvedUrl)
   }, [getElectronWebviewBlock, isElectronRuntime, resolvedUrl])
-
-  useEffect(() => subscribePasswordVaultSessionOrch(setPasswordSession), [])
 
   // iOS: track whether the native WKWebView was created by this component
   // instance so we can use suspend/resume to preserve full session state
@@ -448,160 +382,6 @@ function UrlDocumentBlock({
       setReloadKey(k => k + 1)
     }
   }, [electronGuestMounted, getElectronWebviewBlock, isElectronRuntime, remountElectronWebviewBlock])
-
-  useEffect(() => {
-    if (!passwordAutofillEnabled) {
-      setPasswordAutofillContext(null)
-      setPasswordAutofillError(null)
-      return
-    }
-
-    let cancelled = false
-    const probe = async () => {
-      const webview = getElectronWebviewBlock()
-      if (!webview?.executeJavaScript || passwordProbeInFlightRef.current) return
-      passwordProbeInFlightRef.current = true
-      try {
-        const context = await probePasswordAutofillContextBlock(webview)
-        if (!cancelled) {
-          setPasswordAutofillContext(context)
-        }
-      } catch {
-        if (!cancelled) {
-          setPasswordAutofillContext(null)
-        }
-      } finally {
-        passwordProbeInFlightRef.current = false
-      }
-    }
-
-    // 700ms `executeJavaScript` into a live webview is the most expensive
-    // recurring timer in the app, and it exists purely to notice that a login
-    // form appeared. Nothing can appear on a document nobody is looking at, so
-    // the timer stops while hidden and re-probes immediately on return.
-    let intervalId: number | null = null
-    const startProbing = () => {
-      if (intervalId !== null) return
-      intervalId = window.setInterval(() => { void probe() }, 700)
-    }
-    const stopProbing = () => {
-      if (intervalId === null) return
-      window.clearInterval(intervalId)
-      intervalId = null
-    }
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void probe()
-        startProbing()
-      } else {
-        stopProbing()
-      }
-    }
-    if (document.visibilityState === 'visible') startProbing()
-    document.addEventListener('visibilitychange', onVisibilityChange)
-
-    const webview = getElectronWebviewBlock()
-    const handleLoad = () => {
-      setPasswordAutofillError(null)
-      void probe()
-    }
-    webview?.addEventListener('did-finish-load', handleLoad as EventListener)
-    webview?.addEventListener('did-navigate-in-page', handleLoad as EventListener)
-    void probe()
-
-    return () => {
-      cancelled = true
-      stopProbing()
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      webview?.removeEventListener('did-finish-load', handleLoad as EventListener)
-      webview?.removeEventListener('did-navigate-in-page', handleLoad as EventListener)
-    }
-  }, [getElectronWebviewBlock, passwordAutofillEnabled, resolvedUrl])
-
-  const handlePasswordAutofillUnlock = useCallback(async () => {
-    const normalized = passwordAutofillUnlockInput.trim()
-    if (!normalized) {
-      setPasswordAutofillError('Enter your password vault passphrase.')
-      return
-    }
-    setPasswordAutofillBusyAction('unlock')
-    setPasswordAutofillError(null)
-    try {
-      await unlockPasswordVaultSessionOrch(normalized)
-      setPasswordAutofillUnlockInput('')
-    } catch (err) {
-      setPasswordAutofillError(err instanceof Error ? err.message : 'Failed to unlock passwords.')
-    } finally {
-      setPasswordAutofillBusyAction(null)
-    }
-  }, [passwordAutofillUnlockInput])
-
-  const handlePasswordAutofillFill = useCallback(async (entry: PasswordVaultEntryBlock) => {
-    const webview = getElectronWebviewBlock()
-    if (!webview?.executeJavaScript) return
-    setPasswordAutofillBusyAction('fill')
-    setPasswordAutofillError(null)
-    try {
-      const result = await webview.executeJavaScript(
-        buildPasswordAutofillFillScriptBlock({
-          username: entry.username,
-          password: entry.password,
-        }),
-        true,
-      )
-      if (!result) {
-        throw new Error('Could not fill the active login form.')
-      }
-    } catch (err) {
-      setPasswordAutofillError(err instanceof Error ? err.message : 'Failed to fill saved password.')
-    } finally {
-      setPasswordAutofillBusyAction(null)
-    }
-  }, [getElectronWebviewBlock])
-
-  const handlePasswordAutofillSave = useCallback(async () => {
-    if (!passwordSession.vaultState || !passwordAutofillContext) return
-    const password = passwordAutofillContext.passwordValue.trim()
-    if (!password) {
-      setPasswordAutofillError('Type a password in the site first.')
-      return
-    }
-
-    const now = new Date().toISOString()
-    const existing = passwordAutofillSaveTarget
-    const nextEntry: PasswordVaultEntryBlock = {
-      id: existing?.id ?? createPasswordVaultEntryIdOrch(),
-      title: existing?.title ?? derivePasswordEntryTitleBlock(
-        passwordAutofillContext.pageTitle,
-        passwordAutofillContext.hostname,
-      ),
-      username: passwordAutofillContext.usernameValue.trim(),
-      password,
-      website: passwordAutofillContext.origin || passwordAutofillContext.url,
-      notes: existing?.notes,
-      tags: existing?.tags ?? [],
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    }
-
-    const nextEntries = existing
-      ? passwordSession.vaultState.vault.entries.map((entry) => entry.id === existing.id ? nextEntry : entry)
-      : [nextEntry, ...passwordSession.vaultState.vault.entries]
-
-    setPasswordAutofillBusyAction('save')
-    setPasswordAutofillError(null)
-    try {
-      await savePasswordVaultSessionVaultOrch({
-        ...passwordSession.vaultState.vault,
-        updatedAt: now,
-        entries: nextEntries,
-      })
-    } catch (err) {
-      setPasswordAutofillError(err instanceof Error ? err.message : 'Failed to save password.')
-    } finally {
-      setPasswordAutofillBusyAction(null)
-    }
-  }, [passwordAutofillContext, passwordAutofillSaveTarget, passwordSession.vaultState])
 
   // The page's current address, with a brief check as the only confirmation
   const [linkCopied, setLinkCopied] = useState(false)
@@ -753,36 +533,6 @@ function UrlDocumentBlock({
             className="absolute inset-0 bg-background"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           />
-        )}
-        {passwordAutofillEnabled && passwordAutofillContext && (
-          <div className="pointer-events-none absolute inset-0 z-20">
-            <div
-              className="pointer-events-auto absolute"
-              style={{
-                left: `${passwordAutofillStyle.left}px`,
-                top: `${passwordAutofillStyle.top}px`,
-              }}
-            >
-              <PasswordAutofillOverlayBlock
-                hostname={passwordAutofillContext.hostname || displayTitle}
-                locked={!passwordSession.unlocked}
-                unlockPassphrase={passwordAutofillUnlockInput}
-                onUnlockPassphraseChange={setPasswordAutofillUnlockInput}
-                onUnlock={() => { void handlePasswordAutofillUnlock() }}
-                unlocking={passwordAutofillBusyAction === 'unlock'}
-                matches={passwordAutofillMatches}
-                onFill={(entry) => { void handlePasswordAutofillFill(entry) }}
-                filling={passwordAutofillBusyAction === 'fill'}
-                canSave={passwordAutofillCanSave}
-                saveLabel={passwordAutofillSaveTarget ? 'Update' : 'Save'}
-                onSave={() => { void handlePasswordAutofillSave() }}
-                saving={passwordAutofillBusyAction === 'save'}
-                onOpenManager={() => navigate('/password-manager')}
-                usernameValue={passwordAutofillContext.usernameValue}
-                error={passwordAutofillError}
-              />
-            </div>
-          </div>
         )}
       </div>
     </div>

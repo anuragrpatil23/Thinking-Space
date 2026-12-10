@@ -162,7 +162,7 @@ function outline(c: MethodPartContextBlock, x: number, base: number, share: numb
 /** What the text does: the counted shares, fixed for the whole run. */
 function drawTarget(_: MethodPartBlock, cx: number, cy: number, c: MethodPartContextBlock): void {
   const { shares: cols, focus } = c.run!, { tag, lab, rod, caption } = trainingMethodPenBlock(c)
-  const TB = cy - (CH + 5) / 2 + 1.6, x0 = cx - ((cols.length - 1) / 2) * PITCH, target = focus?.target ?? null
+  const TB = cy - (CH + 2.6) / 2 + 1.6, x0 = cx - ((cols.length - 1) / 2) * PITCH, target = focus?.target ?? null
   cols.forEach((col, n) => {
     const x = x0 + n * PITCH
     if (col.counted !== null && col.counted > 0) { outline(c, x, TB, col.counted); lab(tag, 'or', x, TB + col.counted * CH + 0.45, 0.2, [['', formatShareBlock(col.counted)]], { mode: 'fixed' }) }
@@ -181,7 +181,7 @@ function cardTarget(_: MethodPartBlock, c: MethodPartContextBlock): Card {
 /** The model's guess: the filling, set inside the outlines of the target it reads. */
 function drawGuess(part: MethodPartBlock, cx: number, cy: number, c: MethodPartContextBlock): void {
   const { shares: cols, savedOnly, focus } = c.run!, { scene } = c, { tag, lab, rod, caption } = trainingMethodPenBlock(c), id = c.stop
-  const CB = cy - (CH + 5.6) / 2 + 2.2, x0 = cx - ((cols.length - 1) / 2) * PITCH
+  const CB = cy - (CH + 3.2) / 2 + 2.2, x0 = cx - ((cols.length - 1) / 2) * PITCH
   const held = part.in.some((from) => c.parts.get(from)?.kind === 'chances' && c.parts.get(from)?.as === 'target')
   cols.forEach((col, n) => {
     const x = x0 + n * PITCH, g = col.guess ?? 0
@@ -311,8 +311,8 @@ export const TRAINING_FORWARD_KINDS_BLOCK = {
 export const TRAINING_FORWARD_DRAWINGS_BLOCK = {
   text: { batch: { gives: () => 'text', reads: (_, gives, said) => (!gives.length || only(gives, ['world']) ? null : `a batch reads nothing, or the world it is a sample of; ${said}`), size: size((r) => ({ w: 36, h: r.run.windows.length * STRIP + 8 })), draw: drawBatch, card: cardBatch } },
   chances: {
-    target: { gives: () => 'chances', reads: (_, gives, said) => (only(gives, ['world', 'text']) ? null : `a target is counted in the text, or in the world it is a sample of; ${said}`), size: size((r) => ({ w: barsWide(r) + 3, h: CH + 5 })), draw: drawTarget, card: cardTarget, table: tableShares, ink: 'bar', inkIn: 'bar', sign: 'count' },
-    bars: { gives: () => 'chances', reads: (_, gives, said) => (only(gives, ['model']) || only(gives, ['model'], ['chances']) ? null : `share bars come from one model, and may be held against a target; ${said}`), size: size((r) => ({ w: barsWide(r) + 3, h: CH + 5.6 })), draw: drawGuess, card: cardGuess, table: tableShares },
+    target: { gives: () => 'chances', reads: (_, gives, said) => (only(gives, ['world', 'text']) ? null : `a target is counted in the text, or in the world it is a sample of; ${said}`), size: size((r) => ({ w: barsWide(r) + 3, h: CH + 2.6 })), draw: drawTarget, card: cardTarget, table: tableShares, ink: 'bar', inkIn: 'bar', sign: 'count' },
+    bars: { gives: () => 'chances', reads: (_, gives, said) => (only(gives, ['model']) || only(gives, ['model'], ['chances']) ? null : `share bars come from one model, and may be held against a target; ${said}`), size: size((r) => ({ w: barsWide(r) + 3, h: CH + 3.2 })), draw: drawGuess, card: cardGuess, table: tableShares },
   },
   mark: {
     ladder: {

@@ -2,6 +2,14 @@
 
 One training step of a real run, drawn as a loop in the model-diagram engine's 3D scene, with a second control row that scrubs or plays through the run's snapshots. Opened from Textbooks, "How models are trained". Format of a run's files: the vault's `kai-workspace/universal/model-diagrams.md`, "Training runs". All paths below are under `frontend/`.
 
+## The picture is a method file (2026-12-10)
+
+The picture is no longer laid out by code written for one kind of run. A run's picture folder holds `<run>.method.yaml` (for maths-1m: `Learn-AI/math-world/data/runs/maths-1m/picture/maths-1m.method.yaml`, the same file as `tests/fixtures/method-diagrams/maths-1m.method.yaml`). It lists the parts of one training step, what each reads, the order of the walk-through, the forward row, the row back, the side pieces and the loop. `layoutTrainingDiagramBlock` hands it to the method layout with the run as the source of every number (`trainingMethodSourceBlock.ts`). Another way of training is another file. A run with no method file draws nothing and says so. The format's additions are in `METHOD-DIAGRAMS.md`.
+
+What this changed in the drawing: places are worked out from sizes, so parts stand a little differently than when they were placed by hand; lines between parts are the layout's (straight, or across then down); the bowl's click is kept under its part's id (`train.surface`), not `train.bowl`. The sections below describe each part; where they give hand-set coordinates, those are now the part's own, measured from its middle.
+
+To look at it: `node scripts/model-diagram-check.mjs --run <picture folder> --quick` shoots the whole picture and every loop step in both themes and lists label overlaps.
+
 ## The picture
 
 The loop is the scene, numbered in its own order:

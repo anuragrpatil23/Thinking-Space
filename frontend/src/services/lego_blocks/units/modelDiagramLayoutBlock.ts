@@ -8,6 +8,7 @@
 // made general: x is the flow through the steps, y is width and the branches
 // above the stream, z is the stack (the batch behind each bar).
 import type { ModelOpBlock, ModelSpec, ModelValues } from './modelDiagramFormatBlock'
+import { MODEL_BRANCH_HEADINGS_BLOCK, MODEL_OP_PITCH_BLOCK, MODEL_OP_REGISTRY_BLOCK, MODEL_OP_ROW_BLOCK, MODEL_OP_ROW_TALL_BLOCK, modelOpActBlock, type ModelBranchKindBlock, type ModelOpCursorBlock } from './modelDiagramOpKindsBlock'
 import {
   MODEL_DIAGRAM_CIRCLE_BLOCK, MODEL_DIAGRAM_UNIT_TAG_BLOCK, modelDiagramPartTextBlock,
   type ModelDiagramTextFactsBlock, type ModelDiagramUnitKind,
@@ -343,6 +344,9 @@ const MAX_ROWS = 32
 
 // ---------------------------------------------------------------- the plan
 
+export type ModelDiagramBarPlanBlock = BarPlan
+export type ModelDiagramStopPlanBlock = StopPlan
+export type ModelDiagramPlanBlock = Plan
 interface BarPlan {
   key: string; x: number; y: number
   kind: 'act' | 'score' | 'prob'
@@ -397,18 +401,7 @@ interface Plan {
   alias: Map<string, string>
 }
 
-const ATT = { normY: 11.5, normUnitY: 7, q: 17.5, k: 11.5, v: 5.5, grid: 14.5, mix: 10, addY: 3 }
-const MLP = { normY: 10, normUnitY: 6, y: 10, addY: 4 }
-const PITCH = 12
-const ROW = 30
-/** The drop to a row whose branch is attention, when the row above is not: attention stands taller over its stream. */
-const ROW_TALL = 44
-
-/** The op's plain name, as the generator writes it, falling back to its id. */
-/** The bend an op applies: its own field, or the name after the plus sign in its label. */
-const actOf = (op: ModelOpBlock) => { const a = (op as ModelOpBlock & { act?: string }).act ?? /\+\s*([A-Za-z0-9]+)\s*$/.exec(op.name ?? '')?.[1] ?? /\(([A-Za-z0-9]+)\)\s*$/.exec(op.name ?? '')?.[1] ?? 'GELU'; return a.toLowerCase() === 'silu' ? 'SiLU' : a.toUpperCase() }
-const normName = (op: ModelOpBlock) => (/rms/i.test(op.name ?? '') ? 'RMS norm' : 'Layer norm')
-const plainName = (op: ModelOpBlock) => (op as ModelOpBlock & { name?: string }).name ?? op.note ?? op.id
+const PITCH = MODEL_OP_PITCH_BLOCK, ROW = MODEL_OP_ROW_BLOCK, ROW_TALL = MODEL_OP_ROW_TALL_BLOCK
 
 function planOf(spec: ModelSpec): Plan {
   const tensor = new Map(spec.tensors.map((t) => [t.id, t]))
@@ -423,7 +416,7 @@ function planOf(spec: ModelSpec): Plan {
   const firstAtt = spec.ops.find((o) => o.kind === 'attention')
   const firstMlp = spec.ops.find((o) => o.kind === 'mlp')
   const heads = firstAtt?.heads ?? spec.axes.heads ?? 1
-  const actName = firstMlp ? actOf(firstMlp) : 'GELU'
+  const actName = firstMlp ? modelOpActBlock(firstMlp) : 'GELU'
   const facts: ModelDiagramTextFactsBlock = {
     heads, headWidth: spec.axes.head_width ?? (heads ? Math.round(width / heads) : width),
     width: fmtN(width), mlpWidth: fmtN(spec.axes.mlp_width ?? width * 4), vocab: fmtN(spec.axes.vocab ?? 0), act: actName, addStep: 0,
@@ -437,8 +430,6 @@ function planOf(spec: ModelSpec): Plan {
     plan.stops.push({ circle: MODEL_DIAGRAM_CIRCLE_BLOCK[s.unit] ?? 'Σ', w: [], b: [], ...s }); if (s.ux + 11 > maxX) maxX = s.ux + 11; return s
   }
   const resolve = (id: string) => plan.alias.get(id) ?? id
-  const wOf = (op: ModelOpBlock, prefix: string) => [`${prefix}.weight`, ...op.weights.filter((w) => rank(w) >= 2)]
-  const bOf = (op: ModelOpBlock, prefix: string) => [`${prefix}.bias`, ...op.weights.filter((w) => rank(w) === 1)]
 
   let row = 0
   let x = 0
@@ -447,22 +438,18 @@ function planOf(spec: ModelSpec): Plan {
   let lane = -1
   let handOver = false
   const inputOuts = new Set(spec.ops.filter((o) => o.kind === 'input').flatMap((o) => o.out))
-  const startsLane = (o: ModelOpBlock) => (o.kind === 'embed' || o.kind === 'patchify') && o.in.length > 0 && o.in.every((id) => inputOuts.has(id))
-  const laneCount = Math.max(1, spec.ops.filter(startsLane).length)
-  const laneName = (o: ModelOpBlock) => (o.kind === 'patchify' ? 'Vision' : 'Language')
   let laneLabel = ''
   const blockName = (id: string | undefined) => { const b = spec.blocks.find((k) => k.id === id); return (b as { name?: string } | undefined)?.name ?? id ?? 'block' }
   let streamKey = ''
-  let branch: { kind: 'att' | 'mlp' | 'mem'; x: number; norms: number } | null = null
+  let branch: { kind: ModelBranchKindBlock; x: number; norms: number } | null = null
   let normsSeen = 0
   let seenBlock = false
   const ops = spec.ops
-  const branchKindFrom = (from: number): 'att' | 'mlp' | 'mem' => {
-    for (let j = from; j < ops.length; j++) {
-      if (ops[j].kind === 'attention') return 'att'
-      if (ops[j].kind === 'memory') return 'mem'
-      if (ops[j].kind === 'mlp' || ops[j].kind === 'add') return 'mlp'
-    }
+  const kindOf = (o: ModelOpBlock) => MODEL_OP_REGISTRY_BLOCK[o.kind]
+  const startsLane = (o: ModelOpBlock) => !!kindOf(o).tower && o.in.length > 0 && o.in.every((id) => inputOuts.has(id))
+  const laneCount = Math.max(1, spec.ops.filter(startsLane).length)
+  const branchKindFrom = (from: number): ModelBranchKindBlock => {
+    for (let j = from; j < ops.length; j++) { const b = kindOf(ops[j]).branch; if (b) return b }
     return 'mlp'
   }
   const group = (op: ModelOpBlock) => {
@@ -470,205 +457,44 @@ function planOf(spec: ModelSpec): Plan {
     const kind = branch?.kind === 'att' ? 'Attention' : branch?.kind === 'mem' ? 'Memory' : 'MLP'
     return spec.blocks.length > 1 ? `${blockName(op.block)}: ${kind}` : `Block 1: ${kind}`
   }
+  // What a kind is handed to plan its op with: the planner's own place, read and moved on through this.
+  const c: ModelOpCursorBlock = {
+    spec, plan, facts, ops, tensor, axis, lastSize, rank, width, heads, firstMlp, bar, stop, text, resolve, group, branchKindFrom,
+    get row() { return row }, set row(v) { row = v }, get x() { return x }, set x(v) { x = v }, get ox() { return ox },
+    get streamKey() { return streamKey }, set streamKey(v) { streamKey = v }, get branch() { return branch }, set branch(v) { branch = v },
+    get normsSeen() { return normsSeen }, set normsSeen(v) { normsSeen = v },
+  }
 
   for (let i = 0; i < ops.length; i++) {
-    const op = ops[i]
+    const op = ops[i], kind = kindOf(op)
     const out = op.out[0] ?? op.id
-    if (op.kind === 'input') continue
+    if (kind.given) continue
     if (startsLane(op)) {
       lane++
       if (streamKey) { ox = maxX + 42; row = 0; x = ox; streamKey = ''; seenBlock = false; normsSeen = 0; branch = null; handOver = false }
-      laneLabel = laneName(op)
-      if (laneCount > 1) plan.groupLabels.push({ x: ox + 40, y: 27.5, z: 0, region: true, parts: op.kind === 'patchify'
-        ? [['', 'VISION TOWER'], ['sm', 'the picture, cut into patches, each one a row']]
-        : [['', 'LANGUAGE MODEL'], ['sm', 'the words and the picture’s rows, in one line']] })
+      laneLabel = kind.tower!.name
+      if (laneCount > 1) plan.groupLabels.push({ x: ox + 40, y: 27.5, z: 0, region: true, parts: kind.tower!.heading })
     }
 
-    if (op.kind === 'embed' && !streamKey) {
-      // The embedding, with a position table and the add that follows it drawn as one step.
-      let last = out
-      const tables: NonNullable<Plan['embed']>['tables'] = []
-      const table = (o: ModelOpBlock, title: string, rowLabel: 'token' | 'position') => {
-        const w = o.weights.find((id) => rank(id) === 2)
-        const t = w ? tensor.get(w) : undefined
-        const rows = t ? axis(t.axes[0]) : 0
-        const cols = t ? axis(t.axes[1]) : width
-        tables.push({ title, size: t ? `${fmtN(rows)} rows x ${fmtN(cols)} = ${fmtN(rows * cols)} weights` : '', sub: '', slice: rowLabel === 'token' ? o.out[0] ?? o.id : `${o.id}.rows`, rowLabel })
-      }
-      table(op, 'word table', 'token')
-      let j = i + 1
-      if (ops[j]?.kind === 'position' && !ops[j].block) { table(ops[j], 'position table', 'position'); last = ops[j].out[0] ?? last; j++ }
-      if (tables.length > 1 && ops[j]?.kind === 'add' && !ops[j].block) { last = ops[j].out[0] ?? last; j++ }
-      for (let k = i; k < j; k++) for (const o of ops[k].out) plan.alias.set(o, last)
-      plan.alias.delete(last)
-      i = j - 1
-      bar({ key: last, x: ox, y: row, kind: 'act', size: lastSize(last) || width, name: 'The stream after embedding', slice: last, square: false })
-      stop({ id: op.id, opId: op.id, part: '', unit: 'lookup', key: last, ux: ox - 6, uy: row, group: group(op), chip: 'Embedding', text: text(tables.length > 1 ? 'embed' : 'embed-only'), ins: [] })
-      plan.embed = { stop: op.id, x: ox, tables }
-      streamKey = last; x = ox
-      continue
-    }
-
-    if (!streamKey) {
-      // A model that does not open with an embedding: its first output is the stream's first bar, and what it
-      // reads (the picture's patches, each one a row of pixel numbers) is drawn before it.
-      const inKey = op.in[0] && tensor.has(op.in[0]) ? op.in[0] : ''
-      const inOp = inKey ? spec.ops.find((o) => o.kind === 'input' && o.out.includes(inKey)) : undefined
-      if (inKey) bar({ key: inKey, x: ox - PITCH, y: row, kind: 'act', size: lastSize(inKey), name: inOp?.note ?? (inOp ? plainName(inOp) : 'what goes in'), slice: inKey, square: false })
-      if (inKey) plan.extraBars.push({ key: inKey, rowOf: op.id })
-      bar({ key: out, x: ox, y: row, kind: 'act', size: lastSize(out), name: plainName(op), slice: out, square: false })
-      const layer = inKey && op.kind === 'patchify'
-      stop({ id: op.id, opId: op.id, part: '', unit: layer ? 'linear' : 'plain', circle: layer ? 'Σ' : MODEL_DIAGRAM_CIRCLE_BLOCK[op.kind] ?? 'Σ', key: out, ux: ox - 6, uy: row, group: group(op), chip: plainName(op), text: text(op.kind), ins: inKey ? [inKey] : [], w: layer ? [`${op.id}.weight`] : [], b: layer ? [`${op.id}.bias`] : [] })
-      streamKey = out; x = ox
-      continue
-    }
+    // the first op of a tower opens its stream, and may take the ops that follow in with it
+    if (!streamKey) { i = kind.opens(c, op, i); continue }
 
     if (op.block) seenBlock = true
     const inBlock = Boolean(op.block)
 
-    if (op.kind === 'add') {
-      const kind = branch?.kind ?? 'mlp'
-      const bx = branch?.x ?? x
-      const ux = bx + 6
-      const uy = row + (kind !== 'mlp' ? ATT.addY : MLP.addY)
-      const fromY = row
-      // A long branch, or one with another branch of the same block to come, hands the stream on to a new row.
-      const wraps = ux - ox >= 72 || (inBlock && ops[i + 1]?.block === op.block && ux - ox >= 36)
-      if (wraps) { row -= kind === 'mlp' && branchKindFrom(i + 1) !== 'mlp' ? ROW_TALL : ROW; x = ox } else x = ux + 6
-      const stream = resolve(op.in.find((id) => resolve(id) === streamKey) ?? op.in[0] ?? streamKey)
-      const other = resolve(op.in.find((id) => resolve(id) !== stream) ?? op.in[1] ?? stream)
-      bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: kind === 'att' ? 'the stream after attention is added' : kind === 'mem' ? 'the stream after the memory is added' : 'the stream leaving the block', slice: out, square: false })
-      const nk = branchKindFrom(i + 1), nextKind = nk === 'att' ? 'attention' : nk === 'mem' ? 'the memory' : 'the MLP'
-      stop({
-        id: op.id, opId: op.id, part: '', unit: 'sum', key: out, ux, uy, group: group(op), chip: 'Add to the stream',
-        text: text(kind === 'att' ? 'add-attention' : kind === 'mlp' && firstMlp ? 'add-mlp' : 'add'), ins: [stream, other],
-        wrap: wraps ? { fromY, next: nextKind, left: ox - 7 } : undefined, act: kind === 'att' ? 'from attention' : kind === 'mem' ? 'from the memory' : 'from the MLP',
-      })
-      if (kind === 'att') {
-        if (!facts.addStep) facts.addStep = plan.stops.length
-        plan.groupLabels.push({ x: bx - 36, y: fromY - 2.2, z: 0, parts: [['sm', `the stream skips past attention and is added back at step ${plan.stops.length}`]] })
-      }
-      streamKey = out; branch = null
-    } else if (inBlock) {
+    if (kind.closes) kind.closes(c, op, i, inBlock)
+    else if (inBlock) {
       if (!branch) {
         branch = { kind: branchKindFrom(i), x, norms: 0 }
-        plan.groupLabels.push(branch.kind === 'att'
-          ? { x: x + 42, y: row + 21.6, z: 0, parts: [['', 'ATTENTION'], ['sm', 'positions exchange information']] }
-          : branch.kind === 'mem'
-            ? { x: x + 36, y: row + 21.6, z: 0, parts: [['', 'MEMORY'], ['sm', 'a state of fixed size, updated token by token']] }
-            : { x: x + 3, y: row + 12.8, z: 0, parts: [['', 'MLP'], ['sm', 'each position on its own']] })
+        const h = MODEL_BRANCH_HEADINGS_BLOCK[branch.kind]
+        plan.groupLabels.push({ x: x + h.dx, y: row + h.dy, z: 0, parts: h.parts })
       }
-      const k = branch.kind
-      const src = resolve(op.in[0] ?? streamKey)
-      const g = group(op)
-      if (op.kind === 'norm') {
-        normsSeen++
-        const nth = normsSeen === 1 ? 'first' : normsSeen === 2 ? 'second' : 'next'
-        bar({ key: out, x: branch.x + PITCH, y: row + (k !== 'mlp' ? ATT.normY : MLP.normY), kind: 'act', size: lastSize(out) || width, name: `the stream after the ${nth} layer norm`, slice: out, square: false })
-        stop({ id: op.id, opId: op.id, part: '', unit: 'norm', key: out, ux: branch.x + 6, uy: row + (k !== 'mlp' ? ATT.normUnitY : MLP.normUnitY), group: g, chip: normName(op), text: text(normsSeen === 1 ? 'norm' : 'norm-again'), ins: [src], w: [`${op.id}.weight`, ...op.weights.slice(0, 1)], b: [`${op.id}.bias`, ...op.weights.slice(1, 2)] })
-        branch.x += PITCH
-      } else if (op.kind === 'attention') {
-        const bx = branch.x
-        const T = spec.axes.tokens ?? 0
-        const qkv: [string, string, number, string][] = [['q', 'queries', ATT.q, 'Query'], ['k', 'keys', ATT.k, 'Key'], ['v', 'values', ATT.v, 'Value']]
-        for (const [part, name, dy, chip] of qkv) {
-          const key = `${op.id}.${part}`
-          bar({ key, x: bx + PITCH, y: row + dy, kind: 'act', size: lastSize(key) || lastSize(src) || width, name, slice: key, square: false })
-          stop({ id: key, opId: op.id, part, unit: 'linear', key, ux: bx + 6, uy: row + dy, group: g, chip, text: text(part), ins: [src], w: [`${key}.weight`], b: [`${key}.bias`] })
-        }
-        const sKey = `${op.id}.scores`, aKey = `${op.id}.weights`, mKey = `${op.id}.mixed`
-        const masked = op.mask !== 'none'
-        bar({ key: sKey, x: bx + 2 * PITCH, y: row + ATT.grid, kind: 'score', size: T, name: 'similarity between a query and a key', slice: sKey, square: true, heads: op.heads ?? heads, masked })
-        stop({ id: sKey, opId: op.id, part: 'scores', unit: 'dot', key: sKey, ux: bx + 18, uy: row + ATT.grid, group: g, chip: masked ? 'Similarity + mask' : 'Similarity', text: text(masked ? 'scores' : 'scores-open'), ins: [`${op.id}.q`, `${op.id}.k`] })
-        bar({ key: aKey, x: bx + 3 * PITCH, y: row + ATT.grid, kind: 'prob', size: T, name: 'attention weights', slice: aKey, square: true, heads: op.heads ?? heads, masked })
-        stop({ id: aKey, opId: op.id, part: 'weights', unit: 'softmax', key: aKey, ux: bx + 30, uy: row + ATT.grid, group: g, chip: 'Attention weights', text: text('weights'), ins: [sKey] })
-        bar({ key: mKey, x: bx + 4 * PITCH, y: row + ATT.mix, kind: 'act', size: lastSize(mKey) || lastSize(src) || width, name: 'values mixed across positions', slice: mKey, square: false })
-        stop({ id: mKey, opId: op.id, part: 'mix', unit: 'mix', key: mKey, ux: bx + 42, uy: row + ATT.mix, group: g, chip: 'Mix the values', text: text('mix'), ins: [aKey, `${op.id}.v`] })
-        const gKey = `${op.id}.gate`
-        if (tensor.has(gKey)) {
-          bar({ key: gKey, x: bx + 4 * PITCH, y: row + ATT.q, kind: 'act', size: lastSize(gKey) || width, name: 'the gate: how much of each head’s result to let through', slice: gKey, square: false })
-          stop({ id: gKey, opId: op.id, part: 'gate', unit: 'linear', key: gKey, ux: bx + 42, uy: row + ATT.q, group: g, chip: 'Gate', text: text('gate'), ins: [src], w: [`${gKey}.weight`], b: [`${gKey}.bias`] })
-          const mix = plan.stops.find((x) => x.id === mKey)!
-          mix.ins.push(gKey); mix.chip = 'Mix the values, then gate'; mix.text += ' ' + text('gate-mix')
-        }
-        bar({ key: out, x: bx + 5 * PITCH, y: row + ATT.mix, kind: 'act', size: lastSize(out) || width, name: 'what attention adds to the stream', slice: out, square: false })
-        stop({ id: `${op.id}.out`, opId: op.id, part: 'out', unit: 'linear', key: out, ux: bx + 54, uy: row + ATT.mix, group: g, chip: 'Output layer', text: text('out'), ins: [mKey], w: [`${op.id}.out.weight`], b: [`${op.id}.out.bias`] })
-        branch.x += 5 * PITCH
-      } else if (op.kind === 'memory') {
-        const bx = branch.x
-        const dims = (op.state ?? []).map(axis).filter((n) => n > 0)
-        const mh = dims[1] ?? 1, side = dims[2] ?? 1
-        facts.memHeads = mh; facts.memSide = side
-        const qkv: [string, string, number, string][] = [['q', 'read keys: what each token reads the memory with', ATT.q, 'Read key'], ['k', 'write keys: where each token writes', ATT.k, 'Write key'], ['v', 'what each token writes', ATT.v, 'What to write']]
-        for (const [part, name, dy, chip] of qkv) {
-          const key = `${op.id}.${part}`
-          bar({ key, x: bx + PITCH, y: row + dy, kind: 'act', size: lastSize(key) || width, name, slice: key, square: false })
-          stop({ id: key, opId: op.id, part, unit: 'linear', key, ux: bx + 6, uy: row + dy, group: g, chip, text: text(`memory-${part}`), ins: [src], w: [`${key}.weight`], b: [`${key}.bias`] })
-        }
-        const sKey = `${op.id}.state`, mKey = `${op.id}.mixed`
-        bar({ key: sKey, x: bx + 2 * PITCH, y: row + ATT.grid, kind: 'act', size: side, name: 'the memory after the last token', slice: sKey, square: false, cells: { heads: mh, side } })
-        stop({ id: sKey, opId: op.id, part: 'state', unit: 'plain', circle: 'fade|+|write', key: sKey, ux: bx + 18, uy: row + ATT.grid, group: g, chip: 'Fade, then write', text: text('memory-write'), ins: [`${op.id}.k`, `${op.id}.v`] })
-        bar({ key: mKey, x: bx + 3 * PITCH, y: row + ATT.mix, kind: 'act', size: lastSize(mKey) || width, name: 'each token’s reading from the memory', slice: mKey, square: false })
-        stop({ id: mKey, opId: op.id, part: 'read', unit: 'plain', circle: 'read', key: mKey, ux: bx + 30, uy: row + ATT.mix, group: g, chip: 'Read, scale and gate', text: text('memory-read'), ins: [sKey, `${op.id}.q`] })
-        bar({ key: out, x: bx + 4 * PITCH, y: row + ATT.mix, kind: 'act', size: lastSize(out) || width, name: 'what the memory adds to the stream', slice: out, square: false })
-        stop({ id: `${op.id}.out`, opId: op.id, part: 'out', unit: 'linear', key: out, ux: bx + 42, uy: row + ATT.mix, group: g, chip: 'Output layer', text: text('memory-out'), ins: [mKey], w: [`${op.id}.out.weight`], b: [`${op.id}.out.bias`] })
-        branch.x += 4 * PITCH
-      } else if (op.kind === 'mlp' && tensor.has(`${op.id}.up`) && op.weights.includes(`${op.id}.gate.weight`)) {
-        // A gated MLP: two layers read the same row, one is bent and multiplies the other.
-        const bx = branch.x
-        const y = row + (k !== 'mlp' ? ATT.mix : MLP.y)
-        const an = actOf(op), hidden = lastSize(`${op.id}.act`) || spec.axes.mlp_width || width * 4
-        const pKey = `${op.id}.pre`, uKey = `${op.id}.up`, aKey = `${op.id}.act`
-        bar({ key: pKey, x: bx + PITCH, y: y + 3.3, kind: 'act', size: hidden, name: 'the gate layer’s sums, before the bend', slice: pKey, square: false })
-        stop({ id: pKey, opId: op.id, part: 'gate', unit: 'linear', key: pKey, ux: bx + 6, uy: y + 3.3, group: g, chip: 'MLP gate layer', text: text('mlp-gate'), ins: [src], w: [`${op.id}.gate.weight`], b: [`${op.id}.gate.bias`] })
-        bar({ key: uKey, x: bx + PITCH, y: y - 3.3, kind: 'act', size: hidden, name: 'the up layer’s sums', slice: uKey, square: false })
-        stop({ id: uKey, opId: op.id, part: 'up', unit: 'linear', key: uKey, ux: bx + 6, uy: y - 3.3, group: g, chip: 'MLP up layer', text: text('mlp-up-plain'), ins: [src], w: [`${op.id}.up.weight`], b: [`${op.id}.up.bias`] })
-        bar({ key: aKey, x: bx + 2 * PITCH, y, kind: 'act', size: hidden, name: `the gate after ${an}, times the up layer`, slice: aKey, square: false })
-        stop({ id: aKey, opId: op.id, part: 'times', unit: 'plain', circle: `${an}|×`, key: aKey, ux: bx + 18, uy: y, group: g, chip: `${an}, then multiply`, text: text('mlp-times'), ins: [pKey, uKey], act: an })
-        bar({ key: out, x: bx + 3 * PITCH, y, kind: 'act', size: lastSize(out) || width, name: 'what the MLP adds to the stream', slice: out, square: false })
-        stop({ id: `${op.id}.down`, opId: op.id, part: 'down', unit: 'linear', key: out, ux: bx + 30, uy: y, group: g, chip: 'MLP layer down', text: text('mlp-down'), ins: [aKey], w: [`${op.id}.down.weight`], b: [`${op.id}.down.bias`] })
-        branch.x += 3 * PITCH
-      } else if (op.kind === 'mlp') {
-        const bx = branch.x
-        const aKey = `${op.id}.act`
-        const hidden = spec.axes.mlp_width ?? width * 4
-        const y = row + (k === 'att' ? ATT.mix : MLP.y)
-        const an = actOf(op)
-        bar({ key: aKey, x: bx + PITCH, y, kind: 'act', size: hidden, name: 'MLP neurons after the nonlinearity', slice: aKey, square: false })
-        stop({ id: aKey, opId: op.id, part: 'up', unit: 'relu', circle: `Σ|+|${an}`, key: aKey, ux: bx + 6, uy: y, group: g, chip: `MLP layer 1 + ${an}`, text: text('mlp-up'), ins: [src], w: [`${op.id}.up.weight`], b: [`${op.id}.up.bias`], pre: `${op.id}.pre`, act: an })
-        bar({ key: out, x: bx + 2 * PITCH, y, kind: 'act', size: lastSize(out) || width, name: 'what the MLP adds to the stream', slice: out, square: false })
-        stop({ id: `${op.id}.down`, opId: op.id, part: 'down', unit: 'linear', key: out, ux: bx + 18, uy: y, group: g, chip: 'MLP layer 2', text: text('mlp-down'), ins: [aKey], w: [`${op.id}.down.weight`], b: [`${op.id}.down.bias`] })
-        branch.x += 2 * PITCH
-      } else {
-        const y = row + (k === 'att' ? ATT.mix : MLP.y)
-        const unit: ModelDiagramUnitKind = op.kind === 'linear' ? 'linear' : 'plain'
-        bar({ key: out, x: branch.x + PITCH, y, kind: 'act', size: lastSize(out) || width, name: plainName(op), slice: out, square: false })
-        stop({ id: op.id, opId: op.id, part: '', unit, circle: MODEL_DIAGRAM_CIRCLE_BLOCK[op.kind] ?? 'Σ', key: out, ux: branch.x + 6, uy: y, group: g, chip: plainName(op), text: text(op.kind), ins: [src], w: wOf(op, op.id), b: bOf(op, op.id) })
-        branch.x += PITCH
-      }
+      kind.inBranch(c, op, resolve(op.in[0] ?? streamKey), group(op))
     } else {
       // After the blocks, along the stream's own row.
       const src = resolve(op.in.find((id) => resolve(id) === streamKey) ?? op.in[0] ?? streamKey)
       x += PITCH
-      if (op.kind === 'join') {
-        const other = op.in.map(resolve).find((k) => k !== src && plan.bars.has(k))
-        if (other) plan.routes.push({ fromKey: other, stop: op.id, viaX: ox - 31 })
-      }
-      if (op.kind === 'norm') {
-        bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: 'The stream after the final layer norm', slice: out, square: false })
-        stop({ id: op.id, opId: op.id, part: '', unit: 'norm', key: out, ux: x - 6, uy: row, group: group(op), chip: `Final ${normName(op).replace('L', 'l')}`, text: text('norm-final'), ins: [src], w: [`${op.id}.weight`, ...op.weights.slice(0, 1)], b: [`${op.id}.bias`, ...op.weights.slice(1, 2)] })
-      } else if (op.kind === 'unembed') {
-        bar({ key: out, x, y: row, kind: 'act', size: lastSize(out), name: 'A score for each word', slice: `${op.id}.top`, square: false, cols: 8 })
-        stop({ id: op.id, opId: op.id, part: '', unit: 'linear', key: out, ux: x - 6, uy: row, group: group(op), chip: 'Score per word', text: text('unembed'), ins: [src], w: [`${op.id}.top.weight`], noBias: true })
-      } else if (op.kind === 'output') {
-        bar({ key: out, x, y: row, kind: 'prob', size: lastSize(src) || lastSize(out), name: 'The chance of each word coming next', slice: `${op.id}.top`, square: false, cols: 8 })
-        stop({ id: op.id, opId: op.id, part: '', unit: 'softmax', key: out, ux: x - 6, uy: row, group: group(op), chip: 'Chance of each word', text: text('output'), ins: [src] })
-        plan.feedback = out
-      } else {
-        const unit: ModelDiagramUnitKind = op.kind === 'linear' ? 'linear' : 'plain'
-        bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: plainName(op), slice: out, square: false })
-        stop({ id: op.id, opId: op.id, part: '', unit, circle: MODEL_DIAGRAM_CIRCLE_BLOCK[op.kind] ?? 'Σ', key: out, ux: x - 6, uy: row, group: group(op), chip: plainName(op), text: text(op.kind), ins: [src], w: wOf(op, op.id), b: bOf(op, op.id) })
-      }
+      kind.onStream(c, op, src)
       streamKey = out
     }
 
