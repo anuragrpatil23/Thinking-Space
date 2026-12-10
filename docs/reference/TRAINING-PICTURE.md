@@ -1,6 +1,6 @@
 # The training picture: working notes
 
-One training step of a real run, drawn as a loop in the model-diagram engine's 3D scene, with a second control row that scrubs or plays through the run's snapshots. Opened from Textbooks, "How models are trained". Format of a run's files: the vault's `kai-workspace/universal/model-diagrams.md`, "Training runs". All paths below are under `frontend/`.
+One training step of a real run, drawn as a loop in the model-diagram engine's 3D scene, with a second control row that scrubs or plays through the run's snapshots. Opened from Textbooks, "How models are trained". Format of a run's files: the vault's `kai-workspace/sfresearch/how/learning/model-diagrams.md`, "Training runs". All paths below are under `frontend/`.
 
 ## The picture is a method file (2026-12-10)
 

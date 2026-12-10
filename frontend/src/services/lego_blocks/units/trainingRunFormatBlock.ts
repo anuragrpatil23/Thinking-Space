@@ -3,7 +3,7 @@
 // format, read by modelDiagramFormatBlock), `run.yaml`, `world.json`,
 // `curve.json` and `snapshots/<step>.json`, and `landscape.json` when the run
 // measured its loss surface. The fields are described in the
-// vault's kai-workspace/universal/model-diagrams.md, "Training runs". Nothing
+// vault's kai-workspace/sfresearch/how/learning/model-diagrams.md, "Training runs". Nothing
 // here reads a file: the caller hands the text in, and a file that does not
 // match its run is refused by name, so the picture only ever draws numbers
 // that agree with each other.

@@ -2,7 +2,7 @@
 
 **A format change is a change to the description first, then to the side that writes the file and the side that reads it.**
 
-The files Thinking Space draws models, training runs and training methods from are written in one repo (Learn-AI: `model-diagrams/modeldiagram`, `math-world`) and parsed in another (here: `modelDiagramFormatBlock.ts`, `trainingRunFormatBlock.ts`, `methodDiagramFormatBlock.ts`). Until 2026-12-10 the only agreement was a prose page in the vault (`kai-workspace/universal/model-diagrams.md`). On 2026-12-09 a run's values took three rounds of messages to load, the parser was dropping `col_ids` on attention maps without a word, and the op kinds were typed once in each repo. A drift showed up as a broken page. Now it fails a check on either side.
+The files Thinking Space draws models, training runs and training methods from are written in one repo (Learn-AI: `model-diagrams/modeldiagram`, `math-world`) and parsed in another (here: `modelDiagramFormatBlock.ts`, `trainingRunFormatBlock.ts`, `methodDiagramFormatBlock.ts`). Until 2026-12-10 the only agreement was a prose page in the vault (`kai-workspace/sfresearch/how/learning/model-diagrams.md`). On 2026-12-09 a run's values took three rounds of messages to load, the parser was dropping `col_ids` on attention maps without a word, and the op kinds were typed once in each repo. A drift showed up as a broken page. Now it fails a check on either side.
 
 ## The description
 
