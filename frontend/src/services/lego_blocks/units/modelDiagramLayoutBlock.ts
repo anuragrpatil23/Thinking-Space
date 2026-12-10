@@ -307,6 +307,12 @@ export interface ModelDiagramPassStateBlock {
   feedback?: boolean
 }
 
+/** What a larger drawing that holds a model may ask of the model's layout. Kept apart from the pass state, which a model page fills in whole. */
+export interface ModelDiagramHostStateBlock {
+  /** true: a bar or step with no saved numbers is not marked one by one; the larger drawing says it once for the whole model. */
+  quiet?: boolean
+}
+
 export const MODEL_DIAGRAM_START_STATE_BLOCK: ModelDiagramStateBlock = { focus: null, t: 5, sel: {} }
 
 // ---------------------------------------------------------------- numbers
@@ -769,7 +775,7 @@ function specSteps(spec: ModelSpec) {
  * tiles and no arithmetic. The same spec, values and state always give the
  * same scene.
  */
-export function layoutModelDiagramBlock(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock): ModelDiagramSceneBlock {
+export function layoutModelDiagramBlock(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock & ModelDiagramHostStateBlock): ModelDiagramSceneBlock {
   const scene = layoutShifted(spec, values, state)
   // a model built from other models: each one it uses is drawn as a box that opens
   const parts = (spec as ModelSpec & { parts?: ModelDiagramPartBlock[] }).parts
@@ -795,7 +801,7 @@ function layoutShifted(spec: ModelSpec, values: ModelValues | null, state: Model
   return shift.size ? layoutOnce(spec, values, state, shift) : first
 }
 
-function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock, shift?: Map<string, number>): ModelDiagramSceneBlock {
+function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock & ModelDiagramHostStateBlock, shift?: Map<string, number>): ModelDiagramSceneBlock {
   const plan0 = planFor(spec)
   const plan: Plan = !shift ? plan0 : {
     ...plan0,
@@ -1166,7 +1172,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
       lab(tagk, 'pu', b.x, ry - 1.7, 0.1, [['', 'each small square is one head’s memory'], ['', 'purple is above zero, blue below'], ['', 'it is the same size at every token']])
     }
     const nm = b.heads && b.heads > 1 ? `${b.name}, head ${head + 1} of ${b.heads}${head > 0 && !R.real ? ' (saved for head 1 only)' : ''}` : b.square ? `${b.name}, head 1` : b.name
-    lab(tagk, '', b.x, b.y + g.h / 2 + 0.5, 0, [['tag act', 'ACTIVATIONS'], ['nm', headCols.has(b.key) ? `${nm}, head ${head + 1}’s columns` : R.real || b.heads ? nm : `${nm} (not saved: drawn flat)`], ['', shape]], { anchor: 'bottom' })
+    lab(tagk, '', b.x, b.y + g.h / 2 + 0.5, 0, [['tag act', 'ACTIVATIONS'], ['nm', headCols.has(b.key) ? `${nm}, head ${head + 1}’s columns` : R.real || b.heads || state.quiet ? nm : `${nm} (not saved: drawn flat)`], ['', shape]], { anchor: 'bottom' })
     if (b.square && b.masked && nR > 2) {
       // the mask's edge: a token reads itself and what came before, never what comes after
       for (let r = 0; r < nR - 1; r++) {
@@ -1400,7 +1406,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     if (focus === s.id && !st.shown.length) {
       const missing = st.inKeys.filter((k) => !reg.get(k)?.real)
       for (const k of st.inKeys) if (bars.has(k)) thin(tilePt(k, st.t, 0), [px, uy, 0.4], 'neuron', 0.55)
-      if (missing.length) lab(tg, 'pu', cc[0] - 0.6, uy - st.half - 0.5, 0.4, [['', `the numbers this step reads were not saved for this model,`], ['', 'so only its shape is drawn']])
+      if (missing.length && !state.quiet) lab(tg, 'pu', cc[0] - 0.6, uy - st.half - 0.5, 0.4, [['', `the numbers this step reads were not saved for this model,`], ['', 'so only its shape is drawn']])
       else if (s.part === 'scores' && head > 0 && !(headCols.has(s.ins[0]) && headCols.has(s.ins[1]))) lab(tg, 'pu', cc[0] - 0.6, uy - st.half - 0.5, 0.4, [['', `the scores are head ${head + 1}’s; the query and key columns saved`], ['', 'are head 1’s, so the products are shown for head 1 only']])
     }
 

@@ -9,8 +9,8 @@ import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock
 import {
   layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
 } from '../units/modelDiagramLayoutBlock'
-import { layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, type TrainingInputTableBlock } from '../units/trainingDiagramLayoutBlock'
-import type { TrainingCurveBlock, TrainingLandscapeBlock, TrainingRunBlock, TrainingSnapshotBlock, TrainingWorldBlock } from '../units/trainingRunFormatBlock'
+import { layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, type TrainingInputTableBlock, type TrainingInsideValuesBlock } from '../units/trainingDiagramLayoutBlock'
+import { nearestTrainingValuesStepBlock, trainingFocusAtBlock, trainingFocusBlock, type TrainingCurveBlock, type TrainingLandscapeBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingValuesIndexBlock, type TrainingWorldBlock } from '../units/trainingRunFormatBlock'
 import { formatCountBlock, formatStepBlock } from '../units/trainingPictureMathBlock'
 import { MODEL_DIAGRAM_FONTS_CSS_BLOCK } from '../units/modelDiagramFontsBlock'
 import { MODEL_DIAGRAM_CSS_BLOCK } from '../units/modelDiagramStyleBlock'
@@ -22,6 +22,9 @@ export interface ModelDiagramTrainingPropsBlock {
   world: TrainingWorldBlock
   /** The loss over the run, drawn small in the scene's corner. */
   curve?: TrainingCurveBlock
+  /** Which training steps and questions the run saved the numbers inside the model for, and how to read one; without them the inside is drawn as shape only. */
+  valuesIndex?: TrainingValuesIndexBlock | null
+  loadValues?: (step: number, question: number) => Promise<ModelValues | null>
   /** The measured loss surface and the path across it, when the run has one. */
   landscape?: TrainingLandscapeBlock | null
   /** The snapshot to start on, as an index into the run's snapshot steps, and the chosen position to follow. */
@@ -58,8 +61,9 @@ export interface ModelDiagramMountPropsBlock {
   onPickBlock?: (id: string) => void
   /** What the drawing is showing now, told whenever it changes: for a panel beside it. */
   onSelection?: (selection: ModelDiagramSelectionBlock) => void
-  /** The host has details of its own to show beside the drawing (an input in full, say): a card in the inspector it fills, opened by a button of this name and by a pick in the drawing (only picks under `keys`, when given). */
+  /** The host has details of its own to show (an input in full, say), in a sheet of its own: a view button of this name, and a pick in the drawing (only picks under `keys`, when given), ask for it through `onDetail`. */
   detail?: { label: string; keys?: string[] }
+  onDetail?: () => void
   /** A method's model was opened: its model page, by name. */
   onOpenModel?: (model: string) => void
   onReady?: (info: { firstFrameMs: number }) => void
@@ -78,9 +82,6 @@ export interface ModelDiagramSelectionBlock {
 export interface ModelDiagramHandleBlock {
   /** Choose from outside what a click in the drawing would choose: another input, another row, a pick. Only what is given changes; a pick given as null is dropped. */
   select(choice: { input?: string; t?: number; sel?: Record<string, number | null> }): void
-  /** The inspector card the host fills, when the drawing was mounted with `detail`. */
-  detail: HTMLElement | null
-  showDetail(on: boolean): void
   setStep(step: number, part?: string): void
   setTheme(theme: 'light' | 'dark' | undefined): void
   /** Move a training picture to another snapshot or another followed position. */
@@ -125,6 +126,29 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   // ---- a training run: the snapshot wanted, the one drawn (the last that has arrived), and the few kept in hand
   const snaps = new Map<number, TrainingSnapshotBlock>(), snapLoading = new Set<number>()
   const tableAt = new Map<number, TrainingInputTableBlock>(), tableLoading = new Set<number>()
+  // The numbers inside the model, by 'step:question': a file once read, null once known to be absent.
+  const insideAt = new Map<string, ModelValues | null>(), insideLoading = new Set<string>()
+  /** The saved inside numbers for the question followed, from the saved step nearest the one shown; asked for when not yet read. */
+  const insideNow = (): TrainingInsideValuesBlock | null => {
+    if (!training?.loadValues || !training.valuesIndex) return null
+    const picked = state.sel['train.pick'], run = training.run
+    const focus = (picked !== undefined ? trainingFocusAtBlock(run, training.world, null, Math.floor(picked / 100000), picked % 100000) : null) ?? trainingFocusBlock(run, training.world, null, tPosition)
+    const question = focus?.question ? run.questions.indexOf(focus.question) : -1
+    const step = nearestTrainingValuesStepBlock(training.valuesIndex, run.snapshot_steps[tIndex])
+    if (question < 0 || step === null || !training.valuesIndex.questions.includes(question)) return null
+    const key = `${step}:${question}`, found = insideAt.get(key)
+    if (found) return { values: found, step, question }
+    if (found === undefined && !insideLoading.has(key)) {
+      insideLoading.add(key)
+      training.loadValues(step, question).then((v) => v, () => null).then((v) => {
+        insideLoading.delete(key)
+        if (disposed) return
+        if (insideAt.size >= 12) insideAt.delete(insideAt.keys().next().value as string)
+        insideAt.set(key, v); draw()
+      })
+    }
+    return null
+  }
   const snapCount = training?.run.snapshot_steps.length ?? 0
   let tIndex = training ? Math.max(0, Math.min(training.index, snapCount - 1)) : 0, tDrawn = -1
   let tPosition = training ? Math.max(0, Math.min(training.position, training.run.chosen_positions.length - 1)) : 0
@@ -206,14 +230,15 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   const scenes = new Map<string, ModelDiagramSceneBlock>()
   const sceneNow = () => {
     const v = input ? values.get(input) ?? null : null
+    const inside = training ? insideNow() : null
     // the stage's size, to the nearest 5 px, so a step's numbers are spaced for the room there is
     const sw = Math.round(stage.clientWidth / 5) * 5, sh = Math.round(stage.clientHeight / 5) * 5
     state.stage = sw > 0 && sh > 0 && state.focus ? { w: sw, h: sh } : undefined
-    const key = JSON.stringify([v ? input : null, state.focus, state.t, state.sel, state.pass, state.showNew, state.head, state.example, state.open, state.stage, training ? [tDrawn, tPosition, snaps.has(0), tableAt.has(tDrawn)] : null])
+    const key = JSON.stringify([v ? input : null, state.focus, state.t, state.sel, state.pass, state.showNew, state.head, state.example, state.open, state.stage, training ? [tDrawn, tPosition, snaps.has(0), tableAt.has(tDrawn), inside ? [inside.step, inside.question] : null] : null])
     let s = scenes.get(key)
     if (!s) {
       s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state)
-        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, landscape: training.landscape, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
+        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, landscape: training.landscape, values: inside, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
           : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
       if (scenes.size >= 6) scenes.delete(scenes.keys().next().value as string)
       scenes.set(key, s)
@@ -341,13 +366,11 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     b.title = name; b.setAttribute('aria-label', name)
   }
   const numBtn = button('Numbers', () => { showN = !showN; draw() })
-  // The host's own details: a card at the head of the inspector, filled by the host, closed until asked for.
-  let detailOn = false
-  const detailCard = el('div', 'card open detail'), detailBody = el('div', 'detailbody')
-  const setDetail = (on: boolean) => { if (!props.detail || detailOn === on) return; detailOn = on; draw() }
-  const detailFor = (key: string) => { if (props.detail && (!props.detail.keys || props.detail.keys.includes(key))) detailOn = true }
-  const detailBtn = button(props.detail?.label ?? '', () => setDetail(!detailOn))
-  detailCard.append(button('Close', () => setDetail(false)), detailBody); detailCard.hidden = true
+  // The host's own details open in the host's sheet: the button and a pick only ask for it.
+  // The sheet is the app's, laid over the page: a drawing filling the window steps back first, or it would cover it.
+  const askDetail = () => { if (full) setFull(false); props.onDetail?.() }
+  const detailFor = (key: string) => { if (props.detail && (!props.detail.keys || props.detail.keys.includes(key))) askDetail() }
+  const detailBtn = button(props.detail?.label ?? '', askDetail)
   const camBtn = (text: string, _glyph: string, onClick: () => void) => { const b = button(text, onClick); if (inApp) icon(b, text); return b }
   viewBtns.append(
     camBtn('Zoom in', '+', () => renderer?.zoom(0.8)), camBtn('Zoom out', '\u2212', () => renderer?.zoom(1.25)),
@@ -428,7 +451,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   if (inApp) { viewBtns.append(notesBtn, fullBtn); icon(notesBtn, 'Notes', true); notesBtn.classList.add('run'); icon(fullBtn, 'Full screen'); icon(runBtn, 'Run', true); runBtn.title = 'Play this step again'; runBtn.classList.add('run'); viewBtns.prepend(runBtn); icon(numBtn, 'Numbers', true); numBtn.title = 'Show this step\u2019s numbers beside the drawing'; numBtn.classList.add('run'); notesBtn.before(numBtn) } else viewBtns.append(notesBtn, fullBtn)
   if (props.detail) {
     if (inApp) { icon(detailBtn, 'Detail'); detailBtn.appendChild(el('span', '', props.detail.label)); detailBtn.classList.add('run') }
-    detailBtn.title = `${props.detail.label}, beside the drawing`; detailBtn.setAttribute('aria-label', props.detail.label)
+    detailBtn.title = `${props.detail.label}, in full`; detailBtn.setAttribute('aria-label', props.detail.label)
     notesBtn.before(detailBtn)
   }
   const inputBtns = new Map<string, HTMLButtonElement>()
@@ -559,7 +582,6 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   headGroup.classList.add('right')
   bar.append(headGroup, exGroup)
   if (inApp) pop.insertBefore(openCard, pop.firstChild); else side.insertBefore(openCard, under)
-  if (props.detail) { if (inApp) pop.insertBefore(detailCard, pop.firstChild); else side.insertBefore(detailCard, openCard) }
 
   // in the app each card says what it is before it says anything else
   const card = (into: HTMLElement, items: ModelDiagramCardItemBlock[], tagged: boolean, eyebrow?: [string, string]) => {
@@ -665,11 +687,10 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       weights.hidden = !(showN && state.focus && (hasTable || scene.weights.length > 0))
       numBtn.hidden = !state.focus; numBtn.setAttribute('aria-pressed', showN ? 'true' : 'false')
       // the inspector takes a strip of the stage; the drawing is fitted again into what is left
-      const insp = (showN && Boolean(state.focus)) || detailOn
+      const insp = showN && Boolean(state.focus)
       if (insp !== root.classList.contains('inspect')) { root.classList.toggle('inspect', insp); refit() }
     }
     if (method) weights.hidden = true
-    detailCard.hidden = !detailOn; detailBtn.setAttribute('aria-pressed', detailOn ? 'true' : 'false')
     renderer?.setScene(scene, state.focus)
   }
 
@@ -762,8 +783,6 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       if (choice.sel) for (const [key, value] of Object.entries(choice.sel)) { if (value === null) delete state.sel[key]; else state.sel[key] = value }
       draw()
     },
-    detail: props.detail ? detailBody : null,
-    showDetail: setDetail,
     setTraining(index, position) {
       if (!training) return
       if (position !== tPosition) setPosition(position, false)

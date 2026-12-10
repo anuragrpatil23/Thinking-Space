@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import TrainingInputDetailBlock from '@/components/lego_blocks/units/TrainingInputDetailBlock'
-import ModelInputDetailBlock from '@/components/lego_blocks/units/ModelInputDetailBlock'
+import TrainingInputDetailBlock, { trainingInputDetailHeadBlock } from '@/components/lego_blocks/units/TrainingInputDetailBlock'
+import ModelInputDetailBlock, { modelInputDetailHeadBlock } from '@/components/lego_blocks/units/ModelInputDetailBlock'
 import { trainingFocusAtBlock, trainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingWorldBlock } from '@/services/lego_blocks/units/trainingRunFormatBlock'
 
 // A made-up run, small enough to check by eye: one window holding the question "2+3" and its answer "5".
@@ -30,9 +30,8 @@ describe('the input a training picture follows, in full', () => {
   it('shows the question, its answer, every piece, and the saved share of the right piece', () => {
     const focus = trainingFocusBlock(run, world, snapshot, 0)
     const html = renderToStaticMarkup(<TrainingInputDetailBlock run={run} focus={focus} step={0} onPosition={nothing} onChosen={nothing} />)
-    expect(html).toContain('>2+3</h2>')
+    expect(trainingInputDetailHeadBlock(focus)).toEqual({ kind: 'The input followed · arithmetic · arithmetic: add', title: '2+3' })
     expect(html).toMatch(/Answer: <\/span><span[^>]*>5<\/span>/)
-    expect(html).toContain('arithmetic: add')
     for (const name of ['answer starts', 'end mark']) expect(html).toContain(name)
     // the piece to be guessed is the one after the position followed: "5", given 80%, a loss of -ln 0.8
     expect(html).toMatch(/aria-pressed="true"[^>]*>5<\/button>/)
@@ -66,7 +65,7 @@ describe('the input a model drawing shows, in full', () => {
   const selection = { focus: null, input: 'sea', t: 2, sel: {}, tokens: ['Why', ' is', ' the', ' sea'] }
   it('shows the text, one button for each piece with the row at work marked, and the other inputs', () => {
     const html = renderToStaticMarkup(<ModelInputDetailBlock inputs={['grass', 'sea']} selection={selection} onInput={nothing} onRow={nothing} />)
-    expect(html).toContain('>Why is the sea</h2>')
+    expect(modelInputDetailHeadBlock(selection)).toEqual({ kind: 'The input shown · sea', title: 'Why is the sea' })
     expect((html.match(/title="Row \d of 4"/g) ?? []).length).toBe(4)
     expect(html).toMatch(/aria-pressed="true"[^>]*title="Row 3 of 4"/)
     expect(html).toMatch(/aria-pressed="true"[^>]*><span>sea<\/span>/)

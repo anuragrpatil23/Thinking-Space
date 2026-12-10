@@ -1,8 +1,8 @@
 // The input a training picture is following, in full: the question and its
 // answer as text, then piece by piece as the model reads it, what the model
 // gives the piece to be guessed at the training step shown, and the other
-// inputs of the saved batch that can be followed instead. It fills the detail
-// card in the drawing's inspector. Every number is the run's own, or an exact
+// inputs of the saved batch that can be followed instead. It is the body of the
+// app's side sheet (the sheet's head carries the question itself). Every number is the run's own, or an exact
 // function of one (the loss is minus the log of the share); a share the run
 // did not save is said, not drawn.
 import type { ReactNode } from 'react'
@@ -26,8 +26,8 @@ const kindWords = (kind: string) => kind.replace(/__/g, ': ').replace(/_/g, ' ')
 
 function SectionBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-5 first:mt-0">
-      <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.02em] text-zinc-500 dark:text-zinc-400">{title}</h3>
+    <section className="mt-8">
+      <h3 className="mb-2 text-[15px] font-semibold">{title}</h3>
       {children}
     </section>
   )
@@ -44,11 +44,18 @@ function firstScoredOf(run: TrainingRunBlock, q: TrainingRunBlock['questions'][n
   return scored
 }
 
+/** The sheet's head for the position followed: the small line, and the question as its title. */
+export function trainingInputDetailHeadBlock(focus: TrainingFocusBlock | null): { kind: string; title: string } {
+  const q = focus?.question
+  if (!focus) return { kind: 'The input followed', title: 'Nothing to follow' }
+  return { kind: `The input followed · ${focus.area}${q ? ` · ${kindWords(q.kind)}` : ''}`, title: q ? q.text.replace(/<end>$/, '').split('<sep>')[0] : `Window ${focus.window + 1}, position ${focus.position + 1}` }
+}
+
 export default function TrainingInputDetailBlock({ run, focus, step, onPosition, onChosen }: TrainingInputDetailBlockProps) {
-  if (!focus) return <p className="font-sans text-[12.5px] text-muted-foreground">This run saved no position to follow.</p>
+  if (!focus) return <p className="font-sans text-[14px] text-muted-foreground">This run saved no position to follow.</p>
   const w = run.windows[focus.window]
   const q = focus.question
-  const [asked, answer] = q ? q.text.replace(/<end>$/, '').split('<sep>') : ['', '']
+  const answer = q ? q.text.replace(/<end>$/, '').split('<sep>')[1] ?? '' : ''
   const name = (id: number) => trainingPieceNameBlock(run.menu[id]?.piece ?? '?')
   const guessAt = focus.position + 1
 
@@ -60,27 +67,21 @@ export default function TrainingInputDetailBlock({ run, focus, step, onPosition,
   const targetAt = focus.target ? focus.target.ids.indexOf(focus.right) : -1
 
   return (
-    <div className="font-sans text-[12.5px] leading-snug text-foreground">
-      <p className="pr-16 text-[11px] font-medium uppercase tracking-[0.04em] text-zinc-500 dark:text-zinc-400">
-        The input followed · {focus.area}{q ? ` · ${kindWords(q.kind)}` : ''}
-      </p>
-      {q ? (
-        <>
-          <h2 className="mt-1.5 text-[15px] font-semibold leading-snug">{asked}</h2>
-          <p className="mt-1 text-[13px]"><span className="text-muted-foreground">Answer: </span><span className="font-mono">{answer}</span></p>
-        </>
-      ) : <p className="mt-1.5 text-muted-foreground">The run did not save which question this position belongs to.</p>}
+    <div className="font-sans text-[14px] leading-relaxed text-foreground">
+      {q
+        ? <p className="text-base font-medium"><span className="text-muted-foreground">Answer: </span><span className="font-mono">{answer}</span></p>
+        : <p className="text-muted-foreground">The run did not save which question this position belongs to.</p>}
 
       {q && w && (
-        <div className="mt-5">
+        <div>
           <SectionBlock title="Piece by piece">
             <p className="mb-2 text-muted-foreground">The marked piece is the one the model must guess, having read every piece before it. Click another piece to make it the one guessed.</p>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {Array.from({ length: q.length }, (_, k) => q.start + k).map((p) => {
                 const scored = p > 0 && (w.part[p - 1] === 'q' || w.part[p - 1] === 'a') && p - 1 >= q.start
                 const isGuess = p === guessAt, read = p <= focus.position
                 const inAnswer = p > q.start + q.sep
-                const cls = `rounded px-1.5 py-0.5 font-mono text-[11.5px] leading-tight border ${isGuess ? 'border-primary bg-primary text-primary-foreground' : read ? 'border-border bg-muted/60 text-foreground' : 'border-border/60 text-muted-foreground'} ${inAnswer && !isGuess ? 'italic' : ''}`
+                const cls = `rounded-md px-2 py-1 font-mono text-[13px] leading-tight border ${isGuess ? 'border-primary bg-primary text-primary-foreground' : read ? 'border-border bg-muted/60 text-foreground' : 'border-border/60 text-muted-foreground'} ${inAnswer && !isGuess ? 'italic' : ''}`
                 const label = name(w.pieces[p])
                 return scored
                   ? <button key={p} type="button" className={`${cls} hover:border-primary`} title={isGuess ? 'The piece to be guessed' : 'Make this the piece guessed'} aria-pressed={isGuess} onClick={() => onPosition(focus.window, p - 1)}>{label}</button>
@@ -108,7 +109,7 @@ export default function TrainingInputDetailBlock({ run, focus, step, onPosition,
               <tbody>
                 {top.map((id) => (
                   <tr key={id}>
-                    <td className={`w-[34%] truncate py-0.5 pr-2 font-mono text-[11.5px] ${id === focus.right ? 'font-semibold' : ''}`}>{name(id)}</td>
+                    <td className={`w-[30%] truncate py-1 pr-3 font-mono text-[13px] ${id === focus.right ? 'font-semibold' : ''}`}>{name(id)}</td>
                     <td className="py-0.5"><div className="h-2 rounded-sm bg-muted"><div className={`h-2 rounded-sm ${id === focus.right ? 'bg-primary' : 'bg-foreground/40'}`} style={{ width: `${Math.max(0, Math.min(1, guessed[id])) * 100}%` }} /></div></td>
                     <td className="w-[22%] py-0.5 pl-2 text-right tabular-nums">{percent(guessed[id])}</td>
                   </tr>
@@ -133,7 +134,7 @@ export default function TrainingInputDetailBlock({ run, focus, step, onPosition,
       </SectionBlock>
 
       <SectionBlock title={`The ${run.questions.length} questions of the saved batch`}>
-        <ul className="flex max-h-[300px] flex-col gap-0.5 overflow-y-auto">
+        <ul className="flex max-h-[420px] flex-col gap-0.5 overflow-y-auto">
           {run.questions.map((item, i) => {
             const at = firstScoredOf(run, item)
             const on = q !== null && item.window === q.window && item.start === q.start

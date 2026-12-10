@@ -176,7 +176,51 @@ export interface TrainingRunDataBlock {
   spec: ModelSpec | null
   /** The measured loss surface; null or absent when the run has no `landscape.json`, or its file was refused. */
   landscape?: TrainingLandscapeBlock | null
+  /** Which real model values the run saved; null or absent when it has no `values/` folder, or its index was refused. */
+  valuesIndex?: TrainingValuesIndexBlock | null
 }
+
+/**
+ * `values/index.json`: the training steps and the drawn questions the run saved
+ * the model's real numbers for. A question is named by its place in run.yaml's
+ * `drawn_batch.questions`. Each pair has one file, an ordinary model-values
+ * file (modelDiagramFormatBlock's), at `trainingValuesFileBlock(step, question)`.
+ */
+export interface TrainingValuesIndexBlock {
+  /** Ascending. Snapshot steps, and any other step its `step_details` entry says is not a snapshot step (the final weights). */
+  steps: number[]
+  /** Places in `run.questions`, ascending. */
+  questions: number[]
+  note: string | null
+  /** What each step's numbers were traced from, one entry per step that has one, in step order. */
+  step_details: TrainingValuesStepBlock[]
+  /** Which of the repeated blocks the numbers inside the blocks are from; null when the index does not say. */
+  block: number | null
+}
+
+/** One saved step of a run's model values: where its weights came from and how they were checked. */
+export interface TrainingValuesStepBlock {
+  step: number
+  /** Whether the step is one of the run's snapshot steps; false for weights saved apart from them, such as the final ones. */
+  snapshot_step: boolean
+  /** The weights file the numbers were traced from, and its sha256; null where the index does not say. */
+  source: string | null
+  sha256: string | null
+  /** How many of the drawn questions the model answers right at this step. */
+  answered_right: number | null
+  /** The largest gap between a question traced alone and in its window. */
+  alone_vs_window_largest_gap: number | null
+}
+
+// Where a run keeps its model values, said once: the folder, its index, and one file's path and input name.
+export const TRAINING_VALUES_FOLDER = 'values'
+export const TRAINING_VALUES_INDEX_FILE = `${TRAINING_VALUES_FOLDER}/index.json`
+/** The input name a values file carries: the question's place, as `q<place>`. */
+export const trainingValuesInputBlock = (question: number): string => `q${question}`
+/** The weights at a step, shared by that step's questions as a model's `weights.json` is by its inputs. */
+export const trainingValuesWeightsFileBlock = (step: number): string => `${TRAINING_VALUES_FOLDER}/${step}/weights.json`
+/** A values file's path inside the run's folder. */
+export const trainingValuesFileBlock = (step: number, question: number): string => `${TRAINING_VALUES_FOLDER}/${step}/${trainingValuesInputBlock(question)}.json`
 
 export const TRAINING_SNAPSHOT_MAX_BYTES = 2 * 1024 * 1024
 
@@ -393,6 +437,64 @@ export function parseTrainingLandscapeBlock(source: string, run: TrainingRunBloc
   })
   if (problems.length || !loss || !answerLoss || held === null || !shares) return fail(problems)
   return { ok: true, value: { note: typeof doc.note === 'string' ? doc.note : null, share_of_path_held: held, directions_share: [shares[0], shares[1]], grid, a, b, loss, answer_loss: answerLoss, path } }
+}
+
+// ── values/index.json ───────────────────────────────────────────────────────
+
+/** Whole numbers of 0 or more, each above the one before; null when the list is anything else. */
+const risingWholes = (v: unknown): number[] | null => {
+  const n = nums(v)
+  return n && n.length > 0 && n.every((x, i) => Number.isInteger(x) && x >= 0 && (i === 0 || x > n[i - 1])) ? n : null
+}
+
+/**
+ * The index of a run's saved model values, refused by name when a step is not
+ * one of the run's snapshot steps or a question is not one of its drawn
+ * questions. A step outside the snapshots is allowed only when its own
+ * `step_details` entry says so (`snapshot_step: false`), and what an entry
+ * says must agree with the run.
+ */
+export function parseTrainingValuesIndexBlock(source: string, run: TrainingRunBlock): ModelParseResultBlock<TrainingValuesIndexBlock> {
+  const at = TRAINING_VALUES_INDEX_FILE
+  const problems: Problems = []
+  const doc = parseJson(source, at, problems)
+  if (!isObj(doc)) return fail(problems.length ? problems : [{ at, message: 'is not a map of fields' }])
+  const note = typeof doc.note === 'string' ? doc.note : null
+  const steps = risingWholes(doc.steps)
+  const questions = risingWholes(doc.questions)
+  if (!steps) problems.push({ at: `${at} steps`, message: 'is not a list of training steps, each above the one before' })
+  if (!questions) problems.push({ at: `${at} questions`, message: 'is not a list of question places, each above the one before' })
+  const details: TrainingValuesStepBlock[] = []
+  if (doc.step_details !== undefined && !Array.isArray(doc.step_details)) problems.push({ at: `${at} step_details`, message: 'is not a list' })
+  ;(Array.isArray(doc.step_details) ? doc.step_details : []).forEach((raw, i) => {
+    const here = `${at} step_details[${i}]`
+    const step = isObj(raw) ? num(raw.step) : null
+    if (!isObj(raw) || step === null || typeof raw.snapshot_step !== 'boolean') { problems.push({ at: here, message: 'needs a step and snapshot_step (true or false)' }); return }
+    if (steps && !steps.includes(step)) { problems.push({ at: here, message: `is step ${step}, which is not in steps` }); return }
+    if (details.some(d => d.step === step)) { problems.push({ at: here, message: `is step ${step} a second time` }); return }
+    if (raw.snapshot_step !== run.snapshot_steps.includes(step)) problems.push({ at: here, message: `says step ${step} is ${raw.snapshot_step ? '' : 'not '}a snapshot step, and the run says it is${raw.snapshot_step ? ' not' : ''}` })
+    details.push({
+      step, snapshot_step: raw.snapshot_step, source: typeof raw.source === 'string' ? raw.source : null, sha256: typeof raw.sha256 === 'string' ? raw.sha256 : null,
+      answered_right: num(raw.answered_right), alone_vs_window_largest_gap: num(raw.alone_vs_window_largest_gap),
+    })
+  })
+  details.sort((x, y) => x.step - y.step)
+  if (steps) {
+    const refused = steps.filter(step => !run.snapshot_steps.includes(step) && !details.some(d => d.step === step && !d.snapshot_step))
+    if (refused.length) problems.push({ at: `${at} steps`, message: `names step ${refused.slice(0, 5).join(', ')}${refused.length > 5 ? '…' : ''}, which the run has no snapshot for, and no step_details entry says it is not a snapshot step` })
+  }
+  if (questions) {
+    const outside = questions.filter(question => question >= run.questions.length)
+    if (outside.length) problems.push({ at: `${at} questions`, message: `names question ${outside.slice(0, 5).join(', ')}${outside.length > 5 ? '…' : ''}, and the run draws ${run.questions.length} (0 to ${run.questions.length - 1})` })
+  }
+  if (problems.length || !steps || !questions) return fail(problems)
+  return { ok: true, value: { steps, questions, note, step_details: details, block: num(doc.block) } }
+}
+
+/** The saved step nearest a training step (the earlier one when two are as near); null when none is saved. */
+export function nearestTrainingValuesStepBlock(index: TrainingValuesIndexBlock | null | undefined, step: number): number | null {
+  if (!index || index.steps.length === 0) return null
+  return index.steps[nearestSnapshotIndexBlock(index.steps, step)]
 }
 
 // ── snapshots/<step>.json ───────────────────────────────────────────────────

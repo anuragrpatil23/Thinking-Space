@@ -2,8 +2,8 @@
 // React shell around the framework-free mount, which is loaded on demand so
 // three.js never reaches the app's startup bundle. The parent gives it a box of
 // full content width; it sets its own height.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
 import type { ModelSpec, ModelValues } from '../../../services/lego_blocks/units/modelDiagramFormatBlock'
 import type { MethodSpec, MethodValues } from '../../../services/lego_blocks/units/methodDiagramFormatBlock'
 import type { ModelDiagramHandleBlock, ModelDiagramSelectionBlock, ModelDiagramTrainingPropsBlock } from '../../../services/lego_blocks/integrations/modelDiagramMountBlock'
@@ -29,8 +29,12 @@ export interface ModelDiagramBlockProps {
   onSelection?: (selection: ModelDiagramSelectionBlock) => void
   /** A choice made outside the drawing (another input, row or pick). Each new object is applied once. */
   choice?: { input?: string; t?: number; sel?: Record<string, number | null> } | null
-  /** Details the page has to show beside the drawing (an input in full, say): a card in the drawing's inspector, opened by a button of this name and by a pick in the drawing (only picks under `keys`, when given). */
-  detail?: { label: string; keys?: string[]; content: ReactNode }
+  /**
+   * Details the page has to show (an input in full, say), in the app's own side sheet over the page:
+   * opened by a view button named `label` and by a pick in the drawing (only picks under `keys`, when given).
+   * `kind` is the small line over the sheet's `title`.
+   */
+  detail?: { label: string; keys?: string[]; kind: string; title: string; content: ReactNode }
   /** A method's model was opened: its model page, by name. */
   onOpenModel?: (model: string) => void
   theme?: 'light' | 'dark'
@@ -43,7 +47,8 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
   const handleRef = useRef<ModelDiagramHandleBlock | null>(null)
   const latest = useRef(props)
   latest.current = props
-  const [detailEl, setDetailEl] = useState<HTMLElement | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const closeDetail = useCallback(() => setDetailOpen(false), [])
 
   useEffect(() => {
     const host = hostRef.current
@@ -55,7 +60,9 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
       handleRef.current = mountModelDiagram(host, {
         spec: p.spec, inputs: p.inputs, step: p.step, part: p.part, theme: p.theme, appearance: 'app',
         training: p.training ? {
-          run: p.training.run, world: p.training.world, curve: p.training.curve, landscape: p.training.landscape, index: p.training.index, position: p.training.position,
+          run: p.training.run, world: p.training.world, curve: p.training.curve, landscape: p.training.landscape, valuesIndex: p.training.valuesIndex,
+          loadValues: p.training.loadValues ? (step, question) => latest.current.training!.loadValues!(step, question) : undefined,
+          index: p.training.index, position: p.training.position,
           loadSnapshot: (index) => latest.current.training!.loadSnapshot(index),
           loadTable: p.training.loadTable ? (index) => latest.current.training!.loadTable!(index) : undefined,
           onPlace: (index, position) => latest.current.training?.onPlace?.(index, position),
@@ -66,12 +73,12 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
         onPickBlock: (id) => latest.current.onPickBlock?.(id),
         onSelection: (selection) => latest.current.onSelection?.(selection),
         detail: p.detail ? { label: p.detail.label, keys: p.detail.keys } : undefined,
+        onDetail: () => setDetailOpen(true),
         onOpenModel: p.onOpenModel ? (model) => latest.current.onOpenModel?.(model) : undefined,
         onReady: (info) => latest.current.onReady?.(info),
       })
-      setDetailEl(handleRef.current.detail)
     })
-    return () => { gone = true; setDetailEl(null); handleRef.current?.dispose(); handleRef.current = null }
+    return () => { gone = true; setDetailOpen(false); handleRef.current?.dispose(); handleRef.current = null }
     // A different model, set of inputs or training run is a different drawing.
   }, [props.spec, props.inputs, props.training?.run])
 
@@ -83,7 +90,21 @@ export default function ModelDiagramBlock(props: ModelDiagramBlockProps) {
   return (
     <>
       <div ref={hostRef} className={props.className} />
-      {detailEl && props.detail ? createPortal(props.detail.content, detailEl) : null}
+      {detailOpen && props.detail ? (
+        <SheetFrameBlock sheetKey="model-diagram-detail" defaultWidth={760} minWidth={440} onClose={closeDetail} ariaLabel={props.detail.title}>
+          <header className="shrink-0 border-b border-border/40 px-8 pb-5 pt-3 sm:px-14">
+            <div className="-mx-1.5 flex min-h-8 items-center justify-end"><SheetCloseButtonBlock onClose={closeDetail} className="shrink-0 hover:bg-muted" /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+              <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-primary/70 ring-1 ring-foreground/15" />
+              <span>{props.detail.kind}</span>
+            </div>
+            <h2 className="mt-1 max-w-[60ch] whitespace-pre-wrap break-words text-2xl font-semibold leading-tight tracking-tight">{props.detail.title}</h2>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-[1200px] px-8 pb-16 pt-8 sm:px-14">{props.detail.content}</div>
+          </div>
+        </SheetFrameBlock>
+      ) : null}
     </>
   )
 }

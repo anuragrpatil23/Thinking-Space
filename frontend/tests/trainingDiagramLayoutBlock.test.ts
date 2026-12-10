@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { diagramDataFolderBlock } from './helpers/diagramDataFolderBlock'
-import { parseModelSpecBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
+import { parseModelSpecBlock, parseModelValuesBlock, type ModelValues } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
+import { layoutModelDiagramBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import { parseTrainingCurveBlock, parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock, trainingFocusAtBlock, trainingFocusBlock, type TrainingLandscapeBlock } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
 import { thinOnLogAxisBlock } from '../src/services/lego_blocks/units/trainingPictureMathBlock'
 import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import { modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, modelDiagramSurfacePointsBlock, type ModelDiagramSceneBlock, type ModelDiagramVec3Block } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import {
   TRAINING_BOWL_REACH_BLOCK, TRAINING_BOWL_SIDE_BLOCK, trainingBowlLossBlock, trainingBowlSharesBlock,
-  TRAINING_DIAGRAM_STOPS_BLOCK, decodeFloat16Block, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
+  TRAINING_DIAGRAM_STOPS_BLOCK, decodeFloat16Block, shrinkModelSceneBlock, trainingInsideValuesBlock, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
 } from '../src/services/lego_blocks/units/trainingDiagramLayoutBlock'
 
 describe('the training picture, small parts', () => {
@@ -282,38 +283,46 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       for (const v of Object.values(empty.stops.find((x) => x.id === 'train.surface')!.frame)) expect(Number.isFinite(v)).toBe(true)
     })
 
-    it.skipIf(!existsSync(join(folder, 'curve.json')))(`${name}: the loss over the run is one ribbon for each area, each recorded point a corner of it`, () => {
+    it.skipIf(!existsSync(join(folder, 'curve.json')))(`${name}: the loss over the run is a flat chart, one line for each area, each named in its own colour`, () => {
       const { run, world, spec, snapshot } = load()
       const curve = parseTrainingCurveBlock(readFileSync(join(folder, 'curve.json'), 'utf8'), run)
       if (!curve.ok) throw new Error('curve')
+      const without = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: 'train.gap', t: 99, sel: {} })
       const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, curve: curve.value }, { focus: 'train.gap', t: 99, sel: {} })
-      const ribbons = (scene.surfaces ?? []).filter((f) => f.key.startsWith('train.loss.'))
-      const areas = [...new Set(curve.value.train.flatMap((p) => Object.keys(p.answer_loss_by_area)))]
-      expect(ribbons.map((f) => f.key.slice('train.loss.'.length)).sort()).toEqual(areas.sort())
-      const lastStep = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1]
-      const top = Math.max(...areas.flatMap((area) => thinOnLogAxisBlock(curve.value.train.filter((p) => p.answer_loss_by_area[area] !== undefined).map((p) => [p.step, p.answer_loss_by_area[area]] as [number, number]), lastStep, 60).map((q) => q[1])))
-      let highest = 0
-      for (const f of ribbons) {
-        // the corners are the run's own numbers, thinned as the flat chart thinned them: the mean of each sixtieth of the step axis
-        const area = f.key.slice('train.loss.'.length), last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1]
-        const thinned = thinOnLogAxisBlock(curve.value.train.filter((p) => p.answer_loss_by_area[area] !== undefined).map((p) => [p.step, p.answer_loss_by_area[area]] as [number, number]), last, 60)
-        const recorded = new Set(thinned.map((q) => +((q[1] / top) * 4.6).toFixed(9)))
-        expect(f.nx).toBeLessThanOrEqual(thinned.length); expect(f.nx).toBeGreaterThan(thinned.length / 2)
-        // a ribbon: two rows of the same heights, a curtain to the ground, no sheet between areas
-        expect(f.ny).toBe(2); expect(f.skirt).toBe(true); expect(f.nx).toBeGreaterThan(1)
-        expect(f.heights.slice(0, f.nx)).toEqual(f.heights.slice(f.nx))
-        // its columns stand at rising places along the steps, and every height is one the run recorded for this area
-        for (let i = 1; i < f.nx; i++) expect(f.us![i]).toBeGreaterThan(f.us![i - 1])
-        expect(f.us![0]).toBeGreaterThanOrEqual(0); expect(f.us![f.nx - 1]).toBeLessThanOrEqual(1)
-        for (const h of f.heights) { expect(recorded.has(+h.toFixed(9))).toBe(true); highest = Math.max(highest, h) }
-      }
-      expect(highest).toBeCloseTo(4.6, 9)
-      // the ribbons stand one behind another on the same ground: same lean, same turn, no two at the same place
-      expect(new Set(ribbons.map((f) => `${f.tilt}|${f.turn}`)).size).toBe(1)
-      expect(new Set(ribbons.map((f) => f.c.join(','))).size).toBe(ribbons.length)
-      // the whole saved batch's loss is still the purple point
+      // no surface: loss against step has one real axis, so it is lines in the drawing's plane
+      expect((scene.surfaces ?? []).filter((f) => f.key.startsWith('train.loss.'))).toEqual([])
+      expect((scene.surfaces ?? []).map((f) => f.key)).toEqual((without.surfaces ?? []).map((f) => f.key))
+      const areas = [...new Set(curve.value.train.flatMap((p) => Object.keys(p.answer_loss_by_area)))].sort()
+      expect(areas).toHaveLength(8)
+      // one line for each area: its stretches are the rods the chart adds, in a colour of its own, as many as its thinned points less one
+      const last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1]
+      const thinned = (area: string) => thinOnLogAxisBlock(curve.value.train.filter((p) => p.answer_loss_by_area[area] !== undefined).map((p) => [p.step, p.answer_loss_by_area[area]] as [number, number]), last, 60)
+      const had = new Set(without.rods.map((r) => JSON.stringify(r))), added = scene.rods.filter((r) => !had.has(JSON.stringify(r)) && r.r === 0.045)
+      const colours = [...new Set(added.map((r) => String(r.color)))]
+      expect(colours).toHaveLength(8)
+      expect(colours.map((c) => added.filter((r) => String(r.color) === c).length).sort((a, b) => a - b)).toEqual(areas.map((a) => thinned(a).length - 1).sort((a, b) => a - b))
+      // every stretch lies flat in the drawing's plane, inside the chart, and the tallest point of all touches the top
+      const ys = added.flatMap((r) => [r.a[1], r.b[1]]), y0 = Math.min(...scene.rods.filter((r) => !had.has(JSON.stringify(r)) && r.color === 'muted').map((r) => r.a[1]))
+      for (const r of added) { expect(r.a[2]).toBe(0.1); expect(r.b[2]).toBe(0.1) }
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(y0); expect(Math.max(...ys)).toBeCloseTo(y0 + 9.5, 9)
+      // each area is named once, in its line's colour, and no two names are closer than a line of text
+      const names = scene.labels.filter((l) => l.cls.startsWith('area '))
+      expect(names.map((l) => l.parts[0][1]).sort()).toEqual(areas)
+      expect(names.map((l) => l.cls.slice(5)).sort()).toEqual(colours.slice().sort())
+      for (const l of names) expect(l.mode).toBe('fixed')
+      const heights = names.map((l) => l.p[1]).sort((a, b) => a - b)
+      for (let k = 1; k < heights.length; k++) expect(heights[k] - heights[k - 1]).toBeGreaterThanOrEqual(1 - 1e-9)
+      expect(new Set(names.map((l) => l.p[0])).size).toBe(1)
+      // a thin line of the same colour leads from the end of each line to its name
+      for (const l of names) expect(scene.lines.filter((t) => t.color === l.cls.slice(5) && Math.abs(t.b[1] - l.p[1]) < 1e-9 && t.b[0] < l.p[0])).toHaveLength(1)
+      // the names, the step's line and the purple point are inside the step's frame
+      const f = scene.stops.find((x) => x.id === 'train.gap')!.frame
+      for (const l of names) { expect(Math.abs(l.p[0] - f.cx)).toBeLessThan(f.hw - 1.5); expect(Math.abs(l.p[1] - f.cy)).toBeLessThan(f.hh) }
+      // the whole saved batch's loss is still the purple point, and the chart still has its title, its 0 and its top
       expect(says(scene, new RegExp(`^loss ${snapshot.drawn_loss!.toFixed(2)}$`))).toBe(true)
       expect(says(scene, /the loss, over the whole run/)).toBe(true)
+      expect(says(scene, /^one line for each area of maths/)).toBe(true)
+      expect(says(scene, new RegExp(`^${Math.max(...areas.flatMap((a) => thinned(a).map((q) => q[1]))).toFixed(1)}$`))).toBe(true)
     })
 
     it(`${name}: the loss landscape is drawn only when the run has one, with the path and this step's point on it`, () => {
@@ -364,6 +373,159 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
         expect(Math.abs(q[0] - frame.cx)).toBeLessThan(frame.hw); expect(Math.abs(q[1] - frame.cy)).toBeLessThan(frame.hh)
         expect(Math.abs(q[0] - scene.all.cx)).toBeLessThan(scene.all.hw); expect(Math.abs(q[1] - scene.all.cy)).toBeLessThan(scene.all.hh)
       }
+    })
+
+    // Made-up numbers from inside the model, for these tests only: the followed question's pieces as rows, and the stream's first bar filled in.
+    const madeUp = (run: ReturnType<typeof load>['run'], spec: ReturnType<typeof load>['spec'], question: { window: number; start: number; length: number }): ModelValues => {
+      const names = new Map(run.menu.map((m) => [m.id, m.piece]))
+      const tokens = run.windows[question.window].pieces.slice(question.start, question.start + question.length).map((id) => trainingPieceNameBlock(names.get(id) ?? String(id)))
+      const rows = tokens.slice(0, 32).map((_, r) => Array.from({ length: 8 }, (_, c) => Math.sin(r * 1.3 + c * 0.7)))
+      return { input: 'made-up', run_id: 'made-up-for-a-test', sha256: 'none', tokens, slices: { [spec.stream[0]]: { shape: [tokens.length, run.model.width], rows } }, attention: {} }
+    }
+    const inner = (scene: ModelDiagramSceneBlock) => scene.stops.filter((x) => x.sub)
+    const overlayColumns = (scene: ModelDiagramSceneBlock) => scene.slabs.filter((x) => (x.edge === 'c2' || x.edge === 'ex') && Array.isArray(x.color) && x.color[0] === 'tile' && x.w === x.d && !!x.pick && inner(scene).some((st) => st.id === x.pick!.stop))
+    const allText = (scene: ModelDiagramSceneBlock) => [...scene.labels.flatMap((l) => l.parts.map((x) => x[1])), ...scene.what.flatMap((it) => ('text' in it ? [it.text] : 'lines' in it ? it.lines : []))].join(' | ')
+
+    it(`${name}: with the run's own numbers from inside the model, the model inside is drawn as a model page draws it, at the followed piece's row`, () => {
+      const { run, world, spec, snapshot } = load()
+      const focus = trainingFocusBlock(run, world, snapshot, 0)!, q = focus.question!, values = madeUp(run, spec, q), place = focus.position - q.start
+      // the made-up file names no rows, so it holds the first 32 pieces: a piece followed beyond them has no row
+      const row = place < 32 ? place : Math.min(32, values.tokens.length) - 1
+      if (place >= 32) expect(trainingInsideValuesBlock({ run, snapshot, values: { values, step: snapshot.step, question: run.questions.indexOf(q) } }, focus).missed).toEqual({ kept: 32, last: false })
+      const given = { values, step: snapshot.step, question: run.questions.indexOf(q) }
+      // the one place that reads them: these values as they are, and the followed piece's place in its question
+      expect(trainingInsideValuesBlock({ run, snapshot, values: given }, focus)).toMatchObject({ values, t: row, real: true, step: snapshot.step })
+      for (const focusOn of [null, 'train.model', 'INNER'] as const) {
+        const first = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: null, t: 99, sel: {} })
+        const at = focusOn === 'INNER' ? inner(first)[2].id : focusOn
+        const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, values: given }, { focus: at, t: 99, sel: {} })
+        // what a model page's layout gives for the same model and values, made small and set in the box
+        const page = layoutModelDiagramBlock(spec, values, { focus: focusOn === 'INNER' ? at : null, t: row, sel: {}, feedback: false, pass: 0, showNew: false, open: null })
+        const small = shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), 22, 0)
+        expect(scene.grids.slice(0, small.grids.length)).toEqual(small.grids)
+        expect(scene.sprites.slice(0, small.sprites.length)).toEqual(small.sprites)
+        expect(scene.rods.slice(0, small.rods.length)).toEqual(small.rods)
+        expect(scene.tokens).toEqual(page.tokens)
+        expect(scene.tokens).toEqual(values.tokens.slice(0, 32))
+        expect(inner(scene).map((x) => [x.id, x.frame])).toEqual(small.stops.map((x) => [x.id, x.frame]))
+        if (focusOn === 'INNER') { expect(scene.at).toEqual(page.at); expect(scene.at!.t).toBe(Math.min(row, scene.tokens.length - 1)) }
+        // the saved bar is drawn from its numbers, and the picture does not call the inside shape only or from another step
+        const bar = scene.grids.find((g) => g.key === spec.stream[0])!
+        expect(new Set(bar.heights.map((h) => h.toFixed(6))).size).toBeGreaterThan(8)
+        expect(allText(scene)).not.toMatch(/saved no numbers|numbers inside are from/)
+        if (place < 32) expect(allText(scene)).not.toMatch(/row was not saved/)
+        // a bar is marked "not saved" exactly where a model page marks it: this made-up file holds one bar, so the
+        // others are marked, and the one it holds is not. A file with every bar has none marked.
+        const marked = (labels: ModelDiagramSceneBlock['labels']) => labels.filter((l) => l.parts.some((x) => /not saved: drawn flat/.test(x[1]))).length
+        expect(marked(scene.labels)).toBe(at === null ? 0 : marked(page.labels))
+        expect(scene.labels.concat(page.labels).some((l) => l.tag === `bar:${spec.stream[0]}` && l.parts.some((x) => /not saved/.test(x[1])))).toBe(false)
+      }
+    })
+
+    it(`${name}: says once when the numbers inside are from another training step, and falls back to shape for another question`, () => {
+      const { run, world, spec, snapshot } = load()
+      const focus = trainingFocusBlock(run, world, snapshot, 0)!, q = focus.question!, values = madeUp(run, spec, q)
+      const other = run.snapshot_steps.find((x) => x !== snapshot.step)!
+      const src = { run, world, snapshot, first: null, position: 0, values: { values, step: other, question: run.questions.indexOf(q) } }
+      const note = new RegExp(`the numbers inside are from training step ${other.toLocaleString('en-US')}, the nearest one saved`, 'i')
+      // on the open box, once; in every inner step's card; not in the closed whole picture
+      const open = layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} })
+      expect(open.labels.filter((l) => l.parts.some((x) => note.test(x[1])))).toHaveLength(1)
+      const stepIn = layoutTrainingDiagramBlock(spec, src, { focus: inner(open)[1].id, t: 99, sel: {} })
+      expect(stepIn.labels.filter((l) => l.parts.some((x) => note.test(x[1])))).toHaveLength(1)
+      expect(stepIn.what.filter((it) => it.t === 'note' && note.test(it.text))).toHaveLength(1)
+      expect(allText(layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(note)
+      // numbers saved for a different question are not this question's: the inside is shape only, and says so
+      const wrong = { ...src, values: { values, step: snapshot.step, question: run.questions.indexOf(q) + 1 } }
+      expect(trainingInsideValuesBlock(wrong, focus).real).toBe(false)
+      expect(allText(layoutTrainingDiagramBlock(spec, wrong, { focus: 'train.model', t: 99, sel: {} }))).toMatch(/the run saved no numbers from inside the model/)
+    })
+
+    const VALUES = join(folder, 'values')
+    it.skipIf(!existsSync(join(VALUES, 'index.json')))(`${name}: the run's real numbers from inside the model are drawn at the followed piece's own row, kept rows and all`, () => {
+      const { run, world, spec, snapshot } = load()
+      const index = JSON.parse(readFileSync(join(VALUES, 'index.json'), 'utf8')) as { steps: number[]; questions: number[] }
+      const step = index.steps[index.steps.length - 1]
+      let drawn = 0, missed = 0
+      run.chosen_positions.forEach((_, position) => {
+        const focus = trainingFocusBlock(run, world, snapshot, position)!, q = focus.question!, question = run.questions.indexOf(q)
+        if (!index.questions.includes(question)) return
+        const parsed = parseModelValuesBlock(readFileSync(join(VALUES, String(step), `q${question}.json`), 'utf8'), `q${question}`, spec)
+        if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems.slice(0, 3)))
+        const values = parsed.value, given = { values, step, question }, place = focus.position - q.start
+        // the file's tokens are this question's pieces, one for each
+        expect(values.tokens).toHaveLength(q.length)
+        const inside = trainingInsideValuesBlock({ run, snapshot, values: given }, focus)
+        expect(inside.real).toBe(true)
+        const kept = values.slices[spec.stream[0]].row_ids ?? Array.from({ length: Math.min(32, q.length) }, (_, k) => k)
+        if (kept.includes(place)) {
+          // the row at work is where the followed piece stands among the rows kept, not its number in the question
+          expect(inside.missed).toBeNull(); expect(kept[inside.t!]).toBe(place)
+          drawn++
+        } else { expect(inside.missed).toEqual({ kept: kept.length, last: kept.every((id, k) => id === q.length - kept.length + k) }); expect(inside.t).toBe(kept.length - 1); missed++ }
+        const open = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position, values: given }, { focus: 'train.model', t: 99, sel: {} })
+        const at = inner(open).find((x) => x.opId === 'attn') ?? inner(open)[2]
+        const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position, values: given }, { focus: at.id, t: 99, sel: {} })
+        expect(scene.at!.t).toBe(inside.t)
+        // as a model page draws the same file
+        const page = layoutModelDiagramBlock(spec, values, { focus: at.id, t: inside.t!, sel: {}, feedback: false, pass: 0, showNew: false, open: null })
+        expect(scene.grids.slice(0, page.grids.length)).toEqual(shrinkModelSceneBlock(page, 48 / (2 * page.all.hw), 22, 0).grids)
+        // nothing is called shape only; the other step is named once on the box and once in the card; a missing row is said
+        const text = allText(scene)
+        expect(text).not.toMatch(/saved no numbers|not saved: drawn flat/)
+        const from = new RegExp(`the numbers inside are from training step ${step.toLocaleString('en-US')}, the nearest one saved`, 'i')
+        expect(scene.labels.filter((l) => l.parts.some((x) => from.test(x[1])))).toHaveLength(step === snapshot.step ? 0 : 1)
+        expect(scene.what.filter((it) => it.t === 'note' && from.test(it.text))).toHaveLength(step === snapshot.step ? 0 : 1)
+        expect(/this piece\u2019s row was not saved; the rows kept are/.test(text)).toBe(!kept.includes(place))
+      })
+      expect(drawn + missed).toBeGreaterThan(0)
+    })
+
+    it(`${name}: without numbers from inside the model it says so in one line, and marks no bar or step one by one`, () => {
+      const { run, world, spec, snapshot } = load()
+      const src = { run, world, snapshot, first: null, position: 0 }
+      const open = layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} })
+      const line = /the run saved no numbers from inside the model: the bars inside show its shape, and the rows are the pieces read/
+      expect(open.labels.filter((l) => l.parts.some((x) => line.test(x[1])))).toHaveLength(1)
+      for (const st of inner(open)) {
+        const scene = layoutTrainingDiagramBlock(spec, src, { focus: st.id, t: 99, sel: {} })
+        expect(allText(scene)).not.toMatch(/not saved: drawn flat|were not saved for this model/)
+        expect(scene.labels.filter((l) => l.parts.some((x) => line.test(x[1])))).toHaveLength(1)
+        expect(scene.what.filter((it) => it.t === 'note' && /saved no numbers from inside the model/.test(it.text))).toHaveLength(1)
+      }
+      // the rows are the pieces read, no more: the followed piece and those before it in its question
+      const focus = trainingFocusBlock(run, world, snapshot, 0)!
+      expect(open.tokens).toHaveLength(Math.min(11, focus.position - focus.question!.start + 1))
+      // the closed box and the whole picture carry neither line
+      expect(allText(layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} }))).not.toMatch(/saved no numbers|not saved: drawn flat/)
+    })
+
+    it(`${name}: the red and blue columns stand on the model in the whole picture, and inside one step their numbers are written instead`, () => {
+      const { run, world, spec, snapshot } = load()
+      const src = { run, world, snapshot, first: null, position: 0 }
+      const whole = layoutTrainingDiagramBlock(spec, src, { focus: null, t: 99, sel: {} })
+      const columns = overlayColumns(whole)
+      expect(columns.length).toBeGreaterThan(4)
+      expect(says(whole, /red: slope, blue: change, at block 1 of/)).toBe(true)
+      // unchanged with the box open, or with a step of the loop in focus
+      expect(overlayColumns(layoutTrainingDiagramBlock(spec, src, { focus: 'train.model', t: 99, sel: {} }))).toHaveLength(columns.length)
+      expect(overlayColumns(layoutTrainingDiagramBlock(spec, src, { focus: 'train.back', t: 99, sel: {} }))).toHaveLength(columns.length)
+      // inside any one step of the model: no column at all, so nothing stands over the step or its words
+      for (const st of inner(whole)) {
+        const scene = layoutTrainingDiagramBlock(spec, src, { focus: st.id, t: 99, sel: {} })
+        expect(overlayColumns(scene), st.id).toHaveLength(0)
+        expect(says(scene, /red: slope, blue: change/)).toBe(false)
+      }
+      // a step whose op has weight tables writes their slope and change sizes under itself, inside its own frame
+      const mlp = inner(whole).find((x) => x.opId === 'mlp')!
+      const scene = layoutTrainingDiagramBlock(spec, src, { focus: mlp.id, t: 99, sel: { 'train.block': 2 } })
+      const words = scene.labels.filter((l) => l.tag === `step:${mlp.id}` && l.parts.some((x) => /^This step\u2019s weight tables at training step .*, block 3 of 5$/.test(x[1])))
+      expect(words).toHaveLength(1)
+      const mine = snapshot.tables.filter((t) => { const where = trainingTableAddressBlock(t, spec); return where?.op === 'mlp' && where.block === 2 })
+      expect(mine.length).toBeGreaterThan(0)
+      for (const t of mine.slice(0, 4)) expect(words[0].parts.map((x) => x[1])).toContain(`${t.table}: slope size ${trainingSmallNumberBlock(t.slope_size ?? NaN)}, moved ${trainingSmallNumberBlock(t.change_size ?? NaN)}`)
+      const f = scene.stops.find((x) => x.id === mlp.id)!.frame
+      expect(Math.abs(words[0].p[0] - f.cx)).toBeLessThan(f.hw); expect(Math.abs(words[0].p[1] - f.cy)).toBeLessThanOrEqual(f.hh)
     })
 
   it(`${name}: follows any scored piece picked in the batch, and says when its guess is partial`, () => {

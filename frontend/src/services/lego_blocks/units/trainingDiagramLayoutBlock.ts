@@ -39,6 +39,56 @@ export interface TrainingDiagramSourceBlock {
   table?: TrainingInputTableBlock | null
   /** The measured loss over a slice of the weights, with the path training took; left out or null, nothing is drawn for it. */
   landscape?: TrainingLandscapeBlock | null
+  /**
+   * The numbers from inside the model for one question of the drawn batch, when the run saved them: an ordinary
+   * values file (as a model page reads), whose tokens are that question's pieces, taken at training step `step`
+   * (the nearest one saved), for the question at place `question` in the run's list of drawn questions (the
+   * number in the file's name, `q<question>.json`). Left out or null, or for another question than the one
+   * followed, the inside of the model is drawn as shape only.
+   */
+  values?: TrainingInsideValuesBlock | null
+}
+
+export interface TrainingInsideValuesBlock { values: ModelValues; step: number; question: number }
+
+/** What the model inside the picture is drawn from. */
+export interface TrainingInsideBlock {
+  values: ModelValues | null
+  /** The row at work, among the rows drawn; null to leave it as the state has it. */
+  t: number | null
+  /** true: these are the run's own numbers from inside the model. */
+  real: boolean
+  /** The training step the numbers were taken at; null without real numbers. */
+  step: number | null
+  /**
+   * Set when the followed piece's row is not among the rows the file kept: how many rows it kept, and whether
+   * they are the question's last pieces. The drawing then shows the last kept row at work, and says so.
+   */
+  missed: { kept: number; last: boolean } | null
+}
+
+/**
+ * What the model inside the picture is drawn from, and which of its rows is at work. This is the one place
+ * that knows how the run's saved inside numbers are laid out, so a change to their format is a change here.
+ *
+ * With saved numbers for the question followed: those values as they are. A question of up to 32 pieces has
+ * every piece as a row, and the row at work is the followed piece's place in its question. A longer one keeps
+ * 32 rows, named by `row_ids` on each of its slices, and the row at work is where that place stands among them.
+ * Without saved numbers: the pieces read as rows and the guessed shares as the last bar, every other bar empty.
+ */
+export function trainingInsideValuesBlock(src: Pick<TrainingDiagramSourceBlock, 'run' | 'snapshot' | 'values'>, focus: TrainingFocusBlock | null): TrainingInsideBlock {
+  if (!focus) return { values: null, t: null, real: false, step: null, missed: null }
+  const saved = src.values, q = focus.question
+  if (saved && q && saved.values.tokens.length > 0 && saved.question === src.run.questions.indexOf(q)) {
+    const place = focus.position - q.start, n = saved.values.tokens.length
+    // the rows kept: the ids on any slice that has one row for each of them and runs over the pieces; else the first 32
+    const named = Object.values(saved.values.slices).find((sl) => sl.row_ids && sl.row_ids.length === sl.rows.length && sl.shape.includes(n))?.row_ids
+    const kept = named ?? Array.from({ length: Math.min(n, 32) }, (_, k) => k)
+    const at = kept.indexOf(place)
+    const last = kept.every((id, k) => id === n - kept.length + k)
+    return { values: saved.values, t: at >= 0 ? at : kept.length - 1, real: true, step: saved.step, missed: at >= 0 ? null : { kept: kept.length, last } }
+  }
+  return { values: trainingModelValuesBlock(src.run, src.snapshot, focus), t: null, real: false, step: null, missed: null }
 }
 
 /** How far each way the two scores are moved in the loss bowl, and how many heights are worked out along each. */
@@ -215,7 +265,7 @@ export function trainingTableAddressBlock(table: string | TrainingTableSizeBlock
 }
 
 /** A copy of a model's scene, made `k` times its size about its own middle and set down with that middle at (x, y). */
-function shrinkScene(model: ModelDiagramSceneBlock, k: number, x: number, y: number): ModelDiagramSceneBlock {
+export function shrinkModelSceneBlock(model: ModelDiagramSceneBlock, k: number, x: number, y: number): ModelDiagramSceneBlock {
   const c = model.all
   const at = (p: V3): V3 => [x + (p[0] - c.cx) * k, y + (p[1] - c.cy) * k, p[2] * k]
   const frame = (f: ModelDiagramFrameBlock): ModelDiagramFrameBlock => ({ cx: x + (f.cx - c.cx) * k, cy: y + (f.cy - c.cy) * k, hw: f.hw * k, hh: f.hh * k })
@@ -241,7 +291,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   const picked = state.sel['train.pick'], PICK = 100000
   const focus = (picked !== undefined ? trainingFocusAtBlock(run, world, snapshot, Math.floor(picked / PICK), picked % PICK) : null)
     ?? trainingFocusBlock(run, world, snapshot, Math.max(0, Math.min(src.position, run.chosen_positions.length - 1)))
-  const values = focus ? trainingModelValuesBlock(run, snapshot, focus) : null
+  const inside = trainingInsideValuesBlock(src, focus), values = inside.values
   const inTraining = isTrainingStop(state.focus)
   const me = inTraining ? state.focus : null
   // the box is open when the model, or a step inside it, is the one in focus
@@ -251,9 +301,10 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
 
   // ---- the model: laid out as any model is, then made small enough to be one part of the loop
   const MX = 22, MY = 0, BOXW = 48
-  const full = layoutModelDiagramBlock(spec, values, { ...state, focus: inTraining ? null : state.focus, feedback: false, pass: 0, showNew: false, open: inTraining ? null : state.open })
+  // with the run's own numbers it is drawn as a model page draws it, at the followed piece's row; without them, quietly, as shape
+  const full = layoutModelDiagramBlock(spec, values, { ...state, ...(inside.t === null ? {} : { t: inside.t }), focus: inTraining ? null : state.focus, feedback: false, pass: 0, showNew: false, open: inTraining ? null : state.open, ...(inside.real ? {} : { quiet: true }) })
   const K = BOXW / (2 * full.all.hw)
-  const model = shrinkScene(full, K, MX, MY)
+  const model = shrinkModelSceneBlock(full, K, MX, MY)
   const BOXH = 2 * model.all.hh + 1.6
   const scene: ModelDiagramSceneBlock = {
     ...model, passes: null, dense: false,
@@ -262,6 +313,13 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     stops: [], strip: [],
   }
   const modelStops = model.stops.map((s) => ({ ...s, label: `${N}.${s.n} ${s.chip}`, sub: true, specStep: 100 + s.specStep }))
+  // what the numbers inside the model are, said once: from another training step than the one shown, or not saved at all
+  const insideNotes = inside.real
+    ? [
+        ...(snapshot && inside.step !== null && inside.step !== snapshot.step ? [`the numbers inside are from training step ${inside.step.toLocaleString('en-US')}, the nearest one saved`] : []),
+        ...(inside.missed ? [`this piece’s row was not saved; the rows kept are ${inside.missed.last ? `the last ${inside.missed.kept} pieces` : `${inside.missed.kept} of its pieces`}, and the last of them is shown at work`] : []),
+      ]
+    : focus ? ['the run saved no numbers from inside the model: the bars inside show its shape, and the rows are the pieces read'] : []
   const menu = new Map(run.menu.map((m) => [m.id, m]))
   const nameOf = (id: number) => trainingPieceNameBlock(menu.get(id)?.piece ?? String(id))
   const numberOf = (id: string) => TRAINING_DIAGRAM_STOPS_BLOCK.findIndex((s) => s.id === id) + 1
@@ -450,6 +508,8 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     else for (const [x, y] of [[BL - 0.6, MY - BOXH / 2], [BR + 0.6, MY - BOXH / 2]] as [number, number][]) thin([x, y, 0], [x, y + BOXH, 0], 'neuron', 0.8)
     title(id, MX, MY + BOXH / 2 + 1.0)
     if (!open) lab('*', 'pu', MX, MY - BOXH / 2 - 1.9, 0.2, [['', `${run.model.layers} blocks, ${run.model.width} wide, ${run.model.heads} heads. Click the box to open it`]], { rank: 96, mode: 'slide' })
+    // open: one line, once, on what the numbers inside are
+    else if (insideNotes.length) lab('*', inside.real ? 'or' : 'pu', MX, MY - BOXH / 2 - 0.9, 0.2, insideNotes.map((line) => ['', line] as [string, string]), { rank: 96, mode: 'slide' })
     frames.set(id, { cx: MX, cy: MY + 0.6, hw: BOXW / 2 + 2.5, hh: BOXH / 2 + 2.6 }); outs.set(id, [[BR, MY, 0.2], [BR + 2, MY, 0.2]])
   }
 
@@ -513,10 +573,6 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   const reach = (g: Ground, h: number) => {
     const pts = [0, h].flatMap((z) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => modelDiagramSurfacePointBlock(g, a, b, z)))
     return { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) }
-  }
-  const widen = (id: string, r: { x0: number; x1: number; y0: number; y1: number }, pad: number) => {
-    const f = frames.get(id)!, x0 = Math.min(f.cx - f.hw, r.x0 - pad), x1 = Math.max(f.cx + f.hw, r.x1 + pad), y0 = Math.min(f.cy - f.hh, r.y0 - pad), y1 = Math.max(f.cy + f.hh, r.y1 + pad)
-    frames.set(id, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 })
   }
   const outlineGround = (g: Ground) => { for (const [a, b, c, d] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) thin(modelDiagramSurfacePointBlock(g, a, b), modelDiagramSurfacePointBlock(g, c, d), 'muted', 0.7) }
   let farRight = LX + 22, farTop = TB0 + 15
@@ -639,57 +695,40 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     farRight = Math.max(farRight, x1); farTop = Math.max(farTop, y1)
   }
 
-  // ---- the loss over the whole run, in the corner above the ladder: one ribbon per area, and where this step is on it
+  // ---- the loss over the whole run, in the corner above the ladder: one line per area, and where this step is on it.
+  // A flat chart on purpose: loss against step has one real axis, and the areas are kinds, so depth would only hide lines.
   if (src.curve && src.curve.train.length) {
-    const id = 'train.gap', W = 24, H = 4.6, x0 = LX - 5, y0 = TB0 + 2.2, last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1] ?? 1
+    const id = 'train.gap', W = 24, H = 9.5, x0 = LX - 5, y0 = TB0 + 2.2, last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1] ?? 1
     const areas = TRAINING_AREA_ORDER.filter((a) => src.curve!.train.some((p) => p.answer_loss_by_area[a] !== undefined))
     const lines = areas.map((a) => ({ a, pts: thinOnLogAxisBlock(src.curve!.train.filter((p) => p.answer_loss_by_area[a] !== undefined).map((p) => [p.step, p.answer_loss_by_area[a]] as [number, number]), last, 60) }))
     const top = Math.max(1e-9, ...lines.flatMap((l) => l.pts.map((p) => p[1])))
-    // the axis starts at the first step the run wrote a loss for, so the ribbons fill the ground
+    // the axis starts at the first step the run wrote a loss for, so the lines fill the chart
     const from = Math.max(1, src.curve.train[0].step), span = Math.log(Math.max(from + 1, last) / from)
-    const along = (step: number) => Math.min(1, Math.max(0, Math.log(Math.max(step, from) / from) / span))
-    const tall = (v: number) => (Math.min(top, Math.max(0, v)) / top) * H
-    // a ridgeline: the areas are kinds, not a scale, so each has its own ribbon standing on the ground, one behind
-    // another, with a curtain down to zero. Nothing is drawn between two areas.
-    // The ground is leant further back than a bowl's, so each ribbon shows above the one in front of it.
-    const n = Math.max(1, lines.length), D = Math.max(3, n * 1.3), LEAN = 0.8
-    const G: Ground = { c: [x0 + W / 2, y0 + (D / 2) * Math.sin(LEAN) + 0.4, 4.5], w: W, d: D, tilt: LEAN, turn: 0.22 }
-    const P = (step: number, b: number, v: number): V3 => modelDiagramSurfacePointBlock(G, along(step), b, tall(v))
-    outlineGround(G)
-    lines.forEach((l, k) => {
-      // each corner of the ribbon is the mean of the losses recorded in one sixtieth of the step axis, at their mean step
-      const pts = l.pts.filter((q, i) => i === 0 || along(q[0]) > along(l.pts[i - 1][0]))
-      if (pts.length < 2) return
-      const b = (k + 0.5) / n, slot = AREA_SLOT[l.a] ?? 'c7', us = pts.map((q) => along(q[0])), hs = pts.map((q) => tall(q[1]))
-      sheets.push({
-        key: `train.loss.${l.a}`, c: modelDiagramSurfacePointBlock(G, 0.5, b), w: W, d: (D / n) * 0.5, tilt: G.tilt, turn: G.turn,
-        nx: pts.length, ny: 2, us, heights: [...hs, ...hs], colors: { low: ['tile', slot, 0.6], high: slot, from: 0, to: H },
-        opacity: 0.86, mesh: true, every: pts.length, line: slot, lineOpacity: 0.9, skirt: true, pick: { stop: id },
-      })
-      const end = modelDiagramSurfacePointBlock(G, 1.07, b)
-      lab(`step:${id}`, 'word', end[0], end[1], end[2], [['', l.a]])
-    })
-    if (snapshot) {
-      // this training step: a line across the ground, and the whole saved batch's loss as a point on a post at the front
-      rod(P(snapshot.step, 0, 0), P(snapshot.step, 1, 0), 0.05, 'fg')
-      if (snapshot.drawn_loss !== null) {
-        const tip = P(snapshot.step, 0, snapshot.drawn_loss)
-        rod(P(snapshot.step, 0, 0), tip, 0.04, 'neuron')
-        scene.dots.push({ p: tip, r: 0.3, color: 'neuron' }); lab('*', 'pill', tip[0] + 2.4, tip[1] + 0.7, tip[2], [['', `loss ${snapshot.drawn_loss.toFixed(2)}`]], { mode: 'nudge', rank: 97 })
-      }
+    const P = (step: number, v: number): V3 => [x0 + Math.min(1, Math.max(0, Math.log(Math.max(step, from) / from) / span)) * W, y0 + (Math.min(top, Math.max(0, v)) / top) * H, 0.1]
+    rod([x0, y0, 0.1], [x0 + W, y0, 0.1], 0.05, 'muted'); rod([x0, y0, 0.1], [x0, y0 + H, 0.1], 0.05, 'muted')
+    for (const l of lines) for (let k = 0; k + 1 < l.pts.length; k++) rod(P(l.pts[k][0], l.pts[k][1]), P(l.pts[k + 1][0], l.pts[k + 1][1]), 0.045, AREA_SLOT[l.a] ?? 'c7')
+    // each area is named at the right end of its line, in the line's colour. Lines that end close together have
+    // their names moved apart, lowest first, and a thin line of the same colour leads from each name to its line.
+    const GAP = 1, ends = lines.filter((l) => l.pts.length).map((l) => ({ a: l.a, end: P(l.pts[l.pts.length - 1][0], l.pts[l.pts.length - 1][1]), y: 0 })).sort((p, q) => p.end[1] - q.end[1])
+    ends.forEach((e, k) => { e.y = k === 0 ? Math.max(e.end[1], y0 + 0.2) : Math.max(e.end[1], ends[k - 1].y + GAP) })
+    for (const e of ends) {
+      const slot = AREA_SLOT[e.a] ?? 'c7'
+      thin(e.end, [x0 + W + 0.8, e.y, 0.1], slot, 0.8)
+      lab(`step:${id}`, `area ${slot}`, x0 + W + 3.2, e.y, 0.2, [['', e.a]], { mode: 'fixed' })
     }
-    const r = reach(G, H)
-    lab('*', 'pu', x0 + W / 2, r.y1 + 0.8, 0.2, [['', 'the loss, over the whole run']], { mode: 'slide', rank: 96 })
-    const z0 = modelDiagramSurfacePointBlock(G, 0, 0, 0), z1 = modelDiagramSurfacePointBlock(G, 0, 0, H)
-    rod(z0, z1, 0.05, 'muted')
-    lab(`step:${id}`, 'ruler', z1[0] - 1.0, z1[1], z1[2], [['', top.toFixed(1)]]); lab(`step:${id}`, 'ruler', z0[0] - 0.8, z0[1], z0[2], [['', '0']])
-    for (let d = from; d <= last; d *= 10) { const q = P(d, -0.12, 0); lab(`step:${id}`, 'ruler', q[0], q[1], q[2], [['', `step ${formatCountBlock(d)}`]]) }
-    lab(`step:${id}`, '', x0 + W / 2, r.y0 - 1.5, 0.2, [['', 'one ribbon for each area of maths, on the answers; the purple point is the whole saved batch']])
-    thin([LX, LT + 0.5, 0.1], [LX, r.y0 - 0.2, 0.1], 'muted', 0.7)
-    // the step's frame grows as it did for the flat chart, so the ladder stays the size it was
-    widen(id, { x0: x0 - 3, x1: x0 + W + 4, y0: r.y0, y1: r.y1 }, 0)
-    { const f = frames.get(id)!, yTop = r.y1 + 1.6, yBot = f.cy - f.hh; frames.set(id, { ...f, cy: (yTop + yBot) / 2, hh: (yTop - yBot) / 2 }) }
-    farTop = Math.max(farTop, r.y1 + 3)
+    if (snapshot) {
+      const x = P(snapshot.step, 0)[0]
+      rod([x, y0, 0.15], [x, y0 + H, 0.15], 0.05, 'fg')
+      if (snapshot.drawn_loss !== null) { scene.dots.push({ p: [x, P(0, snapshot.drawn_loss)[1], 0.2], r: 0.3, color: 'neuron' }); lab('*', 'pill', x + 2.4, P(0, snapshot.drawn_loss)[1] + 0.7, 0.4, [['', `loss ${snapshot.drawn_loss.toFixed(2)}`]], { mode: 'nudge', rank: 97 }) }
+    }
+    lab('*', 'pu', x0 + W / 2, y0 + H + 0.8, 0.2, [['', 'the loss, over the whole run']], { mode: 'slide', rank: 96 })
+    lab(`step:${id}`, 'ruler', x0 - 1.0, y0 + H, 0.2, [['', top.toFixed(1)]]); lab(`step:${id}`, 'ruler', x0 - 0.8, y0 + 0.35, 0.2, [['', '0']])
+    for (let d = from; d <= last; d *= 10) lab(`step:${id}`, 'ruler', P(d, 0)[0], y0 - 0.55, 0.2, [['', `step ${formatCountBlock(d)}`]])
+    lab(`step:${id}`, '', x0 + W / 2, y0 - 1.4, 0.2, [['', 'one line for each area of maths, on the answers; the purple point is the whole saved batch']])
+    thin([LX, LT + 0.5, 0.1], [LX, y0 - 0.2, 0.1], 'muted', 0.7)
+    const f = frames.get(id)!, yTop = y0 + H + 2.4, yBot = f.cy - f.hh, xL = Math.min(f.cx - f.hw, x0 - 3), xR = Math.max(f.cx + f.hw, x0 + W + 6)
+    frames.set(id, { cx: (xL + xR) / 2, cy: (yTop + yBot) / 2, hw: (xR - xL) / 2, hh: (yTop - yBot) / 2 })
+    farRight = Math.max(farRight, x0 + W + 7)
   }
 
   // ---- the row underneath, read right to left: what is done with the slopes
@@ -727,9 +766,25 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
       if (where.block !== null && where.block !== shownBlock) return []
       return v === null || v === undefined ? [] : [{ at: where.op, level: logLevelBlock(v, high(field) / 1e4, high(field)) }]
     })
-    for (const a of paintModelDiagramOverlayBlock(scene, anchors, { color: SLOPE, slot: 0, slots: 2, marks: marks('slope_size') }, K)) lost.add(a)
-    paintModelDiagramOverlayBlock(scene, anchors, { color: 'ex', slot: 1, slots: 2, marks: marks('change_size') }, K)
-    lab('*', 'sl', BL + 9.5, MY + BOXH / 2 - 1.0, 0.3, [['', `red: slope, blue: change, at block ${shownBlock + 1} of ${blockCount}`]], { mode: 'slide', rank: 93 })
+    const slopes = marks('slope_size'), changes = marks('change_size')
+    const innerStop = state.focus && !inTraining ? model.stops.find((x) => x.id === state.focus) ?? null : null
+    if (!innerStop) {
+      // the whole picture, and the whole model: columns sized for the box
+      for (const a of paintModelDiagramOverlayBlock(scene, anchors, { color: SLOPE, slot: 0, slots: 2, marks: slopes }, K)) lost.add(a)
+      paintModelDiagramOverlayBlock(scene, anchors, { color: 'ex', slot: 1, slots: 2, marks: changes }, K)
+      lab('*', 'sl', BL + 9.5, MY + BOXH / 2 - 1.0, 0.3, [['', `red: slope, blue: change, at block ${shownBlock + 1} of ${blockCount}`]], { mode: 'slide', rank: 93 })
+    } else {
+      // one step of the model in focus: the columns are sized for the whole box and would stand over the step and its
+      // words, so here the same numbers are written out, under the step, for the weight tables of this step's op
+      for (const a of slopes) if (!anchors.some((x) => x.id === a.at)) lost.add(a.at)
+      const mine = tables.filter((t) => { const where = trainingTableAddressBlock(t, spec); return !!where && where.op === innerStop.opId && (where.block === null || where.block === shownBlock) })
+      const f = innerStop.frame
+      if (mine.length) lab(`step:${innerStop.id}`, '', f.cx, f.cy - f.hh + 0.5 * K, 0.3 * K, [
+        ['nm', `This step’s weight tables at ${stepWords}${mine.some((t) => trainingTableAddressBlock(t, spec)?.block !== null) ? `, block ${shownBlock + 1} of ${blockCount}` : ''}`],
+        ...mine.slice(0, 4).map((t) => ['', `${t.table}: slope size ${trainingSmallNumberBlock(t.slope_size ?? NaN)}, moved ${trainingSmallNumberBlock(t.change_size ?? NaN)}`] as [string, string]),
+        ...(mine.length > 4 ? [['', `and ${mine.length - 4} more, in the table under “Slopes flow back”`] as [string, string]] : []),
+      ], { mode: 'nudge', rank: 58 })
+    }
     if (lost.size) lab(`step:train.back`, 'or', MX, MY - BOXH / 2 - 1.2, 0.3, [['', `no place in the drawing for: ${[...lost].slice(0, 3).join(', ')}${lost.size > 3 ? ` and ${lost.size - 3} more` : ''}`]])
   }
 
@@ -912,10 +967,13 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   // ---- the words under the drawing: a sentence or two, and the numbers
   if (!state.focus) { scene.what = wholeCard(run, snapshot, focus, total, nameOf); scene.weights = [] }
   else if (me) {
-    scene.what = stopCard(me, numberOf(me), total, { run, world, snapshot, focus, nameOf, guessedRight, targetRight, few, pickWeight, stepWords, hasSizes })
+    scene.what = stopCard(me, numberOf(me), total, { run, world, snapshot, focus, nameOf, guessedRight, targetRight, few, pickWeight, stepWords, hasSizes, insideNotes, insideReal: inside.real })
     scene.weights = []; scene.at = null; scene.heads = null
     scene.open = state.open === me ? openCard(me, { run, snapshot, focus, nameOf, few, pickWeight }) : null
-  } else scene.what = model.what.map((it) => (it.t === 'h2' ? { ...it, text: it.text.replace(/^Step (\d+) of \d+:/, `Step ${N}.$1, inside the model:`) } : it.t === 'p' || it.t === 'note' ? { ...it, text: sub(it.text) } : it))
+  } else {
+    scene.what = model.what.map((it) => (it.t === 'h2' ? { ...it, text: it.text.replace(/^Step (\d+) of \d+:/, `Step ${N}.$1, inside the model:`) } : it.t === 'p' || it.t === 'note' ? { ...it, text: sub(it.text) } : it))
+    for (const line of insideNotes) scene.what.push({ t: 'note', text: `${line[0].toUpperCase()}${line.slice(1)}.` })
+  }
   return scene
 }
 
@@ -927,6 +985,8 @@ interface CardFacts {
   run: TrainingRunBlock; world: TrainingWorldBlock; snapshot: TrainingSnapshotBlock | null; focus: TrainingFocusBlock | null
   nameOf: (id: number) => string; guessedRight: number | null; targetRight: number | null
   few: TrainingSnapshotBlock['few_weights']; pickWeight: number; stepWords: string; hasSizes: boolean
+  /** Whether the bars inside the model are the run's saved numbers, and what the picture has to say about them. */
+  insideReal: boolean; insideNotes: string[]
 }
 
 function wholeCard(run: TrainingRunBlock, snapshot: TrainingSnapshotBlock | null, focus: TrainingFocusBlock | null, total: number, nameOf: (id: number) => string): ModelDiagramCardItemBlock[] {
@@ -965,7 +1025,8 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
       break
     case 'train.model':
       p(`The model turns the pieces so far into a share for each of the ${formatCountBlock(run.model.vocab)} pieces that could come next. It is open now: click any part inside to see that step at work.`)
-      note('A training snapshot saves the model\u2019s guesses and slopes, not the numbers inside it, so the bars inside are drawn flat. The last bar, the shares, is real.')
+      if (x.insideReal) { note('The bars inside are the run\u2019s saved numbers for this question.'); for (const line of x.insideNotes) note(line[0].toUpperCase() + line.slice(1) + '.') }
+      else note('A training snapshot saves the model\u2019s guesses and slopes, not the numbers inside it, so the bars inside show its shape only. The last bar, the shares, is real.')
       break
     case 'train.guess':
       p('Purple is the share the model gives each piece now. Training is the purple growing into the orange outlines.')

@@ -5,7 +5,12 @@ import { describe, expect, it } from 'vitest'
 import {
   nearestSnapshotIndexBlock,
   parseTrainingCurveBlock,
+  nearestTrainingValuesStepBlock,
   parseTrainingLandscapeBlock,
+  parseTrainingValuesIndexBlock,
+  trainingValuesFileBlock,
+  trainingValuesInputBlock,
+  trainingValuesWeightsFileBlock,
   parseTrainingRunBlock,
   parseTrainingSnapshotBlock,
   parseTrainingWorldBlock,
@@ -237,5 +242,66 @@ describe('the measured loss landscape', () => {
     expect(out.ok).toBe(false)
     if (!out.ok) expect(out.problems[0].at).toBe('landscape.json')
     if (!out.ok) expect(out.problems[0].message).toMatch(/^is not JSON: /)
+  })
+})
+
+// values/index.json for the small run above: snapshots at steps 0 and 10, one drawn question (place 0).
+describe('the index of a run\'s saved model values', () => {
+  const run = (() => { const parsed = parseTrainingRunBlock(RUN); if (!parsed.ok) throw new Error('the test run does not parse'); return parsed.value })()
+  const read = (doc: unknown) => parseTrainingValuesIndexBlock(JSON.stringify(doc), run)
+  const problemsOf = (doc: unknown) => { const out = read(doc); return out.ok ? [] : out.problems.map(p => `${p.at}: ${p.message}`) }
+
+  it('reads the steps, the questions, the note, each step\'s details and the block, and says where each file is', () => {
+    const detail = { step: 10, snapshot_step: true, source: 'ckpt-10.pt', sha256: 'ab12', answered_right: 1, alone_vs_window_largest_gap: 5.1e-6 }
+    expect(read({ steps: [0, 10], questions: [0], note: 'the 1 drawn question at 2 snapshots', step_details: [detail], block: 0 })).toEqual({
+      ok: true, value: { steps: [0, 10], questions: [0], note: 'the 1 drawn question at 2 snapshots', step_details: [detail], block: 0 },
+    })
+    // an index that says less is still read; what it does not say is null, never filled in
+    expect(read({ steps: [10], questions: [0] })).toEqual({ ok: true, value: { steps: [10], questions: [0], note: null, step_details: [], block: null } })
+    expect(read({ steps: [10], questions: [0], step_details: [{ step: 10, snapshot_step: true }] })).toMatchObject({ ok: true, value: { step_details: [{ step: 10, snapshot_step: true, source: null, sha256: null, answered_right: null, alone_vs_window_largest_gap: null }] } })
+    expect(trainingValuesFileBlock(10, 0)).toBe('values/10/q0.json')
+    expect(trainingValuesWeightsFileBlock(10)).toBe('values/10/weights.json')
+    expect(trainingValuesInputBlock(3)).toBe('q3')
+  })
+
+  it('takes a step that is not a snapshot step only when its own details say so, and refuses details that disagree with the run', () => {
+    // the real case: only the final weights were saved, at a step after the last snapshot
+    expect(read({ steps: [12], questions: [0], note: 'saved full weights only at the end', step_details: [{ step: 12, snapshot_step: false, source: 'final.pt' }] }).ok).toBe(true)
+    expect(read({ steps: [0, 12], questions: [0], step_details: [{ step: 12, snapshot_step: false }] }).ok).toBe(true)
+    expect(problemsOf({ steps: [0, 7], questions: [0], note: 'final weights' })).toEqual(['values/index.json steps: names step 7, which the run has no snapshot for, and no step_details entry says it is not a snapshot step'])
+    expect(problemsOf({ steps: [7], questions: [0], step_details: [{ step: 7, snapshot_step: true }] })).toEqual([
+      'values/index.json step_details[0]: says step 7 is a snapshot step, and the run says it is not',
+      'values/index.json steps: names step 7, which the run has no snapshot for, and no step_details entry says it is not a snapshot step',
+    ])
+    expect(problemsOf({ steps: [10], questions: [0], step_details: [{ step: 10, snapshot_step: false }] })).toEqual(['values/index.json step_details[0]: says step 10 is not a snapshot step, and the run says it is'])
+    expect(problemsOf({ steps: [10], questions: [0], step_details: [{ step: 0, snapshot_step: true }] })).toEqual(['values/index.json step_details[0]: is step 0, which is not in steps'])
+    expect(problemsOf({ steps: [10], questions: [0], step_details: [{ step: 10, snapshot_step: true }, { step: 10, snapshot_step: true }] })).toEqual(['values/index.json step_details[1]: is step 10 a second time'])
+    expect(problemsOf({ steps: [10], questions: [0], step_details: [{ step: 10 }] })).toEqual(['values/index.json step_details[0]: needs a step and snapshot_step (true or false)'])
+    expect(problemsOf({ steps: [10], questions: [0], step_details: { step: 10 } })).toEqual(['values/index.json step_details: is not a list'])
+  })
+
+  it('refuses a question the run does not draw, and lists that are missing, empty, out of order or not whole numbers', () => {
+    expect(problemsOf({ steps: [0], questions: [0, 1] })).toEqual(['values/index.json questions: names question 1, and the run draws 1 (0 to 0)'])
+    expect(problemsOf({ steps: [10, 0], questions: [] })).toEqual([
+      'values/index.json steps: is not a list of training steps, each above the one before',
+      'values/index.json questions: is not a list of question places, each above the one before',
+    ])
+    expect(problemsOf({ steps: [0.5], questions: [-1] })).toHaveLength(2)
+    expect(problemsOf({ questions: [0] })).toEqual(['values/index.json steps: is not a list of training steps, each above the one before'])
+    expect(problemsOf([0, 10])).toEqual(['values/index.json: is not a map of fields'])
+    expect(parseTrainingValuesIndexBlock('{', run).ok).toBe(false)
+  })
+
+  it('finds the saved step nearest a training step, the earlier one when two are as near, and none when nothing is saved', () => {
+    const index = { steps: [0, 10, 40], questions: [0], note: null, step_details: [], block: null }
+    expect(nearestTrainingValuesStepBlock(index, 0)).toBe(0)
+    expect(nearestTrainingValuesStepBlock(index, 4)).toBe(0)
+    expect(nearestTrainingValuesStepBlock(index, 5)).toBe(0)
+    expect(nearestTrainingValuesStepBlock(index, 6)).toBe(10)
+    expect(nearestTrainingValuesStepBlock(index, 26)).toBe(40)
+    expect(nearestTrainingValuesStepBlock(index, 9_999)).toBe(40)
+    expect(nearestTrainingValuesStepBlock(null, 10)).toBeNull()
+    expect(nearestTrainingValuesStepBlock(undefined, 10)).toBeNull()
+    expect(nearestTrainingValuesStepBlock({ steps: [], questions: [], note: null, step_details: [], block: null }, 10)).toBeNull()
   })
 })

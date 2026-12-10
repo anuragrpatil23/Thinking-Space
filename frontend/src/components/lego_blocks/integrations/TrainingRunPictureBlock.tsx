@@ -3,20 +3,23 @@
 // counted shares, the log ladder, the slopes on their way back, the update), and
 // a second control row scrubs or plays through the run's snapshots. Nothing sits
 // under the scene: the loss curve and the held-back questions are drawn in it.
-// Beside it, in the drawing's inspector, the input followed is shown in full; a
-// click on a piece of the batch opens it, and a choice made there moves the drawing.
+// The input followed opens in full in the app's side sheet, from the Input button
+// or a click on a piece of the batch; a choice made there moves the drawing.
 // Notes: docs/reference/TRAINING-PICTURE.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { trainingFocusAtBlock, trainingFocusBlock, type TrainingRunDataBlock, type TrainingSnapshotBlock } from '@/services/lego_blocks/units/trainingRunFormatBlock'
+import type { ModelValues } from '@/services/lego_blocks/units/modelDiagramFormatBlock'
 import { type TrainingInputTableBlock } from '@/services/lego_blocks/units/trainingDiagramLayoutBlock'
 import type { ModelDiagramSelectionBlock } from '@/services/lego_blocks/integrations/modelDiagramMountBlock'
-import TrainingInputDetailBlock from '../units/TrainingInputDetailBlock'
+import TrainingInputDetailBlock, { trainingInputDetailHeadBlock } from '../units/TrainingInputDetailBlock'
 import ModelDiagramBlock from './ModelDiagramBlock'
 
 export interface TrainingRunPictureBlockProps {
   data: TrainingRunDataBlock
   /** Fetch one snapshot by its training step. */
   loadSnapshot: (step: number) => Promise<TrainingSnapshotBlock>
+  /** Fetch the numbers inside the model for one question at one training step, when the run saved them. */
+  loadValues?: (step: number, question: number) => Promise<ModelValues | null>
   /** Fetch the input table at one training step; null when the run did not save it. */
   loadTable?: (step: number) => Promise<TrainingInputTableBlock | null>
   /** Which snapshot, as an index into the run's snapshot steps. */
@@ -36,8 +39,8 @@ const PICK_KEY = 'train.pick', PICK = 100000
 const DETAIL_KEYS = [PICK_KEY]
 const noValues = () => Promise.reject(new Error('A training picture has no values files.'))
 
-export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable, index, position, step, part, onPlace, onStep }: TrainingRunPictureBlockProps) {
-  const { run, world, curve, spec, landscape } = data
+export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable, loadValues, index, position, step, part, onPlace, onStep }: TrainingRunPictureBlockProps) {
+  const { run, world, curve, spec, landscape, valuesIndex } = data
   const steps = run.snapshot_steps
   // One fetch per snapshot, shared by the drawing and the companions under it.
   const cache = useRef(new Map<number, Promise<TrainingSnapshotBlock>>())
@@ -54,7 +57,7 @@ export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable,
   }, [loadSnapshot, steps])
   const loadByIndex = useCallback((i: number) => load(steps[i]), [load, steps])
   const tableByIndex = useMemo(() => (loadTable ? (i: number) => loadTable(steps[i]) : undefined), [loadTable, steps])
-  const training = useMemo(() => ({ run, world, curve, landscape, index, position, loadSnapshot: loadByIndex, loadTable: tableByIndex, onPlace }), [run, world, curve, landscape, index, position, loadByIndex, tableByIndex, onPlace])
+  const training = useMemo(() => ({ run, world, curve, landscape, valuesIndex, loadValues, index, position, loadSnapshot: loadByIndex, loadTable: tableByIndex, onPlace }), [run, world, curve, landscape, valuesIndex, loadValues, index, position, loadByIndex, tableByIndex, onPlace])
 
   // The snapshot shown, for the detail beside the drawing (the same fetch the drawing makes).
   const [snapshot, setSnapshot] = useState<TrainingSnapshotBlock | null>(null)
@@ -73,7 +76,7 @@ export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable,
   const onPosition = useCallback((window: number, at: number) => setChoice({ sel: { [PICK_KEY]: window * PICK + at } }), [])
   const onChosen = useCallback((i: number) => { setChoice({ sel: { [PICK_KEY]: null } }); onPlace(index, i) }, [onPlace, index])
   const detail = useMemo(() => ({
-    label: 'Input', keys: DETAIL_KEYS,
+    label: 'Input', keys: DETAIL_KEYS, ...trainingInputDetailHeadBlock(focus),
     content: <TrainingInputDetailBlock run={run} focus={focus} step={snapshot ? snapshot.step : null} onPosition={onPosition} onChosen={onChosen} />,
   }), [run, focus, snapshot, onPosition, onChosen])
 

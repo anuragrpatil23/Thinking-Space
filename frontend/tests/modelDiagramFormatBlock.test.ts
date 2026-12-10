@@ -189,6 +189,26 @@ describe('parseModelValuesBlock', () => {
     expect(result.ok && result.value.slices['attn.scores']).toMatchObject({ row_ids: [1, 4], col_ids: [1, 4] })
   })
 
+  it('keeps col_ids on an attention map and on every head\'s scores, and refuses a map whose rows are another width', () => {
+    const cut = JSON.parse(source)
+    cut.attention.attn['1'] = { rows: [[0.5, 0.5], [0.25, 0.75]], row_ids: [3, 4], col_ids: [0, 4] }
+    cut.attention_scores = { attn: { '0': { rows: [[1, -1e9]], row_ids: [4], col_ids: [0, 4] } } }
+    const result = parseModelValuesBlock(JSON.stringify(cut), 'hello', tiny())
+    expect(result.ok ? [] : result.problems).toEqual([])
+    if (!result.ok) return
+    expect(result.value.attention.attn['1']).toEqual([[0.5, 0.5], [0.25, 0.75]])
+    expect(result.value.attention_row_ids).toEqual({ attn: { '1': [3, 4] } })
+    expect(result.value.attention_col_ids).toEqual({ attn: { '1': [0, 4] } })
+    expect(result.value.attention_scores_col_ids).toEqual({ attn: { '0': [0, 4] } })
+    // a head given as plain rows has every column, and no list is made up for it
+    expect(result.value.attention_col_ids!.attn['0']).toBeUndefined()
+    cut.attention.attn['1'].col_ids = [0, 2, 4]
+    const wrong = parseModelValuesBlock(JSON.stringify(cut), 'hello', tiny())
+    expect(wrong.ok ? [] : wrong.problems).toEqual([{ at: 'attention.attn.1', message: '"col_ids" has 3 entries, and row 0 has 2 columns.' }])
+    cut.attention.attn['1'].col_ids = 'all'
+    expect(parseModelValuesBlock(JSON.stringify(cut), 'hello', tiny()).ok).toBe(false)
+  })
+
   it('refuses values that cannot be traced to a run', () => {
     const result = parseModelValuesBlock('{"tokens": []}', 'hello', tiny())
     expect(result.ok).toBe(false)
