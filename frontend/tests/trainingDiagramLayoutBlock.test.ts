@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseModelSpecBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
-import { parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
+import { parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock, trainingFocusAtBlock } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
 import {
-  TRAINING_DIAGRAM_STOPS_BLOCK, decodeFloat16Block, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock,
+  TRAINING_DIAGRAM_STOPS_BLOCK, decodeFloat16Block, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
 } from '../src/services/lego_blocks/units/trainingDiagramLayoutBlock'
 
 describe('the training picture, small parts', () => {
@@ -91,5 +91,32 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
       for (const s of scene.stops) for (const v of Object.values(s.frame)) expect(Number.isFinite(v)).toBe(true)
       for (const v of Object.values(scene.all)) expect(Number.isFinite(v)).toBe(true)
     })
+
+  it(`${name}: paints each weight table\u2019s slope and change on the part of the model it belongs to, one block at a time`, () => {
+    const { run, world, spec, snapshot } = load()
+    for (const t of snapshot.tables) expect(trainingTableAddressBlock(t.table, spec), t.table).not.toBeNull()
+    expect(trainingTableAddressBlock('blocks.2.up.weight', spec)).toEqual({ op: 'mlp', block: 2 })
+    expect(trainingTableAddressBlock('blocks.0.n1.bias', spec)).toEqual({ op: 'norm1', block: 0 })
+    expect(trainingTableAddressBlock('embed.weight', spec)).toEqual({ op: 'embed', block: null })
+    const a = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
+    const b = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.block': 3 } })
+    expect(a.labels.some((l) => l.parts.some((x) => /at block 1 of 5/.test(x[1])))).toBe(true)
+    expect(b.labels.some((l) => l.parts.some((x) => /at block 4 of 5/.test(x[1])))).toBe(true)
+    expect(a.labels.some((l) => l.parts.some((x) => /no place in the drawing/.test(x[1])))).toBe(false)
+  })
+
+  it(`${name}: follows any scored piece picked in the batch, and says when its guess is partial`, () => {
+    const { run, world, spec, snapshot } = load()
+    const w = run.windows.findIndex((x) => x.part.includes('a')), at = run.windows[w].part.findIndex((x, i) => x === 'a' && !run.chosen_positions.some((c) => c.window === w && c.position === i))
+    const picked = trainingFocusAtBlock(run, world, snapshot, w, at)!
+    expect(picked.index).toBe(-1)
+    expect(picked.partial).toBe(true)
+    expect(picked.guessed![picked.right]).toBeCloseTo(snapshot.positions[w][at]!.share, 6)
+    expect(trainingFocusAtBlock(run, world, snapshot, w, run.windows[w].part.indexOf('-'))).toBeNull()
+    const c = run.chosen_positions[0]
+    expect(trainingFocusAtBlock(run, world, snapshot, c.window, c.position)!.index).toBe(0)
+    const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.pick': w * 100000 + at } })
+    expect(scene.labels.some((l) => l.parts.some((x) => /following the piece you picked/.test(x[1])))).toBe(true)
+  })
   }
 })

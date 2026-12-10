@@ -11,8 +11,9 @@ import {
   type ModelDiagramCardItemBlock, type ModelDiagramColBlock, type ModelDiagramFrameBlock, type ModelDiagramLabelBlock,
   type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock, type ModelDiagramStopBlock, type ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
+import { modelDiagramAnchorsBlock, paintModelDiagramOverlayBlock } from './modelDiagramLayoutBlock'
 import {
-  TRAINING_AREA_ORDER, trainingFocusBlock, trainingTableGroupBlock,
+  TRAINING_AREA_ORDER, trainingFocusAtBlock, trainingFocusBlock, trainingTableGroupBlock,
   type TrainingCurveBlock, type TrainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingWorldBlock,
 } from './trainingRunFormatBlock'
 import { formatCountBlock, formatShareBlock, formatStepBlock, logLevelBlock, thinOnLogAxisBlock } from './trainingPictureMathBlock'
@@ -159,6 +160,22 @@ export function decodeFloat16Block(bytes: Uint8Array): Float32Array {
   return out
 }
 
+/**
+ * The part of the model a run's weight table belongs to, as the model file names it, and which of the
+ * repeated blocks it is in (null outside them). A run names its tables the way its training code does
+ * (`blocks.2.up.weight`), not the way the model file does (`mlp.up.weight`), so this matches by the
+ * model file's own weights first and by the op's id after. A run that wrote each table's op id would
+ * need none of this; null means the table has no place in the drawing, and the caller says so.
+ */
+export function trainingTableAddressBlock(table: string, spec: ModelSpec): { op: string; block: number | null } | null {
+  const m = /^blocks\.(\d+)\.(.+)$/.exec(table), rest = m ? m[2] : table, block = m ? Number(m[1]) : null
+  const hit = spec.ops.find((o) => o.weights.includes(rest)) ?? spec.ops.find((o) => o.weights.some((w) => w.endsWith(`.${rest}`)))
+  if (hit) return { op: hit.id, block }
+  const first = rest.split('.')[0], alias = first.replace(/^n(\d+)$/, 'norm$1')
+  const byId = spec.ops.find((o) => o.id === first || o.id === alias)
+  return byId ? { op: byId.id, block } : null
+}
+
 /** A copy of a model's scene, made `k` times its size about its own middle and set down with that middle at (x, y). */
 function shrinkScene(model: ModelDiagramSceneBlock, k: number, x: number, y: number): ModelDiagramSceneBlock {
   const c = model.all
@@ -181,7 +198,10 @@ function shrinkScene(model: ModelDiagramSceneBlock, k: number, x: number, y: num
 /** Lay a training run out at one snapshot. The same source and state always give the same scene. */
 export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagramSourceBlock, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock): ModelDiagramSceneBlock {
   const { run, world, snapshot, first } = src
-  const focus = trainingFocusBlock(run, world, snapshot, Math.max(0, Math.min(src.position, run.chosen_positions.length - 1)))
+  // the position the picture follows: one of the run's chosen ones, or any scored piece clicked in the batch
+  const picked = state.sel['train.pick'], PICK = 100000
+  const focus = (picked !== undefined ? trainingFocusAtBlock(run, world, snapshot, Math.floor(picked / PICK), picked % PICK) : null)
+    ?? trainingFocusBlock(run, world, snapshot, Math.max(0, Math.min(src.position, run.chosen_positions.length - 1)))
   const values = focus ? trainingModelValuesBlock(run, snapshot, focus) : null
   const inTraining = isTrainingStop(state.focus)
   const me = inTraining ? state.focus : null
@@ -333,10 +353,13 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
         colors.push(i >= w.pieces.length ? 'slab' : here ? 'neuron' : next ? 'fg' : part === '-' ? ['slab', slot, 0.25] : ['tile', slot, inQ ? 1 : part === 'a' ? 0.85 : 0.5])
       }
       scene.slabs.push({ c: [WX, cy, -0.06], w: SC * SP + 0.16, h: nR * SP + 0.16, d: 0.1, color: 'slab', opacity: 1, edge: slot, edgeOpacity: 0.9 })
-      scene.grids.push({ key: `${id}.${n}`, cx: WX, cy, p: SP, nR, nC: SC, w: SC * SP, h: nR * SP, heights, colors, pick: { stop: id } })
+      scene.grids.push({ key: `${id}.${n}`, cx: WX, cy, p: SP, nR, nC: SC, w: SC * SP, h: nR * SP, heights, colors, pick: { stop: id, sel: { key: 'train.pick', base: n * PICK } } })
       lab(`step:${id}`, 'word', WX - (SC * SP) / 2 - 2.4, cy, 0.2, [['', w.area]])
     })
     title(id, WX, WY + stripsH / 2 + 2.6)
+    // a piece clicked in the batch is followed in place of the run's chosen position, and said so in every view
+    if (focus && focus.index < 0) lab('*', 'pill', WX, WY - stripsH / 2 - 0.75, 0.4, [['', `following the piece you picked: next is \u201C${nameOf(focus.right)}\u201D`]], { mode: 'nudge', rank: 96 })
+    else lab(`step:${id}`, '', WX, WY - stripsH / 2 - 0.75, 0.2, [['', 'click any piece to follow it through the picture']])
     const batch = run.batch_windows ?? run.windows.length
     caption(`step:${id}`, WX, WY + stripsH / 2 + 0.5, 'act', 'THE BATCH', `${run.windows.length} windows of text, ${formatCountBlock(run.model.window)} pieces each`, [`a batch is ${formatCountBlock(batch)} windows; these ${run.windows.length} were saved. A colour is an area of maths; tall tiles are answers`])
     if (focus?.question) {
@@ -470,13 +493,15 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
 
   // ---- the row underneath, read right to left: what is done with the slopes
   const COLH = 4.4, BY = MY - BOXH / 2 - 13, BASE = BY - COLH / 2
+  const blockCount = Math.max(1, ...spec.blocks.map((b) => b.repeat ?? 1)), shownBlock = Math.max(0, Math.min(blockCount - 1, state.sel['train.block'] ?? 0))
   const high = (f: 'slope_size' | 'change_size') => Math.max(1e-12, ...[...(first?.tables ?? []), ...tables].map((t) => t[f] ?? 0))
   const chart = (id: string, cx: number, field: 'slope_size' | 'change_size', color: string) => {
     const pitch = 0.44, n = tables.length || 43, x0 = cx - ((n - 1) / 2) * pitch, top = high(field)
     const groups: { name: string; from: number; to: number }[] = []
     for (let k = 0; k < n; k++) {
       const t = tables[k], v = t ? t[field] : null, level = v === null || v === undefined ? 0 : logLevelBlock(v, top / 1e4, top), h = 0.12 + level * COLH
-      scene.slabs.push({ c: [x0 + k * pitch, BASE + h / 2, 0], w: 0.32, h, d: 0.32, color: ['tile', color, v ? 0.25 + 0.75 * level : 0], opacity: 1, edge: 'muted', edgeOpacity: 0.7, pick: { stop: id } })
+      const where = t ? trainingTableAddressBlock(t.table, spec) : null, mine = where?.block === shownBlock
+      scene.slabs.push({ c: [x0 + k * pitch, BASE + h / 2, 0], w: 0.32, h, d: 0.32, color: ['tile', color, v ? 0.25 + 0.75 * level : 0], opacity: 1, edge: mine ? 'fg' : 'muted', edgeOpacity: mine ? 1 : 0.7, pick: { stop: id, ...(where && where.block !== null ? { sel: { key: 'train.block', value: where.block } } : {}) } })
       const g = t ? trainingTableGroupBlock(t.table) : ''
       if (groups.length && groups[groups.length - 1].name === g) groups[groups.length - 1].to = k; else groups.push({ name: g, from: k, to: k })
     }
@@ -489,6 +514,23 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     return { left: x0 - 0.5, right: x0 + (n - 1) * pitch + 0.5, width: n * pitch }
   }
   const hasSizes = tables.some((t) => t.slope_size !== null)
+
+  // ---- the same sizes, drawn on the model itself: a red column (slope) and a blue one (change) over the part
+  // each weight table belongs to. The drawing shows one block for all of them, so one block's tables are shown
+  // at a time; a click on a column of the charts picks its block.
+  if (hasSizes) {
+    const anchors = modelDiagramAnchorsBlock(model), lost = new Set<string>()
+    const marks = (field: 'slope_size' | 'change_size') => tables.flatMap((t) => {
+      const where = trainingTableAddressBlock(t.table, spec), v = t[field]
+      if (!where) { lost.add(t.table); return [] }
+      if (where.block !== null && where.block !== shownBlock) return []
+      return v === null || v === undefined ? [] : [{ at: where.op, level: logLevelBlock(v, high(field) / 1e4, high(field)) }]
+    })
+    for (const a of paintModelDiagramOverlayBlock(scene, anchors, { color: SLOPE, slot: 0, slots: 2, marks: marks('slope_size') }, K)) lost.add(a)
+    paintModelDiagramOverlayBlock(scene, anchors, { color: 'ex', slot: 1, slots: 2, marks: marks('change_size') }, K)
+    lab('*', 'sl', BL + 9.5, MY + BOXH / 2 - 1.0, 0.3, [['', `red: slope, blue: change, at block ${shownBlock + 1} of ${blockCount}`]], { mode: 'slide', rank: 93 })
+    if (lost.size) lab(`step:train.back`, 'or', MX, MY - BOXH / 2 - 1.2, 0.3, [['', `no place in the drawing for: ${[...lost].slice(0, 3).join(', ')}${lost.size > 3 ? ` and ${lost.size - 3} more` : ''}`]])
+  }
 
   // ---- 6. the slopes flow back: through the box along its own lines, the other way, in their own colour
   const SX = CX
@@ -726,6 +768,7 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
       break
     case 'train.guess':
       p('Purple is the share the model gives each piece now. Training is the purple growing into the orange outlines.')
+      if (focus?.partial) note('At a piece you pick, the run saved the right piece\u2019s share and the 16 most likely pieces. Any other piece is drawn with no share; its real share is small but was not saved. The run\u2019s 12 chosen positions have every share.')
       if (x.guessedRight !== null) sizes(`guessed share of ${right}: ${formatShareBlock(x.guessedRight)}`, x.targetRight !== null ? `its target: ${formatShareBlock(x.targetRight)}` : 'its target is not among the counted pieces saved')
       break
     case 'train.gap':

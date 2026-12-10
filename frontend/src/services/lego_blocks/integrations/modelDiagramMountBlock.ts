@@ -654,9 +654,10 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       onPick(grid, row, col) {
         if (!grid.pick) return
         const id = grid.pick.stop
+        if (grid.pick.sel) state.sel[grid.pick.sel.key] = grid.pick.sel.base + row * grid.nC + col
         if (grid.pick.cells) state.sel[id] = row * grid.nC + col
         else if (grid.pick.rows) state.sel[id] = grid.pick.rows[row]
-        else if (state.focus) { state.t = row; state.sel[id] = col }
+        else if (state.focus && !grid.pick.sel) { state.t = row; state.sel[id] = col }
         const s = stops.find((x) => x.id === id)
         if (s) props.onPickBlock?.(s.opId)
         focus(id, true, grid.key)
@@ -664,6 +665,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       },
       onPickSlab(pick) {
         if (pick.t !== undefined) state.t = pick.t
+        if (pick.sel) state.sel[pick.sel.key] = pick.sel.value
         props.onPickBlock?.(pick.stop)
         focus(pick.stop)
         setNotes(true)

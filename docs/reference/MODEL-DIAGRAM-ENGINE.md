@@ -88,3 +88,14 @@ Screenshots and `report.json` land in `frontend/tests/.model-diagram-check/<name
 ## Training runs
 
 A training run is drawn by this engine too: the mount takes a `training` prop, and `trainingDiagramLayoutBlock.ts` lays out the loop with the model as one box that opens into its own steps. For that the engine gained: a stop's `label` and `sub` (steps inside a part), a sprite's `s` (size), the state's `feedback: false` (no "runs again" line), and the label class `sl` (the slopes' red). Its own notes: [TRAINING-PICTURE.md](TRAINING-PICTURE.md).
+
+## Towards a general engine: a model is a part (started 2026-12-09)
+
+Anurag, 2026-12-09: every drawn model should become a building block for later models, take general inputs, and data should be drawn on the model rather than in charts beside it. Four pieces, in the order they were started:
+
+1. **Addresses and overlays** (`modelDiagramLayoutBlock.ts`, done). `modelDiagramAnchorsBlock(scene)` lists where every op and tensor of a laid-out scene stands, by the model file's own ids; it reads the scene's own places, so it works on a scene that was moved or shrunk. `paintModelDiagramOverlayBlock(scene, anchors, overlay, k)` draws one column per number over the part it is addressed to, and returns the addresses it could not find so nothing is dropped silently. The training picture uses both to draw each weight table's slope size (red) and change size (blue) on the model's own parts. The model drawing shows one block for all the repeated ones, so one block's tables are shown at a time; a click on a column of the size charts picks its block (`sel['train.block']`). The charts stay as the second view of the same numbers.
+2. **A run names its tables its own way.** `trainingTableAddressBlock(table, spec)` matches `blocks.2.up.weight` to the model file's `mlp` op. It is a stopgap: a run that wrote each table's op id would need no matching.
+3. **Any saved input can be followed.** A click on a piece of the saved batch sets `sel['train.pick']` (window x 100000 + position) and `trainingFocusAtBlock` makes that position the one the picture follows. Only the run's chosen positions have every share saved; any other has the right piece's share and the 16 most likely, so its guess is marked `partial` and the card says so.
+4. **A model can call a model** (`modelDiagramComposeBlock.ts`, in progress by a worker session) and **data can live outside the vault** (personal repo, `diagramDataSourceOrch.ts`: an address is a vault path or `@linked-code/<folder id>/<path>`, and a vault folder holding only `data.yaml` with `source:` points at a linked folder).
+
+Not done: the layout is still one planner for one stream. Drawing a used model as a closed box that opens, for any model and not only the training picture's hand-built box, needs the layout to return a part (its box, its ports, its anchors) and to be called for each part.

@@ -379,7 +379,10 @@ export function trainingTableGroupBlock(table: string): string {
 
 export interface TrainingFocusBlock {
   chosen: TrainingChosenPositionBlock
+  /** Its place among the run's chosen positions; -1 for a position picked in the batch. */
   index: number
+  /** The guess holds only the right piece and the 16 most likely: the others were not saved at this position. */
+  partial?: boolean
   window: number
   position: number
   area: string
@@ -409,6 +412,33 @@ export function deepestCountedLevelBlock(world: TrainingWorldPositionBlock | nul
 export function trainingFocusBlock(run: TrainingRunBlock, world: TrainingWorldBlock, snapshot: TrainingSnapshotBlock | null, index: number): TrainingFocusBlock | null {
   const chosen = run.chosen_positions[index]
   if (!chosen) return null
+  return focusAt(run, world, snapshot, chosen, index)
+}
+
+/**
+ * Any scored position of the saved batch as the one the picture follows, not only the run's chosen ones.
+ * A chosen position has every share saved; any other has the right piece's share and the 16 most likely
+ * pieces, so its guess is `partial`: the pieces outside those 16 hold no number, and the drawing says so.
+ * Null when nothing is scored there.
+ */
+export function trainingFocusAtBlock(run: TrainingRunBlock, world: TrainingWorldBlock, snapshot: TrainingSnapshotBlock | null, window: number, position: number): TrainingFocusBlock | null {
+  const w = run.windows[window]
+  if (!w || position < 0 || position >= w.pieces.length || (w.part[position] !== 'q' && w.part[position] !== 'a')) return null
+  const index = run.chosen_positions.findIndex(c => c.window === window && c.position === position)
+  if (index >= 0) return focusAt(run, world, snapshot, run.chosen_positions[index], index)
+  const next = run.menu[w.pieces[position + 1]]?.piece ?? ''
+  const focus = focusAt(run, world, snapshot, { window, position, what: w.part[position] === 'a' ? 'answer piece picked in the batch' : 'question piece picked in the batch', next_piece: next }, -1)
+  const saved = snapshot?.positions[window]?.[position] ?? null
+  if (saved) {
+    const shares = new Array<number>(run.model.vocab).fill(0)
+    saved.ids.forEach((id, k) => { shares[id] = saved.shares[k] ?? 0 })
+    if (focus.right >= 0) shares[focus.right] = saved.share
+    focus.guessed = shares; focus.partial = true
+  }
+  return focus
+}
+
+function focusAt(run: TrainingRunBlock, world: TrainingWorldBlock, snapshot: TrainingSnapshotBlock | null, chosen: TrainingChosenPositionBlock, index: number): TrainingFocusBlock {
   const w = run.windows[chosen.window]
   const worldAt = trainingWorldAtBlock(world, chosen.window, chosen.position)
   const right = worldAt?.next_piece ?? w.pieces[chosen.position + 1] ?? -1
