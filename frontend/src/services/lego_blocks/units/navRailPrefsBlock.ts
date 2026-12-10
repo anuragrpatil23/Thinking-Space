@@ -39,9 +39,17 @@ const EMPTY_PREFS_BLOCK: NavRailPrefsBlock = { order: [], hidden: [], homePositi
  *  and in the command palette meanwhile. */
 export const NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK: string[] = ['/webull', '/tools']
 
+/** Rail items retired for everyone, existing profiles included. Tools was
+ *  emptied (2026-12-10: its last pages left, and a person's own tabs now each
+ *  get a rail icon of their own), so its icon leads nowhere useful. It is
+ *  hidden ONCE for every profile, at seed version 3; turning it back on in
+ *  Settings -> Navigation afterwards sticks, like any other choice. The page
+ *  stays routable and in the command palette. */
+export const NAV_RAIL_RETIRED_BLOCK: string[] = ['/tools']
+
 /** Bumped when the seeding rule below changes, so a record written by a
- *  previous (wrong) rule can be reconsidered once. */
-const SEED_VERSION_BLOCK = 2
+ *  previous rule can be reconsidered once. 3: Tools retired from the rail. */
+const SEED_VERSION_BLOCK = 3
 
 /** Keys the app writes during a cold boot, before anyone has done anything.
  *  Observed in this order on a freshly created profile: color mode, the shell
@@ -90,22 +98,28 @@ function isUntouchedRecordBlock(prefs: NavRailPrefsBlock): boolean {
 
 /** Decide this profile's starting rail once, and record which rule decided.
  *  A fresh profile gets the fresh-install hidden set; a profile showing prior
- *  use keeps everything it already shows. Re-runs only when an older seed
- *  version wrote the record AND the user has not customized it since — that
- *  is what lets a profile seeded by the earlier, broken rule be corrected. */
+ *  use keeps everything it already shows, except the retired items, which are
+ *  hidden once. Re-runs only when an older seed version wrote the record: a
+ *  record the user customized keeps every choice in it and only gains the
+ *  retired items; an untouched one is seeded afresh — that is what lets a
+ *  profile seeded by the earlier, broken rule be corrected. */
 export function seedNavRailDefaultsBlock(): void {
   const raw = getStorageItem(STORAGE_KEYS.navRailPrefs)
   if (raw !== null) {
     const current = getNavRailPrefsBlock()
     if (current.seedVersion === SEED_VERSION_BLOCK) return
     if (!isUntouchedRecordBlock(current)) {
-      setNavRailPrefsBlock({ ...current, seedVersion: SEED_VERSION_BLOCK })
+      setNavRailPrefsBlock({
+        ...current,
+        hidden: [...new Set([...current.hidden, ...NAV_RAIL_RETIRED_BLOCK])],
+        seedVersion: SEED_VERSION_BLOCK,
+      })
       return
     }
   }
   setNavRailPrefsBlock({
     ...EMPTY_PREFS_BLOCK,
-    hidden: hasPriorUseSignalBlock() ? [] : [...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK],
+    hidden: hasPriorUseSignalBlock() ? [...NAV_RAIL_RETIRED_BLOCK] : [...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK],
     seedVersion: SEED_VERSION_BLOCK,
   })
 }

@@ -55,7 +55,8 @@ Naming is **mandatory** and is how you find things:
 
 `frontend/src/personal_extension/` mirrors the same structure for personal-only, first-party
 features (F9/Webull). Public/launch builds should not grow dependencies on it. It also holds
-the two folders of **personal tabs**: `starter-tabs/` (examples, shown by the dev server only)
+the two folders of **personal tabs**: `starter-tabs/` (sample tabs: shown by the dev server, and in the installed app when
+Settings → Developer → "Show sample tabs" is on)
 and `my-tabs/` (a person's own repository, ignored by this one). Its
 `frontend/src/personal_extension/README.md` says which folder is what.
 

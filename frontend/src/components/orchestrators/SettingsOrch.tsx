@@ -133,6 +133,8 @@ import {
 } from '@/services/orchestrators/webSiteOrch'
 import type { WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
 import DeveloperSetupBlock from '@/components/lego_blocks/integrations/DeveloperSetupBlock'
+import { areSampleTabsShownBlock, setSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabsSettingBlock'
+import { PERSONAL_TAB_PROBLEMS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import ProjectsSettingsBlock from '@/components/lego_blocks/integrations/ProjectsSettingsBlock'
 import {
   getReadingKeepScreenAwake,
@@ -382,6 +384,9 @@ export default function SettingsOrch({
   const [yamlFieldsAutoHealEnabled, setYamlFieldsAutoHealEnabled] = useState(
     () => getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled,
   )
+  // What the rail shows now was decided when the app loaded; a change waits for a reload.
+  const [sampleTabsShown, setSampleTabsShownState] = useState(() => areSampleTabsShownBlock())
+  const [sampleTabsShownAtLoad] = useState(sampleTabsShown)
   const [consoleWarningsVisible, setConsoleWarningsVisibleState] = useState(
     () => isConsoleWarningsVisible(),
   )
@@ -2185,6 +2190,42 @@ export default function SettingsOrch({
                 />
               )}
             />
+          </SettingsGroupBlock>
+
+          <SettingsGroupBlock
+            heading="Personal tabs"
+            footnote={sampleTabsShown !== sampleTabsShownAtLoad
+              ? (
+                <>
+                  Takes effect when the app reloads.{' '}
+                  <button type="button" className="font-medium text-foreground underline-offset-2 hover:underline" onClick={() => window.location.reload()}>Reload now</button>
+                </>
+              )
+              : undefined}
+          >
+            <SettingsRowBlock
+              as="label"
+              label="Show sample tabs"
+              description="Four working example tabs in the side rail (Reading list, Daily log, Plants, Kit gallery): what a personal tab is built from, and what an agent copies to start one. Anything you add in them is saved under personal-tabs/starter-… in your vault."
+              control={(
+                <Switch
+                  checked={sampleTabsShown}
+                  onCheckedChange={(checked) => {
+                    setSampleTabsShownBlock(checked)
+                    setSampleTabsShownState(checked)
+                  }}
+                  aria-label="Show sample tabs"
+                />
+              )}
+            />
+            {/* A tab whose tab.tsx cannot be used is left out of the rail; this is where that is said. */}
+            {PERSONAL_TAB_PROBLEMS_BLOCK.map(problem => (
+              <SettingsRowBlock
+                key={problem.path}
+                label={`“${problem.path.split('/').slice(-2, -1)[0]}” could not be shown`}
+                description={problem.reason}
+              />
+            ))}
           </SettingsGroupBlock>
 
           <div className={SETTINGS_PANE_WIDTH_BLOCK}>

@@ -34,10 +34,10 @@ describe('nav rail default seeding', () => {
     expect(getNavRailPrefsBlock().hidden.sort()).toEqual([...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK].sort())
   })
 
-  it('leaves a profile with prior use untouched, even with no prefs record', () => {
+  it('hides only the retired Tools item on a profile with prior use and no prefs record', () => {
     localStorage.setItem(STORAGE_KEYS.aiSettings, '{"provider":"claude"}')
     seedNavRailDefaultsBlock()
-    expect(getNavRailPrefsBlock().hidden).toEqual([])
+    expect(getNavRailPrefsBlock().hidden).toEqual(['/tools'])
   })
 
   // The bug a real test profile caught: these four are written by a cold boot
@@ -58,11 +58,28 @@ describe('nav rail default seeding', () => {
     expect(getNavRailPrefsBlock().hidden.sort()).toEqual([...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK].sort())
   })
 
-  it('does not re-seed a record the user has customized', () => {
+  it('keeps every choice in a record the user has customized, and only retires Tools', () => {
     localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/new-thought'], hidden: [], homePosition: 'bottom' }))
     seedNavRailDefaultsBlock()
-    expect(getNavRailPrefsBlock().hidden).toEqual([])
+    expect(getNavRailPrefsBlock().hidden).toEqual(['/tools'])
     expect(getNavRailPrefsBlock().order).toEqual(['/new-thought'])
+  })
+
+  // Tools was emptied on 2026-12-10, so its rail icon is hidden once for everyone,
+  // including a profile the previous rule had already decided to leave alone.
+  it('retires Tools once on a profile the earlier rule had settled, Webull left showing', () => {
+    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/webull'], hidden: ['/vault-graph'], homePosition: 'top', seedVersion: 2 }))
+    seedNavRailDefaultsBlock()
+    expect(getNavRailPrefsBlock()).toMatchObject({ order: ['/webull'], hidden: ['/vault-graph', '/tools'], homePosition: 'top', seedVersion: 3 })
+  })
+
+  it('leaves Tools showing once the person has turned it back on', () => {
+    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/webull'], hidden: [], homePosition: 'bottom', seedVersion: 2 }))
+    seedNavRailDefaultsBlock()
+    setNavRailItemHiddenBlock('/tools', false)
+    seedNavRailDefaultsBlock()
+    seedNavRailDefaultsBlock()
+    expect(getNavRailPrefsBlock().hidden).toEqual([])
   })
 
   it('seeds at most once — a later launch leaves the record alone', () => {
@@ -73,10 +90,10 @@ describe('nav rail default seeding', () => {
     expect(getNavRailPrefsBlock().hidden).toEqual([])
   })
 
-  it('never overwrites prefs a user already has', () => {
+  it('never drops a choice a user already made', () => {
     setNavRailItemHiddenBlock('/vault-graph', true)
     seedNavRailDefaultsBlock()
-    expect(getNavRailPrefsBlock().hidden).toEqual(['/vault-graph'])
+    expect(getNavRailPrefsBlock().hidden).toEqual(['/vault-graph', '/tools'])
   })
 
   it('is idempotent across launches once a fresh profile starts being used', () => {
@@ -85,7 +102,7 @@ describe('nav rail default seeding', () => {
     localStorage.setItem(STORAGE_KEYS.appTheme, 'dark')
     seedNavRailDefaultsBlock()
     expect(getNavRailPrefsBlock().hidden).toEqual(['/tools'])
-    expect(getNavRailPrefsBlock().seedVersion).toBe(2)
+    expect(getNavRailPrefsBlock().seedVersion).toBe(3)
   })
 
   it('resets to the shipped default rather than to everything-visible', () => {

@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   appShellExcalidrawExpanded: 'ltm-app-shell-excalidraw-expanded',
   appShellTabs: 'ltm-app-shell-tabs',
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
+  sampleTabsShown: 'ltm-sample-tabs-shown',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
   thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',

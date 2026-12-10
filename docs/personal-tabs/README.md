@@ -45,7 +45,8 @@ frontend/src/personal_extension/
       LibraryPageBlock.tsx  ← a view
       BookPageBlock.tsx     ← one thing's own page
     README.md               ← one line per tab (the skill keeps it)
-  starter-tabs/             ← examples that ship with the app; shown by the dev server only
+  starter-tabs/             ← sample tabs that ship with the app; shown by the dev server, or when
+                              Settings → Developer → "Show sample tabs" is on
 ```
 
 The app finds every `my-tabs/<id>/tab.tsx` by itself (`frontend/src/components/lego_blocks/units/personalTabsBlock.ts`) and gives it a rail icon, an address (`/tab/<id>`) and an entry in ⌘K. **Adding a tab never edits a file outside `my-tabs/`.** That is why app updates cannot conflict with a tab.
@@ -89,6 +90,8 @@ git add -A && git commit -m "Reading list: add a board view" && git push
 To put it in the installed app, rebuild from the app's folder once the person has seen it working: `./scripts/checkpoint-ship.sh` ([CHECKPOINT-RITUAL.md](../reference/CHECKPOINT-RITUAL.md)).
 
 On another computer: clone the same tabs repository into the same place. The data is already there, because it is in the vault.
+
+If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings → Developer → Personal tabs names it and says why (`npm run tabs:check` says the same, with what to do).
 
 ## When the kit is missing something
 

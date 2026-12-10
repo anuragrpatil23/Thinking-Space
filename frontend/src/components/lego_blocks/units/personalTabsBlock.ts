@@ -1,27 +1,29 @@
 import { collectPersonalTabsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { areSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabsSettingBlock'
 
 // Finds the personal tabs present in this checkout. Two folders are looked in:
 //
 //   personal_extension/my-tabs/<id>/tab.tsx        the person's own tabs. The folder is their
 //                                                  own git repository, ignored by this one,
 //                                                  so app updates never touch it.
-//   personal_extension/starter-tabs/<id>/tab.tsx   the examples that ship with the app, shown
-//                                                  only by the dev server: they are what an
-//                                                  agent copies from, not part of anyone's app.
+//   personal_extension/starter-tabs/<id>/tab.tsx   the sample tabs that ship with the app: what
+//                                                  an agent copies from, not part of anyone's
+//                                                  app. Shown by the dev server, and in the
+//                                                  installed app only when Settings → Developer →
+//                                                  "Show sample tabs" is on
+//                                                  (sampleTabsSettingBlock.ts).
 //
 // Only each tab's small `tab.tsx` is loaded here; its page is fetched when the
 // tab is opened (docs/contracts/STARTUP-PERFORMANCE.md). When a folder is
 // missing its glob matches nothing and there are simply no tabs.
 
 const OWN_TAB_MODULES = import.meta.glob('../../../personal_extension/my-tabs/*/tab.{ts,tsx}', { eager: true })
-const STARTER_TAB_MODULES = import.meta.env.DEV
-  ? import.meta.glob('../../../personal_extension/starter-tabs/*/tab.{ts,tsx}', { eager: true })
-  : {}
+const SAMPLE_TAB_MODULES = import.meta.glob('../../../personal_extension/starter-tabs/*/tab.{ts,tsx}', { eager: true })
 
-const collected = collectPersonalTabsBlock({ ...STARTER_TAB_MODULES, ...OWN_TAB_MODULES })
+const collected = collectPersonalTabsBlock({ ...(areSampleTabsShownBlock() ? SAMPLE_TAB_MODULES : {}), ...OWN_TAB_MODULES })
 
 /** Every usable tab, in list order. */
 export const PERSONAL_TABS_BLOCK = collected.tabs
 
-/** `tab.tsx` files that are present but could not be used, with why. Shown on the Tools landing. */
+/** `tab.tsx` files that are present but could not be used, with why. */
 export const PERSONAL_TAB_PROBLEMS_BLOCK = collected.problems
