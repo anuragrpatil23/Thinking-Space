@@ -19,7 +19,7 @@ The loop is the scene, numbered in its own order:
 11. The piece table: all 354 x 128 weights as red and blue bars.
 12. The pieces, as arrows: the same table as a cloud of points. Then the next batch. A note beside the cloud, in every view, says it is a shadow and what share of the table's spread it holds (22% for maths-1m). In focus the ten digits, the right piece and the first six words of the menu are named.
 
-Under the drawing there is one companion only: the held-back questions. There is no separate loss graph.
+Nothing sits under the drawing (Anurag, 2026-12-09: a constant section under the picture is not part of the picture). The held-back questions are an island of tiles beside the globe, one tile a question, taller and darker the surer the model is of its weakest answer piece at this training step, with a count of how many are right; step 1's card lists them.
 
 ## What exists
 

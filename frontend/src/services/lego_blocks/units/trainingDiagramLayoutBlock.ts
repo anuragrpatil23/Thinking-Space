@@ -290,19 +290,34 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     })
     // the sample: a few points lifted off the globe into the block
     for (const t of taken) thin(t.p, [WX - 2.7, y + (t.p[1] - G[1]) * 0.2, 0.6], t.slot, 0.7)
+    // the questions kept out: one tile each on a small island off the globe, taller and darker the surer the
+    // model is of its weakest answer piece at this training step. They are never read, so this is the test.
+    if (run.held_back.length) {
+      const n = run.held_back.length, nC = Math.min(5, n), nR = Math.ceil(n / nC), P = 0.78, ix = x0 - 3.6, iy = G[1] - 0.6
+      const weak = run.held_back.map((_, k) => { const sh = snapshot?.held_back[k] ?? []; return sh.length ? Math.min(...sh) : null })
+      const heights = new Array<number>(nR * nC).fill(0.02), colors = new Array<Col>(nR * nC).fill('slab')
+      weak.forEach((w, k) => { heights[k] = 0.06 + (w ?? 0) * 1.3; colors[k] = ['tile', 'neuron', 0.1 + 0.9 * (w ?? 0)] })
+      scene.grids.push({ key: 'train.heldback', cx: ix, cy: iy, p: P, nR, nC, w: nC * P, h: nR * P, heights, colors, pick: { stop: id } })
+      scene.slabs.push({ c: [ix, iy, -0.07], w: nC * P + 0.3, h: nR * P + 0.3, d: 0.14, color: 'slab', opacity: 1, edge: 'bar', edgeOpacity: 1, pick: { stop: id } })
+      thin(on([-1, 0, 0.1], R), [ix + (nC * P) / 2 + 0.2, iy, 0.2], 'bar', 0.8)
+      const right = weak.filter((w) => w !== null && w > 0.5).length
+      lab('*', 'or', ix, iy + (nR * P) / 2 + 0.9, 0.2, [['', `kept out: ${n}`]], { mode: 'slide', rank: 94 })
+      lab('*', 'pill', ix, iy - (nR * P) / 2 - 0.9, 0.3, [['', snapshot ? `${right} of ${n} right` : 'loading']], { mode: 'nudge', rank: 95 })
+      lab(`step:${id}`, '', ix, iy - (nR * P) / 2 - 2.1, 0.2, [['', 'never read in training'], ['', 'a tile is one question: taller, surer']])
+    }
     // the sample: one small solid block
     scene.slabs.push({ c: [WX, y, 0], w: 5.4, h: 2.6, d: 2.2, color: ['tile', 'neuron', 0.35], opacity: 1, edge: 'neuron', edgeOpacity: 1, pick: { stop: id } })
     title(id, gx, y + R + 2.6)
     lab('*', 'pu', WX + 10.5, y + 2.4, 0.2, [['', run.questions_read ? `read: ${formatCountBlock(run.questions_read)} questions` : 'the text that was read']], { mode: 'slide', rank: 96 })
     lab(`step:${id}`, '', gx, y - R - 1.4, 0, [['nm', 'The world: every question these areas of maths can ask'], ['', 'each colour is one area. How large each one is was not recorded. Drag to turn']])
     lab(`step:${id}`, 'pu', WX + 8.5, y - 2.4, 0.2, [['', run.pieces_read ? `${formatCountBlock(run.pieces_read)} pieces, over ${formatStepBlock(run.steps ?? 0)} training steps` : ''], ['', `dataset ${run.dataset}`]])
-    if (run.held_back.length) lab(`step:${id}`, 'or', gx, y - R - 3.2, 0.2, [['', `${run.held_back.length} questions were kept out of the sample: the model never reads them`]])
+    if (run.held_back.length) lab(`step:${id}`, 'or', gx, y - R - 3.4, 0.2, [['', `${run.held_back.length} questions were kept out of the sample: the model never reads them`]])
     const a: V3 = [right + 1.3, y, 0.2], b: V3 = [WX - 3.1, y, 0.2]
     flow(id, [a, b], 'fg', 0.07)
     lab(`step:${id}`, '', (a[0] + b[0]) / 2, y + 1.0, 0.2, [['', 'a sample']])
     // a batch at a time, down to the strips
     flow(id, [[WX, y - 1.6, 0.2], [WX, WY + stripsH / 2 + 0.5, 0.2]], 'neuron')
-    frames.set(id, { cx: (x0 + WX) / 2 + 1.5, cy: y - 0.2, hw: (WX - x0) / 2 + 6.5, hh: R + 5 }); outs.set(id, [a, b])
+    frames.set(id, { cx: (x0 + WX) / 2 - 0.5, cy: y - 0.2, hw: (WX - x0) / 2 + 8.5, hh: R + 5 }); outs.set(id, [a, b])
   }
 
   // ---- the text and the batch: each saved window a strip of pieces, coloured by its area of maths
@@ -634,7 +649,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     frames.set(id, { cx: AX, cy: AY + 0.4, hw: AR + 6, hh: AR + 5 }); outs.set(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]])
   }
   {
-    const x0 = Math.min(AX - AR - 3, WX - 6.5 - 9.2 - 4), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
+    const x0 = Math.min(AX - AR - 3, WX - 6.5 - 9.2 - 8.5), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
     scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }
     // the slopes run back through all of it, so that step is seen whole
     // the slopes' road: out of the ladder, back through the box, down to the chart of their sizes
@@ -695,6 +710,7 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
       p('The world is every question these areas of maths can ask: there is no end to them. Training reads a sample. Whatever the model learns, it learns from that sample alone.')
       sizes(...(run.questions_read ? [`read: ${formatCountBlock(run.questions_read)} questions${run.pieces_read ? `, ${formatCountBlock(run.pieces_read)} pieces` : ''}`] : []), `kept out: ${run.held_back.length} questions, to test on what it never saw`)
       note('How many questions of each kind were read was not recorded with the run.')
+      if (run.held_back.length) items.push(heldBackTable(x))
       break
     case 'train.text':
       p('Training reads text. At every piece the question is the same: given the pieces so far, what comes next? The text already holds the answer, one tile to the right.')
@@ -748,6 +764,19 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
     }
   }
   return items
+}
+
+/** The questions kept out of training, each with its answer and the share the model gives its weakest piece at this step. */
+function heldBackTable(x: CardFacts): ModelDiagramCardItemBlock {
+  const names = new Map(x.run.menu.map((m) => [m.id, m.piece]))
+  const rows = [{ cells: ['never read', 'answer', 'surest of'] }, ...x.run.held_back.map((h, k) => {
+    const sh = x.snapshot?.held_back[k] ?? [], weak = sh.length ? Math.min(...sh) : null
+    // the answer's pieces are the ones after the separator; the last is the end mark
+    const answer = h.pieces.slice(h.sep + 1, h.sep + 1 + Math.max(0, sh.length - 1)).map((id) => names.get(id) ?? '').join('')
+    const asked = h.text.split('<sep>')[0]
+    return { cells: [asked.length > 22 ? `${asked.slice(0, 21)}\u2026` : asked, answer.length > 9 ? `${answer.slice(0, 8)}\u2026` : answer, weak === null ? '' : formatShareBlock(weak)], on: weak !== null && weak > 0.5 }
+  })]
+  return { t: 'table', cls: 'mx', rows }
 }
 
 function weightTable(x: CardFacts): ModelDiagramCardItemBlock {
