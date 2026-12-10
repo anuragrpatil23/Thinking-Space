@@ -115,7 +115,16 @@
     "standing",
     "share",
     "combine",
-    "update"
+    "update",
+    "world",
+    "held_back",
+    "curve",
+    "surface",
+    "landscape",
+    "slopes",
+    "slope",
+    "weights",
+    "arrows"
    ]
   },
   "mark_rule": {
@@ -2106,6 +2115,29 @@
        },
        "note": {
         "type": "string"
+       },
+       "as": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Another drawing of the same kind, one the registry lists for it: text as batch; chances as target or bars; mark as ladder; model as inside; combine as tiles; update as sizes."
+       },
+       "side_of": {
+        "type": "string",
+        "minLength": 1,
+        "description": "A side piece: it stands beside this part, in no row. Only in a method with rows."
+       },
+       "side": {
+        "enum": [
+         "above",
+         "below",
+         "left",
+         "right"
+        ]
+       },
+       "line": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Words on the line into this part."
        }
       },
       "additionalProperties": false,
@@ -2264,6 +2296,10 @@
        },
        "check": {
         "type": "boolean"
+       },
+       "view": {
+        "$ref": "#/definitions/ids",
+        "description": "Other parts the step's view takes in."
        }
       },
       "additionalProperties": false,
@@ -2300,6 +2336,36 @@
       "label",
       "note"
      ]
+    },
+    "rows": {
+     "type": "array",
+     "minItems": 1,
+     "description": "Where the parts stand, when the author chooses: rows from the top, each a list of parts or parts and a direction.",
+     "items": {
+      "anyOf": [
+       {
+        "$ref": "#/definitions/ids"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "parts": {
+          "$ref": "#/definitions/ids"
+         },
+         "direction": {
+          "enum": [
+           "right",
+           "left"
+          ]
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "parts"
+        ]
+       }
+      ]
+     }
     }
    },
    "additionalProperties": false,

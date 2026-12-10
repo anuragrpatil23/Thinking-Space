@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
@@ -57,6 +58,25 @@ const good = (name: string, v: unknown): MethodValues => {
 }
 const problems = (name: string, v: unknown) => { const p = read(name, v); return p.ok ? [] : p.problems.map((x) => `${x.at}: ${x.message}`) }
 const start = { focus: null, t: 0, sel: {} }
+
+// Scenes as they were before the part kinds moved onto the registry: one hash for the whole view and
+// for each stop, with and without numbers. METHOD_SCENES_WRITE=1 takes them again, on purpose only.
+const BEFORE = fileURLToPath(new URL('./fixtures/method-diagrams/scenes.before.json', import.meta.url))
+function sceneHashes(m: MethodSpec, v: MethodValues | null): Record<string, string> {
+  const out: Record<string, string> = {}
+  const t0 = v ? methodStartWordBlock(m, v) : 0
+  for (const focus of [null, ...methodDiagramStopsBlock(m).map((s) => s.id)]) for (const t of [...new Set([0, 1, t0])]) {
+    const scene = layoutMethodDiagramBlock(m, v, { ...start, focus, t, open: focus })
+    out[`${focus ?? 'whole'}@${t}`] = createHash('sha256').update(JSON.stringify(scene)).digest('hex').slice(0, 16)
+  }
+  return out
+}
+function expectSameAsBefore(key: string, m: MethodSpec, v: MethodValues | null) {
+  const now = sceneHashes(m, v)
+  const all: Record<string, Record<string, string>> = existsSync(BEFORE) ? JSON.parse(readFileSync(BEFORE, 'utf8')) : {}
+  if (process.env.METHOD_SCENES_WRITE === '1') { all[key] = now; writeFileSync(BEFORE, `${JSON.stringify(all, null, 1)}\n`); return }
+  expect(now).toEqual(all[key])
+}
 
 describe('a method is checked before it is drawn', () => {
   it('refuses an unknown kind, a part that reads a later one, and a part with no step', () => {
@@ -143,6 +163,7 @@ steps:`) + '  - {id: m_after, text: a, with: [s_after, p_after, one_after]}\n'
     if (!p.ok) throw new Error(JSON.stringify(p.problems))
     const scene = layoutMethodDiagramBlock(parsed.value, p.value, { ...start, focus: 'm_after', t: 1 })
     expect(scene.stops.slice(-1)[0]!.id).toBe('m_after')
+    expectSameAsBefore('teacher-marks, read again', parsed.value, p.value)
     expect(scene.stops).toHaveLength(12)
     // the view frames the marks and the average beside them, not the second field of words
     const f = scene.stops.slice(-1)[0]!.frame
@@ -347,6 +368,7 @@ describe('who wrote the text, the loop, and a check', () => {
     const v = parseMethodValuesBlock(JSON.stringify(scoreValues()), 'run', sp)
     if (!v.ok) throw new Error(JSON.stringify(v.problems))
     const scene = layoutMethodDiagramBlock(sp, v.value, start)
+    expectSameAsBefore('checker-score, looped', sp, v.value)
     const down = scene.rods.filter((r) => r.r === 0.1 && r.a[0] === r.b[0] && r.a[1] !== r.b[1])
     expect(down.length).toBeGreaterThan(0)
     for (const r of down) for (const b of scene.slabs) {
@@ -395,5 +417,12 @@ describe('what is said about the numbers', () => {
   it('counts how the marks are shared out', () => {
     expect(methodSpreadBlock([10, 1, 1, 0.001])[0]).toBe('half of it comes from 1 of the 4 words')
     expect(methodSpreadBlock([10, 1, 1, 0.001])[1]).toBe('1 word is under a tenth of the average size')
+  })
+})
+
+describe('the scenes are what they were before the part kinds moved onto the registry', () => {
+  it.each([['checker', checkerValues], ['teacher-marks', teacherValues], ['checker-score', scoreValues], ['teacher-fixed', fixedValues]] as const)('%s, with its numbers and without', (name, make) => {
+    expectSameAsBefore(name, spec(name), good(name, make()))
+    expectSameAsBefore(`${name}, no numbers`, spec(name), null)
   })
 })

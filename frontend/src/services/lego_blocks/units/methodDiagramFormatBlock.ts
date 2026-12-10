@@ -12,9 +12,18 @@
 
 import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock } from './modelDiagramFormatBlock'
+import { methodPartDrawingsBlock, methodPartGivesBlock, methodPartReadsBlock } from './methodDiagramRegistryBlock'
 
-/** The fixed list of part kinds; each has one standard shape (methodDiagramPartsBlock). */
-export const METHOD_PART_KINDS = ['question', 'text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'share', 'combine', 'update'] as const
+/**
+ * The fixed list of part kinds; each is one entry of the registry (methodDiagramRegistryBlock), which holds its
+ * shape and what it gives and reads. The first eleven are drawn on the words of a text. The rest are what a
+ * training run adds: the world it samples from, the questions it keeps out, its loss over the run, the loss as
+ * a surface, the measured landscape, slopes on their way back, one slope, a weight table, and its rows as arrows.
+ */
+export const METHOD_PART_KINDS = [
+  'question', 'text', 'model', 'chances', 'pick', 'mark', 'verdict', 'standing', 'share', 'combine', 'update',
+  'world', 'held_back', 'curve', 'surface', 'landscape', 'slopes', 'slope', 'weights', 'arrows',
+] as const
 export type MethodPartKind = (typeof METHOD_PART_KINDS)[number]
 
 /**
@@ -35,6 +44,13 @@ export interface MethodVerdictTermBlock { times: number; of: string[] }
 export interface MethodPartBlock {
   id: string
   kind: MethodPartKind
+  /** Another drawing of the same kind, where the meaning is the same and the shape is not: one of those the registry lists for the kind. */
+  as?: string
+  /** A side piece: it stands beside this other part (above it, unless `side` says otherwise), in no row of its own, and its card is shown with that part's. Only in a method that has `rows`. */
+  side_of?: string
+  side?: MethodSideBlock
+  /** Words on the line into this part. */
+  line?: string
   name?: string
   /** The parts this one reads, all listed before it. */
   in: string[]
@@ -73,6 +89,12 @@ export interface MethodPartBlock {
   note?: string
 }
 
+export const METHOD_SIDES = ['above', 'below', 'left', 'right'] as const
+export type MethodSideBlock = (typeof METHOD_SIDES)[number]
+
+/** One row of parts, in the order they stand. `left` runs it right to left, as a row that comes back does. */
+export interface MethodRowBlock { parts: string[]; direction: 'right' | 'left' }
+
 export interface MethodStepBlock {
   id: string
   name?: string
@@ -82,6 +104,8 @@ export interface MethodStepBlock {
   with?: string[]
   /** A look at how the step went, and not part of training. Its parts get an outline that says so. */
   check?: boolean
+  /** Other parts the step's view takes in, though they are not its own. */
+  view?: string[]
 }
 
 /** Training goes round: from the model after the update, back to the first part. Drawn as a line with words, never with numbers. */
@@ -105,6 +129,12 @@ export interface MethodSpec {
   /** The walk-through, in order: every part belongs to exactly one step. */
   steps: MethodStepBlock[]
   loop?: MethodLoopBlock
+  /**
+   * Where the parts stand, when the author chooses: each row in order from the top, the parts of a row in the order
+   * they stand. Every part that is not a side piece is in exactly one row. Left out, the parts run left to right in
+   * the order listed and wrap when a row is full.
+   */
+  rows?: MethodRowBlock[]
 }
 
 /** One text the method reads: the question and the answer, as the student's own words (tokens). Attempts may differ in length. */
@@ -163,46 +193,9 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v.tri
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** What a part gives to the parts that read it. */
-type Gives = 'question' | 'writer' | 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'weights'
-/** Whether a part gives a number per word, a number per attempt, or one number. */
-export function methodPartGivesBlock(part: MethodPartBlock): Gives {
-  switch (part.kind) {
-    case 'question': return 'question'
-    case 'text': return 'text'
-    case 'model': return part.closed ? 'writer' : 'model'
-    case 'chances': return 'chances'
-    case 'pick': case 'mark': return 'words'
-    case 'verdict': case 'standing': case 'share': return 'attempts'
-    case 'update': return 'weights'
-    case 'combine': return part.over === 'attempts' ? 'one' : 'attempts'
-  }
-}
-
-/** What each kind may read: every entry in `in` has to give one of these, in order where the order matters. */
-function readsProblem(part: MethodPartBlock, gives: Gives[]): string | null {
-  const only = (...want: Gives[][]) => (gives.length === want.length && want.every((w, i) => w.includes(gives[i])) ? null : undefined)
-  const said = `it reads ${gives.length ? gives.join(', ') : 'nothing'}`
-  switch (part.kind) {
-    case 'question': return gives.length ? `a question is given, not worked out; ${said}` : null
-    case 'text': return !gives.length || only(['writer']) === null ? null : `a text is written, not worked out: it reads nothing, or the closed model that wrote it; ${said}`
-    case 'model': if (part.closed) return only(['question']) === null ? null : `a closed model reads the question; ${said}`
-      return only(['text']) === null || only(['text'], ['weights']) === null ? null : `a model reads one text, and may read it with the weights an update made; ${said}`
-    case 'chances': return only(['model']) === null ? null : `chances come from one model; ${said}`
-    case 'pick': return only(['chances', 'model'], ['text']) === null ? null : `a pick reads chances (or a model, when its likeliest words are not shown) and the text, in that order; ${said}`
-    case 'mark': {
-      if (part.rule === 'surprise' || part.rule === 'log') return only(['words']) === null ? null : `a ${part.rule} mark reads one pick; ${said}`
-      if (part.rule === 'product') return only(['words'], ['words']) === null ? null : `a product reads two numbers per word; ${said}`
-      if (part.rule === 'log_ratio') return only(['words'], ['words']) === null ? null : `a log-ratio mark reads two picks; ${said}`
-      if (part.rule === 'scale') return only(['words'], ['attempts']) === null ? null : `a scaled mark reads a number per word and a number per attempt; ${said}`
-      return gives.length ? null : 'a given mark names what it was worked out from'
-    }
-    case 'verdict': return only(['text']) === null ? null : `a verdict reads the text; ${said}`
-    case 'standing': return only(['attempts']) === null ? null : `a standing reads one number per attempt; ${said}`
-    case 'share': return only(['attempts']) === null ? null : `a share divides one number per attempt by that attempt's words; ${said}`
-    case 'combine': return only([part.over === 'attempts' ? 'attempts' : 'words']) === null ? null : `a combine over ${part.over} reads one number per ${part.over === 'attempts' ? 'attempt' : 'word'}; ${said}`
-    case 'update': return gives.length === 1 && (gives[0] === 'one' || gives[0] === 'attempts') ? null : `an update reads the final number; ${said}`
-  }
-}
+export type MethodGivesBlock = 'question' | 'writer' | 'text' | 'model' | 'chances' | 'words' | 'attempts' | 'one' | 'weights' | 'world' | 'slopes' | 'table' | 'arrows' | 'nothing'
+type Gives = MethodGivesBlock
+export { methodPartGivesBlock }
 
 export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpec> {
   const problems: ModelFormatProblemBlock[] = []
@@ -227,6 +220,9 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     if (byId.has(id)) { bad(at, 'is listed twice'); continue }
     if (!METHOD_PART_KINDS.includes(p.kind as MethodPartKind)) { bad(at, `has the kind "${String(p.kind)}", which is not one of ${METHOD_PART_KINDS.join(', ')}`); continue }
     const part: MethodPartBlock = { ...(p as object), id, kind: p.kind as MethodPartKind, in: Array.isArray(p.in) ? p.in.map(String) : [] }
+    if (part.as !== undefined && !methodPartDrawingsBlock(part.kind).includes(String(part.as))) { bad(at, `is drawn as "${String(part.as)}", which is not a drawing of a ${part.kind}${methodPartDrawingsBlock(part.kind).length ? ` (${methodPartDrawingsBlock(part.kind).join(', ')})` : ': it has only its own'}`); continue }
+    if (part.side !== undefined && (part.side_of === undefined || !METHOD_SIDES.includes(part.side))) bad(at, `only a side piece has a side, and it is one of ${METHOD_SIDES.join(', ')}`)
+    if (part.line !== undefined && !text(part.line)) bad(at, 'has a line whose words are missing')
     if (part.kind === 'mark' && !METHOD_MARK_RULES.includes(part.rule as MethodMarkRule)) bad(at, `has the rule "${String(part.rule)}", which is not one of ${METHOD_MARK_RULES.join(', ')}`)
     if (part.kind === 'combine' && !(part.over === 'words' || part.over === 'attempts')) bad(at, 'has to say over: words or attempts')
     if (part.kind === 'combine' && !(part.how === 'mean' || part.how === 'sum')) bad(at, 'has to say how: mean or sum')
@@ -250,7 +246,7 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
       const source2 = byId.get(from)
       if (!source2) { bad(at, `reads "${from}", which is not a part listed before it`); known = false } else gives.push(methodPartGivesBlock(source2))
     }
-    if (known) { const problem = readsProblem(part, gives); if (problem) bad(at, problem) }
+    if (known) { const problem = methodPartReadsBlock(part, gives); if (problem) bad(at, problem) }
     if (part.scale !== undefined && (part.kind !== 'pick' || part.scale !== 'log')) bad(at, 'only a pick has a scale, and it is log')
     if (part.names !== undefined && (part.beside === undefined || !Array.isArray(part.names) || part.names.length !== 2 || !part.names.every((n) => text(n)))) bad(at, 'names are two words, for a part that stands beside another')
     if (part.beside !== undefined) {
@@ -272,21 +268,58 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     for (const x of shown) if (!byId.has(x)) bad(`steps.${id}`, `shows "${x}", which is not a part`)
     const twice = [id, ...shown].find((x, k, all) => all.indexOf(x) !== k || steps.some((y) => y.id === x || y.with?.includes(x)))
     if (twice) { bad(`steps.${id}`, `shows "${twice}", which a step shows already`); continue }
-    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group), ...(shown.length ? { with: shown } : {}), ...((s as Record<string, unknown>).check === true ? { check: true } : {}) })
+    const seen = (s as Record<string, unknown>).view, view = Array.isArray(seen) ? seen.map(String) : []
+    for (const x of view) if (!byId.has(x)) bad(`steps.${id}`, `takes "${x}" into its view, which is not a part`)
+    steps.push({ id, text: said, name: text((s as Record<string, unknown>).name), group: text((s as Record<string, unknown>).group), ...(shown.length ? { with: shown } : {}), ...((s as Record<string, unknown>).check === true ? { check: true } : {}), ...(view.length ? { view } : {}) })
   }
   for (const p of parts) if (!steps.some((s) => s.id === p.id || s.with?.includes(p.id))) bad(`parts.${p.id}`, 'has no step')
+  // ---- where the parts stand, when the author chooses
+  let rows: MethodRowBlock[] | undefined
+  if (raw.rows !== undefined) {
+    rows = []
+    for (const [n, r] of (Array.isArray(raw.rows) ? raw.rows : []).entries()) {
+      const list = Array.isArray(r) ? r : isObject(r) && Array.isArray(r.parts) ? r.parts : null
+      const direction = isObject(r) && r.direction !== undefined ? r.direction : 'right'
+      if (!list || !list.length) { bad(`rows[${n}]`, 'is a list of parts, or parts and a direction'); continue }
+      if (direction !== 'right' && direction !== 'left') bad(`rows[${n}]`, 'has a direction that is not right or left')
+      for (const x of list.map(String)) {
+        if (!byId.has(x)) bad(`rows[${n}]`, `names "${x}", which is not a part`)
+        else if (byId.get(x)!.side_of !== undefined) bad(`rows[${n}]`, `names "${x}", which is a side piece and stands beside its part`)
+        else if (rows.some((y) => y.parts.includes(x))) bad(`rows[${n}]`, `names "${x}", which is in a row already`)
+      }
+      rows.push({ parts: list.map(String), direction: direction === 'left' ? 'left' : 'right' })
+    }
+    if (!rows.length) bad('rows', 'is missing its rows')
+    for (const p of parts) if (p.side_of === undefined && !rows.some((r) => r.parts.includes(p.id))) bad(`parts.${p.id}`, 'is in no row, and is not a side piece')
+  }
+  for (const p of parts) {
+    if (p.side_of === undefined) continue
+    if (!rows) { bad(`parts.${p.id}`, 'is a side piece, which only a method with rows has'); continue }
+    // a side piece stands beside a part, which may itself be a side piece, and never, through others, beside itself
+    const seen = new Set([p.id])
+    let at: MethodPartBlock | undefined = p
+    while (at?.side_of !== undefined) { at = byId.get(at.side_of); if (!at || seen.has(at.id)) break; seen.add(at.id) }
+    if (!at || at.side_of !== undefined) bad(`parts.${p.id}`, `stands beside "${p.side_of}", which is not a part that stands in a row or beside one`)
+  }
   let loop: MethodLoopBlock | undefined
   if (raw.loop !== undefined) {
     const l = isObject(raw.loop) ? raw.loop : {}
     const from = byId.get(String(l.from)), label = text(l.label), note = text(l.note)
-    if (!from || from.kind !== 'model' || from.in.length < 2) bad('loop', 'has to start from a model that reads with the weights an update made')
-    if (!parts.length || l.to !== parts[0].id) bad('loop', 'has to go back to the first part')
+    // with rows the author places the loop: it starts from any part that follows an update, and goes back to any part listed before that one
+    const follows = (p: MethodPartBlock): boolean => p.in.some((id) => { const q = byId.get(id); return !!q && (q.kind === 'update' || follows(q)) })
+    if (rows) {
+      if (!from || !follows(from)) bad('loop', 'has to start from a part that follows an update')
+      else if (!byId.has(String(l.to)) || parts.indexOf(byId.get(String(l.to))!) >= parts.indexOf(from)) bad('loop', 'has to go back to a part listed before the one it starts from')
+    } else {
+      if (!from || from.kind !== 'model' || from.in.length < 2) bad('loop', 'has to start from a model that reads with the weights an update made')
+      if (!parts.length || l.to !== parts[0].id) bad('loop', 'has to go back to the first part')
+    }
     if (!label || !note) bad('loop', 'has to say what comes round next (label), and which step this is (note)')
     // a check is not part of training, so the loop cannot start inside one
     if (steps.some((s) => s.check && (s.id === l.from || s.with?.includes(String(l.from))))) bad('loop', 'starts inside a check')
     loop = { from: String(l.from), to: String(l.to), label: label ?? '', note: note ?? '' }
   }
-  return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, ...(knownAs ? { known_as: knownAs } : {}), summary: summary!, parts, steps, ...(loop ? { loop } : {}) } }
+  return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, ...(knownAs ? { known_as: knownAs } : {}), summary: summary!, parts, steps, ...(loop ? { loop } : {}), ...(rows ? { rows } : {}) } }
 }
 
 /** Two numbers agree when they differ by no more than the saved precision (6 significant digits) can explain. */
