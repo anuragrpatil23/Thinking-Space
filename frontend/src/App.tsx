@@ -44,7 +44,6 @@ const AssignmentQueueDockBlock = lazy(
 const ReadingPage = lazy(() => import('./components/orchestrators/ReadingOrch'))
 const VaultGraph = lazy(() => import('./pages/VaultGraph'))
 const HomeSection = lazy(() => import('./pages/HomeSection'))
-const PasswordManager = lazy(() => import('./pages/PasswordManager'))
 const WebullPage = lazy(() => import('./personal_extension/pages/WebullPage'))
 import ToolsShellBlock, { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
 import ToolsLandingBlock from './components/lego_blocks/units/ui/ToolsLandingBlock'
@@ -342,7 +341,6 @@ const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
   '/ai/chat',
   '/ai/schedules',
   '/web',
-  '/password-manager',
 ]
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
@@ -891,7 +889,6 @@ function App() {
     // AI chat and Web left the Tools list; ⌘K is their door.
     { to: '/ai/chat', label: 'AI Chat', group: 'Tools' as const, keywords: 'ai assistant chat', activePaths: ['/ai/schedules'] },
     { to: '/web', label: 'Web', group: 'Tools' as const, keywords: 'browser site' },
-    { to: '/password-manager', label: 'Passwords', group: 'Tools' as const },
   ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [primaryNavItems, utilityNavItems])
 
   // ⌘K asks the shared vault search engine for files, and ranks its own
@@ -3209,7 +3206,6 @@ function App() {
                   <Route path="/board" element={<HomeSection section="board" />} />
                   <Route element={<ToolsShellBlock />}>
                     <Route path="/tools" element={<ToolsLandingBlock />} />
-                    <Route path="/password-manager" element={<PasswordManager />} />
                   </Route>
                   <Route path="/webull" element={<WebullPage pageLabel={webullTabLabel} />} />
                   <Route

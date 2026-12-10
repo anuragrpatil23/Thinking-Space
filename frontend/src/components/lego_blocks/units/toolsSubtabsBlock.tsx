@@ -1,6 +1,5 @@
 import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import { type ComponentType } from 'react'
-import { KeyRound } from 'lucide-react'
 
 export interface ToolsSubtab {
   id: string
@@ -11,17 +10,9 @@ export interface ToolsSubtab {
   visible?: () => boolean
 }
 
-// The Tools tab is kept as a slot. Passwords is the one tool left in it,
-// because the URL document block links there.
-export const TOOLS_SUBTABS: readonly ToolsSubtab[] = [
-  {
-    id: 'password-manager',
-    label: 'Passwords',
-    to: '/password-manager',
-    icon: KeyRound,
-    isActive: (pathname) => pathname === '/password-manager',
-  },
-]
+// The Tools tab is kept as an empty slot (2026-12-10): every tool that lived
+// here was removed, and the owner has a use planned for the space.
+export const TOOLS_SUBTABS: readonly ToolsSubtab[] = []
 
 export function getVisibleToolsSubtabs(): ToolsSubtab[] {
   return TOOLS_SUBTABS.filter(tab =>

@@ -42,7 +42,7 @@ These are architecture constraints, not optional positioning variants:
 
 Current status (v2.8) — DONE: Phase 0–5, Agent Capability Transport, EPIC-3 (Extension Platform), Live Source Mode + Rebuild Pipeline, Notebook workspace upgrades, native iPhone shell/chrome.
 
-The Embedded Terminal was **removed** on 2026-12-10 (decided 2026-07-16: overkill; users run agents in their own terminal). Do not bring it back. The Tools tab was emptied the same day: it holds only Passwords and is kept as a slot; AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain for `thinkspc`.
+The Embedded Terminal was **removed** on 2026-12-10 (decided 2026-07-16: overkill; users run agents in their own terminal). Do not bring it back. The Tools tab was emptied the same day: it is an empty slot kept for a planned use (the Passwords page and the web view's password autofill went too; the password services and the vault file remain); AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain for `thinkspc`.
 
 Next up: EPIC-5 (AI Actions Everywhere), then EPIC-6 (Optional Remote/Agent Backends, later).
 
