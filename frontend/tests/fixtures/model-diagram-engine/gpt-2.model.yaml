@@ -52,7 +52,7 @@ stream: [x0, x1, x2, x_final]
 steps:
   - {id: embed, text: Each word becomes a row of 768 numbers.}
   - {id: attn, text: Each word looks back at the words before it and gathers what it needs.}
-  - {id: mlp, text: Each word's row is widened to 3,072 numbers and brought back to 768.}
-  - {id: block, text: The same steps run twelve times, with their own weights each time.}
+  - {id: mlp, text: "Each word's row is widened to 3,072 numbers and brought back to 768."}
+  - {id: block, text: "The same steps run twelve times, with their own weights each time."}
   - {id: unembed, text: The last row is read as a score for every word the network knows.}
-  - {id: output, text: The scores become chances, and the most likely word is written.}
+  - {id: output, text: "The scores become chances, and the most likely word is written."}

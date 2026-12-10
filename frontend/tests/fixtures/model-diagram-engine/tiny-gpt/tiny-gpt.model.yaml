@@ -28,5 +28,5 @@ steps:
   - {id: embed, text: Each token becomes a row of eight numbers.}
   - {id: attn, text: Each token looks back at the ones before it.}
   - {id: mlp, text: Each row is widened and narrowed again.}
-  - {id: layer, text: The same steps run twice, with their own weights.}
+  - {id: layer, text: "The same steps run twice, with their own weights."}
   - {id: unembed, text: The last row is read as a score for every word.}
