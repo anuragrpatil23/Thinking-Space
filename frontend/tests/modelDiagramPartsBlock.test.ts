@@ -49,11 +49,15 @@ describe('a model used inside another is a box that opens', () => {
   const inside = scene.stops.filter((s) => block.ops.includes(s.opId)), outside = scene.stops.filter((s) => !block.ops.includes(s.opId))
   it('closed: one box over everything the part holds, its name, and none of its steps’ titles', () => {
     const closed = drawModelDiagramPartsBlock(scene, [part], null)
-    const box = closed.slabs[closed.slabs.length - 1]
-    expect(box.pick).toEqual({ stop: inside[0].id })
-    for (const sp of scene.sprites.filter((x) => inside.some((s) => s.id === x.stop))) {
-      expect(Math.abs(sp.p[0] - box.c[0])).toBeLessThan(box.w / 2); expect(Math.abs(sp.p[1] - box.c[1])).toBeLessThan(box.h / 2)
-    }
+    const boxes = closed.slabs.slice(scene.slabs.length)
+    expect(boxes.length).toBeGreaterThanOrEqual(1)
+    for (const b of boxes) expect(b.pick).toEqual({ stop: inside[0].id })
+    const within = (p: number[]) => boxes.some((b) => Math.abs(p[0] - b.c[0]) < b.w / 2 && Math.abs(p[1] - b.c[1]) < b.h / 2)
+    // every unit of the part is in a box, and no unit of a step outside the part is
+    for (const sp of scene.sprites.filter((x) => inside.some((s) => s.id === x.stop))) expect(within(sp.p)).toBe(true)
+    for (const sp of scene.sprites.filter((x) => outside.some((s) => s.id === x.stop))) expect(within(sp.p), sp.stop).toBe(false)
+    // nothing said inside a closed box but the sizes under its bars
+    for (const l of closed.labels) if (within(l.p) && !l.cls.includes('big') && l.parts[0][1] !== 'Click the box to open it') expect(l.cls.startsWith('ruler'), `${l.cls}: ${l.parts[0][1]}`).toBe(true)
     expect(closed.labels.some((l) => l.parts[0][1] === `Transformer block, ${block.repeat} times`)).toBe(true)
     for (const s of inside) expect(closed.labels.some((l) => l.stop === s.id && !l.cls.includes('big'))).toBe(false)
     for (const s of outside) expect(closed.labels.filter((l) => l.stop === s.id).length).toBe(scene.labels.filter((l) => l.stop === s.id).length)
@@ -65,11 +69,12 @@ describe('a model used inside another is a box that opens', () => {
     const open = drawModelDiagramPartsBlock(focused, [part], at)
     expect(open.slabs).toHaveLength(focused.slabs.length)
     for (const s of inside) expect(open.labels.filter((l) => l.stop === s.id).length).toBeGreaterThanOrEqual(focused.labels.filter((l) => l.stop === s.id).length)
-    expect(open.lines.length).toBe(focused.lines.length + 4)
+    expect((open.lines.length - focused.lines.length) % 4).toBe(0)
+    expect(open.lines.length).toBeGreaterThan(focused.lines.length)
   })
   it('is drawn by the layout itself when the spec carries its parts', () => {
     const withParts = layoutModelDiagramBlock({ ...spec, parts: [part] } as ModelSpec, values, start)
-    expect(withParts.slabs.length).toBe(scene.slabs.length + 1)
+    expect(withParts.slabs.length).toBeGreaterThan(scene.slabs.length)
   })
   it('a part with nothing drawn is said, not boxed', () => {
     const none = drawModelDiagramPartsBlock(scene, [{ id: 'x', model: 'ghost', ops: ['not-an-op'] }], null)

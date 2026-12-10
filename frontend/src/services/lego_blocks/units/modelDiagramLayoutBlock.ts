@@ -1519,30 +1519,49 @@ export function modelDiagramPartBoxBlock(c: V3, w: number, h: number, stop: stri
  */
 export function drawModelDiagramPartsBlock(scene: ModelDiagramSceneBlock, parts: ModelDiagramPartBlock[], focus: string | null): ModelDiagramSceneBlock {
   const out: ModelDiagramSceneBlock = { ...scene, slabs: [...scene.slabs], labels: [...scene.labels], what: [...scene.what] }
-  const hidden = new Set<string>()
+  const hidden = new Set<string>(), closed: { x0: number; x1: number; y0: number; y1: number }[] = []
+  // rows of a drawing stand well apart; two things nearer than this in height are in the same row
+  const ROW_GAP = 6
   for (const part of parts) {
     const ops = new Set(part.ops), stops = scene.stops.filter((s) => ops.has(s.opId)), ids = new Set(stops.map((s) => s.id))
     if (!stops.length) { out.what.push({ t: 'note', text: `The part \u201C${part.name ?? part.model}\u201D has no step of its own in this drawing, so no box is drawn for it.` }); continue }
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-    const take = (x: number, y: number, hw: number, hh: number) => { x0 = Math.min(x0, x - hw); x1 = Math.max(x1, x + hw); y0 = Math.min(y0, y - hh); y1 = Math.max(y1, y + hh) }
-    for (const sp of scene.sprites) if (ids.has(sp.stop)) take(sp.p[0], sp.p[1], 1.4, 1.4)
-    for (const g of scene.grids) if (g.pick && ids.has(g.pick.stop)) take(g.cx, g.cy, g.w / 2, g.h / 2)
-    if (!Number.isFinite(x0)) for (const s of stops) take(s.frame.cx, s.frame.cy, s.frame.hw * 0.5, s.frame.hh * 0.5)
-    const open = !!focus && ids.has(focus), pad = 2.2
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2
-    const title = `${part.name ?? part.model}${(part.repeat ?? 1) > 1 ? `, ${part.repeat} times` : ''}`
-    if (open) {
-      // open: only the outline stays, so the part's edge is still seen
-      for (const [a, b] of [[[x0 - pad, y0 - pad], [x1 + pad, y0 - pad]], [[x1 + pad, y0 - pad], [x1 + pad, y1 + pad]], [[x1 + pad, y1 + pad], [x0 - pad, y1 + pad]], [[x0 - pad, y1 + pad], [x0 - pad, y0 - pad]]] as [number[], number[]][])
-        out.lines = [...out.lines, { a: [a[0], a[1], 0], b: [b[0], b[1], 0], color: 'neuron', opacity: 0.6 }]
-    } else {
-      out.slabs.push(modelDiagramPartBoxBlock([cx, cy, 0.2], w, h, stops[0].id))
-      for (const id of ids) hidden.add(id)
-      out.labels.push({ p: [cx, y0 - pad - 1.2, 0.2], cls: 'pu', parts: [['', 'Click the box to open it']], tag: '*', rank: 96, mode: 'slide' })
+    // what the part holds, as rectangles: its units and its grids
+    const held: { x: number; y: number; hw: number; hh: number }[] = []
+    for (const sp of scene.sprites) if (ids.has(sp.stop)) held.push({ x: sp.p[0], y: sp.p[1], hw: 1.4, hh: 1.4 })
+    for (const g of scene.grids) if (g.pick && ids.has(g.pick.stop)) held.push({ x: g.cx, y: g.cy, hw: g.w / 2, hh: g.h / 2 })
+    if (!held.length) for (const s of stops) held.push({ x: s.frame.cx, y: s.frame.cy, hw: s.frame.hw * 0.5, hh: s.frame.hh * 0.5 })
+    // A part can run over several rows of the drawing, and one rectangle round all of them would take in
+    // steps that are not its own. So it is boxed row by row: things whose heights overlap, or nearly, are one row.
+    held.sort((a, b) => b.y + b.hh - (a.y + a.hh))
+    const rows: { x0: number; x1: number; y0: number; y1: number }[] = []
+    for (const h of held) {
+      const row = rows[rows.length - 1]
+      if (row && h.y + h.hh > row.y0 - ROW_GAP) { row.x0 = Math.min(row.x0, h.x - h.hw); row.x1 = Math.max(row.x1, h.x + h.hw); row.y0 = Math.min(row.y0, h.y - h.hh); row.y1 = Math.max(row.y1, h.y + h.hh) }
+      else rows.push({ x0: h.x - h.hw, x1: h.x + h.hw, y0: h.y - h.hh, y1: h.y + h.hh })
     }
-    out.labels.push({ p: [cx, y1 + pad + 1.0, 0.4], cls: 'ttl big', parts: [['', title]], tag: '*', stop: stops[0].id, rank: 190, mode: 'slide', anchor: 'bottom' })
+    const open = !!focus && ids.has(focus), pad = 2.2
+    const title = `${part.name ?? part.model}${(part.repeat ?? 1) > 1 ? `, ${part.repeat} times` : ''}`
+    for (const r of rows) {
+      const x0 = r.x0 - pad, x1 = r.x1 + pad, y0 = r.y0 - pad, y1 = r.y1 + pad
+      if (open) {
+        // open: only the outline stays, so the part's edge is still seen
+        for (const [a, b] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]] as [number[], number[]][])
+          out.lines = [...out.lines, { a: [a[0], a[1], 0], b: [b[0], b[1], 0], color: 'neuron', opacity: 0.6 }]
+      } else {
+        out.slabs.push(modelDiagramPartBoxBlock([(x0 + x1) / 2, (y0 + y1) / 2, 0.2], x1 - x0, y1 - y0, stops[0].id))
+        closed.push({ x0, x1, y0, y1 })
+      }
+    }
+    const top = rows[0], last = rows[rows.length - 1]
+    if (!open) {
+      for (const id of ids) hidden.add(id)
+      out.labels.push({ p: [(last.x0 + last.x1) / 2, last.y0 - pad - 1.2, 0.2], cls: 'pu', parts: [['', 'Click the box to open it']], tag: '*', rank: 96, mode: 'slide' })
+    }
+    out.labels.push({ p: [(top.x0 + top.x1) / 2, top.y1 + pad + 1.0, 0.4], cls: 'ttl big', parts: [['', title]], tag: '*', stop: stops[0].id, rank: 190, mode: 'slide', anchor: 'bottom' })
   }
   // a closed part's own words: the titles of its steps, and what shows only when one of them is in focus
-  if (hidden.size) out.labels = out.labels.filter((l) => !(l.stop && hidden.has(l.stop) && !l.cls.includes('big')) && !(l.tag.startsWith('step:') && hidden.has(l.tag.slice(5))))
+  // and any caption that sits inside a closed box (a region's name, a note on the stream); the sizes under the bars stay
+  const inBox = (l: ModelDiagramLabelBlock) => closed.some((r) => l.p[0] > r.x0 && l.p[0] < r.x1 && l.p[1] > r.y0 && l.p[1] < r.y1)
+  if (hidden.size) out.labels = out.labels.filter((l) => l.cls.includes('big') || (!(l.stop && hidden.has(l.stop)) && !(l.tag.startsWith('step:') && hidden.has(l.tag.slice(5))) && !(inBox(l) && !l.cls.startsWith('ruler') && l.parts[0]?.[1] !== 'Click the box to open it')))
   return out
 }

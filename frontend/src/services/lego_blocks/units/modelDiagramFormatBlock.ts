@@ -5,7 +5,7 @@
 // ever receives one where every tensor, op, block and step resolves. Nothing
 // here reads a file; modelDiagramsOrch does that and hands the text in.
 
-import { load as loadYaml } from 'js-yaml'
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml'
 
 /** The fixed list of op kinds; each has one standard 3D shape in the engine. */
 export const MODEL_OP_KINDS = [
@@ -69,7 +69,58 @@ export interface ModelStepBlock {
   text: string
 }
 
+/**
+ * A call of another model, written among the ops as `kind: use`. It is not an
+ * op the engine draws: modelDiagramComposeBlock expands it into the called
+ * model's own ops before anything is laid out.
+ */
+export interface ModelUseBlock {
+  id: string
+  name?: string
+  /** The called model, by path or name; whoever expands the spec resolves it. */
+  model: string
+  /** The called model's axes set by this call: a size, or the name of one of the caller's axes. */
+  with: Record<string, ModelAxisRefBlock>
+  /** The caller's tensors bound to the called model's inputs, in order. */
+  in: string[]
+  /** The caller's tensors that stand for the called model's outputs, in order. */
+  out: string[]
+  /** How many times the called model runs in a row, each with its own weights; 1 when left out. */
+  repeat: number
+  /** Which of the repeats these are, when the model says ("every fourth block"); kept on the block a repeated use becomes. */
+  pattern?: string
+  note?: string
+  /** Its place in the file: how many drawn ops come before it. */
+  at: number
+}
+
+/** One used model inside an expanded (flat) spec: what a closed box would stand for. */
+export interface ModelUsePartBlock {
+  /** The use op's id; a use inside a use is `<outer id>/<inner id>`. */
+  id: string
+  /** The called model, as the use wrote it. */
+  model: string
+  name?: string
+  /** The caller's own sentence for this use, when one of its steps names it. */
+  text?: string
+  repeat: number
+  /** The ops of the flat spec that came from this use, in order. */
+  ops: string[]
+  /** The tensors of the flat spec that live inside this use (its ports are the caller's and are not listed). */
+  tensors: string[]
+}
+
 export interface ModelSpec {
+  /** The axes a caller may set; left out, every axis may be set. */
+  params?: string[]
+  /** The tensors that come in from outside; left out, what the ops of kind `input` give out. */
+  inputs?: string[]
+  /** The tensors handed back to a caller; left out, what the last op gives out. */
+  outputs?: string[]
+  /** The calls of other models, in file order. Absent when the file has none. */
+  uses?: ModelUseBlock[]
+  /** Set by modelDiagramComposeBlock on a spec it expanded: each used model and the ops that came from it. Never read from a file. */
+  parts?: ModelUsePartBlock[]
   source: ModelSourceBlock
   axes: Record<string, number>
   tensors: ModelTensorBlock[]
@@ -166,6 +217,42 @@ const ELEMENTWISE_KINDS: ReadonlySet<ModelOpKind> = new Set(['norm', 'act', 'add
 const LEADING_KEPT_KINDS: ReadonlySet<ModelOpKind> = new Set(['linear', 'mlp', 'attention', 'unembed'])
 
 /**
+ * The shape rules the kinds carry: a norm, act, add or position keeps its
+ * shape; a linear, mlp, attention or unembed keeps every axis but the last.
+ * The parser runs it on a file; modelDiagramComposeBlock runs it again on an
+ * expanded spec, where a caller's sizes have been set into a used model.
+ */
+export function checkModelSpecShapesBlock(spec: Pick<ModelSpec, 'axes' | 'tensors' | 'ops'>): ModelFormatProblemBlock[] {
+  const problems: ModelFormatProblemBlock[] = []
+  const problem = (at: string, message: string) => problems.push({ at, message })
+  const tensorById = new Map(spec.tensors.map(t => [t.id, t]))
+  const size = (axis: ModelAxisRefBlock): number | null => typeof axis === 'number' ? axis : spec.axes[axis] ?? null
+  const shapeOf = (id: string): Array<number | null> | null => tensorById.get(id)?.axes.map(size) ?? null
+  const same = (a: Array<number | null>, b: Array<number | null>) => a.length === b.length && a.every((n, i) => n === null || b[i] === null || n === b[i])
+  const show = (id: string) => `${id} [${(tensorById.get(id)?.axes ?? []).join(', ')}]`
+  for (const op of spec.ops) {
+    const at = `ops ${op.id}`
+    const activations = op.in.filter(id => tensorById.get(id)?.role === 'activation')
+    const first = activations[0] ? shapeOf(activations[0]) : null
+    if (!first) continue
+    if (ELEMENTWISE_KINDS.has(op.kind)) {
+      for (const id of [...activations.slice(1), ...op.out]) {
+        const shape = shapeOf(id)
+        if (shape && !same(first, shape)) problem(at, `A ${op.kind} keeps its shape, but ${show(activations[0])} and ${show(id)} disagree.`)
+      }
+    } else if (LEADING_KEPT_KINDS.has(op.kind)) {
+      for (const id of op.out) {
+        const shape = shapeOf(id)
+        if (shape && !same(first.slice(0, -1), shape.slice(0, -1))) {
+          problem(at, `A ${op.kind} keeps every axis but the last, but ${show(activations[0])} and ${show(id)} disagree.`)
+        }
+      }
+    }
+  }
+  return problems
+}
+
+/**
  * Parse and check `<model>.model.yaml`. Refuses an unknown kind, a missing
  * tensor or op, a shape that disagrees, or a step naming no id.
  */
@@ -249,12 +336,49 @@ export function parseModelSpecBlock(source: string): ModelParseResultBlock<Model
   const ops: ModelOpBlock[] = []
   const opById = new Map<string, ModelOpBlock>()
   const kinds = new Set<string>(MODEL_OP_KINDS)
+  const uses: ModelUseBlock[] = []
+  const useById = new Map<string, ModelUseBlock>()
   list(raw.ops).forEach((o, i) => {
     const id = isObject(o) ? str(o.id) : null
     const at = `ops[${i}]${id ? ` ${id}` : ''}`
     if (!isObject(o) || !id) { problem(at, 'An op has no id.'); return }
-    if (opById.has(id) || blockById.has(id)) { problem(at, `The id "${id}" is used twice.`); return }
+    if (opById.has(id) || blockById.has(id) || useById.has(id)) { problem(at, `The id "${id}" is used twice.`); return }
     const kind = str(o.kind) ?? ''
+    if (kind === 'use') {
+      // A call of another model: read here, expanded by modelDiagramComposeBlock, never drawn as it stands.
+      const model = str(o.model)
+      if (!model) problem(at, 'A use names no model ("model").')
+      const use: ModelUseBlock = { id, model: model ?? '', with: {}, in: ids(o.in), out: ids(o.out), repeat: 1, at: ops.length }
+      if (o.with !== undefined && !isObject(o.with)) problem(at, '"with" is a mapping from the called model\'s axes to sizes or to this model\'s axes.')
+      for (const [axis, value] of Object.entries(isObject(o.with) ? o.with : {})) {
+        if (isPositiveInt(value)) use.with[axis] = value
+        else if (typeof value === 'string' && value.trim()) {
+          use.with[axis] = value.trim()
+          if (!(value.trim() in axes)) problem(at, `"with" sets "${axis}" to "${value.trim()}", which is not one of this model's axes.`)
+        } else problem(at, `"with" sets "${axis}" to ${JSON.stringify(value)}, which is neither a size nor an axis name.`)
+      }
+      for (const [field, refs] of [['in', use.in], ['out', use.out]] as const) {
+        for (const ref of refs) {
+          const tensor = tensorById.get(ref)
+          if (!tensor) problem(at, `"${field}" names the tensor "${ref}", which is not in tensors.`)
+          else if (tensor.role !== 'activation') problem(at, `"${field}" names "${ref}", which is a weight.`)
+        }
+      }
+      if (use.out.length === 0) problem(at, `The use "${id}" has no output tensor.`)
+      if (o.repeat !== undefined) {
+        if (isPositiveInt(o.repeat)) use.repeat = o.repeat
+        else problem(at, `The repeat ${JSON.stringify(o.repeat)} is not a positive whole number.`)
+      }
+      const useName = str(o.name)
+      if (useName) use.name = useName
+      const useNote = str(o.note)
+      if (useNote) use.note = useNote
+      const usePattern = str(o.pattern)
+      if (usePattern) use.pattern = usePattern
+      uses.push(use)
+      useById.set(id, use)
+      return
+    }
     if (!kinds.has(kind)) problem(at, `The kind "${kind}" is not one of the known kinds (${MODEL_OP_KINDS.join(', ')}).`)
     const op: ModelOpBlock = { id, kind: kind as ModelOpKind, in: ids(o.in), out: ids(o.out), weights: ids(o.weights) }
     for (const [field, refs] of [['in', op.in], ['out', op.out], ['weights', op.weights]] as const) {
@@ -297,7 +421,7 @@ export function parseModelSpecBlock(source: string): ModelParseResultBlock<Model
     ops.push(op)
     opById.set(id, op)
   })
-  if (ops.length === 0) problem('ops', 'No ops are given.')
+  if (ops.length === 0 && uses.length === 0) problem('ops', 'No ops are given.')
 
   // Blocks name real ops, and an op claims at most the block it sits in.
   for (const block of blocks) {
@@ -311,27 +435,8 @@ export function parseModelSpecBlock(source: string): ModelParseResultBlock<Model
   // Shapes agree where a kind says they must.
   const size = (axis: ModelAxisRefBlock): number | null => typeof axis === 'number' ? axis : axes[axis] ?? null
   const shapeOf = (id: string): Array<number | null> | null => tensorById.get(id)?.axes.map(size) ?? null
-  const same = (a: Array<number | null>, b: Array<number | null>) => a.length === b.length && a.every((n, i) => n === null || b[i] === null || n === b[i])
   const show = (id: string) => `${id} [${(tensorById.get(id)?.axes ?? []).join(', ')}]`
-  for (const op of ops) {
-    const at = `ops ${op.id}`
-    const activations = op.in.filter(id => tensorById.get(id)?.role === 'activation')
-    const first = activations[0] ? shapeOf(activations[0]) : null
-    if (!first) continue
-    if (ELEMENTWISE_KINDS.has(op.kind)) {
-      for (const id of [...activations.slice(1), ...op.out]) {
-        const shape = shapeOf(id)
-        if (shape && !same(first, shape)) problem(at, `A ${op.kind} keeps its shape, but ${show(activations[0])} and ${show(id)} disagree.`)
-      }
-    } else if (LEADING_KEPT_KINDS.has(op.kind)) {
-      for (const id of op.out) {
-        const shape = shapeOf(id)
-        if (shape && !same(first.slice(0, -1), shape.slice(0, -1))) {
-          problem(at, `A ${op.kind} keeps every axis but the last, but ${show(activations[0])} and ${show(id)} disagree.`)
-        }
-      }
-    }
-  }
+  problems.push(...checkModelSpecShapesBlock({ axes, tensors, ops }))
 
   // Each stream names activations, and keeps one width all along.
   const checkStream = (at: string, line: string[]) => {
@@ -365,15 +470,103 @@ export function parseModelSpecBlock(source: string): ModelParseResultBlock<Model
     const id = isObject(s) ? str(s.id) ?? str(s.op) ?? str(s.block) : null
     const text = isObject(s) ? str(s.text) ?? str(s.say) : null
     if (!id) { problem(at, `Step ${i + 1} names no id.`); return }
-    if (!opById.has(id) && !blockById.has(id)) problem(at, `Step ${i + 1} names "${id}", which is neither an op nor a block.`)
+    if (!opById.has(id) && !blockById.has(id) && !useById.has(id)) problem(at, `Step ${i + 1} names "${id}", which is neither an op nor a block.`)
     if (!text) problem(at, `Step ${i + 1} (${id}) has no sentence.`)
     const stepName = isObject(s) ? str(s.name) : null
     steps.push(stepName ? { id, name: stepName, text: text ?? '' } : { id, text: text ?? '' })
   })
   if (steps.length === 0) problem('steps', 'No steps are given.')
 
+  // The signature, when the file gives one: the axes a caller may set, and the ports.
+  const value: ModelSpec = { source: modelSource, axes, tensors, ops, blocks, stream, streams, steps }
+  if (raw.params !== undefined) {
+    value.params = ids(raw.params)
+    for (const name of value.params) if (!(name in axes)) problem('params', `"params" names "${name}", which is not one of the model's axes.`)
+  }
+  for (const field of ['inputs', 'outputs'] as const) {
+    if (raw[field] === undefined) continue
+    const ports = ids(raw[field])
+    value[field] = ports
+    ports.forEach((ref, i) => {
+      const tensor = tensorById.get(ref)
+      if (!tensor) problem(field, `"${field}" names the tensor "${ref}", which is not in tensors.`)
+      else if (tensor.role !== 'activation') problem(field, `"${field}" names "${ref}", which is a weight.`)
+      if (ports.indexOf(ref) !== i) problem(field, `"${field}" names "${ref}" twice.`)
+    })
+  }
+  if (uses.length > 0) value.uses = uses
+
   if (problems.length > 0) return { ok: false, problems }
-  return { ok: true, value: { source: modelSource, axes, tensors, ops, blocks, stream, streams, steps } }
+  return { ok: true, value }
+}
+
+/** A model's signature: what a caller may set, hand in and get back. */
+export interface ModelSignatureBlock {
+  params: string[]
+  inputs: string[]
+  outputs: string[]
+}
+
+/**
+ * A spec's signature with the defaults filled in: every axis may be set, the
+ * inputs are what the ops of kind `input` give out, and the outputs are what
+ * the last op (or use) in the file gives out.
+ */
+export function modelSpecSignatureBlock(spec: ModelSpec): ModelSignatureBlock {
+  const uses = spec.uses ?? []
+  const lastUse = uses.filter(use => use.at === spec.ops.length).pop()
+  return {
+    params: spec.params ?? Object.keys(spec.axes),
+    inputs: spec.inputs ?? [...new Set(spec.ops.filter(op => op.kind === 'input').flatMap(op => op.out))],
+    outputs: spec.outputs ?? [...(lastUse ? lastUse.out : spec.ops[spec.ops.length - 1]?.out ?? [])],
+  }
+}
+
+/**
+ * Write a spec as `<model>.model.yaml` text, one item to a line as the
+ * generator writes it, so that parseModelSpecBlock reads it back to the same
+ * object. A use is written among the ops where it stood. `parts` is not
+ * written (it is made by expansion, never read from a file), and neither is
+ * anything the parser does not keep. `header` lines go on top as comments.
+ */
+export function serializeModelSpecBlock(spec: ModelSpec, header: string[] = []): string {
+  const flow = (value: unknown): string => dumpYaml(value, { flowLevel: 0, lineWidth: -1 }).trim()
+  const kept = (fields: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined && value !== null))
+  const lines: string[] = header.map(line => `# ${line}`)
+  lines.push(`source: ${flow(kept({ ...spec.source }))}`)
+  if (spec.params) lines.push(`params: ${flow(spec.params)}`)
+  if (spec.inputs) lines.push(`inputs: ${flow(spec.inputs)}`)
+  if (spec.outputs) lines.push(`outputs: ${flow(spec.outputs)}`)
+  lines.push(`axes: ${flow(spec.axes)}`)
+  lines.push('tensors:')
+  for (const t of spec.tensors) lines.push(`  - ${flow(kept({ id: t.id, axes: t.axes, role: t.role, note: t.note }))}`)
+  lines.push('ops:')
+  const uses = spec.uses ?? []
+  for (let i = 0; i <= spec.ops.length; i++) {
+    for (const use of uses.filter(u => u.at === i)) {
+      lines.push(`  - ${flow(kept({
+        id: use.id, name: use.name, kind: 'use', model: use.model,
+        with: Object.keys(use.with).length > 0 ? use.with : undefined,
+        in: use.in, out: use.out, repeat: use.repeat > 1 ? use.repeat : undefined, pattern: use.pattern, note: use.note,
+      }))}`)
+    }
+    const op = spec.ops[i]
+    if (!op) continue
+    lines.push(`  - ${flow(kept({
+      id: op.id, name: op.name, kind: op.kind, in: op.in, out: op.out, weights: op.weights, block: op.block,
+      mask: op.mask, heads: op.heads, kv_heads: op.kv_heads, state: op.state, act: op.act, gated: op.gated, note: op.note,
+    }))}`)
+  }
+  if (spec.blocks.length > 0) {
+    lines.push('blocks:')
+    for (const b of spec.blocks) lines.push(`  - ${flow(kept({ id: b.id, name: b.name, ops: b.ops, repeat: b.repeat, pattern: b.pattern }))}`)
+  }
+  lines.push(`stream: ${flow(spec.stream)}`)
+  if (Object.keys(spec.streams).length > 0) lines.push(`streams: ${flow(spec.streams)}`)
+  lines.push('steps:')
+  for (const s of spec.steps) lines.push(`  - ${flow(kept({ id: s.id, name: s.name, text: s.text }))}`)
+  return `${lines.join('\n')}\n`
 }
 
 /**
