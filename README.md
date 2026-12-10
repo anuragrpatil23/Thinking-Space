@@ -121,7 +121,6 @@ An infinite board with a pixel-art scene that greets you by name. Post-its, live
 - **New Note** — quick capture with emotion tags and type classification, lands as clean YAML-frontmatter Markdown
 - **AI Chat** — multi-provider (Anthropic, OpenAI, local models via LM Studio/OpenAI-compatible, Codex CLI), streaming, per-task model defaults
 - **Web** — built-in browser with bookmarks, Google Docs/Sheets via OAuth, and an RSS reader
-- **Tools** — Git insights, PDF→Markdown, transcript cleaner, Excalidraw drawing canvas, mindmap builder, an encrypted password manager
 - **Settings → Developer** — point the app at your fork of its own source and rebuild it from inside itself
 
 </details>
