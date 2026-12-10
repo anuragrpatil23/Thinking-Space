@@ -390,6 +390,12 @@ interface ElectronAPI {
   linkedFoldersCodeReadData?(id: string, relPath: string): Promise<string>
   linkedFoldersCodeStat?(id: string, relPath: string): Promise<VaultStat>
   linkedFoldersCodeRemotes?(): Promise<Array<{ owner: string; repo: string; branch: string }>>
+  /** The sfresearch sync (desktop only): the linked labbook clone and project clones, by id. */
+  sfresearchSyncFolders?(): Promise<{ labbook: string | null; repos: Array<{ id: string; repo: string }> }>
+  /** Run one of labbook's laptop.py commands; result is its JSON. */
+  sfresearchSyncRun?(request: { op: 'ssh' | 'queue-state' | 'pull' | 'pictures' | 'fetch-big'; folder?: string; runFolder?: string }): Promise<{ ok: boolean; result: Record<string, unknown> | null; error: string | null }>
+  /** Run cc-minerva's transcript copy; code 0 copied, 3 not reachable, 4 failed, 5 already running, -1 could not run. */
+  sfresearchSyncTranscripts?(): Promise<{ code: number; line: string }>
   githubSourceTokenStatus?(): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenSave?(token: string): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenClear?(): Promise<{ saved: boolean; hint: string }>

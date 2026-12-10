@@ -72,6 +72,8 @@ import {
   writeLinkedFoldersBlock,
 } from './lego_blocks/linkedFoldersBlock';
 import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlock';
+import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchClusterSyncBlock';
+import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
   readAiPlanUsageBlock,
@@ -1947,6 +1949,22 @@ ipcMain.handle('linkedFolders:codeRemotes', async () => {
   const remotes = await Promise.all(folders.map(folder => readLinkedFolderGitRemoteBlock(folder.path)));
   return remotes.filter((remote): remote is NonNullable<typeof remote> => remote !== null);
 });
+// The sfresearch sync (2026-12-10): fixed programs only, folders by id. See sfresearchClusterSyncBlock.ts.
+const sfresearchSync = createSfresearchClusterSyncBlock({
+  codeFolders: async () => {
+    const folders = (await readLinkedFoldersBlock(linkedFoldersFile())).filter(folder => folder.kind === 'code');
+    const rows = await Promise.all(folders.map(async folder => ({ id: folder.id, path: folder.path, repo: (await readLinkedFolderGitRemoteBlock(folder.path))?.repo ?? '' })));
+    return rows.filter(row => row.repo);
+  },
+  token: readGithubTokenBlock,
+  childCwd: () => {
+    const vaultRoot = readPersistedVaultRootBlock();
+    return vaultRoot && fs.existsSync(vaultRoot) ? vaultRoot : app.getPath('userData');
+  },
+});
+ipcMain.handle('sfresearchSync:folders', async () => sfresearchSync.folders());
+ipcMain.handle('sfresearchSync:run', async (_event, request: unknown) => sfresearchSync.run(request));
+ipcMain.handle('sfresearchSync:transcripts', async () => sfresearchSync.transcripts());
 // -- Linked GitHub repos: main holds the token, makes every request and applies the code-folder rules --
 ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlock.tokenStatus());
 ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));

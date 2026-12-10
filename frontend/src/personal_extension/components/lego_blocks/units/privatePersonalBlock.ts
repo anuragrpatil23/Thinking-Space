@@ -34,6 +34,15 @@ export async function privateSetCompanyIgnoredBlock(executionRoot: string, ticke
 }
 export const PrivateGapsBlock = loadGaps ? lazy(loadGaps) : null
 
+// The research tab's cluster sync lives in the private folder too. Public code only asks it to
+// catch up when the app comes to the front; without the folder this does nothing.
+const RESEARCH_SYNC_MODULES = import.meta.glob<{ siResearchSyncOrch: () => { syncDue: () => Promise<void> } }>('../../../thinkingspace-personal/services/orchestrators/siResearchSyncOrch.ts')
+const loadResearchSync = Object.values(RESEARCH_SYNC_MODULES)[0]
+
+export function privateResearchSyncDueBlock(): void {
+  if (loadResearchSync) void loadResearchSync().then(m => m.siResearchSyncOrch().syncDue()).catch(() => undefined)
+}
+
 // The company page's gaps section lives in the same private folder; without it
 // the page simply has no gaps section.
 const COMPANY_GAPS_MODULES = import.meta.glob<{ default: ComponentType<PrivateCompanyGapsPropsBlock> }>('../../../thinkingspace-personal/companyGaps.tsx')

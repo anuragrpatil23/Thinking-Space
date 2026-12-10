@@ -99,6 +99,8 @@ import { REFRESH_ALL_EVENT_BLOCK } from './services/lego_blocks/units/refreshAll
 import { useChromeStateEventBlock } from './components/lego_blocks/hooks/shared/useChromeStateEventBlock'
 import { useNativeTopChromeBlock } from './components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
+import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
+import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { PrivateSiResearchBlock, PrivateTextbooksBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { deriveAdaptiveShellStateOrch } from './services/orchestrators/uiNavigationOrch'
@@ -2284,6 +2286,8 @@ function App() {
 
   // F9 sync, app-wide: what is due runs when the app comes to the front (lazy, idle, never on a timer)
   useF9AppSyncBlock()
+  // The research tab's cluster sync, the same way (private folder; nothing without it)
+  useAppFrontTriggerBlock(privateResearchSyncDueBlock)
 
   useNativeTopChromeBlock({
     enabled: useNativeTopChrome && !needsVaultSetup,

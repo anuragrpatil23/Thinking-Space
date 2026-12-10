@@ -496,6 +496,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => { ipcRenderer.removeListener('linkedFolders:codeChanged', listener); };
   },
   linkedFoldersCodeRemotes: () => ipcRenderer.invoke('linkedFolders:codeRemotes'),
+  // The sfresearch sync: fixed programs in main, linked folders named by id (sfresearchClusterSyncBlock.ts)
+  sfresearchSyncFolders: () => ipcRenderer.invoke('sfresearchSync:folders'),
+  sfresearchSyncRun: (request: { op: string; folder?: string; runFolder?: string }) => ipcRenderer.invoke('sfresearchSync:run', request),
+  sfresearchSyncTranscripts: () => ipcRenderer.invoke('sfresearchSync:transcripts'),
   // Linked GitHub repos: main holds the token and makes every request; a repo is { owner, repo, branch }, never a URL
   githubSourceTokenStatus: () => ipcRenderer.invoke('githubSource:tokenStatus'),
   githubSourceTokenSave: (token: string) => ipcRenderer.invoke('githubSource:tokenSave', token),

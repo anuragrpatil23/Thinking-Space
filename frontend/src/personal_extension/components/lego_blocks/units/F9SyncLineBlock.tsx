@@ -9,10 +9,10 @@
 // Market data is read off F9 sync's ledger (f9SyncOrch). The sentence is about
 // yours: the rest of the market catching up behind it is said quietly, in
 // companies, never as a count of fetches.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, RefreshCw, Square, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SYNC_ACTION as ACTION, SYNC_INK as INK, SYNC_TONE_DOT as DOT, SyncLineBlock, SyncSheetFrameBlock, syncWhenBlock as whenBlock } from './SyncSheetPartsBlock'
 import { useF9SyncBlock } from '../hooks/useF9AppSyncBlock'
 import { WebullApiAccessCheckBlock } from '../integrations/WebullApiAccessCheckBlock'
 import type {
@@ -37,19 +37,6 @@ const OPEN_EVENT = 'ltm:f9-sync-open'
 export function openF9SyncPanelBlock(tab: SheetTabBlock = 'yours'): void {
   window.dispatchEvent(new CustomEvent<SheetTabBlock>(OPEN_EVENT, { detail: tab }))
 }
-
-/** "5:12 PM" today, "Mon 5:12 PM" this week, else "Nov 3" */
-function whenBlock(iso: string): string {
-  const d = new Date(iso)
-  const now = new Date()
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-}
-
-const INK = 'text-[#3b6fb6] dark:text-sky-400'
-// Blue while usable; grey when not, in both themes (dark: alone would win over disabled:)
-const ACTION = cn(INK, 'rounded-md hover:bg-sky-500/10 disabled:text-zinc-400 disabled:hover:bg-transparent dark:disabled:text-zinc-600 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50')
 
 const CADENCE: Record<F9SyncDatasetViewBlock['cadence'], string> = {
   daily: 'after each trading day',
@@ -83,14 +70,6 @@ function lineTextBlock(head: ReturnType<typeof headlineBlock>): string {
   if (head.tone === 'good' && head.lastAt) return `Synced ${whenBlock(head.lastAt)}`
   if (head.tone === 'busy') return 'Syncing'
   return head.text.replace(/ to bring up to date$/, ' to update')
-}
-
-const DOT: Record<ReturnType<typeof headlineBlock>['tone'], string> = {
-  busy: 'bg-[#3b6fb6] dark:bg-sky-400 animate-pulse motion-reduce:animate-none',
-  bad: 'bg-red-500',
-  due: 'bg-amber-500',
-  good: 'bg-emerald-500',
-  idle: 'bg-zinc-300 dark:bg-zinc-600',
 }
 
 const CELL: Record<F9SyncCellStateBlock, string> = {
@@ -180,14 +159,6 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
   onTab: (tab: SheetTabBlock) => void
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose() }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('mousedown', onDown)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onDown) }
-  }, [onClose])
   const head = headlineBlock(snap)
   const scope: F9SyncScopeBlock = tab === 'everyone' ? 'everyone' : 'yours'
   const rows = snap.datasets.filter(d => d.id !== 'webull-account' && (scope === 'yours' ? d.yours.total > 0 : d.everyone.total > d.yours.total))
@@ -218,13 +189,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
     ...(account ? [['account', 'Webull account'] as [SheetTabBlock, string]] : []),
   ]
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label="Sync"
-      className="fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-zinc-900"
-      style={{ left: Math.max(16, Math.min(anchor.left + 8, window.innerWidth - 956)), bottom: window.innerHeight - anchor.top + 6 }}
-    >
+    <SyncSheetFrameBlock anchor={anchor} label="Sync" onClose={onClose}>
       <div className="relative px-5 pb-3 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -332,7 +297,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
           </div>
         </div>
       )}
-    </div>
+    </SyncSheetFrameBlock>
   )
 }
 
@@ -348,44 +313,26 @@ export function F9SyncLineBlock({ account }: { account?: F9SyncAccountBlock }) {
     window.addEventListener(OPEN_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_EVENT, onOpen)
   }, [])
-  const lineRef = useRef<HTMLDivElement>(null)
-  const [anchor, setAnchor] = useState<DOMRect | null>(null)
-  useLayoutEffect(() => { if (open && lineRef.current) setAnchor(lineRef.current.getBoundingClientRect()) }, [open])
-
   if (!engine || !snap?.ready || snap.datasets.length === 0) return null
   const head = headlineBlock(snap)
   const share = snap.run && snap.run.total > 0 ? snap.run.done / snap.run.total : 0
-
   return (
-    <div ref={lineRef} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-[11.5px]">
-      {snap.run && (
-        <div className="absolute inset-x-0 top-[-1px] h-px">
-          <div className="h-full bg-[#3b6fb6] transition-[width] duration-300 dark:bg-sky-400" style={{ width: `${Math.round(share * 100)}%` }} />
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        // The panel closes on a click outside it; this button toggles it instead
-        onMouseDown={e => e.stopPropagation()}
-        aria-expanded={open}
-        title={`${head.sub}. Open for every kind of data.`}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-zinc-600 hover:bg-zinc-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50 dark:text-zinc-300"
-      >
-        <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOT[head.tone])} />
-        {/* When yours last synced, when all is well; otherwise what needs a look. Webull's warnings live in the sheet's tab. */}
-        <span className="truncate">{lineTextBlock(head)}</span>
-      </button>
-      <button
-        type="button"
-        disabled={!snap.canSync || (Boolean(snap.run) && snap.left.yours > 0)}
-        onClick={() => { void engine.syncNow('yours') }}
-        title={snap.canSync ? `Bring your ${snap.companies.yours} businesses up to date, with a fresh quote and your Webull positions. The whole market is in the sheet.` : 'Fetching needs the desktop app'}
-        className={cn(ACTION, 'inline-flex shrink-0 items-center gap-1 px-1.5 py-1 font-medium')}
-      >
-        <RefreshCw className={cn('h-3 w-3', snap.run && snap.left.yours > 0 && 'animate-spin motion-reduce:animate-none')} />Sync mine
-      </button>
-      {open && anchor && createPortal(<SyncPanelBlock engine={engine} snap={snap} anchor={anchor} account={account} tab={tab} onTab={setTab} onClose={() => setOpen(false)} />, document.body)}
-    </div>
+    <SyncLineBlock
+      tone={head.tone}
+      // When yours last synced, when all is well; otherwise what needs a look. Webull's warnings live in the sheet's tab.
+      text={lineTextBlock(head)}
+      title={`${head.sub}. Open for every kind of data.`}
+      share={snap.run ? share : null}
+      open={open}
+      onOpenChange={setOpen}
+      action={{
+        label: 'Sync mine',
+        title: snap.canSync ? `Bring your ${snap.companies.yours} businesses up to date, with a fresh quote and your Webull positions. The whole market is in the sheet.` : 'Fetching needs the desktop app',
+        disabled: !snap.canSync || (Boolean(snap.run) && snap.left.yours > 0),
+        spinning: Boolean(snap.run) && snap.left.yours > 0,
+        onClick: () => { void engine.syncNow('yours') },
+      }}
+      sheet={(anchor, close) => <SyncPanelBlock engine={engine} snap={snap} anchor={anchor} account={account} tab={tab} onTab={setTab} onClose={close} />}
+    />
   )
 }

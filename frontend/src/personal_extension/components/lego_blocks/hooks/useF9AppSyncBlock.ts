@@ -9,8 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { REFRESH_ALL_EVENT_BLOCK } from '@/services/lego_blocks/units/refreshAllEventBlock'
 import type { F9SyncEngineBlock, F9SyncSnapshotBlock } from '@/personal_extension/services/orchestrators/f9SyncOrch'
 import { registerPrivateF9SyncBlock } from '../units/privatePersonalBlock'
-
-const SETTLE_MS = 4000
+import { useAppFrontTriggerBlock } from './useAppFrontTriggerBlock'
 
 let engine: Promise<F9SyncEngineBlock> | null = null
 
@@ -46,35 +45,12 @@ export function useF9SyncBlock(): { engine: F9SyncEngineBlock | null; snap: F9Sy
 }
 
 export function useF9AppSyncBlock(): void {
+  useAppFrontTriggerBlock(() => { void loadF9SyncEngineBlock().then(e => e.syncDue()) })
   useEffect(() => {
     // Desktop only: every dataset fetches through the Electron main process
     if (!window.electronAPI?.isElectron) return
-    let settle: number | null = null
-    let idle: number | null = null
-    const cancel = () => {
-      if (settle !== null) window.clearTimeout(settle)
-      if (idle !== null && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle)
-      settle = idle = null
-    }
-    const schedule = () => {
-      cancel()
-      if (document.visibilityState !== 'visible') return
-      settle = window.setTimeout(() => {
-        settle = null
-        const go = () => { idle = null; void loadF9SyncEngineBlock().then(e => e.syncDue()) }
-        if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(go, { timeout: 10_000 })
-        else go()
-      }, SETTLE_MS)
-    }
-    const onVisibility = () => (document.visibilityState === 'visible' ? schedule() : cancel())
     const onRefreshAll = () => { void loadF9SyncEngineBlock().then(e => e.syncNow('yours')) }
-    schedule()
-    document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener(REFRESH_ALL_EVENT_BLOCK, onRefreshAll)
-    return () => {
-      cancel()
-      document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener(REFRESH_ALL_EVENT_BLOCK, onRefreshAll)
-    }
+    return () => window.removeEventListener(REFRESH_ALL_EVENT_BLOCK, onRefreshAll)
   }, [])
 }
