@@ -16,6 +16,7 @@ export function WorkspaceShellBlock({
   shell,
   sidebar,
   sidebarFooter,
+  inspector,
   shellRef,
   paneClassName = WORKSPACE_GROUND_CLASS_BLOCK,
   paneProps,
@@ -26,6 +27,8 @@ export function WorkspaceShellBlock({
   sidebar: ReactNode
   /** Pinned under the sidebar on desktop: how fresh the data is, a sync button. */
   sidebarFooter?: ReactNode
+  /** A column at the right, beside the page, for what is selected on it (an InspectorPanelBlock). Null when nothing is. */
+  inspector?: ReactNode
   shellRef?: Ref<HTMLDivElement>
   /** The page pane's ground and margins. Defaults to the grey workspace ground. */
   paneClassName?: string
@@ -69,12 +72,15 @@ export function WorkspaceShellBlock({
         </aside>
       )}
 
+      {/* data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
       <div
+        data-workspace-pane=""
         {...paneProps}
         className={cn('relative min-w-0 overflow-auto', paneClassName, phoneListMode ? 'hidden' : 'flex-1')}
       >
         {children}
       </div>
+      {!phoneListMode && inspector}
     </div>
   )
 }

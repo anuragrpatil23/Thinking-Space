@@ -21,13 +21,22 @@ it on disk, gives it a rail icon and a route, and nothing outside the folder is 
   loaded by `components/orchestrators/WebullOrch.tsx`.
 - It is drawn in the general workspace frame and sidebar (`WorkspaceShellBlock`,
   `WorkspaceSidebarBlock`) and from the general visual parts (`WorkspacePartsBlock.tsx`); personal
-  tabs use the same ones. `components/lego_blocks/units/F9NativeBlock.tsx`, `F9SidePanelBlock.tsx`
-  and `F9MonthTimelineBlock.tsx` are one-line re-exports of those under their old names, kept
-  for the private folder; new code imports the general names.
+  tabs use the same ones. Nothing general is kept under an F9 name: what is left in
+  `components/lego_blocks/units/` is about markets (price charts, ticker logos, the Feed's
+  chart colours in `feedPastelsBlock.ts`).
 - Webull calls go through Electron main-process IPC. The app key and secret are entered in
   Settings → Webull and kept encrypted on the device, never in a file here.
 - Optional route overrides (`VITE_WEBULL_*`) are read from the frontend env file; the code
   that reads each one is the reference for its name and default.
+
+## si-research and the boards
+
+si-research (in the private folder) runs in the same shared frame and sidebar as F9. The
+pieces its boards and panels were built from are general and live at the app level:
+the canvas (`components/orchestrators/FreeformCanvasOrch.tsx`), and in
+`components/lego_blocks/units/ui/` the board sheet, board page, linked board, palette and hand
+font, inspector, record panel and markdown text. The private folder keeps only what is about
+research records or gaps, and passes its data to those pieces.
 
 ## The private folder
 

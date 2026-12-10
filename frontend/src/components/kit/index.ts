@@ -25,6 +25,21 @@ export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/Works
 export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 export { SidePanelBlock, DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 
+// ── A board on a canvas, and what is selected on it ──
+export { default as BoardPageBlock } from '@/components/lego_blocks/units/ui/BoardPageBlock'
+export { BoardSheetBlock, useBoardDotsBlock } from '@/components/lego_blocks/units/ui/BoardSheetBlock'
+export { LinkedBoardBlock, type LinkedBoardBoxBlock, type BoardFillBlock } from '@/components/lego_blocks/units/ui/LinkedBoardBlock'
+export { layoutLinkedBoardBlock, type LinkedBoardNodeBlock, type LinkedBoardLayoutBlock } from '@/services/lego_blocks/units/linkedBoardLayoutBlock'
+export { InspectorPanelBlock, InspectorSectionBlock, InspectorLinksBlock, type InspectorLinkBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
+export {
+  default as RecordPanelBlock,
+  RecordPanelLeadBlock,
+  RecordPanelSectionBlock,
+  RecordPanelTextBlock,
+  type RecordPanelOutlineRowBlock,
+} from '@/components/lego_blocks/units/ui/RecordPanelBlock'
+export { default as MarkdownTextBlock } from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
+
 // ── Showing things ──
 export { DataTableBlock, TableCellBlock, type DataTableColumnBlock, type DataTableGroupBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'

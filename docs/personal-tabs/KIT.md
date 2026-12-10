@@ -28,6 +28,10 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
 | show things moving through stages | `BoardBlock` |
+| show things joined by what led to what, on a canvas you can move and zoom | `LinkedBoardBlock` on a `BoardSheetBlock`, inside a `BoardPageBlock` |
+| show what is selected on a board, beside it | `InspectorPanelBlock` in the frame's `inspector` |
+| open one thing to read at length, over the page | `RecordPanelBlock` |
+| show a note's text with its lists, tables and code | `MarkdownTextBlock` |
 | show things by date | `CalendarMonthBlock` |
 | show what happened, in order | `TimelineBlock` |
 | show one important number | `StatBlock` in a `StatRowBlock` |
@@ -38,7 +42,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | show a state or a label on a thing | `ChipBadgeBlock` |
-| show text the person or the AI wrote | `LightMarkdownTextBlock` |
+| show a line or two the AI wrote (bold and headings only) | `LightMarkdownTextBlock` |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
 | look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
@@ -79,8 +83,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`. With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
-| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, trailing, active, onSelect`). `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. | — |
+| `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`, `inspector` (a column at the right for what is selected on the page). With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
+| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, trailing, active, onSelect`). `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds, and with `heading` its name is itself a link: for a few projects, each with its own views (si-research's sidebar). | — |
 | `TabPageBlock` | Each view and each thing's page. Props `title`, `description` (one line under it), `meta` (small text on the right), `actions`, `toolbar`, `aside` (the summary column). | Setting margins or the ground: the frame does that. |
 | `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
 | `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
@@ -95,6 +99,21 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
 | `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
 | `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
+
+## A board on a canvas, and what is selected on it
+
+These are si-research's and F9's boards, made general. A board answers "how do these connect, and in what order did they happen"; a table cannot.
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `LinkedBoardBlock` | Things grew out of one another and that is what the person wants to see: pale boxes joined by arrows, time running down, the day in handwriting at the left. Props `title`, `layout`, `boxOf` (id → a `LinkedBoardBoxBlock`: `kind, title, fill, parked, note, branches`), `isDashedLink`, `selected`, `onSelect`, `onToggleBranch`. `fill` is a `BoardFillBlock` name (`mint`, `cyan`, `lavender`, `pink`, `amber`, `idea`, …): one fill per kind of thing, the same everywhere. | Things with no links between them: that is a table or a `BoardBlock`. |
+| `layoutLinkedBoardBlock` | Works out where each box goes, from `LinkedBoardNodeBlock`s (`id, day, parents`). Returns a `LinkedBoardLayoutBlock`. Wrap in `useMemo`. Places are never stored: they follow the links. | — |
+| `BoardSheetBlock` | The canvas a board sits on: drag to move, pinch or ctrl-scroll to zoom, a small map in the corner, dots that can be turned off. Pass `canvas`, `fill`, and `dots` / `onDotsChange` from `useBoardDotsBlock()`. | Anything that is not a board. |
+| `useBoardDotsBlock` | The person's dots setting, the same on every board: `const [dots, setDots] = useBoardDotsBlock()`. | — |
+| `BoardPageBlock` | A view whose board is the whole page: one slim bar that never moves (title, actions) and the canvas under it, edge to edge. Pass `canvas`, `onBack={null}`, `backLabel=""`, `title`, `actions`. Use it in place of `TabPageBlock` for that view. | A page with other content than the board. |
+| `InspectorPanelBlock` | Something is selected on a board (or a row) and the person wants to see how it connects while still using the board. Goes in `TabWorkspaceBlock`'s `inspector`. Props `meta`, `title`, `action` (one button, usually "Read it"), `onClose`; inside it `InspectorSectionBlock`s ("Led here by", "Led to") holding `InspectorLinksBlock` (`InspectorLinkBlock[]`: `key, kind, label, note, onOpen`). | Reading at length, or a form. |
+| `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
+| `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. | Editing. |
 
 ## Showing things
 
@@ -114,7 +133,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). At most six series (`ChartSeriesBlock[]`), one scale. Show the same numbers as a table too. | One number, or two measures in different units (two charts). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
 | `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
-| `LightMarkdownTextBlock` | Text written by the person or the AI, with bold, lists and links. | Editing. |
+| `LightMarkdownTextBlock` | A line or two from the AI: bold, `code` and headings only, everything else as typed. | A note's text: `MarkdownTextBlock`. |
 
 ## Nothing to show, still loading, something broke
 

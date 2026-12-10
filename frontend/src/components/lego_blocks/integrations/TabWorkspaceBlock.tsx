@@ -30,6 +30,7 @@ export function TabWorkspaceBlock({
   title,
   sections = [],
   sidebarFooter,
+  inspector,
   children,
 }: {
   /** The tab's id (its folder's name). */
@@ -39,6 +40,8 @@ export function TabWorkspaceBlock({
   sections?: WorkspaceNavSectionBlock[]
   /** Pinned under the sidebar: how fresh the data is, a refresh. */
   sidebarFooter?: ReactNode
+  /** A column at the right for what is selected on the page (an InspectorPanelBlock), as on a canvas board. Null when nothing is. */
+  inspector?: ReactNode
   children: ReactNode
 }) {
   const hasSidebar = sections.length > 0
@@ -73,6 +76,7 @@ export function TabWorkspaceBlock({
           />
         )}
         sidebarFooter={sidebarFooter}
+        inspector={inspector}
       >
         {children}
       </WorkspaceShellBlock>

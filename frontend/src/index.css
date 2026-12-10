@@ -603,27 +603,20 @@
      it (sidebar, pages, tables, the month timelines) is thin, hidden at
      rest, faint while the pointer is inside it, clearer while scrolling.
      `*:hover` here only lights the scrollers the pointer is in. */
-  /* A workspace tab's frame (WorkspaceShellBlock). `.ltm-webull-shell` is the
-     same frame's first name, still written by the private folder's tabs. */
+  /* A workspace tab's frame (WorkspaceShellBlock): F9, si-research, personal tabs. */
   .ltm-app-shell .ltm-workspace-shell,
-  .ltm-app-shell .ltm-workspace-shell *,
-  .ltm-app-shell .ltm-webull-shell,
-  .ltm-app-shell .ltm-webull-shell * {
+  .ltm-app-shell .ltm-workspace-shell * {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
 
   .ltm-app-shell .ltm-workspace-shell:hover,
-  .ltm-app-shell .ltm-workspace-shell *:hover,
-  .ltm-app-shell .ltm-webull-shell:hover,
-  .ltm-app-shell .ltm-webull-shell *:hover {
+  .ltm-app-shell .ltm-workspace-shell *:hover {
     scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
   }
 
   .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell *,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-webull-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-webull-shell * {
+  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell * {
     scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
   }
 

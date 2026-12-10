@@ -50,8 +50,8 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   the visual parts (`frontend/src/components/lego_blocks/units/ui/WorkspacePartsBlock.tsx`).
   A piece that more than one tab could use is written once, under a general name, in the
   shared folders. If it exists under a feature's name (`F9…`, `Webull…`), move it and rename
-  it; do not write a second one. The old name may stay as a one-line re-export only while a
-  separate repository still imports it.
+  it; do not write a second one, and do not leave the old name behind as a re-export: change
+  every importer, the private folder's included (it has a branch beside each public one).
 - `frontend/src/components/kit/index.ts` is the one barrel file in the app (the exception to
   "no barrels"). It is the only app import a personal tab may use. Everything it exports has
   an entry in `docs/personal-tabs/KIT.md`; `frontend/tests/kitCatalog.test.ts` keeps the two

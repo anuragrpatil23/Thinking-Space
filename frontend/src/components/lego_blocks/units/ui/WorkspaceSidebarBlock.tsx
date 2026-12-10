@@ -50,6 +50,18 @@ export interface WorkspaceNavGroupBlock {
   countTitle?: string
   /** After the group's name in the phone list's heading: "16/30 studied". */
   phoneCount?: string
+  /**
+   * False for a group that never folds: every item is always one click away.
+   * Use it when the groups are few and each holds a handful of views (a project
+   * and its pages), not a long list of things.
+   */
+  folds?: boolean
+  /**
+   * Makes the group's name a link to the group itself (a project's own page),
+   * drawn in the accent colour while it or one of its items is on screen.
+   * Only for a group that does not fold, where the name has no folding to do.
+   */
+  heading?: { current: boolean; onSelect: () => void }
   items: WorkspaceNavItemBlock[]
 }
 
@@ -154,7 +166,7 @@ export function WorkspaceSidebarBlock({
                   {group.items.map(item => (
                     <PhoneListRowBlock
                       key={item.id}
-                      icon={item.phoneLeading ?? item.leading}
+                      icon={item.icon ? <item.icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.phoneLeading ?? item.leading}
                       label={item.label}
                       trailing={item.phoneTrailing ?? trailingOf(item, false)}
                       onClick={item.onSelect}
@@ -210,11 +222,30 @@ export function WorkspaceSidebarBlock({
           {section.groups && (
             <div className="space-y-0.5">
               {section.groups.filter(group => group.items.length > 0).map((group) => {
-                const open = openGroups.has(group.id)
+                const folds = group.folds !== false
+                const open = !folds || openGroups.has(group.id)
                 // Folded, a group still shows the thing you're on, so the sidebar says where you are.
                 const visible = open ? group.items : group.items.filter(item => item.active)
                 return (
-                  <div key={group.id}>
+                  <div key={group.id} className={cn(!folds && 'mb-2')}>
+                    {!folds ? (
+                      <button
+                        type="button"
+                        onClick={group.heading?.onSelect}
+                        disabled={!group.heading}
+                        aria-current={group.heading?.current ? 'true' : undefined}
+                        title={group.hint}
+                        className={cn(
+                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-[13px] font-medium text-zinc-700 transition-colors enabled:hover:bg-zinc-200/70 dark:text-zinc-200 dark:enabled:hover:bg-zinc-800',
+                          group.heading?.current && 'text-orange-600 dark:text-orange-400',
+                        )}
+                      >
+                        <span className="truncate">{group.label}</span>
+                        {group.count && (
+                          <span className="ml-auto text-[11px] font-normal tabular-nums text-zinc-400" title={group.countTitle}>{group.count}</span>
+                        )}
+                      </button>
+                    ) : (
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.id)}
@@ -228,6 +259,7 @@ export function WorkspaceSidebarBlock({
                         <span className="ml-auto text-[11px] font-normal tabular-nums text-zinc-400" title={group.countTitle}>{group.count}</span>
                       )}
                     </button>
+                    )}
                     {visible.length > 0 && (
                       <div className="mb-1 space-y-px">
                         {visible.map(item => (
@@ -238,11 +270,14 @@ export function WorkspaceSidebarBlock({
                             title={item.title}
                             aria-current={item.active ? 'page' : undefined}
                             className={cn(
-                              'ltm-motion-fast flex h-7 w-full items-center gap-2 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors',
+                              'ltm-motion-fast flex w-full items-center rounded-md pr-2 text-left text-[13px] transition-colors',
+                              // A thing (a mark before its name) sits tighter than a view (an icon before its name).
+                              item.icon ? 'h-8 gap-2.5 pl-4' : 'h-7 gap-2 pl-6',
+                              'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
                               item.active ? ROW_ACTIVE : ROW_IDLE,
                             )}
                           >
-                            {item.leading}
+                            {item.icon ? <item.icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-white dark:text-zinc-900' : 'text-zinc-500 dark:text-zinc-400')} /> : item.leading}
                             <span className="min-w-0 flex-1 truncate">{item.label}</span>
                             {item.trailing !== undefined && (
                               <span className={cn('flex items-center gap-2 text-[11px] tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-zinc-400')}>{trailingOf(item, item.active)}</span>

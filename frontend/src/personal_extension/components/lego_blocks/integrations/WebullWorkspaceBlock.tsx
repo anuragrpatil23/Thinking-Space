@@ -2804,9 +2804,6 @@ export default function WebullWorkspaceBlock({
       )}
       // How fresh your data is, and Sync yours (desktop)
       sidebarFooter={<F9SyncLineBlock account={{ details: webullAccountDetails, warnings: allWarnings.length, fetchedAt: fetchedAt ?? null }} />}
-      // data-f9-pane: a record board that is the whole page (the private
-      // RecordBoardPageBlock) lays itself over this pane, edge to edge.
-      paneProps={{ 'data-f9-pane': '' }}
       paneClassName={cn(
         'px-6 py-5',
         // The company page is the first F9 view on the native ground: grey,

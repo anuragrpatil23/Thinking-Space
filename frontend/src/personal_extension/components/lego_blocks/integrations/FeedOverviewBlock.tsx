@@ -13,7 +13,7 @@ import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBloc
 import { Bar, BarChart, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { feedDayNowBlock, feedDayShortLabelBlock, feedDaysAgoBlock, feedDaysEndingBlock } from '@/personal_extension/services/lego_blocks/units/feedDayBlock'
 import { WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK, WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { FEED_PASTELS_BLOCK } from '@/personal_extension/components/lego_blocks/units/F9NativeBlock'
+import { FEED_PASTELS_BLOCK } from '@/personal_extension/components/lego_blocks/units/feedPastelsBlock'
 import { useRssTopicsBlock, type useFeedAiReadBlock } from './FeedAiReaderBlock'
 import { FeedReadingNotesPanelBlock } from './FeedReadingNotesPanelBlock'
 

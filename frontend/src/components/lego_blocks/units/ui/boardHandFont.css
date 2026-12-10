@@ -1,0 +1,13 @@
+/* The boards' handwriting: Caveat (SIL Open Font License 1.1, the Caveat
+   Project Authors), bundled from assets/fonts so nothing is fetched at run
+   time. One variable file covers weights 400 to 700.
+   size-adjust: Caveat is drawn small for its point size; this brings it to the
+   size Bradley Hand had, so every hand-written size on the boards still holds. */
+@font-face {
+  font-family: 'Board Hand';
+  src: url('../../../../assets/fonts/caveat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 122%;
+}

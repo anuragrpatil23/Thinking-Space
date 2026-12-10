@@ -10,7 +10,7 @@ The standard they were built to is F9 itself. If F9 is in your checkout, open it
 
 | The person wants… | Copy | Data shape | It shows |
 |---|---|---|---|
-| to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with two views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board view; a page per thing; one side panel to add and edit; remove with Undo |
+| to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with three views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board of columns; **a Map: the things on a canvas, joined by what led to what, with an inspector beside it and a record panel to read one**; a page per thing; one side panel to add and edit; remove with Undo |
 | things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a page per thing with a month strip of its log and its journal; a row action that writes to one thing's file; set aside instead of remove; add in a dialog |
 | to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
 | a piece not in those three: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
@@ -41,9 +41,10 @@ Then, in `my-tabs/recipes/`:
 |---|---|
 | `tab.tsx` | the whole of what the app needs to know about a tab |
 | `booksBlock.ts` | declaring a collection; stored words versus shown words; the groups used by both the sidebar and the table |
-| `ReadingListTabOrch.tsx` | the frame: the data hook, what is selected, the sidebar's sections, which page shows, the one add/edit panel |
+| `ReadingListTabOrch.tsx` | the frame: the data hook, what is selected, the sidebar's sections, which page shows, the one add/edit panel, the inspector for what is selected on the Map, and the record panel |
 | `LibraryPageBlock.tsx` | a view that reads as an answer: month strip, grouped table, summary column, one `DataStateBlock` |
-| `StagesPageBlock.tsx` | the same things as a board, as a second view |
+| `StagesPageBlock.tsx` | the same things as a board of columns, as a second view |
+| `MapPageBlock.tsx` | a linked board on a canvas as the whole page; places worked out from the links, never stored |
 | `BookPageBlock.tsx` | a thing's own page: facts beside it, a one-click status, a gap said in words |
 | `BookPanelBlock.tsx` | a form in a side panel: local state until Save, an error only after the first try, a field that appears when it applies |
 
@@ -70,7 +71,7 @@ Then, in `my-tabs/recipes/`:
 
 ## Where the pieces came from
 
-The kit's frame and visual parts are F9's, moved to shared files under general names so that F9 and personal tabs use the same ones:
+The kit's frame, visual parts and boards are F9's and si-research's, moved to shared files under general names so that those two tabs and every personal tab use the same ones. si-research now runs on the shared frame and sidebar too.
 
 | Piece | File | First used by |
 |---|---|---|
@@ -79,6 +80,12 @@ The kit's frame and visual parts are F9's, moved to shared files under general n
 | panels, labels, segmented control, fact rows | `frontend/src/components/lego_blocks/units/ui/WorkspacePartsBlock.tsx` | every F9 page |
 | the month strip | `frontend/src/components/lego_blocks/units/ui/MonthStripBlock.tsx` | F9's Study, Noticed and Gaps |
 | the wide look-at panel | `frontend/src/components/lego_blocks/units/ui/WorkspaceWidePanelBlock.tsx` | F9's company rows |
+| the canvas (move, zoom, small map) | `frontend/src/components/orchestrators/FreeformCanvasOrch.tsx`, `frontend/src/components/lego_blocks/units/ui/BoardSheetBlock.tsx` | F9's gap boards |
+| the boards' palette and hand font | `frontend/src/components/lego_blocks/units/ui/boardPaletteBlock.ts` | F9's gap boards |
+| a board that is the whole page | `frontend/src/components/lego_blocks/units/ui/BoardPageBlock.tsx` | F9's and si-research's record pages |
+| the linked board and its layout | `frontend/src/components/lego_blocks/units/ui/LinkedBoardBlock.tsx`, `frontend/src/services/lego_blocks/units/linkedBoardLayoutBlock.ts` | si-research's project board |
+| the inspector | `frontend/src/components/lego_blocks/units/ui/InspectorPanelBlock.tsx` | si-research's record panel beside its board |
+| the record panel and the markdown text | `frontend/src/components/lego_blocks/units/ui/RecordPanelBlock.tsx`, `frontend/src/components/lego_blocks/units/ui/MarkdownTextBlock.tsx` | si-research's experiment pages |
 
 When a tab needs something F9 or another tab already has under its own name, move that piece and give it a general name ([KIT.md](KIT.md#adding-a-piece-to-the-kit)). Do not write a second one.
 

@@ -22,6 +22,7 @@ import { BOOK_STATUSES, BOOK_STATUS_LABEL, type Book, type BookStatus } from './
 // with several fields does not, so a half-typed change is never written.)
 export default function BookPanelBlock({
   book,
+  others,
   startStatus,
   onClose,
   onSave,
@@ -29,9 +30,11 @@ export default function BookPanelBlock({
 }: {
   /** The book being edited, or null for a new one. */
   book: Book | null
+  /** Every other book, to say which one led to this one. */
+  others: Book[]
   startStatus: BookStatus
   onClose: () => void
-  onSave: (values: { title: string; author: string; status: BookStatus; pages: number | null; finished: string | null; tags: string[]; body: string }) => Promise<void>
+  onSave: (values: { title: string; author: string; status: BookStatus; pages: number | null; finished: string | null; tags: string[]; led_by: string; body: string }) => Promise<void>
   actions: TabActionBlock[]
 }) {
   const [title, setTitle] = useState(book?.title ?? '')
@@ -40,6 +43,7 @@ export default function BookPanelBlock({
   const [pages, setPages] = useState<number | null>(book?.pages ?? null)
   const [finished, setFinished] = useState<string | null>(book?.finished ?? null)
   const [tags, setTags] = useState<string[]>(book?.tags ?? [])
+  const [ledBy, setLedBy] = useState(book?.led_by ?? '')
   const [body, setBody] = useState(book?.body ?? '')
   const [saving, setSaving] = useState(false)
   // The error appears only after a first try, not while the person is still typing.
@@ -50,7 +54,7 @@ export default function BookPanelBlock({
     setTried(true)
     if (!title.trim() || saving) return
     setSaving(true)
-    await onSave({ title, author, status, pages, finished, tags, body })
+    await onSave({ title, author, status, pages, finished, tags, led_by: ledBy, body })
     setSaving(false)
   }
 
@@ -81,6 +85,16 @@ export default function BookPanelBlock({
       </FieldRowBlock>
       {status === 'done' && <DateFieldBlock label="Finished" value={finished} onChange={setFinished} max={toTabDayBlock()} />}
       <TagsFieldBlock label="Tags" value={tags} onChange={setTags} />
+      {others.length > 0 && (
+        <SelectFieldBlock
+          label="What led you to it"
+          hint="Draws an arrow between the two on the Map."
+          // A menu cannot hold an empty value, so "nothing" has a word of its own here and is saved as empty.
+          value={ledBy || 'none'}
+          onChange={next => setLedBy(next === 'none' ? '' : next)}
+          options={[{ value: 'none', label: 'Nothing in this list' }, ...others.map(other => ({ value: other.id, label: other.title }))]}
+        />
+      )}
       <TextAreaFieldBlock label="Notes" value={body} onChange={setBody} rows={5} hint="Saved as the note's text. Open as a note to write at length." />
     </SidePanelBlock>
   )

@@ -64,7 +64,8 @@ How the things are shown, on a view's page. Take the first row that fits:
 
 | If the things… | Show them as | Kit piece |
 |---|---|---|
-| move through a few stages, and moving them is the everyday verb | a board | `BoardBlock` |
+| grew out of one another, and how they connect is the question | a linked board on a canvas | `LinkedBoardBlock` in a `BoardPageBlock` |
+| move through a few stages, and moving them is the everyday verb | a board of columns | `BoardBlock` |
 | are about a date in the future (due, booked, planned) | a calendar | `CalendarMonthBlock` |
 | are numbers recorded over time | a chart, with the entries as a table in another view | `ChartBlock`, `DataTableBlock` |
 | are compared by several fields | a table, grouped by where they stand | `DataTableBlock` with `groups` |
@@ -81,6 +82,8 @@ When two rows fit, make them two **views in the sidebar** (Library and Stages), 
 | Situation | Do this |
 |---|---|
 | Look at one thing | Its own page: selecting it in the sidebar, clicking its row, its card or its mark all go there. |
+| See how a thing on a canvas board connects, and keep clicking around | The inspector: `InspectorPanelBlock` in the frame's `inspector`, beside the board. It says what the thing is, what it came from and what it led to, with one button to read it. |
+| Read one thing at length without leaving the page | `RecordPanelBlock`, opened from the inspector or a row. |
 | Add a new thing, or edit one, with more than three fields | `SidePanelBlock` with a form. One panel for both. After adding, go to the new thing's page. |
 | Add a new thing with up to three fields | `DialogBlock`. |
 | Make an entry many times a week (today's number, a journal line) | A form on the page itself. Not behind a button. |
@@ -143,6 +146,7 @@ Add five or more realistic things (real names, varied dates; not "test 1"), then
 - [ ] Every row, card and mark that looks clickable is, and goes to the same page for the same thing.
 - [ ] Something missing is said in words, not left blank.
 - [ ] Removing or setting aside shows a notice with Undo, and Undo brings it back.
+- [ ] If there is a canvas board: it moves and zooms, the small map shows where you are, a box's title selects it, and the inspector opens beside the board without covering it.
 - [ ] Put it beside F9 or a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
 
 Then the edges:
@@ -156,7 +160,8 @@ Then the edges:
 ## 9. Things that are always wrong
 
 - A page of form fields as the tab's first screen. The first screen is an answer.
-- A modal or a panel for *reading* one thing (it has a page).
+- A form in the inspector, or a board squeezed into a page with other content (a board is the whole page).
+- Box positions saved to a file. A board is laid out from its links, so it never goes stale.
 - "Are you sure?" before removing one item (it has Undo).
 - A Save button on a single switch or segmented control.
 - A dropdown for two or three choices that fit on screen.
