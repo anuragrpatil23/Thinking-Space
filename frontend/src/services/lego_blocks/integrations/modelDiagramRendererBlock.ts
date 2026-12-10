@@ -6,8 +6,9 @@
 // one line set. A frame is drawn only when something changed.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type {
-  ModelDiagramColBlock, ModelDiagramFrameBlock, ModelDiagramLabelBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block,
+import {
+  MODEL_DIAGRAM_SURFACE_SHADE_BLOCK, modelDiagramSurfaceMeshBlock, modelDiagramSurfacePointBlock, modelDiagramSurfaceStopBlock,
+  type ModelDiagramColBlock, type ModelDiagramFrameBlock, type ModelDiagramLabelBlock, type ModelDiagramSceneBlock, type ModelDiagramSurfaceBlock, type ModelDiagramVec3Block,
 } from '../units/modelDiagramLayoutBlock'
 import { placeModelDiagramLabelsBlock, type ModelDiagramLabelBoxBlock } from '../units/modelDiagramLabelsBlock'
 
@@ -84,6 +85,17 @@ export function createModelDiagramRendererBlock(
     if (!m) { m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: opacity < 1, opacity }); rodMats.set(opacity, m) }
     return m
   }
+  // A surface's sheet: it carries its own light in its colours (so it looks the same from both sides and in
+  // both themes), is a little see-through, and is pushed back a hair so its mesh lines win.
+  const surfaceMats = new Map<number, THREE.MeshBasicMaterial>()
+  const surfaceMat = (opacity: number) => {
+    let m = surfaceMats.get(opacity)
+    if (!m) {
+      m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 })
+      surfaceMats.set(opacity, m)
+    }
+    return m
+  }
   const circleTex = new Map<string, THREE.CanvasTexture>()
   const spriteMats = new Map<string, THREE.SpriteMaterial>()
 
@@ -118,6 +130,8 @@ export function createModelDiagramRendererBlock(
   let tileStarts: number[] = []
   // Slabs that can be clicked, as they sit in their instanced meshes; a model has none.
   let pickable: { mesh: THREE.InstancedMesh; slabs: ModelDiagramSceneBlock['slabs'] }[] = []
+  // Surfaces that can be clicked.
+  let pickSheets: { mesh: THREE.Mesh; pick: NonNullable<ModelDiagramSurfaceBlock['pick']>; of: number[] }[] = []
   let sprites: { stop: string; s: THREE.Sprite; k: number }[] = []
   let pulses: THREE.Mesh[] = []
   let plines: [THREE.Vector3, THREE.Vector3, boolean][] = []
@@ -192,7 +206,7 @@ export function createModelDiagramRendererBlock(
   }
 
   const build = () => {
-    wipe(root); sprites = []; tiles = null; tileStarts = []; pickable = []
+    wipe(root); sprites = []; tiles = null; tileStarts = []; pickable = []; pickSheets = []
     if (!scene) return
     scene3.background = K.bg
     const s = scene
@@ -217,6 +231,31 @@ export function createModelDiagramRendererBlock(
       for (const [px, py] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) seg([px, py, z0], [px, py, z1], c, x.edgeOpacity)
     }
     for (const l of s.lines) seg(l.a, l.b, colour(l.color), l.opacity)
+
+    // surfaces: each one sheet with a colour at every corner, and its mesh as thin lines in the one line set
+    const one = new THREE.Color()
+    for (const f of s.surfaces ?? []) {
+      const shape = modelDiagramSurfaceMeshBlock(f)
+      if (!shape.index.length) continue
+      // the colour of each corner: its own, or its place along the stops, then its light
+      const ramp = Array.isArray(f.colors) ? null : f.colors
+      const stops = ramp ? ('stops' in ramp ? ramp.stops : [ramp.low, ramp.high]).map((c) => colour(c).clone()) : []
+      const col: number[] = []
+      shape.of.forEach((k, n) => {
+        let c: THREE.Color
+        if (ramp && stops.length > 1) { const [at, share] = modelDiagramSurfaceStopBlock(ramp, f.heights, f.heights[k]); c = one.copy(stops[at]).lerp(stops[at + 1], share) }
+        else c = ramp ? one.copy(stops[0] ?? K.tile) : colour((f.colors as Col[])[k] ?? 'tile', one)
+        const lit = MODEL_DIAGRAM_SURFACE_SHADE_BLOCK + (1 - MODEL_DIAGRAM_SURFACE_SHADE_BLOCK) * shape.light[n]
+        col.push(c.r * lit, c.g * lit, c.b * lit)
+      })
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(shape.positions, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+      g.setIndex(shape.index)
+      const sheet = new THREE.Mesh(g, surfaceMat(f.opacity)); sheet.frustumCulled = false; sheet.renderOrder = -1; root.add(sheet)
+      if (f.pick) pickSheets.push({ mesh: sheet, pick: f.pick, of: shape.of })
+      const c = colour(f.line ?? 'bg').clone(), o = f.lineOpacity ?? 0.45, l = shape.lines
+      for (let k = 0; k < l.length; k += 6) seg([l[k], l[k + 1], l[k + 2]], [l[k + 3], l[k + 4], l[k + 5]], c, o)
+    }
     if (segs.length) {
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 4))
@@ -338,6 +377,11 @@ export function createModelDiagramRendererBlock(
         wall([px(a, c, 0), px(b, c, 0), px(a, d, 0), px(b, d, 0), px(a, c, 0.5), px(b, c, 0.5), px(a, d, 0.5), px(b, d, 0.5)], 3)
       }
       for (const sp of scene.sprites) wall([px(sp.p[0] - 0.7, sp.p[1] - 0.7, sp.p[2]), px(sp.p[0] + 0.7, sp.p[1] + 0.7, sp.p[2])], 2)
+      // a surface: the four corners of its ground, and the same four at its greatest height
+      for (const f of scene.surfaces ?? []) {
+        const top = Math.max(0, ...f.heights)
+        wall([0, top].flatMap((h) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const p = modelDiagramSurfacePointBlock(f, a, b, h); return px(p[0], p[1], p[2]) })), 6)
+      }
     }
     const place = placeModelDiagramLabelsBlock(boxes, walls, { w, h })
     let d = ''
@@ -421,14 +465,23 @@ export function createModelDiagramRendererBlock(
   const onUp = (e: PointerEvent) => {
     if (!down) return
     const d = Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]); down = null
-    if (d > 6 || !scene || (!tiles && !pickable.length)) return
+    if (d > 6 || !scene || (!tiles && !pickable.length && !pickSheets.length)) return
     const r = canvas.getBoundingClientRect()
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera)
     const hit = tiles ? ray.intersectObject(tiles)[0] : undefined
-    if (pickable.length) {
-      // the nearest clickable slab, unless a tile stands in front of it
-      const near = pickable.flatMap(({ mesh, slabs }) => ray.intersectObject(mesh).map((h) => ({ d: h.distance, pick: slabs[h.instanceId ?? -1]?.pick })))
-        .filter((h) => h.pick).sort((a, b) => a.d - b.d)[0]
+    if (pickable.length || pickSheets.length) {
+      // the nearest clickable slab or surface, unless a tile stands in front of it
+      const near = [
+        ...pickable.flatMap(({ mesh, slabs }) => ray.intersectObject(mesh).map((h) => ({ d: h.distance, pick: slabs[h.instanceId ?? -1]?.pick }))),
+        ...pickSheets.flatMap(({ mesh, pick, of }) => ray.intersectObject(mesh).map((h) => {
+          // which height the click was nearest: the nearest corner of the triangle that was hit
+          const pos = (mesh.geometry as THREE.BufferGeometry).getAttribute('position')
+          let best = -1, bestD = Infinity
+          if (h.face) for (const n of [h.face.a, h.face.b, h.face.c]) { const dd = q3.fromBufferAttribute(pos as THREE.BufferAttribute, n).distanceToSquared(h.point); if (dd < bestD) { bestD = dd; best = n } }
+          const sel = pick.sel && best >= 0 ? { key: pick.sel.key, value: of[best] } : undefined
+          return { d: h.distance, pick: { stop: pick.stop, ...(sel ? { sel } : {}) } as NonNullable<ModelDiagramSceneBlock['slabs'][number]['pick']> | undefined }
+        })),
+      ].filter((h) => h.pick).sort((a, b) => a.d - b.d)[0]
       if (near?.pick && !(hit && hit.distance < near.d)) { events.onPickSlab?.(near.pick); return }
     }
     if (!hit || hit.instanceId === undefined) return
@@ -466,7 +519,7 @@ export function createModelDiagramRendererBlock(
       controls.removeEventListener('change', invalidate); controls.dispose()
       wipe(root); wipe(detail); dropCircles()
       for (const g of [boxGeo, cylGeo, ballGeo]) g.dispose()
-      for (const m of [tileMat, slabMat, slabGlass, lineMat, ...rodMats.values()]) m.dispose()
+      for (const m of [tileMat, slabMat, slabGlass, lineMat, ...rodMats.values(), ...surfaceMats.values()]) m.dispose()
       renderer.dispose(); renderer.forceContextLoss()
       canvas.remove(); labelLayer.textContent = ''; labs = []; scene = null
     },

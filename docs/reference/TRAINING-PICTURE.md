@@ -11,13 +11,14 @@ The loop is the scene, numbered in its own order:
 3. What the text does: the counted shares, as fixed outlines.
 4. The model: one glass box with its machinery inside. In focus it opens into its own steps, numbered 4.1, 4.2 and so on.
 5. The model's guess: purple columns inside the outlines.
-6. The gap, on the log ladder. The loss over the whole run sits in the corner above the ladder: one line per area of maths, an upright line at the current training step, and a purple point for the saved batch's loss. It is part of the scene, so it moves with the training step and with Play. Its axis starts at the first step the run wrote a loss for.
-7. Slopes flow back (red, along the model's own lines, the other way). In focus the view is the slopes' own road: ladder, box, chart of sizes.
-8. What one slope means (the three chosen weights, as triangles).
-9. Average over the pieces.
-10. The update.
-11. The piece table: all 354 x 128 weights as red and blue bars.
-12. The pieces, as arrows: the same table as a cloud of points. Then the next batch. A note beside the cloud, in every view, says it is a shadow and what share of the table's spread it holds (22% for maths-1m). In focus the ten digits, the right piece and the first six words of the menu are named.
+6. The gap, on the log ladder. The loss over the whole run sits in the corner above the ladder: one ribbon per area of maths, a line across at the current training step, and a purple point for the saved batch's loss. It is part of the scene, so it moves with the training step and with Play. Its axis starts at the first step the run wrote a loss for.
+7. The loss as a surface: right of the ladder, the loss of the piece followed as a sheet over two scores, with the dot where the model is now and an arrow downhill; beside it, when the run measured one, the loss landscape with the path training took. See "Surfaces in the training picture" below.
+8. Slopes flow back (red, along the model's own lines, the other way). In focus the view is the slopes' own road: ladder, box, chart of sizes.
+9. What one slope means (the three chosen weights, as triangles).
+10. Average over the pieces.
+11. The update.
+12. The piece table: all 354 x 128 weights as red and blue bars.
+13. The pieces, as arrows: the same table as a cloud of points. Then the next batch. A note beside the cloud, in every view, says it is a shadow and what share of the table's spread it holds (22% for maths-1m). In focus the ten digits, the right piece and the first six words of the menu are named.
 
 Nothing sits under the drawing (Anurag, 2026-12-09: a constant section under the picture is not part of the picture). The held-back questions are an island of tiles beside the globe, one tile a question, taller and darker the surer the model is of its weakest answer piece at this training step, with a count of how many are right; step 1's card lists them.
 
@@ -57,3 +58,19 @@ The Textbooks wiring (route, loading from the vault) lives in the personal exten
 ## What the run did not record
 
 Attention weights and every number inside the model; the learning rate and the optimiser's state; the true shares of question pieces; totals per counted level; the mix of question kinds.
+
+## Surfaces in the training picture (2026-12-09)
+
+Three things in the picture are drawn as surfaces (the primitive is in MODEL-DIAGRAM-ENGINE.md, "Surfaces"). Every height is a number of the run or an exact function of one. The first was tried inside step 6 and moved out the same day: with the bowl in its frame the ladder was small and the bowl was cut off, so the two sheets have their own step, 7, "The loss as a surface" (`train.surface`), framed to hold each whole sheet with its axes and captions. Step 6's frame is the ladder and the ribbons, as it was with the flat chart.
+
+- **The loss, as two scores move** (`train.bowl`, step 7). For the position followed, the loss when the right piece's score is moved by a and the strongest wrong piece's score by b, every other score held still: `trainingBowlLossBlock(pr, pw, a, b)`, exact from the two saved shares (`snapshot.chosen[].shares`). 49 by 49 heights over a and b from -3 to +3, a mesh line every fourth row and column, coloured by height with the engine's colour stops. The height scale is the step's own: the lowest loss on the square stands on the ground and the highest reaches the top, both are written on the height axis, and the caption says so. (A first version kept one unit of loss at one height for the whole run; late in training the sheet was then almost flat and could not be read.) The bright dot at the middle is where the model is now, with its loss beside it. The blue arrow runs downhill, against the saved score slopes (`score_slopes`: the right share minus 1, and the wrong share). For a piece picked in the batch only some shares were saved: the wrong piece is the largest saved one, and the picture says so. A click on the sheet is kept in `sel['train.bowl']` (the nearest height, `j * 49 + i`) and that place's two scores and loss are written there. The numbers along the two ground axes are at -2, 0 and +2, inside each edge, so two never stand at one corner.
+- **The loss over the whole run** (`train.loss.<area>`, above the ladder, step 6). It was a flat line chart. Now each area of maths is its own ribbon standing on the ground, one behind another, with a curtain down to zero. Areas are kinds, not a scale, so nothing is drawn between two of them. Each corner is the mean of the losses recorded in one sixtieth of the log step axis (`thinOnLogAxisBlock`, as the flat chart thinned them). The line across the ground is this training step, and the purple point on its post is the whole saved batch's loss.
+- **The loss landscape** (`train.landscape`, step 7, beside the bowl), only when the source has `landscape` (from the run's `landscape.json`; maths-1m has none yet). The measured loss over a slice of all the weights, `loss[i][j]` at `a[i]`, `b[j]`, with the same colour stops and mesh, on its own height scale, and the path training took: each saved step at its shadow on the slice, at `loss_on_slice`. This training step's point is drawn only when the path has that step; otherwise the picture says it has no saved place. Steps whose shadow falls outside the slice are counted and said, not drawn. The final weights (a = 0, b = 0) are marked on the ground. With no landscape nothing is drawn and nothing is said.
+
+Not done: the landscape draws `loss` only, not `answer_loss`. A click on the landscape flies to the step and records nothing.
+
+## The input in full, beside the drawing
+
+A click on a piece of the saved batch (step 2) follows that piece and opens the Input card in the drawing's inspector; the Input button opens it too. It shows the question and its answer as text, every piece of the question (the marked one is the piece the model must guess; a click on another follows it), the model's share and loss for that piece at the training step shown, with its most likely pieces, and two lists to follow something else: the positions the run saved in full, and all the questions of the saved batch (each followed from where its answer starts). For a piece picked in the batch the run saved the right piece and the 16 most likely, and the card says the rest were not saved. The card and the drawing share one state: the pick lives in the drawing (`sel['train.pick']`, window times 100000 plus position), the card reads it through `onSelection` and changes it through `choice`.
+
+A run with a `landscape.json` has it passed to the layout as `landscape`; when the file is refused the run page says why and the rest is drawn.

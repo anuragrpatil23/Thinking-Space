@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   nearestSnapshotIndexBlock,
   parseTrainingCurveBlock,
+  parseTrainingLandscapeBlock,
   parseTrainingRunBlock,
   parseTrainingSnapshotBlock,
   parseTrainingWorldBlock,
@@ -170,4 +171,71 @@ describe.skipIf(runs.length === 0)('the training runs in the vault', () => {
       }
     })
   }
+})
+
+// landscape.json exactly as Learn-AI's math-world/landscape.py writes it (its `out` dict and each `path` entry,
+// field for field), on a grid of 3 where the script uses 31, for the small run above (snapshots at steps 0 and 10).
+const LANDSCAPE = {
+  note: 'the loss on the drawn batch over a flat slice of weight space through the final weights; ...',
+  share_of_path_held: 0.9731,
+  directions_share: [0.9012, 0.0719],
+  grid: 3,
+  a: [-1.5, 0.25, 2],
+  b: [-0.4, 0.1, 0.6],
+  loss: [[2.4011, 2.2, 2.3], [1.9, 1.2054, 1.6], [2.1, 1.8, 2.05]],
+  answer_loss: [[2.6, 2.5, 2.55], [2.2, 1.4, 1.9], [2.3, 2.0, 2.2]],
+  path: [
+    { step: 0, a: 1.61803, b: -0.31416, loss: 2.0794, loss_on_slice: 2.0611, answer_loss: 2.3026, answer_loss_on_slice: 2.2907, distance_from_final: 1.6712, share_of_distance_on_slice: 0.9863 },
+    { step: 10, a: 0.00012, b: -0.00003, loss: 1.2051, loss_on_slice: 1.2054, answer_loss: 1.4012, answer_loss_on_slice: 1.4015, distance_from_final: 0.0004, share_of_distance_on_slice: 0.3091 },
+  ],
+}
+
+describe('the measured loss landscape', () => {
+  const run = (() => { const parsed = parseTrainingRunBlock(RUN); if (!parsed.ok) throw new Error('the test run does not parse'); return parsed.value })()
+  const read = (change: (doc: Record<string, unknown>) => void = () => {}) => {
+    const doc = JSON.parse(JSON.stringify(LANDSCAPE)) as Record<string, unknown>
+    change(doc)
+    return parseTrainingLandscapeBlock(JSON.stringify(doc), run)
+  }
+  const problemsOf = (change: (doc: Record<string, unknown>) => void) => { const out = read(change); return out.ok ? [] : out.problems.map(p => `${p.at}: ${p.message}`) }
+
+  it('reads landscape.json as landscape.py writes it, every field kept as written', () => {
+    const out = read()
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(out.value).toEqual(LANDSCAPE)
+    // [index along a][index along b]
+    expect(out.value.loss[1][2]).toBe(1.6)
+    expect(out.value.path[1]).toMatchObject({ step: 10, loss: 1.2051, loss_on_slice: 1.2054, share_of_distance_on_slice: 0.3091 })
+  })
+
+  it('refuses a file that does not hold together, by name, and fills nothing in', () => {
+    expect(problemsOf(doc => { doc.grid = 4 })).toEqual([
+      'landscape.json a: is not 4 numbers, one for each grid line',
+      'landscape.json b: is not 4 numbers, one for each grid line',
+      'landscape.json loss: has 3 rows, and the grid is 4 by 4',
+      'landscape.json answer_loss: has 3 rows, and the grid is 4 by 4',
+    ])
+    expect(problemsOf(doc => { (doc.loss as number[][])[2] = [1, 2] })).toEqual(['landscape.json loss[2]: is not 3 numbers'])
+    expect(problemsOf(doc => { (doc.answer_loss as unknown[][])[0][1] = null })).toEqual(['landscape.json answer_loss[0]: is not 3 numbers'])
+    expect(problemsOf(doc => { delete doc.answer_loss })).toEqual(['landscape.json answer_loss: has no rows, and the grid is 3 by 3'])
+    expect(problemsOf(doc => { doc.a = [2, 0.25, -1.5] })).toEqual(['landscape.json a: does not rise from one grid line to the next'])
+    expect(problemsOf(doc => { delete doc.share_of_path_held })).toEqual(['landscape.json share_of_path_held: is not a number'])
+    expect(problemsOf(doc => { doc.directions_share = [0.9] })).toEqual(['landscape.json directions_share: is not two numbers'])
+    expect(problemsOf(doc => { delete doc.grid })).toEqual(['landscape.json grid: is not a whole number of 2 or more'])
+  })
+
+  it('refuses a path that is empty, lacks a number, is out of order or names a step the run has no snapshot for', () => {
+    expect(problemsOf(doc => { doc.path = [] })).toEqual(['landscape.json path: has no snapshots'])
+    expect(problemsOf(doc => { delete (doc.path as Record<string, unknown>[])[0].loss_on_slice; delete (doc.path as Record<string, unknown>[])[0].b })).toEqual(['landscape.json path[0]: has no number for b, loss_on_slice'])
+    expect(problemsOf(doc => { (doc.path as Record<string, unknown>[])[1].step = 7 })).toEqual(['landscape.json path[1]: is step 7, which the run has no snapshot for'])
+    expect(problemsOf(doc => { (doc.path as Record<string, unknown>[]).reverse() })).toEqual(['landscape.json path[1]: is step 0, which does not come after step 10'])
+  })
+
+  it('refuses a file Python wrote with NaN in it, as not JSON', () => {
+    const out = parseTrainingLandscapeBlock(JSON.stringify(LANDSCAPE).replace('2.4011', 'NaN'), run)
+    expect(out.ok).toBe(false)
+    if (!out.ok) expect(out.problems[0].at).toBe('landscape.json')
+    if (!out.ok) expect(out.problems[0].message).toMatch(/^is not JSON: /)
+  })
 })

@@ -1,7 +1,8 @@
 // The training-run format, as pure parsing and checking. A run's folder,
 // `model-diagrams/training/<run>/`, holds `<run>.model.yaml` (the model-diagram
 // format, read by modelDiagramFormatBlock), `run.yaml`, `world.json`,
-// `curve.json` and `snapshots/<step>.json`. The fields are described in the
+// `curve.json` and `snapshots/<step>.json`, and `landscape.json` when the run
+// measured its loss surface. The fields are described in the
 // vault's kai-workspace/universal/model-diagrams.md, "Training runs". Nothing
 // here reads a file: the caller hands the text in, and a file that does not
 // match its run is refused by name, so the picture only ever draws numbers
@@ -127,6 +128,44 @@ export interface TrainingSnapshotBlock {
   arrows: { share_of_spread_held: number; pieces: [number, number, number][]; chosen_outputs: [number, number, number][] }
 }
 
+/** One snapshot placed on the landscape's slice: its true loss beside the loss at its shadow on the slice. */
+export interface TrainingLandscapePointBlock {
+  step: number
+  /** Where its shadow falls on the slice, along the two directions, in weight units. */
+  a: number
+  b: number
+  /** The loss on the drawn batch at the snapshot's true weights, and at its shadow on the slice. */
+  loss: number
+  loss_on_slice: number
+  answer_loss: number
+  answer_loss_on_slice: number
+  /** How far the snapshot's weights are from the final weights, and the share of that distance the slice holds. */
+  distance_from_final: number
+  share_of_distance_on_slice: number
+}
+
+/**
+ * `landscape.json`, written by Learn-AI's math-world/landscape.py: the loss on
+ * the drawn batch over a flat slice of weight space through the final weights
+ * (the point a = 0, b = 0), spanned by the two directions the run moved in most.
+ */
+export interface TrainingLandscapeBlock {
+  note: string | null
+  /** The share of the path's movement the two directions hold together, and each alone. */
+  share_of_path_held: number
+  directions_share: [number, number]
+  /** Points along each side of the grid. */
+  grid: number
+  /** The grid's places along each direction, `grid` of each, ascending. */
+  a: number[]
+  b: number[]
+  /** [index along a][index along b]: the loss over every scored position, and over answer positions only. */
+  loss: number[][]
+  answer_loss: number[][]
+  /** Every snapshot whose weights were saved, in step order. */
+  path: TrainingLandscapePointBlock[]
+}
+
 /** A run's files, read and checked: everything but its snapshots, which are fetched one at a time. */
 export interface TrainingRunDataBlock {
   name: string
@@ -135,6 +174,8 @@ export interface TrainingRunDataBlock {
   curve: TrainingCurveBlock
   /** The model's structure; null when the model file does not connect. */
   spec: ModelSpec | null
+  /** The measured loss surface; null or absent when the run has no `landscape.json`, or its file was refused. */
+  landscape?: TrainingLandscapeBlock | null
 }
 
 export const TRAINING_SNAPSHOT_MAX_BYTES = 2 * 1024 * 1024
@@ -294,6 +335,64 @@ export function parseTrainingCurveBlock(source: string, run: TrainingRunBlock): 
   if (missing.length) problems.push({ at: 'curve.json snapshots', message: `has no scores for step ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}` })
   if (problems.length) return fail(problems)
   return { ok: true, value: { train, snapshots } }
+}
+
+// ── landscape.json ──────────────────────────────────────────────────────────
+
+const LANDSCAPE_POINT_FIELDS = ['step', 'a', 'b', 'loss', 'loss_on_slice', 'answer_loss', 'answer_loss_on_slice', 'distance_from_final', 'share_of_distance_on_slice'] as const
+
+/** A grid of `size` rows of `size` numbers, or the reason it is not one. */
+function landscapeGrid(v: unknown, size: number, at: string, problems: Problems): number[][] | null {
+  if (!Array.isArray(v) || v.length !== size) {
+    problems.push({ at, message: `has ${Array.isArray(v) ? `${v.length} rows` : 'no rows'}, and the grid is ${size} by ${size}` })
+    return null
+  }
+  const bad = v.findIndex(row => { const n = nums(row); return !n || n.length !== size || n.some(x => !Number.isFinite(x)) })
+  if (bad >= 0) {
+    problems.push({ at: `${at}[${bad}]`, message: `is not ${size} numbers` })
+    return null
+  }
+  return v as number[][]
+}
+
+/**
+ * The measured loss surface, refused by name when it does not hold together or
+ * names a step the run has no snapshot for. Nothing is filled in: a missing
+ * number is a problem, never a zero.
+ */
+export function parseTrainingLandscapeBlock(source: string, run: TrainingRunBlock): ModelParseResultBlock<TrainingLandscapeBlock> {
+  const problems: Problems = []
+  const doc = parseJson(source, 'landscape.json', problems)
+  if (!isObj(doc)) return fail(problems.length ? problems : [{ at: 'landscape.json', message: 'is not a map of fields' }])
+  const grid = num(doc.grid)
+  if (grid === null || !Number.isInteger(grid) || grid < 2) return fail([{ at: 'landscape.json grid', message: 'is not a whole number of 2 or more' }])
+  const axis = (name: 'a' | 'b'): number[] => {
+    const n = nums(doc[name])
+    if (!n || n.length !== grid || n.some(x => !Number.isFinite(x))) problems.push({ at: `landscape.json ${name}`, message: `is not ${grid} numbers, one for each grid line` })
+    else if (n.some((x, i) => i > 0 && x <= n[i - 1])) problems.push({ at: `landscape.json ${name}`, message: 'does not rise from one grid line to the next' })
+    return n ?? []
+  }
+  const a = axis('a'), b = axis('b')
+  const loss = landscapeGrid(doc.loss, grid, 'landscape.json loss', problems)
+  const answerLoss = landscapeGrid(doc.answer_loss, grid, 'landscape.json answer_loss', problems)
+  const held = num(doc.share_of_path_held)
+  if (held === null) problems.push({ at: 'landscape.json share_of_path_held', message: 'is not a number' })
+  const shares = nums(doc.directions_share)
+  if (!shares || shares.length !== 2 || shares.some(x => !Number.isFinite(x))) problems.push({ at: 'landscape.json directions_share', message: 'is not two numbers' })
+  const path: TrainingLandscapePointBlock[] = []
+  if (!Array.isArray(doc.path) || doc.path.length === 0) problems.push({ at: 'landscape.json path', message: 'has no snapshots' })
+  else doc.path.forEach((raw, index) => {
+    const at = `landscape.json path[${index}]`
+    if (!isObj(raw)) { problems.push({ at, message: 'is not a map of fields' }); return }
+    const missing = LANDSCAPE_POINT_FIELDS.filter(field => num(raw[field]) === null)
+    if (missing.length) { problems.push({ at, message: `has no number for ${missing.join(', ')}` }); return }
+    const point = Object.fromEntries(LANDSCAPE_POINT_FIELDS.map(field => [field, raw[field] as number])) as unknown as TrainingLandscapePointBlock
+    if (!run.snapshot_steps.includes(point.step)) problems.push({ at, message: `is step ${point.step}, which the run has no snapshot for` })
+    else if (path.length && point.step <= path[path.length - 1].step) problems.push({ at, message: `is step ${point.step}, which does not come after step ${path[path.length - 1].step}` })
+    else path.push(point)
+  })
+  if (problems.length || !loss || !answerLoss || held === null || !shares) return fail(problems)
+  return { ok: true, value: { note: typeof doc.note === 'string' ? doc.note : null, share_of_path_held: held, directions_share: [shares[0], shares[1]], grid, a, b, loss, answer_loss: answerLoss, path } }
 }
 
 // ── snapshots/<step>.json ───────────────────────────────────────────────────

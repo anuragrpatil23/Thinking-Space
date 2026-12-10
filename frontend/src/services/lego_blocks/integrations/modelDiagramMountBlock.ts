@@ -10,7 +10,7 @@ import {
   layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
 } from '../units/modelDiagramLayoutBlock'
 import { layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, type TrainingInputTableBlock } from '../units/trainingDiagramLayoutBlock'
-import type { TrainingCurveBlock, TrainingRunBlock, TrainingSnapshotBlock, TrainingWorldBlock } from '../units/trainingRunFormatBlock'
+import type { TrainingCurveBlock, TrainingLandscapeBlock, TrainingRunBlock, TrainingSnapshotBlock, TrainingWorldBlock } from '../units/trainingRunFormatBlock'
 import { formatCountBlock, formatStepBlock } from '../units/trainingPictureMathBlock'
 import { MODEL_DIAGRAM_FONTS_CSS_BLOCK } from '../units/modelDiagramFontsBlock'
 import { MODEL_DIAGRAM_CSS_BLOCK } from '../units/modelDiagramStyleBlock'
@@ -22,6 +22,8 @@ export interface ModelDiagramTrainingPropsBlock {
   world: TrainingWorldBlock
   /** The loss over the run, drawn small in the scene's corner. */
   curve?: TrainingCurveBlock
+  /** The measured loss surface and the path across it, when the run has one. */
+  landscape?: TrainingLandscapeBlock | null
   /** The snapshot to start on, as an index into the run's snapshot steps, and the chosen position to follow. */
   index: number
   position: number
@@ -54,12 +56,31 @@ export interface ModelDiagramMountPropsBlock {
   appearance?: 'page' | 'app'
   onStep?: (step: number, part?: string) => void
   onPickBlock?: (id: string) => void
+  /** What the drawing is showing now, told whenever it changes: for a panel beside it. */
+  onSelection?: (selection: ModelDiagramSelectionBlock) => void
+  /** The host has details of its own to show beside the drawing (an input in full, say): a card in the inspector it fills, opened by a button of this name and by a pick in the drawing (only picks under `keys`, when given). */
+  detail?: { label: string; keys?: string[] }
   /** A method's model was opened: its model page, by name. */
   onOpenModel?: (model: string) => void
   onReady?: (info: { firstFrameMs: number }) => void
 }
 
+/** What a drawing is showing: the step in focus, the input, the row (token position) at work, and what was picked in it. */
+export interface ModelDiagramSelectionBlock {
+  focus: string | null
+  input: string | null
+  t: number
+  sel: Record<string, number>
+  /** The input as the model reads it: its pieces, in order. Empty until the input's values have loaded. */
+  tokens: string[]
+}
+
 export interface ModelDiagramHandleBlock {
+  /** Choose from outside what a click in the drawing would choose: another input, another row, a pick. Only what is given changes; a pick given as null is dropped. */
+  select(choice: { input?: string; t?: number; sel?: Record<string, number | null> }): void
+  /** The inspector card the host fills, when the drawing was mounted with `detail`. */
+  detail: HTMLElement | null
+  showDetail(on: boolean): void
   setStep(step: number, part?: string): void
   setTheme(theme: 'light' | 'dark' | undefined): void
   /** Move a training picture to another snapshot or another followed position. */
@@ -192,7 +213,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     let s = scenes.get(key)
     if (!s) {
       s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state)
-        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
+        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, landscape: training.landscape, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
           : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
       if (scenes.size >= 6) scenes.delete(scenes.keys().next().value as string)
       scenes.set(key, s)
@@ -310,6 +331,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     Notes: '<path d="M3 4h10M3 8h10M3 12h6"/>',
     'Full screen': '<path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/>',
     'Exit full screen': '<path d="M6 3v3H3M13 6h-3V3M10 13v-3h3M3 10h3v3"/>',
+    Detail: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M9.6 3v10M11 6h1M11 8h1"/>',
     Numbers: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.8h11M6.3 3v10"/>',
     'Zoom in': '<path d="M8 3.5v9M3.5 8h9"/>', 'Zoom out': '<path d="M3.5 8h9"/>',
     'Reset view': '<path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.8v2.6h2.6"/>', Run: '<path d="M5.2 3.6v8.8L12.4 8z" fill="currentColor" stroke-linejoin="round"/>',
@@ -319,6 +341,13 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     b.title = name; b.setAttribute('aria-label', name)
   }
   const numBtn = button('Numbers', () => { showN = !showN; draw() })
+  // The host's own details: a card at the head of the inspector, filled by the host, closed until asked for.
+  let detailOn = false
+  const detailCard = el('div', 'card open detail'), detailBody = el('div', 'detailbody')
+  const setDetail = (on: boolean) => { if (!props.detail || detailOn === on) return; detailOn = on; draw() }
+  const detailFor = (key: string) => { if (props.detail && (!props.detail.keys || props.detail.keys.includes(key))) detailOn = true }
+  const detailBtn = button(props.detail?.label ?? '', () => setDetail(!detailOn))
+  detailCard.append(button('Close', () => setDetail(false)), detailBody); detailCard.hidden = true
   const camBtn = (text: string, _glyph: string, onClick: () => void) => { const b = button(text, onClick); if (inApp) icon(b, text); return b }
   viewBtns.append(
     camBtn('Zoom in', '+', () => renderer?.zoom(0.8)), camBtn('Zoom out', '\u2212', () => renderer?.zoom(1.25)),
@@ -397,6 +426,11 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   stageRo?.observe(stage)
   doc.addEventListener('keydown', onKey)
   if (inApp) { viewBtns.append(notesBtn, fullBtn); icon(notesBtn, 'Notes', true); notesBtn.classList.add('run'); icon(fullBtn, 'Full screen'); icon(runBtn, 'Run', true); runBtn.title = 'Play this step again'; runBtn.classList.add('run'); viewBtns.prepend(runBtn); icon(numBtn, 'Numbers', true); numBtn.title = 'Show this step\u2019s numbers beside the drawing'; numBtn.classList.add('run'); notesBtn.before(numBtn) } else viewBtns.append(notesBtn, fullBtn)
+  if (props.detail) {
+    if (inApp) { icon(detailBtn, 'Detail'); detailBtn.appendChild(el('span', '', props.detail.label)); detailBtn.classList.add('run') }
+    detailBtn.title = `${props.detail.label}, beside the drawing`; detailBtn.setAttribute('aria-label', props.detail.label)
+    notesBtn.before(detailBtn)
+  }
   const inputBtns = new Map<string, HTMLButtonElement>()
   const passLabel = el('span', 'l'), writtenEl = el('b', 'mono'), nextEl = el('b', 'mono nxt')
   const setPass = (n: number) => {
@@ -525,6 +559,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   headGroup.classList.add('right')
   bar.append(headGroup, exGroup)
   if (inApp) pop.insertBefore(openCard, pop.firstChild); else side.insertBefore(openCard, under)
+  if (props.detail) { if (inApp) pop.insertBefore(detailCard, pop.firstChild); else side.insertBefore(detailCard, openCard) }
 
   // in the app each card says what it is before it says anything else
   const card = (into: HTMLElement, items: ModelDiagramCardItemBlock[], tagged: boolean, eyebrow?: [string, string]) => {
@@ -559,8 +594,14 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   }
 
   let showN = false
+  let told = ''
   function draw() {
     scene = sceneNow()
+    if (props.onSelection) {
+      const now: ModelDiagramSelectionBlock = { focus: state.focus, input, t: state.t, sel: { ...state.sel }, tokens: scene.tokens }
+      const key = JSON.stringify(now)
+      if (key !== told) { told = key; props.onSelection(now) }
+    }
     if (inApp) {
       // the inspector shows the numbers of the step in focus: its result, and its weights when it has any
       const cur = showN && state.focus ? scene.stops.find((x) => x.id === state.focus) : undefined
@@ -624,10 +665,11 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       weights.hidden = !(showN && state.focus && (hasTable || scene.weights.length > 0))
       numBtn.hidden = !state.focus; numBtn.setAttribute('aria-pressed', showN ? 'true' : 'false')
       // the inspector takes a strip of the stage; the drawing is fitted again into what is left
-      const insp = showN && Boolean(state.focus)
+      const insp = (showN && Boolean(state.focus)) || detailOn
       if (insp !== root.classList.contains('inspect')) { root.classList.toggle('inspect', insp); refit() }
     }
     if (method) weights.hidden = true
+    detailCard.hidden = !detailOn; detailBtn.setAttribute('aria-pressed', detailOn ? 'true' : 'false')
     renderer?.setScene(scene, state.focus)
   }
 
@@ -654,7 +696,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       onPick(grid, row, col) {
         if (!grid.pick) return
         const id = grid.pick.stop
-        if (grid.pick.sel) state.sel[grid.pick.sel.key] = grid.pick.sel.base + row * grid.nC + col
+        if (grid.pick.sel) { state.sel[grid.pick.sel.key] = grid.pick.sel.base + row * grid.nC + col; detailFor(grid.pick.sel.key) }
         if (grid.pick.cells) state.sel[id] = row * grid.nC + col
         else if (grid.pick.rows) state.sel[id] = grid.pick.rows[row]
         else if (state.focus && !grid.pick.sel) { state.t = row; state.sel[id] = col }
@@ -665,7 +707,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       },
       onPickSlab(pick) {
         if (pick.t !== undefined) state.t = pick.t
-        if (pick.sel) state.sel[pick.sel.key] = pick.sel.value
+        if (pick.sel) { state.sel[pick.sel.key] = pick.sel.value; detailFor(pick.sel.key) }
         props.onPickBlock?.(pick.stop)
         focus(pick.stop)
         setNotes(true)
@@ -714,6 +756,14 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       focus(id, false)
     },
     setTheme(theme) { themeProp = theme; retheme() },
+    select(choice) {
+      if (choice.input !== undefined && choice.input !== input && props.inputs.includes(choice.input)) setInput(choice.input)
+      if (choice.t !== undefined) state.t = choice.t
+      if (choice.sel) for (const [key, value] of Object.entries(choice.sel)) { if (value === null) delete state.sel[key]; else state.sel[key] = value }
+      draw()
+    },
+    detail: props.detail ? detailBody : null,
+    showDetail: setDetail,
     setTraining(index, position) {
       if (!training) return
       if (position !== tPosition) setPosition(position, false)

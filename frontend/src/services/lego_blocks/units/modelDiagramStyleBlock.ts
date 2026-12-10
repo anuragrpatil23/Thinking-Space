@@ -27,7 +27,7 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg.app .navsec{margin-left:auto} .mdg.app .navtools{display:flex;gap:6px;margin-left:14px} .mdg.app .navtools button{font-size:12px;padding:4px 10px;white-space:nowrap}
 .mdg.app{gap:12px;outline:none}
 .mdg.app .stageframe{min-height:min(68vh,640px)}
-.mdg.app button{border-radius:8px;transition:background-color .12s,border-color .12s,color .12s}
+.mdg.app button:where(:not(.detailbody *)){border-radius:8px;transition:background-color .12s,border-color .12s,color .12s}
 .mdg.app .strip{display:none}
 .mdg.app .stepbtns .walk{display:none}
 .mdg.app .nav{display:flex;flex-direction:column;gap:10px;position:relative}
@@ -79,6 +79,7 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg.app.inspect .viewbtns{right:calc(var(--insp) + 12px)} .mdg.app.inspect:not(.full) .viewbtns{right:calc(var(--insp) + 68px)}
 .mdg.app .pop>.card{flex:none;position:relative;background:transparent;border:0;border-radius:0;padding:14px 16px;font-size:12.5px}
 .mdg.app .pop>.card[hidden]{display:none} .mdg.app .pop .popclose,.mdg.app .pop .card.open>button{position:absolute;right:12px;top:9px;font-size:12px;padding:3px 9px} .mdg.app .pop .eyebrow{padding-right:64px}
+.mdg .detailbody{display:flex;flex-direction:column;min-width:0}
 .mdg.app .card.what .morerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 @container mdg (max-width:820px){ .mdg.app{--insp:min(360px,62%)} }
 .mdg.app .under{grid-template-columns:minmax(0,1fr)} .mdg.app .card.what{border-radius:10px;padding:18px 22px}
@@ -93,11 +94,11 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg [hidden]{display:none!important}
 .mdg h2{margin:0;font-size:17px;font-weight:600;color:var(--fg)} .mdg h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--fg)}
 .mdg p{margin:0} .mdg code,.mdg .mono{font-family:var(--mono);font-size:.92em}
-.mdg button{font:inherit;font-size:13.5px;color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:6px 10px;cursor:pointer;margin:0}
-.mdg button:hover{border-color:var(--muted)}
+.mdg button:where(:not(.detailbody *)){font:inherit;font-size:13.5px;color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:6px 10px;cursor:pointer;margin:0}
+.mdg button:where(:not(.detailbody *)):hover{border-color:var(--muted)}
 .mdg button:disabled{opacity:.45;cursor:default}
 .mdg button:focus-visible{outline:2px solid var(--ex);outline-offset:2px}
-.mdg button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.mdg button:where(:not(.detailbody *))[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
 .mdg .strip{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:stretch}
 .mdg .grp{display:flex;flex-direction:column;gap:5px;border:1px solid var(--rule);border-radius:6px;padding:7px 9px;background:var(--panel);min-width:0}
 .mdg .grp.stack{border-style:dashed;justify-content:center;max-width:230px;color:var(--muted);font-size:12.5px;line-height:1.4}

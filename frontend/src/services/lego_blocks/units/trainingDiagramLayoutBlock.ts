@@ -11,10 +11,13 @@ import {
   type ModelDiagramCardItemBlock, type ModelDiagramColBlock, type ModelDiagramFrameBlock, type ModelDiagramLabelBlock,
   type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock, type ModelDiagramStopBlock, type ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
-import { modelDiagramAnchorsBlock, modelDiagramPartBoxBlock, paintModelDiagramOverlayBlock } from './modelDiagramLayoutBlock'
+import {
+  MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, modelDiagramAnchorsBlock, modelDiagramPartBoxBlock, modelDiagramSignedBlock, modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, paintModelDiagramOverlayBlock,
+  type ModelDiagramSurfaceBlock,
+} from './modelDiagramLayoutBlock'
 import {
   TRAINING_AREA_ORDER, trainingFocusAtBlock, trainingFocusBlock, trainingTableGroupBlock,
-  type TrainingCurveBlock, type TrainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingTableSizeBlock, type TrainingWorldBlock,
+  type TrainingCurveBlock, type TrainingFocusBlock, type TrainingLandscapeBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingTableSizeBlock, type TrainingWorldBlock,
 } from './trainingRunFormatBlock'
 import { formatCountBlock, formatShareBlock, formatStepBlock, logLevelBlock, thinOnLogAxisBlock } from './trainingPictureMathBlock'
 
@@ -34,6 +37,34 @@ export interface TrainingDiagramSourceBlock {
   curve?: TrainingCurveBlock | null
   /** The input table at this training step, when the run saved it. */
   table?: TrainingInputTableBlock | null
+  /** The measured loss over a slice of the weights, with the path training took; left out or null, nothing is drawn for it. */
+  landscape?: TrainingLandscapeBlock | null
+}
+
+/** How far each way the two scores are moved in the loss bowl, and how many heights are worked out along each. */
+export const TRAINING_BOWL_REACH_BLOCK = 3
+export const TRAINING_BOWL_SIDE_BLOCK = 49
+
+/**
+ * The loss at one position when the right piece's score is moved by `a` and one wrong piece's score by `b`,
+ * every other score held still. Exact: with shares `pr` and `pw` now, the right piece's share becomes
+ * pr e^a / (1 - pr - pw + pr e^a + pw e^b), and the loss is minus its log.
+ */
+export function trainingBowlLossBlock(pr: number, pw: number, a: number, b: number): number {
+  const rest = Math.max(0, 1 - pr - pw)
+  return Math.log(rest + pr * Math.exp(a) + pw * Math.exp(b)) - Math.log(pr) - a
+}
+
+/** The two shares the loss bowl is drawn from: the right piece's, and the largest share any other piece has (of those saved). */
+export function trainingBowlSharesBlock(focus: TrainingFocusBlock): { pr: number; pw: number; wrong: number } | null {
+  const g = focus.guessed
+  if (!g || focus.right < 0) return null
+  const pr = g[focus.right]
+  if (!(pr > 0)) return null
+  const ids = focus.partial ? focus.savedIds ?? [] : g.map((_, id) => id)
+  let wrong = -1
+  for (const id of ids) if (id !== focus.right && (wrong < 0 || g[id] > g[wrong])) wrong = id
+  return wrong < 0 ? null : { pr, pw: g[wrong], wrong }
 }
 
 /** The steps of the loop, in the order they are numbered. The model is one of them: a box that opens into its own steps. */
@@ -44,6 +75,7 @@ export const TRAINING_DIAGRAM_STOPS_BLOCK = [
   { id: 'train.model', chip: 'The model', group: 'Training: Forward' },
   { id: 'train.guess', chip: 'The model\u2019s guess', group: 'Training: Forward' },
   { id: 'train.gap', chip: 'The gap, on the log ladder', group: 'Training: Forward' },
+  { id: 'train.surface', chip: 'The loss as a surface', group: 'Training: Forward' },
   { id: 'train.back', chip: 'Slopes flow back', group: 'Training: Back' },
   { id: 'train.triangles', chip: 'What one slope means', group: 'Training: Back' },
   { id: 'train.average', chip: 'Average over the pieces', group: 'Training: Back' },
@@ -197,6 +229,7 @@ function shrinkScene(model: ModelDiagramSceneBlock, k: number, x: number, y: num
     sprites: model.sprites.map((s) => ({ ...s, p: at(s.p), s: (s.s ?? 1) * k })),
     dots: model.dots.map((d) => ({ ...d, p: at(d.p), r: d.r * k })),
     labels: model.labels.map((l) => ({ ...l, p: at(l.p) })),
+    ...(model.surfaces ? { surfaces: model.surfaces.map((f) => ({ ...f, c: at(f.c), w: f.w * k, d: f.d * k, heights: f.heights.map((h) => h * k) })) } : {}),
     stops: model.stops.map((s) => ({ ...s, frame: frame(s.frame), detail: s.detail.map((d) => ({ ...d, a: at(d.a), b: at(d.b), r: d.r * k })), out: [at(s.out[0]), at(s.out[1])] as [V3, V3] })),
   }
 }
@@ -474,29 +507,189 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     frames.set(id, { cx: LX + 0.8, cy: MY + 0.4, hw: 13.5, hh: (RUNGS * RUNG) / 2 + 3.2 }); outs.set(id, [[circle[0] + 0.75, MY, 0.2], [LX - 1.2, MY, 0.2]])
   }
 
-  // ---- the loss over the whole run, in the corner above the ladder: one line per area, and where this step is on it
-  if (src.curve && src.curve.train.length) {
-    const id = 'train.gap', W = 24, H = 9.5, x0 = LX - 5, y0 = TB0 + 2.2, last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1] ?? 1
-    const areas = TRAINING_AREA_ORDER.filter((a) => src.curve!.train.some((p) => p.answer_loss_by_area[a] !== undefined))
-    const lines = areas.map((a) => ({ a, pts: thinOnLogAxisBlock(src.curve!.train.filter((p) => p.answer_loss_by_area[a] !== undefined).map((p) => [p.step, p.answer_loss_by_area[a]] as [number, number]), last, 36) }))
-    const top = Math.max(1e-9, ...lines.flatMap((l) => l.pts.map((p) => p[1])))
-    // the axis starts at the first step the run wrote a loss for, so the lines fill the chart
-    const from = Math.max(1, src.curve.train[0].step), span = Math.log(Math.max(from + 1, last) / from)
-    const P = (step: number, v: number): V3 => [x0 + Math.min(1, Math.max(0, Math.log(Math.max(step, from) / from) / span)) * W, y0 + (Math.min(top, Math.max(0, v)) / top) * H, 0.1]
-    rod([x0, y0, 0.1], [x0 + W, y0, 0.1], 0.05, 'muted'); rod([x0, y0, 0.1], [x0, y0 + H, 0.1], 0.05, 'muted')
-    for (const l of lines) for (let k = 0; k + 1 < l.pts.length; k++) rod(P(l.pts[k][0], l.pts[k][1]), P(l.pts[k + 1][0], l.pts[k + 1][1]), 0.045, AREA_SLOT[l.a] ?? 'c7')
-    if (snapshot) {
-      const x = P(snapshot.step, 0)[0]
-      rod([x, y0, 0.15], [x, y0 + H, 0.15], 0.05, 'fg')
-      if (snapshot.drawn_loss !== null) { scene.dots.push({ p: [x, P(0, snapshot.drawn_loss)[1], 0.2], r: 0.3, color: 'neuron' }); lab('*', 'pill', x + 2.4, P(0, snapshot.drawn_loss)[1] + 0.7, 0.4, [['', `loss ${snapshot.drawn_loss.toFixed(2)}`]], { mode: 'nudge', rank: 97 }) }
+  // What a surface takes up in the drawing's plane, for the frames: its ground's corners, and the same at height `h`.
+  const sheets: ModelDiagramSurfaceBlock[] = (scene.surfaces ??= [])
+  type Ground = Pick<ModelDiagramSurfaceBlock, 'c' | 'w' | 'd' | 'tilt' | 'turn'>
+  const reach = (g: Ground, h: number) => {
+    const pts = [0, h].flatMap((z) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => modelDiagramSurfacePointBlock(g, a, b, z)))
+    return { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) }
+  }
+  const widen = (id: string, r: { x0: number; x1: number; y0: number; y1: number }, pad: number) => {
+    const f = frames.get(id)!, x0 = Math.min(f.cx - f.hw, r.x0 - pad), x1 = Math.max(f.cx + f.hw, r.x1 + pad), y0 = Math.min(f.cy - f.hh, r.y0 - pad), y1 = Math.max(f.cy + f.hh, r.y1 + pad)
+    frames.set(id, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 })
+  }
+  const outlineGround = (g: Ground) => { for (const [a, b, c, d] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) thin(modelDiagramSurfacePointBlock(g, a, b), modelDiagramSurfacePointBlock(g, c, d), 'muted', 0.7) }
+  let farRight = LX + 22, farTop = TB0 + 15
+
+  // ---- the loss as a surface: its own step, right of the ladder. First how this one position's loss changes
+  // as two scores move, every other score held still; then, when the run measured one, the loss over a slice
+  // of all the weights with the path training took.
+  {
+    const id = 'train.surface', R = TRAINING_BOWL_REACH_BLOCK, N = TRAINING_BOWL_SIDE_BLOCK, TOP = 6.5
+    const G: Ground = { c: [LX + 30, MY - 0.5, 4], w: 13, d: 13 }
+    const r = reach(G, TOP)
+    let x0 = r.x0 - 4.5, x1 = r.x1 + 9, y0 = r.y0 - 5.2, y1 = r.y1 + 4.2
+    title(id, (r.x0 + r.x1) / 2, r.y1 + 2.6)
+    // from the ladder: the same loss, now as a height
+    const a: V3 = [LX + 12.5, MY, 0.2], b: V3 = [r.x0 - 1.2, MY, 0.2]
+    flow(id, [a, b], 'neuron', 0.07)
+    outs.set(id, [a, b])
+    const bowl = focus ? trainingBowlSharesBlock(focus) : null
+    if (focus && bowl) {
+      const at = (i: number) => -R + (2 * R * i) / (N - 1)
+      const L = (p: number, q: number) => trainingBowlLossBlock(bowl.pr, bowl.pw, p, q)
+      const losses: number[] = []
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) losses.push(L(at(i), at(j)))
+      // the height scale is this step's own: the lowest loss on the square stands on the ground and the highest
+      // reaches the top, so the shape can be read at every training step. Both losses are written on the axis.
+      const lo = Math.min(...losses), hi = Math.max(...losses), unit = TOP / Math.max(1e-9, hi - lo)
+      const tall = (loss: number) => (loss - lo) * unit
+      sheets.push({ key: 'train.bowl', ...G, nx: N, ny: N, heights: losses.map(tall), colors: { stops: MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, from: 0, to: TOP }, opacity: 0.94, mesh: true, every: 4, pick: { stop: id, sel: { key: 'train.bowl' } } })
+      outlineGround(G)
+      const on = (p: number, q: number, lift = 0): V3 => modelDiagramSurfacePointBlock(G, (p + R) / (2 * R), (q + R) / (2 * R), tall(L(p, q)) + lift)
+      // where the model is now: the middle of the ground, no score moved
+      const now = on(0, 0)
+      scene.dots.push({ p: now, r: 0.3, color: 'neuron' })
+      thin(modelDiagramSurfacePointBlock(G, 0.5, 0.5, 0), now, 'neuron', 0.8)
+      lab(`step:${id}`, 'pill', now[0] - 3.6, now[1] + 0.9, now[2], [['', `now: loss ${L(0, 0).toFixed(2)}`]], { mode: 'nudge' })
+      // downhill: against the two slopes, which are the right piece's share minus 1 and the wrong piece's share
+      const saved = focus.scoreSlopes && !focus.partial ? focus.scoreSlopes : null
+      const ga = saved ? saved[focus.right] : bowl.pr - 1, gb = saved ? saved[bowl.wrong] : bowl.pw, size = Math.hypot(ga, gb)
+      if (size > 1e-9) {
+        const REACH = 1.5, STEPS = 8, { up } = modelDiagramSurfaceAxesBlock(G)
+        const path = Array.from({ length: STEPS + 1 }, (_, k) => on((-ga / size) * REACH * (k / STEPS), (-gb / size) * REACH * (k / STEPS), 0.06))
+        for (let k = 0; k < STEPS; k++) rod(path[k], path[k + 1], 0.07, 'ex')
+        const tip = path[STEPS], back = path[STEPS - 1], d: V3 = [tip[0] - back[0], tip[1] - back[1], tip[2] - back[2]], dl = Math.hypot(...d) || 1
+        const along: V3 = [d[0] / dl, d[1] / dl, d[2] / dl], side: V3 = [along[1] * up[2] - along[2] * up[1], along[2] * up[0] - along[0] * up[2], along[0] * up[1] - along[1] * up[0]]
+        for (const sgn of [1, -1]) rod(tip, [tip[0] - along[0] * 0.5 + sgn * side[0] * 0.26, tip[1] - along[1] * 0.5 + sgn * side[1] * 0.26, tip[2] - along[2] * 0.5 + sgn * side[2] * 0.26], 0.07, 'ex')
+        lab(`step:${id}`, 'ex', tip[0] + 0.4, tip[1] - 0.8, tip[2], [['', `downhill: against the slopes (${modelDiagramSignedBlock(ga)} and ${modelDiagramSignedBlock(gb)})`]], { mode: 'nudge' })
+      }
+      // a place clicked on the sheet: the two scores there, and the loss
+      const clicked = state.sel['train.bowl']
+      if (clicked !== undefined && clicked >= 0 && clicked < N * N) {
+        const i = clicked % N, j = Math.floor(clicked / N), q = on(at(i), at(j))
+        scene.dots.push({ p: q, r: 0.2, color: 'fg' })
+        lab(`step:${id}`, 'pill', q[0], q[1] + 0.8, q[2], [['', `here: right ${modelDiagramSignedBlock(at(i))}, wrong ${modelDiagramSignedBlock(at(j))}, loss ${losses[clicked].toFixed(2)}`]], { mode: 'nudge' })
+      }
+      // the three axes, in plain words. The numbers sit inside each edge, never at a corner two edges share
+      const fa = modelDiagramSurfacePointBlock(G, 0.5, -0.32), fb = modelDiagramSurfacePointBlock(G, 1.5, 0.3)
+      lab(`step:${id}`, '', fa[0], fa[1], fa[2], [['nm', 'the right piece’s score'], ['', `“${nameOf(focus.right)}”: lower on the left, higher on the right`]])
+      lab(`step:${id}`, '', fb[0], fb[1], fb[2], [['nm', 'the strongest wrong piece’s score'], ['', `“${nameOf(bowl.wrong)}”: higher toward the back`]])
+      for (const t of [-2, 0, 2]) {
+        const word = t === 0 ? '0' : modelDiagramSignedBlock(t).replace(/\.00$/, '')
+        const pa = modelDiagramSurfacePointBlock(G, (t + R) / (2 * R), -0.08), pb = modelDiagramSurfacePointBlock(G, 1.08, (t + R) / (2 * R))
+        lab(`step:${id}`, 'ruler', pa[0], pa[1], pa[2], [['', word]]); lab(`step:${id}`, 'ruler', pb[0], pb[1], pb[2], [['', word]])
+      }
+      const z0 = modelDiagramSurfacePointBlock(G, 0, 1, 0), z1 = modelDiagramSurfacePointBlock(G, 0, 1, TOP)
+      rod(z0, z1, 0.05, 'muted')
+      lab(`step:${id}`, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${lo.toFixed(2)}`]]); lab(`step:${id}`, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${hi.toFixed(2)}`]])
+      lab(`step:${id}`, '', (r.x0 + r.x1) / 2, r.y0 - 3.4, 4, [
+        ['nm', 'The loss, as two scores move'],
+        ['', 'exact for this piece: every other score is held still. The dot is where the model is now'],
+        ['', `the height scale is this step’s own: from the lowest loss on this square (${lo.toFixed(2)}) to the highest (${hi.toFixed(2)})`],
+        ...(focus.partial ? [['', 'only some shares were saved for a piece you picked: the strongest wrong piece is the largest saved one'] as [string, string]] : []),
+      ])
+    } else lab(`step:${id}`, 'or', G.c[0], G.c[1], 4, [['', snapshot ? 'no shares are saved for this piece, so there is no surface to draw' : 'loading this training step']])
+
+    // the loss landscape, beside it, when the run measured one
+    const land = src.landscape
+    if (land && land.a.length >= 2 && land.b.length >= 2) {
+      const na = land.a.length, nb = land.b.length, HT = 6
+      const G2: Ground = { c: [x1 + 9, MY - 0.5, 4], w: 12, d: 12 }
+      const fa = (v: number) => (v - land.a[0]) / (land.a[na - 1] - land.a[0]), fb = (v: number) => (v - land.b[0]) / (land.b[nb - 1] - land.b[0])
+      const inside = land.path.filter((q) => fa(q.a) >= 0 && fa(q.a) <= 1 && fb(q.b) >= 0 && fb(q.b) <= 1)
+      // its own height scale too: from the lowest loss measured on the slice to the highest
+      const all = [...land.loss.flat(), ...inside.map((q) => q.loss_on_slice)], lo = Math.min(...all), hi = Math.max(...all), unit = HT / Math.max(1e-9, hi - lo)
+      const heights: number[] = []
+      for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) heights.push((land.loss[i][j] - lo) * unit)
+      sheets.push({ key: 'train.landscape', ...G2, nx: na, ny: nb, us: land.a.map(fa), vs: land.b.map(fb), heights, colors: { stops: MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, from: 0, to: HT }, opacity: 0.94, mesh: true, pick: { stop: id } })
+      outlineGround(G2)
+      // the path: each saved snapshot where its shadow falls on the slice, at the loss measured there
+      const spot = (q: (typeof inside)[number], lift = 0.05): V3 => modelDiagramSurfacePointBlock(G2, fa(q.a), fb(q.b), (q.loss_on_slice - lo) * unit + lift)
+      for (let k = 0; k + 1 < inside.length; k++) rod(spot(inside[k]), spot(inside[k + 1]), 0.06, 'fg')
+      for (const q of inside) scene.dots.push({ p: spot(q), r: 0.12, color: 'fg' })
+      // where the two directions start from: the final weights, marked on the ground
+      if (fa(0) >= 0 && fa(0) <= 1 && fb(0) >= 0 && fb(0) <= 1) {
+        const o = modelDiagramSurfacePointBlock(G2, fa(0), fb(0))
+        scene.dots.push({ p: o, r: 0.14, color: 'bar' })
+        lab(`step:${id}`, 'or', o[0], o[1] - 0.6, o[2], [['', 'under here: the final weights']], { mode: 'nudge' })
+      }
+      const here = snapshot ? land.path.find((q) => q.step === snapshot.step) ?? null : null
+      const r2 = reach(G2, HT)
+      if (here && inside.includes(here)) {
+        const q = spot(here)
+        scene.dots.push({ p: q, r: 0.32, color: 'neuron' })
+        lab(`step:${id}`, 'pill', q[0], q[1] + 0.9, q[2], [['', `step ${formatStepBlock(here.step)}: loss ${here.loss_on_slice.toFixed(2)} on the slice, ${here.loss.toFixed(2)} in full`]], { mode: 'nudge' })
+      } else if (snapshot) lab(`step:${id}`, 'or', (r2.x0 + r2.x1) / 2, r2.y1 + 0.6, 4, [['', here ? 'this training step falls outside the slice drawn' : 'this training step has no saved place on the path']])
+      const pa = modelDiagramSurfacePointBlock(G2, 0.5, -0.24), pb = modelDiagramSurfacePointBlock(G2, 1.42, 0.3)
+      lab(`step:${id}`, '', pa[0], pa[1], pa[2], [['nm', 'the first direction'], ['', `${Math.round(land.directions_share[0] * 100)}% of the path’s movement`]])
+      lab(`step:${id}`, '', pb[0], pb[1], pb[2], [['nm', 'the second direction'], ['', `${Math.round(land.directions_share[1] * 100)}% of it`]])
+      const z0 = modelDiagramSurfacePointBlock(G2, 0, 1, 0), z1 = modelDiagramSurfacePointBlock(G2, 0, 1, HT)
+      rod(z0, z1, 0.05, 'muted')
+      lab(`step:${id}`, 'ruler', z0[0] - 1.6, z0[1], z0[2], [['', `loss ${lo.toFixed(2)}`]]); lab(`step:${id}`, 'ruler', z1[0] - 1.6, z1[1], z1[2], [['', `loss ${hi.toFixed(2)}`]])
+      lab(`step:${id}`, '', (r2.x0 + r2.x1) / 2, r2.y0 - 3.4, 4, [
+        ['nm', 'The loss landscape, and the path training took'],
+        ['', `measured on the saved batch, over a slice of all the weights. The two directions hold ${Math.round(land.share_of_path_held * 100)}% of the path`],
+        ['', 'a point of the path is its shadow on the slice: off the slice its true loss differs. The height scale is its own'],
+        ...(inside.length < land.path.length ? [['', `${land.path.length - inside.length} of the ${land.path.length} saved steps fall outside the slice and are not drawn`] as [string, string]] : []),
+      ])
+      x1 = Math.max(x1, r2.x1 + 9); y0 = Math.min(y0, r2.y0 - 5.2); y1 = Math.max(y1, r2.y1 + 4.2)
     }
-    lab('*', 'pu', x0 + W / 2, y0 + H + 0.8, 0.2, [['', 'the loss, over the whole run']], { mode: 'slide', rank: 96 })
-    lab(`step:${id}`, 'ruler', x0 - 1.0, y0 + H, 0.2, [['', top.toFixed(1)]]); lab(`step:${id}`, 'ruler', x0 - 0.8, y0 + 0.35, 0.2, [['', '0']])
-    for (let d = from; d <= last; d *= 10) lab(`step:${id}`, 'ruler', P(d, 0)[0], y0 - 0.55, 0.2, [['', `step ${formatCountBlock(d)}`]])
-    lab(`step:${id}`, '', x0 + W / 2, y0 - 1.4, 0.2, [['', 'one line for each area of maths, on the answers; the purple point is the whole saved batch']])
-    thin([LX, LT + 0.5, 0.1], [LX, y0 - 0.2, 0.1], 'muted', 0.7)
-    const f = frames.get(id)!, yTop = y0 + H + 2.4, yBot = f.cy - f.hh, xL = Math.min(f.cx - f.hw, x0 - 3), xR = Math.max(f.cx + f.hw, x0 + W + 2)
-    frames.set(id, { cx: (xL + xR) / 2, cy: (yTop + yBot) / 2, hw: (xR - xL) / 2, hh: (yTop - yBot) / 2 })
+    frames.set(id, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 })
+    farRight = Math.max(farRight, x1); farTop = Math.max(farTop, y1)
+  }
+
+  // ---- the loss over the whole run, in the corner above the ladder: one ribbon per area, and where this step is on it
+  if (src.curve && src.curve.train.length) {
+    const id = 'train.gap', W = 24, H = 4.6, x0 = LX - 5, y0 = TB0 + 2.2, last = run.steps ?? run.snapshot_steps[run.snapshot_steps.length - 1] ?? 1
+    const areas = TRAINING_AREA_ORDER.filter((a) => src.curve!.train.some((p) => p.answer_loss_by_area[a] !== undefined))
+    const lines = areas.map((a) => ({ a, pts: thinOnLogAxisBlock(src.curve!.train.filter((p) => p.answer_loss_by_area[a] !== undefined).map((p) => [p.step, p.answer_loss_by_area[a]] as [number, number]), last, 60) }))
+    const top = Math.max(1e-9, ...lines.flatMap((l) => l.pts.map((p) => p[1])))
+    // the axis starts at the first step the run wrote a loss for, so the ribbons fill the ground
+    const from = Math.max(1, src.curve.train[0].step), span = Math.log(Math.max(from + 1, last) / from)
+    const along = (step: number) => Math.min(1, Math.max(0, Math.log(Math.max(step, from) / from) / span))
+    const tall = (v: number) => (Math.min(top, Math.max(0, v)) / top) * H
+    // a ridgeline: the areas are kinds, not a scale, so each has its own ribbon standing on the ground, one behind
+    // another, with a curtain down to zero. Nothing is drawn between two areas.
+    // The ground is leant further back than a bowl's, so each ribbon shows above the one in front of it.
+    const n = Math.max(1, lines.length), D = Math.max(3, n * 1.3), LEAN = 0.8
+    const G: Ground = { c: [x0 + W / 2, y0 + (D / 2) * Math.sin(LEAN) + 0.4, 4.5], w: W, d: D, tilt: LEAN, turn: 0.22 }
+    const P = (step: number, b: number, v: number): V3 => modelDiagramSurfacePointBlock(G, along(step), b, tall(v))
+    outlineGround(G)
+    lines.forEach((l, k) => {
+      // each corner of the ribbon is the mean of the losses recorded in one sixtieth of the step axis, at their mean step
+      const pts = l.pts.filter((q, i) => i === 0 || along(q[0]) > along(l.pts[i - 1][0]))
+      if (pts.length < 2) return
+      const b = (k + 0.5) / n, slot = AREA_SLOT[l.a] ?? 'c7', us = pts.map((q) => along(q[0])), hs = pts.map((q) => tall(q[1]))
+      sheets.push({
+        key: `train.loss.${l.a}`, c: modelDiagramSurfacePointBlock(G, 0.5, b), w: W, d: (D / n) * 0.5, tilt: G.tilt, turn: G.turn,
+        nx: pts.length, ny: 2, us, heights: [...hs, ...hs], colors: { low: ['tile', slot, 0.6], high: slot, from: 0, to: H },
+        opacity: 0.86, mesh: true, every: pts.length, line: slot, lineOpacity: 0.9, skirt: true, pick: { stop: id },
+      })
+      const end = modelDiagramSurfacePointBlock(G, 1.07, b)
+      lab(`step:${id}`, 'word', end[0], end[1], end[2], [['', l.a]])
+    })
+    if (snapshot) {
+      // this training step: a line across the ground, and the whole saved batch's loss as a point on a post at the front
+      rod(P(snapshot.step, 0, 0), P(snapshot.step, 1, 0), 0.05, 'fg')
+      if (snapshot.drawn_loss !== null) {
+        const tip = P(snapshot.step, 0, snapshot.drawn_loss)
+        rod(P(snapshot.step, 0, 0), tip, 0.04, 'neuron')
+        scene.dots.push({ p: tip, r: 0.3, color: 'neuron' }); lab('*', 'pill', tip[0] + 2.4, tip[1] + 0.7, tip[2], [['', `loss ${snapshot.drawn_loss.toFixed(2)}`]], { mode: 'nudge', rank: 97 })
+      }
+    }
+    const r = reach(G, H)
+    lab('*', 'pu', x0 + W / 2, r.y1 + 0.8, 0.2, [['', 'the loss, over the whole run']], { mode: 'slide', rank: 96 })
+    const z0 = modelDiagramSurfacePointBlock(G, 0, 0, 0), z1 = modelDiagramSurfacePointBlock(G, 0, 0, H)
+    rod(z0, z1, 0.05, 'muted')
+    lab(`step:${id}`, 'ruler', z1[0] - 1.0, z1[1], z1[2], [['', top.toFixed(1)]]); lab(`step:${id}`, 'ruler', z0[0] - 0.8, z0[1], z0[2], [['', '0']])
+    for (let d = from; d <= last; d *= 10) { const q = P(d, -0.12, 0); lab(`step:${id}`, 'ruler', q[0], q[1], q[2], [['', `step ${formatCountBlock(d)}`]]) }
+    lab(`step:${id}`, '', x0 + W / 2, r.y0 - 1.5, 0.2, [['', 'one ribbon for each area of maths, on the answers; the purple point is the whole saved batch']])
+    thin([LX, LT + 0.5, 0.1], [LX, r.y0 - 0.2, 0.1], 'muted', 0.7)
+    // the step's frame grows as it did for the flat chart, so the ladder stays the size it was
+    widen(id, { x0: x0 - 3, x1: x0 + W + 4, y0: r.y0, y1: r.y1 }, 0)
+    { const f = frames.get(id)!, yTop = r.y1 + 1.6, yBot = f.cy - f.hh; frames.set(id, { ...f, cy: (yTop + yBot) / 2, hh: (yTop - yBot) / 2 }) }
+    farTop = Math.max(farTop, r.y1 + 3)
   }
 
   // ---- the row underneath, read right to left: what is done with the slopes
@@ -699,7 +892,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     frames.set(id, { cx: AX, cy: AY + 0.4, hw: AR + 6, hh: AR + 5 }); outs.set(id, [[AX + AR + 0.6, AY, 0.2], [WX - (SC * SP) / 2 - 0.6, WY, 0.2]])
   }
   {
-    const x0 = Math.min(AX - AR - 3, WX - 6.5 - 9.2 - 8.5), x1 = LX + 22, y1 = TB0 + 15, y0 = Math.min(BASE, BY - FH / 2) - 3
+    const x0 = Math.min(AX - AR - 3, WX - 6.5 - 9.2 - 8.5), x1 = farRight, y1 = farTop, y0 = Math.min(BASE, BY - FH / 2) - 3
     scene.all = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }
     // the slopes run back through all of it, so that step is seen whole
     // the slopes' road: out of the ladder, back through the box, down to the chart of their sizes
@@ -783,6 +976,11 @@ function stopCard(id: string, n: number, total: number, x: CardFacts): ModelDiag
       p(`Take the share given to the piece that really came next, ${right}, and count the rungs down from 100%. Each rung is about 2.7 times smaller. That count is the loss.`)
       if (x.guessedRight !== null) items.push({ t: 'formula', text: `loss = \u2212ln( ${formatShareBlock(x.guessedRight)} ) = ${(-Math.log(Math.max(x.guessedRight, 1e-12))).toFixed(2)}` })
       if (snapshot && snapshot.drawn_loss !== null) sizes(`averaged over the saved batch at ${x.stepWords}: ${snapshot.drawn_loss.toFixed(2)}`)
+      break
+    case 'train.surface':
+      p(`The same loss as a height. Move the score of ${right} and the score of the strongest wrong piece, hold every other score still, and the loss changes: that is the sheet. The dot is where the model stands now, and the arrow points downhill.`)
+      if (x.guessedRight !== null) sizes(`now: loss ${(-Math.log(Math.max(x.guessedRight, 1e-12))).toFixed(2)} at ${x.stepWords}`)
+      note('The sheet is exact for this one piece. Training moves every weight at once, for every piece of the batch, so the model does not simply slide down this sheet.')
       break
     case 'train.back':
       p('For every weight: if it were a little larger, would the loss go up or down? Those slopes are worked out backwards through the model, along the same lines, and the stream carries them straight past each block.')
