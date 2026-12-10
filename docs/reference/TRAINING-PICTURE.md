@@ -1,45 +1,59 @@
-# Training picture: working notes
+# The training picture: working notes
 
-The picture of a whole training run, drawn from the run's own files in `model-diagrams/training/<run>/`. Built 2026-12-09 (brief: `lifeblood_systems/sfresearch/projects/learn-ai/training-picture-brief-2026-12-09.md` in the vault, from w-learn-ai-936cac). The design it follows: `lifeblood_systems/sfresearch/projects/learn-ai/training-picture-design.md`. The format: the vault's `kai-workspace/universal/model-diagrams.md`, "Training runs". Paths below are under `frontend/src/` unless they say otherwise.
+One training step of a real run, drawn as a loop in the model-diagram engine's 3D scene, with a second control row that scrubs or plays through the run's snapshots. Opened from Textbooks, "How models are trained". Format of a run's files: the vault's `kai-workspace/universal/model-diagrams.md`, "Training runs". All paths below are under `frontend/`.
+
+## The picture
+
+The loop is the scene, numbered in its own order:
+
+1. The world, and the sample read: every area of maths as a glass column with no top, and beside it the small solid block that training read (questions read, pieces read, the dataset's name, how many questions were kept out).
+2. The text and the batch: each saved window is a strip of pieces, coloured by its area of maths.
+3. What the text does: the counted shares, as fixed outlines.
+4. The model: one glass box with its machinery inside. In focus it opens into its own steps, numbered 4.1, 4.2 and so on.
+5. The model's guess: purple columns inside the outlines.
+6. The gap, on the log ladder. The loss over the whole run sits in the corner above the ladder: one line per area of maths, an upright line at the current training step, and a purple point for the saved batch's loss. It is part of the scene, so it moves with the training step and with Play. Its axis starts at the first step the run wrote a loss for.
+7. Slopes flow back (red, along the model's own lines, the other way).
+8. What one slope means (the three chosen weights, as triangles).
+9. Average over the pieces.
+10. The update.
+11. The piece table: all 354 x 128 weights as red and blue bars.
+12. The pieces, as arrows: the same table as a cloud of points. Then the next batch.
+
+Under the drawing there is one companion only: the held-back questions. There is no separate loss graph.
 
 ## What exists
 
 | File | Holds |
 |---|---|
-| `services/lego_blocks/units/trainingRunFormatBlock.ts` | Types, parsers and checks for `run.yaml`, `world.json`, `curve.json`, `snapshots/<step>.json`; a file that does not match its run is refused by name. `trainingFocusBlock`: one chosen position at one snapshot (its question, right piece, outline to fill, guess, score slopes). |
-| `services/lego_blocks/units/trainingPictureMathBlock.ts` | The maths as geometry: share strip, ladder rungs, scores from shares, converter curve, bowl and proportional score, score slopes, table sizes by part, averaging walk, 3D shadow turn and dot product, log step axis. |
-| `services/lego_blocks/units/trainingPictureStyleBlock.ts` | Area colours, piece-kind colours, piece labels. |
-| `components/lego_blocks/units/TrainingStepControlBlock.tsx` | The one control: scrub and play over the snapshot steps. Plays only once the shown snapshot has loaded; a timer only while playing. |
-| `components/lego_blocks/units/ShareStripBlock.tsx` | A share as one strip cut into pieces, coloured by kind; counted shares as outlines, the guess filling them. |
-| `components/lego_blocks/units/LogLadderBlock.tsx` | The log ladder: rungs at 100%, 36.8%, 13.5% ...; the guess's loss and the counted floor as rungs down. |
-| `components/lego_blocks/units/ConverterCurveBlock.tsx` | e^score: scores in, heights out. |
-| `components/lego_blocks/units/ArrowShadowBlock.tsx` | Arrows by their shadow in 3D, drag to turn, the output arrow and its shadow on another; always says the share of spread held. |
-| `components/lego_blocks/units/AreaLossCurveBlock.tsx` | Loss or accuracy per area on a log step axis, floor and "knowing nothing" lines, step cursor, click to pick a step. |
-| `components/lego_blocks/units/SlopeTrianglesBlock.tsx`, `AveragingArrowsBlock.tsx` | Rise-over-run triangles (a chain of them is the chain rule); many small arrows head to tail adding into one. |
-| `components/lego_blocks/hooks/useTrainingSnapshotBlock.ts` | Loads the shown snapshot only, keeps the last one on screen while the next loads, keeps 4 plus the first (the pulse compares against step 0), fetches the next ahead. |
-| `components/lego_blocks/integrations/TrainingPictureBlock.tsx` | The top view, left to right (world, text, counted, model, guessed), the loop and gap underneath, the curve, held-back questions and piece arrows below. |
-| `components/lego_blocks/integrations/TrainingZoomBlock.tsx` | The seven zooms of the design's "Zooming in" table. |
-| `components/lego_blocks/integrations/TrainingPicturePartsBlock.tsx` | Shared by both: the derived view, the question piece by piece, the held-back grid, the piece arrows. |
-| `tests/trainingRunFormatBlock.test.ts`, `tests/trainingPictureMathBlock.test.ts` | Unit tests on a tiny hand-made run; plus every run in the vault (found through `THINKSPC_VAULT_ROOT`) read and checked: snapshot files match the steps, shares add to 1, score slopes are share − 1 and share, the averaged slope is the mean of the per-piece slopes. |
+| `src/services/lego_blocks/units/trainingRunFormatBlock.ts` | Parser and checker for `run.yaml`, `world.json`, `curve.json`, a snapshot. Refuses by name. |
+| `src/services/lego_blocks/units/trainingPictureMathBlock.ts` | The maths as pure functions (shares, ladder, log levels, number formats). |
+| `src/services/lego_blocks/units/trainingDiagramLayoutBlock.ts` | Pure: the run, one snapshot and the state go in; one scene comes out, in the model layout's own vocabulary. Every placement rule of the loop is here. |
+| `src/services/lego_blocks/integrations/modelDiagramMountBlock.ts` | With a `training` prop: the training-step row (play, scrub), the position pager, snapshot and table loading. |
+| `src/components/lego_blocks/integrations/TrainingRunPictureBlock.tsx` | The React block: the drawing, then the loss per area and the held-back questions under it. |
+| `src/components/lego_blocks/units/AreaLossCurveBlock.tsx` | The flat loss curve per area. Not used now: the curve is drawn in the scene. Left in the tree with the other flat units. |
+| `tests/trainingDiagramLayoutBlock.test.ts`, `tests/trainingRunFormatBlock.test.ts`, `tests/trainingPictureMathBlock.test.ts` | Unit tests; the real run in the vault is used when it is on the machine. |
 
-Personal repo (`personal_extension/thinkingspace-personal/`): `services/orchestrators/trainingRunsOrch.ts` (finds runs, reads them, one snapshot at a time), `components/lego_blocks/hooks/useTrainingRunBlock.ts`, `components/lego_blocks/integrations/TrainingRunPageBlock.tsx` (page and shelf cards), wired in `TextbooksOrch.tsx` and `TextbookShelfBlock.tsx`.
-
-Address: `/textbooks?training=<run folder>&step=<training step>&focus=<chosen position index>&zoom=<part>`. The step is a real training step; the nearest snapshot is shown.
+The Textbooks wiring (route, loading from the vault) lives in the personal extension.
 
 ## Decisions
 
-- **Plain SVG, not three.js.** Everything but the block drawing is 2D bars, ladders and curves; the 3D shadow is a few hundred points turned in SVG. Nothing heavy loads with the page, and it redraws only when the step, the followed position or the turn changes. The block drawing is the model-diagram engine itself, loaded lazily inside the Model zoom.
-- **The top view's model is a schematic, the zoom is the engine.** The engine draws one model at full size with its own strip and cards; inside the top view a compact row of blocks on the highway carries the backward pulse instead. Opening "Model" shows the engine's drawing of `<run>.model.yaml`.
-- **One position is followed.** The shares, ladder, converter and slopes follow one of the run's chosen positions (picker under the step control), since only those carry every share and score slope. The text column draws every position of that position's question.
-- **The outline a guess should fill** is the true share for an answer piece (all on the right piece) and the deepest counted level (last 3 pieces) for a question piece, labelled as such, since question pieces' true shares are not known (sg-c4d3ce).
-- **The backward pulse is measured against step 0.** Each part glows by its slope size on a log scale from step 0's size down to a thousandth of it. The first snapshot is always kept loaded for this.
-- **The loss curve** is the answer loss per area: from the snapshot test scores before step 100, then the training loss every 100 steps, thinned to about 240 points along the log axis. The floor line is 0 (every answer piece is decided by the maths); "knowing nothing" is ln of the menu size.
-- **Scores are recovered from shares** (ln share, plus one shift; the top is put at 2), since only gaps matter; the run does not record raw scores and does not need to.
+- **The loop is the page, the model is one part of it.** A first version drew the model's own steps as steps 1 to 17 and added training after them. That made a model page with training on the end, and was rejected (2026-12-09). The model's scene is now laid out as usual, then made small about its own middle (`shrinkScene`) and set inside a box. Everything is scaled together, frames included, so a step inside the model looks on screen exactly as it does on a model's own page.
+- **Closed, the box has no words.** The model's labels are left out until the model, or a step inside it, is in focus.
+- **Two levels of step.** A stop inside a part carries `sub: true` and its own `label` ("3.4 Key"). Previous and Next walk one level; the count reads "3 / 11" or "3.4". In the address a step inside the model is `stop=100 + its number`.
+- **Every number is the run's.** A snapshot saves guesses and slopes, not what is inside the model, so the bars inside the box are flat and say so; the last bar (the shares) is real. Nothing is made up to fill a gap: a missing field is said in the step's words.
+- **The same few pieces in both share bars**: the right piece first, then the pieces counted most often there. They do not change with the training step, so the filling is seen growing.
+- **The cloud starts every arrow from the average piece.** The pieces share a large common part that would draw them as one arrow. The scale is this step's (the nineteen in twenty nearest), since one scale for the run would need its last snapshot.
+- **The piece table is one grid of 45,312 tiles**, twelve shared colours (six strengths of red, six of blue), read from `input_table/<step>.f16` (little-endian float16). A run without that folder draws the frame and says the table was not saved.
+- **Playing is a timer that exists only while playing** (the energy contract), and waits for a snapshot to arrive before moving to it.
+- **Snapshots are about 1 MB each**: the first is kept (sizes are compared with it), and a few near the one in view.
 
-## Left out, because the run does not record what it needs
+## Not done
 
-- An answer digit looking back at its question digits (attention weights at the chosen positions).
-- Each level's total over the training text equal to the number of pieces (the level totals).
-- How often each kind of question was written down.
-- Step size × slope worked out (the learning rate and optimiser state); the change is shown as measured beside the slope.
-- The floor for question pieces (their true shares, sg-c4d3ce).
+- The loss surface with the training path on it: waits for `landscape.json` (the real one, from a run that saved full weights). Room is left; nothing is faked.
+- Per-table brightness on the red lines inside the box (the columns under the model show the sizes instead).
+- One scale for the cloud across the whole run.
+- The small flat units from the first round (`ShareStripBlock`, `LogLadderBlock`, `ConverterCurveBlock`, `ArrowShadowBlock`, `SlopeTrianglesBlock`, `AveragingArrowsBlock`, `TrainingStepControlBlock`) are still in the tree and no longer used by this picture.
+
+## What the run did not record
+
+Attention weights and every number inside the model; the learning rate and the optimiser's state; the true shares of question pieces; totals per counted level; the mix of question kinds.

@@ -118,7 +118,7 @@ export function createModelDiagramRendererBlock(
   let tileStarts: number[] = []
   // Slabs that can be clicked, as they sit in their instanced meshes; a model has none.
   let pickable: { mesh: THREE.InstancedMesh; slabs: ModelDiagramSceneBlock['slabs'] }[] = []
-  let sprites: { stop: string; s: THREE.Sprite }[] = []
+  let sprites: { stop: string; s: THREE.Sprite; k: number }[] = []
   let pulses: THREE.Mesh[] = []
   let plines: [THREE.Vector3, THREE.Vector3, boolean][] = []
   let fly: { t0: number; p0: THREE.Vector3; q0: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Vector3 } | null = null
@@ -248,8 +248,8 @@ export function createModelDiagramRendererBlock(
       m.userData.ownMaterial = true; m.position.set(d.p[0], d.p[1], d.p[2]); m.scale.setScalar(d.r); root.add(m)
     }
     for (const x of s.sprites) {
-      const sp = new THREE.Sprite(spriteMat(x.text)); sp.position.set(x.p[0], x.p[1], x.p[2]); sp.scale.set(1.4, 1.4, 1); root.add(sp)
-      sprites.push({ stop: x.stop, s: sp })
+      const sp = new THREE.Sprite(spriteMat(x.text)); sp.position.set(x.p[0], x.p[1], x.p[2]); sp.scale.set(1.4 * (x.s ?? 1), 1.4 * (x.s ?? 1), 1); root.add(sp)
+      sprites.push({ stop: x.stop, s: sp, k: x.s ?? 1 })
     }
     buildLabels(); buildDetail()
   }
@@ -402,7 +402,7 @@ export function createModelDiagramRendererBlock(
         if (kk >= 1) { runAt = null; for (const p of pulses) p.visible = false }
       }
     }
-    for (const x of sprites) x.s.scale.setScalar(1.4 * (x.stop === focus ? pop : 1))
+    for (const x of sprites) x.s.scale.setScalar(1.4 * x.k * (x.stop === focus ? pop : 1))
     camera.updateMatrixWorld()
     if (labelsDirty || !camWas.equals(camera.matrixWorld)) { placeLabels(); camWas.copy(camera.matrixWorld); labelsDirty = false }
     renderer.render(scene3, camera)

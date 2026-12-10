@@ -34,7 +34,7 @@ export interface ModelDiagramGridBlock {
 export interface ModelDiagramSlabBlock { c: V3; w: number; h: number; d: number; color: Col; opacity: number; edge: Col; edgeOpacity: number; /** What a click on it means, for a slab that stands for a word. */ pick?: { stop: string; t?: number } }
 export interface ModelDiagramRodBlock { a: V3; b: V3; r: number; color: Col; opacity: number }
 export interface ModelDiagramLineBlock { a: V3; b: V3; color: Col; opacity: number }
-export interface ModelDiagramSpriteBlock { p: V3; text: string; stop: string }
+export interface ModelDiagramSpriteBlock { p: V3; text: string; stop: string; /** Its size against the usual circle; 1 when left out. */ s?: number }
 export interface ModelDiagramDotBlock { p: V3; r: number; color: Col }
 export interface ModelDiagramLabelBlock {
   p: V3
@@ -68,6 +68,10 @@ export interface ModelDiagramStopBlock {
   id: string
   /** 1-based place on the strip. */
   n: number
+  /** Its name with its number, when that is not `n. chip` (a step inside a part of a larger drawing: "3.4 Key"). */
+  label?: string
+  /** A step inside a part: Previous and Next move among such steps only, and the walk through the larger drawing skips them. */
+  sub?: boolean
   /** 1-based index into spec.steps of the step this stop belongs to; 0 when the spec names none. */
   specStep: number
   /** The part of the op this stop shows ('q', 'scores', ...), or '' when the op is one stop. */
@@ -137,6 +141,8 @@ export interface ModelDiagramPassStateBlock {
   open?: string | null
   /** The stage's size on screen, in pixels: the numbers inside a step are spaced to clear each other at this size. */
   stage?: { w: number; h: number }
+  /** false: the line that feeds the most likely word back in is not drawn (a training run draws its own loop). */
+  feedback?: boolean
 }
 
 export const MODEL_DIAGRAM_START_STATE_BLOCK: ModelDiagramStateBlock = { focus: null, t: 5, sel: {} }
@@ -1308,7 +1314,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   for (const g of plan.groupLabels) lab('*', 'grpl', g.x, g.y, g.z, g.parts, g.region ? { mode: 'slide', rank: 170 } : {})
   const first = plan.stops[0] ? plan.bars.get(plan.stops[0].key) : undefined
   if (first && batch > 1) lab('*', 'or', first.x - 3.6, first.y + 3.6, -1.5, [['', 'B: the rest'], ['', 'of the batch']], { mode: 'slide' })
-  if (plan.feedback && plan.embed) {
+  if (plan.feedback && plan.embed && state.feedback !== false) {
     const fx0 = plan.embed.x
     const pb = bars.get(plan.feedback)!, ey = steps.get(plan.embed.stop)!.s.uy, ny = ey - (T * 0.42) / 2 - 0.45, by = pb.cy - 8.5
     const lp: V3[] = [[pb.cx, pb.cy - pb.h / 2 - 0.35, 0.2], [pb.cx, by, 0.2], [fx0 - 22.5, by, 0.2], [fx0 - 22.5, ny, 0.2], [fx0 - 18.9, ny, 0.2]]

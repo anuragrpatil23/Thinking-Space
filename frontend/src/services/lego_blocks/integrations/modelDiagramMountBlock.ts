@@ -9,9 +9,28 @@ import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock
 import {
   layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
 } from '../units/modelDiagramLayoutBlock'
+import { layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, type TrainingInputTableBlock } from '../units/trainingDiagramLayoutBlock'
+import type { TrainingCurveBlock, TrainingRunBlock, TrainingSnapshotBlock, TrainingWorldBlock } from '../units/trainingRunFormatBlock'
+import { formatCountBlock, formatStepBlock } from '../units/trainingPictureMathBlock'
 import { MODEL_DIAGRAM_FONTS_CSS_BLOCK } from '../units/modelDiagramFontsBlock'
 import { MODEL_DIAGRAM_CSS_BLOCK } from '../units/modelDiagramStyleBlock'
 import { createModelDiagramRendererBlock, type ModelDiagramRendererBlock, type ModelDiagramRendererStatsBlock } from './modelDiagramRendererBlock'
+
+/** A training run drawn on its model: the run, and how to fetch one of its snapshots. */
+export interface ModelDiagramTrainingPropsBlock {
+  run: TrainingRunBlock
+  world: TrainingWorldBlock
+  /** The loss over the run, drawn small in the scene's corner. */
+  curve?: TrainingCurveBlock
+  /** The snapshot to start on, as an index into the run's snapshot steps, and the chosen position to follow. */
+  index: number
+  position: number
+  loadSnapshot: (index: number) => Promise<TrainingSnapshotBlock>
+  /** The input table at one snapshot, when the run saved it; null when it did not. */
+  loadTable?: (index: number) => Promise<TrainingInputTableBlock | null>
+  /** The training step or the position followed changed. */
+  onPlace?: (index: number, position: number) => void
+}
 
 export interface ModelDiagramMountPropsBlock {
   /** A model, or a training method: both are drawn by the same renderer, each with its own layout. */
@@ -24,6 +43,8 @@ export interface ModelDiagramMountPropsBlock {
   loadValues?: (input: string) => Promise<ModelValues | MethodValues>
   /** An address an <img> can show for the picture that went in with this input; null when it has none. */
   loadPicture?: (input: string) => Promise<string | null>
+  /** With this, the model is drawn inside one training step of this run, and a second row scrubs through the run. */
+  training?: ModelDiagramTrainingPropsBlock
   /** 1-based index into spec.steps; 0 is the whole model. */
   step: number
   /** The stop inside that step ('q', 'scores', ...), when the step opens into several. */
@@ -41,6 +62,8 @@ export interface ModelDiagramMountPropsBlock {
 export interface ModelDiagramHandleBlock {
   setStep(step: number, part?: string): void
   setTheme(theme: 'light' | 'dark' | undefined): void
+  /** Move a training picture to another snapshot or another followed position. */
+  setTraining(index: number, position: number): void
   /** Draw calls, triangles and frame times, for the performance check. */
   stats(reset?: boolean): ModelDiagramRendererStatsBlock
   labelRects(): ReturnType<ModelDiagramRendererBlock['labelRects']>
@@ -75,14 +98,22 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
 
   const { spec } = props
   const method = isMethodSpecBlock(spec) ? spec : null
-  const stops = method ? methodDiagramStopsBlock(method) : modelDiagramStopsBlock(spec as ModelSpec)
-  const wholeName = method ? 'The whole method' : 'The whole model'
+  const training = !method ? props.training ?? null : null
+  const stops = method ? methodDiagramStopsBlock(method) : training ? trainingDiagramStopsBlock(spec as ModelSpec) : modelDiagramStopsBlock(spec as ModelSpec)
+  const wholeName = method ? 'The whole method' : training ? 'The whole training step' : 'The whole model'
+  // ---- a training run: the snapshot wanted, the one drawn (the last that has arrived), and the few kept in hand
+  const snaps = new Map<number, TrainingSnapshotBlock>(), snapLoading = new Set<number>()
+  const tableAt = new Map<number, TrainingInputTableBlock>(), tableLoading = new Set<number>()
+  const snapCount = training?.run.snapshot_steps.length ?? 0
+  let tIndex = training ? Math.max(0, Math.min(training.index, snapCount - 1)) : 0, tDrawn = -1
+  let tPosition = training ? Math.max(0, Math.min(training.position, training.run.chosen_positions.length - 1)) : 0
+  let playing = false, playTimer: ReturnType<typeof setTimeout> | null = null
   const values = new Map<string, ModelValues | MethodValues>(Object.entries(props.values ?? {}))
   const loading = new Set<string>()
   let input: string | null = props.inputs[0] ?? null
   let themeProp = props.theme
   let disposed = false
-  const state: ModelDiagramStateBlock & Required<Omit<ModelDiagramPassStateBlock, 'stage'>> & Pick<ModelDiagramPassStateBlock, 'stage'> = { focus: null, t: 5, sel: {}, pass: 0, showNew: true, head: 0, example: 0, open: null, stage: undefined }
+  const state: ModelDiagramStateBlock & Required<Omit<ModelDiagramPassStateBlock, 'stage' | 'feedback'>> & Pick<ModelDiagramPassStateBlock, 'stage'> = { focus: null, t: training ? 99 : 5, sel: {}, pass: 0, showNew: true, head: 0, example: 0, open: null, stage: undefined }
   const stopFor = (step: number, part?: string) => {
     if (!step) return null
     const mine = stops.filter((s) => s.specStep === step)
@@ -112,7 +143,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const sp = el('span', 'li'); sp.appendChild(el('b', '', k)); sp.appendChild(doc.createTextNode(text)); legend.appendChild(sp)
     }
   }
-  const hint = el('p', 'hint', method ? 'This is one drawing of one training step. Click a step name or a part to fly to it. A word stands in the same place in every part, so click one to follow it from part to part. Drag to turn, right-drag to slide.' : 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
+  const hint = el('p', 'hint', training ? 'One training step, as a loop. Press Play to watch the run. Click any part to fly to it; click the glass box to open the model. Drag to turn.' : method ? 'This is one drawing of one training step. Click a step name or a part to fly to it. A word stands in the same place in every part, so click one to follow it from part to part. Drag to turn, right-drag to slide.' : 'This is one drawing of the whole model. Click a step name or any block to fly into that part. Once inside, click any block to see the step that made it, at work on that number. Drag to turn, right-drag to slide. Block height: for similarity scores and for shares, taller means a larger value. For every other bar it is the size of the number, with negative numbers drawn paler.')
   const under = el('section', 'under'), what = el('div', 'card'), weights = el('div', 'card w')
   // In the app the numbers are not a card under the page: they open over the drawing, when asked for, and stay until closed.
   const pop = el('div', 'pop'), appLook = props.appearance === 'app'
@@ -157,10 +188,12 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     // the stage's size, to the nearest 5 px, so a step's numbers are spaced for the room there is
     const sw = Math.round(stage.clientWidth / 5) * 5, sh = Math.round(stage.clientHeight / 5) * 5
     state.stage = sw > 0 && sh > 0 && state.focus ? { w: sw, h: sh } : undefined
-    const key = JSON.stringify([v ? input : null, state.focus, state.t, state.sel, state.pass, state.showNew, state.head, state.example, state.open, state.stage])
+    const key = JSON.stringify([v ? input : null, state.focus, state.t, state.sel, state.pass, state.showNew, state.head, state.example, state.open, state.stage, training ? [tDrawn, tPosition, snaps.has(0), tableAt.has(tDrawn)] : null])
     let s = scenes.get(key)
     if (!s) {
-      s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state) : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
+      s = method ? layoutMethodDiagramBlock(method, v as MethodValues | null, state)
+        : training ? layoutTrainingDiagramBlock(spec as ModelSpec, { run: training.run, world: training.world, snapshot: snaps.get(tDrawn) ?? null, first: snaps.get(0) ?? null, position: tPosition, table: tableAt.get(tDrawn) ?? null, curve: training.curve ?? null }, state)
+          : layoutModelDiagramBlock(spec as ModelSpec, v as ModelValues | null, state)
       if (scenes.size >= 6) scenes.delete(scenes.keys().next().value as string)
       scenes.set(key, s)
     }
@@ -181,7 +214,9 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     if (tell) report()
   }
   const stepBy = (d: number) => {
-    const ids = stops.map((s) => s.id)
+    // steps inside a part are walked among themselves; the walk through the larger drawing skips them
+    const cur = scene.stops.find((s) => s.id === state.focus)
+    const ids = scene.stops.filter((s) => Boolean(s.sub) === Boolean(cur?.sub)).map((s) => s.id)
     const n = state.focus ? ids.indexOf(state.focus) + d : d > 0 ? 0 : ids.length - 1
     if (n >= 0 && n < ids.length) focus(ids[n])
   }
@@ -198,7 +233,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const chips = el('div', 'chips')
       for (const id of part.stops) {
         const s = scene.stops.find((x) => x.id === id)!
-        const b = button(`${s.n}. ${s.chip}`, () => focus(id)); chip.set(id, b); chips.appendChild(b)
+        const b = button(s.label ?? `${s.n}. ${s.chip}`, () => focus(id)); chip.set(id, b); chips.appendChild(b)
       }
       grp.appendChild(chips); strip.appendChild(grp)
     }
@@ -216,7 +251,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   if (props.appearance === 'app') {
     const nav = el('div', 'nav'), row = el('div', 'navrow'), track = el('div', 'track'), list = el('div', 'navlist'), bubble = el('div', 'bubble')
     list.hidden = true; bubble.hidden = true
-    const home = button(method ? 'Whole method' : 'Whole model', () => focus(null)); home.className = 'navhome'
+    const home = button(method ? 'Whole method' : training ? 'Whole picture' : 'Whole model', () => focus(null)); home.className = 'navhome'
     const pv = button('‹', () => stepBy(-1)), nx = button('›', () => stepBy(1))
     pv.className = nx.className = 'navarrow'; pv.setAttribute('aria-label', 'Previous step'); nx.setAttribute('aria-label', 'Next step')
     const cur = button('', () => { list.hidden = !list.hidden; cur.setAttribute('aria-expanded', list.hidden ? 'false' : 'true') }); cur.className = 'navcur'
@@ -230,7 +265,7 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       const seg = el('div', 'seg'), dd = el('div', 'dots'), col = el('div', 'lsec')
       col.appendChild(el('div', 'lhead', part.label))
       for (const id of part.stops) {
-        const st = scene.stops.find((x) => x.id === id)!, text = `${st.n}. ${st.chip}`
+        const st = scene.stops.find((x) => x.id === id)!, text = st.label ?? `${st.n}. ${st.chip}`
         const d = button('', () => focus(id)); d.className = 'dot'; d.setAttribute('aria-label', text)
         d.addEventListener('pointerenter', () => {
           const r = d.getBoundingClientRect(), t = track.getBoundingClientRect()
@@ -253,11 +288,13 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     onOutside = (e) => { if (!list.hidden && !nav.contains(e.target as Node)) list.hidden = true }
     doc.addEventListener('pointerdown', onOutside)
     navUpdate = () => {
-      const n = state.focus ? stops.findIndex((x) => x.id === state.focus) : -1, at = n >= 0 ? scene.stops[n] : null
-      count.textContent = at ? `${n + 1} / ${stops.length}` : `${stops.length} steps`
+      const n = state.focus ? stops.findIndex((x) => x.id === state.focus) : -1, at = n >= 0 ? scene.stops.find((x) => x.id === state.focus) ?? null : null
+      // a drawing with steps inside a part counts the part's steps apart from its own
+      const level = scene.stops.filter((x) => Boolean(x.sub) === Boolean(at?.sub)), tops = scene.stops.filter((x) => !x.sub).length
+      count.textContent = at ? (at.sub ? (at.label ?? '').split(' ')[0] : `${level.indexOf(at) + 1} / ${level.length}`) : `${tops} steps`
       name.textContent = at ? at.chip : wholeName
       sec.textContent = at ? at.group : ''
-      pv.disabled = n <= 0; nx.disabled = n === stops.length - 1
+      pv.disabled = !at || level.indexOf(at) <= 0; nx.disabled = Boolean(at) && level.indexOf(at!) === level.length - 1
       home.setAttribute('aria-pressed', at ? 'false' : 'true')
       stops.forEach((x, k) => {
         dots.get(x.id)?.setAttribute('class', k === n ? 'dot cur' : n >= 0 && k < n ? 'dot done' : 'dot')
@@ -409,6 +446,82 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     if (inApp) state.showNew = true
     if (inApp) bar.append(g, wroteGroup, passGroup); else bar.append(g, passGroup, wroteGroup)
   }
+  // ---- a training run's own row: the training step to scrub or play, and the position followed
+  const trainGroup = el('div', 'g train'), posGroup = el('div', 'g pager')
+  const playBtn = button('Play', () => setPlaying(!playing)), trainRange = doc.createElement('input'), trainRead = el('span', 'v'), posLabel = el('span', 'v')
+  const snapWanted = (i: number) => {
+    if (!training || i < 0 || i >= snapCount || snaps.has(i) || snapLoading.has(i)) return
+    if (training.loadTable && !tableAt.has(i) && !tableLoading.has(i)) {
+      tableLoading.add(i)
+      training.loadTable(i).then((t) => {
+        tableLoading.delete(i)
+        if (disposed || !t) return
+        if (tableAt.size >= 10) for (const k of [...tableAt.keys()]) { if (tableAt.size < 10) break; if (k !== tIndex && k !== tDrawn) tableAt.delete(k) }
+        tableAt.set(i, t)
+        if (i === tDrawn) draw()
+      }, () => { tableLoading.delete(i) })
+    }
+    snapLoading.add(i)
+    training.loadSnapshot(i).then((snap) => {
+      snapLoading.delete(i)
+      if (disposed) return
+      // the first snapshot stays (sizes are compared with it), and the few nearest the one in view
+      if (snaps.size >= 7) for (const k of [...snaps.keys()]) { if (snaps.size < 7) break; if (k !== 0 && k !== tIndex && k !== tDrawn) snaps.delete(k) }
+      snaps.set(i, snap)
+      if (i === tIndex) { tDrawn = i; draw() } else if (i === 0) draw()
+    }, () => { snapLoading.delete(i) })
+  }
+  const trainUpdate = () => {
+    if (!training) return
+    const step = training.run.snapshot_steps[tIndex], snap = snaps.get(tIndex)
+    trainRange.value = String(tIndex)
+    trainRead.textContent = `${formatStepBlock(step)}${training.run.steps ? ` of ${formatStepBlock(training.run.steps)}` : ''}${snap ? ` \u00B7 ${formatCountBlock(snap.pieces_read)} pieces read${snap.drawn_loss !== null ? ` \u00B7 loss ${snap.drawn_loss.toFixed(2)}` : ''}` : ' \u00B7 loading'}`
+    playBtn.textContent = playing ? 'Pause' : tIndex >= snapCount - 1 ? 'Play again' : 'Play'
+    playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false')
+    const pos = training.run.chosen_positions[tPosition]
+    posLabel.textContent = pos ? `${pos.what}, next \u201C${trainingPieceNameBlock(pos.next_piece)}\u201D \u00B7 ${tPosition + 1} of ${training.run.chosen_positions.length}` : ''
+  }
+  const setIndex = (i: number, tell = true) => {
+    if (!training) return
+    tIndex = Math.max(0, Math.min(i, snapCount - 1))
+    if (snaps.has(tIndex)) tDrawn = tIndex; else snapWanted(tIndex)
+    snapWanted(tIndex + 1)
+    draw()
+    if (tell) training.onPlace?.(tIndex, tPosition)
+  }
+  const setPosition = (n: number, tell = true) => {
+    if (!training) return
+    const count = training.run.chosen_positions.length
+    tPosition = ((n % count) + count) % count; state.sel = {}; state.t = 99
+    draw()
+    if (tell) training.onPlace?.(tIndex, tPosition)
+  }
+  // Playing is a timer that exists only while playing; it waits for a snapshot to arrive before moving on to it.
+  const playTick = () => {
+    playTimer = null
+    if (!playing || disposed) return
+    if (tIndex >= snapCount - 1) { setPlaying(false); return }
+    if (snaps.has(tIndex + 1)) setIndex(tIndex + 1); else snapWanted(tIndex + 1)
+    playTimer = setTimeout(playTick, 420)
+  }
+  function setPlaying(on: boolean) {
+    if (!training) return
+    playing = on
+    if (playTimer) { clearTimeout(playTimer); playTimer = null }
+    if (on) { if (tIndex >= snapCount - 1) setIndex(0); playTimer = setTimeout(playTick, 420) }
+    trainUpdate()
+  }
+  if (training) {
+    trainRange.type = 'range'; trainRange.min = '0'; trainRange.max = String(Math.max(0, snapCount - 1)); trainRange.step = '1'
+    trainRange.setAttribute('aria-label', 'Training step')
+    trainRange.addEventListener('input', () => { if (playing) setPlaying(false); setIndex(Number(trainRange.value)) })
+    playBtn.className = 'play'
+    trainGroup.append(el('span', 'l', 'Training step'), playBtn, trainRange, trainRead)
+    const pp = button('\u2039', () => setPosition(tPosition - 1)), pn = button('\u203A', () => setPosition(tPosition + 1))
+    pp.title = 'Follow the previous position'; pp.setAttribute('aria-label', 'Follow the previous position'); pn.title = 'Follow the next position'; pn.setAttribute('aria-label', 'Follow the next position')
+    posGroup.append(el('span', 'l', 'Position'), pp, posLabel, pn)
+    bar.append(trainGroup, posGroup)
+  }
   headGroup.classList.add('right')
   bar.append(headGroup, exGroup)
   if (inApp) pop.insertBefore(openCard, pop.firstChild); else side.insertBefore(openCard, under)
@@ -473,7 +586,8 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     const ex = scene.examples
     exGroup.hidden = !ex
     if (ex) { exLabel.textContent = `Example ${ex.index + 1} of ${ex.count} in the batch`; exRange.max = String(ex.count); exRange.value = String(ex.index + 1) }
-    bar.hidden = !props.inputs.length && !hs && !ex
+    bar.hidden = !props.inputs.length && !hs && !ex && !training
+    trainUpdate()
     openCard.hidden = !scene.open
     if (scene.open) card(openBody, scene.open, false, [inApp ? 'This step\u2019s result' : 'The bar you clicked', 'the numbers saved for it'])
     const ps = scene.passes
@@ -567,11 +681,14 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       onFirstFrame() {
         props.onReady?.({ firstFrameMs: performance.now() - t0 })
         need(input)
+        // a training run's numbers come the same way: after the first frame
+        if (training) { snapWanted(tIndex); snapWanted(0) }
       },
     })
   } catch {
     stage.appendChild(el('div', 'fallback', 'The 3D drawing could not start in this view. The step descriptions below still work.'))
     need(input)
+    if (training) { snapWanted(tIndex); snapWanted(0) }
   }
   draw()
   renderer?.flyTo(state.focus ? scene.stops.find((s) => s.id === state.focus)!.frame : scene.all, true)
@@ -595,10 +712,17 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
       focus(id, false)
     },
     setTheme(theme) { themeProp = theme; retheme() },
+    setTraining(index, position) {
+      if (!training) return
+      if (position !== tPosition) setPosition(position, false)
+      if (index !== tIndex) { if (playing) setPlaying(false); setIndex(index, false) }
+    },
     stats: (reset) => renderer?.stats(reset) ?? { drawCalls: 0, triangles: 0, frames: 0, frameMs: [], geometries: 0, textures: 0 },
     labelRects: () => renderer?.labelRects() ?? [],
     dispose() {
       disposed = true
+      if (playTimer) clearTimeout(playTimer)
+      snaps.clear()
       stageRo?.disconnect(); bleedRo?.disconnect()
       if (onOutside) doc.removeEventListener('pointerdown', onOutside)
       doc.removeEventListener('keydown', onKey)

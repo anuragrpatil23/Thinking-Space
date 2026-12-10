@@ -127,7 +127,8 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg .lab.ttl:hover,.mdg .lab.ttl.cur{border-color:var(--neuron);color:var(--neuron)}
 .mdg .lab.grpl{font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.06em;color:var(--muted)}
 .mdg .lab .sm{font-weight:400;font-size:12px;letter-spacing:0}
-.mdg .lab.pu{color:var(--neuron)} .mdg .lab.or{color:var(--bar)} .mdg .lab.ex{color:var(--ex);font-weight:500}
+.mdg .lab.pu{color:var(--neuron)} .mdg .lab.or{color:var(--bar)}
+.mdg .lab.sl{color:var(--c2);font-weight:500} .mdg .lab.ttl.big{font-size:13.5px;padding:3px 9px;border-color:color-mix(in srgb,var(--fg) 35%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08)} .mdg .lab.ex{color:var(--ex);font-weight:500}
 .mdg .lab.ruler{color:var(--bar);font-size:11px}
 .mdg .viewbtns{position:absolute;right:10px;top:10px;display:flex;gap:6px} .mdg .viewbtns button{font-size:12px;padding:4px 9px}
 .mdg .stepbtns{position:absolute;left:10px;bottom:10px;display:flex;gap:6px} .mdg .stepbtns button{font-size:12.5px;padding:5px 10px}
@@ -141,6 +142,7 @@ background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line
 .mdg .card.w{border-style:dashed}
 .mdg .card.open{position:relative} .mdg .card.open>button{position:absolute;right:12px;top:10px;font-size:12px;padding:3px 9px} .mdg .openbody{display:flex;flex-direction:column;gap:9px;min-width:0}
 .mdg input[type=range]{accent-color:var(--neuron);width:140px}
+.mdg .bar2 .g.train{flex:1 1 420px;flex-wrap:nowrap;min-width:0} .mdg .bar2 .g.train input[type=range]{flex:1 1 160px;min-width:120px;width:auto} .mdg .bar2 .g.train .play{min-width:86px} .mdg .bar2 .g.train .v{font-family:var(--mono);font-size:12px}
 .mdg .card .hd{display:flex;gap:8px;align-items:center}
 .mdg .formula{font-family:var(--mono);font-size:13px;color:var(--neuron);overflow-wrap:anywhere}
 .mdg .sizes{font-family:var(--mono);font-size:12.5px;color:var(--c4);display:flex;flex-direction:column;gap:2px}

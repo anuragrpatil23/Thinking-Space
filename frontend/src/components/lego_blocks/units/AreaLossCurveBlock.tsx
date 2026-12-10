@@ -2,7 +2,8 @@
 // log step axis so the fast early fall and the slow late one both show. A
 // floor line marks the lowest the loss can go, and a dashed line where it
 // starts (knowing nothing); a cursor marks the step shown. A click picks the
-// nearest step.
+// nearest step. The drawing fills the width it is given; what the floor and
+// the dashed line mean is said in a line under it, clear of the axes.
 import { useState } from 'react'
 import { logStepXBlock, formatCountBlock } from '@/services/lego_blocks/units/trainingPictureMathBlock'
 
@@ -25,7 +26,7 @@ export interface AreaLossCurveBlockProps {
 
 export default function AreaLossCurveBlock({ series, lastStep, yMax, yMin = 0, floor, ceiling, cursorStep, yLabel, formatY = v => v.toFixed(1), onPickStep, width = 520, height = 220 }: AreaLossCurveBlockProps) {
   const [hover, setHover] = useState<string | null>(null)
-  const left = 36, right = width - 118, top = 10, bottom = height - 24
+  const left = 36, right = width - 122, top = 18, bottom = height - 22
   const x = (step: number) => left + logStepXBlock(step, lastStep) * (right - left)
   const y = (v: number) => bottom - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * (bottom - top)
   const decades: number[] = []
@@ -41,8 +42,9 @@ export default function AreaLossCurveBlock({ series, lastStep, yMax, yMin = 0, f
   const labelY = labels.map(l => { const at = Math.max(y(l.v), prev + 11); prev = at; return { ...l, at } })
 
   return (
+    <div>
     <svg
-      width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} per area over training`} className="text-foreground"
+      width="100%" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} per area over training`} className="text-foreground"
       onClick={e => {
         if (!onPickStep) return
         const box = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
@@ -57,16 +59,15 @@ export default function AreaLossCurveBlock({ series, lastStep, yMax, yMin = 0, f
           <text x={left - 4} y={y(t) + 3.5} textAnchor="end" fontSize={10} className="fill-muted-foreground font-mono">{formatY(t)}</text>
         </g>
       ))}
-      <text x={left} y={top - 1} fontSize={10} className="fill-muted-foreground font-sans">{yLabel}</text>
+      <text x={left} y={top - 7} fontSize={10} className="fill-muted-foreground font-sans">{yLabel}</text>
       {[0, ...decades].map(d => (
         <g key={d}>
           <line x1={x(d)} y1={bottom} x2={x(d)} y2={bottom + 4} stroke="currentColor" strokeOpacity={0.4} />
           <text x={x(d)} y={bottom + 15} textAnchor="middle" fontSize={10} className="fill-muted-foreground font-mono">{formatCountBlock(d)}</text>
         </g>
       ))}
-      <text x={right} y={height - 1} textAnchor="end" fontSize={10} className="fill-muted-foreground font-sans">step (log)</text>
-      {ceiling && <g><line x1={left} y1={y(ceiling.value)} x2={right} y2={y(ceiling.value)} stroke="currentColor" strokeOpacity={0.45} strokeDasharray="5 4" /><text x={right - 2} y={y(ceiling.value) - 4} textAnchor="end" fontSize={10} className="fill-muted-foreground font-sans">{ceiling.label}</text></g>}
-      {floor && <g><line x1={left} y1={y(floor.value)} x2={right} y2={y(floor.value)} stroke="currentColor" strokeWidth={2} strokeOpacity={0.8} /><text x={left + 4} y={y(floor.value) - 4} fontSize={10} className="fill-foreground font-sans">{floor.label}</text></g>}
+      {ceiling && <g><line x1={left} y1={y(ceiling.value)} x2={right} y2={y(ceiling.value)} stroke="currentColor" strokeOpacity={0.45} strokeDasharray="5 4" /></g>}
+      {floor && <g><line x1={left} y1={y(floor.value)} x2={right} y2={y(floor.value)} stroke="currentColor" strokeWidth={2} strokeOpacity={0.8} /></g>}
       {series.map(s => (
         <path
           key={s.key}
@@ -82,5 +83,11 @@ export default function AreaLossCurveBlock({ series, lastStep, yMax, yMin = 0, f
         </g>
       ))}
     </svg>
+    <p className="mt-1 font-sans text-[11px] leading-snug text-muted-foreground">
+      Along the bottom: the training step, each mark ten times the one before.
+      {floor && <> Thick line: {floor.label}.</>}
+      {ceiling && <> Dashed line: {ceiling.label}.</>}
+    </p>
+    </div>
   )
 }

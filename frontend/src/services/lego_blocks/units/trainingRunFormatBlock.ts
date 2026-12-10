@@ -8,7 +8,7 @@
 // that agree with each other.
 
 import { load as loadYaml } from 'js-yaml'
-import type { ModelFormatProblemBlock, ModelParseResultBlock } from './modelDiagramFormatBlock'
+import type { ModelFormatProblemBlock, ModelParseResultBlock, ModelSpec } from './modelDiagramFormatBlock'
 
 export const TRAINING_PIECE_KINDS = ['word', 'letter', 'digit', 'symbol', 'mark'] as const
 export type TrainingPieceKindBlock = (typeof TRAINING_PIECE_KINDS)[number]
@@ -121,6 +121,16 @@ export interface TrainingSnapshotBlock {
   tables: TrainingTableSizeBlock[]
   tables_note: string | null
   arrows: { share_of_spread_held: number; pieces: [number, number, number][]; chosen_outputs: [number, number, number][] }
+}
+
+/** A run's files, read and checked: everything but its snapshots, which are fetched one at a time. */
+export interface TrainingRunDataBlock {
+  name: string
+  run: TrainingRunBlock
+  world: TrainingWorldBlock
+  curve: TrainingCurveBlock
+  /** The model's structure; null when the model file does not connect. */
+  spec: ModelSpec | null
 }
 
 export const TRAINING_SNAPSHOT_MAX_BYTES = 2 * 1024 * 1024

@@ -87,4 +87,4 @@ Screenshots and `report.json` land in `frontend/tests/.model-diagram-check/<name
 
 ## Training runs
 
-The picture of a whole training run (counted and guessed shares, the loss, the slopes flowing back, over every snapshot) reuses this engine for its model part. Its own notes: [TRAINING-PICTURE.md](TRAINING-PICTURE.md).
+A training run is drawn by this engine too: the mount takes a `training` prop, and `trainingDiagramLayoutBlock.ts` lays out the loop with the model as one box that opens into its own steps. For that the engine gained: a stop's `label` and `sub` (steps inside a part), a sprite's `s` (size), the state's `feedback: false` (no "runs again" line), and the label class `sl` (the slopes' red). Its own notes: [TRAINING-PICTURE.md](TRAINING-PICTURE.md).
