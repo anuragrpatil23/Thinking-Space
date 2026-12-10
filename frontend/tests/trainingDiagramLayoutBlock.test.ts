@@ -98,6 +98,9 @@ describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
     expect(trainingTableAddressBlock('blocks.2.up.weight', spec)).toEqual({ op: 'mlp', block: 2 })
     expect(trainingTableAddressBlock('blocks.0.n1.bias', spec)).toEqual({ op: 'norm1', block: 0 })
     expect(trainingTableAddressBlock('embed.weight', spec)).toEqual({ op: 'embed', block: null })
+    // a run that names the op itself is believed over the name, and an op the model file lacks has no place
+    expect(trainingTableAddressBlock({ table: 'anything', slope_size: 1, change_size: 1, weight_size: 1, op: 'attn', block: 1 }, spec)).toEqual({ op: 'attn', block: 1 })
+    expect(trainingTableAddressBlock({ table: 'blocks.0.up.weight', slope_size: 1, change_size: 1, weight_size: 1, op: 'no-such-op', block: 0 }, spec)).toBeNull()
     const a = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: {} })
     const b = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0 }, { focus: null, t: 99, sel: { 'train.block': 3 } })
     expect(a.labels.some((l) => l.parts.some((x) => /at block 1 of 5/.test(x[1])))).toBe(true)

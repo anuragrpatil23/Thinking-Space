@@ -14,7 +14,7 @@ import {
 import { modelDiagramAnchorsBlock, modelDiagramPartBoxBlock, paintModelDiagramOverlayBlock } from './modelDiagramLayoutBlock'
 import {
   TRAINING_AREA_ORDER, trainingFocusAtBlock, trainingFocusBlock, trainingTableGroupBlock,
-  type TrainingCurveBlock, type TrainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingWorldBlock,
+  type TrainingCurveBlock, type TrainingFocusBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingTableSizeBlock, type TrainingWorldBlock,
 } from './trainingRunFormatBlock'
 import { formatCountBlock, formatShareBlock, formatStepBlock, logLevelBlock, thinOnLogAxisBlock } from './trainingPictureMathBlock'
 
@@ -167,7 +167,13 @@ export function decodeFloat16Block(bytes: Uint8Array): Float32Array {
  * model file's own weights first and by the op's id after. A run that wrote each table's op id would
  * need none of this; null means the table has no place in the drawing, and the caller says so.
  */
-export function trainingTableAddressBlock(table: string, spec: ModelSpec): { op: string; block: number | null } | null {
+export function trainingTableAddressBlock(table: string | TrainingTableSizeBlock, spec: ModelSpec): { op: string; block: number | null } | null {
+  // the run's own word comes first: a table that names its op is placed there, or nowhere if the model file has no such op
+  if (typeof table !== 'string') {
+    const named = table.op
+    if (named) return spec.ops.some((o) => o.id === named) ? { op: named, block: table.block ?? null } : null
+    table = table.table
+  }
   const m = /^blocks\.(\d+)\.(.+)$/.exec(table), rest = m ? m[2] : table, block = m ? Number(m[1]) : null
   const hit = spec.ops.find((o) => o.weights.includes(rest)) ?? spec.ops.find((o) => o.weights.some((w) => w.endsWith(`.${rest}`)))
   if (hit) return { op: hit.id, block }
@@ -502,7 +508,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
     const groups: { name: string; from: number; to: number }[] = []
     for (let k = 0; k < n; k++) {
       const t = tables[k], v = t ? t[field] : null, level = v === null || v === undefined ? 0 : logLevelBlock(v, top / 1e4, top), h = 0.12 + level * COLH
-      const where = t ? trainingTableAddressBlock(t.table, spec) : null, mine = where?.block === shownBlock
+      const where = t ? trainingTableAddressBlock(t, spec) : null, mine = where?.block === shownBlock
       scene.slabs.push({ c: [x0 + k * pitch, BASE + h / 2, 0], w: 0.32, h, d: 0.32, color: ['tile', color, v ? 0.25 + 0.75 * level : 0], opacity: 1, edge: mine ? 'fg' : 'muted', edgeOpacity: mine ? 1 : 0.7, pick: { stop: id, ...(where && where.block !== null ? { sel: { key: 'train.block', value: where.block } } : {}) } })
       const g = t ? trainingTableGroupBlock(t.table) : ''
       if (groups.length && groups[groups.length - 1].name === g) groups[groups.length - 1].to = k; else groups.push({ name: g, from: k, to: k })
@@ -523,7 +529,7 @@ export function layoutTrainingDiagramBlock(spec: ModelSpec, src: TrainingDiagram
   if (hasSizes) {
     const anchors = modelDiagramAnchorsBlock(model), lost = new Set<string>()
     const marks = (field: 'slope_size' | 'change_size') => tables.flatMap((t) => {
-      const where = trainingTableAddressBlock(t.table, spec), v = t[field]
+      const where = trainingTableAddressBlock(t, spec), v = t[field]
       if (!where) { lost.add(t.table); return [] }
       if (where.block !== null && where.block !== shownBlock) return []
       return v === null || v === undefined ? [] : [{ at: where.op, level: logLevelBlock(v, high(field) / 1e4, high(field)) }]

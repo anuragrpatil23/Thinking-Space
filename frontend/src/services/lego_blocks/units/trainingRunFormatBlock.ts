@@ -105,7 +105,11 @@ export interface TrainingCurveBlock { train: TrainingCurvePointBlock[]; snapshot
 export interface TrainingGuessBlock { share: number; loss: number; ids: number[]; shares: number[] }
 export interface TrainingChosenGuessBlock { window: number; position: number; shares: number[]; score_slopes: number[] }
 export interface TrainingFewWeightBlock { table: string; at: number[]; weight: number; averaged_slope: number; nudge_slope: number; each_piece: number[] }
-export interface TrainingTableSizeBlock { table: string; slope_size: number | null; change_size: number | null; weight_size: number | null }
+export interface TrainingTableSizeBlock {
+  table: string; slope_size: number | null; change_size: number | null; weight_size: number | null
+  /** The op of the model file this table belongs to, and which of the repeated blocks it is in (null outside them), when the run wrote them. */
+  op?: string; block?: number | null
+}
 
 export interface TrainingSnapshotBlock {
   step: number
@@ -324,6 +328,7 @@ export function parseTrainingSnapshotBlock(source: string, step: number, run: Tr
   const tablesDoc = isObj(doc.tables) ? doc.tables : {}
   const tables = (Array.isArray(tablesDoc.entries) ? tablesDoc.entries : []).filter(isObj).map(t => ({
     table: str(t.table), slope_size: num(t.slope_size), change_size: num(t.change_size), weight_size: num(t.weight_size),
+    ...(typeof t.op === 'string' && t.op ? { op: t.op, block: num(t.block) } : {}),
   }))
   const arrowsDoc = isObj(doc.arrows) ? doc.arrows : {}
   const pieces = (Array.isArray(arrowsDoc.pieces) ? arrowsDoc.pieces : []).map(triple)
