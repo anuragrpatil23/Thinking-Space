@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { diagramDataFolderBlock } from './helpers/diagramDataFolderBlock'
 import { describe, expect, it } from 'vitest'
 import {
   nearestSnapshotIndexBlock,
@@ -130,12 +131,13 @@ const vaultRoot = (): string | null => {
   return line ? line.slice('THINKSPC_VAULT_ROOT='.length).trim().replace(/^["']|["']$/g, '') : null
 }
 const VAULT = join(vaultRoot() ?? '/nonexistent', 'lifeblood_systems/sfresearch/AI Synthesis/AI Exploration/Concepts/model-diagrams/training')
-const runs = existsSync(VAULT) ? readdirSync(VAULT).filter(name => existsSync(join(VAULT, name, 'run.yaml'))) : []
+// a run's files are where its page says (the Learn-AI repo), or in the vault folder itself
+const runs = existsSync(VAULT) ? readdirSync(VAULT).filter(name => existsSync(join(diagramDataFolderBlock(join(VAULT, name)), 'run.yaml'))) : []
 
 describe.skipIf(runs.length === 0)('the training runs in the vault', () => {
   for (const name of runs) {
     it(`${name}: every file matches the run, and the first and last snapshots add up`, () => {
-      const folder = join(VAULT, name)
+      const folder = diagramDataFolderBlock(join(VAULT, name))
       const parsed = parseTrainingRunBlock(readFileSync(join(folder, 'run.yaml'), 'utf8'))
       if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems))
       const r = parsed.value
@@ -143,7 +145,7 @@ describe.skipIf(runs.length === 0)('the training runs in the vault', () => {
       if (!world.ok) throw new Error(JSON.stringify(world.problems.slice(0, 5)))
       const curve = parseTrainingCurveBlock(readFileSync(join(folder, 'curve.json'), 'utf8'), r)
       if (!curve.ok) throw new Error(JSON.stringify(curve.problems))
-      const spec = parseModelSpecBlock(readFileSync(join(folder, `${name}.model.yaml`), 'utf8'))
+      const spec = parseModelSpecBlock(readFileSync(join(folder, readdirSync(folder).find(file => file.endsWith('.model.yaml')) ?? `${name}.model.yaml`), 'utf8'))
       expect(spec.ok).toBe(true)
       const files = readdirSync(join(folder, 'snapshots')).map(f => Number(f.replace('.json', ''))).sort((a, b) => a - b)
       expect(files).toEqual(r.snapshot_steps)

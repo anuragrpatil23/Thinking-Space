@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { diagramDataFolderBlock } from './helpers/diagramDataFolderBlock'
 import { parseModelSpecBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
 import { parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock, trainingFocusAtBlock } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
 import {
@@ -34,16 +35,17 @@ const vaultRoot = (): string | null => {
   return line ? line.slice('THINKSPC_VAULT_ROOT='.length).trim().replace(/^["']|["']$/g, '') : null
 }
 const VAULT = join(vaultRoot() ?? '/nonexistent', 'lifeblood_systems/sfresearch/AI Synthesis/AI Exploration/Concepts/model-diagrams/training')
-const runs = existsSync(VAULT) ? readdirSync(VAULT).filter(name => existsSync(join(VAULT, name, 'run.yaml'))) : []
+// a run's files are where its page says (the Learn-AI repo), or in the vault folder itself
+const runs = existsSync(VAULT) ? readdirSync(VAULT).filter(name => existsSync(join(diagramDataFolderBlock(join(VAULT, name)), 'run.yaml'))) : []
 
 describe.skipIf(runs.length === 0)('the training picture of a real run', () => {
   for (const name of runs) {
-    const folder = join(VAULT, name)
+    const folder = diagramDataFolderBlock(join(VAULT, name))
     const load = () => {
       const run = parseTrainingRunBlock(readFileSync(join(folder, 'run.yaml'), 'utf8'))
       if (!run.ok) throw new Error('run')
       const world = parseTrainingWorldBlock(readFileSync(join(folder, 'world.json'), 'utf8'), run.value)
-      const spec = parseModelSpecBlock(readFileSync(join(folder, `${name}.model.yaml`), 'utf8'))
+      const spec = parseModelSpecBlock(readFileSync(join(folder, readdirSync(folder).find(file => file.endsWith('.model.yaml')) ?? `${name}.model.yaml`), 'utf8'))
       if (!world.ok || !spec.ok) throw new Error('world or model')
       const step = run.value.snapshot_steps[Math.floor(run.value.snapshot_steps.length / 2)]
       const snap = parseTrainingSnapshotBlock(readFileSync(join(folder, 'snapshots', `${step}.json`), 'utf8'), step, run.value)

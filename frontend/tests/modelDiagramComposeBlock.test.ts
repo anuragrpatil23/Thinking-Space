@@ -1,3 +1,4 @@
+import { diagramDataFolderBlock } from './helpers/diagramDataFolderBlock'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -241,8 +242,8 @@ describe('expandModelSpecBlock', () => {
   it('hands back a real spec with no use as it is', () => {
     const paths = [fileURLToPath(new URL('./fixtures/model-diagram-engine/gpt-2.model.yaml', import.meta.url))]
     // the vault's own copy too, when this machine has it
-    const vault = join(homedir(), 'Library/Mobile Documents/iCloud~md~obsidian/Documents/Long-Term-Memory-iCloud',
-      'lifeblood_systems/sfresearch/AI Synthesis/AI Exploration/Concepts/model-diagrams/llm/gpt-2/gpt-2.model.yaml')
+    const vault = join(diagramDataFolderBlock(join(homedir(), 'Library/Mobile Documents/iCloud~md~obsidian/Documents/Long-Term-Memory-iCloud',
+      'lifeblood_systems/sfresearch/AI Synthesis/AI Exploration/Concepts/model-diagrams/llm/gpt-2')), 'gpt-2.model.yaml')
     if (existsSync(vault)) paths.push(vault)
     for (const path of paths) {
       const spec = parse(readFileSync(path, 'utf8'))
@@ -292,15 +293,17 @@ describe('serializeModelSpecBlock', () => {
   })
 })
 
-// Every real model there is: the repo's fixtures, and the vault's own files when this machine has them.
+// Every real model there is: the repo's fixtures, and the vault's models when this machine has them.
+// A model's files are where its page says (the Learn-AI repo), or in its vault folder.
+const modelFile = (folder: string, file: string) => join(diagramDataFolderBlock(join(VAULT_MODELS, folder)), file)
 const VAULT_MODELS = join(homedir(), 'Library/Mobile Documents/iCloud~md~obsidian/Documents/Long-Term-Memory-iCloud',
   'lifeblood_systems/sfresearch/AI Synthesis/AI Exploration/Concepts/model-diagrams')
 const REAL: Array<[string, string]> = [
   ['the gpt-2 fixture', fileURLToPath(new URL('./fixtures/model-diagram-engine/gpt-2.model.yaml', import.meta.url))],
   ['the tiny-gpt fixture', fileURLToPath(new URL('./fixtures/model-diagram-engine/tiny-gpt/tiny-gpt.model.yaml', import.meta.url))],
-  ['the vault gpt-2', join(VAULT_MODELS, 'llm/gpt-2/gpt-2.model.yaml')],
-  ['the vault qwen3.5-9b', join(VAULT_MODELS, 'vlm/qwen3.5-9b/qwen3.5-9b.model.yaml')],
-  ['the vault maths-1m', join(VAULT_MODELS, 'training/maths-1m/maths-1m.model.yaml')],
+  ['the vault gpt-2', modelFile('llm/gpt-2', 'gpt-2.model.yaml')],
+  ['the vault qwen3.5-9b', modelFile('vlm/qwen3.5-9b', 'qwen3.5-9b.model.yaml')],
+  ['the vault maths-1m', modelFile('training/maths-1m', 'maths-1m.model.yaml')],
 ]
 
 /**
@@ -416,9 +419,9 @@ describe('factorModelBlockBlock', () => {
 })
 
 describe('the first model built from a part, as it is in the vault', () => {
-  const partPath = join(VAULT_MODELS, 'llm/transformer-block/transformer-block.model.yaml')
-  const callerPath = join(VAULT_MODELS, 'llm/maths-1m-from-parts/maths-1m-from-parts.model.yaml')
-  const flatPath = join(VAULT_MODELS, 'training/maths-1m/maths-1m.model.yaml')
+  const partPath = modelFile('llm/transformer-block', 'transformer-block.model.yaml')
+  const callerPath = modelFile('llm/maths-1m-from-parts', 'maths-1m-from-parts.model.yaml')
+  const flatPath = modelFile('training/maths-1m', 'maths-1m.model.yaml')
   it.skipIf(![partPath, callerPath, flatPath].every(path => existsSync(path)))('expands to the generator\'s own maths-1m', () => {
     const part = parse(readFileSync(partPath, 'utf8'))
     const from = parse(readFileSync(callerPath, 'utf8'))
