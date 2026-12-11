@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
+import { EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK } from './editorCaretThemeBlock'
 
 // Focus typography profile — the iA-Writer-style writing surface used by the
 // New Note tab. Deliberately a *per-instance profile*, not a global setting:
@@ -77,47 +78,8 @@ export function createFocusTypographyThemeBlock(
         ? `2rem 1.25rem calc(1.5rem + ${keyboardInset})`
         : `4rem 0 calc(8rem + ${keyboardInset})`,
     },
-    // Thicker, iA-style caret in the user's own accent — `--ltm-explorer-selected-color`
-    // is the "Selected item color" from Settings → Explorer, already published
-    // on documentElement by App.tsx, so this needs no new plumbing and the
-    // caret matches the highlight they picked.
-    //
-    // The transition is the "glide": CM6 positions the caret with inline
-    // left/top, so animating those makes it slide between characters the way
-    // iA Writer's does instead of teleporting. Horizontal is quicker than
-    // vertical — a line change should feel like a step, not a swoop.
-    '.cm-cursor, .cm-dropCursor': {
-      borderLeftWidth: '2.5px',
-      borderLeftColor: 'var(--ltm-explorer-selected-color, hsl(var(--primary)))',
-      // Slightly translucent on purpose. CM's default hairline caret was never
-      // pixel-aligned, so it antialiased across two columns and read as softer
-      // than its own colour; widening it to 2.5px snapped it to whole pixels
-      // and made it fully saturated. This puts that softness back as something
-      // deliberate rather than an artifact of sub-pixel placement.
-      opacity: '0.8',
-      // easeOutCubic, not the quint this started as: quint dumps almost all the
-      // travel into the first few milliseconds and then crawls, which reads as
-      // a snap followed by a lag rather than one movement. Cubic spreads it.
-      // 70ms horizontal (2026-07-31). `top` stays longer than `left` on purpose
-      // — a line change moves the caret much further than a character does, so
-      // matching durations would make vertical jumps look like teleports. Kept
-      // at the same ~1.45x ratio the 90/130 pair had.
-      transition: 'left 70ms cubic-bezier(0.33, 1, 0.68, 1), top 100ms cubic-bezier(0.33, 1, 0.68, 1)',
-    },
-    // No soft-fade blink here, deliberately. CM6 does not blink `.cm-cursor` —
-    // `drawSelection` animates the enclosing `.cm-cursorLayer` with a hard
-    // `steps(1)` opacity toggle, and restarts it by writing `animationName`
-    // (`cm-blink`/`cm-blink2`) as an *inline* style on every selection change.
-    // Inline beats any stylesheet rule, so a fade declared here would be dead
-    // CSS layered under a hard toggle. Changing the rate is a `drawSelection`
-    // option; changing the shape means redefining the global `cm-blink`
-    // keyframes, which would alter every editor in the app.
-    //
-    // Respect the OS setting — a gliding caret is the kind of motion people
-    // turn this on to avoid.
-    '@media (prefers-reduced-motion: reduce)': {
-      '.cm-cursor, .cm-dropCursor': { transition: 'none' },
-    },
+    // The caret every writing surface shares — see editorCaretThemeBlock.
+    ...EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK,
     '.cm-line': {
       padding: '0',
     },

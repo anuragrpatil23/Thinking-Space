@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Check, Search, X } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/lego_blocks/units/ui/select'
@@ -11,6 +12,9 @@ import { cn } from '@/lib/utils'
 // hands back the value itself, never a browser event.
 //
 // Text is 16px on a phone: below that iOS zooms the page on focus.
+//
+// The two text fields type through `InlineEditorBlock`, so a form in any tab
+// writes with the New Note caret and selection; the other controls stay native.
 
 const CONTROL_CLASS =
   'w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
@@ -24,11 +28,23 @@ interface FieldChromeProps {
   className?: string
 }
 
+/** The control's frame for a text field: the same box as CONTROL_CLASS, lit
+ *  while anything inside it has focus (the editor is not an <input>). */
+const TEXT_CONTROL_CLASS =
+  'w-full cursor-text rounded-lg border border-input bg-background px-3 text-[13px] text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
+
 /** The label-control-hint wrapper. Use it directly only around a control the kit does not have. */
-export function FieldBlock({ label, hint, error, htmlFor, className, children }: FieldChromeProps & { htmlFor?: string; children: ReactNode }) {
+export function FieldBlock({ label, hint, error, htmlFor, labelId, onLabelClick, className, children }: FieldChromeProps & {
+  htmlFor?: string
+  /** For a control that is not a form element: the label's id, for `aria-labelledby`. */
+  labelId?: string
+  /** For a control that is not a form element: clicking the label focuses it. */
+  onLabelClick?: () => void
+  children: ReactNode
+}) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <label htmlFor={htmlFor} className="text-[12px] font-medium text-foreground">{label}</label>}
+      {label && <label id={labelId} htmlFor={htmlFor} onClick={onLabelClick} className="text-[12px] font-medium text-foreground">{label}</label>}
       {children}
       {error ? <p className="text-[12px] leading-snug text-red-600 dark:text-red-400">{error}</p>
         : hint ? <p className="text-[12px] leading-snug text-muted-foreground">{hint}</p> : null}
@@ -55,31 +71,40 @@ export function TextFieldBlock({
   disabled?: boolean
   type?: 'text' | 'email' | 'url'
 }) {
-  const id = useId()
+  const labelId = useId()
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   return (
-    <FieldBlock {...chrome} htmlFor={id}>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        disabled={disabled}
-        aria-invalid={Boolean(chrome.error)}
-        onChange={event => onChange(event.target.value)}
-        onKeyDown={onEnter ? (event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            onEnter()
-          }
-        } : undefined}
-        className={cn(CONTROL_CLASS, 'h-9', chrome.error && 'border-red-500/60')}
-      />
+    <FieldBlock {...chrome} labelId={labelId} onLabelClick={() => editorRef.current?.focus()}>
+      <div
+        ref={frameRef}
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className={cn(TEXT_CONTROL_CLASS, 'flex h-9 items-center', disabled && 'opacity-50', chrome.error && 'border-red-500/60')}
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          className="min-w-0 flex-1 overflow-hidden"
+          value={value}
+          onChange={onChange}
+          // Enter: the field's own action, or submit the form it is in (an
+          // <input> did that by itself; the editor has to ask).
+          onCommit={() => { if (onEnter) onEnter(); else frameRef.current?.closest('form')?.requestSubmit() }}
+          placeholder={placeholder}
+          autoFocus={autoFocus}
+          disabled={disabled}
+          markdown={false}
+          inputMode={type}
+          ariaLabelledBy={chrome.label ? labelId : undefined}
+          ariaLabel={chrome.label ? undefined : placeholder}
+          ariaInvalid={Boolean(chrome.error)}
+        />
+      </div>
     </FieldBlock>
   )
 }
 
-/** Several lines of text. Grows with what is typed, up to `maxRows`. */
+/** Several lines of text. Grows with what is typed, up to `maxRows`; Cmd/Ctrl-Enter submits the form it is in. */
 export function TextAreaFieldBlock({
   value,
   onChange,
@@ -96,20 +121,32 @@ export function TextAreaFieldBlock({
   maxRows?: number
   disabled?: boolean
 }) {
-  const id = useId()
-  const lines = Math.min(maxRows, Math.max(rows, value.split('\n').length))
+  const labelId = useId()
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   return (
-    <FieldBlock {...chrome} htmlFor={id}>
-      <textarea
-        id={id}
-        value={value}
-        rows={lines}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-invalid={Boolean(chrome.error)}
-        onChange={event => onChange(event.target.value)}
-        className={cn(CONTROL_CLASS, 'resize-none py-2 leading-relaxed', chrome.error && 'border-red-500/60')}
-      />
+    <FieldBlock {...chrome} labelId={labelId} onLabelClick={() => editorRef.current?.focus()}>
+      <div
+        ref={frameRef}
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        style={{ minHeight: `calc(${rows} * 1.625em + 1rem)`, maxHeight: `calc(${maxRows} * 1.625em + 1rem)` }}
+        className={cn(TEXT_CONTROL_CLASS, 'overflow-y-auto py-2 leading-relaxed', disabled && 'opacity-50', chrome.error && 'border-red-500/60')}
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          value={value}
+          onChange={onChange}
+          onCommit={() => frameRef.current?.closest('form')?.requestSubmit()}
+          multiline
+          submitOn="mod-enter"
+          placeholder={placeholder}
+          disabled={disabled}
+          ariaLabelledBy={chrome.label ? labelId : undefined}
+          ariaLabel={chrome.label ? undefined : placeholder}
+          ariaInvalid={Boolean(chrome.error)}
+        />
+      </div>
     </FieldBlock>
   )
 }
