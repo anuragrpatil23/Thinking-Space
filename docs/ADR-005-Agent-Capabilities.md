@@ -83,7 +83,7 @@ Long values can be loaded from files with `--<flag>-file` (for example `--text-f
 
 # Invoke with --flag syntax
 ./thinkspc organizer.nodes.list_roots --typeFilter program
-./thinkspc search --query "status active" --limit 10
+./thinkspc search --query "<topic>" --limit 10
 ./thinkspc organizer.node.get --uuid "abc-123"
 ./thinkspc organizer.node.create --type task --title "My task" --parentKey "epic-key" --extra-record_kind task
 ./thinkspc task.claim --uuid "abc-123" --owner claude-code

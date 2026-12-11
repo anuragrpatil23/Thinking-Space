@@ -73,7 +73,7 @@ The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.m
 | [OPS_REPO_SYNC_CHECKLIST.md](OPS_REPO_SYNC_CHECKLIST.md) | operating with a separate ops repository |
 | [UI-ADAPTIVE-VALIDATION-MATRIX.md](UI-ADAPTIVE-VALIDATION-MATRIX.md) | expected shell layout per device |
 
-Multi-agent protocol: `agents/README.md`.
+Multi-agent protocol: `reference/THINKSPC-CLI.md`; templates in `agents/`.
 
 ## Keeping these true
 

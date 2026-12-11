@@ -10,7 +10,7 @@ New to the codebase? Read in this order:
 2. [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) — repo layout, lego-block/orchestrator conventions, how to find things.
 3. [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) — step-by-step recipes for common changes + the verify/ship checklist.
 
-`CLAUDE.md` (+ `docs/contracts/`) remains the enforced contract; this file owns phases/milestones and the agent operations pattern. Full docs index: [docs/README.md](docs/README.md).
+`CLAUDE.md` (+ `docs/contracts/`) remains the enforced contract; this file is the history (what was built and removed, and why) and the agent operations pattern. It does not say what is next: planned and active work is in the organizer. Full docs index: [docs/README.md](docs/README.md).
 
 ## Table of Contents
 
@@ -174,7 +174,7 @@ Quick invocation examples:
 # Legacy alias: `./ltm` still works and forwards to `./thinkspc`
 # Wrapper defaults are token-efficient (text + brief). Use --full or --json when needed.
 ./thinkspc organizer.nodes.list_roots --typeFilter program
-./thinkspc search --query "status active" --limit 10
+./thinkspc search --query "<topic>" --limit 10
 ./thinkspc organizer.context --url "http://localhost:5173/thinking-space/thinking-organizer?tab=backlog&projectRoot=operations%2Fsfw"
 ./thinkspc task.claim --uuid "abc-123" --owner claude-code
 ./thinkspc done --uuid "abc-123"
@@ -223,9 +223,11 @@ Built in v2.0, removed 2026-12-10 (page, xterm.js renderer, node-pty manager, `t
 ### Live Source Mode — Done
 Completed: `sourceConfigBlock.ts` (reads/writes `userData/state/source-config.json`; mode: `live-source` | `locked`, sourcePath, vitePort), `viteServerBlock.ts` (spawns Vite dev server from source path, polls readiness with 45s timeout), `viteRebuildBlock.ts` (5-step pipeline: npm install → Vite build → cap sync → electron npm install+build → electron-builder `--dir`; `applyRebuildBlock()` writes detached bash swap script that sleeps 3s, moves new `.app` into place, relaunches). Settings → Developer tab (`LiveSourceSettingsBlock.tsx`, `AppRebuildBlock.tsx`). Note (2026-07): the original ship-source-in-DMG + extract-to-`userData/source/` model was removed — user modifications now live in the user's own GitHub fork, cloned locally and set as `sourcePath` (see `docs/PLAYBOOKS.md` §12).
 
-### Future Work
-- **EPIC-5: AI Actions Everywhere** — Shared text action component for all text surfaces, Summarize/Cleanup/Related actions with preview-before-apply
-- **EPIC-6: Optional Remote/Agent Backends** — Optional remote task execution/provider connectors, local-first behavior stays default
+### Tools tab — Retired
+Emptied 2026-12-10 and being retired. Its rail icon is hidden for every profile (once; Settings → Navigation can show it again) and the page stays routable until it is removed. The password manager went the same day, all of its code; the encrypted vault file `.thinking-space/password-manager/vault.ltm-passwords.json` in the notes vault is left in place. AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain because `thinkspc` uses them.
+
+### Personal Tabs — Done
+Added 2026-12-10: a tab for one person is a folder found on disk with its own rail icon, built from the same frame and pieces as F9. Not the EPIC-3 vault extension platform. The four sample tabs (`starter-tabs/`) show in the dev server; in the installed app, Settings → Developer → "Show sample tabs" turns them on. See [docs/personal-tabs/README.md](docs/personal-tabs/README.md).
 
 ## Milestone Releases
 
@@ -271,9 +273,6 @@ Recommended organizer layout:
 - `principles and decisions (agent operations)` program for durable guidance
 
 Workflow:
-1. Read `CLAUDE.md`
-2. Read `DEVELOPMENT.md`
-3. Read `agents/README.md`
-4. Read relevant ADR docs as needed
-5. Sync organizer cache and claim an in-tool task (`task.claim`)
-6. Record plan/run/handoff updates in organizer workspace
+1. `CLAUDE.md` is loaded first; use its "Start Here, By Task" table and read only what the task names.
+2. Read this file only for history or the agent operations pattern above.
+3. Claim the task in the organizer and record plan, run and handoff updates there ([docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md)).

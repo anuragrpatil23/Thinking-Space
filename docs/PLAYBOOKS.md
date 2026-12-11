@@ -12,7 +12,7 @@ _Last verified: 2026-07-16. File paths are real; verify signatures in-code befor
 2. Check prior art: `./thinkspc search --query "<topic>" --limit 10` and grep for an existing
    block/orchestrator that already does 80% of the job. Extend before you create.
 3. For non-trivial work (>5 min), record a plan node in the organizer
-   (see `agents/README.md` for required fields).
+   (required fields: [reference/THINKSPC-CLI.md](reference/THINKSPC-CLI.md)).
 
 ## Verify & ship (every change)
 

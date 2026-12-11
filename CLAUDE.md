@@ -30,6 +30,8 @@ Thinking Space can give a person their own tab: a workspace with its own icon in
 
 Do not offer one when the thing touches nothing they would want with their notes (say a separate small app is fine), or when the change is to the app for everyone. Full rule: [docs/personal-tabs/README.md](docs/personal-tabs/README.md).
 
+A personal tab is not the EPIC-3 vault extension platform, and it does not live in the Tools tab.
+
 ## Responsibility (Critical)
 
 If Claude learns something durable, Claude must write it down — but **not** into this file by default. This file is the index; it has a hard 40k-char budget and lives in every session's context.
@@ -71,18 +73,6 @@ These are architecture constraints, not optional positioning variants:
 - Prefer shared primitives that strengthen all three.
 - Any major change must state pillar impact before implementation.
 
-## Phase Order
-
-`DEVELOPMENT.md` is source of truth for implementation phases and detailed architecture.
-
-Current status (v2.8) — DONE: Phase 0–5, Agent Capability Transport, EPIC-3 (Extension Platform), Live Source Mode + Rebuild Pipeline, Notebook workspace upgrades, native iPhone shell/chrome.
-
-The Embedded Terminal was **removed** on 2026-12-10 (decided 2026-07-16: overkill; users run agents in their own terminal). Do not bring it back. The Tools tab was emptied the same day and is being retired: its rail icon is hidden for every profile (once; Settings → Navigation can show it again), the page stays routable until it is removed, and nothing new goes in it (the password manager went too, all of its code; the encrypted vault file `.thinking-space/password-manager/vault.ltm-passwords.json` in the notes vault is left in place); AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain for `thinkspc`.
-
-Personal tabs (added 2026-12-10) are how the app is extended for one person: a folder found on disk, its own rail icon, the same frame and pieces as F9. They are not the EPIC-3 vault extension platform, and they do not live in the Tools tab. The four sample tabs (`starter-tabs/`) show in the dev server; in the installed app, Settings → Developer → "Show sample tabs" turns them on.
-
-Next up: EPIC-5 (AI Actions Everywhere), then EPIC-6 (Optional Remote/Agent Backends, later).
-
 ## Locked Technical Decisions
 
 1. Electron-first runtime for near-term milestones.
@@ -97,6 +87,8 @@ Next up: EPIC-5 (AI Actions Everywhere), then EPIC-6 (Optional Remote/Agent Back
 10. One shared markdown orchestrator (`MarkdownViewerOrch.tsx`) for view and edit — no page-specific editor overlays.
 11. **Editor = one CM6 engine, decorations on top** — no ProseMirror/Notion block model, ever. See [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md).
 12. **Lego blocks + orchestrators** everywhere. See [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md).
+13. **No embedded terminal.** Users run agents in their own terminal. Do not bring it back.
+14. **Nothing new goes in the Tools tab.** What one person needs is a personal tab; AI Chat and Web are reached from ⌘K.
 
 ## Enforced Contracts
 
@@ -132,7 +124,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Checkpoint ship ritual + Telegram notification channel | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md) |
 | YAML schema (source of truth for hierarchy) | [docs/ADR-004-YAML-Architecture.md](docs/ADR-004-YAML-Architecture.md) |
 | Capability system / workspace schema | [docs/ADR-005-Agent-Capabilities.md](docs/ADR-005-Agent-Capabilities.md), [docs/ADR-006-Agent-Workspace-Schema.md](docs/ADR-006-Agent-Workspace-Schema.md) |
-| Phases, internal dev docs | [DEVELOPMENT.md](DEVELOPMENT.md) |
+| What was built and removed, and why (history) | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Product overview, quick start | [README.md](README.md) |
 | Multi-agent handoff protocol | [agents/README.md](agents/README.md) |
 | Docs index | [docs/README.md](docs/README.md) |
@@ -140,8 +132,10 @@ Read the file before touching that area. Each one exists because something alrea
 ## Startup Sequence (Claude Sessions)
 
 1. This file is auto-loaded — it holds the locked decisions and points at everything else. Use "Start Here, By Task" above.
-2. Check active tasks: `./thinkspc organizer.nodes.search --query "status active" --limit 10`
-3. Read the contract or reference doc for the area you're about to touch. Don't read them all.
+2. Read the contract or reference doc for the area you're about to touch. Don't read them all.
+3. Asked to pick up or continue a piece of work? Its record is in the organizer, not in this file: [docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md).
+
+This file records rules, not status. What is done, in progress or next never goes here.
 
 ## Quality Bar
 

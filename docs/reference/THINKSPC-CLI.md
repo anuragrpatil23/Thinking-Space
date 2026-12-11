@@ -84,7 +84,7 @@ Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&p
 
 Active multi-agent operations run in the vault-native organizer workspace at `lifeblood_systems/thinkingspace.ai/thinking-organizer/*`.
 
-**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → check active tasks (`./thinkspc organizer.nodes.search --query "status active" --limit 10`) → read further docs only as the task requires.
+**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → if the work has an organizer record, find it by its words (`./thinkspc search --query "<topic>" --limit 10`; searching for `status active` matches nearly every node and tells you nothing) → read further docs only as the task requires.
 
 **During work:** claim one task (`task.claim`); keep scope tied to the acceptance criteria recorded on the task node; record a plan before executing anything non-trivial (>5 min); record durable principles/decisions in the organizer workspace when new reusable context appears.
 
@@ -111,3 +111,5 @@ Rules:
 - Use detailed commit messages that capture scope + intent + key changes; never `fix`, `update`, or `wip`.
 - Commit body must be the final task output copied verbatim from the agent response (headings, bullets, wording, and order intact — no paraphrase, truncation, reordering, or restyling).
 - Follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`.
+- One task, one owner at a time. Task states: `ready` (unclaimed), `in_progress` (owned by one agent), `blocked` (say what unblocks it), `done`.
+- A handoff follows `agents/TEMPLATES/HANDOFF_TEMPLATE.md` and records the commands and tests that were run.
