@@ -1,11 +1,20 @@
 // The three.js renderer for model diagrams. It draws exactly what the layout
 // engine hands it and decides nothing about placement. Ported from the
-// hand-built gpt-with-sparse-network.html (same camera, lights, materials and
-// three.js r128, so the picture matches it), with the drawing batched: every
+// hand-built gpt-with-sparse-network.html (same camera, materials and three.js
+// r128; the light and the ground shadow have since moved on from it, below), with the drawing batched: every
 // tile in the scene is one instanced mesh, every rod another, every thin line
 // one line set. A frame is drawn only when something changed.
+//
+// Colour: the theme's colours are sRGB; they are turned linear before they reach
+// the GPU and the picture is written back as sRGB, so lit faces shade the way
+// light does. No tone curve: a face turned to the viewer is exactly its colour,
+// and everything unlit (rods, lines, sheets, circles) is exactly the theme's.
+// The ground shadow is drawn once per scene into a texture and then shown as one
+// plane, so it costs nothing per frame (docs/contracts/ENERGY.md).
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js'
+import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js'
 import {
   MODEL_DIAGRAM_SURFACE_SHADE_BLOCK, modelDiagramSurfaceMeshBlock, modelDiagramSurfacePointBlock, modelDiagramSurfaceStopBlock,
   type ModelDiagramColBlock, type ModelDiagramFrameBlock, type ModelDiagramLabelBlock, type ModelDiagramSceneBlock, type ModelDiagramSurfaceBlock, type ModelDiagramVec3Block,
@@ -50,7 +59,13 @@ export interface ModelDiagramRendererEventsBlock {
   obstacles?(): { x0: number; y0: number; x1: number; y1: number }[]
 }
 
-const TOKENS = ['bg', 'fg', 'muted', 'tile', 'slab', 'bar', 'neuron', 'rule', 'ex', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']
+// The ground shadow: how far a point's shadow falls on the ground per unit of its height (away from the
+// light, which sits up and to the left), its softness in tile pitches, and the texture's longest side.
+const SHADOW_SHEAR: [number, number] = [0.3, -0.45]
+const SHADOW_SOFT = 1.6
+const SHADOW_TEXELS = 1024
+
+const TOKENS = ['bg','fg', 'muted', 'tile', 'slab', 'bar', 'neuron', 'rule', 'ex', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']
 
 export function createModelDiagramRendererBlock(
   stage: HTMLElement, labelLayer: HTMLElement, tokenRoot: HTMLElement, events: ModelDiagramRendererEventsBlock,
@@ -58,6 +73,7 @@ export function createModelDiagramRendererBlock(
   const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.outputEncoding = THREE.sRGBEncoding
   stage.appendChild(renderer.domElement)
   const scene3 = new THREE.Scene()
   const Yax = new THREE.Vector3(0, 1, 0)
@@ -66,8 +82,11 @@ export function createModelDiagramRendererBlock(
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true; controls.enablePan = true; controls.screenSpacePanning = true; controls.enableZoom = false
   controls.minPolarAngle = 0.75; controls.maxPolarAngle = 1.75; controls.minAzimuthAngle = -0.95; controls.maxAzimuthAngle = 0.7
-  scene3.add(new THREE.AmbientLight(0xffffff, 0.86))
-  const sun = new THREE.DirectionalLight(0xffffff, 0.42); sun.position.set(-6, 9, 12); scene3.add(sun)
+  // Faces turned to the viewer come out a little lighter than their colour (the pale look the drawings have
+  // always had); faces turned from the light fall to about four-fifths of it. No tone curve: one would pull
+  // the data's colours toward grey.
+  scene3.add(new THREE.AmbientLight(0xffffff, 0.62))
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.position.set(-6, 9, 12); scene3.add(sun)
   const root = new THREE.Group(); scene3.add(root)
   const detail = new THREE.Group(); scene3.add(detail)
 
@@ -78,11 +97,11 @@ export function createModelDiagramRendererBlock(
   const tileMat = new THREE.MeshLambertMaterial({ color: 0xffffff })
   const slabMat = new THREE.MeshLambertMaterial({ color: 0xffffff })
   const slabGlass = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
-  const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true })
+  const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false })
   const rodMats = new Map<number, THREE.MeshBasicMaterial>()
   const rodMat = (opacity: number) => {
     let m = rodMats.get(opacity)
-    if (!m) { m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: opacity < 1, opacity }); rodMats.set(opacity, m) }
+    if (!m) { m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: opacity < 1, opacity, toneMapped: false }); rodMats.set(opacity, m) }
     return m
   }
   // A surface's sheet: it carries its own light in its colours (so it looks the same from both sides and in
@@ -91,7 +110,7 @@ export function createModelDiagramRendererBlock(
   const surfaceMat = (opacity: number) => {
     let m = surfaceMats.get(opacity)
     if (!m) {
-      m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 })
+      m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, toneMapped: false })
       surfaceMats.set(opacity, m)
     }
     return m
@@ -116,12 +135,15 @@ export function createModelDiagramRendererBlock(
     probe.remove()
   }
   const tmpCol = new THREE.Color()
-  const colour = (c: Col, into = tmpCol) => {
+  // A colour as the theme means it (sRGB, mixed the way CSS would mix it)...
+  const srgb = (c: Col, into = tmpCol) => {
     if (typeof c === 'string') return into.copy(K[c] ?? K.fg)
     into.copy(K[c[0] as string] ?? K.fg)
     for (let k = 1; k + 1 < c.length; k += 2) into.lerp(K[c[k] as string] ?? K.fg, c[k + 1] as number)
     return into
   }
+  // ...and as the GPU takes it: linear, written back as sRGB on the way out.
+  const colour = (c: Col, into = tmpCol) => srgb(c, into).convertSRGBToLinear()
 
   // ---- state
   let scene: ModelDiagramSceneBlock | null = null
@@ -171,13 +193,13 @@ export function createModelDiagramRendererBlock(
     if (ps.length === 3) {
       g.font = `600 74px ${font}`; g.fillText(ps[0], 128, 84); g.font = `500 40px ${font}`; g.fillText(ps[1], 128, 133); g.font = `500 46px ${font}`; g.fillText(ps[2], 128, 180)
     } else { g.font = `600 ${text.length > 3 ? 52 : 92}px ${font}`; g.fillText(text, 128, 132) }
-    tex = new THREE.CanvasTexture(cv); circleTex.set(key, tex)
+    tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; circleTex.set(key, tex)
     return tex
   }
   const spriteMat = (text: string) => {
     const key = `${css.bg}|${css.neuron}|${text}`
     let m = spriteMats.get(key)
-    if (!m) { m = new THREE.SpriteMaterial({ map: texCircle(text), transparent: true }); spriteMats.set(key, m) }
+    if (!m) { m = new THREE.SpriteMaterial({ map: texCircle(text), transparent: true, toneMapped: false }); spriteMats.set(key, m) }
     return m
   }
   const dropCircles = () => {
@@ -205,8 +227,86 @@ export function createModelDiagramRendererBlock(
     }
   }
 
+  // ---- the ground shadow: the drawing's solid parts, seen from above, each point slid away from the light by
+  // its height, blurred, and laid on the ground under everything. Made once per scene, never per frame.
+  let ground: { mesh: THREE.Mesh; target: THREE.WebGLRenderTarget } | null = null
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, toneMapped: false })
+  const dropGround = () => {
+    if (!ground) return
+    scene3.remove(ground.mesh); ground.mesh.geometry.dispose(); (ground.mesh.material as THREE.Material).dispose(); ground.target.dispose()
+    ground = null
+  }
+  const buildGround = () => {
+    dropGround()
+    const s = scene
+    if (!s) return
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
+    const add = (x: number, y: number, z: number, r = 0) => {
+      x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); z0 = Math.min(z0, z - r); z1 = Math.max(z1, z + r)
+    }
+    for (const g of s.grids) { add(g.cx - g.w / 2, g.cy - g.h / 2, 0); add(g.cx + g.w / 2, g.cy + g.h / 2, Math.max(0, ...g.heights)) }
+    for (const x of s.slabs) { add(x.c[0] - x.w / 2, x.c[1] - x.h / 2, x.c[2] - x.d / 2); add(x.c[0] + x.w / 2, x.c[1] + x.h / 2, x.c[2] + x.d / 2) }
+    for (const r of s.rods) { add(r.a[0], r.a[1], r.a[2], r.r); add(r.b[0], r.b[1], r.b[2], r.r) }
+    for (const d of s.dots) add(d.p[0], d.p[1], d.p[2], d.r)
+    for (const f of s.surfaces ?? []) for (const h of [Math.min(0, ...f.heights), Math.max(0, ...f.heights)]) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const p = modelDiagramSurfacePointBlock(f, a, b, h); add(p[0], p[1], p[2]) }
+    if (!Number.isFinite(x0)) return
+    const zG = z0 - 0.02, tall = z1 - zG
+    const [sx, sy] = SHADOW_SHEAR
+    const pitches = s.grids.map((g) => g.p).sort((a, b) => a - b)
+    const soft = (pitches.length ? pitches[pitches.length >> 1] : 0.3) * SHADOW_SOFT, pad = soft * 2.5
+    const gx0 = x0 + Math.min(0, sx * tall) - pad, gx1 = x1 + Math.max(0, sx * tall) + pad
+    const gy0 = y0 + Math.min(0, sy * tall) - pad, gy1 = y1 + Math.max(0, sy * tall) + pad
+    const gw = gx1 - gx0, gh = gy1 - gy0, gcx = (gx0 + gx1) / 2, gcy = (gy0 + gy1) / 2
+    const k = SHADOW_TEXELS / Math.max(gw, gh)
+    const tw = Math.max(16, Math.round(gw * k)), th = Math.max(16, Math.round(gh * k))
+    const opts = { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }
+    const target = new THREE.WebGLRenderTarget(tw, th, opts), spare = new THREE.WebGLRenderTarget(tw, th, opts)
+
+    // a camera straight above, sheared so a point at height z lands (sx, sy) * z away on the ground
+    const camZ = zG + tall + 1
+    const cam = new THREE.OrthographicCamera(-gw / 2, gw / 2, gh / 2, -gh / 2, 0, tall + 2)
+    cam.position.set(gcx, gcy, camZ); cam.updateMatrixWorld()
+    const lift = camZ - zG
+    cam.projectionMatrix.multiply(new THREE.Matrix4().set(1, 0, sx, sx * lift, 0, 1, sy, sy * lift, 0, 0, 1, 0, 0, 0, 0, 1))
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+
+    const was = { target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), bg: scene3.background }
+    const hidden = root.children.filter((o) => (o as THREE.LineSegments).isLineSegments || (o as THREE.Sprite).isSprite)
+    for (const o of hidden) o.visible = false
+    detail.visible = false
+    scene3.background = null; scene3.overrideMaterial = shadowMat
+    renderer.setClearColor(0x000000, 0)
+    renderer.setRenderTarget(target); renderer.render(scene3, cam)
+    scene3.overrideMaterial = null; scene3.background = was.bg
+    for (const o of hidden) o.visible = true
+    detail.visible = true
+
+    // blur: twice across and down, the second pass finer
+    const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    const blurH = new THREE.ShaderMaterial({ ...HorizontalBlurShader, uniforms: THREE.UniformsUtils.clone(HorizontalBlurShader.uniforms), depthTest: false, depthWrite: false })
+    const blurV = new THREE.ShaderMaterial({ ...VerticalBlurShader, uniforms: THREE.UniformsUtils.clone(VerticalBlurShader.uniforms), depthTest: false, depthWrite: false })
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurH)
+    const quadScene = new THREE.Scene(); quadScene.add(quad)
+    for (const share of [1, 0.45]) {
+      quad.material = blurH; blurH.uniforms.tDiffuse.value = target.texture; blurH.uniforms.h.value = (soft * share) / 4 / gw
+      renderer.setRenderTarget(spare); renderer.render(quadScene, quadCam)
+      quad.material = blurV; blurV.uniforms.tDiffuse.value = spare.texture; blurV.uniforms.v.value = (soft * share) / 4 / gh
+      renderer.setRenderTarget(target); renderer.render(quadScene, quadCam)
+    }
+    quad.geometry.dispose(); blurH.dispose(); blurV.dispose(); spare.dispose()
+    renderer.setRenderTarget(was.target); renderer.setClearColor(was.clear, was.alpha)
+
+    // darker on a light page, lighter on a dark one, where a black shadow would sink into the page
+    const lum = 0.2126 * K.bg.r + 0.7152 * K.bg.g + 0.0722 * K.bg.b
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, map: target.texture, transparent: true, opacity: 0.1 + 0.16 * lum, depthWrite: false, toneMapped: false })
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), mat)
+    mesh.position.set(gcx, gcy, zG); mesh.renderOrder = -2; mesh.frustumCulled = false
+    scene3.add(mesh)
+    ground = { mesh, target }
+  }
+
   const build = () => {
-    wipe(root); sprites = []; tiles = null; tileStarts = []; pickable = []; pickSheets = []
+    wipe(root); dropGround(); sprites = []; tiles = null; tileStarts = []; pickable = []; pickSheets = []
     if (!scene) return
     scene3.background = K.bg
     const s = scene
@@ -239,14 +339,16 @@ export function createModelDiagramRendererBlock(
       if (!shape.index.length) continue
       // the colour of each corner: its own, or its place along the stops, then its light
       const ramp = Array.isArray(f.colors) ? null : f.colors
-      const stops = ramp ? ('stops' in ramp ? ramp.stops : [ramp.low, ramp.high]).map((c) => colour(c).clone()) : []
+      // (the ramp and the sheet's own light are worked in sRGB, as before; the result goes to the GPU linear)
+      const stops = ramp ? ('stops' in ramp ? ramp.stops : [ramp.low, ramp.high]).map((c) => srgb(c).clone()) : []
       const col: number[] = []
       shape.of.forEach((k, n) => {
         let c: THREE.Color
         if (ramp && stops.length > 1) { const [at, share] = modelDiagramSurfaceStopBlock(ramp, f.heights, f.heights[k]); c = one.copy(stops[at]).lerp(stops[at + 1], share) }
-        else c = ramp ? one.copy(stops[0] ?? K.tile) : colour((f.colors as Col[])[k] ?? 'tile', one)
+        else c = ramp ? one.copy(stops[0] ?? K.tile) : srgb((f.colors as Col[])[k] ?? 'tile', one)
         const lit = MODEL_DIAGRAM_SURFACE_SHADE_BLOCK + (1 - MODEL_DIAGRAM_SURFACE_SHADE_BLOCK) * shape.light[n]
-        col.push(c.r * lit, c.g * lit, c.b * lit)
+        c.multiplyScalar(lit).convertSRGBToLinear()
+        col.push(c.r, c.g, c.b)
       })
       const g = new THREE.BufferGeometry()
       g.setAttribute('position', new THREE.Float32BufferAttribute(shape.positions, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
@@ -290,7 +392,7 @@ export function createModelDiagramRendererBlock(
       const sp = new THREE.Sprite(spriteMat(x.text)); sp.position.set(x.p[0], x.p[1], x.p[2]); sp.scale.set(1.4 * (x.s ?? 1), 1.4 * (x.s ?? 1), 1); root.add(sp)
       sprites.push({ stop: x.stop, s: sp, k: x.s ?? 1 })
     }
-    buildLabels(); buildDetail()
+    buildLabels(); buildDetail(); buildGround()
   }
 
   // Thick dashed lines and moving dots for the step in focus only.
@@ -306,10 +408,10 @@ export function createModelDiagramRendererBlock(
         dashes.push({ a: [p.x, p.y, p.z], b: [q.x, q.y, q.z], r: l.r, color: l.color, opacity: l.opacity })
       }
       plines.push([a, b, false])
-      const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: colour(l.color).clone() })); m.userData.ownMaterial = true; m.scale.setScalar(0.1); m.visible = false; detail.add(m); pulses.push(m)
+      const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: colour(l.color).clone(), toneMapped: false })); m.userData.ownMaterial = true; m.scale.setScalar(0.1); m.visible = false; detail.add(m); pulses.push(m)
     }
     plines.push([v(st.out[0]), v(st.out[1]), true])
-    const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: K.neuron.clone() })); m.userData.ownMaterial = true; m.scale.setScalar(0.13); m.visible = false; detail.add(m); pulses.push(m)
+    const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: K.neuron.clone().convertSRGBToLinear(), toneMapped: false })); m.userData.ownMaterial = true; m.scale.setScalar(0.13); m.visible = false; detail.add(m); pulses.push(m)
     rodsInto(detail, dashes)
     if (!still) runAt = performance.now() + 700
   }
@@ -517,9 +619,9 @@ export function createModelDiagramRendererBlock(
       ro?.disconnect()
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp)
       controls.removeEventListener('change', invalidate); controls.dispose()
-      wipe(root); wipe(detail); dropCircles()
+      wipe(root); wipe(detail); dropCircles(); dropGround()
       for (const g of [boxGeo, cylGeo, ballGeo]) g.dispose()
-      for (const m of [tileMat, slabMat, slabGlass, lineMat, ...rodMats.values(), ...surfaceMats.values()]) m.dispose()
+      for (const m of [tileMat, slabMat, slabGlass, lineMat, shadowMat,...rodMats.values(), ...surfaceMats.values()]) m.dispose()
       renderer.dispose(); renderer.forceContextLoss()
       canvas.remove(); labelLayer.textContent = ''; labs = []; scene = null
     },
