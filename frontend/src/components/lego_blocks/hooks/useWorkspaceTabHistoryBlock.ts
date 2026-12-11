@@ -4,7 +4,8 @@
 // the organizer tab), so following a link, clicking the tree, ⌘K or the rail all
 // end as a route change on the active tab. This hook records each one into that
 // tab's own history (navigationHistoryBlock) and steps back through it. It binds
-// ⌘[ / ⌘] (Ctrl elsewhere) and the mouse's back/forward buttons.
+// ⌘[ / ⌘] (Ctrl elsewhere), the mouse's back/forward buttons and the macOS
+// two-finger swipe (which a web page on screen gets first).
 //
 // Two things must not become history: the moment a tab switch is still on its way
 // to the new tab's route (pendingNavigationRef says so), and a Back target that
@@ -16,6 +17,7 @@ import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspace
 import {
   emptyNavigationHistoryBlock,
   canStepNavigationBlock,
+  noteRecentVisitBlock,
   recordNavigationVisitBlock,
   replaceNavigationCurrentBlock,
   stepNavigationBlock,
@@ -34,7 +36,17 @@ export interface WorkspaceTabHistoryBlockApi {
   canGoForward: boolean
   goBack: () => void
   goForward: () => void
+  /** Places visited in any tab, most recent first, each once (⌘K's Recent). */
+  getRecentVisits: () => string[]
 }
+
+/**
+ * The macOS two-finger swipe, offered to whatever is on screen before it moves
+ * history: a cancelable window event with `{ direction: 'back' | 'forward' }`.
+ * A listener that handles it (the web view going back in its own page history,
+ * UrlDocumentBlock) calls preventDefault; otherwise the tab's history moves.
+ */
+export const SWIPE_NAVIGATE_EVENT_BLOCK = 'ltm:swipe-navigate'
 
 const IS_MAC = typeof navigator !== 'undefined'
   && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
@@ -44,6 +56,7 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
   const navigate = useNavigate()
   const historiesRef = useRef(new Map<string, NavigationHistoryBlock>())
   const expectedStepRef = useRef<{ tabId: string; route: string } | null>(null)
+  const recentVisitsRef = useRef<string[]>([])
   const [flags, setFlags] = useState({ canGoBack: false, canGoForward: false })
 
   const publishFlags = useCallback((tabId: string) => {
@@ -72,6 +85,7 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
       next = recordNavigationVisitBlock(history, route)
     }
     historiesRef.current.set(activeTabId, next)
+    recentVisitsRef.current = noteRecentVisitBlock(recentVisitsRef.current, next.entries[next.index] ?? route)
     publishFlags(activeTabId)
   }, [activeTabId, currentRoute, pendingNavigationRef, publishFlags])
 
@@ -117,13 +131,26 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
       if (event.button === 3) goBack()
       else goForward()
     }
+    // BrowserWindow 'swipe' (setupWindowSwipeNavigation): left is back, right is forward.
+    const stopSwipe = (window.electronAPI as unknown as {
+      onWebviewSwipe?: (cb: (dir: 'left' | 'right') => void) => () => void
+    } | undefined)?.onWebviewSwipe?.((swipe) => {
+      const direction = swipe === 'left' ? 'back' : 'forward'
+      const offer = new CustomEvent(SWIPE_NAVIGATE_EVENT_BLOCK, { detail: { direction }, cancelable: true })
+      if (!window.dispatchEvent(offer)) return
+      if (direction === 'back') goBack()
+      else goForward()
+    })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('mouseup', onMouseUp)
     return () => {
+      stopSwipe?.()
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mouseup', onMouseUp)
     }
   }, [goBack, goForward])
 
-  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goForward }
+  const getRecentVisits = useCallback(() => recentVisitsRef.current, [])
+
+  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goForward, getRecentVisits }
 }

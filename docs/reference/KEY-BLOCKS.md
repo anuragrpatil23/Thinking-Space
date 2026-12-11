@@ -352,7 +352,9 @@ Each workspace tab keeps its own history, like a browser tab: ⌘[ / ⌘] (Ctrl 
 - `components/lego_blocks/units/ui/NavigationHistoryButtonsBlock.tsx` — the ‹ › pair, after the sidebar toggles; the left chrome is measured so the tab strip makes room.
 - Links follow the browser: a click opens the file in place, ⌘/Ctrl-click in a new tab, ⌘/Ctrl-Shift-click in a new window (`linkOpenPlaceBlock` in `markdownLinkTargetBlock.ts`, used for wikilinks and plain markdown links alike). The file tree's ⌘-click also opens a new tab. Before history existed, plain links always opened a new tab; that was the only way to keep your place.
 - Hover preview: rest on a link to a note for ~450 ms and a card shows its title, frontmatter `summary` and first lines. `useLinkPreviewBlock` (hooks) takes the caller's href→path resolver (the note viewer passes the same resolution a click uses) and hides on scroll, key, click or leave. `LinkPreviewCardBlock` (units/ui) is the card; it ignores the pointer. `readLinkPreviewOrch` (fileSystemOrch) caches each read for 30 s. `linkPreviewExcerptBlock` (units) turns a note body into plain text.
-- History is in memory: it starts fresh on relaunch. The macOS two-finger swipe still goes to the web view only (`UrlDocumentBlock`), not here.
+- The macOS two-finger swipe arrives once (`onWebviewSwipe`, main's `setupWindowSwipeNavigation`), in the history hook. It is offered first as the cancelable window event `SWIPE_NAVIGATE_EVENT_BLOCK`: a web page on screen that can go that way takes it (`UrlDocumentBlock` calls preventDefault); otherwise the tab's history moves. Nothing else may subscribe to `onWebviewSwipe`, or one swipe does two things.
+- ⌘K's Recent: the hook also keeps the places visited in any tab (`noteRecentVisitBlock`, 30). When ⌘K opens with an empty query, the last 8 notes visited come first (group `Recent`), then the pages, then recently modified files without those 8.
+- History is in memory: it starts fresh on relaunch.
 
 ## Resizable slide-overs (every right-hand sheet)
 

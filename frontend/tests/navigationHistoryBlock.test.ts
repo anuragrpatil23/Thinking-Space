@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canStepNavigationBlock,
   emptyNavigationHistoryBlock,
+  noteRecentVisitBlock,
   recordNavigationVisitBlock,
   replaceNavigationCurrentBlock,
   stepNavigationBlock,
@@ -47,5 +48,11 @@ describe('navigationHistoryBlock', () => {
     expect(replaceNavigationCurrentBlock(back, '/y')).toEqual({ entries: ['/a', '/y', '/b'], index: 1 })
     expect(replaceNavigationCurrentBlock(back, '/b')).toEqual({ entries: ['/a', '/b'], index: 1 })
     expect(replaceNavigationCurrentBlock(back, '/a')).toEqual({ entries: ['/a', '/b'], index: 0 })
+  })
+
+  it('keeps recent visits most-recent-first, each once, capped', () => {
+    let recent: string[] = []
+    for (const r of ['/a', '/b', '/a', '/c']) recent = noteRecentVisitBlock(recent, r, 2)
+    expect(recent).toEqual(['/c', '/a'])
   })
 })

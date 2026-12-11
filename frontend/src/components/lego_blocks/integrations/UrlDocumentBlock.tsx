@@ -8,6 +8,7 @@ import {
   useState,
   type MutableRefObject,
 } from 'react'
+import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { Check, ChevronLeft, Link2, ExternalLink, Globe, Loader2, RotateCw, X } from 'lucide-react'
 import { copyTextToClipboard } from '@/components/lego_blocks/units/BacklogListDomainBlock'
 import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/webviewShortcutRelayBlock'
@@ -41,6 +42,7 @@ type ElectronWebviewRefBlock = React.MutableRefObject<ElectronWebviewElementBloc
 
 interface ElectronWebviewElementBlock extends HTMLElement {
   canGoBack?: () => boolean
+  canGoForward?: () => boolean
   goBack?: () => void
   goForward?: () => void
   reload?: () => void
@@ -345,17 +347,29 @@ function UrlDocumentBlock({
     }
   }, [electronGuestMounted, getElectronWebviewBlock, isElectronRuntime, isTrusted])
 
-  // macOS 2-finger swipe gesture forwarded from BrowserWindow 'swipe' event
+  // macOS 2-finger swipe: useWorkspaceTabHistoryBlock receives it and offers it
+  // here first. The web page on screen takes it if it can go that way; otherwise
+  // the swipe moves through the tab's own history.
   useEffect(() => {
     if (!isElectronRuntime) return
-    const cleanup = (window.electronAPI as unknown as {
-      onWebviewSwipe?: (cb: (dir: 'left' | 'right') => void) => () => void
-    })?.onWebviewSwipe?.((direction) => {
+    const onSwipe = (event: Event) => {
+      const direction = (event as CustomEvent<{ direction: 'back' | 'forward' }>).detail?.direction
       const wv = getElectronWebviewBlock()
-      if (direction === 'left') wv?.goBack?.()
-      else wv?.goForward?.()
-    })
-    return cleanup
+      if (!wv?.isConnected) return
+      const onScreen = typeof wv.checkVisibility === 'function'
+        ? wv.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions)
+        : wv.offsetParent !== null
+      if (!onScreen) return
+      if (direction === 'back' && wv.canGoBack?.()) {
+        event.preventDefault()
+        wv.goBack?.()
+      } else if (direction === 'forward' && wv.canGoForward?.()) {
+        event.preventDefault()
+        wv.goForward?.()
+      }
+    }
+    window.addEventListener(SWIPE_NAVIGATE_EVENT_BLOCK, onSwipe)
+    return () => window.removeEventListener(SWIPE_NAVIGATE_EVENT_BLOCK, onSwipe)
   }, [getElectronWebviewBlock, isElectronRuntime])
 
   const handleGoBack = useCallback(() => {

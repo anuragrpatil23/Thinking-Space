@@ -84,3 +84,12 @@ export function stepNavigationBlock(
   const index = history.index + delta
   return { history: { entries: history.entries, index }, route: history.entries[index] }
 }
+
+/** How many places the cross-tab "recently visited" list keeps (⌘K's Recent). */
+export const RECENT_VISITS_LIMIT_BLOCK = 30
+
+/** Most recent first, each place once: arriving somewhere again moves it to the front. */
+export function noteRecentVisitBlock(recent: string[], route: string, limit: number = RECENT_VISITS_LIMIT_BLOCK): string[] {
+  if (recent[0] === route) return recent
+  return [route, ...recent.filter(entry => entry !== route)].slice(0, limit)
+}

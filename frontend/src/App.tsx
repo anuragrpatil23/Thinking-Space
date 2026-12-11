@@ -128,6 +128,7 @@ import {
 import {
   getTabLabel,
   normalizeTabRoute,
+  parseTabRoute,
 } from './services/lego_blocks/integrations/workspaceTabsBlock'
 import { useWorkspaceTabsOrch } from './components/orchestrators/useWorkspaceTabsOrch'
 import {
@@ -289,7 +290,7 @@ const RAIL_ICON_CLASS = 'h-[17px] w-[17px]'
 interface CommandItem {
   to: string
   label: string
-  group: 'Core' | 'Workspace' | 'Tools' | 'Files'
+  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files'
   activePaths?: string[]
   keywords?: string
   description?: string
@@ -446,6 +447,8 @@ function buildThinkingSpaceFileRoute(path: string): string {
 
 const COMMAND_PALETTE_FILE_LIMIT = 40
 const COMMAND_PALETTE_RECENT_FILES = 30
+// Notes you visited lately (any tab), listed first when ⌘K opens empty.
+const COMMAND_PALETTE_RECENT_VISITS = 8
 
 /** A palette command as a search doc: label is its name, keywords its tags. */
 function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
@@ -616,6 +619,7 @@ function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [commandQuery, setCommandQuery] = useState('')
   const [recentCommandFileItems, setRecentCommandFileItems] = useState<CommandItem[]>([])
+  const [recentVisitedCommandItems, setRecentVisitedCommandItems] = useState<CommandItem[]>([])
   const [explorerIconStyle, setExplorerIconStyle] = useState<ExplorerIconStyleBlock>('outline')
   const [explorerFolderColorRules, setExplorerFolderColorRules] = useState<ExplorerFolderColorPreferenceBlock[]>([])
   const [explorerSelectedColor, setExplorerSelectedColor] = useState<string>(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)
@@ -921,7 +925,7 @@ function App() {
   const commandDocs = useMemo(() => baseCommandItems.map(commandItemSearchDocBlock), [baseCommandItems])
   const paletteItems = useMemo<CommandItem[]>(() => {
     const query = commandQuery.trim()
-    if (!query) return [...baseCommandItems, ...recentCommandFileItems]
+    if (!query) return [...recentVisitedCommandItems, ...baseCommandItems, ...recentCommandFileItems]
     const commandByKey = new Map(baseCommandItems.map(item => [item.to, item]))
     const scored = [
       ...rankVaultSearchBlock(commandDocs, query).hits
@@ -930,7 +934,7 @@ function App() {
         .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
     ]
     return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
-  }, [baseCommandItems, commandDocs, commandFileRanking, commandQuery, recentCommandFileItems])
+  }, [baseCommandItems, commandDocs, commandFileRanking, commandQuery, recentCommandFileItems, recentVisitedCommandItems])
 
   const routeLabelByPath = useMemo(() => {
     const entries = new Map<string, string>()
@@ -1001,6 +1005,7 @@ function App() {
     tabIds: workspaceTabIds,
     pendingNavigationRef: pendingWorkspaceTabNavigationRef,
   })
+  const getRecentNavigationVisits = navigationHistory.getRecentVisits
   const organizerNavRoute = activeOrganizerRoute ?? '/thinking-organizer'
   void derivedActiveWorkspaceTabLabel
   void activeWorkspaceTab
@@ -1608,9 +1613,23 @@ function App() {
 
   const loadRecentCommandFiles = useCallback(async () => {
     if (needsVaultSetup) return
-    const recent = await listRecentVaultFilesOrch(COMMAND_PALETTE_RECENT_FILES)
-    setRecentCommandFileItems(recent.map(file => fileCommandItemBlock({ path: file.path })))
-  }, [needsVaultSetup])
+    // Notes visited in any tab come first (where you were), then files changed lately.
+    const here = normalizeTabRoute(currentRouteRef.current)
+    const visitedPaths: string[] = []
+    for (const route of getRecentNavigationVisits()) {
+      if (route === here) continue
+      const file = parseTabRoute(route).search.get('file')?.trim()
+      if (file && !visitedPaths.includes(file)) visitedPaths.push(file)
+      if (visitedPaths.length >= COMMAND_PALETTE_RECENT_VISITS) break
+    }
+    setRecentVisitedCommandItems(visitedPaths.map(path => ({ ...fileCommandItemBlock({ path }), group: 'Recent' as const })))
+    const visited = new Set(visitedPaths)
+    const recent = await listRecentVaultFilesOrch(COMMAND_PALETTE_RECENT_FILES + visitedPaths.length)
+    setRecentCommandFileItems(recent
+      .filter(file => !visited.has(file.path))
+      .slice(0, COMMAND_PALETTE_RECENT_FILES)
+      .map(file => fileCommandItemBlock({ path: file.path })))
+  }, [getRecentNavigationVisits, needsVaultSetup])
 
   const handleExplorerIconStyleChange = useCallback((nextStyle: ExplorerIconStyleBlock) => {
     setExplorerIconStyle(nextStyle)
