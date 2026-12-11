@@ -26,6 +26,31 @@ import { setBrowserVaultFolderNameBlock } from '@/services/lego_blocks/units/vau
 
 // ── Types ──
 
+/** One 5-minute point of Minerva's GPU line (electron/src/lego_blocks/minervaGpuHistoryBlock.ts); "at" is UTC. */
+export interface MinervaGpuPointBlock {
+  at: string
+  busy_percent: number | null
+  wasted_gpus: number | null
+  held_gpus: number | null
+}
+
+/** Where fetching Minerva's GPU line stands; times in ms. */
+export interface MinervaGpuStateBlock {
+  user: string | null
+  through: number | null
+  lastAttemptAt: number | null
+  lastOkAt: number | null
+  failures: number
+  nextAllowedAt: number | null
+  lastError: string | null
+}
+
+export type MinervaGpuSyncResultBlock =
+  | { kind: 'fetched'; added: number; state: MinervaGpuStateBlock }
+  | { kind: 'not yet'; why: 'too soon' | 'backing off'; state: MinervaGpuStateBlock }
+  | { kind: 'failed'; error: string; state: MinervaGpuStateBlock }
+  | { kind: 'refused'; error: string }
+
 export interface ListedFiles {
   files: string[]    // filenames (not full paths)
   folders: string[]  // folder names (not full paths)
@@ -396,6 +421,10 @@ interface ElectronAPI {
   sfresearchSyncRun?(request: { op: 'ssh' | 'queue-state' | 'pull' | 'pictures' | 'fetch-big'; folder?: string; runFolder?: string }): Promise<{ ok: boolean; result: Record<string, unknown> | null; error: string | null }>
   /** Run cc-minerva's transcript copy; code 0 copied, 3 not reachable, 4 failed, 5 already running, -1 could not run. */
   sfresearchSyncTranscripts?(): Promise<{ code: number; line: string }>
+  /** Minerva's GPU line (desktop only): ask for what is new, if 15 minutes have passed and no failure is being waited out. */
+  minervaGpuSync?(user: string): Promise<MinervaGpuSyncResultBlock>
+  /** Minerva's GPU line as stored on this Mac, for the last `days` days. */
+  minervaGpuRead?(user: string, days: number): Promise<{ points: MinervaGpuPointBlock[]; state: MinervaGpuStateBlock }>
   githubSourceTokenStatus?(): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenSave?(token: string): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenClear?(): Promise<{ saved: boolean; hint: string }>

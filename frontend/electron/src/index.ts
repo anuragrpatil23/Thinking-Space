@@ -73,6 +73,7 @@ import {
 } from './lego_blocks/linkedFoldersBlock';
 import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlock';
 import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchClusterSyncBlock';
+import { createMinervaGpuHistoryBlock } from './lego_blocks/minervaGpuHistoryBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
@@ -1965,6 +1966,15 @@ const sfresearchSync = createSfresearchClusterSyncBlock({
 ipcMain.handle('sfresearchSync:folders', async () => sfresearchSync.folders());
 ipcMain.handle('sfresearchSync:run', async (_event, request: unknown) => sfresearchSync.run(request));
 ipcMain.handle('sfresearchSync:transcripts', async () => sfresearchSync.transcripts());
+// Minerva's GPU line (2026-12-11): one fixed public dashboard, one user's numbers kept, at most every
+// 15 minutes, only when the research sync asks. See minervaGpuHistoryBlock.ts.
+const minervaGpu = createMinervaGpuHistoryBlock({
+  dir: () => path.join(app.getPath('home'), '.thinking-space', 'minerva'),
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+});
+ipcMain.handle('minervaGpu:sync', async (_event, user: unknown) => minervaGpu.sync(user));
+ipcMain.handle('minervaGpu:read', async (_event, user: unknown, days: unknown) => minervaGpu.read(user, days));
 // -- Linked GitHub repos: main holds the token, makes every request and applies the code-folder rules --
 ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlock.tokenStatus());
 ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));

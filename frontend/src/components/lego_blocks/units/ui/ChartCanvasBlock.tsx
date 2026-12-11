@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -39,6 +40,9 @@ export default function ChartCanvasBlock({
   height = 220,
   formatValue = value => value.toLocaleString(),
   formatX = value => String(value),
+  band,
+  yDomain,
+  gaps = false,
 }: ChartBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
   const palette = isDark ? CHART_SERIES_COLORS_BLOCK.dark : CHART_SERIES_COLORS_BLOCK.light
@@ -66,9 +70,19 @@ export default function ChartCanvasBlock({
         // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
         // change by its position, so it is fitted to the data: from zero, a weight moving
         // between 70 and 74 is a flat line that says nothing.
-        domain={kind === 'line' ? [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))] : [0, 'auto']}
+        domain={yDomain ?? (kind === 'line' ? [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))] : [0, 'auto'])}
         allowDecimals
       />
+      {band && (
+        <ReferenceArea
+          y1={band.from}
+          y2={band.to}
+          fill={isDark ? 'rgba(242,166,0,0.10)' : 'rgba(242,166,0,0.12)'}
+          stroke="none"
+          ifOverflow="extendDomain"
+          label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: ink }}
+        />
+      )}
       <Tooltip
         cursor={kind === 'bar' ? { fill: grid } : { stroke: ink, strokeWidth: 1, strokeDasharray: '3 3' }}
         isAnimationActive={false}
@@ -122,14 +136,14 @@ export default function ChartCanvasBlock({
             <AreaChart data={data} margin={margin}>
               {axes}
               {shown.map((item, index) => (
-                <Area key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} fill={palette[index]} fillOpacity={0.12} connectNulls isAnimationActive={false} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
+                <Area key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} fill={palette[index]} fillOpacity={0.12} connectNulls={!gaps} isAnimationActive={false} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
               ))}
             </AreaChart>
           ) : (
             <LineChart data={data} margin={margin}>
               {axes}
               {shown.map((item, index) => (
-                <Line key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} connectNulls isAnimationActive={false} dot={data.length <= 31 ? { r: 2.5, strokeWidth: 0, fill: palette[index] } : false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
+                <Line key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} connectNulls={!gaps} isAnimationActive={false} dot={data.length <= 31 ? { r: 2.5, strokeWidth: 0, fill: palette[index] } : false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
               ))}
             </LineChart>
           )}

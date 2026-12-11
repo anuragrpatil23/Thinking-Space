@@ -500,6 +500,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sfresearchSyncFolders: () => ipcRenderer.invoke('sfresearchSync:folders'),
   sfresearchSyncRun: (request: { op: string; folder?: string; runFolder?: string }) => ipcRenderer.invoke('sfresearchSync:run', request),
   sfresearchSyncTranscripts: () => ipcRenderer.invoke('sfresearchSync:transcripts'),
+  // Minerva's GPU line: main asks one fixed dashboard and keeps only the named user's numbers (minervaGpuHistoryBlock.ts)
+  minervaGpuSync: (user: string) => ipcRenderer.invoke('minervaGpu:sync', user),
+  minervaGpuRead: (user: string, days: number) => ipcRenderer.invoke('minervaGpu:read', user, days),
   // Linked GitHub repos: main holds the token and makes every request; a repo is { owner, repo, branch }, never a URL
   githubSourceTokenStatus: () => ipcRenderer.invoke('githubSource:tokenStatus'),
   githubSourceTokenSave: (token: string) => ipcRenderer.invoke('githubSource:tokenSave', token),

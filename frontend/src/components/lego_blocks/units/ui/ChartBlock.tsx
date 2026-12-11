@@ -33,6 +33,18 @@ export interface ChartBlockProps {
   formatValue?: (value: number) => string
   /** How a bottom label is written (a day as "Dec 10"). */
   formatX?: (value: string | number) => string
+  /**
+   * A shaded strip across the chart between two amounts on the scale, with
+   * its words in the corner: a range to stay out of ("under 80%"). One only.
+   */
+  band?: { from: number; to: number; label: string }
+  /** A fixed scale (a percentage from 0 to 100) instead of one fitted to the data. */
+  yDomain?: [number, number]
+  /**
+   * Leave a missing point (`null`) as a break in the line instead of joining
+   * across it: for times when there was nothing to measure.
+   */
+  gaps?: boolean
   className?: string
 }
 
