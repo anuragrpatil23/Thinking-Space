@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { markHistoryArrivalBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import {
   emptyNavigationHistoryBlock,
   canStepNavigationBlock,
@@ -107,6 +108,7 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
     historiesRef.current.set(activeTabId, result.history)
     expectedStepRef.current = { tabId: activeTabId, route: result.route }
     publishFlags(activeTabId)
+    markHistoryArrivalBlock(result.route)
     navigate(result.route)
   }, [activeTabId, navigate, publishFlags])
 

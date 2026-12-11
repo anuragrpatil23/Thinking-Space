@@ -108,6 +108,8 @@ import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/front
 import { cn } from '@/lib/utils'
 import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
 import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
+import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
+import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import {
   readMarkdownEditorSettingsOrch,
@@ -747,6 +749,13 @@ function MarkdownTextDocumentRuntimeBlock({
     (samplers: CanvasSamplersBlock | null) => setCanvasSamplers(samplers),
     [],
   )
+
+  // Back / Forward return to where you were in this note (useScrollMemoryBlock).
+  const isThisNoteRoute = useCallback(
+    (route: string) => parseTabRoute(route).search.get('file')?.trim() === path,
+    [path],
+  )
+  useScrollMemoryBlock(path, contentScrollRef, !loading && !pendingFullRender && content !== null && error === null, isThisNoteRoute)
 
   useReadingAttentionBlock(countsAsReading && !isLinkedDocument ? path : null, attending, {
     surfaceRef: readingSurfaceRef,
