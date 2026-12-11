@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import {
+  canStepNavigationBlock,
+  emptyNavigationHistoryBlock,
+  recordNavigationVisitBlock,
+  replaceNavigationCurrentBlock,
+  stepNavigationBlock,
+  type NavigationHistoryBlock,
+} from '../src/services/lego_blocks/units/navigationHistoryBlock'
+
+const visit = (routes: string[]): NavigationHistoryBlock =>
+  routes.reduce((h, r) => recordNavigationVisitBlock(h, r), emptyNavigationHistoryBlock())
+
+describe('navigationHistoryBlock', () => {
+  it('records visits and ignores arriving where you already are', () => {
+    const h = visit(['/a', '/b', '/b', '/c'])
+    expect(h).toEqual({ entries: ['/a', '/b', '/c'], index: 2 })
+  })
+
+  it('steps back and forward, and stops at either end', () => {
+    const h = visit(['/a', '/b', '/c'])
+    const back = stepNavigationBlock(h, -1)!
+    expect(back.route).toBe('/b')
+    expect(stepNavigationBlock(back.history, 1)!.route).toBe('/c')
+    expect(stepNavigationBlock(visit(['/a']), -1)).toBeNull()
+    expect(stepNavigationBlock(h, 1)).toBeNull()
+    expect(canStepNavigationBlock(emptyNavigationHistoryBlock(), -1)).toBe(false)
+  })
+
+  it('a new visit after going back drops the forward entries', () => {
+    const back = stepNavigationBlock(visit(['/a', '/b', '/c']), -2)!.history
+    expect(recordNavigationVisitBlock(back, '/d')).toEqual({ entries: ['/a', '/d'], index: 1 })
+  })
+
+  it('keeps at most the limit, dropping the oldest', () => {
+    let h = emptyNavigationHistoryBlock()
+    for (let i = 0; i < 5; i += 1) h = recordNavigationVisitBlock(h, `/p${i}`, 3)
+    expect(h).toEqual({ entries: ['/p2', '/p3', '/p4'], index: 2 })
+  })
+
+  it('a redirect-only page is replaced by where it lands', () => {
+    expect(visit(['/a', '/ai', '/ai/chat'])).toEqual({ entries: ['/a', '/ai/chat'], index: 1 })
+  })
+
+  it('a Back target that redirected is rewritten in place, merging duplicates', () => {
+    const back = stepNavigationBlock(visit(['/a', '/x', '/b']), -1)!.history
+    expect(replaceNavigationCurrentBlock(back, '/y')).toEqual({ entries: ['/a', '/y', '/b'], index: 1 })
+    expect(replaceNavigationCurrentBlock(back, '/b')).toEqual({ entries: ['/a', '/b'], index: 1 })
+    expect(replaceNavigationCurrentBlock(back, '/a')).toEqual({ entries: ['/a', '/b'], index: 0 })
+  })
+})

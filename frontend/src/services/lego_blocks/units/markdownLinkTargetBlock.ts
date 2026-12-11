@@ -35,3 +35,15 @@ export function classifyMarkdownLinkTargetBlock(href: string | null | undefined)
   const path = safeDecode(trimmed.split(/[?#]/, 1)[0]).trim()
   return path ? { kind: 'vault', path } : { kind: 'other' }
 }
+
+/**
+ * Where a click on a link to a vault file opens it, the way a browser does:
+ * a plain click opens it here (Back returns, useWorkspaceTabHistoryBlock),
+ * ⌘/Ctrl-click in a new tab, ⌘/Ctrl-Shift-click in a new window.
+ */
+export type LinkOpenPlaceBlock = 'here' | 'tab' | 'window'
+
+export function linkOpenPlaceBlock(event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }): LinkOpenPlaceBlock {
+  if (!event.metaKey && !event.ctrlKey) return 'here'
+  return event.shiftKey ? 'window' : 'tab'
+}

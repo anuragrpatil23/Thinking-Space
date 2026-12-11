@@ -72,6 +72,8 @@ import { useAiEngineStatusBlock } from './components/lego_blocks/hooks/shared/us
 import { describeEngineStateBlock, ENGINE_DOT_CLASS } from './services/lego_blocks/units/intelligence/engineStatusBlock'
 import BackgroundActivityBannerBlock from './components/lego_blocks/integrations/BackgroundActivityBannerBlock'
 import SyncRefreshButtonBlock from './components/lego_blocks/units/SyncRefreshButtonBlock'
+import NavigationHistoryButtonsBlock from './components/lego_blocks/units/ui/NavigationHistoryButtonsBlock'
+import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
@@ -685,6 +687,8 @@ function App() {
   )
   const [syncToolsWidth, setSyncToolsWidth] = useState(96)
   const [topChromeMenuWidth, setTopChromeMenuWidth] = useState(0)
+  const [topChromeLeftContentWidth, setTopChromeLeftContentWidth] = useState(0)
+  const topChromeLeftContentRef = useRef<HTMLDivElement | null>(null)
   const [syncPanelAnchor, setSyncPanelAnchor] = useState<SyncPanelAnchor>({ top: 52, right: 12 })
   const [lastSyncedAt, setLastSyncedAt] = useState(() => getLastSyncTimestamp())
   const [lastSyncAttemptAt, setLastSyncAttemptAt] = useState<number | null>(null)
@@ -989,6 +993,14 @@ function App() {
     webChromeSiteLabels: webSidebarChromeState.siteLabels,
     webullTabLabel,
   })
+  // Back / forward through the active tab's own history (⌘[ / ⌘], mouse side buttons, the ‹ › pair).
+  const workspaceTabIds = useMemo(() => workspaceTabs.map(tab => tab.id), [workspaceTabs])
+  const navigationHistory = useWorkspaceTabHistoryBlock({
+    activeTabId: activeWorkspaceTabId,
+    currentRoute,
+    tabIds: workspaceTabIds,
+    pendingNavigationRef: pendingWorkspaceTabNavigationRef,
+  })
   const organizerNavRoute = activeOrganizerRoute ?? '/thinking-organizer'
   void derivedActiveWorkspaceTabLabel
   void activeWorkspaceTab
@@ -1194,7 +1206,8 @@ function App() {
     ? Math.max(phoneMode ? 42 : 96, topChromeMenuWidth)
     : leftGoogleWorkspaceChromeControlsWidthPx
   const topChromeRightWidth = Math.max(phoneMode ? 86 : 120, syncToolsWidth)
-  const topChromeBalancedWidth = Math.max(120, topChromeLeftWidth, topChromeRightWidth)
+  // The left side's measured content (sidebar toggles + the ‹ › pair) counts too, so the tab strip never slides under it.
+  const topChromeBalancedWidth = Math.max(120, topChromeLeftWidth, topChromeRightWidth, topChromeLeftContentWidth + 4)
   const topChromeRightAnchorInset = iPhoneMode ? 4 : 32
   const topChromePaddingLeft = phoneMode ? topChromeLeftWidth : topChromeBalancedWidth
   const topChromePaddingRight = (phoneMode ? topChromeRightWidth : topChromeBalancedWidth) + topChromeRightAnchorInset
@@ -1695,6 +1708,16 @@ function App() {
       right: Math.max(10, Math.round(window.innerWidth - rect.right)),
     })
   }, [])
+
+  useEffect(() => {
+    const leftNode = topChromeLeftContentRef.current
+    if (!leftNode || typeof ResizeObserver === 'undefined') return
+    const update = () => setTopChromeLeftContentWidth(Math.ceil(leftNode.getBoundingClientRect().width))
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(leftNode)
+    return () => observer.disconnect()
+  }, [useNativeTopChrome, needsVaultSetup])
 
   useEffect(() => {
     const syncToolsNode = syncToolsRef.current
@@ -2783,6 +2806,7 @@ function App() {
               }`}
               style={{ width: `${phoneMode ? topChromeLeftWidth : topChromeBalancedWidth}px` }}
             >
+              <div ref={topChromeLeftContentRef} className="inline-flex shrink-0 items-center">
               {showCapacitorTopChromeMenu && (
                 <div ref={topChromeMenuRef} className="inline-flex items-center gap-2">
                   <button
@@ -2867,6 +2891,18 @@ function App() {
                   />
                 </div>
               ))}
+              {!phoneMode && (
+                <div className="ml-2 inline-flex items-center">
+                  <NavigationHistoryButtonsBlock
+                    canGoBack={navigationHistory.canGoBack}
+                    canGoForward={navigationHistory.canGoForward}
+                    onBack={navigationHistory.goBack}
+                    onForward={navigationHistory.goForward}
+                    isMac={isMacPlatform}
+                  />
+                </div>
+              )}
+              </div>
             </div>
 
             <div

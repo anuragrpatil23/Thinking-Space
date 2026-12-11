@@ -1,4 +1,5 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
+import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
 import type { FileStat } from '@/services/lego_blocks/units/typesBlock'
 import {
   applyFolderMapBlock,
@@ -875,6 +876,38 @@ export async function readFileTooltipMeta(path: string): Promise<FileTooltipMeta
   } catch {
     return null
   }
+}
+
+// A link's hover card (MarkdownDocumentBlock): the linked note's title, its
+// frontmatter `summary` if it has one, and its first lines. Cached briefly so
+// moving back and forth over the same link reads the file once.
+export interface LinkPreviewOrch extends LinkPreviewExcerptBlock {
+  path: string
+  summary?: string
+}
+const LINK_PREVIEW_TTL_MS = 30_000
+const linkPreviewCache = new Map<string, { at: number; value: Promise<LinkPreviewOrch | null> }>()
+
+export function readLinkPreviewOrch(path: string): Promise<LinkPreviewOrch | null> {
+  const cached = linkPreviewCache.get(path)
+  if (cached && Date.now() - cached.at < LINK_PREVIEW_TTL_MS) return cached.value
+  const value = (async (): Promise<LinkPreviewOrch | null> => {
+    if (!/\.md$/i.test(path)) return { path, title: path.split('/').pop() ?? path, excerpt: '' }
+    try {
+      const content = await getVaultFS().read(path)
+      const { frontmatter, body } = splitFrontmatterDocumentBlock(content)
+      const summary = frontmatter ? readFrontmatterScalarBlock(frontmatter, 'summary') : undefined
+      return { path, summary, ...linkPreviewExcerptBlock(path, body) }
+    } catch {
+      return null
+    }
+  })()
+  linkPreviewCache.set(path, { at: Date.now(), value })
+  if (linkPreviewCache.size > 200) {
+    const oldest = linkPreviewCache.keys().next().value
+    if (oldest !== undefined) linkPreviewCache.delete(oldest)
+  }
+  return value
 }
 
 export async function listMarkdownEntries(): Promise<VaultEntry[]> {

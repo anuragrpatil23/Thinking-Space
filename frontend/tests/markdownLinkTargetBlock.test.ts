@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyMarkdownLinkTargetBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
+import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
 import { isStrayAppNavigationBlock } from '../electron/src/lego_blocks/appNavigationGuardBlock'
 
 describe('classifyMarkdownLinkTargetBlock', () => {
@@ -43,5 +43,15 @@ describe('isStrayAppNavigationBlock', () => {
     expect(isStrayAppNavigationBlock(app, 'capacitor-electron://-/index.html', scheme)).toBe(false)
     expect(isStrayAppNavigationBlock(app, 'obsidian://open?vault=x', scheme)).toBe(false)
     expect(isStrayAppNavigationBlock('http://localhost:5173/', 'http://localhost:5173/x.html', scheme)).toBe(false)
+  })
+})
+
+describe('linkOpenPlaceBlock', () => {
+  it('opens here on a plain click, a new tab with cmd/ctrl, a new window with cmd/ctrl+shift', () => {
+    expect(linkOpenPlaceBlock({ metaKey: false, ctrlKey: false, shiftKey: false })).toBe('here')
+    expect(linkOpenPlaceBlock({ metaKey: false, ctrlKey: false, shiftKey: true })).toBe('here')
+    expect(linkOpenPlaceBlock({ metaKey: true, ctrlKey: false, shiftKey: false })).toBe('tab')
+    expect(linkOpenPlaceBlock({ metaKey: false, ctrlKey: true, shiftKey: false })).toBe('tab')
+    expect(linkOpenPlaceBlock({ metaKey: true, ctrlKey: false, shiftKey: true })).toBe('window')
   })
 })

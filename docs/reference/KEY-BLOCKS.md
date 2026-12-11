@@ -343,6 +343,17 @@ Added 2026-10-22 when the F9 tab moved to a macOS-native look (white grouped pan
 - Track record (`webullTrackRecordBlock` + `webullTrackRecordVaultBlock`, company panel + Overall section) — a TS port of `kai-workspace/F9/tools/short_term_options_page.py` reading `F9-execution/statements/webull-*.csv` (FIFO lots, NVDA split, open lots at the last month end, 120-day short/long line); verified to reproduce the script's totals exactly. Only as fresh as the last `webull_statements_to_csv.py` run; importing statements in-app is a known follow-up.
 - Native table rows: the Title column is sticky (pins while the table scrolls; light shadow only when scrolled, via `data-scrolled-x` on the zoom viewport). Native rows must not scroll or clip on their own, and companies stack flush — `space-y` between program cards is the organizer look only.
 
+## Back / forward (every workspace tab)
+
+Each workspace tab keeps its own history, like a browser tab: ⌘[ / ⌘] (Ctrl elsewhere), the mouse's side buttons, and the ‹ › pair in the top chrome. A location is the tab's route, so **a surface is only reachable by Back if where it is lives in the route** (`?file=`, `?site=`, `?tab=`). A new surface that keeps its place in React state alone is invisible to history; put it in the URL.
+
+- `services/lego_blocks/units/navigationHistoryBlock.ts` — pure rules: record a visit (drops forward entries, capped at 100), step, rewrite the current entry when a Back target redirects. Redirect-only pathnames (`/ai`, `/chat`, `/ai-settings`) are listed there; add a new `<Navigate replace>` route to it.
+- `components/lego_blocks/hooks/useWorkspaceTabHistoryBlock.ts` — records every route the active tab settles on, skipping the moment a tab switch is still in flight (`pendingWorkspaceTabNavigationRef`); binds the keys in bubble phase so CodeMirror's own ⌘[ (outdent) wins while editing. Called once in `App.tsx`.
+- `components/lego_blocks/units/ui/NavigationHistoryButtonsBlock.tsx` — the ‹ › pair, after the sidebar toggles; the left chrome is measured so the tab strip makes room.
+- Links follow the browser: a click opens the file in place, ⌘/Ctrl-click in a new tab, ⌘/Ctrl-Shift-click in a new window (`linkOpenPlaceBlock` in `markdownLinkTargetBlock.ts`, used for wikilinks and plain markdown links alike). The file tree's ⌘-click also opens a new tab. Before history existed, plain links always opened a new tab; that was the only way to keep your place.
+- Hover preview: rest on a link to a note for ~450 ms and a card shows its title, frontmatter `summary` and first lines. `useLinkPreviewBlock` (hooks) takes the caller's href→path resolver (the note viewer passes the same resolution a click uses) and hides on scroll, key, click or leave. `LinkPreviewCardBlock` (units/ui) is the card; it ignores the pointer. `readLinkPreviewOrch` (fileSystemOrch) caches each read for 30 s. `linkPreviewExcerptBlock` (units) turns a note body into plain text.
+- History is in memory: it starts fresh on relaunch. The macOS two-finger swipe still goes to the web view only (`UrlDocumentBlock`), not here.
+
 ## Resizable slide-overs (every right-hand sheet)
 
 Every slide-over in the app is resizable the same way: drag its left edge, double-click the edge to swap between its default width and ~92% of the window. Each sheet remembers its own width.

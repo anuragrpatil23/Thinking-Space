@@ -106,7 +106,8 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { cn } from '@/lib/utils'
-import { classifyMarkdownLinkTargetBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
+import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
+import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
 import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import {
   readMarkdownEditorSettingsOrch,
@@ -1151,6 +1152,24 @@ function MarkdownTextDocumentRuntimeBlock({
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
   const fenceRenderersVersion = useSyncExternalStore(subscribeMarkdownFenceRenderersBlock, markdownFenceRenderersVersionBlock)
 
+  // Which note a link points at, for its hover card: the same resolution a click uses.
+  const resolveLinkPreviewPath = useCallback(async (href: string): Promise<string | null> => {
+    if (isThinkingSpaceWikilinkHrefOrch(href)) {
+      const parsed = parseThinkingSpaceWikilinkHrefOrch(href)
+      if (!parsed) return null
+      const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target: parsed.target })
+      const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target: parsed.target })
+      return resolvedPath && resolvedPath !== path ? resolvedPath : null
+    }
+    const linkTarget = classifyMarkdownLinkTargetBlock(href)
+    if (linkTarget.kind !== 'vault') return null
+    const resolvedPath = await resolveWikilinkAssetTargetOrch({ currentPath: path, target: linkTarget.path })
+      ?? (await resolveWikilinkTargetOrch({ currentPath: path, target: linkTarget.path })).path
+    return resolvedPath && resolvedPath !== path ? resolvedPath : null
+  }, [path])
+  const linkPreview = useLinkPreviewBlock(resolveLinkPreviewPath)
+  const { show: showLinkPreview, hide: hideLinkPreview } = linkPreview
+
   const markdownComponents = useMemo(() => {
     return {
       a: ({ href, children, ...props }: MarkdownAnchorProps) => {
@@ -1178,7 +1197,7 @@ function MarkdownTextDocumentRuntimeBlock({
               return
             }
 
-            const openInNewWindow = event.metaKey || event.ctrlKey
+            const openPlace = linkOpenPlaceBlock(event)
             void (async () => {
               try {
                 const resolvedPath = await resolveWikilinkAssetTargetOrch({
@@ -1194,11 +1213,16 @@ function MarkdownTextDocumentRuntimeBlock({
                   return
                 }
                 if (resolvedPath === path) return
-                if (openInNewWindow) {
+                if (openPlace === 'window') {
                   openFileInNewWindowOrch(resolvedPath)
                   return
                 }
-                openFileInNewTabOrch(resolvedPath)
+                // A view with nowhere to navigate (no open-path handler) keeps the old new-tab behaviour.
+                if (openPlace === 'tab' || !openLinkedPath) {
+                  openFileInNewTabOrch(resolvedPath)
+                  return
+                }
+                openLinkedPath(resolvedPath)
               } catch (err) {
                 setNavigationError(err instanceof Error ? err.message : 'Failed to open linked file')
               }
@@ -1207,7 +1231,7 @@ function MarkdownTextDocumentRuntimeBlock({
           }
           event.preventDefault()
           setNavigationError(null)
-          const openInNewTab = event.metaKey || event.ctrlKey
+          const openPlace = linkOpenPlaceBlock(event)
 
           const parsed = parseThinkingSpaceWikilinkHrefOrch(href)
           if (!parsed) {
@@ -1233,7 +1257,12 @@ function MarkdownTextDocumentRuntimeBlock({
               }
 
               if (resolvedPath === path) return
-              if (openInNewTab) {
+              if (openPlace === 'window') {
+                openFileInNewWindowOrch(resolvedPath)
+                setNavigationError(null)
+                return
+              }
+              if (openPlace === 'tab') {
                 openFileInNewTabOrch(resolvedPath)
                 setNavigationError(null)
                 return
@@ -1256,7 +1285,9 @@ function MarkdownTextDocumentRuntimeBlock({
           <a
             {...props}
             href={href}
-            onClick={onClick}
+            onClick={(event) => { hideLinkPreview(); onClick(event) }}
+            onMouseEnter={(event) => { if (href) showLinkPreview(href, event.currentTarget) }}
+            onMouseLeave={hideLinkPreview}
             className={cn(props.className, isWikilink && 'cursor-pointer')}
           >
             {children}
@@ -1293,7 +1324,7 @@ function MarkdownTextDocumentRuntimeBlock({
     }
   // fenceRenderersVersion: a renderer that loads later redraws the fences
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openLinkedPath, path, fenceRenderersVersion])
+  }, [openLinkedPath, path, fenceRenderersVersion, showLinkPreview, hideLinkPreview])
 
   const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
     if (pendingFullRender) {
@@ -2505,6 +2536,8 @@ function MarkdownTextDocumentRuntimeBlock({
           {error && (
             <div className={cn('text-sm text-destructive', shouldPadViewerContent && 'px-6 py-5')}>{error}</div>
           )}
+
+          {linkPreview.card}
 
           {!loading && !error && navigationError && (
             <div className={cn(isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4')}>
