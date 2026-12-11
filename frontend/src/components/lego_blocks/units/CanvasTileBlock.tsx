@@ -4,6 +4,7 @@ import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCa
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 
 interface Props {
   tile: CanvasTile
@@ -58,11 +59,15 @@ function CanvasTileBlockImpl({
   onResize,
   onRemove,
 }: Props) {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+
+  useEffect(() => {
+    if (tile.type === 'post-it') preloadInlineEditorBlock()
+  }, [tile.type])
 
   useEffect(() => {
     if (focused && tile.type === 'post-it') {
-      textareaRef.current?.focus()
+      editorRef.current?.focus()
     }
   }, [focused, tile.type])
 
@@ -94,14 +99,13 @@ function CanvasTileBlockImpl({
     document.addEventListener('pointerup', onPointerUp)
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Escape') {
-      if (tile.type === 'post-it' && tile.text.trim() === '') {
-        onRemove(tile.id)
-      } else {
-        onBlur()
-        textareaRef.current?.blur()
-      }
+  const handleEscape = () => {
+    if (tile.type === 'post-it' && tile.text.trim() === '') {
+      onRemove(tile.id)
+    } else {
+      onBlur()
+      const active = document.activeElement
+      if (active instanceof HTMLElement) active.blur()
     }
   }
 
@@ -168,29 +172,34 @@ function CanvasTileBlockImpl({
         <CanvasWebWidgetBlock tile={tile} suspended={offscreen} reloadKey={reloadKey} />
       ) : isPostIt ? (
         focused ? (
-          <textarea
-            ref={textareaRef}
-            value={tile.text}
-            onChange={e => onChange(tile.id, e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type something…"
+          <div
+            // The tile below the last line still puts the caret in the text,
+            // as the old full-height textarea did.
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
             style={{
               width: '100%',
               height: '100%',
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              resize: 'none',
+              overflowY: 'auto',
               color:
                 isPostIt && tile.textColor
                   ? POST_IT_PALETTE[tile.textColor].cornerMark
                   : theme.tileText,
               fontSize: postItFontSizePx,
               lineHeight: 1.5,
-              fontFamily: 'inherit',
-              padding: 0,
             }}
-          />
+          >
+            <InlineEditorBlock
+              ref={editorRef}
+              value={tile.text}
+              onChange={next => onChange(tile.id, next)}
+              onCancel={handleEscape}
+              multiline
+              submitOn="mod-enter"
+              autoFocus
+              placeholder="Type something…"
+              ariaLabel="Post-it text"
+            />
+          </div>
         ) : (
           <div
             style={{

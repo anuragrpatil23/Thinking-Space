@@ -4,6 +4,7 @@ import { BacklogNodeRowBlock } from '@/components/lego_blocks/units/BacklogNodeR
 import { BacklogProgramRowBlock } from '@/components/lego_blocks/units/BacklogProgramRowBlock'
 import { columnLeadClassBlock, nativeRowGridTemplateBlock, nativeSlotWidthBlock, scaledWidthStyleFromClassBlock, type BacklogRowColumnBlock } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { BacklogInlineCreateBlock } from '@/components/lego_blocks/integrations/BacklogInlineCreateBlock'
 import { BacklogInlineNotesEditorBlock } from '@/components/lego_blocks/integrations/BacklogInlineNotesEditorBlock'
 import { ProgramGroupHeaderBlock } from '@/components/lego_blocks/integrations/ProgramGroupHeaderBlock'
@@ -280,6 +281,7 @@ function BacklogListBlockImpl({
   onSelectEpic,
   epicBorderClassByProgramUuid,
 }: BacklogListBlockProps) {
+  useEffect(() => { if (onCreateProgramGroup) preloadInlineEditorBlock() }, [onCreateProgramGroup])
   const normalizedPersistenceKey = persistenceKey?.trim() ?? ''
   const storageKey = normalizedPersistenceKey ? `${BACKLOG_LIST_PERSISTENCE_PREFIX}:${normalizedPersistenceKey}` : ''
   const [childrenByNode, setChildrenByNode] = useState<Record<string, ChildStateBlock>>(
@@ -1295,21 +1297,19 @@ function BacklogListBlockImpl({
               {`Groups put ${programNounPlural.toLowerCase()} under a shared heading, like a year or a theme. Make one here, then pick each ${programNounSingular.toLowerCase()}'s group from its row.`}
             </p>
           )}
-          <input
+          <InlineEditorBlock
             value={programGroupDraft}
-            onChange={event => setProgramGroupDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return
-              event.preventDefault()
-              createProgramGroupFromDraft()
-            }}
+            onChange={setProgramGroupDraft}
+            onCommit={() => createProgramGroupFromDraft()}
+            markdown={false}
+            ariaLabel={`New ${programGroupNounSingular.toLowerCase()}`}
             // "company group" already names the company; don't say it twice
             placeholder={programGroupNounSingular.toLowerCase().startsWith(programNounSingular.toLowerCase())
               ? `New ${programGroupNounSingular.toLowerCase()}, e.g. 2025 or Core holdings`
               : `Add ${programNounSingular} ${programGroupNounSingular} (e.g. 2025)`}
             className={appearance === 'native'
-              ? 'h-7 flex-1 rounded-md bg-zinc-100 px-2.5 text-[12px] placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 dark:bg-zinc-800 dark:placeholder:text-zinc-500'
-              : 'h-7 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring'}
+              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-zinc-100 px-2.5 text-[12px] focus-within:ring-2 focus-within:ring-sky-500/40 dark:bg-zinc-800'
+              : 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring'}
           />
           {appearance === 'native' ? (
             <button

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { organizerSectionColorBlock } from '@/components/lego_blocks/units/OrganizerRowShellBlock'
 
 // The last line of a section: how a new record gets written.
@@ -36,21 +37,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
   const [description, setDescription] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const titleRef = useRef<HTMLInputElement>(null)
-  const descriptionRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    if (open) titleRef.current?.focus()
-  }, [open])
-
-  // Grow to fit rather than scroll inside two rows: a description long enough
-  // to be worth writing was being read through a slot.
-  useEffect(() => {
-    const el = descriptionRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [description, open])
+  const descriptionRef = useRef<InlineEditorBlockHandle>(null)
 
   const close = () => {
     setOpen(false)
@@ -78,6 +65,8 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
       <button
         type="button"
         onClick={() => setOpen(true)}
+        onPointerEnter={preloadInlineEditorBlock}
+        onFocus={preloadInlineEditorBlock}
         className="group relative flex w-full items-center gap-2 py-1.5 pl-1.5 pr-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60"
       >
         {/* No spine when closed. The spine marks a record, and this line is not
@@ -101,32 +90,33 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
             block; unboxed, what you type sits exactly where the row's title
             will sit, at the same size and weight, so the composer previews its
             own result. */}
-        <input
-          ref={titleRef}
+        <InlineEditorBlock
+          autoFocus
           value={title}
-          onChange={e => setTitle(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Escape') { e.preventDefault(); close() }
-            if (e.key === 'Enter') { e.preventDefault(); descriptionRef.current?.focus() }
-          }}
+          onChange={setTitle}
+          onCancel={close}
+          onCommit={() => descriptionRef.current?.focus()}
+          markdown={false}
           placeholder="Title"
+          ariaLabel="Title"
           disabled={saving}
-          className="w-full bg-transparent text-sm font-medium leading-tight text-foreground outline-none placeholder:text-muted-foreground/40"
+          className="w-full overflow-hidden text-sm font-medium leading-tight text-foreground"
         />
-        <textarea
+        {/* Enter stays a newline here — a description is prose. ⌘↵ saves,
+            which is the one shortcut worth teaching in a two-field form. It
+            grows to fit rather than scrolling inside a slot. */}
+        <InlineEditorBlock
           ref={descriptionRef}
           value={description}
-          onChange={e => setDescription(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Escape') { e.preventDefault(); close() }
-            // Enter stays a newline here — a description is prose. ⌘↵ saves,
-            // which is the one shortcut worth teaching in a two-field form.
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit() }
-          }}
-          rows={1}
+          onChange={setDescription}
+          onCommit={() => { void submit() }}
+          onCancel={close}
+          multiline
+          submitOn="mod-enter"
           placeholder="Description"
+          ariaLabel="Description"
           disabled={saving}
-          className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-foreground/80 outline-none placeholder:text-muted-foreground/40"
+          className="w-full text-[13px] leading-relaxed text-foreground/80"
         />
 
         {error && <p className="pt-0.5 text-xs text-destructive">{error}</p>}

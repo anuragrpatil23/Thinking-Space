@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   appendManualSession,
@@ -119,6 +120,8 @@ export default function ManualSessionEditModalBlock({
   const [project, setProject] = useState(record?.project ?? '')
   const [topic, setTopic] = useState(record?.topic ?? '')
   const [note, setNote] = useState(record?.note ?? '')
+  const noteRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [date, setDate] = useState(record ? msToLocalDate(record.startMs) : (defaultDateIso ?? todayLocalIso()))
   const [startTime, setStartTime] = useState(record ? msToLocalTime(record.startMs) : nowLocalTime())
   const initialDurMin = record ? Math.max(1, Math.round((record.endMs - record.startMs) / 60_000)) : 60
@@ -215,12 +218,13 @@ export default function ManualSessionEditModalBlock({
 
           <label className="flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">What did you do?</span>
-            <input
-              type="text"
+            <InlineEditorBlock
               value={topic}
               placeholder="e.g. Studio session — landscape"
-              onChange={e => setTopic(e.target.value)}
-              className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+              onChange={setTopic}
+              markdown={false}
+              ariaLabel="What did you do?"
+              className="overflow-hidden rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus-within:border-border"
             />
           </label>
 
@@ -268,16 +272,27 @@ export default function ManualSessionEditModalBlock({
             </div>
           </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Note (optional)</span>
-            <textarea
-              value={note}
-              rows={2}
-              placeholder="Anything worth remembering later…"
-              onChange={e => setNote(e.target.value)}
-              className="resize-none rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
-            />
-          </label>
+          <div className="flex flex-col gap-1">
+            <span
+              className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+              onMouseDown={(e) => { e.preventDefault(); noteRef.current?.focus() }}
+            >Note (optional)</span>
+            <div
+              onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); noteRef.current?.focus() } }}
+              className="cursor-text rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus-within:border-border"
+            >
+              <InlineEditorBlock
+                ref={noteRef}
+                value={note}
+                onChange={setNote}
+                multiline
+                submitOn="mod-enter"
+                placeholder="Anything worth remembering later…"
+                ariaLabel="Note"
+                style={{ minHeight: `${2 * 1.625}em` }}
+              />
+            </div>
+          </div>
 
           {!isValid && (
             <div className="text-[11px] text-amber-600 dark:text-amber-400">

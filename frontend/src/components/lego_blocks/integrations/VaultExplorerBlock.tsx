@@ -72,6 +72,7 @@ import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integ
 import { cn } from '@/lib/utils'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   Select,
   SelectContent,
@@ -527,7 +528,6 @@ function VaultExplorerBlockInner({
   const [telemetryListOpen, setTelemetryListOpen] = useState(false)
 
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
-  const renameInputRef = useRef<HTMLInputElement | null>(null)
   const renameSubmittingRef = useRef(false)
   // Prevents the Enter keydown that opened the rename from immediately committing it
   const renameJustOpenedRef = useRef(false)
@@ -1074,6 +1074,7 @@ function VaultExplorerBlockInner({
 
   const beginInlineRename = useCallback((path: string, kind: ExplorerPathKind) => {
     setPendingRename(null)
+    preloadInlineEditorBlock()
     renameJustOpenedRef.current = true
     setInlineRename({
       path,
@@ -1151,6 +1152,7 @@ function VaultExplorerBlockInner({
         if (result !== false && typeof result === 'string' && options?.armRenameOnEnterKind) {
           const createdPath = result
           const createdParent = getParentPath(createdPath)
+          preloadInlineEditorBlock()
           setPendingRename({ path: createdPath, kind: options.armRenameOnEnterKind })
           if (options.armRenameOnEnterKind === 'file') {
             setSelectedFilePath(createdPath)
@@ -1284,9 +1286,9 @@ function VaultExplorerBlockInner({
 
   useEffect(() => {
     if (!inlineRenameSession) return
+    // The editor focuses and selects itself (autoFocus + selectOnFocus); this
+    // only lets Enter commit once the keystroke that opened it has passed.
     const rafId = window.requestAnimationFrame(() => {
-      renameInputRef.current?.focus()
-      renameInputRef.current?.select()
       renameJustOpenedRef.current = false
     })
     return () => window.cancelAnimationFrame(rafId)
@@ -1373,23 +1375,17 @@ function VaultExplorerBlockInner({
               ) : (
                 <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 text-foreground/85" />
               )}
-              <input
-                ref={renameInputRef}
+              <InlineEditorBlock
                 autoFocus
+                selectOnFocus
+                markdown={false}
                 value={inlineRename.value}
-                onChange={event => setInlineRename(prev => prev ? { ...prev, value: event.target.value } : prev)}
-                onKeyDown={event => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    if (!renameJustOpenedRef.current) void commitInlineRename()
-                  } else if (event.key === 'Escape') {
-                    event.preventDefault()
-                    cancelInlineRename()
-                  }
-                }}
+                onChange={next => setInlineRename(prev => prev ? { ...prev, value: next } : prev)}
+                onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
+                onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="h-6 flex-1 appearance-none rounded border-0 bg-transparent px-1.5 text-xs shadow-none outline-none ring-0 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
-                aria-label="Rename folder"
+                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
+                ariaLabel="Rename folder"
               />
             </div>,
           )
@@ -1604,23 +1600,17 @@ function VaultExplorerBlockInner({
               data-selected={isSelected ? 'true' : undefined}
             >
               <Icon className="ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0 text-white" />
-              <input
-                ref={renameInputRef}
+              <InlineEditorBlock
                 autoFocus
+                selectOnFocus
+                markdown={false}
                 value={inlineRename.value}
-                onChange={event => setInlineRename(prev => prev ? { ...prev, value: event.target.value } : prev)}
-                onKeyDown={event => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    if (!renameJustOpenedRef.current) void commitInlineRename()
-                  } else if (event.key === 'Escape') {
-                    event.preventDefault()
-                    cancelInlineRename()
-                  }
-                }}
+                onChange={next => setInlineRename(prev => prev ? { ...prev, value: next } : prev)}
+                onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
+                onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="h-6 flex-1 appearance-none rounded border-0 bg-transparent px-1.5 text-xs text-white shadow-none outline-none ring-0 placeholder:text-white/70 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
-                aria-label="Rename file"
+                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs text-white"
+                ariaLabel="Rename file"
               />
             </div>,
           )

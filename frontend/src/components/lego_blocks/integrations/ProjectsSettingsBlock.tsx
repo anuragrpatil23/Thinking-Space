@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_PANE_WIDTH_BLOCK,
@@ -7,6 +7,7 @@ import {
   SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import {
   addProjectBlock,
@@ -102,11 +103,87 @@ function groupProjectsBlock(projects: ProjectBlock[]): Array<[string, ProjectBlo
 const FIELD_CLASS =
   'h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring'
 const AREA_CLASS =
-  'w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground outline-none focus:border-ring'
+  'w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground focus-within:border-ring'
 const MONO_AREA_CLASS =
-  'w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs text-foreground outline-none focus:border-ring'
+  'w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs text-foreground focus-within:border-ring'
 const HINT_CLASS = 'text-[11px] text-muted-foreground'
 const LABEL_CLASS = 'text-[11px] font-medium text-muted-foreground'
+
+/** A one-line box on this page, with its label when it has one. */
+function ProjectTextFieldBlock({ label, value, onChange, placeholder, mono, ariaLabel }: {
+  label?: string
+  value: string
+  onChange: (next: string) => void
+  placeholder?: string
+  mono?: boolean
+  ariaLabel?: string
+}) {
+  const labelId = useId()
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <>
+      {label && (
+        <label id={labelId} onClick={() => editorRef.current?.focus()} className={LABEL_CLASS}>{label}</label>
+      )}
+      <div
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className={cn(FIELD_CLASS, 'flex items-center focus-within:border-ring', mono && 'font-mono text-xs')}
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          className="min-w-0 flex-1 overflow-hidden"
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          markdown={false}
+          ariaLabel={label ? undefined : ariaLabel}
+          ariaLabelledBy={label ? labelId : undefined}
+        />
+      </div>
+    </>
+  )
+}
+
+/** A multi-line box on this page: Enter is a new line, as in the textarea it
+ *  replaced. `mono` for lists of folders or names (no markdown dimming). */
+function ProjectTextAreaBlock({ label, value, onChange, placeholder, rows, mono, ariaLabel }: {
+  label?: string
+  value: string
+  onChange: (next: string) => void
+  placeholder?: string
+  rows: number
+  mono?: boolean
+  ariaLabel?: string
+}) {
+  const labelId = useId()
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <>
+      {label && (
+        <label id={labelId} onClick={() => editorRef.current?.focus()} className={LABEL_CLASS}>{label}</label>
+      )}
+      <div
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className={mono ? MONO_AREA_CLASS : AREA_CLASS}
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          multiline
+          submitOn="mod-enter"
+          markdown={!mono}
+          ariaLabel={label ? undefined : ariaLabel}
+          ariaLabelledBy={label ? labelId : undefined}
+          style={{ minHeight: `${rows * 1.625}em` }}
+        />
+      </div>
+    </>
+  )
+}
 
 /**
  * ProjectsSettingsBlock — Projects sub-page rendered inside the existing
@@ -250,43 +327,38 @@ export default function ProjectsSettingsBlock() {
   const renderEditor = (project: ProjectBlock, draft: ProjectDraft) => (
     <div className="space-y-3 border-t border-border/60 bg-muted/20 px-3.5 py-3">
       <div className="space-y-1">
-        <label className={LABEL_CLASS}>Name</label>
-        <input
-          type="text"
+        <ProjectTextFieldBlock
+          label="Name"
           value={draft.name}
-          onChange={e => updateDraft(project.uuid, { name: e.target.value })}
+          onChange={next => updateDraft(project.uuid, { name: next })}
           placeholder="Project name"
-          className={FIELD_CLASS}
         />
       </div>
       <div className="space-y-1">
-        <label className={LABEL_CLASS}>Mission</label>
-        <textarea
+        <ProjectTextAreaBlock
+          label="Mission"
           value={draft.mission}
-          onChange={e => updateDraft(project.uuid, { mission: e.target.value })}
+          onChange={next => updateDraft(project.uuid, { mission: next })}
           placeholder="A one- or two-line statement of what this project is about."
           rows={2}
-          className={AREA_CLASS}
         />
       </div>
       <div className="space-y-1">
-        <label className={LABEL_CLASS}>Description</label>
-        <textarea
+        <ProjectTextAreaBlock
+          label="Description"
           value={draft.description}
-          onChange={e => updateDraft(project.uuid, { description: e.target.value })}
+          onChange={next => updateDraft(project.uuid, { description: next })}
           placeholder="The longer context — what this project covers, and anything a reader (or an agent) needs to know before working in it."
           rows={3}
-          className={AREA_CLASS}
         />
       </div>
       <div className="space-y-1">
-        <label className={LABEL_CLASS}>Folders</label>
-        <textarea
+        <ProjectTextAreaBlock
+          label="Folders"
           value={draft.rootsText}
-          onChange={e => updateDraft(project.uuid, { rootsText: e.target.value })}
+          onChange={next => updateDraft(project.uuid, { rootsText: next })}
           placeholder={'acceleration_core/F9\n/Users/you/code/some-repo'}
-          rows={3}
-          className={MONO_AREA_CLASS}
+          rows={3} mono
         />
         <p className={HINT_CLASS}>
           One per line — every folder whose work belongs to this project. Vault-relative, or absolute
@@ -295,13 +367,12 @@ export default function ProjectsSettingsBlock() {
         </p>
       </div>
       <div className="space-y-1">
-        <label className={LABEL_CLASS}>Also known as</label>
-        <textarea
+        <ProjectTextAreaBlock
+          label="Also known as"
           value={draft.aliasesText}
-          onChange={e => updateDraft(project.uuid, { aliasesText: e.target.value })}
+          onChange={next => updateDraft(project.uuid, { aliasesText: next })}
           placeholder={'Thinking-Space\nfrontend'}
-          rows={2}
-          className={MONO_AREA_CLASS}
+          rows={2} mono
         />
         <p className={HINT_CLASS}>
           One per line. Folders are the better fix and are tried first — reach for these only when a
@@ -335,13 +406,11 @@ export default function ProjectsSettingsBlock() {
           </p>
         </div>
         <div className="space-y-1">
-          <label className={LABEL_CLASS}>Group</label>
-          <input
-            type="text"
+          <ProjectTextFieldBlock
+            label="Group"
             value={draft.group}
-            onChange={e => updateDraft(project.uuid, { group: e.target.value })}
+            onChange={next => updateDraft(project.uuid, { group: next })}
             placeholder="Optional heading"
-            className={FIELD_CLASS}
           />
         </div>
         <div className="space-y-1">
@@ -354,12 +423,12 @@ export default function ProjectsSettingsBlock() {
               className="h-9 w-9 shrink-0 cursor-pointer rounded-md border border-input bg-background"
               aria-label={`Color for ${project.name}`}
             />
-            <input
-              type="text"
+            <ProjectTextFieldBlock
               value={draft.color}
-              onChange={e => updateDraft(project.uuid, { color: e.target.value })}
+              onChange={next => updateDraft(project.uuid, { color: next })}
               placeholder="auto"
-              className={`${FIELD_CLASS} font-mono text-xs`}
+              mono
+              ariaLabel={`Color value for ${project.name}`}
             />
           </div>
           <p className={HINT_CLASS}>Empty derives one.</p>
@@ -371,12 +440,12 @@ export default function ProjectsSettingsBlock() {
               {project.key}
             </p>
           ) : (
-            <input
-              type="text"
+            <ProjectTextFieldBlock
               value={draft.key}
-              onChange={e => updateDraft(project.uuid, { key: e.target.value })}
+              onChange={next => updateDraft(project.uuid, { key: next })}
               placeholder="F9"
-              className={`${FIELD_CLASS} font-mono text-xs`}
+              mono
+              ariaLabel="Id"
             />
           )}
           <p className={HINT_CLASS}>
@@ -483,21 +552,18 @@ export default function ProjectsSettingsBlock() {
       {adding ? (
         <SettingsGroupBlock heading="Add project">
           <SettingsRowBlock stacked className="gap-2">
-            <input
-              type="text"
+            <ProjectTextFieldBlock
               value={newName}
-              onChange={e => setNewName(e.target.value)}
+              onChange={setNewName}
               placeholder="Project name"
-              aria-label="New project name"
-              className={FIELD_CLASS}
+              ariaLabel="New project name"
             />
-            <textarea
+            <ProjectTextAreaBlock
               value={newMission}
-              onChange={e => setNewMission(e.target.value)}
+              onChange={setNewMission}
               placeholder="Mission (optional)"
               rows={2}
-              aria-label="New project mission"
-              className={AREA_CLASS}
+              ariaLabel="New project mission"
             />
             <div className="flex items-center gap-2">
               <Button type="button" size="sm" onClick={() => { void onAdd() }} disabled={busy || !newName.trim()}>
@@ -511,7 +577,7 @@ export default function ProjectsSettingsBlock() {
         </SettingsGroupBlock>
       ) : (
         <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-          <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)} disabled={busy}>
+          <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)} onPointerEnter={preloadInlineEditorBlock} disabled={busy}>
             Add Project
           </Button>
         </div>

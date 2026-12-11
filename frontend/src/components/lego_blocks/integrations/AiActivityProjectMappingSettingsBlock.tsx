@@ -12,7 +12,8 @@
 // but they are shown as legacy: a rename here only relabels the activity views,
 // while a real project also owns its chain directory and organizer records.
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
@@ -382,6 +383,33 @@ interface RuleRowProps {
   onRemove: () => void
 }
 
+/** One line of a rule: types like New Note. */
+function RuleTextFieldBlock({ value, onChange, placeholder, ariaLabel }: {
+  value: string
+  onChange: (next: string) => void
+  placeholder: string
+  ariaLabel: string
+}) {
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+      className="flex h-8 min-w-0 flex-1 items-center rounded border border-input bg-background px-2 text-sm focus-within:border-ring"
+    >
+      <InlineEditorBlock
+        ref={editorRef}
+        className="min-w-0 flex-1 overflow-hidden"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        markdown={false}
+      />
+    </div>
+  )
+}
+
 function RuleRow({ rule, onChange, onRemove }: RuleRowProps) {
   return (
     <SettingsRowBlock stacked className="flex-row flex-wrap items-center gap-2">
@@ -401,20 +429,18 @@ function RuleRow({ rule, onChange, onRemove }: RuleRowProps) {
         <option value="exact">name is</option>
         <option value="contains">contains</option>
       </select>
-      <input
-        type="text"
+      <RuleTextFieldBlock
         value={rule.match}
-        onChange={e => onChange({ match: e.target.value })}
+        onChange={next => onChange({ match: next })}
         placeholder={rule.mode === 'exact' ? 'detected name' : 'name or path fragment'}
-        className="h-8 min-w-0 flex-1 rounded border border-input bg-background px-2 text-sm outline-none focus:border-ring"
+        ariaLabel="Match"
       />
       <span className="text-xs text-muted-foreground">→</span>
-      <input
-        type="text"
+      <RuleTextFieldBlock
         value={rule.output}
-        onChange={e => onChange({ output: e.target.value })}
+        onChange={next => onChange({ output: next })}
         placeholder="project name"
-        className="h-8 min-w-0 flex-1 rounded border border-input bg-background px-2 text-sm outline-none focus:border-ring"
+        ariaLabel="Project name"
       />
       <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive" onClick={onRemove}>
         Remove

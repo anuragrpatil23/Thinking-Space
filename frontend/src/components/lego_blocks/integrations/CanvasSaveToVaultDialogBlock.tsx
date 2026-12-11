@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { FolderInput, Loader2 } from 'lucide-react'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
@@ -24,6 +25,8 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
   const [filename, setFilename] = useState(defaults.filename)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -114,14 +117,16 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
           <span className="text-[10px] uppercase tracking-wide" style={{ color: theme.popoverTextMuted }}>
             File name
           </span>
-          <input
-            value={filename}
-            onChange={e => setFilename(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') void handleSave()
-            }}
-            className="h-9 w-full rounded-lg border border-input bg-background px-2.5 font-mono text-sm text-foreground outline-none focus:border-foreground/30"
-          />
+          <div className="flex h-9 w-full items-center rounded-lg border border-input bg-background px-2.5 font-mono text-sm text-foreground focus-within:border-foreground/30">
+            <InlineEditorBlock
+              className="min-w-0 flex-1 overflow-hidden"
+              value={filename}
+              onChange={setFilename}
+              onCommit={() => { void handleSave() }}
+              ariaLabel="File name"
+              markdown={false}
+            />
+          </div>
         </label>
 
         <div className="break-all font-mono text-[11px]" style={{ color: theme.popoverTextMuted }}>

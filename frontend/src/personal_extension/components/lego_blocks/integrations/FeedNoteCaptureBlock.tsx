@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { addFeedNoteOrch } from '@/personal_extension/services/orchestrators/feedNotesOrch'
 import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '../units/FeedNoteLineBlock'
 import type { FeedNoteKindBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
 import { useFeedNotesBlock } from '../hooks/useFeedNotesBlock'
+import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/kit'
 
 type TypedKindBlock = Exclude<FeedNoteKindBlock, 'tagged'>
 
@@ -24,10 +25,11 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
   const [kind, setKind] = useState<TypedKindBlock | null>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   // Another article: close the line (anything typed was saved on blur)
   useEffect(() => { setKind(null); setText(''); setError(null) }, [item.id])
+
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -43,10 +45,8 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
     return () => { window.removeEventListener('keydown', onKeyDown) }
   }, [])
 
-  useEffect(() => { if (kind) inputRef.current?.focus() }, [kind])
-
-  const save = (close: boolean) => {
-    const value = text.trim()
+  const save = (close: boolean, typed: string = text) => {
+    const value = typed.trim()
     if (value && kind) {
       addFeedNoteOrch({ kind, text: value, item, feedTitle }).then(() => setError(null), (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
     }
@@ -64,19 +64,26 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
       {kind && (
         <div className="flex items-center gap-2 py-1">
           <FeedNoteKindBadgeBlock kind={kind} />
-          <input
-            ref={inputRef}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
+          {/* Tab switches question/comment; the editor itself leaves Tab alone */}
+          <div
+            className="flex min-w-0 flex-1"
             onKeyDown={(event) => {
-              if (event.key === 'Enter') { event.preventDefault(); save(false) }
-              else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setText(''); setKind(null) }
-              else if (event.key === 'Tab') { event.preventDefault(); setKind(kind === 'question' ? 'comment' : 'question') }
+              if (event.key === 'Tab') { event.preventDefault(); setKind(kind === 'question' ? 'comment' : 'question') }
             }}
-            onBlur={() => save(true)}
-            placeholder={PLACEHOLDER_BLOCK[kind]}
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400"
-          />
+          >
+            <InlineEditorBlock
+              autoFocus
+              value={text}
+              onChange={setText}
+              onCommit={(value) => save(false, value)}
+              onCancel={() => { setText(''); setKind(null) }}
+              onBlur={(value) => save(true, value)}
+              placeholder={PLACEHOLDER_BLOCK[kind]}
+              markdown={false}
+              ariaLabel={PLACEHOLDER_BLOCK[kind]}
+              className="min-w-0 flex-1 overflow-hidden"
+            />
+          </div>
           <span className="shrink-0 text-[11px] text-zinc-400">Enter saves · Tab switches · Esc</span>
         </div>
       )}

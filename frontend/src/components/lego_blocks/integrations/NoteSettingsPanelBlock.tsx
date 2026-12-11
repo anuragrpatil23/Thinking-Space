@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, Folder, Search } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
 import SegmentedToggleBlock from '@/components/lego_blocks/units/ui/SegmentedToggleBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { NOTE_KINDS_BLOCK, type NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
 // What this note is and where it lives — the breadcrumb, opened up and made
@@ -88,6 +89,7 @@ function RowBlock({ label, touch, children }: { label: string; touch?: boolean; 
 }
 
 function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () => void }) {
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   // 16px on touch: iOS zooms the page into any focused field smaller than that.
   const textSize = props.touch ? 'text-base' : 'text-sm'
   const { leaf, parent } = splitFolderBlock(props.folder)
@@ -113,12 +115,16 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
         </RowBlock>
       ) : (
         <RowBlock label="Name" touch={props.touch}>
-          <input
+          <InlineEditorBlock
             value={props.filename.replace(/\.md$/i, '')}
-            onChange={(event) => props.onFilenameChange(event.target.value)}
-            spellCheck={false}
-            aria-label="Note name"
-            className={fieldClass}
+            onChange={props.onFilenameChange}
+            markdown={false}
+            ariaLabel="Note name"
+            className={cn(
+              '-mx-2 flex min-w-0 flex-1 items-center overflow-hidden rounded-md px-2 transition-colors hover:bg-muted/60 focus-within:bg-muted/80',
+              props.touch ? 'h-11' : 'h-9',
+              textSize,
+            )}
           />
           <span className={cn('shrink-0 pl-1 text-muted-foreground/50', textSize)}>.md</span>
         </RowBlock>

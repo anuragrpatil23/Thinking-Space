@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/lego_blocks/units/ui/card'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { cn } from '@/lib/utils'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
@@ -128,7 +129,8 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
     ['tools', 'api', 'web'],
   )
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textareaRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   const latestCodexCliThreadId = (): string | undefined => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -289,13 +291,6 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
     } finally {
       setLoading(false)
       textareaRef.current?.focus()
-    }
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleSend()
     }
   }
 
@@ -558,17 +553,27 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
 
             {/* Input */}
             <div className="flex items-end gap-2 border-t border-border/60 pt-3">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={selectedProvider ? 'Type a message...' : 'Select a provider first'}
-                disabled={!selectedProvider || loading}
-                rows={1}
-                className="min-h-[44px] max-h-[200px] flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50"
-                style={{ fieldSizing: 'content' } as React.CSSProperties}
-              />
+              <div
+                onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); textareaRef.current?.focus() } }}
+                className={cn(
+                  'min-h-[44px] max-h-[200px] flex-1 overflow-y-auto rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
+                  (!selectedProvider || loading) && 'opacity-50',
+                )}
+              >
+                {/* Enter sends, Shift-Enter is a new line. */}
+                <InlineEditorBlock
+                  ref={textareaRef}
+                  value={input}
+                  onChange={setInput}
+                  onCommit={() => { void handleSend() }}
+                  multiline
+                  submitOn="enter"
+                  placeholder={selectedProvider ? 'Type a message...' : 'Select a provider first'}
+                  disabled={!selectedProvider || loading}
+                  ariaLabel="Message"
+                  className="opacity-100"
+                />
+              </div>
               <Button
                 onClick={handleSend}
                 disabled={!input.trim() || !selectedProvider || loading}

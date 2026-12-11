@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { FolderOpen, Check, Server } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
@@ -27,6 +28,9 @@ interface Props {
 }
 
 export default function VaultSetup({ onComplete }: Props) {
+  const profileNameEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  const profileSymbolEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const cachedProfile = readCachedUserProfileBlock()
   const [selecting, setSelecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -204,32 +208,44 @@ export default function VaultSetup({ onComplete }: Props) {
 
         <div className="mt-6 space-y-3 text-left">
           <div className="space-y-1.5">
-            <label htmlFor="ltm-vault-setup-profile-name" className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <label id="ltm-vault-setup-profile-name-label" onClick={() => profileNameEditorRef.current?.focus()} className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
               Your Name
             </label>
-            <input
-              id="ltm-vault-setup-profile-name"
-              type="text"
-              value={profileNameInput}
-              onChange={(event) => setProfileNameInput(event.target.value)}
-              placeholder="Enter your name"
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring"
-            />
+            <div
+              onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileNameEditorRef.current?.focus() } }}
+              className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm text-foreground focus-within:border-ring"
+            >
+              <InlineEditorBlock
+                ref={profileNameEditorRef}
+                className="min-w-0 flex-1 overflow-hidden"
+                value={profileNameInput}
+                onChange={setProfileNameInput}
+                placeholder="Enter your name"
+                markdown={false}
+                ariaLabelledBy="ltm-vault-setup-profile-name-label"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="ltm-vault-setup-profile-symbol" className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <label id="ltm-vault-setup-profile-symbol-label" onClick={() => profileSymbolEditorRef.current?.focus()} className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
               Profile Symbol
             </label>
             <div className="flex items-center gap-2">
-              <input
-                id="ltm-vault-setup-profile-symbol"
-                type="text"
-                value={profileSymbolInput}
-                onChange={(event) => setProfileSymbolInput(event.target.value)}
-                placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring"
-              />
+              <div
+                onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileSymbolEditorRef.current?.focus() } }}
+                className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm text-foreground focus-within:border-ring"
+              >
+                <InlineEditorBlock
+                  ref={profileSymbolEditorRef}
+                  className="min-w-0 flex-1 overflow-hidden"
+                  value={profileSymbolInput}
+                  onChange={setProfileSymbolInput}
+                  placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
+                  markdown={false}
+                  ariaLabelledBy="ltm-vault-setup-profile-symbol-label"
+                />
+              </div>
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-sm font-semibold text-foreground">
                 {profilePreviewSymbol}
               </span>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Loader2, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import BacklogListBlock from '@/components/lego_blocks/integrations/BacklogListBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import BacklogCanvasAnchorBlock from '@/components/lego_blocks/integrations/BacklogCanvasAnchorBlock'
 import BacklogCanvasMissionBlock from '@/components/lego_blocks/integrations/BacklogCanvasMissionBlock'
 import CanvasSurfaceOrch from '@/components/orchestrators/CanvasSurfaceOrch'
@@ -932,7 +933,7 @@ export default function BacklogOrch({
   }, [refreshExecutionProgress])
 
   useEffect(() => {
-    const handler = () => setProjectModalOpen(true)
+    const handler = () => { preloadInlineEditorBlock(); setProjectModalOpen(true) }
     window.addEventListener(ORGANIZER_OPEN_CREATE_PROJECT_EVENT, handler)
     return () => window.removeEventListener(ORGANIZER_OPEN_CREATE_PROJECT_EVENT, handler)
   }, [])
@@ -1724,11 +1725,13 @@ export default function BacklogOrch({
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <label className="text-xs text-muted-foreground">Project name</label>
-              <input
+              <InlineEditorBlock
                 value={newProjectName}
-                onChange={e => setNewProjectName(e.target.value)}
+                onChange={setNewProjectName}
+                markdown={false}
                 placeholder="Data Ingestion"
-                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                ariaLabel="Project name"
+                className="flex h-10 w-full min-w-0 items-center overflow-hidden rounded-lg border border-input bg-background px-3 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
               />
             </div>
 

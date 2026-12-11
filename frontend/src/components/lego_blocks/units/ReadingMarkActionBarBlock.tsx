@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Lightbulb, StickyNote, Trash2 } from 'lucide-react'
 import type { ReadingMarkColorChoiceBlock } from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 
 /* What tapping a mark offers: recolour it, put a note on it, copy it, delete
    it. Before this a mark was paint — once made it could not be touched, so a
@@ -52,6 +53,8 @@ export default function ReadingMarkActionBarBlock({
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [noteOpen, setNoteOpen] = useState(note.length > 0)
   const [draft, setDraft] = useState(note)
+  const noteEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [box, setBox] = useState<{ top: number; left: number } | null>(null)
 
   /* Measured rather than computed from constants: the bar grows when the note
@@ -193,18 +196,26 @@ export default function ReadingMarkActionBarBlock({
               {quote}
             </p>
           )}
-          <textarea
-            autoFocus={note.length === 0}
-            value={draft}
-            rows={3}
-            placeholder="Note"
-            onChange={(event) => {
-              setDraft(event.target.value)
-              onNoteChange(event.target.value)
-            }}
-            /* 16px: anything smaller and iOS zooms the page to the field. */
-            className="block w-full resize-none rounded-lg bg-muted/60 px-2.5 py-2 text-base leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:bg-muted sm:text-sm"
-          />
+          {/* 16px: anything smaller and iOS zooms the page to the field. */}
+          <div
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); noteEditorRef.current?.focus() } }}
+            className="block w-full cursor-text rounded-lg bg-muted/60 px-2.5 py-2 text-base leading-snug text-foreground focus-within:bg-muted sm:text-sm"
+          >
+            <InlineEditorBlock
+              ref={noteEditorRef}
+              autoFocus={note.length === 0}
+              value={draft}
+              placeholder="Note"
+              ariaLabel="Note"
+              onChange={(next) => {
+                setDraft(next)
+                onNoteChange(next)
+              }}
+              multiline
+              submitOn="mod-enter"
+              style={{ minHeight: `${3 * 1.375}em` }}
+            />
+          </div>
         </div>
       )}
     </div>,

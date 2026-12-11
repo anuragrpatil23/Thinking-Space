@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
@@ -203,19 +204,19 @@ function NativeRootRow({ label, value, defaultValue, onSave }: NativeRootRowProp
       <SettingsRowBlock stacked className="gap-2">
         <div className="flex items-center gap-2">
           <span className="shrink-0 text-[13px] font-medium text-foreground">{label}</span>
-          <input
-            type="text"
-            value={draft}
-            onChange={e => setDraft(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') { onSave(draft); setEditing(false) }
-              if (e.key === 'Escape') { setDraft(value); setEditing(false) }
-            }}
-            placeholder={defaultValue}
-            aria-label={`${label} session root`}
-            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 font-mono text-xs outline-none focus:border-ring"
-            autoFocus
-          />
+          <div className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-input bg-background px-2 font-mono text-xs focus-within:border-ring">
+            <InlineEditorBlock
+              className="min-w-0 flex-1 overflow-hidden"
+              value={draft}
+              onChange={setDraft}
+              onCommit={(next) => { onSave(next); setEditing(false) }}
+              onCancel={() => { setDraft(value); setEditing(false) }}
+              placeholder={defaultValue}
+              ariaLabel={`${label} session root`}
+              markdown={false}
+              autoFocus
+            />
+          </div>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => { onSave(draft); setEditing(false) }}>
             Save
           </Button>
@@ -247,7 +248,7 @@ function NativeRootRow({ label, value, defaultValue, onSave }: NativeRootRowProp
               Reset
             </Button>
           )}
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setDraft(value); setEditing(true) }}>
+          <Button size="sm" variant="ghost" className="h-8 text-xs" onPointerEnter={preloadInlineEditorBlock} onClick={() => { setDraft(value); setEditing(true) }}>
             Change
           </Button>
         </>
@@ -266,17 +267,26 @@ function PrefixesEditor({ value, onSave }: { value: string[]; onSave: (raw: stri
     setDraft(joined)
   }
   const dirty = draft !== joined
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   return (
     <div className="space-y-1.5">
-      <textarea
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
-        rows={Math.max(3, value.length + 1)}
-        spellCheck={false}
-        className="w-full rounded border border-input bg-background px-2 py-1.5 font-mono text-xs outline-none focus:border-ring"
-        aria-label="Vault transcript folder prefixes"
-      />
+      <div
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className="w-full rounded border border-input bg-background px-2 py-1.5 font-mono text-xs focus-within:border-ring"
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          value={draft}
+          onChange={setDraft}
+          multiline
+          submitOn="mod-enter"
+          markdown={false}
+          ariaLabel="Vault transcript folder prefixes"
+          style={{ minHeight: `${Math.max(3, value.length + 1) * 1.625}em` }}
+        />
+      </div>
       {dirty && (
         <div className="flex gap-2">
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onSave(draft)}>

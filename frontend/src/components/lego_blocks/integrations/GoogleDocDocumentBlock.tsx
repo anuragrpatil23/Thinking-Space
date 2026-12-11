@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ExternalLink, FileText, FolderOpen, Pencil, Save, Settings2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -39,6 +40,28 @@ interface GoogleDocDocumentBlockProps {
   onClose?: () => void
   showCloseButton?: boolean
   className?: string
+}
+
+/** One line of plain text in the link settings; types like New Note. */
+function GoogleDocTextFieldBlock({ value, onChange, placeholder, inputMode }: {
+  value: string
+  onChange: (next: string) => void
+  placeholder: string
+  inputMode?: 'text' | 'url'
+}) {
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <div className="flex h-9 w-full items-center rounded-md border border-border bg-background px-2 text-sm text-foreground focus-within:border-ring">
+      <InlineEditorBlock
+        className="min-w-0 flex-1 overflow-hidden"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        markdown={false}
+      />
+    </div>
+  )
 }
 
 function GoogleDocDocumentBlock({
@@ -492,11 +515,9 @@ function GoogleDocDocumentBlock({
             <>
               <label className="space-y-1 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">Google file ID</span>
-                <input
-                  type="text"
+                <GoogleDocTextFieldBlock
                   value={draft.descriptor.fileId ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     updateDescriptor((current) => ({
                       ...current,
                       descriptor: normalizeDescriptorBlock({
@@ -506,16 +527,13 @@ function GoogleDocDocumentBlock({
                     }))
                   }}
                   placeholder="1AbCdEf..."
-                  className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
                 />
               </label>
               <label className="space-y-1 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">Open URL (optional)</span>
-                <input
-                  type="text"
+                <GoogleDocTextFieldBlock
                   value={draft.descriptor.openUrl ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     updateDescriptor((current) => ({
                       ...current,
                       descriptor: normalizeDescriptorBlock({
@@ -526,16 +544,14 @@ function GoogleDocDocumentBlock({
                     }))
                   }}
                   placeholder="https://docs.google.com/document/d/.../edit"
-                  className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                  inputMode="url"
                 />
               </label>
               <label className="space-y-1 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">Embed view URL (optional)</span>
-                <input
-                  type="text"
+                <GoogleDocTextFieldBlock
                   value={draft.descriptor.embedViewUrl ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     updateDescriptor((current) => ({
                       ...current,
                       descriptor: normalizeDescriptorBlock({
@@ -545,16 +561,14 @@ function GoogleDocDocumentBlock({
                     }))
                   }}
                   placeholder="https://docs.google.com/document/d/.../preview"
-                  className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                  inputMode="url"
                 />
               </label>
               <label className="space-y-1 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">Embed edit URL (optional)</span>
-                <input
-                  type="text"
+                <GoogleDocTextFieldBlock
                   value={draft.descriptor.embedEditUrl ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     updateDescriptor((current) => ({
                       ...current,
                       descriptor: normalizeDescriptorBlock({
@@ -564,7 +578,7 @@ function GoogleDocDocumentBlock({
                     }))
                   }}
                   placeholder="https://docs.google.com/document/d/.../edit?rm=minimal"
-                  className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                  inputMode="url"
                 />
               </label>
             </>

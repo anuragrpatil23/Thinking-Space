@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/kit'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SETTINGS_CONTROL_CLASS_BLOCK } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { useWebullAccountNamesBlock } from '@/personal_extension/components/lego_blocks/hooks/useWebullAccountNamesBlock'
@@ -11,26 +12,35 @@ function AccountNameRowBlock({ account, executionRoot }: { account: WebullAccoun
   const [draft, setDraft] = useState(saved)
   useEffect(() => { setDraft(saved) }, [saved])
   const number = account.accountNumber
-  const save = () => {
-    if (!number || draft.trim() === saved) return
-    void setWebullAccountNameBlock(executionRoot, number, draft)
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  const save = (value: string = draft) => {
+    if (!number || value.trim() === saved) return
+    void setWebullAccountNameBlock(executionRoot, number, value)
   }
   return (
     <SettingsRowBlock
       label={account.name}
       description={`${number ?? account.accountId ?? ''}${account.custom ? ` · Webull calls it ${account.automaticName}` : ''}`}
       control={(
-        <input
-          type="text"
-          value={draft}
-          disabled={!number}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={save}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-          placeholder={account.automaticName}
-          aria-label={`Name for account ${number ?? ''}`}
-          className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[220px]')}
-        />
+        <div
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+          className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex w-[220px] items-center')}
+        >
+          <InlineEditorBlock
+            ref={editorRef}
+            value={draft}
+            disabled={!number}
+            onChange={setDraft}
+            onBlur={save}
+            // Enter saves by leaving the box, as before (blur is the one save)
+            onCommit={() => { (document.activeElement as HTMLElement | null)?.blur() }}
+            placeholder={account.automaticName}
+            ariaLabel={`Name for account ${number ?? ''}`}
+            markdown={false}
+            className="min-w-0 flex-1 overflow-hidden"
+          />
+        </div>
       )}
     />
   )

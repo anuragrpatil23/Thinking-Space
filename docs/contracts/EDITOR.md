@@ -22,3 +22,11 @@ Toggle: Settings → Theme → "Live preview while editing" (`livePreviewSyntaxH
 Decided 2026-07-17: uniform hold-to-edit kills accidental single-click edits on Electron/desktop and matches the touch gesture — no single-click-to-edit anywhere.
 
 Remaining phases: tables-as-widgets, click-position→cursor mapping, per-profile decoration routing.
+
+## Every small text box is the same editor
+
+A box where someone types a few words — a note on a number, a table cell, a rename, a form field, a comment, a chat composer — is `InlineEditorBlock` (in the kit). It is the same CM6 engine with the same caret, glide and selection as New Note, read from one place: `editorCaretThemeBlock`. Do not style a `<textarea>` or a text `<input>` to look like one, and do not copy the caret rules into another theme.
+
+- Left native on purpose: numbers and prices (numeric keypad, number-only typing), dates and times, search/filter boxes, pickers with arrow-key lists or autocomplete, and anything holding a secret.
+- Any keyboard handler that decides "is the person typing?" must also count `isContentEditable`, not only `INPUT`/`TEXTAREA`. Otherwise single-key shortcuts fire while someone types in a box (it nearly did in the assignment queue and the EPUB reader, 2026-12-11).
+- CodeMirror stays off the startup path: import `InlineEditorBlock`, never `InlineEditorSurfaceBlock`.

@@ -1,10 +1,11 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FeedAiReaderSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedAiReaderSettingsRowBlock'
 import { IgnoredCompaniesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/IgnoredCompaniesSettingsRowBlock'
 import { WebullAccountNamesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/WebullAccountNamesSettingsRowBlock'
 import { PrivateSiResearchSettingsBlock, SIM_TAB_AVAILABLE } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { isSettingsTabHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import { cn } from '@/lib/utils'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   dispatchSettingsSidebarChromeStateBlock,
@@ -290,6 +291,40 @@ function sanitizeTimeInputBlock(value: string): string | null {
   return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
 }
 
+/** One line of plain text in a settings row. Types like New Note; `bare` drops
+ *  the box for a title typed in place; `blurOnCommit` makes Enter leave the
+ *  field, so a save-on-blur row saves once. */
+function SettingsTextInputBlock({
+  className,
+  bare = false,
+  blurOnCommit = false,
+  onCommit,
+  ...props
+}: Omit<InlineEditorBlockProps, 'surface' | 'className' | 'markdown'> & {
+  className?: string
+  bare?: boolean
+  blurOnCommit?: boolean
+}) {
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+      className={cn(bare ? 'flex items-center' : cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex items-center focus-within:border-ring'), className)}
+    >
+      <InlineEditorBlock
+        {...props}
+        ref={editorRef}
+        markdown={false}
+        className="min-w-0 flex-1 overflow-hidden"
+        onCommit={blurOnCommit
+          ? () => { const active = document.activeElement; if (active instanceof HTMLElement) active.blur() }
+          : onCommit}
+      />
+    </div>
+  )
+}
+
 export default function SettingsOrch({
   explorerIconStyle,
   onExplorerIconStyleChange,
@@ -374,6 +409,8 @@ export default function SettingsOrch({
   const [profileNameInput, setProfileNameInput] = useState('')
   const [profileSymbolInput, setProfileSymbolInput] = useState('')
   const [profileMemoriesInput, setProfileMemoriesInput] = useState('')
+  const profileMemoriesEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { if (activeTab === 'profile') preloadInlineEditorBlock() }, [activeTab])
   const [profileDirty, setProfileDirty] = useState(false)
   const [busyProfileSave, setBusyProfileSave] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -1340,13 +1377,12 @@ export default function SettingsOrch({
             {explorerFolderColorRulesDraft.map((rule) => (
               <SettingsRowBlock key={rule.id} stacked className="gap-2">
                 <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto] md:items-center">
-                  <input
-                    type="text"
+                  <SettingsTextInputBlock
                     value={rule.folderPath}
-                    onChange={(event) => onUpdateExplorerColorRule(rule.id, { folderPath: event.target.value })}
+                    onChange={(next) => onUpdateExplorerColorRule(rule.id, { folderPath: next })}
                     placeholder="example/folder/path"
-                    aria-label="Folder path"
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+                    ariaLabel="Folder path"
+                    className="w-full"
                   />
                   <input
                     type="color"
@@ -1587,14 +1623,13 @@ export default function SettingsOrch({
             ))}
             <SettingsRowBlock stacked>
               <div className="flex gap-2">
-                <input
-                  type="text"
+                <SettingsTextInputBlock
                   value={activityNewPathInput}
-                  onChange={e => setActivityNewPathInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleActivityAddPath() }}
+                  onChange={setActivityNewPathInput}
+                  onCommit={() => handleActivityAddPath()}
                   placeholder="e.g. operations/F9/execution"
-                  aria-label="New ignored path"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
+                  ariaLabel="New ignored path"
+                  className="min-w-0 flex-1"
                 />
                 <Button
                   type="button"
@@ -1751,38 +1786,34 @@ export default function SettingsOrch({
           <SettingsGroupBlock heading="Identity">
             <SettingsRowBlock
               as="label"
-              htmlFor="ltm-settings-profile-name"
               label="Name"
               control={(
-                <input
-                  id="ltm-settings-profile-name"
-                  type="text"
+                <SettingsTextInputBlock
                   value={profileNameInput}
-                  onChange={(event) => {
-                    setProfileNameInput(event.target.value)
+                  onChange={(next) => {
+                    setProfileNameInput(next)
                     setProfileDirty(true)
                   }}
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[240px]')}
+                  ariaLabel="Name"
+                  className="w-[240px]"
                 />
               )}
             />
             <SettingsRowBlock
               as="label"
-              htmlFor="ltm-settings-profile-symbol"
               label="Profile symbol"
               description="Shown wherever the app needs a compact stand-in for you."
               control={(
                 <>
-                  <input
-                    id="ltm-settings-profile-symbol"
-                    type="text"
+                  <SettingsTextInputBlock
                     value={profileSymbolInput}
-                    onChange={(event) => {
-                      setProfileSymbolInput(event.target.value)
+                    onChange={(next) => {
+                      setProfileSymbolInput(next)
                       setProfileDirty(true)
                     }}
                     placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[180px]')}
+                    ariaLabel="Profile symbol"
+                    className="w-[180px]"
                   />
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-[13px] font-semibold text-foreground">
                     {profileSymbolInput.trim() || deriveUserProfileSymbolBlock(profileNameInput)}
@@ -1797,17 +1828,23 @@ export default function SettingsOrch({
             footnote={profileLoading ? 'Loading profile…' : 'Stored as plain text lines in your profile. AI can append to these later.'}
           >
             <SettingsRowBlock stacked>
-              <textarea
-                id="ltm-settings-profile-memories"
-                value={profileMemoriesInput}
-                onChange={(event) => {
-                  setProfileMemoriesInput(event.target.value)
-                  setProfileDirty(true)
-                }}
-                placeholder="One memory per line."
-                aria-label="AI memories"
-                className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] text-foreground outline-none focus:border-ring"
-              />
+              <div
+                onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileMemoriesEditorRef.current?.focus() } }}
+                className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] text-foreground focus-within:border-ring"
+              >
+                <InlineEditorBlock
+                  ref={profileMemoriesEditorRef}
+                  value={profileMemoriesInput}
+                  onChange={(next) => {
+                    setProfileMemoriesInput(next)
+                    setProfileDirty(true)
+                  }}
+                  multiline
+                  submitOn="mod-enter"
+                  placeholder="One memory per line."
+                  ariaLabel="AI memories"
+                />
+              </div>
             </SettingsRowBlock>
           </SettingsGroupBlock>
 
@@ -1981,19 +2018,17 @@ export default function SettingsOrch({
           >
             <SettingsRowBlock
               as="label"
-              htmlFor="ltm-settings-webull-execution-folder"
               label="F9 folder"
               description={<>Everything F9 keeps: positions, company files, <code>gaps/</code>, <code>noticed/</code>, <code>reading/</code> and <code>sim/</code>. Blank turns file sync off.</>}
               control={(
-                <input
-                  id="ltm-settings-webull-execution-folder"
-                  type="text"
+                <SettingsTextInputBlock
                   value={webullExecutionFolderPathInput}
-                  onChange={(event) => setWebullExecutionFolderPathInput(event.target.value)}
+                  onChange={setWebullExecutionFolderPathInput}
                   onBlur={() => { if (webullExecutionFolderPathInput.trim() !== webullSavedExecutionFolderPath) void onSaveWebullSettings() }}
-                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                  blurOnCommit
                   placeholder="Not set"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[280px]')}
+                  ariaLabel="F9 folder"
+                  className="w-[280px]"
                 />
               )}
             />
@@ -2021,37 +2056,33 @@ export default function SettingsOrch({
             )}
             <SettingsRowBlock
               as="label"
-              htmlFor="ltm-settings-webull-tab-label"
               label="Label"
               description="Shown in the sidebar and tab strip, on every device."
               control={(
-                <input
-                  id="ltm-settings-webull-tab-label"
-                  type="text"
+                <SettingsTextInputBlock
                   value={webullTabLabelInput}
-                  onChange={(event) => setWebullTabLabelInput(event.target.value)}
+                  onChange={setWebullTabLabelInput}
                   onBlur={() => { if (webullTabLabelInput !== webullTabLabelProp) void onSaveWebullTabPreferences() }}
-                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                  blurOnCommit
                   placeholder="Webull"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[220px]')}
+                  ariaLabel="Label"
+                  className="w-[220px]"
                 />
               )}
             />
             <SettingsRowBlock
               as="label"
-              htmlFor="ltm-settings-webull-tab-icon"
               label="Icon"
               description="Text or emoji (📈, W). Blank uses the Webull crescent."
               control={(
-                <input
-                  id="ltm-settings-webull-tab-icon"
-                  type="text"
+                <SettingsTextInputBlock
                   value={webullTabIconTextInput}
-                  onChange={(event) => setWebullTabIconTextInput(event.target.value)}
+                  onChange={setWebullTabIconTextInput}
                   onBlur={() => { if (webullTabIconTextInput !== webullTabIconTextProp) void onSaveWebullTabPreferences() }}
-                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                  blurOnCommit
                   placeholder="Default"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[220px]')}
+                  ariaLabel="Icon"
+                  className="w-[220px]"
                 />
               )}
             />
@@ -2377,11 +2408,13 @@ function RssFeedSettingsSection() {
           <SettingsRowBlock
             key={feed.id}
             label={(
-              <input
-                defaultValue={feed.title}
-                onBlur={e => { void handleUpdateFeedTitle(feed.id, e.target.value) }}
-                className="block w-full bg-transparent text-[13px] font-medium outline-none placeholder:text-muted-foreground"
+              <SettingsTextInputBlock
+                bare
+                value={feed.title}
+                onBlur={(next) => { void handleUpdateFeedTitle(feed.id, next) }}
+                className="w-full text-[13px] font-medium"
                 placeholder="Feed title"
+                ariaLabel="Feed title"
               />
             )}
             description={<span className="block truncate">{feed.url}</span>}
@@ -2412,21 +2445,22 @@ function RssFeedSettingsSection() {
         ))}
         <SettingsRowBlock stacked className="gap-2">
           <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <input
+            <SettingsTextInputBlock
               value={newUrl}
-              onChange={e => setNewUrl(e.target.value)}
+              onChange={setNewUrl}
               placeholder="https://example.com/feed.xml"
-              aria-label="New feed URL"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
-              onKeyDown={e => { if (e.key === 'Enter') void handleAddFeed() }}
+              ariaLabel="New feed URL"
+              inputMode="url"
+              className="w-full"
+              onCommit={() => { void handleAddFeed() }}
             />
-            <input
+            <SettingsTextInputBlock
               value={newTitle}
-              onChange={e => setNewTitle(e.target.value)}
+              onChange={setNewTitle}
               placeholder="Title (optional — auto-detected)"
-              aria-label="New feed title"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
-              onKeyDown={e => { if (e.key === 'Enter') void handleAddFeed() }}
+              ariaLabel="New feed title"
+              className="w-full"
+              onCommit={() => { void handleAddFeed() }}
             />
             <Button size="sm" className="h-8" onClick={() => void handleAddFeed()} disabled={!newUrl.trim()}>
               Add Feed
@@ -2440,11 +2474,13 @@ function RssFeedSettingsSection() {
           <SettingsRowBlock
             key={g.id}
             label={(
-              <input
-                defaultValue={g.name}
-                onBlur={e => { void handleRenameGroup(g.id, e.target.value) }}
-                className="block w-full bg-transparent text-[13px] font-medium outline-none"
+              <SettingsTextInputBlock
+                bare
+                value={g.name}
+                onBlur={(next) => { void handleRenameGroup(g.id, next) }}
+                className="w-full text-[13px] font-medium"
                 placeholder="Group name"
+                ariaLabel="Group name"
               />
             )}
             description={g.parentGroupId
@@ -2464,13 +2500,13 @@ function RssFeedSettingsSection() {
         ))}
         <SettingsRowBlock stacked className="gap-2">
           <div className="flex items-center gap-2">
-            <input
+            <SettingsTextInputBlock
               value={newGroupName}
-              onChange={e => setNewGroupName(e.target.value)}
+              onChange={setNewGroupName}
               placeholder="New group name"
-              aria-label="New group name"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
-              onKeyDown={e => { if (e.key === 'Enter') void handleAddGroup() }}
+              ariaLabel="New group name"
+              className="min-w-0 flex-1"
+              onCommit={() => { void handleAddGroup() }}
             />
             {groups.length > 0 && (
               <select
@@ -2524,13 +2560,13 @@ function RssFeedSettingsSection() {
         )}
         <SettingsRowBlock stacked className="gap-2">
           <div className="flex items-center gap-2">
-            <input
+            <SettingsTextInputBlock
               value={newTagDraft}
-              onChange={e => setNewTagDraft(e.target.value)}
+              onChange={setNewTagDraft}
               placeholder="Add tags (comma separated)"
-              aria-label="Add preset tags"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void handleAddPresetTag() } }}
+              ariaLabel="Add preset tags"
+              className="min-w-0 flex-1"
+              onCommit={() => { void handleAddPresetTag() }}
             />
             <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => void handleAddPresetTag()} disabled={!newTagDraft.trim()}>
               Add
@@ -2621,13 +2657,12 @@ function AiWebsitesSettingsSection() {
               className="gap-2"
             >
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
+                <SettingsTextInputBlock
                   value={editNameDraft}
-                  onChange={e => setEditNameDraft(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleSaveEdit(site.id) }}
-                  aria-label="Website name"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
+                  onChange={setEditNameDraft}
+                  onCommit={() => handleSaveEdit(site.id)}
+                  ariaLabel="Website name"
+                  className="min-w-0 flex-1"
                   autoFocus
                 />
                 <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveEdit(site.id)}>Save</Button>
@@ -2650,23 +2685,22 @@ function AiWebsitesSettingsSection() {
         ))}
         <SettingsRowBlock stacked className="gap-2">
           <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <input
-              type="text"
+            <SettingsTextInputBlock
               value={newUrl}
-              onChange={e => setNewUrl(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAdd() }}
+              onChange={setNewUrl}
+              onCommit={() => handleAdd()}
               placeholder="https://grok.com"
-              aria-label="New website URL"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+              ariaLabel="New website URL"
+              inputMode="url"
+              className="w-full"
             />
-            <input
-              type="text"
+            <SettingsTextInputBlock
               value={newName}
-              onChange={e => setNewName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAdd() }}
+              onChange={setNewName}
+              onCommit={() => handleAdd()}
               placeholder="Display name (optional)"
-              aria-label="New website name"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+              ariaLabel="New website name"
+              className="w-full"
             />
             <Button type="button" size="sm" className="h-8" onClick={handleAdd} disabled={!newUrl.trim()}>
               Add Website
@@ -2761,13 +2795,12 @@ function WebSettingsSection() {
           editingGroupId === group.id ? (
             <SettingsRowBlock key={group.id} stacked className="gap-2">
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
+                <SettingsTextInputBlock
                   value={editingGroupName}
-                  onChange={e => setEditingGroupName(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleSaveGroupName(group.id) }}
-                  aria-label="Group name"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
+                  onChange={setEditingGroupName}
+                  onCommit={() => handleSaveGroupName(group.id)}
+                  ariaLabel="Group name"
+                  className="min-w-0 flex-1"
                   autoFocus
                 />
                 <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveGroupName(group.id)}>Save</Button>
@@ -2792,14 +2825,13 @@ function WebSettingsSection() {
         ))}
         <SettingsRowBlock stacked className="gap-2">
           <div className="flex items-center gap-2">
-            <input
-              type="text"
+            <SettingsTextInputBlock
               value={newGroupName}
-              onChange={e => setNewGroupName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAddGroup() }}
+              onChange={setNewGroupName}
+              onCommit={() => handleAddGroup()}
               placeholder="New group name"
-              aria-label="New group name"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
+              ariaLabel="New group name"
+              className="min-w-0 flex-1"
             />
             {prefs.groups.length > 0 && (
               <select
@@ -2825,13 +2857,12 @@ function WebSettingsSection() {
           editingSiteId === bm.id ? (
             <SettingsRowBlock key={bm.id} stacked className="gap-2">
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
+                <SettingsTextInputBlock
                   value={editingSiteName}
-                  onChange={e => setEditingSiteName(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleSaveSiteName(bm.id) }}
-                  aria-label="Site name"
-                  className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')}
+                  onChange={setEditingSiteName}
+                  onCommit={() => handleSaveSiteName(bm.id)}
+                  ariaLabel="Site name"
+                  className="min-w-0 flex-1"
                   autoFocus
                 />
                 <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveSiteName(bm.id)}>Save</Button>
@@ -2863,23 +2894,22 @@ function WebSettingsSection() {
         ))}
         <SettingsRowBlock stacked className="gap-2">
           <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <input
-              type="url"
+            <SettingsTextInputBlock
               value={newSiteUrl}
-              onChange={e => setNewSiteUrl(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAddSite() }}
+              onChange={setNewSiteUrl}
+              onCommit={() => handleAddSite()}
               placeholder="https://github.com"
-              aria-label="New site URL"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+              ariaLabel="New site URL"
+              inputMode="url"
+              className="w-full"
             />
-            <input
-              type="text"
+            <SettingsTextInputBlock
               value={newSiteName}
-              onChange={e => setNewSiteName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAddSite() }}
+              onChange={setNewSiteName}
+              onCommit={() => handleAddSite()}
               placeholder="Name (optional)"
-              aria-label="New site name"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+              ariaLabel="New site name"
+              className="w-full"
             />
             <Button size="sm" className="h-8" onClick={handleAddSite} disabled={!newSiteUrl.trim()}>
               Add Site

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
@@ -110,31 +111,41 @@ export default function GithubReposSettingsBlock() {
         description={error && errorAt === null ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            aria-label="Repo, as owner/name"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="owner/name"
-            value={name}
-            onChange={event => setName(event.target.value)}
-            className={input}
-          />
-          <input
-            aria-label="Branch"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="branch (optional)"
-            value={branch}
-            onChange={event => setBranch(event.target.value)}
-            className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-40')}
-          />
+          <RepoTextFieldBlock ariaLabel="Repo, as owner/name" placeholder="owner/name" value={name} onChange={setName} className="min-w-0 flex-1" />
+          <RepoTextFieldBlock ariaLabel="Branch" placeholder="branch (optional)" value={branch} onChange={setBranch} className="w-40" />
           <Button size="sm" disabled={busy || !saved || !name.trim()} onClick={() => { void run(() => addGithubRepoOrch(name, branch), () => { setName(''); setBranch('') }) }}>
             {busy ? 'Working…' : 'Add'}
           </Button>
         </div>
       </SettingsRowBlock>
     </SettingsGroupBlock>
+  )
+}
+
+/** One line of plain text in this page's settings box. */
+function RepoTextFieldBlock({ value, onChange, placeholder, ariaLabel, className }: {
+  value: string
+  onChange: (next: string) => void
+  placeholder: string
+  ariaLabel: string
+  className?: string
+}) {
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  return (
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+      className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex items-center focus-within:border-ring', className)}
+    >
+      <InlineEditorBlock
+        ref={editorRef}
+        className="min-w-0 flex-1 overflow-hidden"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        markdown={false}
+      />
+    </div>
   )
 }

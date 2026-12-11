@@ -1,12 +1,13 @@
 import { ArrowUp } from 'lucide-react'
 import HomeTileBlock, { HomeTileFigureBlock, HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   addBoardInboxNoteBlock,
   readBoardInboxBlock,
   type BoardInboxNoteBlock,
 } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useNavigate } from 'react-router-dom'
 import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
@@ -412,7 +413,7 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  const fieldRef = useRef<HTMLTextAreaElement | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const trimmed = text.trim()
   const palette = POST_IT_PALETTE[DEFAULT_POST_IT_COLOR]
 
@@ -423,7 +424,6 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
     try {
       await onAdd(trimmed)
       setText('')
-      if (fieldRef.current) fieldRef.current.style.height = ''
     } catch {
       // Keep the text: a failed save must not cost the thought.
       setFailed(true)
@@ -451,22 +451,17 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
           style={{ background: palette.cornerMark, opacity: 0.85 }}
         />
         {/* 16px: anything smaller and iOS zooms the page in on focus. Grows
-            with its content, measured on each change (WebKit has no
-            field-sizing). */}
-        <textarea
-          ref={fieldRef}
-          value={text}
-          onChange={event => {
-            const field = event.currentTarget
-            setText(field.value)
-            field.style.height = 'auto'
-            field.style.height = `${field.scrollHeight}px`
-          }}
-          placeholder="Jot a thought…"
-          rows={1}
-          className="min-h-[24px] flex-1 resize-none bg-transparent pb-1 text-[16px] leading-6 outline-none placeholder:text-current placeholder:opacity-40"
-          style={{ maxHeight: '40vh' }}
-        />
+            with its content, up to 40vh, then scrolls. */}
+        <div className="min-h-[24px] min-w-0 flex-1 overflow-y-auto pb-1 text-[16px] leading-6" style={{ maxHeight: '40vh' }}>
+          <InlineEditorBlock
+            value={text}
+            onChange={setText}
+            multiline
+            submitOn="mod-enter"
+            placeholder="Jot a thought…"
+            ariaLabel="Jot a thought"
+          />
+        </div>
         {trimmed && (
           <button
             type="button"

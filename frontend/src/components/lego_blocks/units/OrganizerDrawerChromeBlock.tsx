@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
 import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
 
@@ -93,29 +94,58 @@ export function DrawerShellBlock({
   )
 }
 
-/** A textarea that grows to fit its content. Both the title and the head were
- *  fixed at `rows={2}`, which clipped longer text mid-sentence — the head in
- *  particular is a paragraph and was being cut off with no way to see the rest. */
-export function GrowTextarea({
+/** A several-line box that grows to fit its content (the editor grows by
+ *  itself). Both the title and the head were once fixed at `rows={2}`, which
+ *  clipped longer text mid-sentence — the head in particular is a paragraph
+ *  and was being cut off with no way to see the rest. Enter is a new line;
+ *  Cmd/Ctrl-Enter is `onCommit`, or with `commitBlurs` it leaves the box (so
+ *  an `onBlur` save runs once, as before). `className` is the frame's chrome: use
+ *  `focus-within:` for the focused look. */
+export function GrowTextBlock({
   value,
+  onChange,
+  onCommit,
+  commitBlurs,
+  onBlur,
+  placeholder,
+  ariaLabel,
+  disabled,
   className,
-  ...rest
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [value])
+}: {
+  value: string
+  onChange: (next: string) => void
+  onCommit?: () => void
+  commitBlurs?: boolean
+  onBlur?: () => void
+  placeholder?: string
+  ariaLabel?: string
+  disabled?: boolean
+  className?: string
+}) {
+  const ref = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   return (
-    <textarea
-      ref={ref}
-      value={value}
-      rows={1}
-      className={cn('resize-none overflow-hidden', className)}
-      {...rest}
-    />
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); ref.current?.focus() } }}
+      className={cn('cursor-text', className)}
+    >
+      <InlineEditorBlock
+        ref={ref}
+        value={value}
+        onChange={onChange}
+        onCommit={
+          commitBlurs
+            ? () => { const active = document.activeElement; if (active instanceof HTMLElement) active.blur() }
+            : onCommit ? () => onCommit() : undefined
+        }
+        onBlur={onBlur ? () => onBlur() : undefined}
+        multiline
+        submitOn="mod-enter"
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        disabled={disabled}
+      />
+    </div>
   )
 }
 

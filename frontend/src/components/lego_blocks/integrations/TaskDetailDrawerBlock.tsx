@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useNavigate } from 'react-router-dom'
 import { Check, Copy, FileText, Loader2, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   DRAWER_HEADER_BUTTON,
-  DRAWER_INPUT,
   DrawerShellBlock,
   Field,
   FIELD_SURFACE,
-  GrowTextarea,
+  GrowTextBlock,
   LinkTitle,
   NoteAvatar,
   PRIMARY_BUTTON,
@@ -71,6 +71,8 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [tagDraft, setTagDraft] = useState('')
   const [commentDraft, setCommentDraft] = useState('')
+  const commentEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [busy, setBusy] = useState(false)
   // Separate from `error`, which means "this record would not load". A write
   // that fails leaves a perfectly good record on screen, and blanking the
@@ -240,15 +242,13 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
               hover/focus tint, not a permanent input box. The ticket prefix
               stays out of it — the file carries one, and re-applying it is the
               write path's job, not something to make the user retype. */}
-          <GrowTextarea
+          <GrowTextBlock
             value={titleDraft}
-            onChange={e => setTitleDraft(e.target.value)}
+            onChange={setTitleDraft}
             onBlur={saveTitle}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.blur() }
-            }}
-            aria-label="Task title"
-            className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[1.6rem] font-semibold leading-[1.25] tracking-[-0.015em] outline-none transition-colors hover:bg-black/[0.03] focus:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus:bg-white/[0.04]"
+            commitBlurs
+            ariaLabel="Task title"
+            className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[1.6rem] font-semibold leading-[1.25] tracking-[-0.015em] transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
           />
 
           {/* A refused or failed write, said plainly and in place. The record
@@ -283,15 +283,13 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
               would be the drawer's worst failure. The button only exists once
               there is something to save. */}
           <div className="flex flex-col gap-2">
-            <GrowTextarea
+            <GrowTextBlock
               value={descriptionDraft}
-              onChange={e => setDescriptionDraft(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveDescription() }
-              }}
+              onChange={setDescriptionDraft}
+              onCommit={saveDescription}
               placeholder="No body yet — the title may be the whole task…"
-              aria-label="Description"
-              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-black/[0.03] focus:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus:bg-white/[0.04]"
+              ariaLabel="Description"
+              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[15px] leading-relaxed transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
             />
             {descriptionChanged && (
               <div className="flex items-center gap-2">
@@ -347,12 +345,14 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                     </div>
                   )}
                   <div className="mt-2 flex items-center gap-1.5">
-                    <input
+                    <InlineEditorBlock
                       value={tagDraft}
-                      onChange={e => setTagDraft(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag() } }}
+                      onChange={setTagDraft}
+                      onCommit={() => addTag()}
+                      markdown={false}
                       placeholder="Add a tag…"
-                      className={cn(DRAWER_INPUT, 'min-w-0 flex-1 px-2.5 py-1.5 text-[13px]')}
+                      ariaLabel="Add a tag"
+                      className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-[13px] transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
                     />
                     <button
                       type="button"
@@ -427,17 +427,22 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                 'dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]',
               )}
             >
-              <textarea
-                value={commentDraft}
-                onChange={e => setCommentDraft(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void addComment() }
-                }}
-                rows={4}
-                placeholder="Add a comment…"
-                aria-label="Add a comment"
-                className="block w-full resize-y bg-transparent px-3.5 py-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground/50"
-              />
+              <div
+                onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); commentEditorRef.current?.focus() } }}
+                className="block w-full cursor-text px-3.5 py-3 text-sm leading-relaxed"
+              >
+                <InlineEditorBlock
+                  ref={commentEditorRef}
+                  value={commentDraft}
+                  onChange={setCommentDraft}
+                  onCommit={() => { void addComment() }}
+                  multiline
+                  submitOn="mod-enter"
+                  placeholder="Add a comment…"
+                  ariaLabel="Add a comment"
+                  style={{ minHeight: `${4 * 1.625}em` }}
+                />
+              </div>
               <div className="flex items-center justify-between gap-2 border-t border-black/[0.05] px-3 py-2 dark:border-white/[0.06]">
                 <span className="flex items-center gap-2 text-[11px] text-muted-foreground/70">
                   <NoteAvatar author={null} size="sm" />

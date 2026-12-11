@@ -3,6 +3,7 @@
 // namespace on ntfy.sh — encourage a hard-to-guess suffix.
 
 import { useCallback, useEffect, useState } from 'react'
+import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Bell, Loader2 } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -95,13 +96,17 @@ export default function NotificationsConfigBlock() {
         </div>
         <div>
           <div className={FIELD_LABEL}>Server</div>
-          <input
-            className={INPUT_BASE}
-            value={cfg.ntfy.server}
-            onChange={(e) => setCfg({ ...cfg, ntfy: { ...cfg.ntfy, server: e.target.value } })}
-            onBlur={() => save({ ntfy: { ...cfg.ntfy, server: cfg.ntfy.server.trim() || 'ntfy.sh' } })}
-            placeholder="ntfy.sh"
-          />
+          <div className="flex w-full items-center rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring">
+            <InlineEditorBlock
+              className="min-w-0 flex-1 overflow-hidden"
+              value={cfg.ntfy.server}
+              onChange={(next) => setCfg({ ...cfg, ntfy: { ...cfg.ntfy, server: next } })}
+              onBlur={() => save({ ntfy: { ...cfg.ntfy, server: cfg.ntfy.server.trim() || 'ntfy.sh' } })}
+              placeholder="ntfy.sh"
+              ariaLabel="Server"
+              markdown={false}
+            />
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4">

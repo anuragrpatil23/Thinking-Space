@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import ColorPickerBlock from '@/components/lego_blocks/units/ColorPickerBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   hasTagBlock,
   tagColorClassBlock,
@@ -84,6 +85,7 @@ export function TagListEditorBlock({
   chipTone = 'muted',
   className,
 }: TagListEditorBlockProps) {
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const chipVariant = chipTone === 'sky' ? 'solid' : 'subtle'
 
   return (
@@ -130,16 +132,14 @@ export function TagListEditorBlock({
       )}
 
       <div className="flex items-center gap-2">
-        <input
+        <InlineEditorBlock
           value={draftValue}
-          onChange={event => onDraftValueChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            onAddTag()
-          }}
+          onChange={onDraftValueChange}
+          onCommit={() => onAddTag()}
           placeholder={addPlaceholder}
-          className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+          ariaLabel={addPlaceholder}
+          markdown={false}
+          className="flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring"
           disabled={disabled || busy}
         />
         <Button

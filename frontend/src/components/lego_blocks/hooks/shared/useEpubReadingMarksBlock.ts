@@ -276,7 +276,10 @@ export function useEpubReadingMarksBlock(params: {
 
   /** The page turned: bars pinned to the screen now point at nothing. */
   const dismiss = useCallback(() => {
-    if (document.activeElement instanceof HTMLTextAreaElement) return
+    // Writing a note on the mark (a textarea, or the InlineEditorBlock's
+    // contenteditable) keeps the bar open through a page turn.
+    const active = document.activeElement
+    if (active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable)) return
     setActiveMark(null)
     if (Date.now() >= holdUntilRef.current) setSelection(null)
   }, [])

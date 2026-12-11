@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_CONTROL_CLASS_BLOCK,
@@ -168,6 +169,10 @@ export function WorkspaceProfilesSettingsBlock() {
     }
   }, [refresh])
 
+  // Enter or Esc already ended the rename; the blur that follows must not save again.
+  const renameEndedRef = useRef(false)
+  const newNameEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const commitRename = useCallback(async (profileId: string) => {
     const name = renameDraft.trim()
     setRenamingId(null)
@@ -234,23 +239,25 @@ export function WorkspaceProfilesSettingsBlock() {
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-foreground">
                   {renamingId === profile.id ? (
-                    <input
-                      type="text"
-                      autoFocus
-                      value={renameDraft}
-                      onChange={(event) => setRenameDraft(event.target.value)}
-                      onBlur={() => void commitRename(profile.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') void commitRename(profile.id)
-                        if (event.key === 'Escape') setRenamingId(null)
-                      }}
-                      className="h-7 w-44 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring"
-                    />
+                    <div className="flex h-7 w-44 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground focus-within:border-ring">
+                      <InlineEditorBlock
+                        className="min-w-0 flex-1 overflow-hidden"
+                        autoFocus
+                        value={renameDraft}
+                        onChange={setRenameDraft}
+                        onBlur={() => { if (!renameEndedRef.current) { renameEndedRef.current = true; void commitRename(profile.id) } }}
+                        onCommit={() => { if (!renameEndedRef.current) { renameEndedRef.current = true; void commitRename(profile.id) } }}
+                        onCancel={() => { renameEndedRef.current = true; setRenamingId(null) }}
+                        ariaLabel="Profile name"
+                        markdown={false}
+                      />
+                    </div>
                   ) : (
                     <button
                       type="button"
                       title="Rename profile"
                       onClick={() => {
+                        renameEndedRef.current = false
                         setRenamingId(profile.id)
                         setRenameDraft(profile.name)
                       }}
@@ -311,14 +318,20 @@ export function WorkspaceProfilesSettingsBlock() {
         <SettingsRowBlock
           label="Name"
           control={(
-            <input
-              type="text"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="Profile name (e.g. Work)"
-              aria-label="New profile name"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-56')}
-            />
+            <div
+              onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); newNameEditorRef.current?.focus() } }}
+              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex w-56 items-center focus-within:border-ring')}
+            >
+              <InlineEditorBlock
+                ref={newNameEditorRef}
+                className="min-w-0 flex-1 overflow-hidden"
+                value={newName}
+                onChange={setNewName}
+                placeholder="Profile name (e.g. Work)"
+                ariaLabel="New profile name"
+                markdown={false}
+              />
+            </div>
           )}
         />
         <SettingsRowBlock

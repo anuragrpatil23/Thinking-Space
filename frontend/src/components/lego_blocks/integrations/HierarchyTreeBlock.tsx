@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BookOpen, ChevronRight, File, FileText, Folder, FolderOpen, FolderTree, Handshake, Layers, Lightbulb, ListChecks, Loader2, MessageSquare, Pencil, Play, Plus, Trash2, Unlink } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { cn } from '@/lib/utils'
@@ -274,6 +275,7 @@ export default function HierarchyTreeBlock({
   onOpenPath,
   allowRootInlineCreate = true,
 }: HierarchyTreeBlockProps) {
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [childrenByParent, setChildrenByParent] = useState<Record<string, ChildState>>({})
   const [draftByParent, setDraftByParent] = useState<Record<string, string>>({ [ROOT_INPUT_KEY]: '' })
@@ -816,17 +818,14 @@ export default function HierarchyTreeBlock({
           </div>
 
           <div className="mt-2 flex items-center gap-2 border-t border-border/50 pt-2">
-            <input
+            <InlineEditorBlock
               value={draftByParent[parentKey] ?? ''}
-              onChange={event => setDraft(parentKey, event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  void createUnderParent(node)
-                }
-              }}
+              onChange={next => setDraft(parentKey, next)}
+              onCommit={() => { void createUnderParent(node) }}
               placeholder="Type and press Enter to add child"
-              className="h-7 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              ariaLabel="Type and press Enter to add child"
+              markdown={false}
+              className="flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring"
             />
             <Button
               size="sm"
@@ -916,17 +915,14 @@ export default function HierarchyTreeBlock({
           </div>
 
           <div className="flex items-center gap-2">
-            <input
+            <InlineEditorBlock
               value={draftByParent[ROOT_INPUT_KEY] ?? ''}
-              onChange={event => setDraft(ROOT_INPUT_KEY, event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  void createUnderParent(null)
-                }
-              }}
+              onChange={next => setDraft(ROOT_INPUT_KEY, next)}
+              onCommit={() => { void createUnderParent(null) }}
               placeholder="Type and press Enter to add program"
-              className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              ariaLabel="Type and press Enter to add program"
+              markdown={false}
+              className="flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring"
             />
             <Button
               size="sm"

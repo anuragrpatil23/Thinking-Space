@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import {
   applyStewardMetadataToFileOrch,
@@ -7,6 +7,7 @@ import {
 } from '@/services/orchestrators/stewardMetadataOrch'
 import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
 import { cn } from '@/lib/utils'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 
 interface AiStewardPanelBlockProps {
   filePath?: string
@@ -20,6 +21,71 @@ interface AiStewardPanelBlockProps {
 interface PurposeProposalState {
   suggestion: StewardMetadataSuggestion
   generatedAt: string
+}
+
+/** A labelled multi-line box in the proposal editor (Enter is a new line, as before). */
+function ProposalTextField({ label, value, onChange, disabled }: {
+  label: string
+  value: string
+  onChange: (next: string) => void
+  disabled?: boolean
+}) {
+  const labelId = useId()
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  return (
+    <div className="space-y-1">
+      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        {label}
+      </label>
+      <div
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className="w-full rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground focus-within:ring-2 focus-within:ring-ring"
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          value={value}
+          onChange={onChange}
+          multiline
+          submitOn="mod-enter"
+          disabled={disabled}
+          ariaLabelledBy={labelId}
+          style={{ minHeight: `${3 * 1.625}em` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** A labelled one-line box in the proposal editor. */
+function ProposalLineField({ label, value, onChange, disabled }: {
+  label: string
+  value: string
+  onChange: (next: string) => void
+  disabled?: boolean
+}) {
+  const labelId = useId()
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  return (
+    <>
+      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        {label}
+      </label>
+      <div
+        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+        className="flex h-8 w-full items-center rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground focus-within:ring-2 focus-within:ring-ring"
+      >
+        <InlineEditorBlock
+          ref={editorRef}
+          className="min-w-0 flex-1 overflow-hidden"
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          markdown={false}
+          ariaLabelledBy={labelId}
+        />
+      </div>
+    </>
+  )
 }
 
 function parseTagsInput(raw: string): string[] {
@@ -233,6 +299,7 @@ export default function AiStewardPanelBlock({
               <button
                 type="button"
                 onClick={() => setProposalEditMode(prev => !prev)}
+                onPointerEnter={preloadInlineEditorBlock}
                 className="rounded-md border border-border/70 px-2 py-1 text-[11px] text-foreground hover:bg-muted disabled:opacity-60"
                 disabled={disabled}
               >
@@ -243,68 +310,47 @@ export default function AiStewardPanelBlock({
 
           {proposalEditMode ? (
             <>
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Summary
-                </label>
-                <textarea
-                  value={proposal.suggestion.summary}
-                  onChange={(event) => updateProposalSuggestion({ summary: event.target.value })}
-                  rows={3}
-                  className="w-full rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
-                  disabled={disabled}
-                />
-              </div>
+              <ProposalTextField
+                label="Summary"
+                value={proposal.suggestion.summary}
+                onChange={(next) => updateProposalSuggestion({ summary: next })}
+                disabled={disabled}
+              />
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Tags (comma separated)
-                </label>
-                <input
+                <ProposalLineField
+                  label="Tags (comma separated)"
                   value={proposal.suggestion.tags.join(', ')}
-                  onChange={(event) => updateProposalSuggestion({ tags: parseTagsInput(event.target.value) })}
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                  onChange={(next) => updateProposalSuggestion({ tags: parseTagsInput(next) })}
                   disabled={disabled}
                 />
               </div>
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Suggested Epic Key
-                  </label>
-                  <input
+                  <ProposalLineField
+                    label="Suggested Epic Key"
                     value={proposal.suggestion.suggestedEpicKey ?? ''}
-                    onChange={(event) => updateProposalSuggestion({ suggestedEpicKey: event.target.value.trim() || undefined })}
-                    className="h-8 w-full rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                    onChange={(next) => updateProposalSuggestion({ suggestedEpicKey: next.trim() || undefined })}
                     disabled={disabled}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                    Suggested Idea Key
-                  </label>
-                  <input
+                  <ProposalLineField
+                    label="Suggested Idea Key"
                     value={proposal.suggestion.suggestedIdeaKey ?? ''}
-                    onChange={(event) => updateProposalSuggestion({ suggestedIdeaKey: event.target.value.trim() || undefined })}
-                    className="h-8 w-full rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
+                    onChange={(next) => updateProposalSuggestion({ suggestedIdeaKey: next.trim() || undefined })}
                     disabled={disabled}
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Rationale
-                </label>
-                <textarea
-                  value={proposal.suggestion.rationale}
-                  onChange={(event) => updateProposalSuggestion({ rationale: event.target.value })}
-                  rows={3}
-                  className="w-full rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
-                  disabled={disabled}
-                />
-              </div>
+              <ProposalTextField
+                label="Rationale"
+                value={proposal.suggestion.rationale}
+                onChange={(next) => updateProposalSuggestion({ rationale: next })}
+                disabled={disabled}
+              />
             </>
           ) : (
             <>

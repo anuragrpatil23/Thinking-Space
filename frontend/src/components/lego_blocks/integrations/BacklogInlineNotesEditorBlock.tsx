@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { normalizeTagListBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -41,6 +43,8 @@ export function BacklogInlineNotesEditorBlock({
   onAddComment,
   onRemoveComment,
 }: BacklogInlineNotesEditorBlockProps) {
+  const descriptionRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   if ((readOnly && !allowInReadOnly) || !canEditNotes || !isOpen) return null
   const inlineTags = normalizeTagListBlock(node.tags ?? [])
 
@@ -65,12 +69,20 @@ export function BacklogInlineNotesEditorBlock({
 
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-muted-foreground">Description</label>
-          <textarea
-            value={descriptionDraft}
-            onChange={(event) => onDescriptionDraftChange(event.target.value)}
-            placeholder="Add description..."
-            className="min-h-[72px] w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-          />
+          <div
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); descriptionRef.current?.focus() } }}
+            className="min-h-[72px] w-full cursor-text rounded-md border border-input bg-background px-2 py-1.5 text-xs focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+          >
+            <InlineEditorBlock
+              ref={descriptionRef}
+              value={descriptionDraft}
+              onChange={onDescriptionDraftChange}
+              multiline
+              submitOn="mod-enter"
+              placeholder="Add description..."
+              ariaLabel="Description"
+            />
+          </div>
         </div>
 
         <div className="space-y-1">
@@ -100,16 +112,13 @@ export function BacklogInlineNotesEditorBlock({
           )}
 
           <div className="flex items-center gap-2">
-            <input
+            <InlineEditorBlock
               value={commentDraft}
-              onChange={(event) => onCommentDraftChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
-                event.preventDefault()
-                onAddComment()
-              }}
+              onChange={onCommentDraftChange}
+              onCommit={() => onAddComment()}
               placeholder="Add a comment..."
-              className="h-7 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+              ariaLabel="Add a comment"
+              className="flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring"
             />
             <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={onAddComment}>
               Add

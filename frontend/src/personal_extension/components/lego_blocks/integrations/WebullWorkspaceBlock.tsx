@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closedPositionsBlock } from '@/personal_extension/services/lego_blocks/units/webullClosedPositionsBlock'
 import { privateSetCompanyIgnoredBlock as setCompanyIgnoredBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { BookOpen, ChevronRight, Binoculars, Crosshair, Eye, EyeOff, History, Rss, Wallet, type LucideIcon } from 'lucide-react'
@@ -36,6 +36,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/lego_blocks/units/ui/card'
 import { cn } from '@/lib/utils'
+import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/kit'
 import { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/useAppWorkAttentionBlock'
 import { getAllNodes, type NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/orchestrators/storageOrch'
@@ -2341,6 +2342,9 @@ export default function WebullWorkspaceBlock({
   const [newOptionStrike, setNewOptionStrike] = useState('')
   const [newLinkedIdeaId, setNewLinkedIdeaId] = useState('')
   const [newPositionNotes, setNewPositionNotes] = useState('')
+  const newPositionNotesRef = useRef<InlineEditorBlockHandle | null>(null)
+  const newPositionTitleRef = useRef<InlineEditorBlockHandle | null>(null)
+  const newLinkedIdeaIdRef = useRef<InlineEditorBlockHandle | null>(null)
   const [projectPresetTagDraft, setProjectPresetTagDraft] = useState('')
   const [projectTagsOpen, setProjectTagsOpen] = useState(false)
 
@@ -2603,7 +2607,7 @@ export default function WebullWorkspaceBlock({
   )
   const nativePositionsActions = (
     <div className="flex items-center gap-4 text-xs">
-      <button type="button" onClick={() => setCreatePositionOpen(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
+      <button type="button" onPointerEnter={preloadInlineEditorBlock} onClick={() => setCreatePositionOpen(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
         {createPositionOpen ? 'Cancel' : 'Add position…'}
       </button>
       <button type="button" onClick={() => setBacklogLayoutEditMode(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
@@ -3146,13 +3150,20 @@ export default function WebullWorkspaceBlock({
                     <div className="rounded-xl border bg-background p-3">
                       <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Create Position</p>
                       <div className="grid gap-2 md:grid-cols-2">
-                        <input
-                          type="text"
-                          value={newPositionTitle}
-                          onChange={(event) => setNewPositionTitle(event.target.value)}
-                          placeholder="Position title"
-                          className="h-9 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus:border-ring"
-                        />
+                        <div
+                          onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); newPositionTitleRef.current?.focus() } }}
+                          className="flex h-9 items-center rounded-md border border-input bg-background px-2.5 text-sm focus-within:border-ring"
+                        >
+                          <InlineEditorBlock
+                            ref={newPositionTitleRef}
+                            value={newPositionTitle}
+                            onChange={setNewPositionTitle}
+                            placeholder="Position title"
+                            ariaLabel="Position title"
+                            markdown={false}
+                            className="min-w-0 flex-1 overflow-hidden"
+                          />
+                        </div>
                         <select
                           value={newPositionStatus}
                           onChange={(event) => setNewPositionStatus(event.target.value as NodeStatus)}
@@ -3171,13 +3182,20 @@ export default function WebullWorkspaceBlock({
                           <option value="STOCK">STOCK</option>
                           <option value="OPTION">OPTION</option>
                         </select>
-                        <input
-                          type="text"
-                          value={newLinkedIdeaId}
-                          onChange={(event) => setNewLinkedIdeaId(event.target.value)}
-                          placeholder="Linked idea UUID (optional)"
-                          className="h-9 rounded-md border border-input bg-background px-2.5 font-mono text-xs outline-none focus:border-ring"
-                        />
+                        <div
+                          onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); newLinkedIdeaIdRef.current?.focus() } }}
+                          className="flex h-9 items-center rounded-md border border-input bg-background px-2.5 font-mono text-xs focus-within:border-ring"
+                        >
+                          <InlineEditorBlock
+                            ref={newLinkedIdeaIdRef}
+                            value={newLinkedIdeaId}
+                            onChange={setNewLinkedIdeaId}
+                            placeholder="Linked idea UUID (optional)"
+                            ariaLabel="Linked idea UUID (optional)"
+                            markdown={false}
+                            className="min-w-0 flex-1 overflow-hidden"
+                          />
+                        </div>
                         {newInstrumentType === 'OPTION' && (
                           <>
                             <select
@@ -3203,12 +3221,20 @@ export default function WebullWorkspaceBlock({
                             />
                           </>
                         )}
-                        <textarea
-                          value={newPositionNotes}
-                          onChange={(event) => setNewPositionNotes(event.target.value)}
-                          placeholder="Initial notes (optional)"
-                          className="min-h-[90px] rounded-md border border-input bg-background px-2.5 py-2 text-sm outline-none focus:border-ring md:col-span-2"
-                        />
+                        <div
+                          onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); newPositionNotesRef.current?.focus() } }}
+                          className="min-h-[90px] cursor-text rounded-md border border-input bg-background px-2.5 py-2 text-sm outline-none focus-within:border-ring md:col-span-2"
+                        >
+                          <InlineEditorBlock
+                            ref={newPositionNotesRef}
+                            value={newPositionNotes}
+                            onChange={setNewPositionNotes}
+                            multiline
+                            submitOn="mod-enter"
+                            placeholder="Initial notes (optional)"
+                            ariaLabel="Initial notes"
+                          />
+                        </div>
                       </div>
                       <div className="mt-2 flex justify-end">
                         <Button

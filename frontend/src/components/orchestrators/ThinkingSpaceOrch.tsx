@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PanelLeftClose, FileText } from 'lucide-react'
 import VaultExplorerBlock, { type VaultExplorerHandle } from '@/components/lego_blocks/integrations/VaultExplorerBlock'
@@ -1345,12 +1346,6 @@ function LinkUrlPromptOverlay({
   onCancel: () => void
 }) {
   const [value, setValue] = useState('')
-  const inputRef = useRef<HTMLInputElement | null>(null)
-
-  useEffect(() => {
-    inputRef.current?.focus()
-    inputRef.current?.select()
-  }, [])
 
   const handleSubmit = () => {
     const trimmed = value.trim()
@@ -1368,18 +1363,20 @@ function LinkUrlPromptOverlay({
         onClick={(e) => e.stopPropagation()}
       >
         <p className="mb-3 text-sm font-medium">Add Link</p>
-        <input
-          ref={inputRef}
-          type="url"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') { e.preventDefault(); handleSubmit() }
-            if (e.key === 'Escape') { e.preventDefault(); onCancel() }
-          }}
-          placeholder="https://example.com"
-          className="mb-3 h-9 w-full rounded-md border border-input bg-muted/40 px-3 text-sm outline-none focus:border-ring"
-        />
+        <div className="mb-3 flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-sm focus-within:border-ring">
+          <InlineEditorBlock
+            className="min-w-0 flex-1 overflow-hidden"
+            value={value}
+            onChange={setValue}
+            onCommit={handleSubmit}
+            onCancel={onCancel}
+            autoFocus
+            markdown={false}
+            inputMode="url"
+            placeholder="https://example.com"
+            ariaLabel="Link URL"
+          />
+        </div>
         <div className="flex justify-end gap-2">
           <button
             type="button"

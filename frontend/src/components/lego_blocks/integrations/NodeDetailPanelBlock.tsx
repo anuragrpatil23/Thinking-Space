@@ -25,6 +25,7 @@ import {
   markdownMathRemarkPluginsBlock,
 } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   Select,
   SelectContent,
@@ -218,6 +219,9 @@ export default function NodeDetailPanelBlock({
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [commentsDraft, setCommentsDraft] = useState<YAMLCommentEntry[]>([])
   const [newCommentDraft, setNewCommentDraft] = useState('')
+  const titleEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  const commentEditorRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [notesSaving, setNotesSaving] = useState(false)
   const [notesAutoSaving, setNotesAutoSaving] = useState(false)
   const [manualSaveFeedbackVisible, setManualSaveFeedbackVisible] = useState(false)
@@ -666,20 +670,23 @@ export default function NodeDetailPanelBlock({
           </div>
 
           {/* Title input */}
-          <textarea
-            value={titleDraft}
-            onChange={e => setTitleDraft(e.target.value)}
-            onBlur={() => { void commitRename() }}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault()
-                void commitRename()
-              }
-            }}
-            rows={2}
-            className={`w-full resize-none border-b bg-transparent pb-1 text-lg font-semibold leading-snug outline-none transition-colors focus:border-primary ${separatorBorderClassName}`}
-            disabled={busy}
-          />
+          <div
+            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); titleEditorRef.current?.focus() } }}
+            className={`w-full cursor-text border-b bg-transparent pb-1 text-lg font-semibold leading-snug transition-colors focus-within:border-primary ${separatorBorderClassName}`}
+          >
+            <InlineEditorBlock
+              ref={titleEditorRef}
+              value={titleDraft}
+              onChange={setTitleDraft}
+              onBlur={() => { void commitRename() }}
+              onCommit={() => { void commitRename() }}
+              multiline
+              submitOn="mod-enter"
+              ariaLabel="Title"
+              disabled={busy}
+              style={{ minHeight: `${2 * 1.375}em` }}
+            />
+          </div>
 
           <div className={`flex flex-wrap items-center gap-2 border-b pb-3 ${separatorBorderClassName}`}>
             <Button
@@ -1007,13 +1014,21 @@ export default function NodeDetailPanelBlock({
                   {initialsForAuthor(getUserCommentAuthorBlock())}
                 </div>
                 <div className="flex-1 space-y-2">
-                  <textarea
-                    value={newCommentDraft}
-                    onChange={e => setNewCommentDraft(e.target.value)}
-                    placeholder="Add a comment..."
-                    className="min-h-[72px] w-full resize-y rounded-md border border-input bg-background px-2 py-1.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring"
-                    disabled={busy}
-                  />
+                  <div
+                    onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); commentEditorRef.current?.focus() } }}
+                    className="min-h-[72px] w-full cursor-text rounded-md border border-input bg-background px-2 py-1.5 text-sm leading-relaxed focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+                  >
+                    <InlineEditorBlock
+                      ref={commentEditorRef}
+                      value={newCommentDraft}
+                      onChange={setNewCommentDraft}
+                      multiline
+                      submitOn="mod-enter"
+                      placeholder="Add a comment..."
+                      ariaLabel="Add a comment"
+                      disabled={busy}
+                    />
+                  </div>
                   <div className="flex flex-wrap gap-1">
                     {['Looks good!', 'Need help?', 'This is blocked...', 'Can you clarify...?', 'This is on track'].map(template => (
                       <button

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   getScheduleByKeyOrch,
   saveAndSyncScheduleOrch,
@@ -236,6 +237,65 @@ function buildSpec(s: FormState, originalCreatedAt?: string): ScheduleSpecBlock 
 const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
 const INPUT_BASE = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
+/** A several-line box in INPUT_BASE's frame. Enter is a new line. */
+function ScheduleTextAreaBlock({ value, onChange, placeholder, ariaLabel, rows, markdown, className }: {
+  value: string
+  onChange: (next: string) => void
+  placeholder?: string
+  ariaLabel: string
+  rows: number
+  markdown?: boolean
+  className?: string
+}) {
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  return (
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+      className={cn('w-full cursor-text rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring', className)}
+    >
+      <InlineEditorBlock
+        ref={editorRef}
+        value={value}
+        onChange={onChange}
+        multiline
+        submitOn="mod-enter"
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        markdown={markdown}
+        style={{ minHeight: `${rows * 1.625}em` }}
+      />
+    </div>
+  )
+}
+
+/** A one-line box in INPUT_BASE's frame. */
+function ScheduleTextFieldBlock({ value, onChange, placeholder, ariaLabel, disabled }: {
+  value: string
+  onChange: (next: string) => void
+  placeholder?: string
+  ariaLabel: string
+  disabled?: boolean
+}) {
+  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  return (
+    <div
+      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+      className="flex w-full cursor-text items-center rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+    >
+      <InlineEditorBlock
+        ref={editorRef}
+        className="min-w-0 flex-1 overflow-hidden"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        disabled={disabled}
+        markdown={false}
+      />
+    </div>
+  )
+}
+
 function WeekdayPicker({ selected, onChange }: { selected: number[]; onChange: (next: number[]) => void }) {
   const set = new Set(selected)
   return (
@@ -269,6 +329,7 @@ function WeekdayPicker({ selected, onChange }: { selected: number[]; onChange: (
 export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: ScheduleFormBlockProps) {
   const navigate = useNavigate()
   const [state, setState] = useState<FormState>(defaultState)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [loading, setLoading] = useState(mode === 'edit')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -346,30 +407,30 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <div className={FIELD_LABEL}>Key (slug)</div>
-            <input
-              className={INPUT_BASE}
+            <ScheduleTextFieldBlock
               value={state.key}
-              onChange={(e) => setState((s) => ({ ...s, key: e.target.value }))}
+              onChange={(next) => setState((s) => ({ ...s, key: next }))}
               disabled={mode === 'edit'}
               placeholder="my-schedule"
+              ariaLabel="Key (slug)"
             />
           </div>
           <div>
             <div className={FIELD_LABEL}>Title</div>
-            <input
-              className={INPUT_BASE}
+            <ScheduleTextFieldBlock
               value={state.title}
-              onChange={(e) => setState((s) => ({ ...s, title: e.target.value }))}
+              onChange={(next) => setState((s) => ({ ...s, title: next }))}
               placeholder="Nightly autocommit"
+              ariaLabel="Title"
             />
           </div>
         </div>
         <div>
           <div className={FIELD_LABEL}>Description (optional)</div>
-          <textarea
-            className={cn(INPUT_BASE, 'min-h-[3rem]')}
+          <ScheduleTextAreaBlock
             value={state.description}
-            onChange={(e) => setState((s) => ({ ...s, description: e.target.value }))}
+            onChange={(next) => setState((s) => ({ ...s, description: next }))}
+            ariaLabel="Description"
             rows={2}
           />
         </div>
@@ -571,29 +632,31 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
           <div className="space-y-3">
             <div>
               <div className={FIELD_LABEL}>Command (absolute path)</div>
-              <input
-                className={INPUT_BASE}
+              <ScheduleTextFieldBlock
                 value={state.shellCommand}
-                onChange={(e) => setState((s) => ({ ...s, shellCommand: e.target.value }))}
+                onChange={(next) => setState((s) => ({ ...s, shellCommand: next }))}
                 placeholder="/Users/you/.cc-anchor/autocommit.sh"
+                ariaLabel="Shell command"
               />
             </div>
             <div>
               <div className={FIELD_LABEL}>Arguments (one per line)</div>
-              <textarea
-                className={cn(INPUT_BASE, 'min-h-[4rem] font-mono text-xs')}
+              <ScheduleTextAreaBlock
+                className="font-mono text-xs"
                 value={state.shellArgsText}
-                onChange={(e) => setState((s) => ({ ...s, shellArgsText: e.target.value }))}
+                onChange={(next) => setState((s) => ({ ...s, shellArgsText: next }))}
+                ariaLabel="Arguments (one per line)"
+                markdown={false}
                 rows={3}
               />
             </div>
             <div>
               <div className={FIELD_LABEL}>Working directory (optional)</div>
-              <input
-                className={INPUT_BASE}
+              <ScheduleTextFieldBlock
                 value={state.shellCwd}
-                onChange={(e) => setState((s) => ({ ...s, shellCwd: e.target.value }))}
+                onChange={(next) => setState((s) => ({ ...s, shellCwd: next }))}
                 placeholder="/Volumes/.../Thinking-Space"
+                ariaLabel="Working directory"
               />
             </div>
           </div>
@@ -601,21 +664,21 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
           <div className="space-y-3">
             <div>
               <div className={FIELD_LABEL}>Prompt</div>
-              <textarea
-                className={cn(INPUT_BASE, 'min-h-[6rem]')}
+              <ScheduleTextAreaBlock
                 value={state.ccPrompt}
-                onChange={(e) => setState((s) => ({ ...s, ccPrompt: e.target.value }))}
+                onChange={(next) => setState((s) => ({ ...s, ccPrompt: next }))}
                 placeholder="What should Claude do?"
+                ariaLabel="Prompt"
                 rows={5}
               />
             </div>
             <div>
               <div className={FIELD_LABEL}>Working directory</div>
-              <input
-                className={INPUT_BASE}
+              <ScheduleTextFieldBlock
                 value={state.ccCwd}
-                onChange={(e) => setState((s) => ({ ...s, ccCwd: e.target.value }))}
+                onChange={(next) => setState((s) => ({ ...s, ccCwd: next }))}
                 placeholder="/Volumes/.../Thinking-Space"
+                ariaLabel="Claude Code working directory"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -634,11 +697,11 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
               {state.ccSessionMode === 'resume' && (
                 <div>
                   <div className={FIELD_LABEL}>Session id</div>
-                  <input
-                    className={INPUT_BASE}
+                  <ScheduleTextFieldBlock
                     value={state.ccSessionId}
-                    onChange={(e) => setState((s) => ({ ...s, ccSessionId: e.target.value }))}
+                    onChange={(next) => setState((s) => ({ ...s, ccSessionId: next }))}
                     placeholder="01H…"
+                    ariaLabel="Session id"
                   />
                 </div>
               )}
@@ -646,20 +709,20 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className={FIELD_LABEL}>Model (optional)</div>
-                <input
-                  className={INPUT_BASE}
+                <ScheduleTextFieldBlock
                   value={state.ccModel}
-                  onChange={(e) => setState((s) => ({ ...s, ccModel: e.target.value }))}
+                  onChange={(next) => setState((s) => ({ ...s, ccModel: next }))}
                   placeholder="opus / sonnet / haiku"
+                  ariaLabel="Model"
                 />
               </div>
               <div>
                 <div className={FIELD_LABEL}>Claude binary (optional)</div>
-                <input
-                  className={INPUT_BASE}
+                <ScheduleTextFieldBlock
                   value={state.ccBinary}
-                  onChange={(e) => setState((s) => ({ ...s, ccBinary: e.target.value }))}
+                  onChange={(next) => setState((s) => ({ ...s, ccBinary: next }))}
                   placeholder="/opt/homebrew/bin/claude"
+                  ariaLabel="Claude binary"
                 />
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, Maximize2, Save, Settings2, X } from 'lucide-react'
 import ExcalidrawDocumentBlock from '@/components/lego_blocks/integrations/ExcalidrawDocumentBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   buildMindmapPreviewFromContentOrch,
   getDefaultMindmapBuildOptionsOrch,
@@ -71,6 +72,8 @@ export default function MarkdownMindmapPanelBlock({
       )}
     </>
   )
+
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -196,12 +199,13 @@ export default function MarkdownMindmapPanelBlock({
             <Settings2 className="h-3.5 w-3.5" />
             {mindmapSettingsOpen ? 'Hide settings' : 'Show settings'}
           </button>
-          <input
-            type="text"
+          <InlineEditorBlock
             value={mindmapOutputPath}
-            onChange={(event) => setMindmapOutputPath(event.target.value)}
+            onChange={setMindmapOutputPath}
+            markdown={false}
             placeholder="Mindmap output path"
-            className="h-8 w-full rounded-md border border-border/60 bg-background px-3 text-xs text-foreground"
+            ariaLabel="Mindmap output path"
+            className="flex h-8 w-full min-w-0 items-center overflow-hidden rounded-md border border-border/60 bg-background px-3 text-xs text-foreground focus-within:border-ring"
           />
           <button
             type="button"

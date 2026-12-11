@@ -10,6 +10,7 @@ import {
 } from '@/services/orchestrators/assignmentQueueOrch'
 import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
 import AssignmentManualPaneBlock from '@/components/lego_blocks/integrations/AssignmentManualPaneBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import ActionBlock, { KbdBlock } from '@/components/lego_blocks/units/AssignmentActionBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -372,8 +373,10 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (busy) return
-      const tag = (event.target as HTMLElement | null)?.tagName
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA'
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      // The title rename is a CodeMirror box (contenteditable), not an <input>.
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || Boolean(target?.isContentEditable)
 
       // While a transcript is open the reader owns the keyboard: `a` must not
       // silently accept a proposal behind the panel you are still reading.
@@ -824,6 +827,14 @@ function CardBlock({
   const pct = Math.round(item.group.confidence * 100)
   const [editing, setEditing] = useState(false)
   const [buffer, setBuffer] = useState(title)
+  // Enter renames and closes the box; its blur must not rename a second time.
+  const renameDoneRef = useRef(false)
+  const finishRename = (next: string) => {
+    if (renameDoneRef.current) return
+    renameDoneRef.current = true
+    setEditing(false)
+    onRename(next.trim() && next !== item.targetTitle ? next.trim() : null)
+  }
 
   const sectionTitle = sectionKey
     ? sections.find(entry => entry.key === sectionKey)?.title ?? sectionKey
@@ -875,30 +886,28 @@ function CardBlock({
           title is usually 90% right, and re-typing it in the retarget field to
           fix one word is the kind of friction that makes a queue get closed. */}
       {editing ? (
-        <input
+        <InlineEditorBlock
           autoFocus
           value={buffer}
-          onChange={event => setBuffer(event.target.value)}
-          onBlur={() => {
+          onChange={setBuffer}
+          markdown={false}
+          ariaLabel="Title"
+          onCommit={next => finishRename(next)}
+          onBlur={next => finishRename(next)}
+          onCancel={() => {
+            renameDoneRef.current = true
+            setBuffer(title)
             setEditing(false)
-            onRename(buffer.trim() && buffer !== item.targetTitle ? buffer.trim() : null)
           }}
-          onKeyDown={event => {
-            if (event.key === 'Enter') event.currentTarget.blur()
-            if (event.key === 'Escape') {
-              event.stopPropagation()
-              setBuffer(title)
-              setEditing(false)
-            }
-          }}
-          className="mt-3 w-full rounded-md border border-ring bg-background px-2 py-1 text-xl font-semibold leading-snug tracking-tight outline-none"
+          className="mt-3 w-full overflow-hidden rounded-md border border-ring bg-background px-2 py-1 text-xl font-semibold leading-snug tracking-tight"
         />
       ) : (
         <div className="group/title mt-3 flex items-start gap-2">
           <h3 className="text-xl font-semibold leading-snug tracking-tight">{title}</h3>
           {editable && (
             <button
-              onClick={() => { setBuffer(title); setEditing(true) }}
+              onClick={() => { renameDoneRef.current = false; setBuffer(title); setEditing(true) }}
+              onPointerEnter={preloadInlineEditorBlock}
               title="Rename before accepting"
               aria-label="Rename before accepting"
               className="mt-1.5 shrink-0 rounded p-1 text-muted-foreground/40 opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus:opacity-100 group-hover/title:opacity-100"

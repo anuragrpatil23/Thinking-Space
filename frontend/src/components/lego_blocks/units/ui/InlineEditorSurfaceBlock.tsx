@@ -166,7 +166,15 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
       const end = view.state.doc.length
       view.dispatch({ selection: selectOnFocus ? EditorSelection.range(0, end) : EditorSelection.cursor(end) })
     }
+    // A <label> around the box focuses it, as it would an <input>: the label
+    // cannot target a contenteditable by itself.
+    const label = host.closest('label')
+    const onLabelClick = (e: MouseEvent) => {
+      if (!view.dom.contains(e.target as Node)) view.focus()
+    }
+    label?.addEventListener('click', onLabelClick)
     return () => {
+      label?.removeEventListener('click', onLabelClick)
       view.destroy()
       viewRef.current = null
     }
@@ -174,15 +182,21 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [multiline, submitOn, markdownMarks, placeholder, ariaLabel, ariaLabelledBy, ariaInvalid, inputMode, iphone])
 
-  // A value changed from outside (a reset after saving, a record reloaded)
-  // replaces the text; a value that is only our own typing coming back does not.
+  // A value changed from outside (a reset after saving, a record reloaded, a
+  // caller that uppercases a ticker as it is typed) replaces only the part that
+  // differs, so the caret keeps its place instead of jumping to the end; our
+  // own typing coming back changes nothing.
   useEffect(() => {
     const view = viewRef.current
-    if (!view || view.state.doc.toString() === value) return
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: value },
-      selection: EditorSelection.cursor(value.length),
-    })
+    if (!view) return
+    const current = view.state.doc.toString()
+    if (current === value) return
+    let start = 0
+    while (start < current.length && start < value.length && current[start] === value[start]) start++
+    let endOld = current.length
+    let endNew = value.length
+    while (endOld > start && endNew > start && current[endOld - 1] === value[endNew - 1]) { endOld--; endNew-- }
+    view.dispatch({ changes: { from: start, to: endOld, insert: value.slice(start, endNew) } })
   }, [value])
 
   useEffect(() => {

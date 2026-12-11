@@ -1,6 +1,7 @@
 import { Loader2, Plus } from 'lucide-react'
-import { memo, type Ref } from 'react'
+import { memo, useEffect, useRef, type Ref } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { nodeTypeLabel } from '@/components/lego_blocks/units/BacklogListDomainBlock'
 
@@ -36,6 +37,9 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
   onSubmit,
 }: BacklogInlineCreateBlockProps) {
   const selectedTypeLabel = nodeTypeLabel(selectedType)
+  const descriptionRef = useRef<InlineEditorBlockHandle | null>(null)
+  const commentRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   return (
     <div className="ltm-backlog-inline-create space-y-2 border-t border-border/70 bg-background px-3 py-2">
@@ -75,20 +79,34 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
         </Button>
       </div>
       <div className="grid gap-2 md:grid-cols-2">
-        <textarea
-          value={descriptionDraft}
-          onChange={event => onDescriptionChange(event.target.value)}
-          rows={2}
-          placeholder="Description (optional)"
-          className="ltm-backlog-inline-create-field min-h-[64px] w-full resize-y rounded-md border border-input bg-background px-2 py-1.5 text-xs leading-snug focus:outline-none focus:ring-2 focus:ring-ring"
-        />
-        <textarea
-          value={commentDraft}
-          onChange={event => onCommentChange(event.target.value)}
-          rows={2}
-          placeholder="Comment (optional)"
-          className="ltm-backlog-inline-create-field min-h-[64px] w-full resize-y rounded-md border border-input bg-background px-2 py-1.5 text-xs leading-snug focus:outline-none focus:ring-2 focus:ring-ring"
-        />
+        <div
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); descriptionRef.current?.focus() } }}
+          className="ltm-backlog-inline-create-field min-h-[64px] w-full cursor-text rounded-md border border-input bg-background px-2 py-1.5 text-xs leading-snug focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+        >
+          <InlineEditorBlock
+            ref={descriptionRef}
+            value={descriptionDraft}
+            onChange={onDescriptionChange}
+            multiline
+            submitOn="mod-enter"
+            placeholder="Description (optional)"
+            ariaLabel="Description (optional)"
+          />
+        </div>
+        <div
+          onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); commentRef.current?.focus() } }}
+          className="ltm-backlog-inline-create-field min-h-[64px] w-full cursor-text rounded-md border border-input bg-background px-2 py-1.5 text-xs leading-snug focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+        >
+          <InlineEditorBlock
+            ref={commentRef}
+            value={commentDraft}
+            onChange={onCommentChange}
+            multiline
+            submitOn="mod-enter"
+            placeholder="Comment (optional)"
+            ariaLabel="Comment (optional)"
+          />
+        </div>
       </div>
     </div>
   )

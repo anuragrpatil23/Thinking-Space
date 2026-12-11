@@ -10,6 +10,7 @@ import 'react-datasheet-grid/dist/style.css'
 import { ExternalLink, FileSpreadsheet, FolderOpen, Pencil, Plus, Save, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
 import type {
   TableCellAlign,
@@ -104,7 +105,8 @@ function TableDocumentBlock({
   const [googlePickerError, setGooglePickerError] = useState<string | null>(null)
   const [showGoogleAdvancedFields, setShowGoogleAdvancedFields] = useState(false)
   const [columnContextMenu, setColumnContextMenu] = useState<{ x: number; y: number; col: number } | null>(null)
-  const headerRenameInputRef = useRef<HTMLInputElement | null>(null)
+  // Enter commits and the editor then unmounts; its blur must not commit again.
+  const headerRenameDoneRef = useRef(false)
   const gridRootRef = useRef<HTMLDivElement | null>(null)
   const gridRef = useRef<DataSheetGridRef | null>(null)
   const pendingColumnRevealRef = useRef<{ row: number; col: number } | null>(null)
@@ -181,17 +183,9 @@ function TableDocumentBlock({
   }, [filename])
 
   useEffect(() => {
-    if (isEditing) return
+    if (isEditing) { preloadInlineEditorBlock(); return }
     setIsHeaderRenameActive(false)
   }, [isEditing])
-
-  useEffect(() => {
-    if (!isHeaderRenameActive) return
-    const input = headerRenameInputRef.current
-    if (!input) return
-    input.focus()
-    input.select()
-  }, [isHeaderRenameActive])
 
   useEffect(() => {
     if (!isEditing) {
@@ -240,9 +234,11 @@ function TableDocumentBlock({
     }
   }, [draft?.kind, googlePickerOpen, googlePickerQuery, hasGoogleConnection, isEditing, loadGoogleSheetsPicker])
 
-  const commitHeaderRename = useCallback(async () => {
+  const commitHeaderRename = useCallback(async (typed?: string) => {
+    if (headerRenameDoneRef.current) return
     if (!isEditing || !canRenameInHeader || renaming) return
-    const nextName = renameDraft.trim()
+    headerRenameDoneRef.current = true
+    const nextName = (typed ?? renameDraft).trim()
     if (!nextName || nextName === filename) {
       setRenameDraft(filename)
       setIsHeaderRenameActive(false)
@@ -268,6 +264,7 @@ function TableDocumentBlock({
     if (!isEditing || !canRenameInHeader || renaming) return
     setRenameDraft(filename)
     setRenameError(null)
+    headerRenameDoneRef.current = false
     setIsHeaderRenameActive(true)
   }, [canRenameInHeader, filename, isEditing, renaming])
 
@@ -730,36 +727,32 @@ function TableDocumentBlock({
             <div className="flex w-full min-w-0 items-center gap-2">
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-muted-foreground" />
               {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-                <input
-                  ref={headerRenameInputRef}
-                  type="text"
+                <InlineEditorBlock
                   value={renameDraft}
-                  onChange={(event) => {
-                    setRenameDraft(event.target.value)
+                  onChange={(next) => {
+                    setRenameDraft(next)
                     if (renameError) setRenameError(null)
                   }}
-                  onBlur={() => { void commitHeaderRename() }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      void commitHeaderRename()
-                      return
-                    }
-                    if (event.key === 'Escape') {
-                      event.preventDefault()
-                      setRenameDraft(filename)
-                      setRenameError(null)
-                      setIsHeaderRenameActive(false)
-                    }
+                  onBlur={(typed) => { void commitHeaderRename(typed) }}
+                  onCommit={(typed) => { void commitHeaderRename(typed) }}
+                  onCancel={() => {
+                    headerRenameDoneRef.current = true
+                    setRenameDraft(filename)
+                    setRenameError(null)
+                    setIsHeaderRenameActive(false)
                   }}
+                  autoFocus
+                  selectOnFocus
+                  markdown={false}
                   disabled={renaming || saving}
-                  className="h-8 min-w-0 flex-1 appearance-none border-0 bg-transparent px-0 text-sm font-medium shadow-none outline-none ring-0 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 disabled:opacity-60"
-                  aria-label="File name"
+                  className="flex h-8 min-w-0 flex-1 items-center overflow-hidden text-sm font-medium"
+                  ariaLabel="File name"
                 />
               ) : isEditing && canRenameInHeader ? (
                 <button
                   type="button"
                   onClick={startHeaderRename}
+                  onPointerEnter={preloadInlineEditorBlock}
                   className="min-w-0 flex-1 truncate text-left font-medium"
                   title="Rename file"
                 >
@@ -1037,29 +1030,38 @@ function TableDocumentBlock({
 
           {(!isGoogleDriveVault || showGoogleAdvancedFields) && (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <input
-                className="rounded border border-border/70 bg-background px-2 py-1.5 text-xs"
+              <InlineEditorBlock
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
                 placeholder="Spreadsheet ID"
+                ariaLabel="Spreadsheet ID"
+                markdown={false}
                 value={draft.google?.spreadsheetId || ''}
-                onChange={(event) => updateGoogleMetadata('spreadsheetId', event.target.value)}
+                onChange={(next) => updateGoogleMetadata('spreadsheetId', next)}
               />
-              <input
-                className="rounded border border-border/70 bg-background px-2 py-1.5 text-xs"
+              <InlineEditorBlock
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
                 placeholder="Open URL (optional)"
+                ariaLabel="Open URL (optional)"
+                markdown={false}
+                inputMode="url"
                 value={draft.google?.openUrl || ''}
-                onChange={(event) => updateGoogleMetadata('openUrl', event.target.value)}
+                onChange={(next) => updateGoogleMetadata('openUrl', next)}
               />
-              <input
-                className="rounded border border-border/70 bg-background px-2 py-1.5 text-xs"
+              <InlineEditorBlock
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
                 placeholder="Sheet Name"
+                ariaLabel="Sheet Name"
+                markdown={false}
                 value={draft.google?.sheetName || ''}
-                onChange={(event) => updateGoogleMetadata('sheetName', event.target.value)}
+                onChange={(next) => updateGoogleMetadata('sheetName', next)}
               />
-              <input
-                className="rounded border border-border/70 bg-background px-2 py-1.5 text-xs"
+              <InlineEditorBlock
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
                 placeholder="Range (optional, e.g. Sheet1!A1:Z200)"
+                ariaLabel="Range (optional, e.g. Sheet1!A1:Z200)"
+                markdown={false}
                 value={draft.google?.range || ''}
-                onChange={(event) => updateGoogleMetadata('range', event.target.value)}
+                onChange={(next) => updateGoogleMetadata('range', next)}
               />
             </div>
           )}

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react'
 import {
   createSectionOrch,
@@ -27,6 +28,9 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // Enter renames and focus stays; the blur that follows must not rename twice.
+  const renamingRef = useRef<string | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -56,7 +60,12 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
   }, [load, onChanged])
 
   const rename = (s: ManagedSection, title: string) => {
-    if (title.trim() && title.trim() !== s.title) void run(s.key, () => renameSectionOrch(projectId, s.key, title))
+    const attempt = `${s.key}\n${title.trim()}`
+    if (!title.trim() || title.trim() === s.title || renamingRef.current === attempt) return
+    renamingRef.current = attempt
+    void run(s.key, () => renameSectionOrch(projectId, s.key, title)).finally(() => {
+      if (renamingRef.current === attempt) renamingRef.current = null
+    })
   }
   const move = (s: ManagedSection, direction: 'up' | 'down') =>
     void run(s.key, () => reorderSectionOrch(projectId, s.key, direction))
@@ -103,13 +112,15 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
                 </button>
               </div>
 
-              <input
-                defaultValue={s.title}
+              <InlineEditorBlock
+                value={s.title}
                 key={`${s.key}-${s.title}`}
-                onBlur={e => rename(s, e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                onCommit={v => rename(s, v)}
+                onBlur={v => rename(s, v)}
                 disabled={busy}
-                className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm outline-none hover:border-border/60 focus:border-ring focus:bg-background disabled:opacity-60"
+                markdown={false}
+                ariaLabel="Section name"
+                className="min-w-0 flex-1 overflow-hidden rounded-md border border-transparent bg-transparent px-2 py-1 text-sm hover:border-border/60 focus-within:border-ring focus-within:bg-background"
               />
 
               <span
@@ -138,12 +149,14 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
       </ul>
 
       <div className="mt-2 flex items-center gap-1.5 border-t border-border/50 pt-2">
-        <input
+        <InlineEditorBlock
           value={newTitle}
-          onChange={e => setNewTitle(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
+          onChange={setNewTitle}
+          onCommit={add}
           placeholder="New section…"
-          className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm outline-none focus:border-ring"
+          ariaLabel="New section"
+          markdown={false}
+          className="min-w-0 flex-1 overflow-hidden rounded-md border border-input bg-background px-2 py-1 text-sm focus-within:border-ring"
         />
         <button
           type="button"

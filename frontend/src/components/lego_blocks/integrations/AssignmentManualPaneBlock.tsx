@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, CircleSlash, Link2, Loader2, Search, Sparkles, Wand2, X } from 'lucide-react'
 import {
   draftUndertakingForSessionsOrch,
@@ -15,6 +15,7 @@ import {
   listUnfedTasksOrch,
 } from '@/services/orchestrators/aiActivityUndertakingOrch'
 import ActionBlock from '@/components/lego_blocks/units/AssignmentActionBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { Task } from '@/services/lego_blocks/units/aiActivityTaskBlock'
 import { cn } from '@/lib/utils'
 
@@ -105,6 +106,8 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
   const [draftTitle, setDraftTitle] = useState('')
   const [draftSection, setDraftSection] = useState('')
   const [draftHead, setDraftHead] = useState('')
+  const draftHeadRef = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
   const [taskQuery, setTaskQuery] = useState('')
   const [fedBy, setFedBy] = useState<ReadonlySet<string>>(new Set())
   const [drafting, setDrafting] = useState(false)
@@ -569,23 +572,33 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                   <span className="min-w-0">{draftNote}</span>
                 </p>
               )}
-              <input
+              <InlineEditorBlock
                 autoFocus
                 value={draftTitle}
-                onChange={event => setDraftTitle(event.target.value)}
+                onChange={setDraftTitle}
+                markdown={false}
                 placeholder="What is this piece of work called?"
-                className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-base font-semibold tracking-tight outline-none focus:border-ring"
+                ariaLabel="Title"
+                className="w-full overflow-hidden rounded-md border border-input bg-background px-2.5 py-1.5 text-base font-semibold tracking-tight focus-within:border-ring"
               />
               {/* Required, not optional. The head is the sentence granularity is
                   judged against, and a title alone is what makes two
                   undertakings indistinguishable six months later. */}
-              <textarea
-                value={draftHead}
-                onChange={event => setDraftHead(event.target.value)}
-                rows={2}
-                placeholder="What is it, in a sentence? (this is what tells it apart later)"
-                className="w-full resize-none rounded-md border border-input bg-background px-2.5 py-1.5 text-sm leading-relaxed outline-none focus:border-ring"
-              />
+              <div
+                onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); draftHeadRef.current?.focus() } }}
+                className="w-full cursor-text rounded-md border border-input bg-background px-2.5 py-1.5 text-sm leading-relaxed focus-within:border-ring"
+              >
+                <InlineEditorBlock
+                  ref={draftHeadRef}
+                  value={draftHead}
+                  onChange={setDraftHead}
+                  multiline
+                  submitOn="mod-enter"
+                  placeholder="What is it, in a sentence? (this is what tells it apart later)"
+                  ariaLabel="What is it, in a sentence?"
+                  style={{ minHeight: `${2 * 1.625}em` }}
+                />
+              </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">
                 <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{projectId}</span>
                 <label className="flex items-center gap-1 normal-case tracking-normal">
