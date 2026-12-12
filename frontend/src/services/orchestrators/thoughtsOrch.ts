@@ -1,10 +1,5 @@
-import type { ThoughtMonthData, ThoughtSectionMonthData } from '@/services/lego_blocks/units/typesBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getNodeByKey } from '@/services/lego_blocks/integrations/dbBlock'
-import {
-  getThoughtsMonth as scanThoughtsMonth,
-  getThoughtsSectionMonth as scanThoughtsSectionMonth,
-} from '@/services/lego_blocks/integrations/thoughtsScannerBlock'
 import { createNote, generateKey, stringifyNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 import {
@@ -12,19 +7,6 @@ import {
   readMarkdownDocument,
   saveMarkdownDocument,
 } from './markdownDocumentsOrch'
-export async function getThoughtsMonth(year: number, month: number): Promise<ThoughtMonthData> {
-  const fs = getVaultFS()
-  return scanThoughtsMonth(fs, year, month)
-}
-
-export async function getThoughtsSectionMonth(
-  year: number,
-  month: number,
-  sections: string[],
-): Promise<ThoughtSectionMonthData> {
-  const fs = getVaultFS()
-  return scanThoughtsSectionMonth(fs, year, month, sections)
-}
 
 export async function getThoughtForEdit(path: string): Promise<{
   path: string
