@@ -139,12 +139,6 @@ import {
   writeSourceConfigBlock,
 } from './lego_blocks/sourceConfigBlock';
 import {
-  ensureCliToolInstalledBlock,
-  getCliSourcePathBlock,
-  getCliTargetPathBlock,
-  installCliToolBlock,
-} from './lego_blocks/cliInstallBlock';
-import {
   isViteServerRunningBlock,
   startViteServerBlock,
   stopViteServerBlock,
@@ -242,16 +236,14 @@ const appMenuBarMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [
         label: 'Install CLI Tool',
         click: async () => {
           try {
-            const result = await installCliToolBlock({
-              sourcePath: getCliSourcePathBlock(),
-              targetPath: getCliTargetPathBlock(),
-              resourcesPath: process.resourcesPath,
-            });
+            // The same step every launch runs (cliProvisionBlock.ts), on demand.
+            const result = await provisionCliBlock();
+            if (result.errors.length > 0) throw new Error(result.errors.join('\n'));
             dialog.showMessageBox({
               type: 'info',
               title: 'CLI Installed',
               message: `thinkspc CLI installed successfully.`,
-              detail: `CLI installed at ${result.targetPath}\n\nYou can now run 'thinkspc' from any terminal.\n\nSet your vault root in ~/.config/thinkspc/.env:\nTHINKSPC_VAULT_ROOT="/path/to/vault"`,
+              detail: `CLI installed at ${result.shimPath}\n\nYou can now run 'thinkspc' from a terminal. It works on the vault selected in the app.\n\nIf the terminal says "command not found", add ~/.local/bin to your PATH.`,
             });
           } catch (err) {
             dialog.showErrorBox(
@@ -465,24 +457,6 @@ if (hasSingleInstanceLock) {
       // this widens nothing: a renderer still can't get an arbitrary path in.
       for (const profileRecord of listProfilesBlock()) {
         authorizeVaultRootBlock(resolveProfileVaultRootBlock(profileRecord));
-      }
-      if (!electronIsDev) {
-        const cliInstallResult = await ensureCliToolInstalledBlock();
-        if (cliInstallResult.status === 'failed') {
-          console.warn(
-            '[cli] Failed to auto-install thinkspc:',
-            cliInstallResult.errorMessage,
-            'target=',
-            cliInstallResult.targetPath,
-          );
-        } else if (cliInstallResult.status === 'skipped' && cliInstallResult.reason !== 'dev_mode') {
-          console.info(
-            '[cli] Auto-install skipped:',
-            cliInstallResult.reason,
-            'target=',
-            cliInstallResult.targetPath,
-          );
-        }
       }
       // Apply live-source mode if configured.
       const sourceConfig = readSourceConfigBlock();
@@ -1100,38 +1074,6 @@ ipcMain.handle('source:install:deps', async (event) => {
 // IPC Handlers — Filesystem, Dialog, Git
 // =====================================================================
 
-const EXCALIDRAW_PLUGIN_ID = 'obsidian-excalidraw-plugin';
-const EXCALIDRAW_RELEASE_API = 'https://api.github.com/repos/zsviczian/obsidian-excalidraw-plugin/releases/latest';
-const EXCALIDRAW_SOURCE_REPO = 'zsviczian/obsidian-excalidraw-plugin';
-const EXCALIDRAW_REQUIRED_ASSETS = ['manifest.json', 'main.js'];
-const EXCALIDRAW_OPTIONAL_ASSETS = ['styles.css'];
-
-interface GitHubReleaseAsset {
-  name: string;
-  browser_download_url: string;
-}
-
-interface GitHubRelease {
-  tag_name: string;
-  html_url: string;
-  published_at: string;
-  assets: GitHubReleaseAsset[];
-}
-
-interface ExcalidrawPluginStatus {
-  plugin_id: string;
-  source_repo: string;
-  plugin_dir: string;
-  installed: boolean;
-  enabled: boolean;
-  installed_version: string | null;
-  latest_version: string | null;
-  release_url: string | null;
-  release_published_at: string | null;
-  update_available: boolean;
-  status_error: string | null;
-}
-
 type CapabilityActorKind = 'human' | 'agent' | 'system';
 
 interface ElectronCapabilityInvokePayload {
@@ -1254,83 +1196,6 @@ async function runCapabilityRunnerViaViteNode(
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Capability runner returned invalid JSON: ${message}`);
   }
-}
-
-function resolvePluginDir(vaultRoot: string): string {
-  return assertInsideVault(vaultRoot, path.join('.obsidian', 'plugins', EXCALIDRAW_PLUGIN_ID));
-}
-
-function resolveCommunityPluginsPath(vaultRoot: string): string {
-  return assertInsideVault(vaultRoot, path.join('.obsidian', 'community-plugins.json'));
-}
-
-function normalizeSemver(version: string): number[] {
-  return version
-    .replace(/^v/i, '')
-    .split('.')
-    .map(part => {
-      const match = part.match(/^(\d+)/);
-      return match ? parseInt(match[1], 10) : 0;
-    });
-}
-
-function compareSemver(a: string, b: string): number {
-  const aa = normalizeSemver(a);
-  const bb = normalizeSemver(b);
-  const len = Math.max(aa.length, bb.length);
-  for (let i = 0; i < len; i += 1) {
-    const av = aa[i] ?? 0;
-    const bv = bb[i] ?? 0;
-    if (av > bv) return 1;
-    if (av < bv) return -1;
-  }
-  return 0;
-}
-
-function fetchBuffer(url: string, headers: Record<string, string> = {}, redirects = 0): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const request = https.get(
-      url,
-      {
-        headers: {
-          'User-Agent': 'think-space-electron',
-          ...headers,
-        },
-      },
-      (res) => {
-        const status = res.statusCode ?? 0;
-        const location = res.headers.location;
-
-        if ([301, 302, 303, 307, 308].includes(status) && location) {
-          if (redirects >= 5) {
-            res.resume();
-            reject(new Error('Too many redirects while downloading plugin asset'));
-            return;
-          }
-          const redirected = new URL(location, url).toString();
-          res.resume();
-          fetchBuffer(redirected, headers, redirects + 1).then(resolve).catch(reject);
-          return;
-        }
-
-        if (status < 200 || status >= 300) {
-          const chunks: Buffer[] = [];
-          res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-          res.on('end', () => {
-            const body = Buffer.concat(chunks).toString('utf-8').slice(0, 300);
-            reject(new Error(`HTTP ${status} while fetching ${url}: ${body}`));
-          });
-          return;
-        }
-
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => resolve(Buffer.concat(chunks)));
-      },
-    );
-
-    request.on('error', reject);
-  });
 }
 
 function assertAllowedWebullUrl(url: string): URL {
@@ -1576,142 +1441,6 @@ function requestGoogleTextOverHttpsBlock(
     }
     request.end();
   });
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const data = await fetchBuffer(url, { Accept: 'application/vnd.github+json' });
-  return JSON.parse(data.toString('utf-8')) as T;
-}
-
-async function fetchLatestExcalidrawRelease(): Promise<GitHubRelease> {
-  return fetchJson<GitHubRelease>(EXCALIDRAW_RELEASE_API);
-}
-
-async function readInstalledExcalidrawState(vaultRoot: string): Promise<{
-  pluginDir: string;
-  installed: boolean;
-  installedVersion: string | null;
-  enabled: boolean;
-}> {
-  const pluginDir = resolvePluginDir(vaultRoot);
-  const manifestPath = path.join(pluginDir, 'manifest.json');
-  const mainPath = path.join(pluginDir, 'main.js');
-
-  let installed = false;
-  let installedVersion: string | null = null;
-
-  try {
-    await fsPromises.access(manifestPath);
-    await fsPromises.access(mainPath);
-    installed = true;
-    const manifestRaw = await fsPromises.readFile(manifestPath, 'utf-8');
-    const manifest = JSON.parse(manifestRaw) as { version?: string };
-    installedVersion = manifest.version ?? null;
-  } catch {
-    installed = false;
-    installedVersion = null;
-  }
-
-  const communityPluginsPath = resolveCommunityPluginsPath(vaultRoot);
-  let enabled = false;
-  try {
-    const raw = await fsPromises.readFile(communityPluginsPath, 'utf-8');
-    const arr = JSON.parse(raw);
-    enabled = Array.isArray(arr) && arr.includes(EXCALIDRAW_PLUGIN_ID);
-  } catch {
-    enabled = false;
-  }
-
-  return { pluginDir, installed, installedVersion, enabled };
-}
-
-async function enableCommunityPlugin(vaultRoot: string, pluginId: string): Promise<void> {
-  const obsidianDir = assertInsideVault(vaultRoot, '.obsidian');
-  await fsPromises.mkdir(obsidianDir, { recursive: true });
-
-  const communityPluginsPath = resolveCommunityPluginsPath(vaultRoot);
-  let plugins: string[] = [];
-  try {
-    const raw = await fsPromises.readFile(communityPluginsPath, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      plugins = parsed.filter(item => typeof item === 'string');
-    }
-  } catch {
-    plugins = [];
-  }
-
-  if (!plugins.includes(pluginId)) {
-    plugins.push(pluginId);
-    await atomicWriteFileBlock(communityPluginsPath, JSON.stringify(plugins, null, 2));
-  }
-}
-
-async function getExcalidrawPluginStatus(vaultRoot: string): Promise<ExcalidrawPluginStatus> {
-  const local = await readInstalledExcalidrawState(vaultRoot);
-
-  let latestVersion: string | null = null;
-  let releaseUrl: string | null = null;
-  let releasePublishedAt: string | null = null;
-  let statusError: string | null = null;
-
-  try {
-    const release = await fetchLatestExcalidrawRelease();
-    latestVersion = release.tag_name ?? null;
-    releaseUrl = release.html_url ?? null;
-    releasePublishedAt = release.published_at ?? null;
-  } catch (err) {
-    statusError = err instanceof Error ? err.message : 'Failed to fetch latest release metadata';
-  }
-
-  const updateAvailable = Boolean(
-    local.installed &&
-    local.installedVersion &&
-    latestVersion &&
-    compareSemver(local.installedVersion, latestVersion) < 0,
-  );
-
-  return {
-    plugin_id: EXCALIDRAW_PLUGIN_ID,
-    source_repo: EXCALIDRAW_SOURCE_REPO,
-    plugin_dir: local.pluginDir,
-    installed: local.installed,
-    enabled: local.enabled,
-    installed_version: local.installedVersion,
-    latest_version: latestVersion,
-    release_url: releaseUrl,
-    release_published_at: releasePublishedAt,
-    update_available: updateAvailable,
-    status_error: statusError,
-  };
-}
-
-async function installOrUpdateExcalidrawPlugin(vaultRoot: string): Promise<ExcalidrawPluginStatus> {
-  const release = await fetchLatestExcalidrawRelease();
-  const assetsByName = new Map(release.assets.map(asset => [asset.name, asset]));
-
-  for (const fileName of EXCALIDRAW_REQUIRED_ASSETS) {
-    if (!assetsByName.has(fileName)) {
-      throw new Error(`Latest release is missing required plugin asset: ${fileName}`);
-    }
-  }
-
-  const pluginDir = resolvePluginDir(vaultRoot);
-  await fsPromises.mkdir(pluginDir, { recursive: true });
-
-  const installFiles = [...EXCALIDRAW_REQUIRED_ASSETS, ...EXCALIDRAW_OPTIONAL_ASSETS];
-  for (const fileName of installFiles) {
-    const asset = assetsByName.get(fileName);
-    if (!asset) continue;
-    const targetPath = path.join(pluginDir, fileName);
-    const tmpPath = `${targetPath}.tmp`;
-    const data = await fetchBuffer(asset.browser_download_url);
-    await fsPromises.writeFile(tmpPath, data);
-    await fsPromises.rename(tmpPath, targetPath);
-  }
-
-  await enableCommunityPlugin(vaultRoot, EXCALIDRAW_PLUGIN_ID);
-  return getExcalidrawPluginStatus(vaultRoot);
 }
 
 function assertInsideVault(vaultRoot: string, targetPath: string): string {
@@ -2797,16 +2526,6 @@ ipcMain.handle('hooks:afterDailyPass', async (): Promise<{ ran: boolean; code: n
     proc.on('close', (code) => resolve({ ran: true, code, output: output.slice(-2000) }));
     proc.on('error', (err) => resolve({ ran: true, code: null, output: String(err) }));
   });
-});
-
-// -- Excalidraw plugin status --
-ipcMain.handle('plugin:excalidraw:status', async (_event, vaultRoot: string) => {
-  return getExcalidrawPluginStatus(vaultRoot);
-});
-
-// -- Excalidraw plugin install/update --
-ipcMain.handle('plugin:excalidraw:installLatest', async (_event, vaultRoot: string) => {
-  return installOrUpdateExcalidrawPlugin(vaultRoot);
 });
 
 // =====================================================================

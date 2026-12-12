@@ -39,7 +39,7 @@ test-fixtures/vault/.*/
 # OS
 .DS_Store
 
-# Bundled Node runtime for thinkspc CLI (rebuilt locally, do not commit)
+# Left behind by the retired CLI installer (a 105 MB Node copy); safe to delete
 frontend/electron/src/cli/bin/
 
 # Vault-state artifacts written when a workspace profile points at this repo

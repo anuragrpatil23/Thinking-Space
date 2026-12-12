@@ -441,8 +441,6 @@ interface ElectronAPI {
   linkedFoldersDocStat?(id: string, relPath: string): Promise<VaultStat>
   linkedFoldersOpen?(id: string, relPath: string): Promise<void>
   git(vaultRoot: string, args: string[]): Promise<string>
-  excalidrawPluginStatus(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').ExcalidrawPluginStatus>
-  installLatestExcalidrawPlugin(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').ExcalidrawPluginStatus>
 
   // AI credential management
   aiGetClaudeCredentials(): Promise<{ accessToken: string; refreshToken: string; expiresAt: string } | null>

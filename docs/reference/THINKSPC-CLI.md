@@ -8,6 +8,10 @@ Both default to `actor: {kind: "agent", id: "claude-code"}`. Cold start ~0.1s (n
 
 Legacy alias: `./ltm` forwards to `./thinkspc`.
 
+**How it is built and installed (one path).** `frontend/scripts/bundle-cli.mjs` bundles `capabilityRunner.ts` into `frontend/electron/resources/cli/thinkspc-runner.mjs` (git-ignored; built by every packaging run) and the package ships it in `Resources/cli`. On each launch `cliProvisionBlock.ts` copies it to `~/.thinking-space/bin/`, writes the shim and writes `config.json` with the app's vault; **Tools → Install CLI Tool** runs the same step on demand. macOS does not put `~/.local/bin` on the PATH by default: if a terminal says "command not found", add it.
+
+An older installer wrote a second copy to `/usr/local/bin/thinkspc` (with its own bundle and a 105 MB Node inside the app). It was retired on 2026-12-11 and the app no longer touches that file. One left on a machine stops working after the next app update; remove it with `sudo rm /usr/local/bin/thinkspc`.
+
 Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for detailed text or `--json` for machine parsing.
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.

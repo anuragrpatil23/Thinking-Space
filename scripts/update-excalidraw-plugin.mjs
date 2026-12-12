@@ -5,9 +5,6 @@
 // so build.sh runs this instead. It only ever updates a plugin that is already
 // installed: it never installs or enables one. It always exits 0, because
 // being offline or rate-limited by GitHub must not fail a build.
-//
-// The app's own installer (frontend/electron/src/index.ts,
-// installOrUpdateExcalidrawPlugin) does the same download for the IPC path.
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

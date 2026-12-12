@@ -309,7 +309,7 @@ if [ $INSIDE_APP = 1 ]; then
 else
   "$SWAP"
   # Report where it really landed, and flag a second installed copy: two
-  # copies fight over the thinkspc CLI and prompt for an admin password.
+  # copies fight over the thinkspc CLI (each launch points it at itself).
   ACTUAL_DST="$(cat "$TMP_DIR/checkpoint-target-$STAMP" 2>/dev/null || echo "$APP_DST")"
   rm -f "$TMP_DIR/checkpoint-target-$STAMP"
   say "✓ shipped v$NEW_VERSION ($BRANCH@$HEAD_SHA) → $ACTUAL_DST (relaunched)"
