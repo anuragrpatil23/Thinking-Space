@@ -127,6 +127,7 @@ import {
   extractTextFromNode,
   formatUnixTimestampForMeta,
   formatBytes,
+  frontmatterSourceBlock,
   frontmatterObjectToBlock,
   isBlankLineMarkerText,
   parseFrontmatterObject,
@@ -1038,8 +1039,8 @@ function MarkdownTextDocumentRuntimeBlock({
     },
     [content],
   )
-  const displayDraft = useMemo(
-    () => stripFrontmatter(draft),
+  const { frontmatter: draftFrontmatter, body: displayDraft } = useMemo(
+    () => splitFrontmatter(draft),
     [draft],
   )
   const viewerTableOfContents = useMemo(
@@ -1061,7 +1062,10 @@ function MarkdownTextDocumentRuntimeBlock({
     const root = contentScrollRef.current?.querySelector('[data-markdown-nav-root]')
     if (root) tagMarkdownHeadingElementsBlock(root, viewerSectionRows, numberViewerHeadings)
   })
-  const frontmatterMetaSource = isEditing ? draft : (content ?? '')
+  // Both of these parse YAML, and `draft` changes on every keystroke: keyed on
+  // the properties alone, typing in the body runs neither.
+  const propertiesText = isEditing ? draft : (content ?? '')
+  const frontmatterMetaSource = useMemo(() => frontmatterSourceBlock(propertiesText), [propertiesText])
   const frontmatterMeta = useMemo(
     () => buildFrontmatterMetaState(frontmatterMetaSource),
     [frontmatterMetaSource],
@@ -1069,10 +1073,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const memorizedSessions = useMemo(
     () => readMemorizedSessions(frontmatterMetaSource),
     [frontmatterMetaSource],
-  )
-  const draftFrontmatter = useMemo(
-    () => splitFrontmatter(draft).frontmatter,
-    [draft],
   )
   const excalidrawEditorContent = useMemo(
     () => (draft || content || ''),
