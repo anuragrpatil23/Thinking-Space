@@ -1,0 +1,250 @@
+// ⌘K: jump to a page or a file. App owns whether it is open and the list of
+// pages; everything typed, ranked and shown lives here, so a keystroke draws
+// this and not the whole shell.
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { FileText } from 'lucide-react'
+import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
+import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
+import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
+import { listRecentVaultFilesOrch } from '@/services/orchestrators/vaultSearchOrch'
+import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
+import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
+import { rankVaultSearchBlock, type VaultSearchDoc, type VaultSearchHit } from '@/services/lego_blocks/units/vaultSearchRankBlock'
+import { normalizeTabRoute, parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+
+export interface CommandItem {
+  to: string
+  label: string
+  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files'
+  activePaths?: string[]
+  keywords?: string
+  description?: string
+}
+
+function buildThinkingSpaceFileRoute(path: string): string {
+  return `/thinking-space?file=${encodeURIComponent(path)}`
+}
+
+const FILE_LIMIT = 40
+const RECENT_FILES = 30
+// Notes you visited lately (any tab), listed first when ⌘K opens empty.
+const RECENT_VISITS = 8
+
+/** A palette command as a search doc: label is its name, keywords its tags. */
+function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
+  return {
+    path: item.to,
+    kind: 'file',
+    name: item.label.toLowerCase(),
+    title: '',
+    tags: (item.keywords ?? '').toLowerCase(),
+    folder: '',
+    content: `${item.description ?? ''} ${item.group}`.toLowerCase(),
+    mtime: 0,
+  }
+}
+
+/** A vault file as a palette row: its name, and the folder it lives in. */
+function fileCommandItemBlock(hit: Pick<VaultSearchHit, 'path'> & Partial<VaultSearchHit>): CommandItem {
+  const cut = hit.path.lastIndexOf('/')
+  const folder = cut > 0 ? hit.path.slice(0, cut) : ''
+  const where = folder || 'Vault root'
+  return {
+    to: buildThinkingSpaceFileRoute(hit.path),
+    label: hit.path.slice(cut + 1).replace(/\.md$/i, ''),
+    description: hit.reason === 'content' ? `${where} · matched inside the note` : where,
+    group: 'Files',
+  }
+}
+
+interface CommandPaletteOrchProps {
+  open: boolean
+  /** Goes up each time the palette is asked for, also while it is already open: the box empties. */
+  openCount: number
+  onClose: () => void
+  /** The pages and tools it can jump to, in the order they show before anything is typed. */
+  commands: CommandItem[]
+  currentRoute: string
+  /** Routes visited lately in any tab, newest first. */
+  getRecentVisits: () => string[]
+  /** Where a page's route really leads (the organizer reopens where it was). */
+  resolveRoute: (route: string) => string
+  vaultReady: boolean
+  topPadding: number
+  bottomPadding: number
+  phone: boolean
+}
+
+export default memo(function CommandPaletteOrch({
+  open,
+  openCount,
+  onClose,
+  commands,
+  currentRoute,
+  getRecentVisits,
+  resolveRoute,
+  vaultReady,
+  topPadding,
+  bottomPadding,
+  phone,
+}: CommandPaletteOrchProps) {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [recentFileItems, setRecentFileItems] = useState<CommandItem[]>([])
+  const [recentVisitItems, setRecentVisitItems] = useState<CommandItem[]>([])
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const currentRouteRef = useRef(currentRoute)
+  useEffect(() => {
+    currentRouteRef.current = currentRoute
+  }, [currentRoute])
+
+  // Emptied while rendering, not in an effect, so the old words never reach the
+  // screen or the search engine.
+  const [seenOpenCount, setSeenOpenCount] = useState(openCount)
+  if (openCount !== seenOpenCount) {
+    setSeenOpenCount(openCount)
+    setQuery('')
+  }
+
+  // ⌘K asks the shared vault search engine for files, and ranks its own
+  // commands with the same scorer, so pages and files sort on one scale.
+  const fileRanking = useVaultSearchBlock(open ? query : '', {
+    kind: 'file',
+    limit: FILE_LIMIT,
+  })
+  const commandDocs = useMemo(() => commands.map(commandItemSearchDocBlock), [commands])
+  const paletteItems = useMemo<CommandItem[]>(() => {
+    const trimmed = query.trim()
+    if (!trimmed) return [...recentVisitItems, ...commands, ...recentFileItems]
+    const commandByKey = new Map(commands.map(item => [item.to, item]))
+    const scored = [
+      ...rankVaultSearchBlock(commandDocs, trimmed).hits
+        .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
+      ...(fileRanking?.hits ?? [])
+        .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
+    ]
+    return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
+  }, [commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems])
+
+  const loadRecent = useCallback(async () => {
+    if (!vaultReady) return
+    // Notes visited in any tab come first (where you were), then files changed lately.
+    const here = normalizeTabRoute(currentRouteRef.current)
+    const visitedPaths: string[] = []
+    for (const route of getRecentVisits()) {
+      if (route === here) continue
+      const file = parseTabRoute(route).search.get('file')?.trim()
+      if (file && !visitedPaths.includes(file)) visitedPaths.push(file)
+      if (visitedPaths.length >= RECENT_VISITS) break
+    }
+    setRecentVisitItems(visitedPaths.map(path => ({ ...fileCommandItemBlock({ path }), group: 'Recent' as const })))
+    const visited = new Set(visitedPaths)
+    const recent = await listRecentVaultFilesOrch(RECENT_FILES + visitedPaths.length)
+    setRecentFileItems(recent
+      .filter(file => !visited.has(file.path))
+      .slice(0, RECENT_FILES)
+      .map(file => fileCommandItemBlock({ path: file.path })))
+  }, [getRecentVisits, vaultReady])
+
+  const runItem = useCallback((item: CommandItem) => {
+    // A file opened from a search shows where the words are inside it.
+    if (item.group === 'Files' && query.trim()) setSearchHighlightQueryBlock(query)
+    onClose()
+    setQuery('')
+    navigate(resolveRoute(item.to))
+  }, [query, navigate, onClose, resolveRoute])
+
+  useEffect(() => {
+    if (!open) return
+    const handle = window.setTimeout(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }, 0)
+    return () => window.clearTimeout(handle)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    if (!vaultReady) return
+    let cancelled = false
+    void loadRecent()
+      .catch((error) => {
+        if (!cancelled) {
+          console.warn('[CommandPalette] Failed to load command palette files:', error)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, loadRecent, vaultReady])
+
+  if (!open) return null
+
+  return (
+    <>
+      <div
+        className="ltm-cmd-overlay ltm-shell-motion-overlay fixed inset-0 z-50 bg-background/70"
+        onClick={onClose}
+      />
+      <div
+        className="fixed inset-0 z-[60] flex items-start justify-center p-3 sm:p-4"
+        data-ltm-shell-region="command-stage"
+        style={{ paddingTop: `${topPadding}px`, paddingBottom: `${bottomPadding}px` }}
+        onClick={onClose}
+      >
+        <div
+          className={`ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal w-full max-w-3xl overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="p-3">
+            <UniversalSearchBlock
+              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK}
+              items={phone && !query.trim() ? [] : paletteItems}
+              preRanked
+              query={query}
+              onQueryChange={setQuery}
+              onSelect={runItem}
+              getItemKey={item => `${item.group}:${item.to}`}
+              getItemLabel={item => item.label}
+              getItemDescription={item => item.description}
+              placeholder="Jump to a page or file..."
+              open
+              onEscapeKeyDown={onClose}
+              inputRef={inputRef}
+              itemClassName={(item) => {
+                const active = isNavItemActiveBlock(pathname, item)
+                return active
+                  ? 'rounded-lg !bg-foreground !text-background'
+                  : 'rounded-lg hover:bg-muted'
+              }}
+              renderItem={(item) => {
+                const active = isNavItemActiveBlock(pathname, item)
+                return (
+                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-lg px-0 py-0 text-left text-sm transition-colors">
+                    <div className="min-w-0">
+                      <div className="truncate">{item.label}</div>
+                      {item.description && (
+                        <div className={`mt-0.5 truncate text-[11px] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
+                          {item.description}
+                        </div>
+                      )}
+                    </div>
+                    <div className={`ml-3 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
+                      {item.group === 'Files' ? <FileText className="h-3 w-3" /> : null}
+                      <span>{item.group}</span>
+                    </div>
+                  </div>
+                )
+              }}
+            />
+          </div>
+          <div className="ltm-shell-segment-footer px-3 py-2 text-[11px] text-muted-foreground">
+            Enter to open first result · Esc to close · Cmd/Ctrl+K to reopen
+          </div>
+        </div>
+      </div>
+    </>
+  )
+})

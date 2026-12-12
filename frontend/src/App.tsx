@@ -5,7 +5,6 @@ import {
   Bug,
   MoreHorizontal,
   Compass,
-  FileText,
   Loader2,
   Menu,
   Settings as SettingsIcon,
@@ -89,8 +88,8 @@ import {
   installConsoleInterceptBlock,
   type DebugLogEntryBlock,
 } from './services/lego_blocks/units/debugLogBlock'
-import UniversalSearchBlock from './components/lego_blocks/integrations/UniversalSearchBlock'
-import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from './components/lego_blocks/integrations/universalSearchPresetBlock'
+import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
+import { isNavItemActiveBlock } from './services/lego_blocks/units/navItemActiveBlock'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceProfileBlock } from './components/lego_blocks/hooks/useWorkspaceProfileBlock'
 import { ProfileSwitcherBlock } from './components/lego_blocks/integrations/ProfileSwitcherBlock'
@@ -117,10 +116,6 @@ import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync, type S
 import { startVaultLiveRefresh } from './services/orchestrators/vaultLiveRefreshOrch'
 import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirrorOrch'
 import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
-import { listRecentVaultFilesOrch } from './services/orchestrators/vaultSearchOrch'
-import { rankVaultSearchBlock, type VaultSearchDoc, type VaultSearchHit } from './services/lego_blocks/units/vaultSearchRankBlock'
-import { useVaultSearchBlock } from './components/lego_blocks/hooks/units/useVaultSearchBlock'
-import { setSearchHighlightQueryBlock } from './services/lego_blocks/units/searchHighlightTermsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
   gitCommitAllOrch,
@@ -134,7 +129,6 @@ import {
 import {
   getTabLabel,
   normalizeTabRoute,
-  parseTabRoute,
 } from './services/lego_blocks/integrations/workspaceTabsBlock'
 import { useWorkspaceTabsOrch } from './components/orchestrators/useWorkspaceTabsOrch'
 import {
@@ -293,15 +287,6 @@ interface NavItem {
 
 const RAIL_ICON_CLASS = 'h-[17px] w-[17px]'
 
-interface CommandItem {
-  to: string
-  label: string
-  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files'
-  activePaths?: string[]
-  keywords?: string
-  description?: string
-}
-
 interface SyncRunSummary {
   mode: 'sync' | 'rebuild'
   finishedAt: number
@@ -439,48 +424,6 @@ function WebullTextNavIcon({ text, className = 'h-4 w-4' }: { text: string; clas
       {text}
     </span>
   )
-}
-
-function isNavItemActive(pathname: string, item: NavItem): boolean {
-  if (pathname === item.to) return true
-  const activePaths = item.activePaths ?? []
-  return activePaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
-}
-
-function buildThinkingSpaceFileRoute(path: string): string {
-  return `/thinking-space?file=${encodeURIComponent(path)}`
-}
-
-const COMMAND_PALETTE_FILE_LIMIT = 40
-const COMMAND_PALETTE_RECENT_FILES = 30
-// Notes you visited lately (any tab), listed first when ⌘K opens empty.
-const COMMAND_PALETTE_RECENT_VISITS = 8
-
-/** A palette command as a search doc: label is its name, keywords its tags. */
-function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
-  return {
-    path: item.to,
-    kind: 'file',
-    name: item.label.toLowerCase(),
-    title: '',
-    tags: (item.keywords ?? '').toLowerCase(),
-    folder: '',
-    content: `${item.description ?? ''} ${item.group}`.toLowerCase(),
-    mtime: 0,
-  }
-}
-
-/** A vault file as a palette row: its name, and the folder it lives in. */
-function fileCommandItemBlock(hit: Pick<VaultSearchHit, 'path'> & Partial<VaultSearchHit>): CommandItem {
-  const cut = hit.path.lastIndexOf('/')
-  const folder = cut > 0 ? hit.path.slice(0, cut) : ''
-  const where = folder || 'Vault root'
-  return {
-    to: buildThinkingSpaceFileRoute(hit.path),
-    label: hit.path.slice(cut + 1).replace(/\.md$/i, ''),
-    description: hit.reason === 'content' ? `${where} · matched inside the note` : where,
-    group: 'Files',
-  }
 }
 
 function escapeCssAttrValueBlock(value: string): string {
@@ -624,9 +567,8 @@ function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
-  const [commandQuery, setCommandQuery] = useState('')
-  const [recentCommandFileItems, setRecentCommandFileItems] = useState<CommandItem[]>([])
-  const [recentVisitedCommandItems, setRecentVisitedCommandItems] = useState<CommandItem[]>([])
+  // Counts every ask to open ⌘K; asking while it is open clears what was typed.
+  const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [explorerIconStyle, setExplorerIconStyle] = useState<ExplorerIconStyleBlock>('outline')
   const [explorerFolderColorRules, setExplorerFolderColorRules] = useState<ExplorerFolderColorPreferenceBlock[]>([])
   const [explorerSelectedColor, setExplorerSelectedColor] = useState<string>(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)
@@ -766,7 +708,6 @@ function App() {
   }, [])
   const pageWantsPaperTopInset = pageTopInsetMode === 'paper'
   const debugToastTimerRef = useRef<number | null>(null)
-  const commandInputRef = useRef<HTMLInputElement | null>(null)
   const gitCommitMessageInputRef = useRef<HTMLInputElement | null>(null)
   const schedulerTimeoutRef = useRef<number | null>(null)
   const syncToolsRef = useRef<HTMLDivElement | null>(null)
@@ -922,26 +863,6 @@ function App() {
     { to: '/ai/chat', label: 'AI Chat', group: 'Tools' as const, keywords: 'ai assistant chat', activePaths: ['/ai/schedules'] },
     { to: '/web', label: 'Web', group: 'Tools' as const, keywords: 'browser site' },
   ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [primaryNavItems, utilityNavItems])
-
-  // ⌘K asks the shared vault search engine for files, and ranks its own
-  // commands with the same scorer, so pages and files sort on one scale.
-  const commandFileRanking = useVaultSearchBlock(commandPaletteOpen ? commandQuery : '', {
-    kind: 'file',
-    limit: COMMAND_PALETTE_FILE_LIMIT,
-  })
-  const commandDocs = useMemo(() => baseCommandItems.map(commandItemSearchDocBlock), [baseCommandItems])
-  const paletteItems = useMemo<CommandItem[]>(() => {
-    const query = commandQuery.trim()
-    if (!query) return [...recentVisitedCommandItems, ...baseCommandItems, ...recentCommandFileItems]
-    const commandByKey = new Map(baseCommandItems.map(item => [item.to, item]))
-    const scored = [
-      ...rankVaultSearchBlock(commandDocs, query).hits
-        .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
-      ...(commandFileRanking?.hits ?? [])
-        .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
-    ]
-    return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
-  }, [baseCommandItems, commandDocs, commandFileRanking, commandQuery, recentCommandFileItems, recentVisitedCommandItems])
 
   const routeLabelByPath = useMemo(() => {
     const entries = new Map<string, string>()
@@ -1610,33 +1531,13 @@ function App() {
   }, [])
 
   const openCommandPalette = useCallback(() => {
-    setCommandQuery('')
+    setCommandPaletteOpenCount(count => count + 1)
     setCommandPaletteOpen(true)
   }, [])
 
   const closeCommandPalette = useCallback(() => {
     setCommandPaletteOpen(false)
   }, [])
-
-  const loadRecentCommandFiles = useCallback(async () => {
-    if (needsVaultSetup) return
-    // Notes visited in any tab come first (where you were), then files changed lately.
-    const here = normalizeTabRoute(currentRouteRef.current)
-    const visitedPaths: string[] = []
-    for (const route of getRecentNavigationVisits()) {
-      if (route === here) continue
-      const file = parseTabRoute(route).search.get('file')?.trim()
-      if (file && !visitedPaths.includes(file)) visitedPaths.push(file)
-      if (visitedPaths.length >= COMMAND_PALETTE_RECENT_VISITS) break
-    }
-    setRecentVisitedCommandItems(visitedPaths.map(path => ({ ...fileCommandItemBlock({ path }), group: 'Recent' as const })))
-    const visited = new Set(visitedPaths)
-    const recent = await listRecentVaultFilesOrch(COMMAND_PALETTE_RECENT_FILES + visitedPaths.length)
-    setRecentCommandFileItems(recent
-      .filter(file => !visited.has(file.path))
-      .slice(0, COMMAND_PALETTE_RECENT_FILES)
-      .map(file => fileCommandItemBlock({ path: file.path })))
-  }, [getRecentNavigationVisits, needsVaultSetup])
 
   const handleExplorerIconStyleChange = useCallback((nextStyle: ExplorerIconStyleBlock) => {
     setExplorerIconStyle(nextStyle)
@@ -1940,14 +1841,6 @@ function App() {
     void runGitAction('push')
   }, [runGitAction])
 
-  const runCommandItem = useCallback((item: CommandItem) => {
-    // A file opened from a search shows where the words are inside it.
-    if (item.group === 'Files' && commandQuery.trim()) setSearchHighlightQueryBlock(commandQuery)
-    setCommandPaletteOpen(false)
-    setCommandQuery('')
-    navigate(resolveWorkspaceNavigationRoute(item.to))
-  }, [commandQuery, navigate, resolveWorkspaceNavigationRoute])
-
   const openNativeCreateSurface = useCallback(() => {
     handleCreateWorkspaceTab()
     // iPhone dock: the + means "create note". iPad pill: the + sits beside
@@ -2230,37 +2123,15 @@ function App() {
 
 
   useEffect(() => {
-    if (!commandPaletteOpen) return
-    setDrawerOpen(false)
-    const handle = window.setTimeout(() => {
-      commandInputRef.current?.focus()
-      commandInputRef.current?.select()
-    }, 0)
-    return () => window.clearTimeout(handle)
+    if (commandPaletteOpen) setDrawerOpen(false)
   }, [commandPaletteOpen])
-
-  useEffect(() => {
-    if (!commandPaletteOpen) return
-    if (needsVaultSetup) return
-    let cancelled = false
-    void loadRecentCommandFiles()
-      .catch((error) => {
-        if (!cancelled) {
-          console.warn('[App] Failed to load command palette files:', error)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [commandPaletteOpen, loadRecentCommandFiles, needsVaultSetup])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const withMeta = event.metaKey || event.ctrlKey
       if (withMeta && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setCommandQuery('')
-        setCommandPaletteOpen(true)
+        openCommandPalette()
         return
       }
       if (withMeta && event.key.toLowerCase() === 't') {
@@ -2325,7 +2196,7 @@ function App() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeHeaderChromeBlock, activeSidebarChromeBlock, activeWorkspaceTab, compactNav, handleCloseWorkspaceTab, handleCreateWorkspaceTab, handleGlobalRefresh, navigate, primaryNavItems, toolsNavItems])
+  }, [activeHeaderChromeBlock, activeSidebarChromeBlock, activeWorkspaceTab, compactNav, handleCloseWorkspaceTab, handleCreateWorkspaceTab, handleGlobalRefresh, navigate, openCommandPalette, primaryNavItems, toolsNavItems])
 
   const {
     running: ambientSyncRunning,
@@ -3026,7 +2897,7 @@ function App() {
                     {navRailPrefs.homePosition !== 'bottom' && renderHomeRailItem()}
                     {primaryNavItems.map((item, index) => {
                       const Icon = item.icon
-                      const active = isNavItemActive(location.pathname, item)
+                      const active = isNavItemActiveBlock(location.pathname, item)
                       return (
                         <Tooltip key={item.to}>
                           <TooltipTrigger asChild>
@@ -3078,7 +2949,7 @@ function App() {
                   <div className="ltm-sidebar-nav-group space-y-1">
                     {toolsNavItems.map((item, index) => {
                       const Icon = item.icon
-                      const active = isNavItemActive(location.pathname, item)
+                      const active = isNavItemActiveBlock(location.pathname, item)
                       return (
                         <Tooltip key={item.to}>
                           <TooltipTrigger asChild>
@@ -3135,7 +3006,7 @@ function App() {
                   <div className="ltm-sidebar-actions-group space-y-1">
                     {utilityNavItems.map((item) => {
                       const Icon = item.icon
-                      const active = isNavItemActive(location.pathname, item)
+                      const active = isNavItemActiveBlock(location.pathname, item)
                       return (
                         <Tooltip key={item.to}>
                           <TooltipTrigger asChild>
@@ -3421,7 +3292,7 @@ function App() {
                   </div>
                   {primaryNavItems.map((item) => {
                     const Icon = item.icon
-                    const active = isNavItemActive(location.pathname, item)
+                    const active = isNavItemActiveBlock(location.pathname, item)
                     return (
                       <Link
                         key={item.to}
@@ -3441,7 +3312,7 @@ function App() {
                 <div className="mt-5 space-y-1 border-t border-border/60 pt-3">
                   {(() => {
                     const Icon = TOOLS_NAV_ITEM.icon
-                    const active = isNavItemActive(location.pathname, TOOLS_NAV_ITEM)
+                    const active = isNavItemActiveBlock(location.pathname, TOOLS_NAV_ITEM)
                     return (
                       <Link
                         to={TOOLS_NAV_ITEM.to}
@@ -3457,7 +3328,7 @@ function App() {
                   })()}
                   {(() => {
                     const Icon = VAULT_GRAPH_NAV_ITEM.icon
-                    const active = isNavItemActive(location.pathname, VAULT_GRAPH_NAV_ITEM)
+                    const active = isNavItemActiveBlock(location.pathname, VAULT_GRAPH_NAV_ITEM)
                     return (
                       <Link
                         to={VAULT_GRAPH_NAV_ITEM.to}
@@ -3479,7 +3350,7 @@ function App() {
                   </div>
                   {utilityNavItems.map((item) => {
                     const Icon = item.icon
-                    const active = isNavItemActive(location.pathname, item)
+                    const active = isNavItemActiveBlock(location.pathname, item)
                     return (
                       <Link
                         key={item.to}
@@ -3755,81 +3626,19 @@ function App() {
         document.body,
       )}
 
-      {commandPaletteOpen && (
-        <>
-          <div
-            className="ltm-cmd-overlay ltm-shell-motion-overlay fixed inset-0 z-50 bg-background/70"
-            onClick={closeCommandPalette}
-          />
-          <div
-            className="fixed inset-0 z-[60] flex items-start justify-center p-3 sm:p-4"
-            data-ltm-shell-region="command-stage"
-            style={{ paddingTop: `${commandPaletteTopPadding}px`, paddingBottom: `${commandPaletteBottomPadding}px` }}
-            onClick={closeCommandPalette}
-          >
-            <div
-              className={`ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal w-full max-w-3xl overflow-hidden rounded-2xl ${iPhoneMode ? 'max-h-[55vh]' : 'max-h-full'}`}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="p-3">
-                <UniversalSearchBlock
-                  {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK}
-                  items={iPhoneMode && !commandQuery.trim() ? [] : paletteItems}
-                  preRanked
-                  query={commandQuery}
-                  onQueryChange={setCommandQuery}
-                  onSelect={runCommandItem}
-                  getItemKey={item => `${item.group}:${item.to}`}
-                  getItemLabel={item => item.label}
-                  getItemDescription={item => item.description}
-                  placeholder="Jump to a page or file..."
-                  open
-                  onEscapeKeyDown={closeCommandPalette}
-                  inputRef={commandInputRef}
-                  itemClassName={(item) => {
-                    const active = isNavItemActive(location.pathname, {
-                      to: item.to,
-                      label: item.label,
-                      icon: Sparkles,
-                      activePaths: item.activePaths,
-                    })
-                    return active
-                      ? 'rounded-lg !bg-foreground !text-background'
-                      : 'rounded-lg hover:bg-muted'
-                  }}
-                  renderItem={(item) => {
-                    const active = isNavItemActive(location.pathname, {
-                      to: item.to,
-                      label: item.label,
-                      icon: Sparkles,
-                      activePaths: item.activePaths,
-                    })
-                    return (
-                      <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-lg px-0 py-0 text-left text-sm transition-colors">
-                        <div className="min-w-0">
-                          <div className="truncate">{item.label}</div>
-                          {item.description && (
-                            <div className={`mt-0.5 truncate text-[11px] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
-                              {item.description}
-                            </div>
-                          )}
-                        </div>
-                        <div className={`ml-3 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
-                          {item.group === 'Files' ? <FileText className="h-3 w-3" /> : null}
-                          <span>{item.group}</span>
-                        </div>
-                      </div>
-                    )
-                  }}
-                />
-              </div>
-              <div className="ltm-shell-segment-footer px-3 py-2 text-[11px] text-muted-foreground">
-                Enter to open first result · Esc to close · Cmd/Ctrl+K to reopen
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+      <CommandPaletteOrch
+        open={commandPaletteOpen}
+        openCount={commandPaletteOpenCount}
+        onClose={closeCommandPalette}
+        commands={baseCommandItems}
+        currentRoute={currentRoute}
+        getRecentVisits={getRecentNavigationVisits}
+        resolveRoute={resolveWorkspaceNavigationRoute}
+        vaultReady={!needsVaultSetup}
+        topPadding={commandPaletteTopPadding}
+        bottomPadding={commandPaletteBottomPadding}
+        phone={iPhoneMode}
+      />
 
       {gitCommitDialogOpen && (
         <>
