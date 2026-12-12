@@ -1,6 +1,5 @@
 import {
   buildExcalidrawInitialDataBlock,
-  cloneExcalidrawSceneChangeBlock,
   createExcalidrawCanvasApiBlock,
   type ExcalidrawCanvasApiBlock,
   type ExcalidrawViewportStateBlock,
@@ -19,12 +18,4 @@ export function buildExcalidrawInitialDataOrch(
   editable: boolean,
 ): ParsedExcalidrawScene {
   return buildExcalidrawInitialDataBlock(scene, editable)
-}
-
-export function cloneExcalidrawSceneChangeOrch(
-  elements: readonly unknown[],
-  appState: Record<string, unknown>,
-  files: Record<string, unknown>,
-): ParsedExcalidrawScene {
-  return cloneExcalidrawSceneChangeBlock(elements, appState, files)
 }

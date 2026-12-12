@@ -68,7 +68,12 @@ async function pdfLocationsBlock(
   if (wanted.length === 0) return []
 
   const bytes = await fs.readBytes(filePath)
-  const pdfjs = await import('pdfjs-dist')
+  const [pdfjs, { configurePdfWorkerBlock }] = await Promise.all([
+    import('pdfjs-dist'),
+    import('@/services/lego_blocks/integrations/pdfWorkerBlock'),
+  ])
+  // pdf.js opens nothing without a worker, and no PDF may have been opened yet.
+  configurePdfWorkerBlock()
   const doc = await pdfjs.getDocument({
     data: bytes,
     // Nothing is rendered here — this is a text pass, and asking for the

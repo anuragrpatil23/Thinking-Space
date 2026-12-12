@@ -1,9 +1,9 @@
 import { Suspense, lazy, type ComponentProps } from 'react'
 import { Loader2 } from 'lucide-react'
 
-// Code-split boundary: MarkdownDocumentBlock transitively pulls CodeMirror,
-// pdfjs, Excalidraw, and the markdown/katex pipeline. Loading it on demand
-// keeps those vendors out of the startup bundle.
+// Code-split boundary: MarkdownDocumentBlock pulls the markdown/katex pipeline,
+// and behind boundaries of its own CodeMirror, pdfjs and Excalidraw. Loading it
+// on demand keeps all of them out of the startup bundle.
 const MarkdownDocumentInnerBlock = lazy(() => import('./MarkdownDocumentBlock'))
 
 export type { MarkdownViewerMode } from './MarkdownDocumentBlock'

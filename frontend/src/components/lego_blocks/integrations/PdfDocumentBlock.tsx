@@ -6,10 +6,10 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { ArrowLeft, ChevronLeft, ChevronRight, ListChecks, Maximize2, Minimize2, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
-import { Document, pdfjs } from 'react-pdf'
+import { Document } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import PdfJsWorkerBlock from 'pdfjs-dist/build/pdf.worker.min.mjs?worker'
-import pdfWorkerSrcBlock from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { configurePdfWorkerBlock } from '@/services/lego_blocks/integrations/pdfWorkerBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfPageCanvasBlock from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 import PdfPageScrubberBlock from '@/components/lego_blocks/units/PdfPageScrubberBlock'
@@ -78,9 +78,6 @@ import {
   writePdfPaperThemeBlock,
   type PdfPaperThemeBlock,
 } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
-
-let activePdfWorkerBlock: Worker | null = null
-let activePdfWorkerVersionBlock: string | null = null
 
 const LARGE_PDF_BYTES_THRESHOLD_BLOCK = 24 * 1024 * 1024
 const MIN_SCALE_BLOCK = 0.4
@@ -187,44 +184,8 @@ const PDFJS_DOCUMENT_OPTIONS_BLOCK = {
   cMapPacked: true,
 } as const
 
-function isElectronRuntimeBlock(): boolean {
-  if (typeof window === 'undefined') return false
-  return !!window.electronAPI?.isElectron
-}
-
-function configurePdfWorkerBlock(force = false): void {
-  const version = pdfjs.version
-
-  if (isElectronRuntimeBlock()) {
-    // Electron is more stable using workerSrc than module Worker construction.
-    pdfjs.GlobalWorkerOptions.workerPort = null
-    pdfjs.GlobalWorkerOptions.workerSrc = `${pdfWorkerSrcBlock}?pdfjs=${encodeURIComponent(version)}`
-    return
-  }
-
-  try {
-    if (!force && activePdfWorkerBlock && activePdfWorkerVersionBlock === version) {
-      pdfjs.GlobalWorkerOptions.workerPort = activePdfWorkerBlock
-      return
-    }
-
-    if (activePdfWorkerBlock) {
-      activePdfWorkerBlock.terminate()
-      activePdfWorkerBlock = null
-    }
-
-    activePdfWorkerBlock = new PdfJsWorkerBlock()
-    activePdfWorkerVersionBlock = version
-    pdfjs.GlobalWorkerOptions.workerPort = activePdfWorkerBlock
-    return
-  } catch {
-    // Fallback for environments where Worker construction is restricted.
-  }
-
-  pdfjs.GlobalWorkerOptions.workerPort = null
-  pdfjs.GlobalWorkerOptions.workerSrc = `${pdfWorkerSrcBlock}?pdfjs=${encodeURIComponent(version)}`
-}
-
+// Runs when this file loads, which is when the first PDF opens. It must come
+// after react-pdf's own load, which points pdf.js at a worker path we do not ship.
 configurePdfWorkerBlock()
 
 interface PdfDocumentBlockProps {
@@ -266,7 +227,7 @@ export default function PdfDocumentBlock({
   topInset = 0,
   onChromeHiddenChange,
 }: PdfDocumentBlockProps) {
-  const electronRuntime = isElectronRuntimeBlock()
+  const electronRuntime = isElectron()
   const viewportRef = useRef<HTMLDivElement | null>(null)
   /* The page column. This, not the scroll container, is what a pinch scales. */
   const previewContainerRef = useRef<HTMLDivElement | null>(null)

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { buildAiAssistDiffBlock } from '@/services/lego_blocks/units/aiAssistDiffBlock'
+import { buildWordDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 
 function diffRowClass(kind: 'unchanged' | 'changed' | 'added' | 'removed'): string {
   if (kind === 'unchanged') return ''
@@ -8,78 +9,8 @@ function diffRowClass(kind: 'unchanged' | 'changed' | 'added' | 'removed'): stri
   return 'bg-amber-500/10 dark:bg-amber-500/20'
 }
 
-type WordOp = { kind: 'equal' | 'added' | 'removed'; text: string }
-
-function tokenizeWithWhitespace(value: string): string[] {
-  if (!value) return []
-  return value.split(/(\s+)/).filter((token) => token.length > 0)
-}
-
-function buildWordOps(before: string, after: string): WordOp[] {
-  const a = tokenizeWithWhitespace(before)
-  const b = tokenizeWithWhitespace(after)
-  const n = a.length
-  const m = b.length
-  if (n === 0 && m === 0) return []
-
-  const matrixCellLimit = 12_000
-  if (n * m > matrixCellLimit) {
-    return [
-      ...(before ? [{ kind: 'removed' as const, text: before }] : []),
-      ...(after ? [{ kind: 'added' as const, text: after }] : []),
-    ]
-  }
-
-  const width = m + 1
-  const lcs = new Uint16Array((n + 1) * (m + 1))
-  const idx = (i: number, j: number) => i * width + j
-
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
-      if (a[i] === b[j]) {
-        lcs[idx(i, j)] = lcs[idx(i + 1, j + 1)] + 1
-      } else {
-        const down = lcs[idx(i + 1, j)]
-        const right = lcs[idx(i, j + 1)]
-        lcs[idx(i, j)] = down >= right ? down : right
-      }
-    }
-  }
-
-  const ops: WordOp[] = []
-  let i = 0
-  let j = 0
-  while (i < n && j < m) {
-    if (a[i] === b[j]) {
-      ops.push({ kind: 'equal', text: a[i] })
-      i += 1
-      j += 1
-      continue
-    }
-    const down = lcs[idx(i + 1, j)]
-    const right = lcs[idx(i, j + 1)]
-    if (down >= right) {
-      ops.push({ kind: 'removed', text: a[i] })
-      i += 1
-    } else {
-      ops.push({ kind: 'added', text: b[j] })
-      j += 1
-    }
-  }
-  while (i < n) {
-    ops.push({ kind: 'removed', text: a[i] })
-    i += 1
-  }
-  while (j < m) {
-    ops.push({ kind: 'added', text: b[j] })
-    j += 1
-  }
-
-  return ops
-}
-
 function renderChangedLine(before: string, after: string, side: 'before' | 'after') {
-  const ops = buildWordOps(before, after)
+  const ops = buildWordDiffOpsBlock(before, after)
   const visible = ops.filter((op) => (
     op.kind === 'equal'
     || (side === 'before' && op.kind === 'removed')

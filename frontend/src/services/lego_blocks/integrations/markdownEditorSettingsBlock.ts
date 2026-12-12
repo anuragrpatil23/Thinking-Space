@@ -28,14 +28,6 @@ function sanitizeDocumentFontSizeBlock(value: unknown): number {
   return Math.min(24, Math.max(12, n))
 }
 
-const DEFAULT_MARKDOWN_EDITOR_SETTINGS_BLOCK: MarkdownEditorSettingsBlock = {
-  preserveSpacesInViewMode: true,
-  preserveNewlinesInViewMode: true,
-  livePreviewSyntaxHiding: true,
-  documentFontFamily: 'sans',
-  documentFontSizePx: 16,
-}
-
 function sanitizeMarkdownEditorSettingsBlock(
   value: Partial<MarkdownEditorSettingsBlock> | null | undefined,
 ): MarkdownEditorSettingsBlock {
@@ -46,10 +38,6 @@ function sanitizeMarkdownEditorSettingsBlock(
     documentFontFamily: sanitizeDocumentFontFamilyBlock(value?.documentFontFamily),
     documentFontSizePx: sanitizeDocumentFontSizeBlock(value?.documentFontSizePx),
   }
-}
-
-export function getDefaultMarkdownEditorSettingsBlock(): MarkdownEditorSettingsBlock {
-  return { ...DEFAULT_MARKDOWN_EDITOR_SETTINGS_BLOCK }
 }
 
 export function readMarkdownEditorSettingsBlock(): MarkdownEditorSettingsBlock {

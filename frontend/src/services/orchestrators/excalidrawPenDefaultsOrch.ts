@@ -1,7 +1,6 @@
 import {
   buildExcalidrawPenDefaultsAppStatePatchBlock,
   getDefaultExcalidrawPenDefaultsBlock,
-  normalizeExcalidrawPenDefaultsBlock,
   readExcalidrawPenDefaultsBlock,
   writeExcalidrawPenDefaultsBlock,
   readExcalidrawActivePresetIdBlock,
@@ -16,10 +15,6 @@ export type ExcalidrawPenDefaultsOrch = ExcalidrawPenDefaultsBlock
 
 export function getDefaultExcalidrawPenDefaultsOrch(): ExcalidrawPenDefaultsOrch {
   return getDefaultExcalidrawPenDefaultsBlock()
-}
-
-export function normalizeExcalidrawPenDefaultsOrch(input: unknown): ExcalidrawPenDefaultsOrch {
-  return normalizeExcalidrawPenDefaultsBlock(input)
 }
 
 export function readExcalidrawPenDefaultsOrch(storage?: Storage | null): ExcalidrawPenDefaultsOrch {

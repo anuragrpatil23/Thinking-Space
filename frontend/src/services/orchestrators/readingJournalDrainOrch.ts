@@ -60,8 +60,3 @@ export async function drainReadingJournalOrch(): Promise<{ drained: number; pend
   })
   return { drained: ok, pending }
 }
-
-/** Test seam. */
-export function resetReadingJournalDrainOrch(): void {
-  drained = false
-}

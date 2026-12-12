@@ -55,6 +55,17 @@ export function splitFrontmatter(content: string): { frontmatter: string; body: 
   return { frontmatter, body }
 }
 
+/** The part of a note its properties can depend on: what to key a YAML parse
+ *  on, so typing in the body does not repeat it. Normally the frontmatter. A
+ *  note that opens with `---` but that `splitFrontmatter` reads as having none
+ *  (blank lines first, trailing spaces on a fence) comes back whole, because
+ *  `parseNote` is more lenient and does find properties in it. */
+export function frontmatterSourceBlock(content: string): string {
+  const { frontmatter } = splitFrontmatter(content)
+  if (frontmatter) return frontmatter
+  return content.trimStart().startsWith('---') ? content : ''
+}
+
 export function isBlankLineMarkerText(text: string): boolean {
   const trimmed = text.trim()
   if (!trimmed) return false

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  READING_MARK_PALETTE_ORCH,
+  READING_HIGHLIGHT_COLORS_BLOCK,
+  useReadingMarkColorBlock,
+} from '@/components/lego_blocks/hooks/shared/useReadingMarkColorBlock'
+import {
   epubReadingSourceOrch,
   mintReadingMarkIdOrch,
   openReadingMarksOrch,
@@ -27,8 +30,6 @@ import {
    resolves (a re-published edition) is not done yet; such a mark is not drawn
    and stays in the store. */
 
-const HIGHLIGHT_COLORS_BLOCK = READING_MARK_PALETTE_ORCH.filter((color) => color.key !== 'ink')
-const LAST_COLOR_KEY_BLOCK = 'thinkspc:reading-mark-color'
 const SELECTION_SETTLE_MS_BLOCK = 240
 const SELECTION_HOLD_MS_BLOCK = 900
 const EMPTY_LIVE_BLOCK: readonly LiveReadingMarkBlock[] = []
@@ -48,16 +49,6 @@ export interface EpubSelectionBlock {
   rect: DOMRect
   cfi: string
   text: string
-}
-
-function readLastColorBlock(): string {
-  try {
-    const stored = window.localStorage.getItem(LAST_COLOR_KEY_BLOCK)
-    if (stored && HIGHLIGHT_COLORS_BLOCK.some((color) => color.key === stored)) return stored
-  } catch {
-    // Falls through to the default.
-  }
-  return HIGHLIGHT_COLORS_BLOCK[0].key
 }
 
 /* A range inside a book iframe, as a rect in this window. */
@@ -89,7 +80,7 @@ export function useEpubReadingMarksBlock(params: {
   const [view, setView] = useState<EpubMarkViewBlock | null>(null)
   const [selection, setSelection] = useState<EpubSelectionBlock | null>(null)
   const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
-  const [colorKey, setColorKey] = useState(readLastColorBlock)
+  const { colorKey, rememberColor } = useReadingMarkColorBlock()
 
   const overlayerRef = useRef<EpubOverlayerBlock | null>(null)
   /* cfi -> the mark drawn there. Read by foliate's draw and tap events, which
@@ -253,16 +244,9 @@ export function useEpubReadingMarksBlock(params: {
       origin: 'app',
       del: 0,
     })
-    if (key !== colorKey) {
-      setColorKey(key)
-      try {
-        window.localStorage.setItem(LAST_COLOR_KEY_BLOCK, key)
-      } catch {
-        // The colour just is not remembered.
-      }
-    }
+    rememberColor(key)
     clearSelection()
-  }, [clearSelection, colorKey, selection, session])
+  }, [clearSelection, rememberColor, selection, session])
 
   const updateMark = useCallback((id: string, patch: Partial<ReadingMarkBlock>) => {
     const current = session?.get(id)
@@ -287,7 +271,7 @@ export function useEpubReadingMarksBlock(params: {
   const closeActiveMark = useCallback(() => setActiveMark(null), [])
 
   return {
-    colors: HIGHLIGHT_COLORS_BLOCK,
+    colors: READING_HIGHLIGHT_COLORS_BLOCK,
     colorKey,
     selection,
     activeMark,

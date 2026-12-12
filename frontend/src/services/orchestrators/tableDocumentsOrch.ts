@@ -1,5 +1,9 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { pruneRevisionHistoryBlock } from '@/services/lego_blocks/integrations/revisionRetentionBlock'
+import {
+  pruneRevisionHistoryBlock,
+  writeRevisionSnapshotBlock,
+} from '@/services/lego_blocks/integrations/revisionHistoryBlock'
+import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import {
   decodeTableDocumentBlock,
   encodeTableDocumentBlock,
@@ -9,57 +13,6 @@ import {
   bytesToUtf8Block,
   utf8ToBytesBlock,
 } from '@/services/lego_blocks/units/byteEncodingBlock'
-
-function hashBytesBlock(bytes: Uint8Array): string {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < bytes.length; i++) {
-    hash ^= bytes[i]
-    hash +=
-      (hash << 1) +
-      (hash << 4) +
-      (hash << 7) +
-      (hash << 8) +
-      (hash << 24)
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0')
-}
-
-function buildRevisionPathBlock(filePath: string): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  const ss = String(now.getSeconds()).padStart(2, '0')
-  const ms = String(now.getMilliseconds()).padStart(3, '0')
-  const day = `${y}-${m}-${d}`
-  const time = `${hh}${mm}${ss}-${ms}`
-  const safePath = filePath.replace(/\//g, '__').replace(/\\/g, '__').replace(/ /g, '_')
-  return `.thinking-space/revisions/${day}/${time}--${safePath}`
-}
-
-function isAlreadyExistsFsErrorBlock(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error)
-  const normalized = message.toLowerCase()
-  return normalized.includes('already exists')
-    || normalized.includes('cannot be overwritten')
-    || normalized.includes('eexist')
-}
-
-async function ensureRevisionDirBlock(revisionPath: string): Promise<void> {
-  const fs = getVaultFS()
-  const dir = revisionPath.includes('/') ? revisionPath.slice(0, revisionPath.lastIndexOf('/')) : ''
-  if (!dir) return
-  const exists = await fs.exists(dir).catch(() => false)
-  if (exists) return
-  try {
-    await fs.mkdir(dir)
-  } catch (error) {
-    const appeared = await fs.exists(dir).catch(() => false)
-    if (!appeared && !isAlreadyExistsFsErrorBlock(error)) throw error
-  }
-}
 
 export class TableDocumentConflictError extends Error {
   readonly code = 'TABLE_DOCUMENT_CONFLICT'
@@ -112,7 +65,7 @@ export async function readTableDocument(path: string): Promise<{
     mtime: stat.mtime,
     ctime: stat.ctime ?? stat.mtime,
     size: stat.size,
-    hash: hashBytesBlock(bytes),
+    hash: contentHashBlock(bytes),
   }
 }
 
@@ -125,7 +78,7 @@ export async function saveTableDocument(params: {
   const fs = getVaultFS()
   const currentStat = await fs.stat(params.path)
   const currentBytes = await readRawBytesBlock(params.path)
-  const currentHash = hashBytesBlock(currentBytes)
+  const currentHash = contentHashBlock(currentBytes)
   const mtimeChanged = currentStat.mtime !== params.baseMtime
   const hashProvided = typeof params.baseHash === 'string' && params.baseHash.length > 0
   const hashChanged = hashProvided ? currentHash !== params.baseHash : false
@@ -146,13 +99,14 @@ export async function saveTableDocument(params: {
 
   const encoded = encodeTableDocumentBlock(params.path, params.document)
   const nextBytes = encoded.bytes ?? utf8ToBytesBlock(encoded.text ?? '')
-  const nextHash = hashBytesBlock(nextBytes)
+  const nextHash = contentHashBlock(nextBytes)
   let revisionPath: string | null = null
 
   if (nextHash !== currentHash) {
-    revisionPath = buildRevisionPathBlock(params.path)
-    await ensureRevisionDirBlock(revisionPath)
-    await writeRawBytesBlock(revisionPath, currentBytes)
+    revisionPath = await writeRevisionSnapshotBlock(
+      params.path,
+      /\.xlsx$/i.test(params.path) ? currentBytes : bytesToUtf8Block(currentBytes),
+    )
   }
 
   await writeRawBytesBlock(params.path, nextBytes)

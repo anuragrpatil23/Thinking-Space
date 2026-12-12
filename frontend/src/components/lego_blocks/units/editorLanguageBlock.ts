@@ -14,6 +14,7 @@ import { python, pythonLanguage } from '@codemirror/lang-python'
 import { json, jsonLanguage } from '@codemirror/lang-json'
 import { yaml, yamlLanguage } from '@codemirror/lang-yaml'
 import { leanLanguageBlock } from './leanLanguageBlock'
+import { editorLanguageKindBlock, type EditorLanguageKindBlock } from './editorLanguageKindBlock'
 
 // File-type detection for the shared CM6 editor: one engine, per-language
 // grammar. Markdown files get the markdown grammar plus the live-preview
@@ -65,8 +66,6 @@ export function resolveFencedCodeLanguageBlock(info: string): Language | null {
   return FENCED_CODE_LANGUAGES_BLOCK[name] ?? null
 }
 
-export type EditorLanguageKindBlock = 'markdown' | 'code' | 'plain'
-
 export interface EditorLanguageBlock {
   kind: EditorLanguageKindBlock
   /** Stable identity for memoization — same id, same extension set. */
@@ -74,57 +73,32 @@ export interface EditorLanguageBlock {
   extension: Extension
 }
 
-function extensionOfPathBlock(path: string): string {
-  const filename = path.slice(path.lastIndexOf('/') + 1)
-  const dot = filename.lastIndexOf('.')
-  if (dot <= 0) return ''
-  return filename.slice(dot + 1).toLowerCase()
+function grammarForBlock(id: string, ext: string): Extension {
+  switch (id) {
+    case 'markdown':
+      return markdown({ codeLanguages: resolveFencedCodeLanguageBlock })
+    case 'javascript':
+      return javascript({ jsx: ext === 'jsx' })
+    case 'typescript':
+      return javascript({ typescript: true, jsx: ext === 'tsx' })
+    case 'python':
+      return python()
+    case 'json':
+      return json()
+    case 'yaml':
+      return yaml()
+    case 'html':
+      return html()
+    case 'css':
+      return css()
+    case 'lean':
+      return leanLanguageBlock
+    default:
+      return []
+  }
 }
 
 export function resolveEditorLanguageBlock(path: string | null | undefined): EditorLanguageBlock {
-  const ext = extensionOfPathBlock(path ?? '')
-  switch (ext) {
-    case 'md':
-    case 'markdown':
-    case '':
-      return {
-        kind: 'markdown',
-        id: 'markdown',
-        extension: markdown({ codeLanguages: resolveFencedCodeLanguageBlock }),
-      }
-    case 'js':
-    case 'mjs':
-    case 'cjs':
-    case 'jsx':
-      return { kind: 'code', id: 'javascript', extension: javascript({ jsx: ext === 'jsx' }) }
-    case 'ts':
-    case 'mts':
-    case 'cts':
-    case 'tsx':
-      return { kind: 'code', id: 'typescript', extension: javascript({ typescript: true, jsx: ext === 'tsx' }) }
-    case 'py':
-      return { kind: 'code', id: 'python', extension: python() }
-    case 'json':
-      return { kind: 'code', id: 'json', extension: json() }
-    case 'yml':
-    case 'yaml':
-      return { kind: 'code', id: 'yaml', extension: yaml() }
-    case 'html':
-    case 'htm':
-      return { kind: 'code', id: 'html', extension: html() }
-    case 'css':
-      return { kind: 'code', id: 'css', extension: css() }
-    case 'lean':
-      return { kind: 'code', id: 'lean', extension: leanLanguageBlock }
-    case 'sh':
-    case 'bash':
-    case 'zsh':
-    case 'toml':
-    case 'sql':
-      // Recognized as code (monospace, no markdown decorations) but no
-      // grammar pack shipped for them yet — plain highlighting.
-      return { kind: 'code', id: `plain-code-${ext}`, extension: [] }
-    default:
-      return { kind: 'plain', id: 'plain', extension: [] }
-  }
+  const { kind, id, ext } = editorLanguageKindBlock(path)
+  return { kind, id, extension: grammarForBlock(id, ext) }
 }
