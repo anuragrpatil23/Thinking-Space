@@ -6,6 +6,8 @@
 // filings.csv:  date,form,report_date,accession,document,cik,items
 // (items: an 8-K's item numbers, "2.02 9.01"; files from before it was kept have none)
 
+import { csvCellBlock } from './csvLineBlock'
+
 export interface SecFilingBlock {
   /** The day it was filed, YYYY-MM-DD */
   date: string
@@ -86,10 +88,8 @@ export function secFilingsFromSubmissionsBlock(body: string | null, cik: number,
   }
 }
 
-const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-
 export function secFilingsCsvBlock(filings: SecFilingBlock[]): string {
-  return [HEADER, ...filings.map(f => [f.date, f.form, f.reportDate, f.accession, f.document, String(f.cik), f.items ?? ''].map(cell).join(','))].join('\n') + '\n'
+  return [HEADER, ...filings.map(f => [f.date, f.form, f.reportDate, f.accession, f.document, String(f.cik), f.items ?? ''].map(csvCellBlock).join(','))].join('\n') + '\n'
 }
 
 export function parseSecFilingsCsvBlock(text: string | null): SecFilingBlock[] {

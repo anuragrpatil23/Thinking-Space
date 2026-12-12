@@ -12,7 +12,10 @@
 // by the position file's name. Those were moved here that day, so the oldest
 // rows carry that name as their position id.
 
+import { csvCellBlock } from './csvLineBlock'
+
 export const POSITION_HISTORY_DIR_BLOCK = 'position-history'
+
 export const POSITION_MARKS_HEADER_BLOCK = 'synced_at,position_id,account,kind,expiry,strike,right,quantity,avg_cost,last_price,market_value,unrealized_pl'
 
 export interface PositionMarkBlock {
@@ -36,10 +39,6 @@ export interface PositionMarkBlock {
 
 /** The month's file for a sync at `at`, relative to the company folder. */
 export const webullMarksMonthFileBlock = (at: string) => `${POSITION_HISTORY_DIR_BLOCK}/webull-${at.slice(0, 7)}.csv`
-
-function csvCellBlock(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
-}
 
 /** The marks whose figures differ from their position's last row in `existing` (all of them when it has none). */
 export function changedMarksBlock(existing: string | null, marks: PositionMarkBlock[]): PositionMarkBlock[] {
