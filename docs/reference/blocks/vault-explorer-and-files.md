@@ -2,7 +2,7 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching the explorer tree, reading or writing vault files, creating, renaming, moving or deleting a path, how a platform reaches the vault, or a folder's `_map.md`.
 
-Three layers, top to bottom. `VaultExplorerBlock` draws the tree and knows nothing about disks: everything arrives as a prop. `fileSystemOrch` says what a file operation means (a free name, links that must follow a move). `fsBlock` moves the bytes, once per platform. The cache, sync, search and linked code folders are in [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md).
+Three layers, top to bottom. `VaultExplorerBlock` draws the tree and knows nothing about disks: everything arrives as a prop. `fileSystemOrch` says what a file operation means (a free name, links that must follow a move). `fsBlock` moves the bytes, once per platform. The cache, sync, search and linked code folders are in [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md); the save path of an open document is in [document-viewer-and-saving.md](document-viewer-and-saving.md).
 
 Paths are under `frontend/src/`.
 

@@ -1,0 +1,68 @@
+# The document viewer and saving
+
+Part of the [key blocks reference](README.md). **Open when:** touching how a file opens, which viewer a kind of file gets, view and edit mode, autosave, conflicts, revision history, or what loads when a file opens.
+
+The rules about never losing text are in [DURABILITY.md](../../contracts/DURABILITY.md); the editor engine is in [EDITOR.md](../../contracts/EDITOR.md). The New Note composer saves by its own path: [notes-and-editor.md](notes-and-editor.md).
+
+Paths are under `frontend/src/`.
+
+## From a path to a viewer
+
+Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from `components/orchestrators/MarkdownViewerOrch.tsx`. That shows a sheet at the side. The explorer, the notebook and canvas tiles mount the same viewer in place. All of them import `MarkdownDocumentLazyBlock`, never `MarkdownDocumentBlock`, so the viewer stays out of the startup code.
+
+`components/lego_blocks/integrations/MarkdownDocumentBlock.tsx` is, despite its name, **the viewer for every kind of file**. The function at the bottom picks by path, and the order matters:
+
+| Path | Viewer | Can edit |
+|---|---|---|
+| a web link file | `UrlDocumentBlock` | no |
+| csv, tsv, xlsx, a Google Sheet file | `TableDocumentBlock` | yes |
+| a Google Doc file, docx | `GoogleDocDocumentBlock` | its link and details, not a docx's text |
+| an image | `ImageDocumentRuntimeBlock`, same file | no |
+| pdf, epub | `ReaderDocumentRuntimeBlock`, same file, around `PdfDocumentBlock` or `EpubDocumentBlock` | highlights and ink, kept elsewhere |
+| an extension not in `SUPPORTED_TEXT_EXTENSIONS_BLOCK` | a page offering the default app | no |
+| everything else | `MarkdownTextDocumentRuntimeBlock`, same file | yes |
+
+- **The last one is four viewers in one.** Markdown, code, HTML and Excalidraw drawings share its state, its save and its conflict handling, and part by flags (`isExcalidrawDoc`, `isHtmlDoc`, `isCodeDoc`). When you change "save" or "done" there, check both the text road and the drawing road.
+- **A new kind of file** gets its own block and a line in this function, loaded lazily. Adding its extension to the text list instead opens it as text.
+- **HTML from a linked code folder is shown as source and never run.** It is someone's code, not a page the person kept.
+- `countsAsReading` is off unless a caller turns it on. The viewer also mounts inside canvas tiles and previews, and each of those would otherwise count time for a document nobody is reading. See [reading-attention.md](reading-attention.md).
+- `active={false}` means mounted but hidden. The explorer keeps recent documents mounted so going back is instant, so a listener on `window` must check `active`.
+
+## View and edit
+
+- View and edit are two modes of one component, so the header, the scroll box and the save state stay put. `MarkdownRichEditorBlock` is the editor.
+- **A click never starts editing.** Holding for 450 ms does, at the place held, on every device. It gives way if the pointer moves 10 px or a selection appears. That way a click meant for reading cannot change a note. Drawings and HTML are edited only from the button.
+- **Done** saves and returns to reading. **✕** saves and closes, and stays open if the save fails. Escape inside the editor does what Done does. All go through `flushEdits`; a new way out of editing must too.
+
+## How each kind is saved
+
+| Kind | When | Through |
+|---|---|---|
+| Markdown, code, HTML | 900 ms after the last key; ⌘S, Done and ✕ at once | `saveMarkdownDocument` |
+| Excalidraw drawing | 2 s after the last change; the same buttons | `saveMarkdownDocument`, after the drawing guard |
+| Table | only when Save is pressed | `saveTableDocument` |
+| Google Doc or Sheet file | only when Save is pressed | `saveGoogleDocDocument`, `saveTableDocument` |
+| Ink on a ruled notebook page | 600 ms after the last stroke | `saveMarkdownDocument` |
+| PDF and EPUB highlights, ink | their own journal and store | [HIGHLIGHTS.md](../../contracts/HIGHLIGHTS.md), never through here |
+
+The three save functions are in `services/orchestrators/` (`markdownDocumentsOrch`, `tableDocumentsOrch`, `googleDocDocumentsOrch`) and take the same steps in the same order: **read what is on disk now, refuse if it changed, write a snapshot, write the file, prune old snapshots.**
+
+- **"It changed" means the modified time or the hash differs** from what the document was opened with. The time alone is enough, so a sync that only touches the file counts as a conflict. The error carries the content now on disk, and the banner offers to load it. While a conflict stands, autosave stops.
+- **The saved file is not exactly what was typed.** A real change to a note in the vault also sets `updated_at`. So do not compare the buffer with the disk to find out if something changed: compare the hash the save returned. A file outside the vault is written as typed, because it is someone else's document.
+- **The saved copy in memory is trusted only while time and size match** (`readMarkdownDocument`). Two readers of one file at the same moment share one read.
+- **A change from outside** is put in place without a loading state, so the reader keeps their position. If the person has unsaved text they get the conflict banner. An open drawing is left alone, and its next save finds the conflict.
+- **A drawing has three protections that text does not need** (`MarkdownDocumentBlock`, `excalidrawSaveGuardBlock`, `useExcalidrawDraftJournalBlock`). An autosave that would drop most of the elements or text is refused: the app once died on iPad with an empty canvas attached, and the next autosave would have written that over a book-length drawing. A save the person asks for is let through. What was drawn since the last save is kept in a journal and offered back after a crash, never applied by itself.
+- **Plain text in this viewer has no journal.** Autosave is its only second copy. The composer has both tiers of the durability ladder.
+
+## The copy kept before every save
+
+- `services/lego_blocks/integrations/revisionHistoryBlock.ts` — the snapshot goes to `.thinking-space/revisions/<day>/<time>--<path>` before the file is written, and the newest five are kept. If the snapshot cannot be written the save fails: a file is never overwritten without a copy. A save that changes nothing makes no snapshot.
+- **The snapshot's name is also the key pruning matches on.** Change how it is built and every snapshot already on disk is stranded. A long name is cut for the file system's limit and loses its extension, which is why the writer is told "text" or "bytes" and never works it out from the name.
+- **Pruning runs on every autosave, and there is a folder for each day of use.** So it remembers which finished days hold nothing of a document, and skips those. Any folder a delete depends on is listed again first. Trusting the remembered list for the delete itself would count snapshots that are already gone, and remove one too many. `tests/revisionHistoryBlock.test.ts`.
+
+## What loads when a file opens
+
+- **A plain note must not load the library of another kind of file.** It once loaded all of them: 2.9 MB of script before the first note, and a pdf.js worker on iPad. It is now 0.37 MB (measured 2026-12-11). Excalidraw, pdf.js, the EPUB reader, the table grid and the code view each load when a file of that kind opens. The rich editor loads once the note is on screen.
+- **They go through `preloadableLazyBlock`, not plain `lazy`.** Plain `lazy` shows its fallback for a frame even when the code is already here, so pressing the pencil flashed an empty editor. A preloaded one appears in the same frame. EPUB is the exception: it has no preload.
+- Two small units exist so the viewer can ask a question without loading the library that usually answers it: `excalidrawSceneReadBlock` reads a drawing's file, and `editorLanguageKindBlock` says whether a file is code.
+- `tests/documentViewerImports.test.ts` walks the static imports from `MarkdownDocumentBlock` and fails, naming the chain, when a heavy library is reachable again. Fix the import, not the list in the test. The wider rule is in [STARTUP-PERFORMANCE.md](../../contracts/STARTUP-PERFORMANCE.md).
