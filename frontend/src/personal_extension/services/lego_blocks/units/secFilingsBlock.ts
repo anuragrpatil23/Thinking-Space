@@ -118,38 +118,3 @@ export function annualReportPathBlock(folder: string, f: Pick<SecFilingBlock, 'f
   if (f.form === 'ARS' && /\.pdf$/i.test(f.document)) return `${folder}/annual/${year} annual report.pdf`
   return null
 }
-
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', mdash: '—', ndash: '–', hellip: '…', bull: '•', reg: '®', trade: '™', copy: '©' }
-
-function decodeEntitiesBlock(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
-    if (code[0] === '#') {
-      const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
-      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m
-    }
-    return ENTITIES[code.toLowerCase()] ?? m
-  })
-}
-
-/**
- * A filing's HTML as readable text: blocks become paragraphs, table rows become
- * lines with cells split by " | ", and the inline XBRL header (machine data
- * the reader never sees) is dropped. Plain string work, no DOM: a 10-K can be
- * 10 MB, and parsing that into a document would stall the window.
- */
-export function filingHtmlToTextBlock(html: string): string {
-  const text = html
-    .replace(/<ix:header[\s\S]*?<\/ix:header>/gi, '')
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<\/(td|th)>/gi, ' | ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|tr|li|h[1-6]|table|section)>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-  return decodeEntitiesBlock(text)
-    .split('\n')
-    .map(line => line.replace(/[ \t ]+/g, ' ').replace(/(\s*\|\s*)+$/, '').replace(/^(\s*\|\s*)+/, '').trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
