@@ -1,11 +1,9 @@
 import yaml from 'js-yaml'
 import { getNodesUnderPath } from '@/services/lego_blocks/integrations/dbBlock'
 import {
-  LEGACY_POSITION_MARKS_FILE_BLOCK,
   POSITION_HISTORY_DIR_BLOCK,
   appendPositionMarksBlock,
   changedMarksBlock,
-  legacyPositionMarksBlock,
   webullMarksMonthFileBlock,
   type PositionMarkBlock,
 } from '../units/positionMarksCsvBlock'
@@ -393,13 +391,6 @@ export async function syncWebullExecutionStorageBlock(
         const existing = (await fs.exists(path)) ? await fs.read(path) : null
         await fs.write(path, appendPositionMarksBlock(existing, rows))
       }
-      // An old single file moves over once: its rows into the month files
-      // first, and only then is it removed, so a failure in between loses nothing
-      const legacyPath = joinPathBlock(companyDir, LEGACY_POSITION_MARKS_FILE_BLOCK)
-      if (await fs.exists(legacyPath)) {
-        for (const [file, rows] of legacyPositionMarksBlock(await fs.read(legacyPath))) await appendTo(file, rows)
-        await fs.delete(legacyPath)
-      }
       if (marks.length > 0) {
         // Only the positions whose figures moved since their last row
         const file = webullMarksMonthFileBlock(markedAt)
@@ -534,16 +525,21 @@ export async function readWebullExecutionOverviewBlock(
   const companies: WebullCompanyOverviewBlock[] = []
   const positionsByCompany = await readPositionSummariesBlock(fs, executionRoot, listedRoot.folders.map(f => joinPathBlock(executionRoot, f)))
 
-  for (const folder of listedRoot.folders) {
+  // The index files are read from disk, all at once: this folder is kept out of the app's cache
+  // (webullExecutionSettingsOrch excludes it from indexing), so IndexedDB does not have them.
+  const indexes = await Promise.all(listedRoot.folders.map(async (folder) => {
     const ticker = normalizeTickerBlock(folder)
-    if (!ticker) continue
+    if (!ticker) return null
     const companyDir = joinPathBlock(executionRoot, folder)
-    const indexFileName = `${ticker}-index.md`
-    const indexFilePath = joinPathBlock(companyDir, indexFileName)
-    if (!(await fs.exists(indexFilePath))) continue
+    const indexFilePath = joinPathBlock(companyDir, `${ticker}-index.md`)
+    if (!(await fs.exists(indexFilePath))) return null
+    return { ticker, companyDir, indexFilePath, text: await fs.read(indexFilePath) }
+  }))
 
-    const parsed = parseMarkdownFrontmatterBlock(await fs.read(indexFilePath))
-    const frontmatter = parsed.frontmatter
+  for (const index of indexes) {
+    if (!index) continue
+    const { ticker, companyDir, indexFilePath } = index
+    const { frontmatter } = parseMarkdownFrontmatterBlock(index.text)
     // An ignored company keeps its folder (old positions and all) but isn't listed
     if (frontmatter.ignored === true || String(frontmatter.ignored ?? '').toLowerCase() === 'yes') continue
     // A company's positions are its position files: open in positions/, closed in archived_positions/
@@ -629,11 +625,6 @@ export async function readWebullOverallCacheBlock(
     assetsPositions: parsed.assets_positions ?? null,
     source,
   }
-}
-
-/** Every file in a company's archived_positions folder, read whole: the index keeps no last value or closing day for them. */
-export async function readWebullArchivedPositionsBlock(executionRoot: string, companyTicker: string, fsParam?: VaultFS): Promise<WebullPositionSummaryBlock[]> {
-  return readWebullPositionFolderBlock(executionRoot, companyTicker, ARCHIVED_POSITIONS_DIR_NAME_BLOCK, fsParam)
 }
 
 /** A company's positions as the sync last wrote them: open (positions/) and closed (archived_positions/). */

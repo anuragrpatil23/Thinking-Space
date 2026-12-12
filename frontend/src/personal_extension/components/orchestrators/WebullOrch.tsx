@@ -162,7 +162,6 @@ function toSnapshotFromCacheBlock(
       accountPositionsLegacy: null,
       assetsAccount: null,
       assetsPositions: null,
-      marketQuotes: null,
     },
     selectedAccount,
     accounts,
@@ -171,7 +170,6 @@ function toSnapshotFromCacheBlock(
     accountPositionsLegacy: cache.accountPositionsLegacy,
     assetsAccount: null,
     assetsPositions: cache.assetsPositions,
-    marketQuotes: null,
     attempts: [
       `Loaded cache file: ${cache.overallPath}`,
       `Cache source: ${cache.source}`,
@@ -621,7 +619,6 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
         accountPositionsLegacy: null,
         assetsAccount: null,
         assetsPositions: null,
-        marketQuotes: null,
       }}
       selectedAccount={snapshot?.selectedAccount ?? null}
       accounts={snapshot?.accounts ?? []}
@@ -630,7 +627,6 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
       accountPositionsLegacy={snapshot?.accountPositionsLegacy ?? null}
       assetsAccount={snapshot?.assetsAccount ?? null}
       assetsPositions={snapshot?.assetsPositions ?? null}
-      marketQuotes={snapshot?.marketQuotes ?? null}
       warnings={snapshot?.warnings ?? []}
       attempts={snapshot?.attempts ?? []}
       executionRoot={executionRoot}

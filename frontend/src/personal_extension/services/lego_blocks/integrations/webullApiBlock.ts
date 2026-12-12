@@ -19,58 +19,9 @@ const DEFAULT_ACCOUNT_POSITIONS_CANDIDATE_PATHS_BLOCK = [
   '/app/account/positions',
 ]
 
-const DEFAULT_ASSETS_ACCOUNT_CANDIDATE_PATHS_BLOCK = [
-  '/openapi/assets/account',
-  '/openapi/assets/balance',
-  '/assets/account',
-  '/assets/balance',
-]
-
-const DEFAULT_INSTRUMENT_STOCK_BY_TICKER_IDS_CANDIDATE_PATHS_BLOCK = [
-  '/openapi/instrument/stock/list-by-ticker-ids',
-]
-
-const DEFAULT_INSTRUMENT_OPTION_BY_TICKER_IDS_CANDIDATE_PATHS_BLOCK = [
-  '/openapi/instrument/option/list-by-ticker-ids',
-]
-
-const DEFAULT_TRADE_INSTRUMENT_CANDIDATE_PATHS_BLOCK = [
-  '/trade/instrument',
-  '/openapi/trade/instrument',
-]
-
-const DEFAULT_MARKET_QUOTES_CANDIDATE_PATHS_BLOCK = [
-  '/openapi/market-data/stock/snapshot',
-  '/openapi/market-data/stock/quotes',
-  '/market-data/stock/snapshot',
-  '/market-data/stock/quotes',
-]
-
-const QUOTE_QUERY_VARIANTS_BLOCK: Array<Record<string, string>> = [
-  { symbols: '__SYMBOLS__' },
-  { symbols: '__SYMBOLS__', category: 'US_STOCK' },
-  { stock_ticker_ids: '__SYMBOLS__' },
-  { stock_ticker_ids: '__SYMBOLS__', category: 'US_STOCK' },
-  { ticker_ids: '__SYMBOLS__' },
-]
-
 const DEFAULT_POSITIONS_PAGE_SIZE_BLOCK = 100
 const MAX_POSITIONS_PAGE_FETCH_BLOCK = 50
-const MAX_INSTRUMENT_LOOKUP_IDS_PER_REQUEST_BLOCK = 40
 const WEBULL_PAGINATION_STAGGER_MS_BLOCK = 350
-
-const INSTRUMENT_QUERY_VARIANTS_BLOCK: Array<(idsCsv: string) => Record<string, string>> = [
-  idsCsv => ({ ticker_ids: idsCsv }),
-  idsCsv => ({ stock_ticker_ids: idsCsv }),
-  idsCsv => ({ instrument_ids: idsCsv }),
-  idsCsv => ({ ids: idsCsv }),
-]
-
-const TRADE_INSTRUMENT_QUERY_VARIANTS_BLOCK: Array<(instrumentId: string) => Record<string, string>> = [
-  instrumentId => ({ instrument_id: instrumentId }),
-  instrumentId => ({ ticker_id: instrumentId }),
-  instrumentId => ({ id: instrumentId }),
-]
 
 interface WebullAccessTokenBlock {
   token: string
@@ -135,13 +86,6 @@ function buildEndpointBlock(
     }
   }
   return url.toString()
-}
-
-function withOpenApiBaseUrlBlock(config: WebullConfigBlock): WebullConfigBlock {
-  return {
-    ...config,
-    baseUrl: config.openApiBaseUrl,
-  }
 }
 
 const WEBULL_RATE_LIMIT_RETRY_MAX_BLOCK = 4
@@ -408,17 +352,6 @@ async function signedGetBlock(
   return signedRequestBlock('GET', endpoint, { accessToken: options?.accessToken })
 }
 
-function resolveQuoteQueryVariantsBlock(symbols: string[]): Array<Record<string, string>> {
-  const csv = symbols.join(',')
-  return QUOTE_QUERY_VARIANTS_BLOCK.map(variant => {
-    const next: Record<string, string> = {}
-    for (const [key, value] of Object.entries(variant)) {
-      next[key] = value === '__SYMBOLS__' ? csv : value
-    }
-    return next
-  })
-}
-
 function asRecordBlock(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   return value as Record<string, unknown>
@@ -488,31 +421,6 @@ function resolveLastInstrumentCursorBlock(value: unknown): string | null {
     lastHolding.positionId,
     lastHolding.id,
   )
-}
-
-function extractCollectionRowsBlock(value: unknown): Array<Record<string, unknown>> {
-  if (Array.isArray(value)) return asRecordArrayBlock(value)
-  const row = asRecordBlock(value)
-  if (!row) return []
-
-  const candidateKeys = ['items', 'list', 'data', 'rows', 'result', 'instruments', 'holdings', 'positions']
-  for (const key of candidateKeys) {
-    const nested = row[key]
-    if (Array.isArray(nested)) {
-      return asRecordArrayBlock(nested)
-    }
-  }
-  return []
-}
-
-function splitIntoChunksBlock<T>(items: T[], chunkSize: number): T[][] {
-  if (items.length === 0) return []
-  const normalizedChunkSize = Math.max(1, chunkSize)
-  const chunks: T[][] = []
-  for (let index = 0; index < items.length; index += normalizedChunkSize) {
-    chunks.push(items.slice(index, index + normalizedChunkSize))
-  }
-  return chunks
 }
 
 async function fetchPaginatedPositionsByCandidatePathsBlock(
@@ -608,115 +516,6 @@ async function fetchPaginatedPositionsByCandidatePathsBlock(
   throw new Error(`${errorLabel} route not found for candidate paths: ${attempts.join(', ')}`)
 }
 
-async function fetchInstrumentByTickerIdsBlock(
-  config: WebullConfigBlock,
-  candidatePaths: string[],
-  ids: string[],
-  errorLabel: string,
-): Promise<WebullApiResultBlock> {
-  const normalizedIds = Array.from(new Set(
-    ids
-      .map(value => value.trim())
-      .filter(Boolean),
-  ))
-  if (normalizedIds.length === 0) {
-    throw new Error(`${errorLabel} requires at least one ticker id.`)
-  }
-
-  const requestedAt = new Date().toISOString()
-  const attempts: string[] = []
-  const mergedRows: Array<Record<string, unknown>> = []
-  const rawResponses: unknown[] = []
-  let firstSuccessEndpoint: string | null = null
-
-  const chunks = splitIntoChunksBlock(normalizedIds, MAX_INSTRUMENT_LOOKUP_IDS_PER_REQUEST_BLOCK)
-  for (const chunk of chunks) {
-    const idsCsv = chunk.join(',')
-    let chunkResolved = false
-
-    for (const path of candidatePaths) {
-      for (const queryFactory of INSTRUMENT_QUERY_VARIANTS_BLOCK) {
-        const endpoint = buildEndpointBlock(config.baseUrl, path, queryFactory(idsCsv))
-        const response = await signedGetBlock(endpoint)
-        const queryString = new URL(endpoint).searchParams.toString()
-        attempts.push(`${path}?${queryString} -> HTTP ${response.status}`)
-
-        if (response.status >= 200 && response.status < 300) {
-          if (!firstSuccessEndpoint) firstSuccessEndpoint = endpoint
-          rawResponses.push(response.data)
-          mergedRows.push(...extractCollectionRowsBlock(response.data))
-          chunkResolved = true
-          break
-        }
-
-        if (response.status === 404 || response.status === 400 || response.status === 422) {
-          continue
-        }
-
-        throw new Error(`${errorLabel} failed at ${path} (HTTP ${response.status}): ${buildErrorPreviewBlock(response.data)}`)
-      }
-
-      if (chunkResolved) break
-    }
-
-    if (!chunkResolved) {
-      throw new Error(`${errorLabel} route/params not found for ids chunk: ${idsCsv}`)
-    }
-  }
-
-  return {
-    endpoint: firstSuccessEndpoint ?? 'not-requested',
-    requestedAt,
-    data: {
-      items: mergedRows,
-      raw_responses: rawResponses,
-      request_id_count: normalizedIds.length,
-    },
-    attempts,
-  }
-}
-
-async function fetchByPathCandidatesBlock(
-  config: WebullConfigBlock,
-  candidatePaths: string[],
-  options?: {
-    query?: Record<string, string | number | boolean | null | undefined>
-    continueStatuses?: number[]
-    errorLabel?: string
-  },
-): Promise<WebullApiResultBlock> {
-  const continueStatuses = new Set(options?.continueStatuses ?? [404])
-  const requestedAt = new Date().toISOString()
-  const attempts: string[] = []
-
-  for (const path of candidatePaths) {
-    const endpoint = buildEndpointBlock(config.baseUrl, path, options?.query)
-    const response = await signedGetBlock(endpoint)
-
-    if (response.status >= 200 && response.status < 300) {
-      attempts.push(`${path} -> HTTP ${response.status}`)
-      return {
-        endpoint,
-        requestedAt,
-        data: response.data,
-        attempts,
-      }
-    }
-
-    attempts.push(`${path} -> HTTP ${response.status}`)
-
-    if (continueStatuses.has(response.status)) {
-      continue
-    }
-
-    const label = options?.errorLabel ?? 'Webull request'
-    throw new Error(`${label} failed at ${path} (HTTP ${response.status}): ${buildErrorPreviewBlock(response.data)}`)
-  }
-
-  const label = options?.errorLabel ?? 'Webull request'
-  throw new Error(`${label} route not found for candidate paths: ${attempts.join(', ')}`)
-}
-
 export async function fetchWebullAccountListBlock(): Promise<WebullApiResultBlock> {
   assertElectronRuntimeBlock()
   const config = getWebullConfigBlock()
@@ -783,29 +582,6 @@ export async function fetchWebullAccountPositionsBlock(accountId: string): Promi
   )
 }
 
-export async function fetchWebullAssetsAccountBlock(accountId: string): Promise<WebullApiResultBlock> {
-  assertElectronRuntimeBlock()
-  const normalizedAccountId = accountId.trim()
-  if (!normalizedAccountId) {
-    throw new Error('Account id is required for assets account request.')
-  }
-
-  const config = withOpenApiBaseUrlBlock(getWebullConfigBlock())
-  const candidatePaths = resolvePathCandidatesBlock(undefined, DEFAULT_ASSETS_ACCOUNT_CANDIDATE_PATHS_BLOCK)
-  try {
-    return await fetchByPathCandidatesBlock(config, candidatePaths, {
-      continueStatuses: [404, 400, 422],
-      errorLabel: 'Webull OpenAPI assets account',
-    })
-  } catch {
-    return fetchByPathCandidatesBlock(config, candidatePaths, {
-      query: { account_id: normalizedAccountId },
-      continueStatuses: [404, 400, 422],
-      errorLabel: 'Webull OpenAPI assets account',
-    })
-  }
-}
-
 export async function fetchWebullAssetsPositionsBlock(accountId: string): Promise<WebullApiResultBlock> {
   assertElectronRuntimeBlock()
   const normalizedAccountId = accountId.trim()
@@ -835,181 +611,6 @@ export async function fetchWebullAssetsPositionsBlock(accountId: string): Promis
     data: response.data,
     attempts,
   }
-}
-
-export async function fetchWebullStockInstrumentsByTickerIdsBlock(
-  tickerIds: string[],
-): Promise<WebullApiResultBlock> {
-  assertElectronRuntimeBlock()
-  const config = getWebullConfigBlock()
-  const candidatePaths = resolvePathCandidatesBlock(undefined, DEFAULT_INSTRUMENT_STOCK_BY_TICKER_IDS_CANDIDATE_PATHS_BLOCK)
-  return fetchInstrumentByTickerIdsBlock(config, candidatePaths, tickerIds, 'Webull stock instrument lookup')
-}
-
-export async function fetchWebullOptionInstrumentsByTickerIdsBlock(
-  tickerIds: string[],
-): Promise<WebullApiResultBlock> {
-  assertElectronRuntimeBlock()
-  const config = getWebullConfigBlock()
-  const candidatePaths = resolvePathCandidatesBlock(undefined, DEFAULT_INSTRUMENT_OPTION_BY_TICKER_IDS_CANDIDATE_PATHS_BLOCK)
-  return fetchInstrumentByTickerIdsBlock(config, candidatePaths, tickerIds, 'Webull option instrument lookup')
-}
-
-export async function fetchWebullTradeInstrumentsByIdsBlock(
-  instrumentIds: string[],
-): Promise<WebullApiResultBlock> {
-  assertElectronRuntimeBlock()
-  const normalizedIds = Array.from(new Set(
-    instrumentIds
-      .map(value => value.trim())
-      .filter(Boolean),
-  ))
-  if (normalizedIds.length === 0) {
-    throw new Error('Webull trade instrument lookup requires at least one instrument id.')
-  }
-
-  const config = getWebullConfigBlock()
-  const candidatePaths = resolvePathCandidatesBlock(undefined, DEFAULT_TRADE_INSTRUMENT_CANDIDATE_PATHS_BLOCK)
-  const requestedAt = new Date().toISOString()
-  const attempts: string[] = []
-
-  const rowsById = new Map<string, Record<string, unknown>>()
-  let firstSuccessEndpoint: string | null = null
-  let sawRateLimit = false
-  const unresolvedIds: string[] = []
-
-  for (const instrumentId of normalizedIds) {
-    let resolved = false
-
-    for (const path of candidatePaths) {
-      for (const queryFactory of TRADE_INSTRUMENT_QUERY_VARIANTS_BLOCK) {
-        const endpoint = buildEndpointBlock(config.baseUrl, path, queryFactory(instrumentId))
-        const response = await signedGetBlock(endpoint)
-        const queryString = new URL(endpoint).searchParams.toString()
-        attempts.push(`${path}?${queryString} -> HTTP ${response.status}`)
-
-        if (response.status >= 200 && response.status < 300) {
-          if (!firstSuccessEndpoint) firstSuccessEndpoint = endpoint
-          const rows = extractCollectionRowsBlock(response.data)
-          if (rows.length > 0) {
-            for (const row of rows) {
-              const key = firstNonEmptyStringBlock(
-                row.instrument_id,
-                row.instrumentId,
-                row.id,
-                instrumentId,
-              )
-              if (!key) continue
-              rowsById.set(key, row)
-            }
-          } else {
-            const single = asRecordBlock(response.data)
-            if (single) {
-              const key = firstNonEmptyStringBlock(
-                single.instrument_id,
-                single.instrumentId,
-                single.id,
-                instrumentId,
-              )
-              if (key) {
-                rowsById.set(key, single)
-              }
-            }
-          }
-          resolved = true
-          break
-        }
-
-        if (response.status === 404 || response.status === 400 || response.status === 422) {
-          continue
-        }
-        if (response.status === 429) {
-          sawRateLimit = true
-          continue
-        }
-
-        throw new Error(`Webull trade instrument lookup failed at ${path} (HTTP ${response.status}): ${buildErrorPreviewBlock(response.data)}`)
-      }
-
-      if (resolved) break
-    }
-
-    if (!resolved) {
-      unresolvedIds.push(instrumentId)
-    }
-  }
-
-  if (rowsById.size === 0) {
-    if (sawRateLimit) {
-      throw new Error('Webull trade instrument lookup hit rate limit before resolving any metadata.')
-    }
-    const sample = unresolvedIds.slice(0, 8).join(',')
-    throw new Error(`Webull trade instrument lookup route/params not found for ids. Sample unresolved ids: ${sample}`)
-  }
-
-  return {
-    endpoint: firstSuccessEndpoint ?? 'not-requested',
-    requestedAt,
-    data: {
-      items: Array.from(rowsById.values()),
-      requested_id_count: normalizedIds.length,
-      resolved_id_count: rowsById.size,
-      unresolved_ids: unresolvedIds,
-      rate_limited: sawRateLimit,
-    },
-    attempts,
-  }
-}
-
-export async function fetchWebullMarketQuotesBlock(symbols: string[]): Promise<WebullApiResultBlock> {
-  assertElectronRuntimeBlock()
-  const normalizedSymbols = symbols
-    .map(symbol => symbol.trim().toUpperCase())
-    .filter(Boolean)
-
-  if (normalizedSymbols.length === 0) {
-    throw new Error('At least one quote symbol is required.')
-  }
-
-  const config = getWebullConfigBlock()
-  const candidatePaths = resolvePathCandidatesBlock(
-    config.marketSnapshotPath,
-    [
-      ...(config.marketQuotesPath ? [config.marketQuotesPath] : []),
-      ...DEFAULT_MARKET_QUOTES_CANDIDATE_PATHS_BLOCK,
-    ],
-  )
-  const queryVariants = resolveQuoteQueryVariantsBlock(normalizedSymbols)
-
-  const requestedAt = new Date().toISOString()
-  const attempts: string[] = []
-
-  for (const path of candidatePaths) {
-    for (const query of queryVariants) {
-      const endpoint = buildEndpointBlock(config.baseUrl, path, query)
-      const response = await signedGetBlock(endpoint)
-
-      if (response.status >= 200 && response.status < 300) {
-        attempts.push(`${path}?${new URL(endpoint).searchParams.toString()} -> HTTP ${response.status}`)
-        return {
-          endpoint,
-          requestedAt,
-          data: response.data,
-          attempts,
-        }
-      }
-
-      attempts.push(`${path}?${new URL(endpoint).searchParams.toString()} -> HTTP ${response.status}`)
-      if (response.status === 404 || response.status === 400 || response.status === 422) {
-        continue
-      }
-
-      throw new Error(`Webull market quotes failed at ${path} (HTTP ${response.status}): ${buildErrorPreviewBlock(response.data)}`)
-    }
-  }
-
-  const sample = attempts.slice(0, 4).join(', ')
-  throw new Error(`Webull market quotes route/params not found after ${attempts.length} attempts. Sample: ${sample}`)
 }
 
 // An account's orders in a time window, with when each one filled. Webull's

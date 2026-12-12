@@ -1,7 +1,7 @@
 // F9 "study record" markdown parser.
 // Schema documented in vault: acceleration_core/F9/F9-execution/watchlist/dell-study.md (worked example).
 
-import yaml from 'js-yaml'
+import { readFrontmatterAndBodyBlock } from './recordFrontmatterBlock'
 
 export type WebullStudyStatusBlock =
   | 'own-at-right-price'
@@ -63,35 +63,6 @@ export interface WebullStudyRecordBlock {
   body: string
   rawFrontmatter: Record<string, unknown>
   parseWarnings: string[]
-}
-
-const FM_OPEN_BLOCK = '---'
-const FM_CLOSE_RE_BLOCK = /^---\s*$/m
-
-function parseFrontmatterAndBodyBlock(content: string): {
-  frontmatter: Record<string, unknown> | null
-  body: string
-} {
-  const trimmed = content.trimStart()
-  if (!trimmed.startsWith(FM_OPEN_BLOCK)) {
-    return { frontmatter: null, body: content }
-  }
-  const afterOpen = trimmed.indexOf('\n')
-  if (afterOpen === -1) return { frontmatter: null, body: content }
-  const rest = trimmed.slice(afterOpen + 1)
-  const closeMatch = FM_CLOSE_RE_BLOCK.exec(rest)
-  if (!closeMatch) return { frontmatter: null, body: content }
-  const yamlStr = rest.slice(0, closeMatch.index)
-  const body = rest.slice(closeMatch.index + closeMatch[0].length).replace(/^\n/, '')
-  try {
-    const loaded = yaml.load(yamlStr)
-    if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
-      return { frontmatter: loaded as Record<string, unknown>, body }
-    }
-  } catch {
-    // fall through
-  }
-  return { frontmatter: null, body }
 }
 
 function asStringOrNullBlock(value: unknown): string | null {
@@ -301,7 +272,7 @@ export function parseWebullStudyRecordBlock(input: {
   content: string
 }): WebullStudyRecordBlock | null {
   const { filePath, fileName, content } = input
-  const { frontmatter, body } = parseFrontmatterAndBodyBlock(content)
+  const { frontmatter, body } = readFrontmatterAndBodyBlock(content)
   const warnings: string[] = []
 
   if (!frontmatter) {

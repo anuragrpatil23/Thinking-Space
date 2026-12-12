@@ -52,12 +52,6 @@ export function normalizeWebullExecutionSettingsBlock(
   }
 }
 
-export function getDefaultWebullExecutionSettingsBlock(): WebullExecutionSettingsBlock {
-  return {
-    executionFolderPath: DEFAULT_Webull_EXECUTION_FOLDER_PATH_BLOCK,
-  }
-}
-
 export function readWebullExecutionSettingsBlock(): WebullExecutionSettingsBlock {
   const raw = getJsonStorageItem<Partial<WebullExecutionSettingsBlock> | null>(
     STORAGE_KEYS.webullExecutionSettings,

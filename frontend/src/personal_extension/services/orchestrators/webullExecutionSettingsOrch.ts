@@ -1,5 +1,4 @@
 import {
-  getDefaultWebullExecutionSettingsBlock,
   readWebullExecutionSettingsBlock,
   writeWebullExecutionSettingsBlock,
   type WebullExecutionSettingsBlock,
@@ -21,10 +20,6 @@ import {
 import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/units/vaultGitignoreBlock'
 
 export type { WebullExecutionSettingsBlock }
-
-export function getDefaultWebullExecutionSettingsOrch(): WebullExecutionSettingsBlock {
-  return getDefaultWebullExecutionSettingsBlock()
-}
 
 // Tracks the currently-registered Webull prefix so changes can swap cleanly.
 let registeredWebullPrefix: string | null = null

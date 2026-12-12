@@ -107,7 +107,6 @@ interface WebullWorkspaceBlockProps {
     accountPositionsLegacy: string | null
     assetsAccount: string | null
     assetsPositions: string | null
-    marketQuotes: string | null
   }
   selectedAccount: WebullSelectedAccountOrch | null
   accounts: WebullAccountSnapshotOrch[]
@@ -116,7 +115,6 @@ interface WebullWorkspaceBlockProps {
   accountPositionsLegacy: unknown | null
   assetsAccount: unknown | null
   assetsPositions: unknown | null
-  marketQuotes: unknown | null
   warnings: string[]
   attempts: string[]
   executionRoot: string | null

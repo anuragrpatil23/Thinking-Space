@@ -164,8 +164,7 @@ export function recordFailureBlock(entry: F9SyncEntryBlock | undefined, error: s
   return { ...rest, failedAt: at, error, fails: (entryFailingBlock(entry) ? entry?.fails ?? 1 : 0) + 1, ...(waitsForYou ? { waitsForYou } : {}) }
 }
 
-/** The general kinds datasets cover, from what is known of a company (unknown counts as covered). */
-export const isFundBlock = (c: F9SyncCompanyBlock) => c.facts?.type === 'fund'
+// The general kinds datasets cover, from what is known of a company (unknown counts as covered).
 /** A company, not a fund or an index: what has estimates, calls, reports */
 export const isOperatingCompanyBlock = (c: F9SyncCompanyBlock) => !c.index && c.facts?.type !== 'fund' && c.facts?.type !== 'index'
 /** Listed in the US (trades in dollars): what the SEC has filings for */
