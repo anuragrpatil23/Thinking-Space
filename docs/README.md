@@ -66,9 +66,6 @@ The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.m
 | [reference/blocks/README.md](reference/blocks/README.md) | the index of key blocks, one file per area |
 | [reference/THINKSPC-CLI.md](reference/THINKSPC-CLI.md) | the `thinkspc` capability runner and multi-agent discipline |
 | [reference/CHECKPOINT-RITUAL.md](reference/CHECKPOINT-RITUAL.md) | the ship scripts and the Telegram notification channel |
-| [reference/MODEL-DIAGRAM-ENGINE.md](reference/MODEL-DIAGRAM-ENGINE.md) | the 3D model-diagram engine: files, rules, how to check it |
-| [reference/METHOD-DIAGRAMS.md](reference/METHOD-DIAGRAMS.md) | drawing one training step with that engine |
-| [reference/TRAINING-PICTURE.md](reference/TRAINING-PICTURE.md) | working notes on the training picture |
 | [ADR-004-YAML-Architecture.md](ADR-004-YAML-Architecture.md) | the YAML frontmatter schema (source of truth for hierarchy) |
 | [ADR-005-Agent-Capabilities.md](ADR-005-Agent-Capabilities.md) | the agent capability contract |
 | [ADR-006-Agent-Workspace-Schema.md](ADR-006-Agent-Workspace-Schema.md) | the organizer workspace schema |

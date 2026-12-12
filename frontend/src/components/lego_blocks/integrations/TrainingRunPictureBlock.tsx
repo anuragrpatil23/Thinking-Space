@@ -5,7 +5,7 @@
 // under the scene: the loss curve and the held-back questions are drawn in it.
 // The input followed opens in full in the app's side sheet, from the Input button
 // or a click on a piece of the batch; a choice made there moves the drawing.
-// Notes: docs/reference/TRAINING-PICTURE.md.
+// Notes: docs/reference/blocks/training-picture.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { trainingFocusAtBlock, trainingFocusBlock, type TrainingRunDataBlock, type TrainingSnapshotBlock } from '@/services/lego_blocks/units/trainingRunFormatBlock'
 import type { ModelValues } from '@/services/lego_blocks/units/modelDiagramFormatBlock'

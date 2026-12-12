@@ -1,6 +1,6 @@
 // The model-diagram format, as pure parsing and checking: a model's structure
 // (`<model>.model.yaml`) and its real values for one input (`values/<input>.json`).
-// The engine that draws it is described in docs/reference/MODEL-DIAGRAM-ENGINE.md.
+// The engine that draws it is described in docs/reference/blocks/model-diagram-engine.md.
 // A spec that does not connect is refused here, by name, so the engine only
 // ever receives one where every tensor, op, block and step resolves. Nothing
 // here reads a file; modelDiagramsOrch does that and hands the text in.

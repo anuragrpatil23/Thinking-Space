@@ -1,7 +1,7 @@
 # How the maths-1m run trains, as a method: which parts one training step has, what each reads,
 # the order they are walked through, and where they stand. The numbers are not here: they come
 # from the run's own files (run.yaml, world.json, snapshots/, values/), read at the training
-# step the page is on. Format: docs/reference/METHOD-DIAGRAMS.md.
+# step the page is on. Format: docs/reference/blocks/method-diagrams.md.
 format: method
 name: One training step, as a loop
 known_as: Next-token prediction, trained by backpropagation and gradient descent

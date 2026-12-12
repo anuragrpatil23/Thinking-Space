@@ -3,7 +3,7 @@
 // the source of every number (trainingMethodSourceBlock). Which parts a training step has, in what order and
 // where they stand is the file's to say, so another way of training is another file and no new code. A run
 // without a method file says so in plain words, and draws nothing else. Pure.
-// Notes: docs/reference/TRAINING-PICTURE.md, docs/reference/METHOD-DIAGRAMS.md.
+// Notes: docs/reference/blocks/training-picture.md, docs/reference/blocks/method-diagrams.md.
 import type { ModelSpec } from './modelDiagramFormatBlock'
 import type { MethodSpec } from './methodDiagramFormatBlock'
 import { modelDiagramStopsBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock } from './modelDiagramLayoutBlock'
