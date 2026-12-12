@@ -1,5 +1,9 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { pruneRevisionHistoryBlock } from '@/services/lego_blocks/integrations/revisionRetentionBlock'
+import {
+  pruneRevisionHistoryBlock,
+  writeRevisionSnapshotBlock,
+} from '@/services/lego_blocks/integrations/revisionHistoryBlock'
+import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 
@@ -26,21 +30,6 @@ function stampUpdatedAtBlock(content: string, nowIso: string): string {
   }
   const withLine = frontmatter.replace(/(\r?\n)(---\r?\n?)$/, `$1${line}$1$2`)
   return withLine === frontmatter ? content : withLine + body
-}
-
-function hashContent(content: string): string {
-  // FNV-1a 32-bit hash is fast and stable enough for local conflict detection.
-  let hash = 0x811c9dc5
-  for (let i = 0; i < content.length; i++) {
-    hash ^= content.charCodeAt(i)
-    hash +=
-      (hash << 1) +
-      (hash << 4) +
-      (hash << 7) +
-      (hash << 8) +
-      (hash << 24)
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
 interface MarkdownReadCacheEntry {
@@ -99,7 +88,7 @@ async function readMarkdownDocumentShared(path: string): Promise<MarkdownReadCac
       mtime: stat.mtime,
       ctime,
       size: stat.size,
-      hash: hashContent(content),
+      hash: contentHashBlock(content),
     })
   })()
 
@@ -109,42 +98,6 @@ async function readMarkdownDocumentShared(path: string): Promise<MarkdownReadCac
       markdownReadInFlightByPath.delete(path)
     }
   })
-}
-
-function buildRevisionPath(filePath: string): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  const ss = String(now.getSeconds()).padStart(2, '0')
-  const ms = String(now.getMilliseconds()).padStart(3, '0')
-  const day = `${y}-${m}-${d}`
-  const time = `${hh}${mm}${ss}-${ms}`
-
-  const safePath = filePath
-    .replace(/\//g, '__')
-    .replace(/\\/g, '__')
-    .replace(/ /g, '_')
-
-  // iOS/APFS has a 255-byte filename limit. The prefix (time--) is ~14 chars,
-  // so cap the safePath portion to keep the total filename under 200 chars.
-  // When truncated, append a short hash of the full path for uniqueness.
-  const MAX_SAFE_PATH_LEN = 180
-  const truncatedPath = safePath.length > MAX_SAFE_PATH_LEN
-    ? safePath.slice(0, MAX_SAFE_PATH_LEN) + '--' + hashContent(safePath).slice(0, 8)
-    : safePath
-
-  return `.thinking-space/revisions/${day}/${time}--${truncatedPath}`
-}
-
-function isAlreadyExistsFsError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error)
-  const normalized = message.toLowerCase()
-  return normalized.includes('already exists')
-    || normalized.includes('cannot be overwritten')
-    || normalized.includes('eexist')
 }
 
 export class MarkdownDocumentConflictError extends Error {
@@ -241,24 +194,7 @@ export async function saveMarkdownDocument(params: {
 
   let revisionPath: string | null = null
   if (currentContent !== finalContent) {
-    revisionPath = buildRevisionPath(params.path)
-    const revisionDir = revisionPath.includes('/')
-      ? revisionPath.slice(0, revisionPath.lastIndexOf('/'))
-      : ''
-    if (revisionDir) {
-      const exists = await fs.exists(revisionDir).catch(() => false)
-      if (!exists) {
-        try {
-          await fs.mkdir(revisionDir)
-        } catch (error) {
-          const appeared = await fs.exists(revisionDir).catch(() => false)
-          if (!appeared && !isAlreadyExistsFsError(error)) {
-            throw error
-          }
-        }
-      }
-    }
-    await fs.write(revisionPath, currentContent)
+    revisionPath = await writeRevisionSnapshotBlock(params.path, currentContent)
   }
 
   await fs.write(params.path, finalContent)
@@ -268,7 +204,7 @@ export async function saveMarkdownDocument(params: {
     })
   }
   const savedStat = await fs.stat(params.path)
-  const savedHash = hashContent(finalContent)
+  const savedHash = contentHashBlock(finalContent)
   writeCacheEntry(params.path, {
     path: params.path,
     content: finalContent,
