@@ -22,9 +22,9 @@ import {
   isEngineSupervisedBlock,
 } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
 import type {
+  IntelligenceFinishReason,
   IntelligenceRequest,
   IntelligenceResponse,
-  IntelligenceToolCall,
 } from '@/services/lego_blocks/units/intelligence/intelligenceRequestBlock'
 import type {
   IntelligenceProvider,
@@ -39,11 +39,8 @@ interface OpenAiChatCompletionResponse {
       // mlx_lm.server ≥0.31 emits reasoning in a separate top-level field
       // instead of inline <think> tags. Handle both.
       reasoning?: string | null
-      tool_calls?: Array<{
-        id?: string
-        type?: string
-        function?: { name?: string; arguments?: string }
-      }>
+      // Never requested, but a server's parser can still report one.
+      tool_calls?: Array<{ function?: { name?: string } }>
     }
   }>
   model?: string
@@ -53,33 +50,10 @@ interface OpenAiChatCompletionResponse {
 }
 
 function normalizeMessages(request: IntelligenceRequest): Array<Record<string, unknown>> {
-  const out: Array<Record<string, unknown>> = [{ role: 'system', content: request.system }]
-  for (const m of request.messages) {
-    if (m.role === 'tool') {
-      out.push({
-        role: 'tool',
-        tool_call_id: m.toolCallId ?? '',
-        // OpenAI tools protocol wants the tool name mirrored on the reply.
-        ...(m.toolName ? { name: m.toolName } : {}),
-        content: m.content,
-      })
-      continue
-    }
-    if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
-      out.push({
-        role: 'assistant',
-        content: m.content || null,
-        tool_calls: m.toolCalls.map(tc => ({
-          id: tc.id,
-          type: 'function',
-          function: { name: tc.name, arguments: JSON.stringify(tc.args) },
-        })),
-      })
-      continue
-    }
-    out.push({ role: m.role, content: m.content })
-  }
-  return out
+  return [
+    { role: 'system', content: request.system },
+    ...request.messages.map(m => ({ role: m.role, content: m.content })),
+  ]
 }
 
 function attachReasoningToggle(body: Record<string, unknown>, profile: ServerProfile, disable: boolean): void {
@@ -94,20 +68,6 @@ function attachReasoningToggle(body: Record<string, unknown>, profile: ServerPro
   }
 }
 
-function attachTools(body: Record<string, unknown>, request: IntelligenceRequest, profile: ServerProfile): void {
-  if (!request.tools || request.tools.length === 0) return
-  if (!profile.supportsTools) return
-  body.tools = request.tools.map(t => ({
-    type: 'function',
-    function: {
-      name: t.name,
-      description: t.description,
-      parameters: toJsonSchemaBlock(t.parameters),
-    },
-  }))
-  body.tool_choice = 'auto'
-}
-
 function attachResponseFormat(body: Record<string, unknown>, request: IntelligenceRequest, profile: ServerProfile): void {
   if (!request.responseSchema || !profile.supportsJsonSchema) return
   body.response_format = {
@@ -120,24 +80,8 @@ function attachResponseFormat(body: Record<string, unknown>, request: Intelligen
   }
 }
 
-function parseToolCalls(raw: OpenAiChatCompletionResponse['choices'] extends (infer C)[] | undefined ? C : never): IntelligenceToolCall[] {
-  const tcs = raw?.message?.tool_calls ?? []
-  const out: IntelligenceToolCall[] = []
-  for (const tc of tcs) {
-    if (!tc?.function?.name) continue
-    let args: Record<string, unknown> = {}
-    try {
-      args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {}
-    } catch {
-      args = {}
-    }
-    out.push({ id: tc.id ?? crypto.randomUUID(), name: tc.function.name, args })
-  }
-  return out
-}
-
-function normalizeFinishReason(raw?: string, toolCalls?: IntelligenceToolCall[]): 'stop' | 'tool_calls' | 'length' | 'error' {
-  if (toolCalls && toolCalls.length > 0) return 'tool_calls'
+function normalizeFinishReason(raw: string | undefined, sawToolCall: boolean): IntelligenceFinishReason {
+  if (sawToolCall) return 'tool_calls'
   switch (raw) {
     case 'tool_calls': return 'tool_calls'
     case 'length': return 'length'
@@ -232,7 +176,6 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
       temperature: request.temperature,
     }
     attachReasoningToggle(body, profile, !!request.disableReasoning)
-    attachTools(body, request, profile)
     attachResponseFormat(body, request, profile)
 
     const startedAt = performance.now()
@@ -257,12 +200,11 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
     const parsed = (await res.json()) as OpenAiChatCompletionResponse
     const choice = parsed.choices?.[0]
     if (!choice) throw new Error('openai-compat: no choices in response')
-    const toolCalls = parseToolCalls(choice)
+    const sawToolCall = (choice.message?.tool_calls ?? []).some(tc => !!tc?.function?.name)
     return {
       content: choice.message?.content ?? '',
       reasoning: choice.message?.reasoning ?? '',
-      toolCalls,
-      finishReason: normalizeFinishReason(choice.finish_reason, toolCalls),
+      finishReason: normalizeFinishReason(choice.finish_reason, sawToolCall),
       usage: {
         promptTokens: parsed.usage?.prompt_tokens ?? 0,
         completionTokens: parsed.usage?.completion_tokens ?? 0,

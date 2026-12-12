@@ -6,9 +6,8 @@
 //
 // Constraints (vs. anthropicProviderBlock via SDK):
 //   - No streaming (buffered stdout).
-//   - No native tool calling. Tool-using contracts should stay on the SDK
-//     provider; this one is meant for text-only / schema-via-instruction
-//     tasks (session digests, chain stitches, range summaries).
+//   - Text-only / schema-via-instruction tasks (session digests, chain
+//     stitches, range summaries).
 //   - JSON schema is not natively enforced. If a schema is present we still
 //     let the request through — contracts fall back to instruction-based
 //     JSON output and validate on the orchestrator side.
@@ -29,11 +28,10 @@ const DEFAULT_MODEL = 'haiku'
 // Flatten the message list into a single prompt string. The CLI has no
 // concept of an ongoing conversation via -p — each invocation is a one-shot.
 // For internal intelligence tasks (which are single-user-turn) this is
-// exactly what we need, and previous tool/assistant turns aren't in the mix.
+// exactly what we need, and previous assistant turns aren't in the mix.
 function flattenMessagesBlock(request: IntelligenceRequest): string {
   const parts: string[] = []
   for (const m of request.messages) {
-    if (m.role === 'tool') continue
     if (m.role === 'assistant' && !m.content) continue
     if (m.role === 'user') {
       parts.push(m.content)
@@ -98,12 +96,6 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
     if (!api || typeof api.claudeCliChat !== 'function') {
       throw new Error('claude-cli: bridge not available (running outside Electron?)')
     }
-    if (request.tools && request.tools.length > 0) {
-      // Fail loud rather than silently ignore — the caller expects tools to
-      // work and would be misled by an empty toolCalls response.
-      throw new Error('claude-cli: tool calling is not supported via `claude -p`; use the anthropic SDK provider')
-    }
-
     const requestId = newRequestIdBlock()
     // Wall-clock budget — `claude -p` can be slow to warm up. 60s is plenty
     // for the digest/title-shaped inputs this provider is designed for.
@@ -128,7 +120,6 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
     return {
       content: result.content,
       reasoning: '',
-      toolCalls: [],
       finishReason: 'stop',
       usage: { promptTokens: 0, completionTokens: 0 },
       providerModel: request.model || DEFAULT_MODEL,

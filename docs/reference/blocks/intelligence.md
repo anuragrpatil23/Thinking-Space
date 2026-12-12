@@ -4,11 +4,11 @@ Part of the [key blocks reference](README.md). **Open when:** adding or changing
 
 ## Intelligence Subsystem
 
-Model-agnostic layer for internal AI tasks (session titles, structured extracts, tool loops). Never used for user chat — that path stays in `aiChatBlock`.
+Model-agnostic layer for internal AI tasks (session titles, structured extracts). Never used for user chat — that path stays in `aiChatBlock`.
 
-- `frontend/src/services/orchestrators/intelligenceOrch.ts` — public surface: `runContract`, `runWithTools`, `availability`, `diagnose`.
+- `frontend/src/services/orchestrators/intelligenceOrch.ts` — public surface: `runContract`, `availability`, `diagnose`.
 - `frontend/src/services/lego_blocks/units/intelligence/*` — schemaBlock (typed JSON-Schema DSL), promptContractBlock (Contract type), modelProfileBlock (per-model quirks), serverProfileBlock (openai-compat server probe), reasoningStripBlock, intelligenceErrorsBlock, intelligenceTelemetryBlock, contracts/sessionDigestContractBlock (the only contract that reads a transcript).
-- `frontend/src/services/lego_blocks/integrations/intelligence/*` — providers/openaiCompatProviderBlock (mlx_lm.server, LM Studio, Ollama, llama.cpp, vLLM, OpenAI), providers/anthropicProviderBlock (Claude via @anthropic-ai/sdk), providerRegistryBlock (default provider + per-call override), toolLoopBlock, jobQueueBlock (concurrency + dedup), intelligenceCacheBlock (sidecar JSON via electron IPC).
+- `frontend/src/services/lego_blocks/integrations/intelligence/*` — providers/openaiCompatProviderBlock (mlx_lm.server, LM Studio, Ollama, llama.cpp, vLLM, OpenAI), providers/anthropicProviderBlock (Claude via @anthropic-ai/sdk), providerRegistryBlock (default provider + per-call override), jobQueueBlock (concurrency + dedup), intelligenceCacheBlock (sidecar JSON via electron IPC).
 - Cache lives at `~/.thinking-space/intelligence-cache/<taskId>/<key>.json`. Keyed by `(taskId, inputHash, promptVersion, model)` — any of those changing invalidates automatically.
 - Default provider is user-configurable in Settings → AI → Intelligence Subsystem. Diagnostics panel there shows live provider status, capability probes, and the last 20 requests.
 - **Engine health (local model).** `/v1/models` answering is NOT healthy: on Oct 25/30 the generation thread died while the HTTP layer kept accepting work. `units/intelligence/engineStatusBlock` probes, in trust order, a loopback supervisor (`http://127.0.0.1:1233/status`, only trusted when it manages the configured port), then `{origin}/health`, then the legacy `/v1/models` (`unmanaged` = reachable, treated as ready). `integrations/intelligence/engineMonitorBlock` installs the job queue's per-provider dispatch gate: openai-compat work waits (paused, not failed) while the engine is in a known bad state, and the queue resumes when it turns ready. It polls every 3s only while openai-compat work is queued or running; it never polls when idle (Energy contract).

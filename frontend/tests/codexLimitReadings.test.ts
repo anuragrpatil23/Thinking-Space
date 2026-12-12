@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseNativeAiSession } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
-import { deriveSessionLimitSharesBlock } from '@/services/orchestrators/aiLimitShareOrch'
+import { deriveLimitLedgersBlock } from '@/services/orchestrators/aiLimitShareOrch'
 
 /**
  * Codex writes the account's limit percentages onto every `token_count` event,
@@ -83,7 +83,7 @@ describe('codex limit readings', () => {
   })
 
   it('becomes a per-sitting share with no usage log at all', () => {
-    const shares = deriveSessionLimitSharesBlock(sessions, '')
+    const shares = deriveLimitLedgersBlock(sessions, '').shares
     expect(shares.get(sessions[0].sessionId as string)).toEqual({
       sessionPct: 4,
       weeklyPct: 1,
@@ -120,7 +120,7 @@ describe('claude shares come from the usage log, joined on session id', () => {
       JSON.stringify({ t: t + dt, p: 'claude', sid: id, fh, fhr: FH, sd, sdr: WK, cost, model: 'm' })
     const log = [row(10, 8, 54, 0), row(310, 15, 55, 2.7), row(610, 21, 56, 5.4)].join('\n')
 
-    expect(deriveSessionLimitSharesBlock(sessions, log).get(id)).toEqual({
+    expect(deriveLimitLedgersBlock(sessions, log).shares.get(id)).toEqual({
       sessionPct: 13,
       weeklyPct: 2,
       approx: false,

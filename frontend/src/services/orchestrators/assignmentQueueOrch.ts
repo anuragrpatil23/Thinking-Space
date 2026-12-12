@@ -176,24 +176,6 @@ function chainKeysForBlock(digests: ProjectSessionDigest[]): Map<string, string>
 }
 
 /**
- * Chains still owing a disposition, for one project or every project.
- *
- * Reads `listChainsBlock` rather than `listProjectChainsOrch`: the only field
- * this pass judges on is `undertaking`, which is the one field on a digest that
- * is *not* mechanically derivable — it is stored judgment. Going through the
- * reconciling read would pay for chain derivation on every project to decide a
- * question the stored record already answers correctly.
- */
-export async function listUndisposedChainsOrch(projectId?: string): Promise<ProjectSessionDigest[]> {
-  const projects = projectId ? [projectId] : await listSessionProjectsBlock()
-  const out: ProjectSessionDigest[] = []
-  for (const project of projects) {
-    out.push(...undisposedChainsBlock(await listProjectSessionDigestsBlock(project)))
-  }
-  return out
-}
-
-/**
  * The transcript source behind a queue row, so a proposal can be checked
  * against what actually happened instead of a title someone else wrote.
  *

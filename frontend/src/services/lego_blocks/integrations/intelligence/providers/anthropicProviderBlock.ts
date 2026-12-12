@@ -1,7 +1,7 @@
 // Provider adapter for Claude via @anthropic-ai/sdk. Supports both the manual
 // API key path (readAiManualCredentialsBlock().claude.apiKey) and the OAuth
-// token path used by the existing chat surface. Native tool calling and
-// structured output are supported directly by the Messages API.
+// token path used by the existing chat surface. Structured output goes
+// through a forced tool call (see STRUCTURED_OUTPUT_TOOL_NAME).
 
 import {
   getManualClaudeApiKeyBlock,
@@ -11,10 +11,10 @@ import { getNativeClaudeOauthCredentialsBlock } from '@/services/lego_blocks/int
 import { getClaudeCredentialsBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { toJsonSchemaBlock } from '@/services/lego_blocks/units/intelligence/schemaBlock'
 import type {
+  IntelligenceFinishReason,
   IntelligenceMessage,
   IntelligenceRequest,
   IntelligenceResponse,
-  IntelligenceToolCall,
 } from '@/services/lego_blocks/units/intelligence/intelligenceRequestBlock'
 import type {
   IntelligenceProvider,
@@ -70,41 +70,10 @@ async function makeClientBlock(): Promise<AnthropicClient> {
 }
 
 function toAnthropicMessages(messages: IntelligenceMessage[]): Array<Record<string, unknown>> {
-  const out: Array<Record<string, unknown>> = []
-  for (const m of messages) {
-    if (m.role === 'tool') {
-      // Tool results become a user message with a tool_result content block.
-      out.push({
-        role: 'user',
-        content: [
-          {
-            type: 'tool_result',
-            tool_use_id: m.toolCallId ?? '',
-            content: m.content,
-          },
-        ],
-      })
-      continue
-    }
-    if (m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0) {
-      const blocks: Array<Record<string, unknown>> = []
-      if (m.content) blocks.push({ type: 'text', text: m.content })
-      for (const tc of m.toolCalls) {
-        blocks.push({ type: 'tool_use', id: tc.id, name: tc.name, input: tc.args })
-      }
-      out.push({ role: 'assistant', content: blocks })
-      continue
-    }
-    out.push({ role: m.role, content: m.content })
-  }
-  return out
+  return messages.map(m => ({ role: m.role, content: m.content }))
 }
 
-function normalizeFinishReason(
-  stopReason: string | null | undefined,
-  toolCalls: IntelligenceToolCall[],
-): 'stop' | 'tool_calls' | 'length' | 'error' {
-  if (toolCalls.length > 0) return 'tool_calls'
+function normalizeFinishReason(stopReason: string | null | undefined): IntelligenceFinishReason {
   switch (stopReason) {
     case 'end_turn':
     case 'stop_sequence':
@@ -152,28 +121,16 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
       messages: toAnthropicMessages(request.messages),
     }
 
-    // Tools + structured-output coercion.
-    const tools: Array<Record<string, unknown>> = []
-    if (request.tools && request.tools.length > 0) {
-      for (const t of request.tools) {
-        tools.push({
-          name: t.name,
-          description: t.description,
-          input_schema: toJsonSchemaBlock(t.parameters),
-        })
-      }
-    }
     if (request.responseSchema) {
       // Force a single-tool response that matches the schema. Content is
       // extracted from the tool_use input on the response side.
-      tools.push({
+      args.tools = [{
         name: STRUCTURED_OUTPUT_TOOL_NAME,
         description: 'Return the required structured output.',
         input_schema: toJsonSchemaBlock(request.responseSchema),
-      })
+      }]
       args.tool_choice = { type: 'tool', name: STRUCTURED_OUTPUT_TOOL_NAME }
     }
-    if (tools.length > 0) args.tools = tools
 
     // disableReasoning is a no-op for Claude — extended thinking is opt-in,
     // not on by default. If the caller wants thinking, they can set an
@@ -192,7 +149,6 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
 
     const textParts: string[] = []
     const reasoningParts: string[] = []
-    const toolCalls: IntelligenceToolCall[] = []
     let structuredOutput: Record<string, unknown> | null = null
     for (const block of response.content) {
       if (block.type === 'text' && typeof (block as { text?: string }).text === 'string') {
@@ -200,12 +156,8 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
       } else if (block.type === 'thinking' && typeof (block as { thinking?: string }).thinking === 'string') {
         reasoningParts.push((block as { thinking: string }).thinking)
       } else if (block.type === 'tool_use') {
-        const use = block as { id: string; name: string; input: Record<string, unknown> }
-        if (use.name === STRUCTURED_OUTPUT_TOOL_NAME) {
-          structuredOutput = use.input
-        } else {
-          toolCalls.push({ id: use.id, name: use.name, args: use.input })
-        }
+        const use = block as { name: string; input: Record<string, unknown> }
+        if (use.name === STRUCTURED_OUTPUT_TOOL_NAME) structuredOutput = use.input
       }
     }
 
@@ -218,8 +170,7 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
     return {
       content,
       reasoning: reasoningParts.join('\n'),
-      toolCalls,
-      finishReason: normalizeFinishReason(response.stop_reason ?? null, toolCalls),
+      finishReason: normalizeFinishReason(response.stop_reason),
       usage: {
         promptTokens: response.usage?.input_tokens ?? 0,
         completionTokens: response.usage?.output_tokens ?? 0,

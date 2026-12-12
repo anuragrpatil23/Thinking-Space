@@ -7,7 +7,6 @@ export type IntelligenceErrorKind =
   | 'no-provider-configured'   // No provider is set up (missing creds/base URL)
   | 'provider-unreachable'     // Server down, network error, wrong URL
   | 'no-model-available'       // Provider reached, no model loaded (LM Studio empty)
-  | 'model-unsupported'        // Contract needs a capability model lacks (tools, JSON)
   | 'timeout'                  // Request exceeded the configured budget
   | 'aborted'                  // AbortSignal fired (unmount/user cancel)
   | 'http-error'               // Non-2xx from the server
@@ -17,7 +16,6 @@ export type IntelligenceErrorKind =
   | 'truncated'                // Hit the output stop-limit — a mid-sentence
                                // fragment, never a legitimately short answer
   | 'context-overflow'         // Prompt + reserved output exceeds the context
-  | 'tool-loop-exceeded'       // Too many tool-call round trips
   | 'engine-crashed'           // Engine died under the request and retries ran
                                // out, or the same job was in flight for two
                                // deaths in a row (poison input)
