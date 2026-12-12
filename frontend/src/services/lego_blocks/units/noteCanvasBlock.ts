@@ -13,16 +13,12 @@
 //   { "tiles": [...] }
 //   ```
 //
-// Tiles are CanvasTile[], the same shape the home canvas uses.
-
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+// Nothing reads the JSON: the block is kept and counted whatever is in it.
 
 // Match ```thinkspace-canvas v1\n...\n```, whatever the version.
-const FENCE_PATTERN = /(^|\n)([ \t]*)```thinkspace-canvas[ \t]+(v\d+)\n([\s\S]*?)\n```/
+const FENCE_PATTERN = /(^|\n)[ \t]*```thinkspace-canvas[ \t]+v\d+\n[\s\S]*?\n```/
 
 export interface ParsedNoteCanvasBlock {
-  tiles: CanvasTile[]
-  version: string | null
   // Body with the canvas fence removed, used by the reader and the composer so the
   // raw JSON payload never reaches markdown view.
   bodyWithoutCanvas: string
@@ -33,28 +29,13 @@ export interface ParsedNoteCanvasBlock {
 export function parseNoteCanvasBlock(content: string): ParsedNoteCanvasBlock {
   const match = FENCE_PATTERN.exec(content)
   if (!match) {
-    return { tiles: [], version: null, bodyWithoutCanvas: content, fence: null }
+    return { bodyWithoutCanvas: content, fence: null }
   }
-  const version = match[3]
-  const json = match[4]
-  let parsed: unknown = null
-  try {
-    parsed = JSON.parse(json)
-  } catch {
-    parsed = null
-  }
-  const obj = (parsed && typeof parsed === 'object') ? (parsed as Record<string, unknown>) : {}
-  const rawTiles = Array.isArray(obj.tiles) ? obj.tiles : []
-  // Trust the CanvasTile schema — the canvas pipeline normalizes/clamps on
-  // its own. We only filter out non-objects so a corrupt entry doesn't crash
-  // the render.
-  const tiles = rawTiles.filter((t): t is CanvasTile => !!t && typeof t === 'object')
-
   const before = content.slice(0, match.index + match[1].length)
   const after = content.slice(match.index + match[0].length)
   const bodyWithoutCanvas = `${before}${after.startsWith('\n') ? after.slice(1) : after}`
 
-  return { tiles, version, bodyWithoutCanvas, fence: match[0].slice(match[1].length) }
+  return { bodyWithoutCanvas, fence: match[0].slice(match[1].length) }
 }
 
 /** Append the fence, adding exactly the separator that is missing.

@@ -113,7 +113,20 @@ describe('a canvas block in a saved note', () => {
     expect(noteEditorBodyBlock(content, parseNoteCanvasBlock).trim()).toBe('')
     expect(isNoteEmptyBlock(content)).toBe(false)
     expect(isReapableNoteHuskBlock({ content, filename: '2026-08-22.md' })).toBe(false)
+  })
+
+  it.each([
+    ['damaged', '```thinkspace-canvas v1\n{ "tiles": [ { "id": "t1", "text": "half a thou\n```'],
+    ['without tiles', '```thinkspace-canvas v1\n{ "tiles": [] }\n```'],
+  ])('keeps a note holding only a block that is %s', (_label, block) => {
+    const content = `${FRONTMATTER}${block}\n`
+    expect(isNoteEmptyBlock(content)).toBe(false)
+    expect(isReapableNoteHuskBlock({ content, filename: '2026-08-22.md' })).toBe(false)
+  })
+
+  it('still removes a note with no text and no block', () => {
     // The same note without the canvas is the litter the rule is there to remove.
+    expect(isNoteEmptyBlock(FRONTMATTER)).toBe(true)
     expect(isReapableNoteHuskBlock({ content: FRONTMATTER, filename: '2026-08-22.md' })).toBe(true)
   })
 })

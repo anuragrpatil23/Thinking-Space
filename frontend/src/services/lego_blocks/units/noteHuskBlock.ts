@@ -132,13 +132,13 @@ export interface NoteHuskInputBlock {
  *
  *  The canvas clause is not optional. The composer's `editorBody` deliberately
  *  strips the canvas fence, so a prose-only test classifies a finished drawing
- *  with no words as empty and would reap it. */
+ *  with no words as empty and would reap it. Any canvas block counts, one the
+ *  app cannot read included: it is still the person's content. */
 export function isNoteEmptyBlock(content: string): boolean {
   const parsed = parseFlatFrontmatterBlock(content)
   const body = parsed ? stripFrontmatterBlock(content) : content
-  const { tiles } = parseNoteCanvasBlock(body)
-  if (tiles.length > 0) return false
-  return parseNoteCanvasBlock(body).bodyWithoutCanvas.trim() === ''
+  const { fence, bodyWithoutCanvas } = parseNoteCanvasBlock(body)
+  return fence === null && bodyWithoutCanvas.trim() === ''
 }
 
 function stripFrontmatterBlock(content: string): string {

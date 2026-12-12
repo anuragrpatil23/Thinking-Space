@@ -178,7 +178,9 @@ broadcasts a flush on `before-quit` and waits, bounded, for acknowledgement.
 A note is **empty** only when all of these hold:
 
 - prose body is blank (`editorBody.trim() === ''`), **and**
-- `parseNoteCanvasBlock(content).tiles.length === 0`, **and**
+- it holds no canvas block: `parseNoteCanvasBlock(content).fence === null` (any
+  block counts, damaged or without tiles too: one the app cannot read is still
+  the person's content), **and**
 - no user-set title, emotions, or tags.
 
 The canvas clause is not optional. `editorBody` deliberately strips the canvas

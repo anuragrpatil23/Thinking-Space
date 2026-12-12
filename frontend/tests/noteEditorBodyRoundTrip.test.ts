@@ -91,7 +91,7 @@ describe('editing through the round trip', () => {
   it('keeps the canvas when only prose changes', () => {
     const content = `${frontmatter}Old prose.\n\n${fence}\n`
     const edited = applyEditorBodyBlock(content, 'New prose.\n', canvasOps)
-    expect(parseNoteCanvasBlock(edited).tiles).toHaveLength(1)
+    expect(parseNoteCanvasBlock(edited).fence).toBe(fence)
     expect(edited).toContain('New prose.')
     expect(edited).not.toContain('Old prose.')
   })

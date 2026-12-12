@@ -64,12 +64,12 @@ describe('isReapableNoteHuskBlock — refuses everything else', () => {
   })
 
   // The clause my own first definition got wrong. `editorBody` strips the
-  // canvas fence, so a prose-free drawing reads as empty unless tiles count.
+  // canvas fence, so a prose-free drawing reads as empty unless the block counts.
   it('refuses a canvas-only note', () => {
     const canvas = `${generated()}\n\`\`\`thinkspace-canvas v1\n{ "tiles": [{ "id": "t1" }] }\n\`\`\`\n`
     // The fence is stripped from the body, so this is false *only* because
-    // tiles are counted — which is the clause under test.
-    expect(parseNoteCanvasBlock(canvas).tiles.length).toBe(1)
+    // the block is counted — which is the clause under test.
+    expect(parseNoteCanvasBlock(canvas).fence).not.toBeNull()
     expect(isNoteEmptyBlock(canvas)).toBe(false)
     expect(isReapableNoteHuskBlock({ content: canvas, filename: '2026-08-22.md' })).toBe(false)
   })
