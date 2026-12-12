@@ -650,12 +650,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   git: (vaultRoot: string, args: string[]) =>
     ipcRenderer.invoke('vault:git', vaultRoot, args),
 
-  // Excalidraw community plugin management
-  excalidrawPluginStatus: (vaultRoot: string) =>
-    ipcRenderer.invoke('plugin:excalidraw:status', vaultRoot),
-  installLatestExcalidrawPlugin: (vaultRoot: string) =>
-    ipcRenderer.invoke('plugin:excalidraw:installLatest', vaultRoot),
-
   // AI credential management
   aiGetClaudeCredentials: () =>
     ipcRenderer.invoke('ai:credentials:claude'),
