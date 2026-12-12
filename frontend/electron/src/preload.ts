@@ -59,15 +59,6 @@ function normalizePersistedOpensourceAiBaseUrlBlock(value: unknown): string | nu
   return normalized.length > 0 ? normalized : null
 }
 
-function readPersistedOpensourceAiBaseUrlSyncBlock(): string | null {
-  try {
-    const value = ipcRenderer.sendSync('opensource-ai:base-url:getPersistedSync')
-    return normalizePersistedOpensourceAiBaseUrlBlock(value)
-  } catch {
-    return null
-  }
-}
-
 function normalizeWindowContextBlock(value: unknown): ElectronWindowContextBlock {
   if (!value || typeof value !== 'object') return DEFAULT_WINDOW_CONTEXT_BLOCK
   const record = value as Record<string, unknown>
@@ -157,7 +148,6 @@ function readWindowContextSyncBlock(): ElectronWindowContextBlock {
 // Cache the sync IPC result so we only make ONE synchronous round-trip at preload time.
 // Subsequent calls return the cached value without blocking the renderer.
 let persistedVaultRootBlock: string | null = readPersistedVaultRootSyncBlock()
-let persistedOpensourceAiBaseUrlBlock: string | null = readPersistedOpensourceAiBaseUrlSyncBlock()
 let windowContextBlock: ElectronWindowContextBlock = readWindowContextSyncBlock()
 let profileSummaryBlock: ElectronProfileSummaryBlock = readProfileSummarySyncBlock()
 
@@ -545,11 +535,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Open Source AI base URL — persisted in main process so it can be applied
   // to the CSP `connect-src` directive at app startup. localStorage in the
   // renderer remains the UI's source of truth; this is a write-through mirror.
-  opensourceAiBaseUrlGetPersisted: () => persistedOpensourceAiBaseUrlBlock,
   opensourceAiBaseUrlSetPersisted: async (baseUrl: string | null) => {
     const normalized = normalizePersistedOpensourceAiBaseUrlBlock(baseUrl)
     await ipcRenderer.invoke('opensource-ai:base-url:setPersisted', normalized)
-    persistedOpensourceAiBaseUrlBlock = normalized
   },
 
   // Vault write prefs — gate for the raw-signal harvesters that dump under
@@ -683,18 +671,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   ) => ipcRenderer.invoke('ai:chat:codex', messages, accessToken, accountId, model),
 
   // Webull / Webull bridge (main-process network to bypass renderer CORS limits)
-  webullGet: (payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }) => ipcRenderer.invoke('webull:get', payload),
-  webullAccountList: (payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }) => ipcRenderer.invoke('webull:accountList', payload),
   webullSignedRequest: (payload: {
     method: 'GET' | 'POST'
     url: string

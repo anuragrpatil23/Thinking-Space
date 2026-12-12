@@ -456,18 +456,6 @@ interface ElectronAPI {
     accountId?: string,
     model?: string,
   ): Promise<{ text: string; model: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }>
-  webullGet?(payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }): Promise<{ status: number; body: string }>
-  webullAccountList?(payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }): Promise<{ status: number; body: string }>
   webullSignedRequest?(payload: {
     method: 'GET' | 'POST'
     url: string

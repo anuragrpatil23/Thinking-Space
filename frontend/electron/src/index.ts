@@ -757,10 +757,6 @@ ipcMain.on('window:context:getSync', (event) => {
   event.returnValue = myCapacitorApp.getWindowContextForWebContents(event.sender);
 });
 
-ipcMain.handle('window:context:get', (event) => {
-  return myCapacitorApp.getWindowContextForWebContents(event.sender);
-});
-
 // The macOS window vibrancy material follows nativeTheme, not the renderer's
 // CSS theme. The renderer reports its resolved scheme here so the native blur
 // renders light for light mode and dark for dark mode (uiThemeOrch calls this
@@ -1099,15 +1095,6 @@ ipcMain.handle('source:install:deps', async (event) => {
   }
 });
 
-// -- CLI install IPC --
-ipcMain.handle('cli:install', async () => {
-  return installCliToolBlock({
-    sourcePath: getCliSourcePathBlock(),
-    targetPath: getCliTargetPathBlock(),
-    resourcesPath: process.resourcesPath,
-  });
-});
-
 // =====================================================================
 // IPC Handlers — Filesystem, Dialog, Git
 // =====================================================================
@@ -1160,13 +1147,6 @@ interface ElectronCapabilityInvokePayload {
     };
   };
   apiBaseUrl?: string;
-}
-
-interface WebullGetPayload {
-  url: string;
-  headers: Record<string, string>;
-  method?: 'GET' | 'POST';
-  body?: string;
 }
 
 interface WebullGetResponse {
@@ -1795,29 +1775,6 @@ ipcMain.handle('earningsCalls:get', async (_event, payload: { ticker: string; sl
 ipcMain.handle('market:optionChain', async (_event, payload: { ticker: string; expiry?: number }) => yahooOptionsChainBlock(payload));
 ipcMain.handle('library:valueLineReport', async (_event, payload: { ticker: string; issueDate: string; interactive?: boolean }) => libraryValueLineReportBlock({ ticker: payload?.ticker, issueDate: payload?.issueDate, interactive: payload?.interactive === true }));
 
-// -- Webull Webull GET bridge (main-process network bridge) --
-ipcMain.handle('webull:get', async (_event, payload: WebullGetPayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Webull Webull payload must be an object.');
-  }
-  if (typeof payload.url !== 'string' || payload.url.trim().length === 0) {
-    throw new Error('Webull Webull payload requires a non-empty "url".');
-  }
-  if (!payload.headers || typeof payload.headers !== 'object') {
-    throw new Error('Webull Webull payload requires a "headers" object.');
-  }
-  const method = payload.method === 'POST' ? 'POST' : 'GET';
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  return requestTextOverHttps(method, payload.url, payload.headers, body);
-});
-
-// Backward-compatible alias for the initial Webull account-list bridge.
-ipcMain.handle('webull:accountList', async (_event, payload: WebullGetPayload) => {
-  const method = payload.method === 'POST' ? 'POST' : 'GET';
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  return requestTextOverHttps(method, payload.url, payload.headers, body);
-});
-
 ipcMain.handle('webull:credentials:status', async () => {
   return readWebullCredentialStatusBlock();
 });
@@ -2083,10 +2040,6 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
     authorizeVaultRootBlock(trimmed);
   }
   setProfileVaultRootBlock(profileId, trimmed);
-});
-
-ipcMain.on('opensource-ai:base-url:getPersistedSync', (event) => {
-  event.returnValue = readPersistedOpensourceAiBaseUrlBlock();
 });
 
 ipcMain.handle('opensource-ai:base-url:setPersisted', async (_event, baseUrl: string | null) => {
@@ -2713,17 +2666,6 @@ ipcMain.handle(
 );
 ipcMain.handle('nativeAiSessions:readClaudeHistory', async () => {
   return readClaudeHistoryBlock();
-});
-
-// -- Apple Screen Time dump (mirrors knowledgeC.db streams into per-day
-//    JSONLs under ai-activity/raw-sessions/apple_screen_time/ so we keep history past the
-//    macOS 28-day cliff). Requires Full Disk Access. Gated by the
-//    vault-write-prefs `writeAiRaw` flag — no-op when the user has opted
-//    out of raw-signal writes. --
-ipcMain.handle('appleScreenTime:harvest', async (_event, vaultRoot: string) => {
-  assertAuthorizedVaultRootBlock(vaultRoot);
-  if (!resolveWriteAiRawEnabledBlock(vaultRoot)) return;
-  return harvestAppleScreenTimeBlock(vaultRoot);
 });
 
 // -- Mkdir --
