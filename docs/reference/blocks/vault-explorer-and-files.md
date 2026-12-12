@@ -1,0 +1,74 @@
+# The vault explorer and the file layer
+
+Part of the [key blocks reference](README.md). **Open when:** touching the explorer tree, reading or writing vault files, creating, renaming, moving or deleting a path, how a platform reaches the vault, or a folder's `_map.md`.
+
+Three layers, top to bottom. `VaultExplorerBlock` draws the tree and knows nothing about disks: everything arrives as a prop. `fileSystemOrch` says what a file operation means (a free name, links that must follow a move). `fsBlock` moves the bytes, once per platform. The cache, sync, search and linked code folders are in [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md).
+
+Paths are under `frontend/src/`.
+
+## The file layer: one interface, four platforms
+
+- `services/lego_blocks/integrations/fsBlock.ts` — **`getVaultFS()` is how any code reaches a vault file.** It returns one `VaultFS`, made on first use and kept:
+
+  | Class | Used when | Reaches the disk through |
+  |---|---|---|
+  | `ElectronVaultFS` | the desktop app | `window.electronAPI`, main process |
+  | `CapacitorVaultFS` | iPhone and iPad | the Capacitor Filesystem plugin |
+  | `BrowserVaultFS` | a browser where the person opened a folder | the File System Access API |
+  | `WebVaultFS` | any other browser | the Python backend, `/api/tools/vault/…` |
+
+  Do not ask which platform it is in order to read or write a file. If one platform needs something special, it belongs in that class.
+- **The vault root is read once, when the instance is made.** `setVaultRoot` drops the instance so the next call makes a new one. Code that stores a new root by hand keeps writing to the old vault. Tests put their own in with `setVaultFSInstance`; `tests/helpers/memoryVaultFsBlock.ts` is a ready one that lives in memory.
+- **The browser folder is kept apart.** A browser hands over a folder only from a click, or from a permission given earlier. So `initBrowserVaultFS` tries quietly, and may prompt only when the caller says a click is behind it (`{ prompt: true }`).
+- **Every path is checked before use** (`assertValidVaultPathBlock`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
+- **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform. So "the read worked" does not mean "I may write".
+- **Every write says so** (`notifyFileChanged` in `units/crossWindowSyncBlock.ts`). That does two jobs: other windows re-read the file, and the disk watcher learns this write was ours. A write that skips it comes back looking like a change made by someone else.
+
+### What iPhone and iPad do differently
+
+- **A stored root has two forms.** With the `cap-picker:` prefix it is a real folder the person picked. Without it, it is a folder name inside the app's own Documents. An absolute path without the prefix is a leftover from another device, and `normalizeCapacitorStoredVaultRoot` sends it back to the default folder.
+- **`exists` counts a file iCloud has not downloaded yet.** iCloud leaves `.name.icloud` in its place. Before this was counted, code that creates a file "if it is missing" wrote an empty one over a note that was only not here yet.
+- **A write goes to a temporary file, then takes the name of the real one.** The old file is removed first only if the platform refuses to rename over it. Why: [DURABILITY.md](../../contracts/DURABILITY.md).
+- **Walking the vault is one native call** (the `VaultWalk` plugin), with a folder-by-folder walk when the plugin is absent. The plugin handle is kept inside a small object on purpose. Returned bare from a promise, JavaScript asks it for `.then`, and the bridge answers by calling a native method named "then".
+
+## What an operation means
+
+`services/orchestrators/fileSystemOrch.ts`.
+
+- **Renaming or moving also repairs links.** `rewriteMovedPathReferencesOrch` asks the link index which notes point at the old path, and rewrites wikilinks, markdown links and paths held in frontmatter. A move waits for it. A rename does not, because it can be slow and the row should answer at once; a failure there is logged and the rename stands. Never move a vault file with `fs.write` and `fs.delete`: the links would break with no error.
+- **Rename, move, recursive delete and copy have two roads only:** Electron's API, or the Python backend. There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
+- **A new file never takes an existing name.** Create and duplicate add " (2)", " (3)" and so on, compared without regard to capitals, because a Mac disk treats `Note.md` and `note.md` as one file. A rename or a move onto an existing name is refused instead.
+- **To list the notes, call `listMarkdownPaths` or `listMarkdownFileIndexEntries`.** They answer from the IndexedDB cache and walk the disk only if it is empty. `listMarkdownEntries` always walks.
+- `readFileTooltipMeta` reads a file's summary and dates when the pointer rests on its row. Do not move it into the listing: that would read every file in a folder to draw its names.
+
+## The folder map, `_map.md`
+
+A person can give a folder an order and a reason for each file, by writing a note called `_map.md` in it. Parsed by `services/lego_blocks/units/folderMapBlock.ts`, joined to the folder by `listFolderEntries`, drawn by the explorer.
+
+```markdown
+## Start here
+- [[First file]] — why it comes first
+- [[Second file]]
+
+## Later
+- [[Third file]]
+```
+
+- A bullet with a wikilink is an entry. The **first** link names the file, by its name without folder or `.md`. The text after it is the reason, shown as "Why here" in the row's tooltip. A `##` heading starts a section. Nested bullets are flattened. Frontmatter, the title and plain prose are ignored, so a map can also be read as a note.
+- **The folder is the truth, the map only arranges it.** A file the map does not name still shows, after the rest, under "Unmapped". A name with no file behind it draws no row. Named twice, the first wins. No map, an unreadable one, or a bad line means the ordinary alphabetical list. Keep it so: a typing mistake in a map must never hide a file.
+- Matching is by exact name, capitals included, and ignores the extension.
+- `_map.md` is pinned at the top, numbers start again in each section, and a map outranks the explorer's own numbering switch.
+- The file name is written in two places, `fileSystemOrch.ts` and `VaultExplorerBlock.tsx`. Change both. `tests/folderMapBlock.test.ts` holds the parsing rules.
+
+## The tree
+
+`components/lego_blocks/integrations/VaultExplorerBlock.tsx`, given its data and its actions by `components/orchestrators/ThinkingSpaceOrch.tsx`.
+
+- **Folders load when opened.** `nodes` holds only folders seen so far; the open paths, the selection and the view are kept in localStorage under `persistenceKey`. Anything that needs the whole vault must ask the index, not `nodes`.
+- **A reload keeps the old rows on screen** until the new ones arrive. A refresh reloads the folders already loaded, in place. `refreshRoot` is the other thing: it folds the whole tree.
+- **A file made outside the app re-lists only its parent folder**, and only if that folder is loaded. Edits to content are ignored, since they change no row. Bursts are collected for 250 ms, because agents write several files at once.
+- **After creating a folder, do not send the app-wide refresh.** The explorer already reloads the parent. The app-wide one re-reads every loaded folder together, and on an iCloud vault that froze the window. Creating a file still sends it, because other surfaces need the new note.
+- **Typing in the filter searches the whole vault** (`useVaultSearchBlock`), not the rows on screen, and lays the hits out as a tree. A folder that matches by name shows everything in it. Folding a branch during a search does not change which folders are open afterwards.
+- **`listenToGlobalSyncRefresh` marks the explorer that speaks for the app.** Only that one follows app-wide refreshes and outside changes, and publishes the words it is filtering by, which opened notes then highlight. It is off by default; `ThinkingSpaceOrch` turns it on for the main explorer and for its drawer form on small screens.
+- **The notebook view saves an order in two places**: `sort_order` in each markdown file, and `.notebook.yaml` in the folder for files that have no frontmatter. It is separate from `_map.md`.
+- A dragged row carries its vault path for the app, and its absolute path as plain text, so it can be dropped into a terminal.
