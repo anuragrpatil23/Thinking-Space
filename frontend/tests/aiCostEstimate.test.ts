@@ -5,7 +5,6 @@ import {
   estimateSessionCostUsd,
   formatUsd,
   priceForModel,
-  priceTierForModel,
 } from '@/services/lego_blocks/units/aiPriceTableBlock'
 
 /**
@@ -76,19 +75,21 @@ describe('model ids route to the right price tier', () => {
 
   // Exact-id lookup is what makes pattern drift survivable — the original bug
   // was a regex that quietly stopped matching a new id. Ids the feed knows must
-  // resolve by name, not by a regex that happens to still fit.
+  // resolve by name, not by a regex that happens to still fit. The entry's
+  // label says which tier answered: the bare id comes only from the feed.
   it.each([
-    ['claude-opus-5', 'exact'],
-    ['claude-haiku-4-5', 'exact'],
-    ['gpt-5.6-terra', 'exact'],
-    ['claude-sonnet-5', 'override'],
-    ['claude-fable-5-1', 'override'],
+    ['claude-opus-5', 'claude-opus-5'],
+    ['claude-haiku-4-5', 'claude-haiku-4-5'],
+    ['gpt-5.6-terra', 'gpt-5.6-terra'],
+    // Hand-written overrides.
+    ['claude-sonnet-5', 'Anthropic Sonnet 5'],
+    ['claude-fable-5-1', 'Anthropic Fable 5.1'],
     // Every id in real transcripts resolves exactly. Patterns now only catch
     // ids the feed has never published — a snapshot minted between refreshes.
-    ['claude-opus-4-8-20260101', 'pattern'],
-    ['claude-opus-9', null],
-  ])('%s resolves via the %s tier', (model, tier) => {
-    expect(priceTierForModel(model)).toBe(tier)
+    ['claude-opus-4-8-20260101', 'Anthropic Opus 4.5–4.8 / Opus 5'],
+    ['claude-opus-9', undefined],
+  ])('%s resolves to the %s entry', (model, label) => {
+    expect(priceForModel(model)?.label).toBe(label)
   })
 
   it('lets an override beat the feed', () => {

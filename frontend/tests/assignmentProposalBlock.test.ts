@@ -6,7 +6,6 @@ import {
   latestProposalsBlock,
   parseProposalLogBlock,
   serializeProposalBlock,
-  targetIdBlock,
   type AssignmentProposalBlock,
   type ConfidenceBandBlock,
 } from '@/services/lego_blocks/units/assignmentProposalBlock'
@@ -161,7 +160,7 @@ describe('buildQueueGroupsBlock', () => {
       makeProposal({ sessionId: 'c-2', target: { kind: 'new', title: 'ghost sessions' } }),
     ])
     expect(groups).toHaveLength(1)
-    expect(targetIdBlock(groups[0].target)).toBe('new:ghost sessions')
+    expect(groups[0].targetId).toBe('new:ghost sessions')
   })
 })
 

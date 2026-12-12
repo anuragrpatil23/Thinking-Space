@@ -104,7 +104,6 @@ const {
   getAssignmentCalibrationOrch,
   getAssignmentQueueOrch,
   listRecentAutoAppliedOrch,
-  listUndisposedChainsOrch,
   mintFromSelectionOrch,
   proposeAssignmentsOrch,
 } = await import('@/services/orchestrators/assignmentQueueOrch')
@@ -215,25 +214,23 @@ beforeEach(() => {
   fakeFs.reset()
 })
 
-describe('listUndisposedChainsOrch', () => {
-  it('counts a chain with no undertaking and skips one that has any', () => {
+describe('which sessions the queue still owes a disposition', () => {
+  it('counts a chain with no undertaking and skips one that has any', async () => {
     seedChain(makeChain({ sessionId: 'c-1' }))
     seedChain(makeChain({ sessionId: 'c-2', undertaking: ['f9-und-micron'] }))
-    return expect(
-      listUndisposedChainsOrch('F9').then(chains => chains.map(c => c.sessionId)),
-    ).resolves.toEqual(['c-1'])
+    expect((await getAssignmentQueueOrch('F9')).unproposed.map(c => c.sessionId)).toEqual(['c-1'])
   })
 
   it('sweeps every project on disk when given none, including unadopted keys', async () => {
     seedChain(makeChain({ sessionId: 'c-1', projectId: 'F9' }))
     seedChain(makeChain({ sessionId: 'c-2', projectId: 'unknown-cwd' }))
-    const chains = await listUndisposedChainsOrch()
-    expect(chains.map(c => c.projectId).sort()).toEqual(['F9', 'unknown-cwd'])
+    const queue = await getAssignmentQueueOrch()
+    expect(queue.unproposed.map(c => c.projectId).sort()).toEqual(['F9', 'unknown-cwd'])
   })
 
   it('treats a chain stamped with only whitespace as still owing a disposition', async () => {
     seedChain(makeChain({ sessionId: 'c-1', undertaking: ['   '] }))
-    expect(await listUndisposedChainsOrch('F9')).toHaveLength(1)
+    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(1)
   })
 })
 
@@ -323,7 +320,7 @@ describe('disposeSessionsOrch', () => {
 
     expect(result.verdict).toBe('reject')
     expect(readChain('F9', 'c-1')?.undertaking).toEqual([])
-    expect(await listUndisposedChainsOrch('F9')).toHaveLength(1)
+    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(1)
     expect(readVerdicts()).toHaveLength(1)
   })
 
@@ -382,7 +379,7 @@ describe('disposeSessionsOrch', () => {
     expect(bucket).toBeDefined()
     expect(result.undertaking).toBe(bucket!.key)
     expect(readChain('F9', 'c-1')?.undertaking).toEqual([bucket!.key])
-    expect(await listUndisposedChainsOrch('F9')).toHaveLength(0)
+    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(0)
   })
 
   it('logs a disposition even when no proposal was on the table', async () => {
@@ -667,7 +664,7 @@ describe('detachSessionOrch', () => {
     seedChain(makeChain({ sessionId: 'c-1', undertaking: ['f9-und-micron'] }))
     await detachSessionOrch('F9', 'c-1', 'f9-und-micron')
     expect(readChain('F9', 'c-1')?.undertaking).toEqual([])
-    expect(await listUndisposedChainsOrch('F9')).toHaveLength(1)
+    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(1)
   })
 
   it('is a no-op when the chain was never stamped with that key', async () => {

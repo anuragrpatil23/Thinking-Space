@@ -100,14 +100,6 @@ export function deriveLimitLedgersBlock(
   }
 }
 
-/** Pure half: sessions and the Claude log text in, shares out. */
-export function deriveSessionLimitSharesBlock(
-  sessions: ParsedSession[],
-  claudeUsageLogText: string,
-): Map<string, SessionLimitShareBlock> {
-  return deriveLimitLedgersBlock(sessions, claudeUsageLogText).shares
-}
-
 let memo: { sessions: ParsedSession[]; logLength: number; derived: LimitDerivationBlock } | null = null
 let inflight: Promise<LimitDerivationBlock> | null = null
 

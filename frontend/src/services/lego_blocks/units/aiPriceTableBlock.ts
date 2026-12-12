@@ -158,16 +158,6 @@ function matchPattern(model: string): PriceEntry | null {
   return null
 }
 
-/** Which tier answered — for provenance in the UI and for tests that need to
- *  assert an id is resolved exactly rather than by a lucky regex. */
-export function priceTierForModel(model: string | undefined): 'override' | 'exact' | 'pattern' | null {
-  if (!model) return null
-  const key = model.toLowerCase()
-  if (OVERRIDES.has(key)) return 'override'
-  if (EXACT.has(key)) return 'exact'
-  return matchPattern(model) ? 'pattern' : null
-}
-
 /**
  * Convert token counts to a dollar figure at list rates, or null if the model
  * is unpriced. Formatters live in the UI.
