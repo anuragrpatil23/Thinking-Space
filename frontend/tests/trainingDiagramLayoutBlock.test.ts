@@ -613,7 +613,7 @@ describe('a training picture is its method file', () => {
       .replace('train.guess, train.gap, train.surface]', 'train.guess, train.gap]')
       .replace('[train.back, train.triangles, train.average, train.update, train.table]', '[train.back, train.average, train.triangles, train.update, train.table]')
       .replace("  - {id: train.surface, kind: surface, in: [train.gap]}\n", '').replace("  - {id: train.landscape, kind: landscape, side_of: train.surface, side: right}\n", '')
-      .replace(/  - id: train\.surface\n(    .*\n)+/, ''))
+      .replace(/ {2}- id: train\.surface\n( {4}.*\n)+/, ''))
     expect(other.steps).toHaveLength(12)
     for (const focus of [null, ...other.steps.map((s) => s.id)]) {
       const scene = layoutTrainingDiagramBlock(spec, { run, world, snapshot, first: null, position: 0, method: other }, { focus, t: 99, sel: {} })

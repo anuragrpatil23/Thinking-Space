@@ -16,6 +16,14 @@
 // the ones worth graduating to, but they need `parserOptions.project` and a
 // pass over several hundred existing violations first; turning them on now
 // would produce exactly the wall of noise this config exists to avoid.
+//
+// Problems that were already here are recorded in `eslint-suppressions.json`, as
+// a count per file and rule, so `npm run lint` is green on the code as it stands
+// and fails on a new one. Fix the new problem; do not add it to that file. After
+// fixing old ones, `npx eslint . --prune-suppressions` lowers the counts.
+//
+// `npm run lint` passes `--quiet`, so it prints errors only. `npx eslint .` shows
+// the warnings too.
 
 import { fileURLToPath } from 'node:url'
 import { includeIgnoreFile } from '@eslint/compat'
@@ -45,6 +53,10 @@ export default tseslint.config(
       'src/personal_extension/vendor/**',
       'src/vendor/**',
       '**/*.d.ts',
+      // Bundles the private folder's own .gitignore covers. They exist only where
+      // they have been built, and were 1,288 of the 1,295 errors lint once reported.
+      'src/personal_extension/*/assets/generated/**',
+      'tests/.model-diagram-check/**',
     ],
   },
   js.configs.recommended,
@@ -62,16 +74,16 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
 
-      // Warn, not error — for now. A lying dependency array is a real defect
-      // class in a codebase this hook-heavy, but there are 42 pre-existing
-      // ones and each needs its own judgement (some are deliberate, with the
-      // reason in a comment above). Failing the build on all 42 today would
-      // mean the first thing anyone does is turn the rule off. Graduate it to
-      // 'error' once the backlog is worked through.
-      'react-hooks/exhaustive-deps': 'warn',
+      // A lying dependency array is a real defect class in a codebase this
+      // hook-heavy. The ones that predate this being an error are in the
+      // suppressions file: each needs its own judgement (some are deliberate,
+      // with the reason in a comment above), so do not "fix" them in bulk.
+      'react-hooks/exhaustive-deps': 'error',
 
       // Fast-refresh correctness, not style: a module that exports both a
-      // component and a constant loses hot-reload state on every edit.
+      // component and a constant loses hot-reload state on every edit. It stays a
+      // warning: it costs a page reload in dev and nothing in the app, 87 places do
+      // it (2026-12-11), and splitting a file only to satisfy it is not worth it.
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
       // `_`-prefixed is the codebase's existing convention for "deliberately
@@ -86,9 +98,8 @@ export default tseslint.config(
       ],
 
       // `any` is a real hole, but it is load-bearing in the capability router's
-      // cross-boundary casts and in test doubles. Warn so new ones are visible
-      // without failing the build on the existing ones.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      // cross-boundary casts. Those are in the suppressions file; a new one fails.
+      '@typescript-eslint/no-explicit-any': 'error',
 
       // Empty catch blocks are used deliberately and constantly here — vault
       // reads that must degrade rather than throw, with the reason written in a
@@ -105,6 +116,19 @@ export default tseslint.config(
       // parser that has to match vault text as typed — see `folderMapBlock`.
       // Keep the rule for code, drop it for the two places it belongs.
       'no-irregular-whitespace': ['error', { skipRegExps: true, skipStrings: true }],
+    },
+  },
+  {
+    // Folders that are their own git repositories (a private one, a person's own
+    // tabs). This repository's suppressions file cannot list their files, so the
+    // rules that need a baseline only warn there.
+    files: [
+      'src/personal_extension/thinkingspace-personal/**/*.{ts,tsx}',
+      'src/personal_extension/my-tabs/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'react-hooks/exhaustive-deps': 'warn',
+      '@typescript-eslint/no-explicit-any': 'warn',
     },
   },
   {
