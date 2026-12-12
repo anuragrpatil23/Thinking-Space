@@ -132,15 +132,6 @@ export interface GitInsightsData {
   }
 }
 
-// ── File Stats ──
-
-export interface FileStat {
-  path: string
-  lines: number
-  words: number
-  size_bytes: number
-}
-
 // ── Transcript Cleaner ──
 
 export interface TranscriptOptions {

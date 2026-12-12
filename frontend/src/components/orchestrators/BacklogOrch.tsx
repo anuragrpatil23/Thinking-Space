@@ -331,12 +331,6 @@ type BacklogNodeStatus = NodeStatus
 type BacklogTaskStatus = 'ready' | 'in_progress' | 'blocked' | 'done' | 'cancelled'
 export type BacklogView = 'list' | 'canvas'
 
-export function parseBacklogView(raw: string | null, fallback: BacklogView = 'list'): BacklogView {
-  if (raw === 'canvas') return 'canvas'
-  if (raw === 'list') return 'list'
-  return fallback
-}
-
 // Bounded canvas world for the Backlog board view. Mirrors the Webull F9
 // pattern: fixed-width content with side breathing room, mission text above,
 // then stacked anchor cards (execution progress + backlog list), each with a

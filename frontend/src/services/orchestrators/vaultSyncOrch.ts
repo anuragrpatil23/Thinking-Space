@@ -556,11 +556,6 @@ export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promi
 const HOME_SNAPSHOT_IDLE_REFRESH_MS = 10 * 60 * 1000
 let lastHomeSnapshotRegenerateAt = 0
 
-/** Test seam: forget when the snapshot was last regenerated. */
-export function resetHomeSnapshotRegenerateThrottleBlock(): void {
-  lastHomeSnapshotRegenerateAt = 0
-}
-
 async function regenerateHomeSnapshotAfterSync(): Promise<void> {
   try {
     const { regenerateHomeSnapshot } = await import(
@@ -952,11 +947,6 @@ function reportNodeKeyConflictToDebugConsole(conflict: NodeKeyConflictBlock): vo
     details,
     'vaultSync',
   )
-}
-
-/** Clears the in-session dedupe cache. Call after resolving conflicts. */
-export function resetReportedKeyConflictsBlock(): void {
-  reportedKeyConflictsBlock.clear()
 }
 
 function frontmatterToRecord(

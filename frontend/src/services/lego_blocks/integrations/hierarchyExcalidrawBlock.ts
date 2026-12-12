@@ -177,13 +177,6 @@ function nextId(): string {
   return `hierarchy_${_idCounter}_${Date.now().toString(36)}`
 }
 
-/**
- * Reset the ID counter (useful for deterministic output in tests).
- */
-export function resetIdCounter(): void {
-  _idCounter = 0
-}
-
 function generateElements(
   node: LayoutNode,
   elements: unknown[],

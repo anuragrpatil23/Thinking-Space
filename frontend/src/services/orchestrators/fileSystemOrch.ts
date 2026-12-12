@@ -1,6 +1,5 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
-import type { FileStat } from '@/services/lego_blocks/units/typesBlock'
 import {
   applyFolderMapBlock,
   type FolderMapDisplay,
@@ -714,25 +713,6 @@ export async function getFileContent(path: string): Promise<{ content: string; s
   const fs = getVaultFS()
   const content = await fs.read(path)
   return { content, size_bytes: new Blob([content]).size }
-}
-
-export async function getFileStats(paths: string[]): Promise<FileStat[]> {
-  const fs = getVaultFS()
-  const results: FileStat[] = []
-  for (const p of paths) {
-    try {
-      const content = await fs.read(p)
-      results.push({
-        path: p,
-        lines: content.split('\n').length,
-        words: content.split(/\s+/).filter(Boolean).length,
-        size_bytes: new Blob([content]).size,
-      })
-    } catch {
-      // Skip files that can't be read
-    }
-  }
-  return results
 }
 
 export async function listFiles(limit?: number): Promise<string[]> {

@@ -150,13 +150,6 @@ export async function setNewThoughtQuickDestinationsPreferenceOrch(
   })
 }
 
-export async function readExplorerFolderColorPreferencesOrch(): Promise<
-  ExplorerFolderColorPreferenceBlock[]
-> {
-  const preferences = await readVaultUiPreferencesOrch()
-  return preferences.explorerFolderColorRules
-}
-
 export async function setExplorerFolderColorPreferencesOrch(
   rules: ExplorerFolderColorPreferenceBlock[],
 ): Promise<VaultUiPreferencesBlock> {
