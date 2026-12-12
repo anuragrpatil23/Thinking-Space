@@ -84,6 +84,7 @@ import {
   disconnectClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
+import { resolveChildCwdBlock } from './lego_blocks/childProcessCwdBlock';
 import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
 import {
   VAULT_HTML_PAGE_PARTITION_BLOCK,
@@ -206,24 +207,6 @@ import {
   nodeMeetsAppBuildMinimumBlock,
 } from './lego_blocks/nodeEnvCheckBlock';
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
-import {
-  createHierarchyEdgeOrch,
-  createHierarchyNodeOrch,
-  createHierarchyThoughtLinkOrch,
-  deleteHierarchyEdgeOrch,
-  deleteHierarchyNodeOrch,
-  deleteHierarchyThoughtLinkOrch,
-  getHierarchyNodeOrch,
-  listHierarchyEdgesOrch,
-  listHierarchyNodesOrch,
-  listHierarchyThoughtLinksOrch,
-  listHierarchyThoughtsOrch,
-  moveHierarchyNodeOrch,
-  resolveHierarchyPathOrch,
-  upsertHierarchyThoughtOrch,
-  updateHierarchyNodeOrch,
-} from './orchestrators/hierarchyOrch';
-import { getHierarchyDbStatusOrch, initializeHierarchyDbOrch } from './orchestrators/hierarchyDbOrch';
 import { EXCLUDED_DIRS } from './lego_blocks/vaultConstantsBlock';
 import {
   invokeSandboxedExtensionActionBlock,
@@ -775,10 +758,6 @@ ipcMain.on('window:context:getSync', (event) => {
   event.returnValue = myCapacitorApp.getWindowContextForWebContents(event.sender);
 });
 
-ipcMain.handle('window:context:get', (event) => {
-  return myCapacitorApp.getWindowContextForWebContents(event.sender);
-});
-
 // The macOS window vibrancy material follows nativeTheme, not the renderer's
 // CSS theme. The renderer reports its resolved scheme here so the native blur
 // renders light for light mode and dark for dark mode (uiThemeOrch calls this
@@ -1117,15 +1096,6 @@ ipcMain.handle('source:install:deps', async (event) => {
   }
 });
 
-// -- CLI install IPC --
-ipcMain.handle('cli:install', async () => {
-  return installCliToolBlock({
-    sourcePath: getCliSourcePathBlock(),
-    targetPath: getCliTargetPathBlock(),
-    resourcesPath: process.resourcesPath,
-  });
-});
-
 // =====================================================================
 // IPC Handlers — Filesystem, Dialog, Git
 // =====================================================================
@@ -1178,13 +1148,6 @@ interface ElectronCapabilityInvokePayload {
     };
   };
   apiBaseUrl?: string;
-}
-
-interface WebullGetPayload {
-  url: string;
-  headers: Record<string, string>;
-  method?: 'GET' | 'POST';
-  body?: string;
 }
 
 interface WebullGetResponse {
@@ -1813,29 +1776,6 @@ ipcMain.handle('earningsCalls:get', async (_event, payload: { ticker: string; sl
 ipcMain.handle('market:optionChain', async (_event, payload: { ticker: string; expiry?: number }) => yahooOptionsChainBlock(payload));
 ipcMain.handle('library:valueLineReport', async (_event, payload: { ticker: string; issueDate: string; interactive?: boolean }) => libraryValueLineReportBlock({ ticker: payload?.ticker, issueDate: payload?.issueDate, interactive: payload?.interactive === true }));
 
-// -- Webull Webull GET bridge (main-process network bridge) --
-ipcMain.handle('webull:get', async (_event, payload: WebullGetPayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Webull Webull payload must be an object.');
-  }
-  if (typeof payload.url !== 'string' || payload.url.trim().length === 0) {
-    throw new Error('Webull Webull payload requires a non-empty "url".');
-  }
-  if (!payload.headers || typeof payload.headers !== 'object') {
-    throw new Error('Webull Webull payload requires a "headers" object.');
-  }
-  const method = payload.method === 'POST' ? 'POST' : 'GET';
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  return requestTextOverHttps(method, payload.url, payload.headers, body);
-});
-
-// Backward-compatible alias for the initial Webull account-list bridge.
-ipcMain.handle('webull:accountList', async (_event, payload: WebullGetPayload) => {
-  const method = payload.method === 'POST' ? 'POST' : 'GET';
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  return requestTextOverHttps(method, payload.url, payload.headers, body);
-});
-
 ipcMain.handle('webull:credentials:status', async () => {
   return readWebullCredentialStatusBlock();
 });
@@ -1984,10 +1924,7 @@ const sfresearchSync = createSfresearchClusterSyncBlock({
     return rows.filter(row => row.repo);
   },
   token: readGithubTokenBlock,
-  childCwd: () => {
-    const vaultRoot = readPersistedVaultRootBlock();
-    return vaultRoot && fs.existsSync(vaultRoot) ? vaultRoot : app.getPath('userData');
-  },
+  childCwd: resolveChildCwdBlock,
 });
 ipcMain.handle('sfresearchSync:folders', async () => sfresearchSync.folders());
 ipcMain.handle('sfresearchSync:run', async (_event, request: unknown) => sfresearchSync.run(request));
@@ -2044,15 +1981,13 @@ ipcMain.handle('vault:selectFolder', async () => {
   return result.filePaths[0];
 });
 
-// -- Persisted vault root (main-process storage) --
-// Legacy sync handler (kept for backwards-compat with older preload)
+// -- App version (Settings -> About) --
+// Sync: the preload needs the value before it exposes the bridge.
 ipcMain.on('app:version:getSync', (event) => {
   event.returnValue = app.getVersion();
 });
 
-// Async version — avoids blocking the renderer
-ipcMain.handle('app:version:get', () => app.getVersion());
-
+// -- Persisted vault root (main-process storage) --
 // Answered per-window: each window belongs to a workspace profile, and its
 // renderer boots against that profile's vault root. The default profile keeps
 // reading the legacy vault-root.json, so single-profile installs see no change.
@@ -2101,10 +2036,6 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
     authorizeVaultRootBlock(trimmed);
   }
   setProfileVaultRootBlock(profileId, trimmed);
-});
-
-ipcMain.on('opensource-ai:base-url:getPersistedSync', (event) => {
-  event.returnValue = readPersistedOpensourceAiBaseUrlBlock();
 });
 
 ipcMain.handle('opensource-ai:base-url:setPersisted', async (_event, baseUrl: string | null) => {
@@ -2733,17 +2664,6 @@ ipcMain.handle('nativeAiSessions:readClaudeHistory', async () => {
   return readClaudeHistoryBlock();
 });
 
-// -- Apple Screen Time dump (mirrors knowledgeC.db streams into per-day
-//    JSONLs under ai-activity/raw-sessions/apple_screen_time/ so we keep history past the
-//    macOS 28-day cliff). Requires Full Disk Access. Gated by the
-//    vault-write-prefs `writeAiRaw` flag — no-op when the user has opted
-//    out of raw-signal writes. --
-ipcMain.handle('appleScreenTime:harvest', async (_event, vaultRoot: string) => {
-  assertAuthorizedVaultRootBlock(vaultRoot);
-  if (!resolveWriteAiRawEnabledBlock(vaultRoot)) return;
-  return harvestAppleScreenTimeBlock(vaultRoot);
-});
-
 // -- Mkdir --
 ipcMain.handle('vault:mkdir', async (_event, vaultRoot: string, relPath: string) => {
   const full = assertInsideVault(vaultRoot, relPath);
@@ -2887,147 +2807,6 @@ ipcMain.handle('plugin:excalidraw:status', async (_event, vaultRoot: string) => 
 // -- Excalidraw plugin install/update --
 ipcMain.handle('plugin:excalidraw:installLatest', async (_event, vaultRoot: string) => {
   return installOrUpdateExcalidrawPlugin(vaultRoot);
-});
-
-// -- Hierarchy db status --
-ipcMain.handle('hierarchy:status', async (_event, vaultRoot: string) => {
-  return getHierarchyDbStatusOrch(assertAuthorizedVaultRootBlock(vaultRoot));
-});
-
-// -- Hierarchy db init --
-ipcMain.handle('hierarchy:init', async (_event, vaultRoot: string) => {
-  return initializeHierarchyDbOrch(assertAuthorizedVaultRootBlock(vaultRoot));
-});
-
-// -- Hierarchy nodes list --
-ipcMain.handle(
-  'hierarchy:nodes:list',
-  async (_event, vaultRoot: string, params: { parent_id: string | null; type?: 'project' | 'epic' | 'idea' | null }) => {
-    return listHierarchyNodesOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy node get --
-ipcMain.handle('hierarchy:nodes:get', async (_event, vaultRoot: string, nodeId: string) => {
-  return getHierarchyNodeOrch(assertAuthorizedVaultRootBlock(vaultRoot), nodeId);
-});
-
-// -- Hierarchy node create --
-ipcMain.handle(
-  'hierarchy:nodes:create',
-  async (
-    _event,
-    vaultRoot: string,
-    params: { type: 'project' | 'epic' | 'idea'; node_kind?: string | null; title: string; parent_id: string | null; slug?: string | null; sort_order: number },
-  ) => {
-    return createHierarchyNodeOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy node update --
-ipcMain.handle(
-  'hierarchy:nodes:update',
-  async (
-    _event,
-    vaultRoot: string,
-    params: { node_id: string; type?: 'project' | 'epic' | 'idea' | null; node_kind?: string | null; title?: string | null; slug?: string | null; sort_order?: number | null },
-  ) => {
-    return updateHierarchyNodeOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy node move --
-ipcMain.handle(
-  'hierarchy:nodes:move',
-  async (
-    _event,
-    vaultRoot: string,
-    params: { node_id: string; new_parent_id: string | null; sort_order?: number | null },
-  ) => {
-    return moveHierarchyNodeOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy node delete --
-ipcMain.handle('hierarchy:nodes:delete', async (_event, vaultRoot: string, nodeId: string) => {
-  return deleteHierarchyNodeOrch(assertAuthorizedVaultRootBlock(vaultRoot), nodeId);
-});
-
-// -- Hierarchy thought upsert --
-ipcMain.handle(
-  'hierarchy:thoughts:upsert',
-  async (_event, vaultRoot: string, params: { file_path: string; title?: string | null }) => {
-    return upsertHierarchyThoughtOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy thoughts list --
-ipcMain.handle(
-  'hierarchy:thoughts:list',
-  async (_event, vaultRoot: string, params: { unlinked_only: boolean; limit: number }) => {
-    return listHierarchyThoughtsOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy thought-links list --
-ipcMain.handle(
-  'hierarchy:thought-links:list',
-  async (_event, vaultRoot: string, params: { thought_id?: string | null; node_id?: string | null }) => {
-    return listHierarchyThoughtLinksOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy thought-link create --
-ipcMain.handle(
-  'hierarchy:thought-links:create',
-  async (_event, vaultRoot: string, params: { thought_id: string; node_id: string; link_kind?: string | null }) => {
-    return createHierarchyThoughtLinkOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy thought-link delete --
-ipcMain.handle('hierarchy:thought-links:delete', async (_event, vaultRoot: string, linkId: string) => {
-  return deleteHierarchyThoughtLinkOrch(assertAuthorizedVaultRootBlock(vaultRoot), linkId);
-});
-
-// -- Hierarchy edges list --
-ipcMain.handle(
-  'hierarchy:edges:list',
-  async (_event, vaultRoot: string, params: { from_node_id?: string | null; to_node_id?: string | null }) => {
-    return listHierarchyEdgesOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy edge create --
-ipcMain.handle(
-  'hierarchy:edges:create',
-  async (_event, vaultRoot: string, params: { from_node_id: string; to_node_id: string; edge_kind?: string | null }) => {
-    return createHierarchyEdgeOrch(assertAuthorizedVaultRootBlock(vaultRoot), params);
-  },
-);
-
-// -- Hierarchy edge delete --
-ipcMain.handle('hierarchy:edges:delete', async (_event, vaultRoot: string, edgeId: string) => {
-  return deleteHierarchyEdgeOrch(assertAuthorizedVaultRootBlock(vaultRoot), edgeId);
-});
-
-// -- Hierarchy path resolve --
-ipcMain.handle('hierarchy:path:resolve', async (_event, vaultRoot: string, requestedPath: string) => {
-  const resolved = resolveHierarchyPathOrch(assertAuthorizedVaultRootBlock(vaultRoot), requestedPath);
-  if (!resolved) {
-    return {
-      requested_path: requestedPath,
-      found: false,
-      resolved_path: null,
-      target_type: null,
-      target_id: null,
-      via_alias: false,
-    };
-  }
-  return {
-    ...resolved,
-    found: true,
-  };
 });
 
 // =====================================================================

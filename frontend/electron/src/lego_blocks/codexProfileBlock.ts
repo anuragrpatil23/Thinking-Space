@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const CODEX_PROFILE_ROOT = path.join(os.homedir(), '.thinking-space', 'codex-profiles');
 const DEFAULT_CODEX_HOME = path.join(os.homedir(), '.codex');
@@ -105,6 +106,7 @@ function readLaunchctlCodexHomeBlock(): string | null {
   if (process.platform !== 'darwin') return null;
   try {
     const raw = execFileSync('launchctl', ['getenv', 'CODEX_HOME'], {
+      cwd: resolveChildCwdBlock(),
       encoding: 'utf8',
       timeout: 5000,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -205,6 +207,7 @@ export function activateCodexProfileBlock(siteId: string): ActivateCodexProfileR
   if (process.platform === 'darwin') {
     try {
       execFileSync('launchctl', ['setenv', 'CODEX_HOME', homePath], {
+        cwd: resolveChildCwdBlock(),
         encoding: 'utf8',
         timeout: 5000,
         stdio: ['pipe', 'pipe', 'pipe'],

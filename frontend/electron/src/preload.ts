@@ -59,15 +59,6 @@ function normalizePersistedOpensourceAiBaseUrlBlock(value: unknown): string | nu
   return normalized.length > 0 ? normalized : null
 }
 
-function readPersistedOpensourceAiBaseUrlSyncBlock(): string | null {
-  try {
-    const value = ipcRenderer.sendSync('opensource-ai:base-url:getPersistedSync')
-    return normalizePersistedOpensourceAiBaseUrlBlock(value)
-  } catch {
-    return null
-  }
-}
-
 function normalizeWindowContextBlock(value: unknown): ElectronWindowContextBlock {
   if (!value || typeof value !== 'object') return DEFAULT_WINDOW_CONTEXT_BLOCK
   const record = value as Record<string, unknown>
@@ -157,7 +148,6 @@ function readWindowContextSyncBlock(): ElectronWindowContextBlock {
 // Cache the sync IPC result so we only make ONE synchronous round-trip at preload time.
 // Subsequent calls return the cached value without blocking the renderer.
 let persistedVaultRootBlock: string | null = readPersistedVaultRootSyncBlock()
-let persistedOpensourceAiBaseUrlBlock: string | null = readPersistedOpensourceAiBaseUrlSyncBlock()
 let windowContextBlock: ElectronWindowContextBlock = readWindowContextSyncBlock()
 let profileSummaryBlock: ElectronProfileSummaryBlock = readProfileSummarySyncBlock()
 
@@ -175,19 +165,23 @@ ipcRenderer.on('window:context-changed', (_event, value: unknown) => {
   windowContextBlock = normalizeWindowContextBlock(value)
 })
 
-// Fetch app version asynchronously to avoid blocking the renderer at preload.
-// The contextBridge getter returns '' until the async call resolves.
-let appVersion = ''
-ipcRenderer.invoke('app:version:get').then((v: unknown) => {
-  if (typeof v === 'string') appVersion = v
-}).catch(() => { /* ignore */ })
+// Read before the bridge is exposed: contextBridge copies plain values at that
+// moment, so a version that arrived later would never reach the page.
+function readAppVersionSyncBlock(): string {
+  try {
+    const value: unknown = ipcRenderer.sendSync('app:version:getSync')
+    return typeof value === 'string' ? value : ''
+  } catch {
+    return ''
+  }
+}
 
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   setNativeColorMode: (mode: 'light' | 'dark' | 'system') =>
     ipcRenderer.invoke('window:set-native-color-mode', mode),
   versions: {
-    app: appVersion,
+    app: readAppVersionSyncBlock(),
     electron: process.versions.electron,
     chrome: process.versions.chrome,
     node: process.versions.node,
@@ -545,11 +539,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Open Source AI base URL — persisted in main process so it can be applied
   // to the CSP `connect-src` directive at app startup. localStorage in the
   // renderer remains the UI's source of truth; this is a write-through mirror.
-  opensourceAiBaseUrlGetPersisted: () => persistedOpensourceAiBaseUrlBlock,
   opensourceAiBaseUrlSetPersisted: async (baseUrl: string | null) => {
     const normalized = normalizePersistedOpensourceAiBaseUrlBlock(baseUrl)
     await ipcRenderer.invoke('opensource-ai:base-url:setPersisted', normalized)
-    persistedOpensourceAiBaseUrlBlock = normalized
   },
 
   // Vault write prefs — gate for the raw-signal harvesters that dump under
@@ -664,62 +656,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   installLatestExcalidrawPlugin: (vaultRoot: string) =>
     ipcRenderer.invoke('plugin:excalidraw:installLatest', vaultRoot),
 
-  // Hierarchy sqlite management
-  hierarchyDbStatus: (vaultRoot: string) =>
-    ipcRenderer.invoke('hierarchy:status', vaultRoot),
-  initHierarchyDb: (vaultRoot: string) =>
-    ipcRenderer.invoke('hierarchy:init', vaultRoot),
-
-  // Hierarchy CRUD + thought linking
-  hierarchyListNodes: (
-    vaultRoot: string,
-    params: { parent_id: string | null; type?: 'project' | 'epic' | 'idea' | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:list', vaultRoot, params),
-  hierarchyGetNode: (vaultRoot: string, nodeId: string) =>
-    ipcRenderer.invoke('hierarchy:nodes:get', vaultRoot, nodeId),
-  hierarchyCreateNode: (
-    vaultRoot: string,
-    params: { type: 'project' | 'epic' | 'idea'; node_kind?: string | null; title: string; parent_id: string | null; slug?: string | null; sort_order: number },
-  ) => ipcRenderer.invoke('hierarchy:nodes:create', vaultRoot, params),
-  hierarchyUpdateNode: (
-    vaultRoot: string,
-    params: { node_id: string; type?: 'project' | 'epic' | 'idea' | null; node_kind?: string | null; title?: string | null; slug?: string | null; sort_order?: number | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:update', vaultRoot, params),
-  hierarchyMoveNode: (
-    vaultRoot: string,
-    params: { node_id: string; new_parent_id: string | null; sort_order?: number | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:move', vaultRoot, params),
-  hierarchyDeleteNode: (vaultRoot: string, nodeId: string) =>
-    ipcRenderer.invoke('hierarchy:nodes:delete', vaultRoot, nodeId),
-
-  hierarchyUpsertThought: (vaultRoot: string, params: { file_path: string; title?: string | null }) =>
-    ipcRenderer.invoke('hierarchy:thoughts:upsert', vaultRoot, params),
-  hierarchyListThoughts: (vaultRoot: string, params: { unlinked_only: boolean; limit: number }) =>
-    ipcRenderer.invoke('hierarchy:thoughts:list', vaultRoot, params),
-
-  hierarchyListThoughtLinks: (
-    vaultRoot: string,
-    params: { thought_id?: string | null; node_id?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:thought-links:list', vaultRoot, params),
-  hierarchyCreateThoughtLink: (
-    vaultRoot: string,
-    params: { thought_id: string; node_id: string; link_kind?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:thought-links:create', vaultRoot, params),
-  hierarchyDeleteThoughtLink: (vaultRoot: string, linkId: string) =>
-    ipcRenderer.invoke('hierarchy:thought-links:delete', vaultRoot, linkId),
-  hierarchyListEdges: (
-    vaultRoot: string,
-    params: { from_node_id?: string | null; to_node_id?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:edges:list', vaultRoot, params),
-  hierarchyCreateEdge: (
-    vaultRoot: string,
-    params: { from_node_id: string; to_node_id: string; edge_kind?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:edges:create', vaultRoot, params),
-  hierarchyDeleteEdge: (vaultRoot: string, edgeId: string) =>
-    ipcRenderer.invoke('hierarchy:edges:delete', vaultRoot, edgeId),
-  hierarchyResolvePath: (vaultRoot: string, requestedPath: string) =>
-    ipcRenderer.invoke('hierarchy:path:resolve', vaultRoot, requestedPath),
-
   // AI credential management
   aiGetClaudeCredentials: () =>
     ipcRenderer.invoke('ai:credentials:claude'),
@@ -739,18 +675,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   ) => ipcRenderer.invoke('ai:chat:codex', messages, accessToken, accountId, model),
 
   // Webull / Webull bridge (main-process network to bypass renderer CORS limits)
-  webullGet: (payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }) => ipcRenderer.invoke('webull:get', payload),
-  webullAccountList: (payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }) => ipcRenderer.invoke('webull:accountList', payload),
   webullSignedRequest: (payload: {
     method: 'GET' | 'POST'
     url: string

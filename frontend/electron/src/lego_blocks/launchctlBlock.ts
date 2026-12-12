@@ -4,6 +4,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 import { buildPlistBlock, getPlistPathBlock, type PlistBuildContextBlock } from './launchdPlistBlock';
 import type { ScheduleSpecBlock } from './scheduleStorageBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const execFileAsync = promisify(execFile);
 
@@ -59,7 +60,7 @@ export async function bootstrapPlistBlock(spec: ScheduleSpecBlock): Promise<void
 export async function bootstrapByLabelBlock(label: string): Promise<void> {
   const plistPath = getPlistPathBlock(label);
   // bootout first (ignore errors — may not be loaded yet)
-  await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`]).catch(() => undefined);
+  await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() }).catch(() => undefined);
   // bootout returns before a still-running job has actually gone (telegram-poll
   // sits in a 25s long-poll), and bootstrap fails while the old instance is
   // still registered — so give it a few short retries before giving up.
@@ -67,7 +68,7 @@ export async function bootstrapByLabelBlock(label: string): Promise<void> {
   for (let attempt = 0; attempt < 4; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
     try {
-      await execFileAsync('/bin/launchctl', ['bootstrap', getGuiTargetBlock(), plistPath]);
+      await execFileAsync('/bin/launchctl', ['bootstrap', getGuiTargetBlock(), plistPath], { cwd: resolveChildCwdBlock() });
       return;
     } catch (err) {
       lastErr = err;
@@ -77,7 +78,7 @@ export async function bootstrapByLabelBlock(label: string): Promise<void> {
 }
 
 export async function bootoutPlistBlock(label: string): Promise<void> {
-  await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`]).catch(() => undefined);
+  await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() }).catch(() => undefined);
 }
 
 export async function removePlistBlock(label: string): Promise<void> {
@@ -90,12 +91,12 @@ export async function removePlistBlock(label: string): Promise<void> {
 }
 
 export async function kickstartPlistBlock(label: string): Promise<void> {
-  await execFileAsync('/bin/launchctl', ['kickstart', '-k', `${getGuiTargetBlock()}/${label}`]);
+  await execFileAsync('/bin/launchctl', ['kickstart', '-k', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() });
 }
 
 export async function getLaunchctlStatusBlock(label: string): Promise<LaunchctlStatusBlock> {
   try {
-    const { stdout } = await execFileAsync('/bin/launchctl', ['list']);
+    const { stdout } = await execFileAsync('/bin/launchctl', ['list'], { cwd: resolveChildCwdBlock() });
     for (const line of stdout.split('\n')) {
       const parts = line.trim().split(/\s+/);
       if (parts.length < 3) continue;
@@ -117,7 +118,7 @@ export async function getLaunchctlStatusBlock(label: string): Promise<LaunchctlS
 
 export async function listExternalAgentsBlock(): Promise<string[]> {
   try {
-    const { stdout } = await execFileAsync('/bin/launchctl', ['list']);
+    const { stdout } = await execFileAsync('/bin/launchctl', ['list'], { cwd: resolveChildCwdBlock() });
     const labels: string[] = [];
     for (const line of stdout.split('\n')) {
       const parts = line.trim().split(/\s+/);

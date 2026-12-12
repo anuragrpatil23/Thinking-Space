@@ -5,6 +5,7 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { execFileSync } from 'child_process';
 import { readPersistedVaultRootBlock, writePersistedVaultRootBlock } from './vaultRootPersistenceBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 // Chrome-style workspace profiles: each profile is a vault root + a display
 // identity (name, accent color) that opens in its own window. The default
@@ -76,7 +77,7 @@ function resolveDefaultProfileNameBlock(): string {
   let firstName = '';
   try {
     if (process.platform === 'darwin') {
-      const fullName = execFileSync('/usr/bin/id', ['-F'], { encoding: 'utf-8', timeout: 2000 }).trim();
+      const fullName = execFileSync('/usr/bin/id', ['-F'], { cwd: resolveChildCwdBlock(), encoding: 'utf-8', timeout: 2000 }).trim();
       firstName = fullName.split(/\s+/)[0] ?? '';
     }
   } catch {

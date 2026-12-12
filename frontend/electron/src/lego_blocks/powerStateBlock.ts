@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { powerMonitor } from 'electron';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const execFileAsync = promisify(execFile);
 const PMSET = '/usr/bin/pmset';
@@ -45,7 +46,7 @@ async function readLowPowerModeBlock(): Promise<{ value: boolean; known: boolean
     return { value: cachedLowPower.value, known: cachedLowPower.known };
   }
   try {
-    const { stdout } = await execFileAsync(PMSET, ['-g'], { timeout: 5_000 });
+    const { stdout } = await execFileAsync(PMSET, ['-g'], { cwd: resolveChildCwdBlock(), timeout: 5_000 });
     cachedLowPower = { ...parseLowPowerModeBlock(stdout), atMs: now };
     return { value: cachedLowPower.value, known: cachedLowPower.known };
   } catch {

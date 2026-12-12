@@ -15,7 +15,7 @@
 import { app, session as electronSession } from 'electron';
 import { execFile } from 'child_process';
 import * as fs from 'fs';
-import { readPersistedVaultRootBlock } from './vaultRootPersistenceBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import {
   clearLibraryCredentialBlock,
   librarySecureStorageAvailableBlock,
@@ -191,14 +191,9 @@ async function loggedFetchBlock(label: string, url: string, init: RequestInit, t
   }
 }
 
-function childCwdBlock(): string {
-  const vaultRoot = readPersistedVaultRootBlock();
-  return vaultRoot && fs.existsSync(vaultRoot) ? vaultRoot : app.getPath('userData');
-}
-
 function securityBlock(args: string[]): Promise<{ stdout: string; ok: boolean }> {
   return new Promise((resolve) => {
-    execFile('/usr/bin/security', args, { cwd: childCwdBlock(), timeout: 15_000 }, (error, stdout) => {
+    execFile('/usr/bin/security', args, { cwd: resolveChildCwdBlock(), timeout: 15_000 }, (error, stdout) => {
       resolve({ stdout: String(stdout ?? ''), ok: !error });
     });
   });

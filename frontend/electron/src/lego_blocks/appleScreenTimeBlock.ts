@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const execFileAsync = promisify(execFile);
 
@@ -115,7 +116,7 @@ export async function readStreamBlock(
     const res = await execFileAsync(
       'sqlite3',
       ['-readonly', '-separator', '\x1f', `file:${KNOWLEDGE_DB}?immutable=1`, sql],
-      { maxBuffer: 64 * 1024 * 1024 },
+      { cwd: resolveChildCwdBlock(), maxBuffer: 64 * 1024 * 1024 },
     );
     stdout = res.stdout;
   } catch (err) {

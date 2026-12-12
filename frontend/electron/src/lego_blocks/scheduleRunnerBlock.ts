@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { ScheduleSpecBlock } from './scheduleStorageBlock';
 import { getInstalledRunnerPath } from './schedulerProvisionBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 // Run Now used to spawn `claude` directly with its own arg builder. That code
 // drifted behind the standalone runner.mjs (no stream-json/sessionId capture,
@@ -95,6 +96,7 @@ export async function runScheduleBlock(
       process.execPath,
       [runnerPath, 'run', spec.key, '--origin', 'fire-now'],
       {
+        cwd: resolveChildCwdBlock(),
         // THINKING_SPACE_USERDATA matches what the launchd plist injects —
         // without it the runner falls back to a default that's wrong for any
         // app whose name differs from productName (ours: "thinking-space"

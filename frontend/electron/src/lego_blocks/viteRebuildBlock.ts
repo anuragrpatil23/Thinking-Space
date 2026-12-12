@@ -2,6 +2,7 @@ import { app } from 'electron';
 import { type ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 export interface RebuildProgressEventBlock {
   step: string;
@@ -194,6 +195,7 @@ export function applyRebuildBlock(newAppPath: string): void {
   fs.writeFileSync(scriptPath, script, { mode: 0o755 });
 
   const child = spawn('bash', [scriptPath], {
+    cwd: resolveChildCwdBlock(),
     detached: true,
     stdio: 'ignore',
   });

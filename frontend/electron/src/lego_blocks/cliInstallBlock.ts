@@ -4,6 +4,7 @@ import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { spawn } from 'child_process';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const CLI_INSTALL_STATE_RELATIVE_PATH_BLOCK = path.join('state', 'cli-install-state.json');
 
@@ -318,7 +319,7 @@ async function runMacAdminInstallBlock(sourcePath: string, targetPath: string): 
   const appleScript = `do shell script ${toAppleScriptStringLiteralBlock(command)} with administrator privileges`;
 
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('osascript', ['-e', appleScript], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('osascript', ['-e', appleScript], { cwd: resolveChildCwdBlock(), stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     let stdout = '';
     child.stdout.on('data', (chunk) => {

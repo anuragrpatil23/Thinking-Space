@@ -1,6 +1,7 @@
 import { execSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const MIN_NODE_MAJOR = 18;
 export const MIN_APP_BUILD_NODE_MAJOR_BLOCK = 22;
@@ -37,6 +38,7 @@ function buildNodePathEnv(): NodeJS.ProcessEnv {
 function tryExecBlock(cmd: string): string | null {
   try {
     return execSync(cmd, {
+      cwd: resolveChildCwdBlock(),
       encoding: 'utf-8',
       env: buildNodePathEnv(),
       timeout: 5_000,

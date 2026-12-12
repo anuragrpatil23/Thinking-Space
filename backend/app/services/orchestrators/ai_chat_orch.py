@@ -110,12 +110,3 @@ def list_providers_orch() -> list[dict]:
     })
 
     return providers
-
-
-def test_provider_orch(provider: str) -> dict:
-    """Test a provider connection with a minimal request."""
-    try:
-        result = send_chat_orch(provider, [{"role": "user", "content": "Say 'ok'."}])
-        return {"provider": provider, "success": True, "response": result["content"][:100]}
-    except Exception as e:
-        return {"provider": provider, "success": False, "error": str(e)}

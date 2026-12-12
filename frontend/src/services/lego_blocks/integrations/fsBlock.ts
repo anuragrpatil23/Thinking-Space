@@ -443,56 +443,6 @@ interface ElectronAPI {
   git(vaultRoot: string, args: string[]): Promise<string>
   excalidrawPluginStatus(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').ExcalidrawPluginStatus>
   installLatestExcalidrawPlugin(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').ExcalidrawPluginStatus>
-  hierarchyDbStatus(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyDbStatus>
-  initHierarchyDb(vaultRoot: string): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyDbStatus>
-  hierarchyListNodes(
-    vaultRoot: string,
-    params: { parent_id: string | null; type?: import('@/services/lego_blocks/units/typesBlock').HierarchyNodeType | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyNode[]>
-  hierarchyGetNode(vaultRoot: string, nodeId: string): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyNode>
-  hierarchyCreateNode(
-    vaultRoot: string,
-    params: { type: import('@/services/lego_blocks/units/typesBlock').HierarchyNodeType; node_kind?: string | null; title: string; parent_id: string | null; slug?: string | null; sort_order: number },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyNode>
-  hierarchyUpdateNode(
-    vaultRoot: string,
-    params: { node_id: string; type?: import('@/services/lego_blocks/units/typesBlock').HierarchyNodeType | null; node_kind?: string | null; title?: string | null; slug?: string | null; sort_order?: number | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyNode>
-  hierarchyMoveNode(
-    vaultRoot: string,
-    params: { node_id: string; new_parent_id: string | null; sort_order?: number | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyNode>
-  hierarchyDeleteNode(vaultRoot: string, nodeId: string): Promise<{ success: boolean }>
-  hierarchyUpsertThought(
-    vaultRoot: string,
-    params: { file_path: string; title?: string | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyThought>
-  hierarchyListThoughts(
-    vaultRoot: string,
-    params: { unlinked_only: boolean; limit: number },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyThought[]>
-  hierarchyListThoughtLinks(
-    vaultRoot: string,
-    params: { thought_id?: string | null; node_id?: string | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyThoughtLink[]>
-  hierarchyCreateThoughtLink(
-    vaultRoot: string,
-    params: { thought_id: string; node_id: string; link_kind?: string | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyThoughtLink>
-  hierarchyDeleteThoughtLink(vaultRoot: string, linkId: string): Promise<{ success: boolean }>
-  hierarchyListEdges(
-    vaultRoot: string,
-    params: { from_node_id?: string | null; to_node_id?: string | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyEdge[]>
-  hierarchyCreateEdge(
-    vaultRoot: string,
-    params: { from_node_id: string; to_node_id: string; edge_kind?: string | null },
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyEdge>
-  hierarchyDeleteEdge(vaultRoot: string, edgeId: string): Promise<{ success: boolean }>
-  hierarchyResolvePath(
-    vaultRoot: string,
-    requestedPath: string,
-  ): Promise<import('@/services/lego_blocks/units/typesBlock').HierarchyPathResolution>
 
   // AI credential management
   aiGetClaudeCredentials(): Promise<{ accessToken: string; refreshToken: string; expiresAt: string } | null>
@@ -506,18 +456,6 @@ interface ElectronAPI {
     accountId?: string,
     model?: string,
   ): Promise<{ text: string; model: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }>
-  webullGet?(payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }): Promise<{ status: number; body: string }>
-  webullAccountList?(payload: {
-    url: string
-    headers: Record<string, string>
-    method?: 'GET' | 'POST'
-    body?: string
-  }): Promise<{ status: number; body: string }>
   webullSignedRequest?(payload: {
     method: 'GET' | 'POST'
     url: string
