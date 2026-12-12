@@ -4,6 +4,7 @@
 
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { estimateSessionCostUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
+import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 /**
  * Wall-clock time across chains: merge overlapping [start, end] windows before
@@ -83,25 +84,8 @@ export interface AggregatePeriodRow {
   chainsWithTokens: number
 }
 
-function isoDayLocal(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function mondayOf(date: Date): Date {
-  const d = new Date(date)
-  const dow = d.getDay()
-  d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow))
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 function fmtMonthDay(d: Date): string {
-  return `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`
+  return `${MONTH_SHORT_BLOCK[d.getMonth()]} ${d.getDate()}`
 }
 
 function periodOf(
@@ -110,14 +94,14 @@ function periodOf(
 ): { key: string; label: string; startIso: string; endIso: string } {
   const d = new Date(startedIso)
   if (granularity === 'week') {
-    const start = mondayOf(d)
+    const start = mondayOfBlock(d)
     const end = new Date(start)
     end.setDate(end.getDate() + 6)
     return {
-      key: isoDayLocal(start),
+      key: isoDayLocalBlock(start),
       label: `${fmtMonthDay(start)} – ${fmtMonthDay(end)}`,
-      startIso: isoDayLocal(start),
-      endIso: isoDayLocal(end),
+      startIso: isoDayLocalBlock(start),
+      endIso: isoDayLocalBlock(end),
     }
   }
   if (granularity === 'set') {
@@ -133,29 +117,29 @@ function periodOf(
     const start = new Date(d.getFullYear(), d.getMonth(), startDay)
     const end = new Date(d.getFullYear(), d.getMonth(), endDay)
     return {
-      key: isoDayLocal(start),
-      label: `${MONTH_SHORT[d.getMonth()]} set ${setNum}`,
-      startIso: isoDayLocal(start),
-      endIso: isoDayLocal(end),
+      key: isoDayLocalBlock(start),
+      label: `${MONTH_SHORT_BLOCK[d.getMonth()]} set ${setNum}`,
+      startIso: isoDayLocalBlock(start),
+      endIso: isoDayLocalBlock(end),
     }
   }
   if (granularity === 'month') {
     const start = new Date(d.getFullYear(), d.getMonth(), 1)
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0)
     return {
-      key: isoDayLocal(start),
-      label: `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`,
-      startIso: isoDayLocal(start),
-      endIso: isoDayLocal(end),
+      key: isoDayLocalBlock(start),
+      label: `${MONTH_SHORT_BLOCK[d.getMonth()]} ${d.getFullYear()}`,
+      startIso: isoDayLocalBlock(start),
+      endIso: isoDayLocalBlock(end),
     }
   }
   const start = new Date(d.getFullYear(), 0, 1)
   const end = new Date(d.getFullYear(), 11, 31)
   return {
-    key: isoDayLocal(start),
+    key: isoDayLocalBlock(start),
     label: String(d.getFullYear()),
-    startIso: isoDayLocal(start),
-    endIso: isoDayLocal(end),
+    startIso: isoDayLocalBlock(start),
+    endIso: isoDayLocalBlock(end),
   }
 }
 

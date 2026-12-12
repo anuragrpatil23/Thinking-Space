@@ -1,4 +1,5 @@
 import type { AiActivityRangeSummaryProvider } from './storageKeyBlock'
+import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Data unit for a durable per-project range summary. Composes chain digests
 // (title + summary + duration) across a date window into the numbered-bullet
@@ -216,15 +217,6 @@ interface FallbackChain {
   msgCount: number
 }
 
-function formatDurationMinutes(ms: number): string {
-  const totalMinutes = Math.max(1, Math.round(ms / 60_000))
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
-}
-
 /** Build the "off / last-resort" body deterministically. Two tiers:
  *   - if we have chain titles → number them by duration desc so the user
  *     still gets a scannable ranked list. Chains that share an identical
@@ -276,7 +268,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
           ? dates[0]
           : `${dates[0]} → ${dates[dates.length - 1]}`
       const countSuffix = e.count > 1 ? ` ×${e.count}` : ''
-      return `${i + 1}. ${e.title}${countSuffix} — ${dateLabel}, ${formatDurationMinutes(e.totalMs)}`
+      return `${i + 1}. ${e.title}${countSuffix} — ${dateLabel}, ${humanDurationMin1Block(e.totalMs)}`
     })
     return { summary: lines.join('\n'), provider: 'fallback-titles' }
   }
@@ -284,7 +276,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
   const totalMsgs = chains.reduce((n, c) => n + c.msgCount, 0)
   const uniqueDays = new Set(chains.map(c => c.date)).size
   return {
-    summary:       `${chains.length} chains · ${totalMsgs} msgs · ${formatDurationMinutes(totalMs)} across ` +
+    summary:       `${chains.length} chains · ${totalMsgs} msgs · ${humanDurationMin1Block(totalMs)} across ` +
       `${uniqueDays} day${uniqueDays === 1 ? '' : 's'}.`,
     provider: 'fallback-stub',
   }

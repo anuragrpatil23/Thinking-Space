@@ -5,6 +5,7 @@ import { isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessB
 import { ensureRangeSummaryOrch } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import type { AiActivityRangeSummaryProvider } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ProjectRangeSummary } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 // Load-or-generate the range summary for one project over one date range.
 // Extracted from AiActivityRangeSummaryBlock (2026-10-16) so the This Week
@@ -26,14 +27,6 @@ export interface UseProjectRangeSummaryResult {
   loading: boolean
   error: string | null
   run: (refresh: boolean, providerOverride?: AiActivityRangeSummaryProvider) => Promise<void>
-}
-
-function isoDayLocal(iso: string): string {
-  const d = new Date(iso)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
 }
 
 export function useProjectRangeSummaryBlock({
@@ -89,7 +82,7 @@ export function useProjectRangeSummaryBlock({
               // you are working in does not regenerate this summary on every
               // message.
               settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: isoDayLocal(chain.startedIso),
+              date: isoDayLocalBlock(chain.startedIso),
               startedIso: chain.startedIso,
               endedIso: chain.endedIso,
               title: digest?.title || chain.topic || '(untitled chain)',
@@ -150,7 +143,7 @@ export function useProjectRangeSummaryBlock({
               // you are working in does not regenerate this summary on every
               // message.
               settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: isoDayLocal(chain.startedIso),
+              date: isoDayLocalBlock(chain.startedIso),
               startedIso: chain.startedIso,
               endedIso: chain.endedIso,
               title: digest?.title || chain.topic || '(untitled chain)',

@@ -35,6 +35,7 @@ import {
   generationSourceForProviderBlock,
   generationTierRankBlock,
 } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 // Public surface for per-session digests — the base of the AI-activity strata.
 //
@@ -286,7 +287,7 @@ interface SessionStorageParts {
 }
 
 function sessionStorageParts(session: ParsedSession): SessionStorageParts | null {
-  const date = isoDayLocalBlock(session.startedIso)
+  const date = sessionDay(session.startedIso)
   if (!date || !isValidSessionDigestDateBlock(date)) return null
   const sessionId = sessionIdOf(session)
   if (!session.project || !sessionId) return null
@@ -381,7 +382,7 @@ export function projectSessionFieldsBlock(
   const duration = sessionDurationMs(session)
   if (duration > 0) next.durationMs = duration
   if (session.path) next.path = session.path
-  const date = isoDayLocalBlock(session.startedIso)
+  const date = sessionDay(session.startedIso)
   if (date && isValidSessionDigestDateBlock(date)) next.date = date
 
   return next
@@ -434,13 +435,8 @@ function sessionDurationMs(session: ParsedSession): number {
   return end - start
 }
 
-function isoDayLocalBlock(iso: string): string | null {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+function sessionDay(iso: string): string | null {
+  return Number.isNaN(Date.parse(iso)) ? null : isoDayLocalBlock(iso)
 }
 
 function buildFallbackDigest(

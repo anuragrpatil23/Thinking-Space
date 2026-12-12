@@ -30,6 +30,7 @@ import {
   WORK_MIX_MAX_LAPS_BLOCK,
   type WorkMixCellBlock,
 } from '@/services/lego_blocks/units/aiActivityWorkMixBlock'
+import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 import {
   projectKindLabelBlock,
   type ProjectKindBlock, projectKindChannelsBlock } from '@/services/lego_blocks/units/projectKindBlock'
@@ -62,7 +63,6 @@ interface AiActivityHeatmapBlockProps {
   menuEntries?: ContextMenuEntryBlock[]
 }
 
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 
 // Set-mode cell geometry — larger than default so day-of-month numbers fit
@@ -215,22 +215,6 @@ function fmtHoursBlock(hours: number): string {
   return `${hours.toFixed(hours < 10 ? 1 : 0)}h`
 }
 
-function mondayOf(date: Date): Date {
-  const d = new Date(date)
-  const dow = d.getDay()
-  const delta = dow === 0 ? -6 : 1 - dow
-  d.setDate(d.getDate() + delta)
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-function isoDayLocal(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
 interface CellModel {
   date: string
   msgs: number
@@ -349,7 +333,7 @@ export default function AiActivityHeatmapBlock({
   // will fall and pace against upcoming sets.
   const endOfCurrentMonthIso = useMemo(() => {
     const n = new Date()
-    return isoDayLocal(new Date(n.getFullYear(), n.getMonth() + 1, 0))
+    return isoDayLocalBlock(new Date(n.getFullYear(), n.getMonth() + 1, 0))
   }, [])
 
   // Columns of the grid. Normally a column is a calendar week (7 cells, Mon
@@ -395,12 +379,12 @@ export default function AiActivityHeatmapBlock({
     const stripStart = new Date(centerSide == null ? start : rawEnd)
     if (centerSide != null) stripStart.setDate(stripStart.getDate() - centerSide)
     const end = stripMode ? stripEnd : monthEnd > rawEnd ? monthEnd : rawEnd
-    const firstDate = stripMode ? stripStart : mondayOf(start)
+    const firstDate = stripMode ? stripStart : mondayOfBlock(start)
 
     const cells: CellModel[] = []
     const cursor = new Date(firstDate)
     while (cursor <= end || (!stripMode && cursor.getDay() !== 1)) {
-      const date = isoDayLocal(cursor)
+      const date = isoDayLocalBlock(cursor)
       const d = dayMap.get(date)
       let msgs = 0
       let topProject: string | null = null
@@ -585,7 +569,7 @@ export default function AiActivityHeatmapBlock({
       if (t.col - lastCol >= 2) {
         // Year on January so multi-year paging stays unambiguous.
         const label =
-          t.month === 0 ? `${MONTH_LABELS[0]} ’${String(t.year).slice(2)}` : MONTH_LABELS[t.month]
+          t.month === 0 ? `${MONTH_SHORT_BLOCK[0]} ’${String(t.year).slice(2)}` : MONTH_SHORT_BLOCK[t.month]
         headers.push({ col: t.col, label, month: t.month, year: t.year })
         lastCol = t.col
       }
@@ -596,8 +580,8 @@ export default function AiActivityHeatmapBlock({
   // Click a month label → select that whole month (clamped to the visible
   // range so a partial first/last month doesn't select invisible days).
   function selectMonth(year: number, month: number) {
-    const monthStart = isoDayLocal(new Date(year, month, 1))
-    const monthEnd = isoDayLocal(new Date(year, month + 1, 0))
+    const monthStart = isoDayLocalBlock(new Date(year, month, 1))
+    const monthEnd = isoDayLocalBlock(new Date(year, month + 1, 0))
     const a = monthStart < startIso ? startIso : monthStart
     const b = monthEnd > endIso ? endIso : monthEnd
     if (a > b) return
@@ -618,7 +602,7 @@ export default function AiActivityHeatmapBlock({
   // what makes it findable.
   const readoutDate = hoverDate ?? selectedDate ?? null
   const hovered = readoutDate ? dayMap.get(readoutDate) : null
-  const readoutIsToday = readoutDate != null && readoutDate === isoDayLocal(new Date())
+  const readoutIsToday = readoutDate != null && readoutDate === isoDayLocalBlock(new Date())
   // The footer reports every kind with hours on it, including conditioning and
   // `other`, which deliberately draw no mark. The cell is allowed to be
   // selective; the readout is not.
@@ -906,7 +890,7 @@ export default function AiActivityHeatmapBlock({
     const endDay = Math.min(3 * setNum, monthLen)
     const dates: string[] = []
     for (let d = startDay; d <= endDay; d++) {
-      dates.push(isoDayLocal(new Date(now.getFullYear(), now.getMonth(), d)))
+      dates.push(isoDayLocalBlock(new Date(now.getFullYear(), now.getMonth(), d)))
     }
     return { dates, setNum }
   }, [])
