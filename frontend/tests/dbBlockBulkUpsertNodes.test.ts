@@ -10,7 +10,7 @@ function noteBlock(i: number): Omit<NodeRecord, 'id'> {
     type: 'note',
     level: 0,
     filePath: `notes/note-${i}.md`,
-  } as Omit<NodeRecord, 'id'>
+  } as unknown as Omit<NodeRecord, 'id'>
 }
 
 describe('bulkUpsertNodes', () => {

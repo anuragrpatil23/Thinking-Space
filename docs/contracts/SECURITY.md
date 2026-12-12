@@ -45,3 +45,24 @@ Electron hardening that must not regress (renderer runs user markdown + arbitrar
 - **The app window never leaves the app document, and outside files enter only through the vault check.** `will-navigate` refuses a same-scheme navigation to any other path (`appNavigationGuardBlock.ts`) — plain markdown links are routed by the viewer, not the browser. A file handed over by macOS (`open-file`, used by `scripts/iterm-open.sh` and the `.md` file association) becomes a vault route if its real path is a regular file inside an open profile's vault (`externalFileOpenBlock.ts`). Otherwise, a regular `.md`/`.markdown` file is **granted on its own** (approved 2026-10-16): main records its real path for the app session and opens it by that absolute path; `externalFile:read`/`write`/`stat` serve only exact granted paths that still resolve to themselves. The OS hand-over is the consent — the renderer can never mint a grant, and there is no grant for a folder, a sibling, or a non-markdown file. Do not add a renderer-callable way to grant, and do not widen the vault IPCs to accept absolute paths.
 - **The app writes to another program's config only on an explicit button, to fixed paths, and reversibly** (`claudeStatusLineConnectBlock.ts`, approved 2026-10-10). The one case is Claude Code's `~/.claude/settings.json`, where the "Connect Claude" button sets `statusLine`. The IPC (`ai:plan-usage:claude-connect` / `-disconnect`) takes **no arguments** — settings path, wrapper path and the bundled script are resolved in main, so the renderer can name neither a file to write nor a command to install. It never runs on launch or on a read. It **wraps** an existing status line rather than replacing it, **refuses to write over a settings file it cannot parse**, records what was there and copies the file aside before the first write, and writes temp-then-rename. Do not add a second such write without the same four properties, and do not make this one automatic.
 - **Every child process must run with `cwd` pinned to the vault root** (fallback: userData / `~/.thinking-space`), never inherit the app's cwd (`/` when Finder-launched) or `$HOME`. macOS bills all file access by app-spawned children (claude CLI, scheduler runner agents, PTYs) to the APP's TCC identity — an unpinned child roaming from `/` or `$HOME` is what caused the "Thinking Space wants access to Desktop/Documents/Downloads/Network Volumes" prompt storm (fixed 2026-07-17: `claudeCliBlock.resolveChildCwdBlock`, `runner.mjs defaultExecutionCwd`, PTYs already pinned). The app's TCC prompt budget is exactly one: the vault folder. Related: TCC keys on bundle id + signing-cert leaf hash, so ad-hoc signing (pre-2026-07-16) reset all grants on every rebuild — the stable local cert in `checkpoint-ship.sh` must not regress.
+
+## Security-critical files
+
+These files are trust boundaries. A fork user may change anything in their copy — **but never
+unknowingly**: before modifying any of these for a user request, explain the risk in plain
+language (what could leak, to whom) and get an explicit yes. Each carries a
+`⚠ SECURITY-CRITICAL` header; `scripts/checkpoint-ship.sh` refuses to ship builds that break
+the core invariants (sandbox flags, preload purity, path guard wiring, no inline scripts);
+upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
+
+| File | Boundary |
+|---|---|
+| `electron/src/preload.ts` | the only renderer↔main bridge; must import nothing but `electron` |
+| `electron/src/setup.ts` | window sandbox flags, CSP, webview permissions |
+| `electron/src/index.ts` | the IPC surface; all handlers validate untrusted renderer input |
+| `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
+| `electron/src/lego_blocks/vaultHtmlPageBlock.ts` | what an untrusted vault HTML page can read — its own folder, nothing above |
+| `electron/src/lego_blocks/cspWhitelistBlock.ts` | outbound origins = exfiltration targets |
+| `electron/src/lego_blocks/aiCredentialBlock.ts` | AI provider credentials |
+| `electron/src/lego_blocks/webullCredentialStoreBlock.ts` | brokerage credentials |
+| `electron/src/lego_blocks/extensionRuntimeSandboxBlock.ts` | extension code execution sandbox |

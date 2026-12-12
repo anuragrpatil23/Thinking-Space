@@ -1,7 +1,7 @@
 # Architecture Overview
 
 The system map for Thinking Space. Read this first when you're new to the codebase; read
-[CODEBASE-GUIDE.md](CODEBASE-GUIDE.md) next for where code lives, and [PLAYBOOKS.md](PLAYBOOKS.md)
+[CODEBASE-GUIDE.md](CODEBASE-GUIDE.md) next for where code lives, and [workflows/](workflows/README.md)
 when you're ready to make a change.
 
 _Last verified: 2026-07-16 (v2.6.x). If code and this doc disagree, trust the code and fix the doc._
@@ -135,7 +135,7 @@ User modifications live in the user's own GitHub fork, cloned locally and set as
 (Settings → Developer) — the app does not ship or extract its own source. From that clone the
 app can spawn a Vite dev server (`viteServerBlock`) and rebuild/swap the running app
 (`viteRebuildBlock` → detached swap script). This is how the app can modify itself from its own
-terminal. Fork onboarding (plain-language script + steps): [PLAYBOOKS.md](PLAYBOOKS.md) §12.
+terminal. Fork onboarding (plain-language script + steps): [workflows/set-up-a-persons-copy.md](workflows/set-up-a-persons-copy.md).
 
 ### Schedules
 Recurring agent runs via launchd: plist generation (`launchdPlistBlock`), provisioning
@@ -172,8 +172,8 @@ reachable from the entry. They load only through `MarkdownDocumentLazyBlock`,
 |---|---|---|
 | Electron dev | `cd frontend && npm run electron:dev` | full build + cap sync + launch |
 | Web dev | `cd frontend && npm run dev` | Vite dev server |
-| macOS package | `npm run package:mac` | see [BUILD-macOS-LOCAL.md](BUILD-macOS-LOCAL.md) |
+| macOS package | `npm run package:mac` | see [BUILD-macOS-LOCAL.md](workflows/build-macos-local.md) |
 | Windows/Linux | `npm run package:win` / `package:linux` | |
-| iOS | `npm run package:ios` | Capacitor; see [BUILD-iOS.md](BUILD-iOS.md) |
+| iOS | `npm run package:ios` | Capacitor; see [BUILD-iOS.md](workflows/build-ios.md) |
 | Tests | `cd frontend && npm test` | vitest, `frontend/tests/*.test.ts`, node env |
 | Typecheck | `cd frontend && npm run typecheck`; `cd frontend/electron && npx tsc --noEmit` | run both |

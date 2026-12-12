@@ -8,7 +8,7 @@ New to the codebase? Read in this order:
 
 1. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system map: processes, trust boundaries, data flow, subsystems.
 2. [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) — repo layout, lego-block/orchestrator conventions, how to find things.
-3. [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) — step-by-step recipes for common changes + the verify/ship checklist.
+3. [docs/workflows/](docs/workflows/README.md) — one step-by-step guide per kind of change, and the checks to run before calling it done.
 
 `CLAUDE.md` (+ `docs/contracts/`) remains the enforced contract; this file is the history (what was built and removed, and why) and the agent operations pattern. It does not say what is next: planned and active work is in the organizer. Full docs index: [docs/README.md](docs/README.md).
 
@@ -125,8 +125,8 @@ Organizer operations are exposed through one capability contract in frontend Typ
 - Router: `frontend/src/services/orchestrators/capabilityRouterOrch.ts`
 - Contract ADR: `docs/ADR-005-Agent-Capabilities.md`
 - Agent workspace schema ADR: `docs/ADR-006-Agent-Workspace-Schema.md`
-- Rollout matrix: `docs/CAPABILITY_ROLLOUT_MATRIX.md`
-- Ops repo checklist: `docs/OPS_REPO_SYNC_CHECKLIST.md`
+- Rollout matrix: `docs/history/CAPABILITY_ROLLOUT_MATRIX.md`
+- Ops repo checklist: `docs/history/OPS_REPO_SYNC_CHECKLIST.md`
 
 External agent/curl access uses a thin transport layer:
 - Frontend runner: `frontend/scripts/agent/capabilityRunner.ts`
@@ -221,7 +221,7 @@ Completed: extension manifest parser/validator + compatibility contract, extensi
 Built in v2.0, removed 2026-12-10 (page, xterm.js renderer, node-pty manager, `terminal:*` IPC, packaging entries). Users run agents in their own terminal.
 
 ### Live Source Mode — Done
-Completed: `sourceConfigBlock.ts` (reads/writes `userData/state/source-config.json`; mode: `live-source` | `locked`, sourcePath, vitePort), `viteServerBlock.ts` (spawns Vite dev server from source path, polls readiness with 45s timeout), `viteRebuildBlock.ts` (5-step pipeline: npm install → Vite build → cap sync → electron npm install+build → electron-builder `--dir`; `applyRebuildBlock()` writes detached bash swap script that sleeps 3s, moves new `.app` into place, relaunches). Settings → Developer tab (`LiveSourceSettingsBlock.tsx`, `AppRebuildBlock.tsx`). Note (2026-07): the original ship-source-in-DMG + extract-to-`userData/source/` model was removed — user modifications now live in the user's own GitHub fork, cloned locally and set as `sourcePath` (see `docs/PLAYBOOKS.md` §12).
+Completed: `sourceConfigBlock.ts` (reads/writes `userData/state/source-config.json`; mode: `live-source` | `locked`, sourcePath, vitePort), `viteServerBlock.ts` (spawns Vite dev server from source path, polls readiness with 45s timeout), `viteRebuildBlock.ts` (5-step pipeline: npm install → Vite build → cap sync → electron npm install+build → electron-builder `--dir`; `applyRebuildBlock()` writes detached bash swap script that sleeps 3s, moves new `.app` into place, relaunches). Settings → Developer tab (`LiveSourceSettingsBlock.tsx`, `AppRebuildBlock.tsx`). Note (2026-07): the original ship-source-in-DMG + extract-to-`userData/source/` model was removed — user modifications now live in the user's own GitHub fork, cloned locally and set as `sourcePath` (see `docs/workflows/set-up-a-persons-copy.md`).
 
 ### Tools tab — Retired
 Emptied 2026-12-10 and being retired. Its rail icon is hidden for every profile (once; Settings → Navigation can show it again) and the page stays routable until it is removed. The password manager went the same day, all of its code; the encrypted vault file `.thinking-space/password-manager/vault.ltm-passwords.json` in the notes vault is left in place. AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; their services remain because `thinkspc` uses them.

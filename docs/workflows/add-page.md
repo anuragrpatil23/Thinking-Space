@@ -1,0 +1,15 @@
+# Add a new page or route
+
+**Use when:** the app itself (for everyone) needs a new page. For a page for one person, build a personal tab instead.
+
+For a page that is for one person (a tracker, a log, a dashboard of their own things), do not
+add a route: build a personal tab ([build-a-personal-tab.md](build-a-personal-tab.md)). This file is for pages of the app itself.
+
+1. Create `frontend/src/pages/<Name>.tsx` — thin: mounts `<NameOrch />`.
+2. Create `components/orchestrators/<Name>Orch.tsx` following
+   `agents/TEMPLATES/ORCHESTRATOR_TEMPLATE.md`.
+3. In `App.tsx`: add a `lazy()` page import + `<Route path="..." element={...} />` alongside
+   the existing routes, and nav entry if it belongs in the sidebar.
+4. Check the route works in web dev (`npm run dev`) and Electron (`npm run electron:dev`).
+
+**Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).

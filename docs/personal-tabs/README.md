@@ -30,7 +30,7 @@ Say it in one or two plain sentences, once:
 Do not offer one, and say why, when:
 
 - the thing reads or writes nothing the person would want with their notes (a unit converter, a game). A separate small app is fine for that; a tab adds nothing.
-- the change is to the app itself, for everyone. That is ordinary development ([PLAYBOOKS.md](../PLAYBOOKS.md)).
+- the change is to the app itself, for everyone. That is ordinary development ([workflows/](../workflows/README.md)).
 - they have already said no in this conversation.
 
 ## Where a tab lives
@@ -44,7 +44,9 @@ frontend/src/personal_extension/
       booksBlock.ts         ← how its data is stored
       LibraryPageBlock.tsx  ← a view
       BookPageBlock.tsx     ← one thing's own page
+    CLAUDE.md               ← the rules for an agent working on these tabs, and the person's own rules
     README.md               ← one line per tab (the skill keeps it)
+    docs/                   ← workflows/, reference/, history/: the same layout as the app's docs
   starter-tabs/             ← sample tabs that ship with the app; shown by the dev server, or when
                               Settings → Developer → "Show sample tabs" is on
 ```
@@ -57,8 +59,8 @@ A tab's data is not in this folder. It is in the vault: under `personal-tabs/<id
 
 A tab is compiled into the app, so the computer needs the app's source.
 
-1. **The app's source.** If Settings → Developer already names a source folder, use it. Otherwise follow [PLAYBOOKS.md](../PLAYBOOKS.md) section 12, steps 0 to 3. For tabs alone a fork is not needed: a plain clone of the official repository works, and updating is `git pull`.
-2. **The tabs repository.** Check first: does `frontend/src/personal_extension/my-tabs/.git` exist? If so, it is set up; skip to building.
+1. **The app's source.** If Settings → Developer already names a source folder, use it. Otherwise follow [set-up-a-persons-copy.md](../workflows/set-up-a-persons-copy.md), steps 0 to 3. For tabs alone a fork is not needed: a plain clone of the official repository works, and updating is `git pull`.
+2. **The tabs repository.** Follow [set-up-personal-tabs-repo.md](../workflows/set-up-personal-tabs-repo.md): it gets or creates the repository and gives it its structure (`npm run tabs:init`). In short: does `frontend/src/personal_extension/my-tabs/.git` exist? If so, it is there; run `npm run tabs:init` if it has no `CLAUDE.md`, then skip to building.
    - The person gave a repository address:
      ```bash
      git clone <address> frontend/src/personal_extension/my-tabs
@@ -68,7 +70,7 @@ A tab is compiled into the app, so the computer needs the app's source.
      gh repo create thinking-space-tabs --private --clone
      mv thinking-space-tabs frontend/src/personal_extension/my-tabs
      ```
-     If `gh` is not signed in, do playbook 12 step 1 first.
+     If `gh` is not signed in, do step 1 of that guide first.
 3. Confirm the app's repository does not see it: `git status` in the app's folder must not list `my-tabs`.
 
 ## Building, checking, saving

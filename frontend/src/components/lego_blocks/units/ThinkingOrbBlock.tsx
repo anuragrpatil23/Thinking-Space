@@ -41,7 +41,7 @@
  * button-press ("saving", "refreshing") is served better by `animate-spin` at
  * 10px, and every extra orb costs the two above their meaning. A rejected
  * survey of the alternatives, and why the work-mix heatmap cell in particular
- * must not get one, is in docs/reference/KEY-BLOCKS.md.
+ * must not get one, is in docs/reference/blocks/app-shell-and-navigation.md.
  *
  * ## Energy
  *

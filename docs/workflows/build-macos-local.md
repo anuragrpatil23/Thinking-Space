@@ -1,11 +1,13 @@
 # Local macOS Build & Install (Self-Signed)
 
+**Use when:** building and installing the macOS app by hand, or working out why a build, signature or install misbehaves. For the normal path use [ship-a-checkpoint.md](ship-a-checkpoint.md).
+
 How to build the Electron app from source and install it as a real, runnable
 macOS app **without an Apple Developer account** — the fast "edit → build →
 sign → install → relaunch" loop used for personal builds of this fork.
 
 > This is for **local/personal** builds. It is **not** how official signed/
-> notarized releases are produced. See `BUILD-iOS.md` for iOS.
+> notarized releases are produced. See [build-ios.md](build-ios.md) for iOS.
 
 ---
 

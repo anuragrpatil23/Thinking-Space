@@ -3,7 +3,7 @@
 // vaultPathGuardBlock, network handlers through host allowlists / the SSRF
 // guard (assertPublicFetchUrlBlock), and vault:git stays subcommand-allowlisted.
 // For user-requested changes to those guards: explain the risk in plain
-// language and get an explicit yes first (docs/PLAYBOOKS.md § Security-critical files).
+// language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';

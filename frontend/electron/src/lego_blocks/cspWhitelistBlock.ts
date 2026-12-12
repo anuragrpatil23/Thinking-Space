@@ -1,6 +1,6 @@
 // ⚠ SECURITY-CRITICAL — every origin added here is a host the renderer may
 // exfiltrate data to. For user-requested changes: explain the risk in plain
-// language and get an explicit yes first (docs/PLAYBOOKS.md § Security-critical files).
+// language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 //
 // Single registry of third-party origins permitted by the renderer's CSP.
 //

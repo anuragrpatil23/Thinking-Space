@@ -1,0 +1,47 @@
+# EPUB reader
+
+Part of the [key blocks reference](README.md). **Open when:** touching EPUB page turns, live slots, or the vendored reader.
+
+- EPUB page turns on touch (2026-11-27): on an iPad a swipe turns one page
+  with the 3D leaf (`epubPageFlipBlock`), spread or single page.
+  `EpubDocumentBlock` takes the touch events in the capture phase and stops
+  them, so foliate's drag-and-snap slide never runs; phones
+  (`isTouchPhoneBlock`), scrolled flow, right-to-left books and pinches are
+  left to foliate. The phone exclusion is a memory precaution (per-turn page
+  copies), not a measured kill — measure before removing it. A paged single
+  page takes the window's width, held to a page shape; only scrolled flow is
+  capped at 720px.
+  A single page is still one side of a spread (`epubSinglePageSideBlock`: odd
+  = left-hand, spine on its right edge; page stack on the outer edge only).
+  Two moves follow from that: over the leaf (on from a right-hand page, back
+  from a left-hand one) the showing page folds flat into its spine; to the
+  facing page the view slides across the spine, no leaf. No perspective on a
+  single page — a book-wide leaf in perspective balloons and is clipped.
+  This pairing was reached after four other shapes the same day (see the
+  comment on `buildSingleBlock`); do not swap the slide for a leaf again.
+- EPUB live slots (2026-11-27): something live (a textbook's interactive
+  page) is never put inside a book section, which runs no script. The book
+  reserves an element; `EpubDocumentBlock` (`slotSelector` / `renderSlot`)
+  measures the reserved elements on the page showing after each `relocate`
+  and lays the caller's output over them in a layer marked
+  `EPUB_TURN_HIDDEN_ATTR_BLOCK`, which every page turn hides (the turning
+  copies show the empty place). Paged flow only; scrolled flow keeps the
+  book's own fallback text and link.
+- EPUB reader (`EpubDocumentBlock.tsx`, 2026-10): foliate-js vendored at a
+  pinned commit in `src/vendor/foliate-js/` (provenance, local patch and update
+  steps in its README; the PDF backend is not vendored). It shares the PDF
+  reader's shell (`ReaderDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx`:
+  header, peek, docked row / floating pill) and paper-tone choice; tones and
+  type settings are CSS (`buildEpubReaderCssBlock`) because EPUB is reflowable
+  text, not artwork. Position is a CFI per vault path
+  (`thinkspc:epub-reading-positions`), which survives width, font and layout
+  changes. Safety is SECURITY.md's EPUB rule. Lazy: `React.lazy` + dynamic
+  import of foliate, so startup preloads are unchanged.
+  Page turns are a 3D leaf (`epubPageFlipBlock.ts`): foliate pages by
+  scrolling one wide section document, so there is no page to rotate — each
+  turn serializes the section into script-free sandboxed iframes clipped to
+  single pages, turns the live view instantly underneath, rotates the copied
+  leaf over the spine, then drops the copies. The visible page area comes
+  from the renderer's centred layout; the section iframe's own rect does not
+  move as foliate scrolls. Chapter boundaries, RTL books, continuous scroll
+  and coarse-pointer devices keep foliate's slide.

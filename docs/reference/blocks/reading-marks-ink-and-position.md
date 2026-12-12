@@ -1,0 +1,108 @@
+# Reading marks, Pencil ink and reading position
+
+Part of the [key blocks reference](README.md). **Open when:** touching highlights, Apple Pencil capture, PDF annotations, or where a reader resumes.
+
+- `usePenInkCaptureBlock.ts` — Apple Pencil. **Neither `touch-action` nor
+  `preventDefault` on the pointer event stops WebKit scrolling**; it decides a
+  touch is a scroll inside its own touch pipeline before either is consulted, so
+  a stroke dragged the page out from under the nib. `Touch.touchType === 'stylus'`
+  on a non-passive `touchstart` is the only signal early enough. Selection
+  suppression is written imperatively for the same reason — a React re-render is
+  a frame late and the selection has already begun.
+- **Reading marks (2026-12-04, docs/contracts/HIGHLIGHTS.md, decision TP-PA-T-438).**
+  Highlights and Pencil ink are no longer written into the PDF. They live in
+  `reading/highlights/<sourceId>/<install>[.ink].json` and the page overlay
+  draws them from there, which is what makes a mark tappable.
+  - `readingMarkBlock.ts` (record, merge, ids) → `readingMarkStoreBlock.ts`
+    (vault files) → `readingMarksOrch.ts` (one session per open source:
+    memory → `readingMarkJournalBlock` in the same tick → vault write).
+  - `pdfMarkImportOrch.ts` hides the annotations embedded in a PDF (`noView` +
+    `AnnotationMode.ENABLE_STORAGE` in `PdfPageCanvasBlock`) and imports the
+    ones the store has not seen. `PdfPageCanvasBlock` awaits it before every
+    raster; remove that await and embedded marks are drawn twice.
+  - `usePdfReadingMarksBlock` is the viewer's hook; `ReadingMarkSelectionBarBlock`
+    and `ReadingMarkActionBarBlock` are format-neutral and meant for every reader.
+  - **Reading tab** (`/reading`, `ReadingOrch`): Review and Highlights, in the
+    F9 / si-research sidebar layout. AI Textbooks is a view inside it but keeps
+    its own address, `/textbooks`, because the private TextbooksOrch navigates
+    by that address; the route hands it to `ReadingOrch` as `children`. The
+    native iOS rail row is `/reading` with `/textbooks` as an active path
+    (`RailView.swift`) and is no longer an optional tab.
+  - Selection on iOS: `useTextSelectionBlock` captures rects and text when the
+    selection settles, because the touch on the bar collapses the live
+    selection before the click. Measure text nodes, never
+    `range.getBoundingClientRect()` — pdf.js's `.endOfContent` is in it.
+  - **Markdown notes and feed articles** (`ReadingTextMarksBlock`, mounted by
+    `MarkdownDocumentBlock` in view mode): marks are anchored by quote
+    (`readingTextAnchorBlock`) and painted with the CSS Custom Highlight API,
+    so nothing is added to React's DOM and nothing is written into the note.
+    A feed article opens in the same viewer, so it is covered by the same
+    block; its source kind is `rss`. Not yet done: Pencil ink on reflowing text.
+  - **EPUB** (`useEpubReadingMarksBlock`, used by `EpubDocumentBlock`): a mark's
+    address is a CFI and foliate's overlayer draws it. The hook must be bound
+    to the view *before* `view.open()`, or the first section's overlay is
+    created unheard and its marks are not drawn until a page turn. Selection is
+    listened for inside each section's iframe document and its rects are moved
+    into window coordinates. Off for books assembled in memory (`loadFile`).
+    Re-finding by quote when a CFI no longer resolves is not done.
+  - **Open at a mark** (`readingJumpBlock`): the Reading tab leaves a one-shot,
+    in-memory note (path + page / CFI / mark id) and navigates to the file; the
+    reader takes it once it has the document. It expires after 30s so a reader
+    opened later still opens where the reader left off. The PDF reader also
+    listens for the event, for a document that is already open.
+  - **Marks list** (`ReadingMarkListBlock`): the open PDF's marks beside the
+    page, from the toolbar. Not yet in the EPUB or markdown readers.
+  - The entry below describes the old write-into-the-PDF path. Nothing calls it
+    on save now; it is the base for the export action.
+- `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were
+  written **into the PDF** as standard `/Highlight` and `/Ink` annotations via
+  `saveDocument()` (incremental append, original bytes intact at the head of the
+  file). Decision record TP-PA-T-386. Three traps, each of which cost a session:
+  1. **The storage key must start with `pdfjs_internal_editor_`.** The worker's
+     `getNewAnnotationsMap` skips every other key silently, so `saveDocument()`
+     returns the document unchanged and the write succeeds — a no-op reporting
+     success.
+  2. **A highlight needs `outlines`, not just `quadPoints`.**
+     `createNewAppearanceStream` iterates it; omitting it throws "outlines is
+     not iterable". QuadPoints alone fills the dict entry and draws nothing.
+     Wind the polygon TL -> TR -> BR -> BL; QuadPoints order is TL, TR, BL, BR,
+     so using it directly draws a bow-tie.
+  3. **Ink needs `paths.lines`, not just `paths.points`.** `points` feeds
+     `/InkList`; the appearance is drawn from `lines`, a run of 6-tuples where a
+     leading NaN means "line to" and anything else is a cubic bezier.
+  The save refuses to report success unless the output is larger than the input,
+  because every one of these failures otherwise looks like a successful save.
+  **Verify payload changes with a node harness** (load the real PDF, apply the
+  payload, save, read it back) rather than by reasoning — that is what finally
+  found (2) and (3).
+
+- `pdfReadingPositionBlock.ts` + `usePdfReadingPositionBlock.ts` +
+  `pdfReadingPositionSyncOrch.ts` — the auto-bookmark (2026-10-03). A position
+  is **page + fraction of that page's height**, never a scroll offset: pixels do
+  not survive a different window width, zoom mode, or page boxes that are still
+  being measured. Keyed by vault path (the same string on every device; a
+  renamed file starts over), with the time the reader was last there.
+  localStorage is the synchronous copy the viewer restores from. It roams
+  through **one file per install**, `.thinking-space/reading-positions/<install>.json`:
+  a device writes only its own and reads everyone's, newest `at` wins — the same
+  no-shared-file rule as the reading day files, and deliberately not a group in
+  `ui.json` (reading state that changes per page turn would race every real
+  preference in a whole-file read-merge-write). Three things to keep:
+  (1) **nothing is recorded until the reader touches the document** — before
+  that every scroll is the restore itself, and stamping it with "now" would
+  make a stale local position outrank the one another device has not finished
+  syncing; (2) the restore is **re-applied on every layout change** (metrics
+  landing, fit scale resolving, a newer roamed position arriving) until that
+  first touch, because the first application lands against estimated page
+  heights; (3) being back at the start is **stored, not deleted** — a missing
+  entry loses to another device's older, deeper one. The page is located from
+  the page boxes by binary search, not from `pageNumber`, which lags the scroll.
+  The vault file is written 5s after scrolling stops and on background/close,
+  only when changed. Only `countsAsReading` mounts take part.
+
+**Method note, since it dominated the session.** Nearly every fix made by
+reasoning about this viewer needed correcting later; every fix made after
+measuring held first time. Two cheap tools did the work: `ffmpeg mpdecimate` over
+a screen recording to count real stalls (filter to gaps with activity on *both*
+sides, or the reader pausing to read counts as a freeze), and a node harness
+against the real file for anything touching pdf.js payloads.

@@ -26,6 +26,8 @@
     "agent:workspace:restructure": "vite-node scripts/agent/restructureAgentWorkspace.ts",
     "lint": "eslint .",
     "tabs:check": "node scripts/personal-tabs-check.mjs",
+    "tabs:init": "node scripts/personal-tabs-init.mjs",
+    "check": "npm run typecheck:src && npm run typecheck && npm run tabs:check && npm test",
     "preview": "vite preview",
     "prices:check": "node ../scripts/refresh-ai-prices.mjs --check",
     "prices:refresh": "node ../scripts/refresh-ai-prices.mjs --write",

@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 //
 //   - every link in the docs leads to a file that exists
 //   - every repo path the core docs name in code type exists
-//   - every doc can be found from docs/README.md, the one full index
+//   - every doc can be found from docs/README.md, and every workflow, blocks and history file
+//     from its own folder's index
+//   - no workflow or blocks file grows into a monolith an agent has to load whole
+//   - the tabs-repository template's own links hold
 //   - every contract is in CLAUDE.md's contracts table
 //   - CLAUDE.md stays inside its size budget
 //
@@ -38,7 +41,7 @@ const CORE = [
   'CLAUDE.md',
   'docs/README.md',
   'docs/CODEBASE-GUIDE.md',
-  'docs/PLAYBOOKS.md',
+  ...DOCS.filter(path => path.startsWith('docs/workflows/')),
   'frontend/src/personal_extension/README.md',
   ...DOCS.filter(path => path.startsWith('docs/personal-tabs/')),
   ...SKILLS,
@@ -82,6 +85,53 @@ describe('docs integrity', () => {
       // Listed by its own link, or by a link to a folder it is in (a folder of samples is one entry).
       .filter(path => !index.includes(`(${path})`) && !path.split('/').slice(0, -1).some((_, depth, parts) => index.includes(`(${parts.slice(0, depth + 1).join('/')}/)`)))
     expect(unlisted).toEqual([])
+  })
+
+  // Each of these folders is one kind of knowledge, one topic per file, with an index that says
+  // when to open what. A file the index does not name is a file no agent will find.
+  const INDEXED_FOLDERS = ['docs/workflows', 'docs/reference/blocks', 'docs/history']
+
+  it('lists every workflow, blocks and history file in its folder index', () => {
+    const unlisted: string[] = []
+    for (const folder of INDEXED_FOLDERS) {
+      const index = read(`${folder}/README.md`)
+      for (const name of readdirSync(join(ROOT, folder))) {
+        if (name === 'README.md' || !name.endsWith('.md')) continue
+        if (!index.includes(`(${name})`)) unlisted.push(`${folder}/${name}`)
+      }
+    }
+    expect(unlisted).toEqual([])
+  })
+
+  it('keeps every workflow and blocks file small enough to load on its own', () => {
+    // An agent opens one of these for one job. Past this size, split it by area or by job.
+    const tooBig = DOCS
+      .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/'))
+      .filter(path => read(path).length > 16_000)
+    expect(tooBig).toEqual([])
+  })
+
+  it('starts every workflow by saying when to use it', () => {
+    const missing = DOCS
+      .filter(path => path.startsWith('docs/workflows/') && !path.endsWith('README.md'))
+      .filter(path => !/^\*\*Use when:\*\* /m.test(read(path)))
+    expect(missing).toEqual([])
+  })
+
+  it('ships a tabs-repository template whose own links hold', () => {
+    const template = 'frontend/scripts/personal-tabs-repo-template'
+    const broken: string[] = []
+    for (const file of markdownFiles(template)) {
+      for (const match of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = match[1].split('#')[0]
+        if (!target || /^[a-z]+:/i.test(target)) continue
+        if (!existsSync(resolve(ROOT, dirname(file), target))) broken.push(`${file} → ${match[1]}`)
+      }
+    }
+    expect(broken).toEqual([])
+    for (const name of ['CLAUDE.md', 'AGENTS.md', 'README.md', 'docs/workflows/README.md', 'docs/reference/README.md', 'docs/history/README.md']) {
+      expect(existsSync(join(ROOT, template, name)), name).toBe(true)
+    }
   })
 
   it('lists every contract in the CLAUDE.md contracts table', () => {

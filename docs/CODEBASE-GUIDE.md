@@ -1,7 +1,7 @@
 # Codebase Guide
 
 Where code lives, what the naming rules mean, and how to find things fast. Companion to
-[ARCHITECTURE.md](ARCHITECTURE.md) (system map) and [PLAYBOOKS.md](PLAYBOOKS.md) (change recipes).
+[ARCHITECTURE.md](ARCHITECTURE.md) (system map) and [workflows/](workflows/README.md) (one guide per kind of change).
 
 _Last verified: 2026-07-16. The architecture contracts summarized here are enforced in
 `CLAUDE.md` (+ `docs/contracts/`) — those win on conflict._
@@ -83,7 +83,7 @@ piece that exists under a feature's own name should be made general, not written
   - `fsBlock.ts` — the VaultFS abstraction (Electron IPC / Capacitor / browser FS Access /
     legacy web backend) + the `window.electronAPI` TypeScript surface. Any new preload API
     gets typed here.
-  - `dbBlock.ts` — Dexie schema + queries (see PLAYBOOKS for schema changes).
+  - `dbBlock.ts` — Dexie schema + queries (schema changes: `docs/workflows/change-dexie-schema.md`).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
   - `capabilityRegistryBlock.ts` — typed capability contracts.
   - `extension*Block.ts`, `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...

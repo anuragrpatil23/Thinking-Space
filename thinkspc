@@ -18,7 +18,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
 # Local self-signed builds install to ~/Applications (App Management blocks
-# scripted copies into /Applications — see docs/BUILD-macOS-LOCAL.md). Prefer
+# scripted copies into /Applications — see docs/workflows/build-macos-local.md). Prefer
 # the per-user location, then fall back to the system one for store/DMG installs.
 if [ -x "$HOME/Applications/Thinking Space.app/Contents/MacOS/Thinking Space" ]; then
   ELECTRON_BIN="$HOME/Applications/Thinking Space.app/Contents/MacOS/Thinking Space"
@@ -48,7 +48,7 @@ fi
 
 if [ ! -x "$ELECTRON_BIN" ]; then
   echo "Error: Thinking Space.app not installed at $ELECTRON_BIN" >&2
-  echo "Build with ./build.sh mac and install to ~/Applications/ (see docs/BUILD-macOS-LOCAL.md)." >&2
+  echo "Build with ./build.sh mac and install to ~/Applications/ (see docs/workflows/build-macos-local.md)." >&2
   exit 1
 fi
 

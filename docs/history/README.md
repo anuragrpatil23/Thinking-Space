@@ -1,0 +1,16 @@
+# History
+
+Records of what was planned or decided at the time. **Each one was true on its date and is not
+kept up to date.** Check the code before relying on anything here, and never treat a "next" or
+"planned" in these files as current.
+
+What was built and removed, phase by phase, is in [DEVELOPMENT.md](../../DEVELOPMENT.md).
+
+| File | A record of |
+|---|---|
+| [EPIC-3-LOCAL-EXTENSION-PLATFORM.md](EPIC-3-LOCAL-EXTENSION-PLATFORM.md) | the vault extension platform's design (February 2026) |
+| [EPIC-7-SETTINGS-REWORK.md](EPIC-7-SETTINGS-REWORK.md) | a plan for the settings schema, primitives and panes (September 2026; no code written then) |
+| [CAPABILITY_ROLLOUT_MATRIX.md](CAPABILITY_ROLLOUT_MATRIX.md) | which capabilities were rolled out (February 2026) |
+| [EXCALIDRAW_UPGRADE_PLAYBOOK.md](EXCALIDRAW_UPGRADE_PLAYBOOK.md) | how Excalidraw was upgraded (February 2026) |
+| [OPS_REPO_SYNC_CHECKLIST.md](OPS_REPO_SYNC_CHECKLIST.md) | operating with a separate ops repository (May 2026) |
+| [UI-ADAPTIVE-VALIDATION-MATRIX.md](UI-ADAPTIVE-VALIDATION-MATRIX.md) | the shell layout expected per device (February 2026) |

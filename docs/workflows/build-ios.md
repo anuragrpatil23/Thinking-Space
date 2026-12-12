@@ -1,5 +1,7 @@
 # Building for iOS (iPad / iPhone)
 
+**Use when:** building, running or installing the iPhone / iPad app.
+
 ## Prerequisites
 
 - macOS with Xcode 15+ installed
@@ -27,7 +29,7 @@ The app supports storing the vault in iCloud Drive for cross-device sync. This r
 
 ### 1. Enable iCloud Capability
 
-1. Open `frontend/ios/App/App.xcworkspace` in Xcode
+1. Open `frontend/ios/App/App.xcodeproj` in Xcode
 2. Select the **App** target in the project navigator
 3. Go to **Signing & Capabilities** tab
 4. Click **+ Capability** and add **iCloud**
@@ -85,7 +87,7 @@ Events:
 
 Frontend integration path:
 - `frontend/src/services/orchestrators/pencilBridgeOrch.ts`
-- `frontend/src/components/lego_blocks/ExcalidrawDocumentBlock.tsx`
+- `frontend/src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx`
 
 ## Building for Simulator
 

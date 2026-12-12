@@ -87,7 +87,7 @@ has_local_cert() {
 }
 
 # Auto-generate the stable self-signed signing cert (recipe from
-# docs/BUILD-macOS-LOCAL.md §B). Stable identity = safeStorage/Keychain data
+# docs/workflows/build-macos-local.md §B). Stable identity = safeStorage/Keychain data
 # survives rebuilds — Apple Development certs expire yearly and ad-hoc changes
 # every build. Uses stock /usr/bin/openssl (LibreSSL: no -legacy flag needed).
 ensure_local_cert() {
@@ -156,7 +156,7 @@ if pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1; then
   done
 fi
 
-# ─── Security-contract checks (source-level; see docs/PLAYBOOKS.md) ─────────
+# ─── Security-contract checks (source-level; see docs/contracts/SECURITY.md) ─────────
 # A build that weakens these must not reach the user's machine, no matter what
 # the agent that produced it read or skipped.
 SETUP_TS="$FRONTEND_DIR/electron/src/setup.ts"
@@ -180,7 +180,7 @@ fi
 # ─── Build ────────────────────────────────────────────────────────────────────
 # Quit the running app before building when we're NOT inside it: building and
 # running concurrently causes memory contention (12s Vite builds ballooning to
-# minutes — see docs/BUILD-macOS-LOCAL.md).
+# minutes — see docs/workflows/build-macos-local.md).
 if [ $INSIDE_APP = 0 ] && pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1; then
   say "quitting running app..."
   pkill -9 -f "Thinking Space.app/Contents/MacOS" || true
@@ -270,7 +270,7 @@ install_at() {
 }
 # macOS App Management can block scripted writes into /Applications on some
 # machines ("Operation not permitted") — fall back to ~/Applications, which
-# runs identically (docs/BUILD-macOS-LOCAL.md §4).
+# runs identically (docs/workflows/build-macos-local.md §4).
 TARGET="$APP_DST"
 if ! install_at "$APP_DST"; then
   echo "install to $APP_DST blocked (App Management TCC) — falling back to ~/Applications"

@@ -3,7 +3,7 @@
 // Custom builds carry a `local-build` marker and skip electron-updater entirely
 // — the official DMG would erase the user's modifications, so it's a downgrade
 // for them. But they should still LEARN that a new official release exists;
-// their upgrade path is `git merge upstream/main` + rebuild (PLAYBOOKS.md §12,
+// their upgrade path is `git merge upstream/main` + rebuild (docs/workflows/set-up-a-persons-copy.md,
 // Step 5). This block checks the GitHub releases API once per app launch and
 // shows one native notification when upstream is ahead. Silent on any failure
 // (offline, rate-limited, no releases) — this is a courtesy, not a dependency.

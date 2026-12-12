@@ -1,7 +1,7 @@
 // ⚠ SECURITY-CRITICAL — executes extension code in a vm sandbox. Widening the
 // sandbox surface (globals, modules, fs reach) is remote-code-execution risk.
 // For user-requested changes: explain the risk in plain language and get an
-// explicit yes first (docs/PLAYBOOKS.md § Security-critical files).
+// explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';

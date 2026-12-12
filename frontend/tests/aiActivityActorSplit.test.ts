@@ -57,13 +57,13 @@ describe('classifying who caused a turn', () => {
       { isUser: true, body: tn },
       { isUser: false, body: '' },
     ])
-    expect(agentRun.map(e => e.author)).toEqual(['delegated', 'delegated', 'delegated'])
+    expect(agentRun.map((e: { body: string; author?: string }) => e.author)).toEqual(['delegated', 'delegated', 'delegated'])
     const personRun = resolveAuthorshipBlock([
       { isUser: true, body: 'build it' },
       { isUser: true, body: tn },
       { isUser: false, body: '' },
     ])
-    expect(personRun.map(e => e.author)).toEqual(['human', 'automation', 'automation'])
+    expect(personRun.map((e: { body: string; author?: string }) => e.author)).toEqual(['human', 'automation', 'automation'])
   })
 })
 

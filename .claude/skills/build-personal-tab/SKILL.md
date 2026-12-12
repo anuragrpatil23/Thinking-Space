@@ -30,17 +30,16 @@ Read `docs/personal-tabs/README.md`, section "When to offer one".
 
 ## Step 2: Set up (skip what already exists)
 
-Read `docs/personal-tabs/README.md`, section "Setting up, once per computer".
-
 Check, in this order:
 
 ```bash
-ls frontend/src/personal_extension/my-tabs/.git   # exists → the tabs repository is set up
-ls frontend/src/personal_extension/my-tabs        # which tabs exist already
+ls frontend/src/personal_extension/my-tabs/.git        # exists → the tabs repository is there
+ls frontend/src/personal_extension/my-tabs/CLAUDE.md   # exists → it has its rules and docs
+ls frontend/src/personal_extension/my-tabs             # which tabs exist already
 ```
 
-- Set up, and the request is about an existing tab: go to step 3 and change that tab.
-- Not set up: you need a git repository for the tabs. If the person gave an address, clone it there. If not, ask once: "I need a private repository on your GitHub to keep your tabs in. Shall I create one called thinking-space-tabs?" Create it only after a yes.
+- Both exist: read `my-tabs/CLAUDE.md` (the person's own rules are in it) and `my-tabs/README.md` (their tabs). If the request is about an existing tab, read `my-tabs/docs/reference/<tab-id>.md` too, then go to step 3 and change that tab.
+- Either is missing: follow `docs/workflows/set-up-personal-tabs-repo.md`. It gets or creates the repository (asking the person first) and gives it its structure with `npm run tabs:init`.
 
 ## Step 3: Understand what they want
 
@@ -119,7 +118,12 @@ Tell the person, in plain words:
 - where their data is kept (which folder in their vault, as ordinary files they can open);
 - anything from the checklist you could not make pass.
 
-When they say it is right, save it in the tabs repository (not the app's), and add a line for it to `my-tabs/README.md` (create the file if missing: a title and one line per tab, `- **Books** (books/): what it is for`):
+When they say it is right, write down what the next agent will need, then save it in the tabs repository (not the app's):
+
+- `my-tabs/README.md`: one line for the tab, `- **Books** (books/): what it is for`.
+- `my-tabs/docs/reference/<tab-id>.md`: the things it keeps, the data shape and why, the vault folder, and anything a later change must not break. Add its row to that folder's `README.md`.
+- `my-tabs/docs/history/README.md`: one dated line for each choice you made with the person.
+- `my-tabs/CLAUDE.md`, "This person's own rules": anything they said that holds for all their tabs.
 
 ```bash
 cd frontend/src/personal_extension/my-tabs

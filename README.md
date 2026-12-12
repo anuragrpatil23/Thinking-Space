@@ -135,7 +135,7 @@ An infinite board with a pixel-art scene that greets you by name. Post-its, live
 
 > Clone https://github.com/anuragrpatil23/Thinking-Space, read docs/ARCHITECTURE.md and docs/CODEBASE-GUIDE.md, then run `./build.sh install` and `./build.sh dev` and tell me when it's up.
 
-That's the whole quick start. The repo carries its own onboarding docs ([ARCHITECTURE](docs/ARCHITECTURE.md) → [CODEBASE-GUIDE](docs/CODEBASE-GUIDE.md) → [PLAYBOOKS](docs/PLAYBOOKS.md)), so your agent arrives knowing where everything is and how changes are supposed to be made. If you're already running the app and want to modify it, there's a guided path for that too — your agent forks the repo for you and installs its own builds ([PLAYBOOKS §12](docs/PLAYBOOKS.md)).
+That's the whole quick start. The repo carries its own onboarding docs ([ARCHITECTURE](docs/ARCHITECTURE.md) → [CODEBASE-GUIDE](docs/CODEBASE-GUIDE.md) → [workflows](docs/workflows/README.md)), so your agent arrives knowing where everything is and how changes are supposed to be made. If you're already running the app and want to modify it, there's a guided path for that too — your agent forks the repo for you and installs its own builds ([PLAYBOOKS §12](docs/workflows/README.md)).
 
 <details>
 <summary><strong>Doing it by hand anyway</strong></summary>
@@ -187,7 +187,7 @@ The short version, because the details live in the docs:
 - **Your data is just files.** Markdown with YAML frontmatter, in your folder. The app keeps an IndexedDB cache for fast queries, but it's disposable — it can always be rebuilt from the files. There's no database and no server.
 - **Hierarchy lives in metadata** (`parent` fields in the frontmatter), not in folder structure — so you can organize your folders however you want and nothing breaks.
 - **The renderer is treated as untrusted.** It displays your notes and webviews, so it runs fully sandboxed; every file operation goes through the main process, which only ever touches the vault folder you chose. On macOS that means the app asks for permission to exactly one folder — yours — and nothing else.
-- **The code is organized so an AI can work on it.** Small reusable blocks + feature orchestrators, strict naming, and onboarding docs written for agents: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the system map), [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) (where everything lives), [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) (step-by-step recipes for common changes). An agent that reads those three knows where things go and how changes are supposed to be made.
+- **The code is organized so an AI can work on it.** Small reusable blocks + feature orchestrators, strict naming, and onboarding docs written for agents: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (the system map), [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) (where everything lives), [docs/PLAYBOOKS.md](docs/workflows/README.md) (step-by-step recipes for common changes). An agent that reads those three knows where things go and how changes are supposed to be made.
 - **Agents get a tiny CLI** (`thinkspc`) to write schema-correct notes into your vault in one command — that's how their tasks, plans, and handoffs show up in the organizer.
 
 ---

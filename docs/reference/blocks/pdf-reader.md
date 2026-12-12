@@ -1,0 +1,78 @@
+# PDF reader
+
+Part of the [key blocks reference](README.md). **Open when:** touching how PDF pages are laid out, rastered, themed, zoomed, or how their links and header work.
+
+Rebuilt 2026-09-03. The viewer no longer uses react-pdf's `<Page>`; it drives
+pdf.js directly so the bitmap can be decoupled from the layout box.
+
+- `frontend/src/services/lego_blocks/units/pdfViewportBlock.ts` + `frontend/src/components/lego_blocks/integrations/PdfDocumentBlock.tsx` — PDF viewport geometry, reworked 2026-08-02 to close the "doesn't feel like Preview.app" gap. Three things carry the fluidity and all three are easy to regress. (1) **Page geometry is per-page.** The old code measured page 1 and applied it to every page, so any document mixing paper sizes or orientations got wrong placeholder heights → a lying scrollbar and content that jumps as real pages render. `usePdfPageMetricsBlock` (components/hooks/shared) measures every page's box in 24-page chunks on `requestIdleCallback` — page 1 first and alone so the fallback estimate lands immediately — calling `page.cleanup()` after each read and capping eager measurement at 600 pages (retained pdf.js page proxies are the iOS memory risk; see IOS-MEMORY). (2) **`<Page>` gets one document-wide `scale`, never a fixed `width`.** Passing `width` forces every page to the same width, which is exactly what breaks mixed-size documents; with `scale`, each page renders at its own natural size × the shared scale. (3) **Zoom anchors at the gesture focal point.** `computeZoomScrollAnchorBlock` returns the scroll offsets that keep the document point under the pinch centroid / cursor fixed across the re-raster (toolbar + keyboard zoom use the viewport centre); the CSS `transform-origin` follows the same point during the preview, and the correction is applied in a `useLayoutEffect` — after the relayout, before paint. That effect only works because page containers carry explicit per-page heights, so geometry is final even though pdf.js rasterizes async; drop (1) and the anchor drifts. The text + annotation layers are **on for Electron** (they were disabled there for memory; the render window already bounds them) — that is what makes PDF text selectable, and it is the prerequisite for AI actions over PDF selections. Caveat for whoever adds rotate: react-pdf's `rotate` prop *replaces* a page's intrinsic `/Rotate` rather than adding to it, so user rotation must be `(page.rotate + userRotation) % 360` and the metrics hook has to capture intrinsic rotation per page.
+
+- `frontend/src/components/lego_blocks/units/PdfPageCanvasBlock.tsx` — one page.
+  **The layout box and the bitmap are separate things.** The host div carries
+  `naturalMetrics * displayedScale`; the canvas inside is always
+  `width/height: 100%`. A zoom commit is therefore one inline style change and
+  the existing bitmap is stretched by the compositor — instantly, with correct
+  geometry — while a fresh raster lands asynchronously and swaps in. react-pdf
+  drove the canvas backing store from a React prop, so every scale change tore
+  down canvas + text layer + annotation layer for every windowed page and left a
+  blank frame; that was the original "zoom snap". Renders into a **detached**
+  canvas and swaps on success, so the old pixels hold until new ones exist.
+  Draws in two passes (cheap, then sharp) with a rAF between so the cheap frame
+  actually paints.
+- `frontend/src/services/lego_blocks/units/pdfRasterBudgetBlock.ts` — how big a
+  bitmap to make. Quantization ladder (~19% steps) so a pinch inside one rung
+  reuses a bitmap; per-page pixel budget that **gives up device pixel ratio
+  before raster scale** (dropping 2x to 1.4x is far less visible than softening
+  the layout box). **The iOS ceiling is a time budget, not a memory budget** —
+  pdf.js paints on the main thread, and 6 MP is roughly a second of blocked main
+  thread on an iPad. Measured from a screen recording, not reasoned about.
+- `pdfViewportBlock.ts` — two windows, not one. Pages raster and re-raster
+  inside `buildPdfRenderedWindowBlock`; they keep the bitmap they already drew
+  inside the wider `buildPdfRetainedWindowBlock`. A single window unmounted a
+  page the moment it left it, so scrolling back one page showed an empty box
+  where a rendered page had been a second earlier. Retained pages go soft after
+  a zoom until they re-enter the render band — a much better failure than blank.
+- `pdfPaperThemeBlock.ts` — paper tones as a **per-raster ImageData pass**.
+  Never a CSS filter on a live canvas: that is exactly the Excalidraw failure in
+  IOS-MEMORY.md, and its cost is per composite frame rather than per raster.
+- `pdfLinkTargetBlock.ts` + `pdfPageLinksBlock.ts` + `PdfLinkPeekBlock.tsx` —
+  citation/figure peek (2026-10). A link annotation gives a destination
+  *point*, not a region; the peek derives the region from the link's own text.
+  A reference crops to **one column**, recovered from the destination page's
+  text runs, so the neighbouring column's entries never sit beside it. A
+  figure/table shows a tall full-width band on **both** sides of the anchor,
+  because LaTeX anchors floats inconsistently (top with `hypcap`, caption
+  without it, and APA puts the caption above the image). The card rasters
+  **only the crop** via `getViewport({ offsetX, offsetY })`, never a full page,
+  and applies paper tone as the same ImageData pass. A click jumps and leaves
+  a "Back to page N" chip; a tap on touch opens the peek with a Go button.
+  **Figures and tables are located by their caption, not the link
+  destination** (`getPdfCaptionIndexBlock`, built once per document). Caption
+  typography gives the side: "Figure 3: text…" (LaTeX) sits under the image,
+  a lone "Figure 4" label (APA) sits above it, tables are above in both. The
+  same index turns plain-text "Fig. 3bc" mentions into links for PDFs built
+  without hyperlinks (dotted underline). Link text is sliced out of the run
+  by even glyph width with one character of slack, and classified from
+  `before + text` because many templates link only the number of "Figure 2".
+- Zoom feel (`PdfDocumentBlock`, 2026-10): **a magnifying glass on a spring**,
+  tuned by hand against Preview. The pinch preview is a pure scale about the
+  fingers with nothing clamped; at commit the real layout lands inside
+  `flushSync` (no painted gap between preview and layout — that gap was the
+  end-of-pinch "snap"), the pinch point is restored by **page + fraction**
+  (`pendingPageAnchorRef`, exact; ratio math drifted because preview scales
+  page gaps and padding), and whatever the layout cannot honour (centring,
+  scroll ends) is played out as a spring from the painted position. A
+  sideways pull on a narrow page, or past a wide page's edge, rubber-bands
+  (56px reach) and lets go when **momentum is detected** (three shrinking
+  deltas), not when the wheel goes quiet — macOS trails a swipe with a second
+  of momentum. Movement is `transform` + `will-change` only while moving, so
+  the GPU moves the column instead of repainting every page canvas. Scroll
+  the viewer causes itself is hidden from title auto-hide
+  (`ownScrollUntilRef`). After a zoom, a page that already has pixels skips
+  the low-res raster pass (it read as a blurry "refresh").
+- PDF header chrome (`PdfDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx`)
+  is an **overlay** over the page viewport, not a row above it, so the title
+  can slide away on scroll as a transform. Taking it out of flow instead
+  resizes the viewport on every toggle and jumps the text. The toolbar docks
+  into the header via portal (`toolbarHost`) and morphs into the floating
+  pill once the title is away; with the header hidden it floats from the start.

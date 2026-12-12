@@ -1,5 +1,5 @@
 # Security-critical paths — PRs touching these require the maintainer's review.
-# Keep in sync with docs/PLAYBOOKS.md § Security-critical files and the
+# Keep in sync with docs/contracts/SECURITY.md § Security-critical files and the
 # security-contract checks in scripts/checkpoint-ship.sh.
 
 /frontend/electron/src/preload.ts                                    @anuragrpatil23

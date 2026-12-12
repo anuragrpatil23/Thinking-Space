@@ -10,14 +10,16 @@ Find your task; read that, then start. Do not read everything.
 
 | You are asked to… | Read first |
 |---|---|
+| work for **someone who does not code** | [docs/workflows/README.md](docs/workflows/README.md), its first section: how to talk to them, and which guide fits what they said |
 | build or change something **for one person** (a tracker, log, list, dashboard "for me"; "I want this app/artifact in here") | the skill `.claude/skills/build-personal-tab/SKILL.md` |
 | change a building block tabs share (table, sidebar, panel, data hook) | [docs/personal-tabs/KIT.md](docs/personal-tabs/KIT.md), then [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md) |
-| add or change a feature of the app itself | [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) (pick the numbered recipe), then the contract for that area (table below) |
+| add or change a feature of the app itself | [docs/workflows/README.md](docs/workflows/README.md) (pick the one guide for your job), then the contract for that area (table below) |
 | find where something is, or where new code goes | [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) |
 | touch Electron main, IPC, files, network or secrets | [docs/contracts/SECURITY.md](docs/contracts/SECURITY.md) |
 | touch saving, deleting or the editor | [docs/contracts/DURABILITY.md](docs/contracts/DURABILITY.md), [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md) |
-| help someone set up their own copy of the app | [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) section 12 |
+| help someone set up their own copy of the app | [docs/workflows/set-up-a-persons-copy.md](docs/workflows/set-up-a-persons-copy.md) |
 | ship | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md), and only when told to |
+| check a change before saying it is done | `cd frontend && npm run check` ([docs/workflows/verify-a-change.md](docs/workflows/verify-a-change.md)) |
 | anything else | [docs/README.md](docs/README.md): every doc, and when to read it |
 
 Before writing any UI: look for the piece in [docs/personal-tabs/KIT.md](docs/personal-tabs/KIT.md) and in `frontend/src/components/lego_blocks/units/ui/`. Extend or generalise what exists; do not write a second one.
@@ -38,15 +40,16 @@ If Claude learns something durable, Claude must write it down — but **not** in
 
 Where new knowledge goes:
 - An **enforced rule** (something that must not regress) → the matching file in `docs/contracts/`, then one line here if a new contract file was created.
-- A **block-level explanation** (why this code is shaped this way) → `docs/reference/KEY-BLOCKS.md`.
-- A **recipe** (how to make a kind of change) → `docs/PLAYBOOKS.md`.
+- A **block-level explanation** (why this code is shaped this way) → the file for that area in `docs/reference/blocks/` (a new area gets a new file and a line in its `README.md`).
+- A **workflow** (how to do a kind of job) → its own file in `docs/workflows/`, and a line in that folder's `README.md`.
+- A **record** (what was planned or decided at the time) → `docs/history/`. Never status in this file.
 - **Active work** (tasks, plans, handoffs) → the organizer (`thinkspc`), not markdown.
 
 Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Four checks make drift fail instead of spread; when one fails, fix the cause, not the check:
 
 | Check | Fails when |
 |---|---|
-| `frontend/tests/docsIntegrity.test.ts` | a doc link is dead, a path named in the core docs is gone, a doc is missing from `docs/README.md`, a contract is missing from the table below, or this file passes 40k chars |
+| `frontend/tests/docsIntegrity.test.ts` | a doc link is dead, a path named in the core docs is gone, a doc is missing from its index, a workflow or blocks file passes 16k chars, a contract is missing from the table below, or this file passes 40k chars |
 | `frontend/tests/kitCatalog.test.ts` | the kit exports a piece `docs/personal-tabs/KIT.md` does not describe, or the reverse |
 | `npm run tabs:check` (in `frontend/`) | a personal tab rebuilds a kit piece, reaches past the kit, or stores data outside the vault |
 | `frontend/tests/privateFolderSeam.test.ts` | public code imports a folder most checkouts do not have |
@@ -115,11 +118,11 @@ Read the file before touching that area. Each one exists because something alrea
 |---|---|
 | System map (processes, trust boundaries, data flow) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Repo layout, how to find code | [docs/CODEBASE-GUIDE.md](docs/CODEBASE-GUIDE.md) |
-| Change recipes + verify/ship checklist | [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md) |
+| Workflows: one guide per kind of job, and the checks before done | [docs/workflows/README.md](docs/workflows/README.md) |
 | Personal tabs: what they are, the kit, design, data, starters | [docs/personal-tabs/README.md](docs/personal-tabs/README.md) |
 | The kit (the one import a personal tab uses) | `frontend/src/components/kit/index.ts` |
 | Working tabs to copy from | `frontend/src/personal_extension/starter-tabs/` |
-| Annotated key blocks (services, intelligence, Electron main) | [docs/reference/KEY-BLOCKS.md](docs/reference/KEY-BLOCKS.md) |
+| Why a part of the code is shaped the way it is, one file per area | [docs/reference/blocks/README.md](docs/reference/blocks/README.md) |
 | `thinkspc` CLI + multi-agent discipline | [docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md) |
 | Checkpoint ship ritual + Telegram notification channel | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md) |
 | YAML schema (source of truth for hierarchy) | [docs/ADR-004-YAML-Architecture.md](docs/ADR-004-YAML-Architecture.md) |

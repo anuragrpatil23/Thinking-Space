@@ -2,7 +2,7 @@
 // Widening the served folder (to a parent, or the vault) lets any HTML file
 // in the vault read the user's other notes and send them out over the
 // network. For user-requested changes: explain the risk in plain language and
-// get an explicit yes first (docs/PLAYBOOKS.md § Security-critical files).
+// get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 //
 // A vault `.html` page used to load as a `data:` URL: no address, so relative
 // scripts/data never resolved and it had no origin (no localStorage). This
