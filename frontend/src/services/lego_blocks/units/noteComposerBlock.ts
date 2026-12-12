@@ -508,7 +508,7 @@ export function buildFrontmatterPreviewBlock(options: {
 // The editor only ever sees prose. Two things are stripped on the way out and
 // put back on the way in: the YAML frontmatter (generated on save — ten lines
 // of uuid/key/tags appearing above the caret mid-sentence is unusable) and the
-// canvas fence (nobody should stare at raw JSON in doc mode).
+// canvas fence (nobody should stare at raw JSON).
 //
 // That makes this pair the one place in the composer where a pure-function bug
 // can delete text with nothing on screen to show it: the editor hands back a
@@ -550,12 +550,12 @@ export function noteEditorBodyBlock(
 
 /** On-disk content for a `nextBody` the editor produced, preserving whatever
  *  frontmatter and canvas fence `content` already carried. */
-export function applyEditorBodyBlock<TTile>(
+export function applyEditorBodyBlock(
   content: string,
   nextBody: string,
   canvas: {
-    parse: (value: string) => { tiles: TTile[]; hadFence: boolean; bodyWithoutCanvas: string }
-    apply: (body: string, tiles: TTile[]) => string
+    parse: (value: string) => { fence: string | null; bodyWithoutCanvas: string }
+    append: (body: string, fence: string) => string
   },
 ): string {
   const { frontmatter, body } = splitNoteContentExactBlock(content)
@@ -565,7 +565,7 @@ export function applyEditorBodyBlock<TTile>(
   // a note whose fence sits mid-document would be rewritten just by being
   // opened and touched — and the composer touches it on every keystroke.
   if (nextBody === parsed.bodyWithoutCanvas) return content
-  const nextWithCanvas = parsed.hadFence ? canvas.apply(nextBody, parsed.tiles) : nextBody
+  const nextWithCanvas = parsed.fence === null ? nextBody : canvas.append(nextBody, parsed.fence)
   return frontmatter + nextWithCanvas
 }
 

@@ -15,8 +15,6 @@ import MoodPickerBlock, { moodDotClassForLabelBlock } from '@/components/lego_bl
 import NoteTagsPopoverBlock from '@/components/lego_blocks/integrations/NoteTagsPopoverBlock'
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
 import MarkdownRichEditorBlock from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
-import CanvasSurfaceOrch from '@/components/orchestrators/CanvasSurfaceOrch'
-import BacklogCanvasAnchorBlock from '@/components/lego_blocks/integrations/BacklogCanvasAnchorBlock'
 import { useNoteComposerOrch } from '@/components/orchestrators/useNoteComposerOrch'
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -42,18 +40,11 @@ function TitleBarTipBlock({ label, children }: { label: string; children: ReactN
   )
 }
 
-const NEW_THOUGHT_CANVAS_WORLD_WIDTH = 4500
-const NEW_THOUGHT_CANVAS_ANCHOR_WIDTH = 1024
-const NEW_THOUGHT_CANVAS_ANCHOR_CENTER_X = NEW_THOUGHT_CANVAS_WORLD_WIDTH / 2
-const NEW_THOUGHT_CANVAS_HEADING_TOP_Y = 320
-const NEW_THOUGHT_CANVAS_ANCHOR_TOP_Y = 500
-const NEW_THOUGHT_CANVAS_BOTTOM_BREATHING = 800
-
 // New Note view. All composer state — destination, filename, todo mode,
 // content, save — lives in `useNoteComposerOrch`; this file only decides how
-// it looks. State kept local here is presentation-only: which surface is
-// showing, which panel is revealed, and the draft fields of the
-// quick-destination modal (its *result* goes through the orchestrator).
+// it looks. State kept local here is presentation-only: which panel is
+// revealed, and the draft fields of the quick-destination modal (its *result*
+// goes through the orchestrator).
 function CreateTab() {
   const { layout } = useUILayoutBlock()
   // Phones get a sheet instead of the floating dock — the native bottom chrome
@@ -64,11 +55,6 @@ function CreateTab() {
   const shell = deriveAdaptiveShellStateBlock(layout)
   const composer = useNoteComposerOrch()
 
-  // Canvas mode has no switch in the UI right now (removed 2026-07-31 at the
-  // user's request — "I will think about it later"). The branch is kept so
-  // bringing the toggle back is a one-line change rather than a re-write.
-  const [viewSurface] = useState<'doc' | 'canvas'>('doc')
-  const [canvasAnchorHeight, setCanvasAnchorHeight] = useState(800)
   const [showMetaPanel, setShowMetaPanel] = useState(false)
   // Note settings live behind the filename button in the title bar: the panel
   // is a popover on desktop, a bottom sheet on phone (the native bottom chrome
@@ -502,13 +488,10 @@ function CreateTab() {
     </button>
   ) : null
 
-  // One editor instance, two framings: canvas keeps the card-in-anchor
-  // shape (toolbar pinned, bounded height); doc mode runs it full-bleed
-  // with the toolbar collapsed behind its own toggle — the iA surface.
   // Window-level fallback for Cmd+S. The CM6 keymap covers the editor when it
   // has focus; this covers everywhere else the caret can be — the filename
-  // field, the settings panel, the canvas surface — so the shortcut means the
-  // same thing wherever you are on the page.
+  // field, the settings panel — so the shortcut means the same thing wherever
+  // you are on the page.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 's' && event.key !== 'S') return
@@ -525,6 +508,7 @@ function CreateTab() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [composer])
 
+  // Full-bleed, with the toolbar collapsed behind its own toggle — the iA surface.
   const editorSurfaceBlock = (
     <MarkdownRichEditorBlock
       value={composer.editorBody}
@@ -534,8 +518,7 @@ function CreateTab() {
       }}
       currentPath={composer.targetPath ?? ''}
       placeholder={composer.makeThisTodo ? 'One task per line...' : "What's on your mind?"}
-      toolbarAlwaysVisible={viewSurface === 'canvas'}
-      headerControlsContainer={viewSurface === 'doc' ? editorControlsSlot : null}
+      headerControlsContainer={editorControlsSlot}
       headerControlsLayout={isPhoneSurface ? 'menu' : 'bar'}
       // Desktop: Mindmap lives in the formatting toolbar only — the bar keeps
       // AI and the toolbar toggle (2026-10-29). The phone's ⋯ menu keeps it.
@@ -554,9 +537,7 @@ function CreateTab() {
       // controls to glyphs, which is what keeps them off the filename.
       compactMobile={isPhoneSurface}
       focusKeyboardInsetPx={layout.keyboardInset}
-      className={viewSurface === 'canvas'
-        ? 'min-h-[520px] rounded-none border-0 border-b border-border/40 md:min-h-[620px]'
-        : 'h-full rounded-none border-0'}
+      className="h-full rounded-none border-0"
     />
   )
 
@@ -1029,90 +1010,33 @@ function CreateTab() {
     </div>
   ) : null
 
-  const canvasCardBlock = (
-    <div className="space-y-4">
-      {statusMessagesBlock}
-      <div className="overflow-hidden">
-        {editorSurfaceBlock}
-        {noteConfigBlock}
-      </div>
-    </div>
-  )
-
   return (
     // `ltm-page-flush-top`: this page paints its own status-bar strip (the
     // title bar's top padding), so the shell must not reserve one above it.
     <div className="ltm-newthought-shell ltm-page-flush-top flex h-full min-h-0 w-full">
       <div className="relative min-w-0 flex-1 overflow-hidden">
         {titleBarBlock}
-        {viewSurface === 'canvas' ? (
-          <div className="absolute inset-0">
-            <CanvasSurfaceOrch
-              surfaceId={`new-thought:${composer.targetPath ?? 'draft'}`}
-              storage={composer.canvasStorage}
-              worldWidth={NEW_THOUGHT_CANVAS_WORLD_WIDTH}
-              worldHeight={NEW_THOUGHT_CANVAS_ANCHOR_TOP_Y + canvasAnchorHeight + NEW_THOUGHT_CANVAS_BOTTOM_BREATHING}
-              clampMinScaleToFit
-              initialFocus={{
-                worldX: NEW_THOUGHT_CANVAS_ANCHOR_CENTER_X,
-                worldY: NEW_THOUGHT_CANVAS_ANCHOR_TOP_Y + canvasAnchorHeight / 2,
-                contentWidth: NEW_THOUGHT_CANVAS_ANCHOR_WIDTH,
-                contentHeight: canvasAnchorHeight,
-              }}
-              worldExtras={
-                <>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: NEW_THOUGHT_CANVAS_ANCHOR_CENTER_X - NEW_THOUGHT_CANVAS_ANCHOR_WIDTH / 2,
-                      top: NEW_THOUGHT_CANVAS_HEADING_TOP_Y,
-                      width: NEW_THOUGHT_CANVAS_ANCHOR_WIDTH,
-                      textAlign: 'center',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    <div className="text-3xl font-semibold tracking-tight text-foreground/90">
-                      What's on your mind today?
-                    </div>
-                    <div className="mt-2 text-sm text-muted-foreground">
-                      Compose below. Right-click anywhere on the canvas to drop a sticky.
-                    </div>
-                  </div>
-                  <BacklogCanvasAnchorBlock
-                    centerX={NEW_THOUGHT_CANVAS_ANCHOR_CENTER_X}
-                    topY={NEW_THOUGHT_CANVAS_ANCHOR_TOP_Y}
-                    width={NEW_THOUGHT_CANVAS_ANCHOR_WIDTH}
-                    onHeightChange={setCanvasAnchorHeight}
-                  >
-                    {canvasCardBlock}
-                  </BacklogCanvasAnchorBlock>
-                </>
-              }
-            />
+        {/* The editor owns the whole area. Config floats over it
+            (desktop pill) or arrives as a sheet (phone) — never a docked
+            slab, so the writing surface runs edge to edge.
+
+            The top padding clears the title bar, whose phone height includes
+            the status-bar strip it now owns. Keep the two in step. */}
+        <div
+          className={cn(
+            'absolute inset-0 flex min-h-0 flex-col',
+            isPhoneSurface ? 'pt-[calc(3.5rem+var(--ltm-safe-top))]' : 'pt-11',
+          )}
+        >
+          {statusMessagesBlock && (
+            <div className="shrink-0 px-4 pb-2">{statusMessagesBlock}</div>
+          )}
+          <div className="min-h-0 flex-1">
+            {editorSurfaceBlock}
           </div>
-        ) : (
-          // Doc mode: the editor owns the whole area. Config floats over it
-          // (desktop pill) or arrives as a sheet (phone) — never a docked
-          // slab, so the writing surface runs edge to edge.
-          //
-          // The top padding clears the title bar, whose phone height includes
-          // the status-bar strip it now owns. Keep the two in step.
-          <div
-            className={cn(
-              'absolute inset-0 flex min-h-0 flex-col',
-              isPhoneSurface ? 'pt-[calc(3.5rem+var(--ltm-safe-top))]' : 'pt-11',
-            )}
-          >
-            {statusMessagesBlock && (
-              <div className="shrink-0 px-4 pb-2">{statusMessagesBlock}</div>
-            )}
-            <div className="min-h-0 flex-1">
-              {editorSurfaceBlock}
-            </div>
-            {composerSheetBlock}
-            {destinationSheetBlock}
-          </div>
-        )}
+          {composerSheetBlock}
+          {destinationSheetBlock}
+        </div>
       </div>
 
     </div>

@@ -13,11 +13,7 @@ import {
   parseFlatFrontmatterBlock,
   titleFromFilenameBlock,
 } from '@/services/lego_blocks/units/noteHuskBlock'
-import {
-  parseNoteCanvasBlock,
-  stringifyNoteCanvasBlock,
-} from '@/services/lego_blocks/units/noteCanvasBlock'
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
 /** Exactly what `createNote` + `thoughts.create` emit for an untouched note. */
 const generated = (over: { title?: string; tags?: string[]; extra?: string } = {}) => [
@@ -68,16 +64,12 @@ describe('isReapableNoteHuskBlock — refuses everything else', () => {
   })
 
   // The clause my own first definition got wrong. `editorBody` strips the
-  // canvas fence, so a prose-free drawing reads as empty unless tiles count.
+  // canvas fence, so a prose-free drawing reads as empty unless the block counts.
   it('refuses a canvas-only note', () => {
-    // Built with the real serializer, so the fixture cannot drift from the
-    // format and quietly start passing for the wrong reason.
-    const canvas = `${generated()}\n${stringifyNoteCanvasBlock([
-      { id: 't1', x: 0, y: 0, w: 10, h: 10 } as unknown as CanvasTile,
-    ])}\n`
+    const canvas = `${generated()}\n\`\`\`thinkspace-canvas v1\n{ "tiles": [{ "id": "t1" }] }\n\`\`\`\n`
     // The fence is stripped from the body, so this is false *only* because
-    // tiles are counted — which is the clause under test.
-    expect(parseNoteCanvasBlock(canvas).tiles.length).toBe(1)
+    // the block is counted — which is the clause under test.
+    expect(parseNoteCanvasBlock(canvas).fence).not.toBeNull()
     expect(isNoteEmptyBlock(canvas)).toBe(false)
     expect(isReapableNoteHuskBlock({ content: canvas, filename: '2026-08-22.md' })).toBe(false)
   })

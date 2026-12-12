@@ -16,10 +16,10 @@
 //     React component calling them directly.
 //
 // What deliberately stays in the view: anything that is purely presentational
-// and has no bearing on what gets written to disk — doc/canvas surface choice,
-// which config panel is revealed, sheet/pill open state, the AI panel toggle,
-// and the *draft* fields of the quick-destination modal. A native view would
-// own its own equivalents. The boundary is "does it affect the saved note".
+// and has no bearing on what gets written to disk — which config panel is
+// revealed, sheet/pill open state, the AI panel toggle, and the *draft*
+// fields of the quick-destination modal. A native view would own its own
+// equivalents. The boundary is "does it affect the saved note".
 //
 // Pure helpers live in `services/lego_blocks/units/noteComposerBlock`.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -31,8 +31,7 @@ import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraft
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { isNoteEmptyBlock, isReapableNoteHuskBlock } from '@/services/lego_blocks/units/noteHuskBlock'
-import { createNoteFenceCanvasStorage } from '@/services/lego_blocks/integrations/noteFenceCanvasStorageBlock'
-import { applyNoteCanvasToContent, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
+import { appendCanvasFence, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
 import {
   getThoughtForEdit,
@@ -163,7 +162,6 @@ export interface NoteComposerOrch {
   content: string
   /** Markdown body with the canvas fence stripped — what the editor shows. */
   editorBody: string
-  canvasStorage: ReturnType<typeof createNoteFenceCanvasStorage>
   contentMeta: NoteContentMetaBlock
   frontmatterPreview: string
   todoItemCount: number
@@ -375,20 +373,13 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   // actions above it reach it through this ref.
   const moveNoteToRef = useRef<(destination: PendingDestinationBlock) => Promise<void>>(async () => {})
 
-  // Refs let the canvas adapter (created once) always see the latest content
-  // without remounting CanvasSurfaceOrch (which would reset pan/zoom).
-  const canvasContentRef = useRef(content)
-  canvasContentRef.current = content
-  const canvasStorage = useMemo(
-    () => createNoteFenceCanvasStorage({
-      getValue: () => canvasContentRef.current,
-      onWrite: (next) => setContent(next),
-    }),
-    [],
-  )
+  // The content of the latest render, so `setEditorBody` can stay a stable
+  // callback and still reassemble onto the current text.
+  const renderedContentRef = useRef(content)
+  renderedContentRef.current = content
 
   // The rich editor only ever sees the prose body. Two things are stripped:
-  //  - the canvas fence, so nobody stares at raw JSON in doc mode;
+  //  - the canvas fence, so nobody stares at raw JSON;
   //  - the YAML frontmatter, which the *capability* generates on save. Before
   //    auto-save existed, the post-save re-read only landed on an explicit
   //    click; now it lands mid-sentence, and having ten lines of uuid/key/tags
@@ -400,9 +391,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   )
 
   const setEditorBody = useCallback((nextBody: string) => {
-    setContent(applyEditorBodyBlock(canvasContentRef.current, nextBody, {
+    setContent(applyEditorBodyBlock(renderedContentRef.current, nextBody, {
       parse: parseNoteCanvasBlock,
-      apply: applyNoteCanvasToContent,
+      append: appendCanvasFence,
     }))
   }, [])
 
@@ -618,7 +609,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
       setContent('')
       contentRef.current = ''
-      canvasContentRef.current = ''
+      renderedContentRef.current = ''
       loadedBaseContentRef.current = ''
       setUseCustomTitleState(false)
       setTitle('')
@@ -1506,7 +1497,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
     content,
     editorBody,
-    canvasStorage,
     contentMeta,
     frontmatterPreview,
     todoItemCount,
