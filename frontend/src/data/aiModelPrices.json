@@ -57,7 +57,7 @@
     "  cacheCreation1h cache write, 1-hour TTL (Anthropic: 2.0x input).",
     "                  Equal to the 5m figure where a provider has no TTL split."
   ],
-  "refreshed_at": "2026-12-01",
+  "refreshed_at": "2026-12-12",
   "exact_source": "LiteLLM model_prices_and_context_window.json",
   "overrides": {
     "claude-fable-5-1": {
@@ -1147,6 +1147,13 @@
       "cacheRead": 0.2,
       "cacheCreation5m": 10,
       "cacheCreation1h": 16
+    },
+    "gpt-6.3-astra": {
+      "input": 8,
+      "output": 40,
+      "cacheRead": 0.4,
+      "cacheCreation5m": 10,
+      "cacheCreation1h": 8
     },
     "gpt-6.2-astra": {
       "input": 8,
