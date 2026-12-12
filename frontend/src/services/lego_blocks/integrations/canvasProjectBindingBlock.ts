@@ -62,11 +62,6 @@ async function writeBindingsFileBlock(file: CanvasBindingsFileBlock): Promise<vo
   }
 }
 
-export async function readAllCanvasProjectBindingsBlock(): Promise<Record<string, string>> {
-  const file = await readBindingsFileBlock()
-  return file.bindings
-}
-
 export async function readCanvasProjectBindingBlock(surfaceId: string): Promise<string | null> {
   const file = await readBindingsFileBlock()
   return file.bindings[surfaceId] ?? null
