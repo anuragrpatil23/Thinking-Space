@@ -9,7 +9,6 @@ import {
   runFeedAiNextOrch,
   subscribeFeedAiReadOrch,
 } from '@/services/orchestrators/rssAiReadOrch'
-import { loadStoryCardsOrch, readStoryCardsOrch, subscribeStoryCardsOrch } from '@/services/orchestrators/rssStoryCardOrch'
 import { loadRssTopicsOrch, readAskedRssTopicsDayOrch, readRssTopicsOrch, subscribeRssTopicsOrch } from '@/services/orchestrators/rssTopicOrch'
 
 /**
@@ -46,10 +45,4 @@ export function useFeedAiReadBlock() {
 export function useRssTopicsBlock(day?: string) {
   useEffect(() => { void loadRssTopicsOrch(day) }, [day])
   return useSyncExternalStore(subscribeRssTopicsOrch, () => readRssTopicsOrch(day))
-}
-
-/** The story cards the AI has written (loaded from the vault once). */
-export function useStoryCardsBlock() {
-  useEffect(() => { void loadStoryCardsOrch() }, [])
-  return useSyncExternalStore(subscribeStoryCardsOrch, readStoryCardsOrch)
 }

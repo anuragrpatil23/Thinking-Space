@@ -631,11 +631,6 @@ export async function readWebullOverallCacheBlock(
   }
 }
 
-/** Every file in a company's archived_positions folder, read whole: the index keeps no last value or closing day for them. */
-export async function readWebullArchivedPositionsBlock(executionRoot: string, companyTicker: string, fsParam?: VaultFS): Promise<WebullPositionSummaryBlock[]> {
-  return readWebullPositionFolderBlock(executionRoot, companyTicker, ARCHIVED_POSITIONS_DIR_NAME_BLOCK, fsParam)
-}
-
 /** A company's positions as the sync last wrote them: open (positions/) and closed (archived_positions/). */
 export async function readWebullCompanyPositionsBlock(executionRoot: string, companyTicker: string, fsParam?: VaultFS): Promise<{ open: WebullPositionSummaryBlock[]; closed: WebullPositionSummaryBlock[] }> {
   const [open, closed] = await Promise.all([

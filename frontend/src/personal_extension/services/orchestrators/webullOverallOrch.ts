@@ -40,7 +40,6 @@ export interface WebullOverallSnapshotOrch {
     accountPositionsLegacy: string | null
     assetsAccount: string | null
     assetsPositions: string | null
-    marketQuotes: string | null
   }
   /** First account — kept for backward compatibility. */
   selectedAccount: WebullSelectedAccountOrch | null
@@ -54,7 +53,6 @@ export interface WebullOverallSnapshotOrch {
   assetsAccount: unknown | null
   /** Merged across all accounts (legacy compat — prefer accounts[]). */
   assetsPositions: unknown | null
-  marketQuotes: unknown | null
   attempts: string[]
   warnings: string[]
 }
@@ -462,7 +460,6 @@ export async function fetchWebullOverallSnapshotOrch(): Promise<WebullOverallSna
       accountPositionsLegacy: firstLegacyPositionsEndpoint,
       assetsAccount: null,
       assetsPositions: firstAssetsPositionsEndpoint,
-      marketQuotes: null,
     },
     selectedAccount: allAccounts[0] ?? null,
     accounts: accountSnapshots,
@@ -471,7 +468,6 @@ export async function fetchWebullOverallSnapshotOrch(): Promise<WebullOverallSna
     accountPositionsLegacy: mergedLegacyPositions,
     assetsAccount: null,
     assetsPositions: mergedAssetsPositions,
-    marketQuotes: null,
     attempts: mergeAttemptsBlock(...allAttempts),
     warnings,
   }

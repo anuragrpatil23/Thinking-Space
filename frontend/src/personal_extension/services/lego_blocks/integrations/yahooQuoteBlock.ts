@@ -257,11 +257,6 @@ export function parseYahooListingBlock(body: string): YahooListingBlock | null {
   return { type, currency: text(meta.currency), exchange: text(meta.fullExchangeName) ?? text(meta.exchangeName) }
 }
 
-/** Daily bars for [fromDay, toDay] (YYYY-MM-DD). Electron-only, like the quote fetch. */
-export async function fetchYahooDailyBarsBlock(symbol: string, fromDay: string, toDay: string): Promise<YahooDailyBarBlock[]> {
-  return (await fetchYahooDailyChartBlock(symbol, fromDay, toDay)).bars
-}
-
 /** Daily bars for [fromDay, toDay], and what kind of thing the symbol is. */
 export async function fetchYahooDailyChartBlock(symbol: string, fromDay: string, toDay: string): Promise<{ bars: YahooDailyBarBlock[]; listing: YahooListingBlock | null }> {
   const normalized = symbol.trim().toUpperCase()

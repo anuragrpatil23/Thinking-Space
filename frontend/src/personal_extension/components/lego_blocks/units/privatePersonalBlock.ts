@@ -269,7 +269,6 @@ export async function readPrivateSecFilingBlock(companyFolder: string, ticker: s
 // there is no tab and no route.
 const TEXTBOOKS_MODULES = import.meta.glob<{ default: ComponentType }>('../../../thinkingspace-personal/textbooks.tsx')
 const loadTextbooks = Object.values(TEXTBOOKS_MODULES)[0]
-export const TEXTBOOKS_TAB_AVAILABLE = Boolean(loadTextbooks)
 export const PrivateTextbooksBlock = loadTextbooks ? lazy(loadTextbooks) : null
 
 // si-research (how a research project's ideas evolved, as a board) is a tab of

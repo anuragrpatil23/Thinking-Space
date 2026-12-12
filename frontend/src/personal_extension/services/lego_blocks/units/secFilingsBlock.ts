@@ -153,24 +153,3 @@ export function filingHtmlToTextBlock(html: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
-
-/** The 10-K as a note: a small header, then its text. */
-export function annualReportNoteBlock(params: { ticker: string; filing: SecFilingBlock; text: string }): string {
-  const { ticker, filing, text } = params
-  const year = (filing.reportDate || filing.date).slice(0, 4)
-  return [
-    '---',
-    `ticker: ${ticker}`,
-    `form: ${filing.form}`,
-    `filed: ${filing.date}`,
-    `period: ${filing.reportDate}`,
-    `source: ${secFilingUrlBlock(filing)}`,
-    'type: annual-report',
-    '---',
-    '',
-    `# ${ticker} ${filing.form} · fiscal ${year}`,
-    '',
-    text,
-    '',
-  ].join('\n')
-}

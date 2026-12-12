@@ -20,11 +20,7 @@ export interface WebullAccountPullBlock {
   executionError: string | null
 }
 
-let last: WebullAccountPullBlock | null = null
 const listeners = new Set<(pull: WebullAccountPullBlock) => void>()
-
-/** The latest pull made in this session, for the page that shows it. */
-export const readLastWebullPullOrch = () => last
 
 export function subscribeWebullPullOrch(listener: (pull: WebullAccountPullBlock) => void): () => void {
   listeners.add(listener)
@@ -60,7 +56,7 @@ export async function pullWebullAccountOrch(mayAskToSignIn: boolean): Promise<We
   } catch (err) {
     executionError = err instanceof Error ? err.message : 'Failed to sync Webull execution files.'
   }
-  last = { snapshot, execution, executionError }
-  for (const l of listeners) l(last)
-  return last
+  const pull = { snapshot, execution, executionError }
+  for (const l of listeners) l(pull)
+  return pull
 }
