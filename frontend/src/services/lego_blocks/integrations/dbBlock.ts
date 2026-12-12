@@ -354,14 +354,6 @@ export async function getNodesByRecordKind(recordKind: string): Promise<NodeReco
 }
 
 /**
- * Get nodes by orchestration task status (for example: ready, in_progress, blocked, done).
- */
-export async function getNodesByTaskStatus(taskStatus: string): Promise<NodeRecord[]> {
-  const db = getDb()
-  return db.nodes.where('taskStatus').equals(taskStatus).toArray()
-}
-
-/**
  * Get nodes that include a metadata key in their generic metadata blob.
  */
 /** Every cached note under a folder (vault-relative, ending in "/"), by the indexed filePath. */
