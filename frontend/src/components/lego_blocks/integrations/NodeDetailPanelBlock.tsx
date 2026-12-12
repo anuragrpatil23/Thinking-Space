@@ -302,6 +302,8 @@ export default function NodeDetailPanelBlock({
     setBusy(true)
     try {
       await onRename(next)
+    } catch {
+      // The host shows why it failed. The typed title stays, to fix or try again.
     } finally {
       setBusy(false)
     }
@@ -711,7 +713,8 @@ export default function NodeDetailPanelBlock({
               <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Priority</label>
               <Select
                 value={node.priority ?? 'medium'}
-                onValueChange={val => { void onUpdatePriority(val) }}
+                // The host shows why it failed; the select still reads node.priority, so it stays on the old value.
+                onValueChange={val => { onUpdatePriority(val).catch(() => undefined) }}
               >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue />

@@ -541,7 +541,6 @@ describe('dbBlock search', () => {
     const { fullSync } = await import('@/services/orchestrators/vaultSyncOrch')
     const {
       getNodesByRecordKind,
-      getNodesByTaskStatus,
       getNodesByMetadataKey,
       searchNodes,
     } = await import('@/services/lego_blocks/integrations/dbBlock')
@@ -564,10 +563,8 @@ describe('dbBlock search', () => {
     const byKind = await getNodesByRecordKind('task')
     expect(byKind).toHaveLength(1)
     expect(byKind[0].taskId).toBe('LTM-200')
-
-    const byStatus = await getNodesByTaskStatus('in_progress')
-    expect(byStatus).toHaveLength(1)
-    expect(byStatus[0].owner).toBe('codex')
+    expect(byKind[0].taskStatus).toBe('in_progress')
+    expect(byKind[0].owner).toBe('codex')
 
     const byMetadataKey = await getNodesByMetadataKey('custom_trace.source')
     expect(byMetadataKey).toHaveLength(1)
