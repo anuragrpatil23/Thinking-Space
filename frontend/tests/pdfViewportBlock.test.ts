@@ -3,7 +3,7 @@ import {
   buildPdfRenderedWindowBlock,
   computeDisplayedPdfScaleBlock,
   computePdfFitScaleBlock,
-  computePdfPageHeightBlock,
+  computePdfPageBoxBlock,
   computePdfPageWidthBlock,
   computeZoomScrollAnchorBlock,
   resolvePdfPageMetricsBlock,
@@ -74,10 +74,10 @@ describe('pdfViewportBlock', () => {
       fallbackMetrics: LETTER,
     }
 
-    expect(computePdfPageHeightBlock({ ...common, page: 1 })).toBe(780)
-    expect(computePdfPageHeightBlock({ ...common, page: 2 })).toBe(600)
+    expect(computePdfPageBoxBlock({ ...common, page: 1 }).height).toBe(780)
+    expect(computePdfPageBoxBlock({ ...common, page: 2 }).height).toBe(600)
     /* Unmeasured pages fall back to a real measured page, not a guess. */
-    expect(computePdfPageHeightBlock({ ...common, page: 3 })).toBe(780)
+    expect(computePdfPageBoxBlock({ ...common, page: 3 }).height).toBe(780)
   })
 
   it('falls back through measured page then default metrics', () => {

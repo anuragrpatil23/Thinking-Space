@@ -124,8 +124,3 @@ export function joinInkFencedBlock(body: string, strokes: InkStroke[]): string {
   const separator = trimmedBody ? '\n\n' : ''
   return `${trimmedBody}${separator}\`\`\`ink\n${payload}\n\`\`\`\n`
 }
-
-export function replaceInkFencedBlock(source: string, strokes: InkStroke[]): string {
-  const { body } = splitInkFencedBlock(source)
-  return joinInkFencedBlock(body, strokes)
-}

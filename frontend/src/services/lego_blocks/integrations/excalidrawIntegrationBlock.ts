@@ -155,18 +155,3 @@ export function buildExcalidrawInitialDataBlock(
     files: scene.files ?? {},
   }
 }
-
-export function cloneExcalidrawSceneChangeBlock(
-  elements: readonly unknown[],
-  appState: Record<string, unknown>,
-  files: Record<string, unknown>,
-): ParsedExcalidrawScene {
-  const sceneElements = Array.isArray(elements) ? elements as unknown[] : []
-  return {
-    // Avoid expensive deep/shallow cloning on every Excalidraw onChange tick.
-    // Callers only need the latest scene snapshot reference for save serialization.
-    elements: sceneElements,
-    appState: appState ?? {},
-    files: files ?? {},
-  }
-}

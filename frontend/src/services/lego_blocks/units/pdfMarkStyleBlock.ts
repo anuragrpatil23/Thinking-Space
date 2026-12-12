@@ -42,7 +42,6 @@ export type PdfPenToolBlock = 'pen' | 'highlighter' | 'eraser'
    highlight — the same job done worse, and a control the reader had to reason
    about to discover that. Drawing is drawing; the nib covers the range. */
 export const PDF_PEN_THICKNESS_BLOCK = 1.6
-export const PDF_PEN_OPACITY_BLOCK = 1
 
 export type PdfNibBlock = 'fine' | 'medium' | 'bold'
 

@@ -50,14 +50,6 @@ export function screenPointToPdfBlock(point: PointBlock, geometry: PdfPageGeomet
   }
 }
 
-export function pdfPointToScreenBlock(point: PointBlock, geometry: PdfPageGeometryBlock): PointBlock {
-  const { scale, crop, naturalHeight } = geometry
-  return {
-    x: (point.x - crop.left) * scale,
-    y: (naturalHeight - crop.top - point.y) * scale,
-  }
-}
-
 export interface ScreenRectBlock {
   left: number
   top: number

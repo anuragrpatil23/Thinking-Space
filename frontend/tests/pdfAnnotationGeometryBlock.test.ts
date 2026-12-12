@@ -3,7 +3,6 @@ import {
   boundingRectBlock,
   mergeSelectionRectsBlock,
   PDF_ANNOTATION_EDITOR_TYPE_BLOCK,
-  pdfPointToScreenBlock,
   screenPointToPdfBlock,
   screenRectToQuadPointsBlock,
   simplifyStrokeBlock,
@@ -24,7 +23,7 @@ const CROPPED: PdfPageGeometryBlock = {
   crop: { left: 90, top: 70, right: 90, bottom: 70 },
 }
 
-describe('screen <-> pdf coordinates', () => {
+describe('screen to pdf coordinates', () => {
   it('flips the y axis and divides out the zoom', () => {
     // Top-left of an uncropped page is the top-left in PDF space: (0, height).
     expect(screenPointToPdfBlock({ x: 0, y: 0 }, UNCROPPED)).toEqual({ x: 0, y: 792 })
@@ -33,15 +32,6 @@ describe('screen <-> pdf coordinates', () => {
 
   it('offsets by the crop, so a mark lands in full-page coordinates', () => {
     expect(screenPointToPdfBlock({ x: 0, y: 0 }, CROPPED)).toEqual({ x: 90, y: 722 })
-  })
-
-  it('round-trips through screen space', () => {
-    for (const geometry of [UNCROPPED, CROPPED]) {
-      const original = { x: 137, y: 249 }
-      const roundTripped = pdfPointToScreenBlock(screenPointToPdfBlock(original, geometry), geometry)
-      expect(roundTripped.x).toBeCloseTo(original.x, 6)
-      expect(roundTripped.y).toBeCloseTo(original.y, 6)
-    }
   })
 
   it('keeps a mark in the same PDF place whether or not the crop is on', () => {

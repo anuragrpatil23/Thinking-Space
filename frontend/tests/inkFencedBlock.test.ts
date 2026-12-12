@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   joinInkFencedBlock,
-  replaceInkFencedBlock,
   splitInkFencedBlock,
 } from '@/services/lego_blocks/units/inkFencedBlock'
 import type { InkStroke } from '@/services/lego_blocks/units/inkStrokeBlock'
@@ -83,14 +82,5 @@ describe('inkFencedBlock', () => {
     expect(strokes).toHaveLength(0)
     expect(body).toContain('```ink')
     expect(body).toContain('Trailing prose.')
-  })
-
-  it('replaceInkFencedBlock preserves body and swaps payload', () => {
-    const md = joinInkFencedBlock('# Title\n\nBody', [stroke('s_old', 'x')])
-    const updated = replaceInkFencedBlock(md, [stroke('s_new', 'y')])
-    const { body, strokes } = splitInkFencedBlock(updated)
-    expect(body).toBe('# Title\n\nBody')
-    expect(strokes).toHaveLength(1)
-    expect(strokes[0].id).toBe('s_new')
   })
 })

@@ -96,12 +96,6 @@ export function applyExcalidrawDeltaBlock(
   return out
 }
 
-/** Rough serialized size of a delta, for deciding whether it is worth writing
- *  and for reporting what a recovery is offering. */
-export function excalidrawDeltaSizeBlock(delta: ExcalidrawSceneDeltaBlock): number {
-  return JSON.stringify(delta).length
-}
-
 /** Does this delta represent any real work? An `order`-only delta (pure
  *  reorder) still counts; an empty one does not. */
 export function excalidrawDeltaHasWorkBlock(

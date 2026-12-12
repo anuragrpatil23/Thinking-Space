@@ -313,13 +313,6 @@ export function toObsidianWikilinkTargetBlock(path: string): string {
   return stripMarkdownExtension(normalizeVaultPath(path))
 }
 
-export function buildObsidianWikilinkBlock(pathOrTarget: string, alias?: string): string {
-  const target = toObsidianWikilinkTargetBlock(pathOrTarget).trim()
-  if (!target) return '[[]]'
-  const aliasPart = alias?.trim() ? `|${alias.trim()}` : ''
-  return `[[${target}${aliasPart}]]`
-}
-
 export function deriveWikilinkLabelBlock(target: string, alias: string | null): string {
   if (alias && alias.trim()) return alias.trim()
   const parsed = parseWikilinkTargetBlock(target)
