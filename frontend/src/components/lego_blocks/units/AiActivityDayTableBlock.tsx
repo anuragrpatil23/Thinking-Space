@@ -31,6 +31,7 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
+import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { clockTimeBlock, isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
@@ -140,13 +141,7 @@ function fmtDuration(startIso: string, endIso: string, activeMs = 0): string {
   const start = Date.parse(startIso)
   const end = Date.parse(endIso)
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return '—'
-  const totalMin = Math.round((activeMs > 0 ? activeMs : end - start) / 60_000)
-  if (totalMin < 1) return '<1m'
-  const hours = Math.floor(totalMin / 60)
-  const mins = totalMin % 60
-  if (hours === 0) return `${mins}m`
-  if (mins === 0) return `${hours}h`
-  return `${hours}h ${mins}m`
+  return fmtDurationMsBlock(activeMs > 0 ? activeMs : end - start)
 }
 
 function fmtDividerDate(iso: string): string {

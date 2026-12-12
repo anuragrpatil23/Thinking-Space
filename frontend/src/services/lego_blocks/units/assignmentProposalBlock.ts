@@ -205,7 +205,7 @@ export function buildQueueGroupsBlock(
   const groups = new Map<string, QueueGroupBlock>()
   for (const proposal of proposals) {
     const targetId = targetIdBlock(proposal.target)
-    const groupId = `${proposal.projectId} ${targetId}`
+    const groupId = `${proposal.projectId}\u0000${targetId}`
     const existing = groups.get(groupId)
     if (existing) {
       existing.proposals.push(proposal)

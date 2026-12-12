@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { AiLimitsProviderBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 
@@ -77,36 +78,8 @@ export function useAiPlanUsageBlock(): AiPlanUsageStateBlock {
   }, [refresh])
 
   // Minute clock for the displayed times only — it re-renders text, it never
-  // re-reads. Gated on page visibility and torn down with the card, so a
-  // backgrounded or closed window wakes nothing (ENERGY.md forbids timers that
-  // run unconditionally, not ones that stop when nobody is looking).
-  useEffect(() => {
-    let timer: number | undefined
-
-    const stop = (): void => {
-      if (timer !== undefined) window.clearInterval(timer)
-      timer = undefined
-    }
-    const start = (): void => {
-      if (timer !== undefined) return
-      timer = window.setInterval(() => setNowMs(Date.now()), 60_000)
-    }
-    const sync = (): void => {
-      if (document.visibilityState === 'visible') {
-        setNowMs(Date.now())
-        start()
-      } else {
-        stop()
-      }
-    }
-
-    sync()
-    document.addEventListener('visibilitychange', sync)
-    return () => {
-      stop()
-      document.removeEventListener('visibilitychange', sync)
-    }
-  }, [])
+  // re-reads, and stops while the window is hidden (ENERGY.md).
+  useVisibleIntervalBlock(() => setNowMs(Date.now()), 60_000)
 
   // Both re-read afterwards whatever the outcome, so the section shows what the
   // settings file actually says rather than what the click hoped for.

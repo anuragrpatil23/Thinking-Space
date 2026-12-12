@@ -243,13 +243,13 @@ export function aggregateProjectMetricsByPeriodBlock(
   granularity: AggregateGranularity,
 ): { periods: AggregatePeriodInfo[]; series: AggregateProjectMetricSeries[] } {
   const periodByKey = new Map<string, AggregatePeriodInfo>()
-  const chainsByGroup = new Map<string, ActivityChain[]>() // `${periodKey} ${project}`
+  const chainsByGroup = new Map<string, ActivityChain[]>() // `${periodKey}\u0000${project}`
   const projects = new Set<string>()
   for (const c of chains) {
     const p = periodOf(c.startedIso, granularity)
     if (!periodByKey.has(p.key)) periodByKey.set(p.key, p)
     projects.add(c.project)
-    const groupKey = `${p.key} ${c.project}`
+    const groupKey = `${p.key}\u0000${c.project}`
     const arr = chainsByGroup.get(groupKey)
     if (arr) arr.push(c)
     else chainsByGroup.set(groupKey, [c])
