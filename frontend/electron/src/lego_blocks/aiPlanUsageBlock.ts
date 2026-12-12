@@ -532,74 +532,6 @@ const SESSION_SNAPSHOT_RETENTION_MS_BLOCK = 30 * 24 * 60 * 60 * 1000;
  */
 const USAGE_LOG_RETENTION_MS_BLOCK = 365 * 24 * 60 * 60 * 1000;
 
-/**
- * Earlier layouts of the same data, moved rather than orphaned.
- *
- * Both directories were renamed while this was being built — first to drop the
- * Claude-only naming once Codex joined, then to put the provider in a folder so
- * a session file is named by nothing but its session id. History is the one
- * thing here that cannot be regenerated, so each rename brings its files along.
- */
-const LEGACY_LAYOUTS_BLOCK: Array<{ from: string; to: string; strip?: string }> = [
-  {
-    from: path.join(os.homedir(), '.thinking-space', 'claude-sessions'),
-    to: path.join(AI_SESSIONS_DIR_BLOCK, 'claude'),
-  },
-  {
-    from: path.join(os.homedir(), '.thinking-space', 'claude-usage-log'),
-    to: path.join(AI_USAGE_LOG_DIR_BLOCK, 'claude'),
-  },
-  { from: AI_USAGE_LOG_DIR_BLOCK, to: path.join(AI_USAGE_LOG_DIR_BLOCK, 'claude'), strip: 'claude-' },
-  { from: AI_USAGE_LOG_DIR_BLOCK, to: path.join(AI_USAGE_LOG_DIR_BLOCK, 'codex'), strip: 'codex-' },
-];
-
-function migrateLegacyLayoutsBlock(): void {
-  for (const { from, to, strip } of LEGACY_LAYOUTS_BLOCK) {
-    try {
-      if (!fs.existsSync(from)) continue;
-      for (const name of fs.readdirSync(from)) {
-        if (strip && !name.startsWith(strip)) continue;
-        if (!name.endsWith('.json') && !name.endsWith('.jsonl')) continue;
-        fs.mkdirSync(to, { recursive: true });
-        const source = path.join(from, name);
-        const target = path.join(to, strip ? name.slice(strip.length) : name);
-
-        if (!fs.existsSync(target)) {
-          fs.renameSync(source, target);
-          continue;
-        }
-
-        // Two layouts can map to the same destination — a month written under
-        // the old directory name and again under the old flat filename. Skipping
-        // on conflict would quietly strand one of them, which is the exact
-        // failure this migration exists to prevent.
-        if (name.endsWith('.jsonl')) {
-          // Append-only history: both halves are real samples, so keep both.
-          // Readers sort by `t`, so interleaved order is fine.
-          fs.appendFileSync(target, fs.readFileSync(source));
-          fs.unlinkSync(source);
-        } else {
-          // A session snapshot is a single latest-state document, so the newer
-          // one wins outright rather than being merged.
-          if (fs.statSync(source).mtimeMs > fs.statSync(target).mtimeMs) {
-            fs.renameSync(source, target);
-          } else {
-            fs.unlinkSync(source);
-          }
-        }
-      }
-      // Only fully-renamed directories go away, and only once empty — the
-      // previously-installed status line keeps writing to the old path until
-      // the app ships a new script, so a non-empty directory here is expected
-      // rather than an error.
-      if (!strip && fs.readdirSync(from).length === 0) fs.rmdirSync(from);
-      logPlanUsageBlock(`migrated ${path.basename(from)} -> ${path.basename(to)}`);
-    } catch {
-      // Leave the old location alone if the move fails; the data is still there.
-    }
-  }
-}
-
 /** Five minutes, matching the status line's cadence. */
 const CODEX_SAMPLE_INTERVAL_MS_BLOCK = 5 * 60 * 1000;
 let lastCodexSampleMsBlock = 0;
@@ -671,7 +603,6 @@ function pruneDirectoryBlock(dir: string, suffix: string, maxAgeMs: number, nowM
 }
 
 export function pruneClaudeSessionSnapshotsBlock(nowMs: number = Date.now()): void {
-  migrateLegacyLayoutsBlock();
   // One directory per provider under each root, so prune a level down.
   for (const provider of ['claude', 'codex']) {
     pruneDirectoryBlock(

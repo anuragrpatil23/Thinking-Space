@@ -2,10 +2,6 @@
 // (taskId, cacheKey). Lives under ~/.thinking-space/intelligence-cache/
 // so cached outputs survive app upgrades but stay out of the vault and out
 // of the Claude/Codex data dirs.
-//
-// Also handles one-shot cleanup of the legacy ~/.thinking-space/session-titles/
-// directory from the previous title-only implementation. Called once at
-// startup so we don't leave orphaned files after the redesign.
 
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
@@ -13,7 +9,6 @@ import * as os from 'os';
 import * as path from 'path';
 
 const ROOT_DIR = path.join(os.homedir(), '.thinking-space', 'intelligence-cache');
-const LEGACY_TITLES_DIR = path.join(os.homedir(), '.thinking-space', 'session-titles');
 
 export interface IntelligenceCacheRecord {
   taskId: string;
@@ -83,16 +78,4 @@ export async function clearIntelligenceCacheBlock(taskId?: string): Promise<void
 
 export function intelligenceCacheRootDirBlock(): string {
   return ROOT_DIR;
-}
-
-// One-shot cleanup of the legacy titles directory. Safe to call repeatedly —
-// missing dir is not an error. Not awaited by the app; fire-and-forget on
-// startup so it never blocks main.
-export async function cleanupLegacySessionTitlesBlock(): Promise<void> {
-  try {
-    if (!fs.existsSync(LEGACY_TITLES_DIR)) return;
-    await fsPromises.rm(LEGACY_TITLES_DIR, { recursive: true, force: true });
-  } catch {
-    // Best-effort — a stray file left behind is harmless.
-  }
 }

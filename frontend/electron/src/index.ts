@@ -2570,16 +2570,11 @@ ipcMain.handle(
 // =====================================================================
 
 import {
-  cleanupLegacySessionTitlesBlock,
   clearIntelligenceCacheBlock,
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
   type IntelligenceCacheRecord,
 } from './lego_blocks/intelligenceCacheStoreBlock';
-
-// Fire-and-forget cleanup of the legacy ~/.thinking-space/session-titles/ dir
-// left behind by the pre-intelligence implementation. Never blocks startup.
-void cleanupLegacySessionTitlesBlock();
 
 ipcMain.handle('intelligence-cache:get', async (_event, taskId: string, cacheKey: string) => {
   if (typeof taskId !== 'string' || !taskId.trim()) return null;
