@@ -16,8 +16,10 @@
 // it entered through a main-side flow:
 //   - the persisted vault root (userData/state/vault-root.json), or
 //   - a folder the user picked in the native `vault:selectFolder` dialog, or
-//   - a root explicitly persisted via `vault:root:setPersisted`.
-// Anything else is rejected. The set is session-scoped and additive; switching
+//   - a root `vault:root:setPersisted` was asked to persist that is already
+//     one of the above, or that the user confirmed in a native dialog (the one
+//     case: an old install's root that only ever lived in localStorage).
+// Anything else is rejected. The renderer can never authorize a path by naming it. The set is session-scoped and additive; switching
 // vaults keeps the old root valid until relaunch, which is fine — both were
 // user-chosen.
 
@@ -34,6 +36,16 @@ export function authorizeVaultRootBlock(root: string | null | undefined): void {
   const trimmed = root.trim();
   if (!trimmed) return;
   authorizedRootsBlock.add(path.resolve(trimmed));
+}
+
+/** True when this root already entered through a main-side flow (see the
+ *  header). Never authorizes anything: it only answers. */
+export function isAuthorizedVaultRootBlock(vaultRoot: unknown): boolean {
+  if (typeof vaultRoot !== 'string' || !vaultRoot.trim()) return false;
+  const resolved = path.resolve(vaultRoot.trim());
+  if (authorizedRootsBlock.has(resolved)) return true;
+  const persisted = readPersistedVaultRootBlock();
+  return typeof persisted === 'string' && persisted.trim().length > 0 && path.resolve(persisted.trim()) === resolved;
 }
 
 /** Validate a renderer-supplied vault root and return its resolved absolute

@@ -92,6 +92,7 @@ import {
 } from './lego_blocks/vaultHtmlPageBlock';
 import {
   authorizeVaultRootBlock,
+  isAuthorizedVaultRootBlock,
   assertAuthorizedVaultRootBlock,
   resolveInsideVaultBlock,
 } from './lego_blocks/vaultPathGuardBlock';
@@ -180,6 +181,7 @@ import {
   readNativeAiSessionBlock,
   readNativeAiRootsBlock,
   writeNativeAiRootsBlock,
+  newNativeAiRootsBlock,
   readClaudeHistoryBlock,
   type NativeAiSource,
 } from './lego_blocks/nativeAiSessionsBlock';
@@ -1008,6 +1010,9 @@ ipcMain.handle('source:config:get', () => {
 // IPC Handlers — App Rebuild
 // =====================================================================
 
+/** The app bundle the last rebuild produced. `source:rebuild:apply` installs this and nothing else. */
+let lastBuiltAppPath: string | null = null;
+
 ipcMain.handle('source:rebuild:start', async (event) => {
   const config = readSourceConfigBlock();
   if (!config.sourcePath) {
@@ -1030,6 +1035,7 @@ ipcMain.handle('source:rebuild:start', async (event) => {
       event.sender.send('source:rebuild:progress', progress);
     }
   }).then(({ newAppPath }) => {
+    lastBuiltAppPath = newAppPath;
     if (!event.sender.isDestroyed()) {
       event.sender.send('source:rebuild:done', { ok: true, newAppPath });
     }
@@ -1045,7 +1051,12 @@ ipcMain.handle('source:rebuild:start', async (event) => {
 
 ipcMain.handle('source:rebuild:apply', async (_event, newAppPath: string) => {
   try {
-    applyRebuildBlock(newAppPath);
+    // Applying replaces the running app. Only the app main just built itself may
+    // go in: the renderer's argument is checked against it, never trusted.
+    if (!lastBuiltAppPath || typeof newAppPath !== 'string' || path.resolve(newAppPath) !== path.resolve(lastBuiltAppPath)) {
+      return { ok: false, error: 'Build the app first, then apply that build.' };
+    }
+    applyRebuildBlock(lastBuiltAppPath);
     setTimeout(() => app.quit(), 500);
     return { ok: true };
   } catch (err) {
@@ -1054,6 +1065,17 @@ ipcMain.handle('source:rebuild:apply', async (_event, newAppPath: string) => {
 });
 
 ipcMain.handle('source:config:set', async (_event, config: { mode?: string; sourcePath?: string | null; vitePort?: number }) => {
+  // `npm install` and the build run in this folder, so it is code that will
+  // execute. A new folder must have come through the native picker in this
+  // session (`vault:selectFolder`); the renderer cannot name one. Clearing it,
+  // or re-sending the folder already stored, needs nothing.
+  if (typeof config?.sourcePath === 'string' && config.sourcePath.trim()) {
+    const stored = readSourceConfigBlock().sourcePath;
+    const same = typeof stored === 'string' && path.resolve(stored) === path.resolve(config.sourcePath.trim());
+    if (!same && !isAuthorizedVaultRootBlock(config.sourcePath)) {
+      throw new Error('Choose the source folder with the folder picker.');
+    }
+  }
   const next = writeSourceConfigBlock({
     ...(config.mode === 'live-source' || config.mode === 'locked' ? { mode: config.mode } : {}),
     ...(config.sourcePath !== undefined ? { sourcePath: config.sourcePath } : {}),
@@ -1749,6 +1771,8 @@ ipcMain.handle('capabilities:invoke', async (_event, payload: ElectronCapability
   if (!payload.request || typeof payload.request !== 'object') {
     throw new Error('Capability invoke payload requires a "request" object.');
   }
+  // The capability runner reads and writes under this root: it must be a vault the user chose.
+  assertAuthorizedVaultRootBlock(payload.vaultRoot);
   return runCapabilityRunnerViaViteNode('invoke', payload);
 });
 
@@ -1760,6 +1784,8 @@ ipcMain.handle('extension-runtime:invoke', async (_event, payload: ExtensionRunt
   if (!payload.vaultRoot || typeof payload.vaultRoot !== 'string') {
     throw new Error('Extension runtime payload requires a string "vaultRoot".');
   }
+  // Extension code is loaded from `<vaultRoot>/.extensions`: never from a root the renderer merely named.
+  assertAuthorizedVaultRootBlock(payload.vaultRoot);
   return invokeSandboxedExtensionActionBlock(payload, {
     runCapability: (invokePayload) => runCapabilityRunnerViaViteNode('invoke', invokePayload as ElectronCapabilityInvokePayload),
   });
@@ -2041,8 +2067,40 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
     throw new Error('Persisted vault root must be a string or null.');
   }
   const profileId = myCapacitorApp.getProfileIdForWebContents(event.sender);
-  setProfileVaultRootBlock(profileId, vaultRoot);
-  authorizeVaultRootBlock(vaultRoot);
+  // The renderer is untrusted: naming a path here must never be what authorizes
+  // it (that would hand a compromised renderer the whole disk through `/`).
+  //   - null clears the stored root.
+  //   - A value that is not an absolute path is a renderer-side marker
+  //     (a browser folder, a Capacitor picker result). It is stored and never
+  //     authorized: no vault IPC may run against it.
+  //   - An absolute path is stored only if it already came through a main-side
+  //     flow (the native picker this session, the persisted root, a profile).
+  //   - The one other case is an old install whose root only ever lived in
+  //     localStorage. The user confirms that folder in a native dialog, which
+  //     is the same consent moment as the picker.
+  const trimmed = typeof vaultRoot === 'string' ? vaultRoot.trim() : '';
+  if (!trimmed) {
+    setProfileVaultRootBlock(profileId, null);
+    return;
+  }
+  if (!path.isAbsolute(trimmed)) {
+    setProfileVaultRootBlock(profileId, trimmed);
+    return;
+  }
+  if (!isAuthorizedVaultRootBlock(trimmed)) {
+    const window = BrowserWindow.fromWebContents(event.sender) ?? myCapacitorApp.getMainWindow();
+    const choice = await dialog.showMessageBox(window, {
+      type: 'question',
+      buttons: ['Use This Folder', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: 'Use this folder as your vault?',
+      detail: `${path.resolve(trimmed)}\n\nThinking Space will be able to read and change the files in this folder.`,
+    });
+    if (choice.response !== 0) throw new Error('Vault folder was not confirmed.');
+    authorizeVaultRootBlock(trimmed);
+  }
+  setProfileVaultRootBlock(profileId, trimmed);
 });
 
 ipcMain.on('opensource-ai:base-url:getPersistedSync', (event) => {
@@ -2652,7 +2710,22 @@ ipcMain.handle('nativeAiSessions:getRoots', async () => {
 });
 ipcMain.handle(
   'nativeAiSessions:setRoots',
-  async (_event, roots: Partial<Record<NativeAiSource, string | null>>) => {
+  async (event, roots: Partial<Record<NativeAiSource, string | null>>) => {
+    // A folder the renderer names is not trusted until the user confirms it
+    // here, in main. Resetting to the default, or re-sending the root already
+    // in use, asks nothing.
+    for (const { source, root } of newNativeAiRootsBlock(roots)) {
+      const window = BrowserWindow.fromWebContents(event.sender) ?? myCapacitorApp.getMainWindow();
+      const choice = await dialog.showMessageBox(window, {
+        type: 'question',
+        buttons: ['Read Sessions From Here', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        message: `Read ${source === 'claude' ? 'Claude' : 'Codex'} sessions from this folder?`,
+        detail: `${root}\n\nThinking Space will read the session transcripts (.jsonl files) in this folder.`,
+      });
+      if (choice.response !== 0) throw new Error('Session folder was not confirmed.');
+    }
     return writeNativeAiRootsBlock(roots);
   },
 );
@@ -2796,7 +2869,8 @@ ipcMain.handle('hooks:afterDailyPass', async (): Promise<{ ran: boolean; code: n
   const script = path.join(app.getPath('home'), '.thinking-space', 'hooks', 'after-daily-pass.sh');
   if (!fs.existsSync(script)) return { ran: false, code: null, output: '' };
   return new Promise((resolve) => {
-    const proc = spawn('/bin/bash', [script], { cwd: app.getPath('home') });
+    // Pinned to ~/.thinking-space, never $HOME (SECURITY.md: child processes). The script changes folder itself.
+    const proc = spawn('/bin/bash', [script], { cwd: path.join(app.getPath('home'), '.thinking-space') });
     let output = '';
     proc.stdout.on('data', (d) => { output += d.toString(); });
     proc.stderr.on('data', (d) => { output += d.toString(); });

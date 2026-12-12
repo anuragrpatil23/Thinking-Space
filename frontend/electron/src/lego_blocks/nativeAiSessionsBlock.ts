@@ -78,6 +78,28 @@ export function readNativeAiRootsBlock(): NativeAiRootsBlock {
  * Persist root overrides. `null`/empty string resets a source to its default.
  * A non-empty value must be an absolute path (after `~` expansion) or it throws.
  */
+/**
+ * The roots in `next` that are new: an absolute folder that is neither the
+ * built-in default nor the root already in use. Main asks the user about these
+ * before storing them, so the renderer cannot point a source at a folder by
+ * naming it. Throws on a value that is not an absolute path, like the write.
+ */
+export function newNativeAiRootsBlock(
+  next: Partial<Record<NativeAiSource, string | null>>,
+): Array<{ source: NativeAiSource; root: string }> {
+  const current = readNativeAiRootsBlock();
+  const out: Array<{ source: NativeAiSource; root: string }> = [];
+  for (const source of ['claude', 'codex'] as const) {
+    if (!next || !(source in next)) continue;
+    const raw = next[source];
+    if (raw == null || !String(raw).trim()) continue;
+    const normalized = normalizeRootOverride(raw);
+    if (!normalized) throw new Error(`Session root for ${source} must be an absolute path: ${raw}`);
+    if (normalized !== DEFAULT_ROOTS[source] && normalized !== current[source]) out.push({ source, root: normalized });
+  }
+  return out;
+}
+
 export function writeNativeAiRootsBlock(
   next: Partial<Record<NativeAiSource, string | null>>,
 ): NativeAiRootsBlock {
@@ -124,6 +146,9 @@ function safeResolveBlock(source: NativeAiSource, relPath: string): string | nul
   const rootResolved = path.resolve(root);
   const rel = path.relative(rootResolved, resolved);
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  // Only transcripts. The root can be changed in Settings, so without this a
+  // root pointed at a folder of something else would turn into a file reader.
+  if (!resolved.endsWith('.jsonl')) return null;
   return resolved;
 }
 
