@@ -1,54 +1,48 @@
 # Thinking Space
 
-A base that your AI turns into your own tool.
+A good base that your AI agent turns into your own tool.
 
 [![License: AGPL-3.0 (non-commercial)](https://img.shields.io/badge/License-AGPL--3.0%20(non--commercial)-blue.svg)](LICENSE)
 
 ## What this is
 
-I work with an AI all day, and at some point I noticed that every tool I wanted was a little different from the one that existed. A reading list that works the way I read. A place to study companies. A log of what my agents and I actually did this week. None of these is worth a company building it, and all of them are easy for an agent to build if it has something solid to build on.
+Everyone keeps track of things a little differently, and the small tools people want are just as different. Nobody could guess them all and ship them in one app. But your agent can build the ones you want, as long as it has something good to start from.
 
-Thinking Space is that something. It is an app that sits on a folder of plain files you own, and it is written so that an AI agent can change it for you. You say what you want in ordinary words, your agent builds it as a tab in the app, and from then on it is yours.
+Thinking Space is a good base for that. It's an app that sits on a folder of plain files that you own, and it's written so that an agent can change it. You tell your agent what you want in your own words, and it builds that as a tab in the app. If you want it to work differently next month, you ask again.
 
-It is not a product with a list of features to compare. It is a starting point. What it becomes depends on what you ask your agent for.
+## Making it yours
 
-## How you make it yours
+You need the app's source on your computer, and [your agent can set that up](#start-from-source). Then open that folder in Claude Code, or whichever coding agent you use, and tell it what you want. Something like:
 
-Open the app's folder in Claude Code, or whichever coding agent you use, and say what you want:
+> I've been making the same chili for years and I change something every time. I want every version in here, with what I changed and how it came out, so I can go back to the good one.
 
-> I keep my reading list in a spreadsheet. I want it in here, with a page for each book and my notes.
+It could also be your garden, with what you planted in each bed and how it did that year. Or the language you're learning, built from the sentences you actually got wrong. Or a kitchen renovation, where half the work is remembering who said what and who you're waiting on.
 
-The agent follows a guide that ships with the app. It asks you a question or two, builds the tab, and shows it to you on screen before it calls it done. You never have to look at code.
+The agent follows a guide that comes with the app. It asks you a question or two, builds the tab, and shows it to you on screen before it says it's done. You never have to look at the code.
 
-What you end up with:
+Your tab gets its own icon on the side, and it's made from the same pieces as the rest of the app, so it looks like it belongs there. What you put in it is saved as Markdown and CSV files in your folder, and any editor can open them, with or without this app. The code for your tab goes in a git repository of your own, which means updating the app never touches what you built.
 
-- **Your own tab**, with its own icon in the side rail, built from the same pieces as the rest of the app so it looks like it belongs there.
-- **Your data as plain files** in your folder. Markdown and CSV, readable in any editor, with or without this app.
-- **Your tab's code in your own git repository**, separate from the app's, so updating the app never touches what you built.
+There are four small sample tabs if you want to look at some first. Turn them on in Settings, Developer, Show sample tabs.
 
-There are four small sample tabs in the app to show what a tab can be. Turn them on in Settings, Developer, Show sample tabs.
+You can change the app itself too. Your agent makes a copy of the source that belongs to you, changes it, and installs the new build in a couple of minutes. The previous build is kept, so if you don't like the change you can go back.
 
-If you want to change the app itself and not only add a tab, that works too. Your agent makes a copy of the source that belongs to you, changes it, and installs the new build in a couple of minutes. The previous build is kept, so a bad change can be undone.
+## What's already there
 
-## What is already in the base
+The app already does the everyday things you need around a folder of notes, so your agent doesn't have to build those first. Your tabs can build on top of them.
 
-These are the parts everyone starts with. I built them because I needed them, and they are what a new tab gets to stand on.
+You start by pointing the app at a folder. It can be notes you already have, something in iCloud, or an empty folder. Obsidian can use the same folder without conflict.
 
-- **Your folder.** Point the app at any folder: an existing notes vault, an iCloud folder, an empty one. Everything is files. There is no database and no server.
-- **A reader and editor** for what lands in the folder: Markdown with `[[wikilinks]]` and maths, PDFs, books, tables, drawings, HTML pages. Highlights and handwriting are kept as files in your folder too.
-- **An organizer** for projects and tasks, where the hierarchy lives in each note's metadata and your folders stay however you like them.
-- **AI Activity**, which reads the session transcripts already on your computer and shows what you and your agents worked on, by project and by day.
-- **A home canvas** of post-its and live notes.
-- **Schedules** that run an agent at set times whether the app is open or not.
-- **A small command, `thinkspc`,** that lets any agent write tasks, plans and notes into your folder in the right shape.
+There's a reader and editor for what ends up in there: Markdown with `[[wikilinks]]` and maths, PDFs, books, tables, drawings and HTML pages. If you highlight something or write on it by hand, that's saved as a file in your folder too.
 
-It works beside Obsidian on the same folder without conflict.
+The organizer keeps track of projects and tasks, and leaves your folders the way you like them. The home canvas is for post-its and live notes. AI Activity reads the session transcripts already on your computer and shows you what you and your agents worked on, by project and by day.
+
+You can also schedule an agent to run at set times, even when the app is closed. Any agent can use a small command called `thinkspc` to write tasks, plans and notes into your folder in the right shape.
 
 ## Why plain files
 
-Files in a folder are the one thing both you and an AI can read and write without anything in between. Agents already know how to work with files. You own them, they sync with whatever you already use, and a text file saved today will still open long after this app is gone.
+You can read a file and so can your agent, and neither of you needs anything in between. The files are yours, they sync with whatever you already use, and a text file you save today will still open long after this app is gone.
 
-It also means what you and your agent work out is kept. The notes, the decisions and the record of which session touched what are all in the folder, so the next session starts from where the last one ended.
+The other reason is that what you and your agent work out gets kept. The notes, the decisions, and which session touched what are all in the folder, so the next session can start from where the last one ended.
 
 ## Download
 
@@ -58,15 +52,15 @@ It also means what you and your agent work out is kept. The notes, the decisions
 - iPhone and iPad: there is an iOS app, but it is not distributed yet. It builds from source with Xcode.
 - Everything else: [GitHub Releases](https://github.com/anuragrpatil23/Thinking-Space/releases)
 
-The downloaded app is enough to use the base. To have your agent build tabs or change the app, it needs the source, which is the next section.
+The download is enough to use what's already there. To build tabs or change the app, your agent needs the source.
 
 ## Start from source
 
-The easy way is to hand it to your agent. Paste this into Claude Code or any coding agent:
+The easy way is to let your agent do it. Paste this into Claude Code or any coding agent:
 
 > Clone https://github.com/anuragrpatil23/Thinking-Space, read CLAUDE.md, then run `./build.sh install` and `./build.sh dev` and tell me when it is up.
 
-`CLAUDE.md` is where every agent starts. It holds the rules and a table that sends the agent to the one guide for the job it was given. If you do not code, say so, and the agent will follow [the guide for that](docs/workflows/README.md).
+Every agent starts at `CLAUDE.md`. It points the agent to the right guide for whatever you asked for. If you don't code, just say so, and the agent will follow [the guide for that](docs/workflows/README.md).
 
 <details>
 <summary>Doing it by hand</summary>
@@ -110,20 +104,21 @@ cd Thinking-Space
   <em>The organizer</em>
 </p>
 
-## How it is built
+## How it's built
 
-- **Your data is files.** Markdown with a few lines of metadata at the top. The app keeps a cache so it is fast, and the cache can always be rebuilt from the files.
-- **The app can only touch the folder you chose.** The part that shows your notes is sandboxed, and every file operation goes through a guarded process. On a Mac it asks for permission to one folder.
-- **The code is laid out for an agent to work in.** Small named pieces, one guide per kind of job in [docs/workflows](docs/workflows/README.md), a short file per area explaining why the code is shaped the way it is in [docs/reference/blocks](docs/reference/blocks/README.md), and checks that fail when a doc and the code drift apart.
-- **Tabs are built from a kit.** A tab imports one set of shared pieces and nothing else, which is why a tab your agent builds looks and behaves like the rest of the app. The details are in [docs/personal-tabs](docs/personal-tabs/README.md).
+Your notes are Markdown files with a few lines of metadata at the top. There's no database and no server. The app keeps a cache so it's fast, and it can always rebuild that cache from your files.
 
-Under it: React, TypeScript and Vite, Electron on the desktop, Capacitor on iOS, CodeMirror for editing, Excalidraw for drawing.
+The app can only touch the folder you chose. The part that shows your notes is sandboxed, and every file operation goes through a guarded process. On a Mac it asks for permission to that one folder.
+
+The code is laid out so an agent can find its way around. There's [one guide for each kind of job](docs/workflows/README.md) and [a short file for each area](docs/reference/blocks/README.md) on why the code is the way it is. Checks fail when the docs and the code stop matching. Tabs are built from [one shared kit](docs/personal-tabs/README.md) and nothing else, and that's why they look and behave like the rest of the app.
+
+It uses React, TypeScript and Vite, Electron on the desktop, Capacitor on iOS, CodeMirror for editing and Excalidraw for drawing.
 
 ## Contributing
 
-Most of this repository was written by an agent working with me, and that is how I would change it too. Fork it, point your agent at `CLAUDE.md`, make the change, and open a pull request.
+Most of this repository was written by an agent, and that's the easiest way to change it too. Fork it, point your agent at `CLAUDE.md`, make the change, and open a pull request.
 
-A few files guard the sandbox, the folder boundary and stored credentials. They carry a warning at the top and need my review. Everything else is open.
+A few files guard the sandbox, the folder boundary and stored credentials. They have a warning at the top, and the maintainer has to review any change to them. Everything else is open.
 
 ## License
 
@@ -136,6 +131,6 @@ AGPL-3.0 for non-commercial use. Commercial use needs a commercial license.
 | Fork and modify, non-commercial | Yes, share source under AGPL-3.0 |
 | Commercial use, SaaS, rebranding | Needs a commercial license |
 
-See [LICENSE](LICENSE) for the full terms. For commercial licensing, contact me.
+See [LICENSE](LICENSE) for the full terms. For commercial licensing, contact the maintainer.
 
 Copyright (C) 2026 Anurag Patil. All rights reserved.
