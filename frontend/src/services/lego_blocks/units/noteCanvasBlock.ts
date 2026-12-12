@@ -1,14 +1,17 @@
-// Storage unit for the Note Canvas mode.
+// The canvas block a note may carry on disk.
 //
-// A note's canvas state lives in the markdown body as a single fenced block:
+// Notes once had a canvas view; it is gone, and nothing draws or adds tiles now.
+// A note saved then can still hold its block, so it is hidden from what the
+// reader and the composer show, put back when the note is saved, and counted
+// when deciding whether a note is empty (docs/contracts/DURABILITY.md).
+//
+// The canvas lives in the markdown body as a single fenced block:
 //
 //   ```thinkspace-canvas v1
 //   { "tiles": [...] }
 //   ```
 //
-// Tiles are stored as CanvasTile[] (the same shape used everywhere else in
-// the canvas system), so a note canvas reuses the full CanvasSurfaceOrch +
-// useCanvasTilesBlock pipeline without translation.
+// Tiles are CanvasTile[], the same shape the home canvas uses.
 
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 
@@ -22,7 +25,7 @@ const FENCE_PATTERN = /(^|\n)([ \t]*)```thinkspace-canvas[ \t]+(v\d+)\n([\s\S]*?
 export interface ParsedNoteCanvasBlock {
   tiles: CanvasTile[]
   version: string | null
-  // Body with the canvas fence removed, used by the doc-mode renderer so the
+  // Body with the canvas fence removed, used by the reader and the composer so the
   // raw JSON payload never reaches markdown view.
   bodyWithoutCanvas: string
   hadFence: boolean
@@ -61,7 +64,7 @@ export function stringifyNoteCanvasBlock(tiles: CanvasTile[]): string {
 
 // Replace or append the canvas fence in `content`. If tiles is empty AND no
 // fence already exists, leave content untouched — never write an empty fence
-// into a note that doesn't use canvas mode.
+// into a note that doesn't have one.
 export function applyNoteCanvasToContent(content: string, tiles: CanvasTile[]): string {
   const parsed = parseNoteCanvasBlock(content)
   const hasContent = tiles.length > 0

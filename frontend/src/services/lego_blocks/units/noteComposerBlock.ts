@@ -508,7 +508,7 @@ export function buildFrontmatterPreviewBlock(options: {
 // The editor only ever sees prose. Two things are stripped on the way out and
 // put back on the way in: the YAML frontmatter (generated on save — ten lines
 // of uuid/key/tags appearing above the caret mid-sentence is unusable) and the
-// canvas fence (nobody should stare at raw JSON in doc mode).
+// canvas fence (nobody should stare at raw JSON).
 //
 // That makes this pair the one place in the composer where a pure-function bug
 // can delete text with nothing on screen to show it: the editor hands back a
