@@ -74,7 +74,7 @@ Add and use these capabilities:
 
 All write capabilities must:
 - pass through `capabilityRouterOrch`
-- be audit logged in `.think-space/audit/capability-audit.log`
+- be audit logged in `.thinking-space/audit/capability-audit.log` (an older `.think-space/` log is copied there once)
 - pass capability policy checks
 
 ### 3.1) Tool Usage Pattern (Mandatory)

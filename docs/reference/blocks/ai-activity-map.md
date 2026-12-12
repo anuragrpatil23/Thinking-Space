@@ -1,0 +1,91 @@
+# AI activity: from transcript to screen
+
+Part of the [key blocks reference](README.md). **Open when:** you need to know which file owns a step between a raw AI session and what AI Activity, the organizer or the assignment queue shows.
+
+This is the map. Why each piece is shaped as it is: [ai-activity.md](ai-activity.md). The rules: [DERIVATION.md](../../contracts/DERIVATION.md) and [ASSIGNMENT.md](../../contracts/ASSIGNMENT.md).
+
+Paths are under `frontend/src/` unless they start with `electron/`.
+
+## The road
+
+```
+~/.claude, ~/.codex transcripts          vault: ai-activity/raw-sessions/*.md     in-app reading,
+        │  electron (desktop only)                │                                memorizing, manual log
+        ▼                                         ▼                                      │
+nativeAiSessionParserBlock               aiActivityParserBlock                           │
+        └──────────────► ParsedSession[] ◄────────┴──────────────────────────────────────┘
+                              │  aiActivityCacheBlock: loadAiActivity()
+                 ┌────────────┴─────────────┐
+                 ▼                          ▼
+   useAiActivityBlock (what is on     deriveCanonicalChainsOrch
+   screen, filtered)                  (everything, unfiltered)
+                 │                          │
+   panel: heatmap, trend,             session transcripts for the queue
+   totals, day table
+                 │ a row asks for its title
+                 ▼
+   session digest ─► chain digest ─► range summary        (model calls, kept on disk)
+        │
+        ▼ the stored digests, never the transcripts
+   assignment queue ─► a person decides ─► undertaking on the digest ─► organizer
+```
+
+The type everything shares is `ParsedSession`, in `services/lego_blocks/units/aiActivityParserBlock.ts`. One transcript can give several: a gap of more than an hour, or a change in who is asking, starts a new one. Each is a **sitting**, and "session" in the code mostly means that.
+
+## Step by step
+
+| Step | File | What to know |
+|---|---|---|
+| List and read transcripts | `electron/src/lego_blocks/nativeAiSessionsBlock.ts` | Read only, inside the two configured roots. The renderer gets paths relative to a root, never absolute ones |
+| The renderer's side of that | `services/lego_blocks/integrations/nativeAiSessionsBlock.ts` | Same file name, other side of the bridge. Returns an empty list on iPhone and web |
+| Transcript → sittings | `services/lego_blocks/units/nativeAiSessionParserBlock.ts` | Claude Code and Codex. Who asked for each turn is decided in `sessionAuthorshipBlock` |
+| Saved markdown → sittings | `services/lego_blocks/units/aiActivityParserBlock.ts` | Saved sessions and ChatGPT or Grok exports. Which folders: `aiActivitySourcesBlock` |
+| Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
+| Project names | `units/aiActivityMappingBlock.ts`, the project registry | Applied when read, never stored. A rename or a merge needs no new parse |
+| Sittings → chains | `buildChains` in `aiActivityParserBlock.ts` | Groups by project and time, never by topic. Change it only against `tests/aiActivityBuildChains.test.ts` |
+| Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range, then per day and per project |
+| A title and summary per sitting | `services/orchestrators/aiActivitySessionDigestOrch.ts` | The only layer that gives a transcript to a model |
+| A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
+| A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
+| What still needs a home | `services/orchestrators/assignmentQueueOrch.ts` | Lists stored digests with no undertaking, with the proposals for them |
+| Undertakings, tasks, sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | Everything the organizer's index, graph and drawers read and write |
+
+## Where each layer is kept
+
+| What | Where | Can it be rebuilt? |
+|---|---|---|
+| Parsed sittings | memory; IndexedDB on the device; `.thinking-space/ai-activity-cache/`, one file a month | Yes, on the Mac that has the transcripts |
+| Session digests | the intelligence cache, and `ai-activity/sessions/<project>/<session>.md` | Yes, for money: a model call each. **Not** the `undertaking` line in it, which a person set |
+| Range summaries | the same cache, and `ai-activity/ranges/` | Yes, for money |
+| Proposals and verdicts | `ai-activity/proposals/`, `ai-activity/assignment-log/` | No. Added to, never rewritten |
+| Undertakings and sections | `ai-activity/thinking-organizer/<project>/` | No |
+| Tasks | `<project root>/thinking-organizer/` | No. Written by hand |
+
+## What catches people out
+
+- **Only the Mac can read transcripts, so only it writes the parse cache.** Other devices show what it wrote. They carry rows they cannot check through unchanged, because dropping them would delete them for everyone.
+- **There are two chain lists and they are for different things.** The hook's chains change with the filters on screen. Anything that stores or joins uses `deriveCanonicalChainsOrch`.
+- **The queue sees digests, not sessions.** A sitting with no stored digest is not in the queue. Digests are made when a row or a range summary asks for one, and only if AI titles are on, the sitting has ended, and the machine is on wall power. The plain title shown meanwhile is not stored.
+- **The queue and the organizer read digests from the vault only**, so that they see what another device wrote. Copying digests into the vault is a setting. With it off, AI Activity still shows titles from the cache while the queue stays empty.
+- **An automatic run never replaces a digest.** A stale one is shown and marked. Only a person pressing regenerate pays for a new one.
+- **If you change code that makes a stored value, old values stay** until you move the right lever: `CACHE_VERSION` for the parser, `promptVersion` for a prompt. The table is in DERIVATION.md. When only a few rows lack a new field, test for that field in `performLoad`, as `limitReadings` and `aiTitle` do, instead of parsing every transcript again.
+- **A very large transcript can exhaust memory.** Read through `runNativeSessionReads`, which takes big ones one at a time, or ask for a time range with `readNativeAiSessionBetween`. Digests are also made one at a time.
+- **The dots in the explorer are a separate, shorter road.** `sessionTelemetryOrch` reads the last 12 hours of transcripts itself, and does not wait for `loadAiActivity`.
+
+## On screen
+
+All in `components/lego_blocks/`.
+
+| What you see | File |
+|---|---|
+| The AI Activity card or page: holds the selection, passes everything down | `integrations/AiActivityPanelBlock.tsx` |
+| The calendar and day strip | `units/AiActivityHeatmapBlock.tsx` |
+| One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx`, `units/AiActivityDrillProjectTotalsBlock.tsx` |
+| The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `units/AiActivityDayTableBlock.tsx` |
+| Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` |
+| Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
+| The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
+| The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
+| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
+| The assignment queue | `integrations/AssignmentQueueDockBlock.tsx` opens `AssignmentQueueBlock.tsx`; by hand in `AssignmentManualPaneBlock.tsx` |
+| Undertakings | [organizer.md](organizer.md) |

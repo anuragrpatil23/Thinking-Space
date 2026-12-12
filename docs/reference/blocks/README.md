@@ -10,22 +10,31 @@ never regress, see the contracts in `CLAUDE.md`.
 | File | Open when |
 |---|---|
 | [ai-activity.md](ai-activity.md) | touching the AI-activity caches, session telemetry, the trend and project rows, or the session digests |
+| [ai-activity-map.md](ai-activity-map.md) | you need to find which file owns a step between a raw AI session and the screen: parser, caches, chains, digests, queue |
 | [ai-cost.md](ai-cost.md) | touching the price table or how tokens are turned into dollars |
 | [ai-plan-usage.md](ai-plan-usage.md) | touching the vault mirror of AI usage, the share of a plan limit, usage history, or the status-line connection |
 | [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, back and forward, link opening, slide-over sheets, or the "a model is working" mark |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
+| [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |
+| [method-diagrams.md](method-diagrams.md) | adding or changing a method part kind, the method file format, its checker, or where a method's parts stand |
+| [method-diagram-examples.md](method-diagram-examples.md) | writing a method file for reinforcement learning with a checker, or a teacher that marks the student's words |
+| [model-diagram-engine.md](model-diagram-engine.md) | touching how a 3D model, method or training picture is mounted, rendered, themed, exported or checked |
+| [model-diagram-layout.md](model-diagram-layout.md) | changing where something stands in a model drawing, adding an op kind, labels, or surfaces |
+| [model-diagram-compose.md](model-diagram-compose.md) | touching `kind: use`: a model made of other models |
 | [notes-and-editor.md](notes-and-editor.md) | touching post-its, the New Note composer, or text selection in the rich editor |
+| [organizer.md](organizer.md) | touching the Thinking Organizer tab: its views, the backlog list, the node panel, how an edit reaches a row |
 | [pdf-reader.md](pdf-reader.md) | touching how PDF pages are laid out, rastered, themed, zoomed, or how their links and header work |
 | [reading-attention.md](reading-attention.md) | touching how the app decides what the person is reading or working on, and for how long |
 | [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md) | touching highlights, Apple Pencil capture, PDF annotations, or where a reader resumes |
 | [rss-feeds.md](rss-feeds.md) | touching the feed store, article state, the merged views, or scroll position in the RSS reader |
+| [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
+| [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, the vault graph, or linked code folders |
 
-Other deep references sit beside this folder: the model-diagram engine, method diagrams, the
-training picture, the `thinkspc` CLI and the ship ritual ([docs index](../../README.md)).
+Other deep references sit beside this folder: the `thinkspc` CLI and the ship ritual ([docs index](../../README.md)).
 
 ## Adding to these
 

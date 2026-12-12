@@ -8,7 +8,7 @@
 // parts listed before it, and says nothing about which method it is in. The
 // checker works out again every number that can be worked out from the parts
 // it reads, so a values file that does not add up is refused by name.
-// Notes: docs/reference/METHOD-DIAGRAMS.md. Nothing here reads a file.
+// Notes: docs/reference/blocks/method-diagrams.md. Nothing here reads a file.
 
 import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock } from './modelDiagramFormatBlock'

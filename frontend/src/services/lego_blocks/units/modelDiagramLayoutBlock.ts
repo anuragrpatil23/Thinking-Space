@@ -3,7 +3,7 @@
 // plain data. Nothing here touches the browser or three.js, so every placement
 // rule can be tested on its own; the renderer only draws what this gives it.
 //
-// Notes: docs/reference/MODEL-DIAGRAM-ENGINE.md. The look and
+// Notes: docs/reference/blocks/model-diagram-layout.md. The look and
 // the placement rules are those of the hand-built gpt-with-sparse-network.html,
 // made general: x is the flow through the steps, y is width and the branches
 // above the stream, z is the stack (the batch behind each bar).

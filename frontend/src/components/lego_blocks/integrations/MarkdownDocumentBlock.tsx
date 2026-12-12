@@ -184,7 +184,7 @@ import {
 } from '@/services/lego_blocks/units/markdownSectionOutlineBlock'
 
 /* Opening a note must not load the machinery of every other kind of file
-   (docs/reference/blocks/notes-and-editor.md): each kind arrives when a file of
+   (docs/reference/blocks/document-viewer-and-saving.md): each kind arrives when a file of
    that kind is opened, and the rich editor once the first note has settled. */
 const ExcalidrawDocumentLazyBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/ExcalidrawDocumentBlock'))
 const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
