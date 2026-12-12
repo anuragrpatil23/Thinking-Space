@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   EXCALIDRAW_HIGHLIGHTER_PRESETS_BLOCK,
-  buildExcalidrawDisableHighlighterAppStatePatchBlock,
   buildExcalidrawHighlighterAppStatePatchBlock,
   extractObsidianHighlighterPresetsFromPluginDataBlock,
   isExcalidrawHighlighterEnabledBlock,
@@ -60,23 +59,6 @@ describe('excalidrawHighlighterBlock', () => {
     expect((patch.activeTool as Record<string, unknown>).locked).toBe(false)
     expect(patch.currentItemStrokeColor).toBe(preset.strokeColor)
     expect((patch.currentStrokeOptions as Record<string, unknown>).highlighter).toBe(true)
-  })
-
-  it('builds disable patch that keeps freedraw and disables highlighter behavior', () => {
-    const patch = buildExcalidrawDisableHighlighterAppStatePatchBlock({
-      activeTool: {
-        type: 'freedraw',
-      },
-      currentStrokeOptions: {
-        highlighter: true,
-        hasOutline: true,
-      },
-    })
-
-    expect((patch.activeTool as Record<string, unknown>).type).toBe('freedraw')
-    expect((patch.currentStrokeOptions as Record<string, unknown>).highlighter).toBe(false)
-    expect((patch.currentStrokeOptions as Record<string, unknown>).hasOutline).toBe(false)
-    expect(patch.currentItemBackgroundColor).toBe('transparent')
   })
 
   it('extracts highlighter presets from Obsidian customPens data', () => {

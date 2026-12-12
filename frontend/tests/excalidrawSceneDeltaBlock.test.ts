@@ -10,7 +10,6 @@ import {
   computeExcalidrawDeltaBlock,
   applyExcalidrawDeltaBlock,
   excalidrawDeltaHasWorkBlock,
-  excalidrawDeltaSizeBlock,
   type ExcalidrawElementLikeBlock,
 } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
 
@@ -78,7 +77,7 @@ describe('the delta stays small', () => {
 
     // The delta is dominated by the id list, not by the book text.
     const sceneSize = JSON.stringify(annotated).length
-    expect(excalidrawDeltaSizeBlock(delta)).toBeLessThan(sceneSize / 50)
+    expect(JSON.stringify(delta).length).toBeLessThan(sceneSize / 50)
     expect(roundTrip(heavy, annotated)).toEqual(annotated)
   })
 

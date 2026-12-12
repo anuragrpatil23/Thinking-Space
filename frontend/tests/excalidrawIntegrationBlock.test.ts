@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   buildExcalidrawInitialDataBlock,
-  cloneExcalidrawSceneChangeBlock,
   createExcalidrawCanvasApiBlock,
 } from '../src/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 
@@ -113,43 +112,5 @@ describe('excalidrawIntegrationBlock', () => {
       viewModeEnabled: false,
     })
     expect(initial.files).toEqual({ fileA: { mimeType: 'image/png' } })
-  })
-
-  // Scene change payloads are intentionally passed through by reference (no
-  // per-onChange cloning) — cloning every tick was too expensive. Callers only
-  // use the snapshot for save serialization.
-  it('passes scene change payloads through by reference without cloning', () => {
-    const elements = [{ id: 'shape' }]
-    const appState = { zoom: { value: 1 } }
-    const files = { fileA: { mimeType: 'image/png' } }
-
-    const snapshot = cloneExcalidrawSceneChangeBlock(elements, appState, files)
-
-    expect(snapshot.elements).toBe(elements)
-    expect(snapshot.appState).toBe(appState)
-    expect(snapshot.files).toBe(files)
-  })
-
-  it('never enumerates payload properties (getter traps stay untriggered)', () => {
-    const appState: Record<string, unknown> = { zoom: { value: 1.1 } }
-    Object.defineProperty(appState, 'badField', {
-      enumerable: true,
-      get() {
-        throw new Error('boom')
-      },
-    })
-
-    expect(() => cloneExcalidrawSceneChangeBlock([{ id: 'shape' }], appState, {})).not.toThrow()
-  })
-
-  it('defaults nullish payloads to empty containers', () => {
-    const snapshot = cloneExcalidrawSceneChangeBlock(
-      undefined as unknown as readonly unknown[],
-      null as unknown as Record<string, unknown>,
-      null as unknown as Record<string, unknown>,
-    )
-    expect(snapshot.elements).toEqual([])
-    expect(snapshot.appState).toEqual({})
-    expect(snapshot.files).toEqual({})
   })
 })

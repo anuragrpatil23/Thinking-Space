@@ -26,7 +26,7 @@ import {
   markdownFenceRenderersVersionBlock,
   subscribeMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { Loader2, X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, List, LayoutDashboard, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
+import { Loader2, X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
@@ -94,7 +94,6 @@ import MarkdownRichEditorBlock, {
   type MarkdownRichEditorBlockHandle,
 } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
-import SegmentedToggleBlock from '@/components/lego_blocks/units/ui/SegmentedToggleBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
@@ -191,7 +190,6 @@ const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_
 const PdfDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/PdfDocumentBlock'))
 /* The EPUB reader and foliate-js load only when a book is opened. */
 const EpubDocumentBlock = lazy(() => import('@/components/lego_blocks/integrations/EpubDocumentBlock'))
-const NoteCanvasBlock = lazy(() => import('@/components/lego_blocks/integrations/NoteCanvasBlock'))
 
 /* An empty box of the same size until the code is here; the canvas then shows its
    own loading line, so the two loads do not flash the same words twice. */
@@ -212,9 +210,6 @@ function DocumentKindLoadingBlock({ className }: { className?: string }) {
     </div>
   )
 }
-
-// The Doc/Canvas toggle is switched off in the explorer viewer for now (see its render site).
-const DOC_CANVAS_TOGGLE_ENABLED = false
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
@@ -390,8 +385,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const isElectronSurface = layout.surface === 'electron'
   const isIosPhone = isIosSurface && layout.mode === 'phone'
   const [mode, setMode] = useState<MarkdownViewerMode>(initialMode)
-  const [viewSurface, setViewSurface] = useState<'doc' | 'canvas'>('doc')
-  const [canvasSaveError, setCanvasSaveError] = useState<string | null>(null)
   const [content, setContent] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [baseMtime, setBaseMtime] = useState<number | null>(null)
@@ -1033,8 +1026,8 @@ function MarkdownTextDocumentRuntimeBlock({
     () => {
       if (content === null) return ''
       const stripped = stripFrontmatter(content)
-      // Hide the raw canvas fence in doc-mode rendering so users don't see
-      // the JSON payload backing canvas mode.
+      // A note drawn on in New Note keeps its canvas as a fenced JSON block;
+      // the reader shows the prose and never that raw payload.
       return parseNoteCanvasBlock(stripped).bodyWithoutCanvas
     },
     [content],
@@ -1975,29 +1968,6 @@ function MarkdownTextDocumentRuntimeBlock({
   }
   handleSaveRef.current = handleSave
 
-  const handleCanvasChange = useCallback(async (nextContent: string) => {
-    if (baseMtime === null || content === null) return
-    if (nextContent === content) return
-    try {
-      const result = await saveMarkdownDocument({
-        path,
-        content: nextContent,
-        baseMtime,
-        baseHash,
-        baseContent: content,
-      })
-      setContent(nextContent)
-      setBaseMtime(result.mtime)
-      setBaseCtime(result.ctime)
-      setBaseHash(result.hash)
-      setSizeBytes(result.size)
-      setCanvasSaveError(null)
-      onSaved?.(result)
-    } catch (err) {
-      setCanvasSaveError(err instanceof Error ? err.message : 'Failed to save canvas')
-    }
-  }, [baseHash, baseMtime, content, onSaved, path])
-
   const commitHeaderRename = useCallback(async () => {
     if (!isEditing || !canRenameInHeader || renaming) return
     const nextName = filenameDraft.trim()
@@ -2358,21 +2328,6 @@ function MarkdownTextDocumentRuntimeBlock({
                   <TooltipContent side="bottom">Metadata</TooltipContent>
                 </Tooltip>
 
-                {/* Doc/Canvas toggle temporarily disabled in the explorer
-                    viewer until the canvas mode is fully wired here. The
-                    NewThought compose page still surfaces it. */}
-                {DOC_CANVAS_TOGGLE_ENABLED && !isEditing && !isExcalidrawDoc && !isHtmlDoc && (
-                  <SegmentedToggleBlock
-                    value={viewSurface}
-                    onChange={setViewSurface}
-                    ariaLabel="Note view"
-                    options={[
-                      { value: 'doc', label: 'Doc', icon: List, title: 'Document view' },
-                      { value: 'canvas', label: 'Canvas', icon: LayoutDashboard, title: 'Canvas view' },
-                    ]}
-                  />
-                )}
-
                 {!isEditing && onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -2632,26 +2587,7 @@ function MarkdownTextDocumentRuntimeBlock({
             </div>
           )}
 
-          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc && viewSurface === 'canvas' && (
-            <div className="flex h-full min-h-[60vh] flex-col">
-              {canvasSaveError && (
-                <div className="border-b border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
-                  {canvasSaveError}
-                </div>
-              )}
-              <div className="min-h-[60vh] flex-1">
-                <Suspense fallback={null}>
-                  <NoteCanvasBlock
-                    surfaceId={`note:${path}`}
-                    value={content}
-                    onChange={(next) => { void handleCanvasChange(next) }}
-                  />
-                </Suspense>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc && viewSurface === 'doc' && (
+          {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc && (
             <div>
               <div
                 // The PDF reader's controls row, left-aligned (centred read as

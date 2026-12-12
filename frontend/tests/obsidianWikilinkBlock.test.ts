@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildWikilinkSuggestionsBlock,
-  buildObsidianWikilinkBlock,
   buildThinkingSpaceWikilinkHrefBlock,
   parseThinkingSpaceWikilinkHrefBlock,
   parseWikilinkTargetBlock,
@@ -81,11 +80,9 @@ describe('obsidianWikilinkBlock', () => {
     expect(parsed).toEqual({ target: 'notes/My Note' })
   })
 
-  it('builds Obsidian-compatible wikilink syntax', () => {
+  it('builds Obsidian-compatible wikilink targets', () => {
     expect(toObsidianWikilinkTargetBlock('notes/Plan.md')).toBe('notes/Plan')
     expect(toObsidianWikilinkTargetBlock('drawings/Sketch.excalidraw.md')).toBe('drawings/Sketch.excalidraw')
-    expect(buildObsidianWikilinkBlock('notes/Plan.md')).toBe('[[notes/Plan]]')
-    expect(buildObsidianWikilinkBlock('notes/Plan.md', 'Plan Link')).toBe('[[notes/Plan|Plan Link]]')
   })
 
   it('returns fuzzy-ranked suggestions with current-folder preference', () => {

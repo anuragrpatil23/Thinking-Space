@@ -223,19 +223,6 @@ export function computePdfPageBoxBlock(params: {
   }
 }
 
-export function computePdfPageHeightBlock(params: {
-  page: number
-  zoomMode: PdfZoomModeBlock
-  scale: number
-  viewportWidth: number
-  viewportHeight?: number
-  metricsByPage?: PdfPageMetricsMapBlock | null
-  fallbackMetrics?: PdfNaturalPageMetricsBlock | null
-  rotation?: PdfRotationBlock
-}): number {
-  return computePdfPageBoxBlock(params).height
-}
-
 /* Keep the document point under (focalX, focalY) pinned while the scale
    changes from prevScale to nextScale.
 

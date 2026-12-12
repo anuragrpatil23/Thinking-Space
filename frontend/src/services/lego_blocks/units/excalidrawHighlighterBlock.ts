@@ -464,30 +464,6 @@ export function buildExcalidrawHighlighterAppStatePatchBlock(
   return patch
 }
 
-export function buildExcalidrawDisableHighlighterAppStatePatchBlock(
-  currentAppState?: Record<string, unknown>,
-): Record<string, unknown> {
-  const activeToolBase = getActiveToolBase(currentAppState)
-  const currentStrokeOptions = readCurrentStrokeOptions(currentAppState)
-  return {
-    activeTool: {
-      ...activeToolBase,
-      type: 'freedraw',
-      customType: null,
-      locked: false,
-      fromSelection: false,
-    },
-    currentItemBackgroundColor: 'transparent',
-    currentItemFillStyle: 'solid',
-    currentStrokeOptions: {
-      ...currentStrokeOptions,
-      highlighter: false,
-      hasOutline: false,
-      outlineWidth: 1,
-    },
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Obsidian plugin data parsing
 // ---------------------------------------------------------------------------
