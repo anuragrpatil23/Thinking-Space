@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
-// Written out rather than built by the serializer: this is what is on disk.
+// What the canvas view wrote to disk.
 const CANVAS = [
   '```thinkspace-canvas v1',
   '{',
@@ -44,7 +44,7 @@ const vault = createMemoryVaultFsBlock()
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ getVaultFS: () => vault.fs }))
 
 import { applyEditorBodyBlock, noteEditorBodyBlock } from '@/services/lego_blocks/units/noteComposerBlock'
-import { applyNoteCanvasToContent, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
+import { appendCanvasFence, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { isNoteEmptyBlock, isReapableNoteHuskBlock } from '@/services/lego_blocks/units/noteHuskBlock'
 import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import { saveThoughtEdit } from '@/services/orchestrators/thoughtsOrch'
@@ -55,7 +55,7 @@ async function openEditSave(path: string, edit: (body: string) => string) {
   const shown = noteEditorBodyBlock(opened.content, parseNoteCanvasBlock)
   const content = applyEditorBodyBlock(opened.content, edit(shown), {
     parse: parseNoteCanvasBlock,
-    apply: applyNoteCanvasToContent,
+    append: appendCanvasFence,
   })
   await saveThoughtEdit({ path, content, baseMtime: opened.mtime, baseHash: opened.hash })
   return { shown, saved: vault.files.get(path)! }
@@ -77,6 +77,35 @@ describe('a canvas block in a saved note', () => {
     const edited = await openEditSave(path, body => `A new first line.\n${body}`)
     expect(edited.saved).toContain('A new first line.')
     expect(edited.saved.split(CANVAS)).toHaveLength(2)
+  })
+
+  // Nothing edits a canvas any more, so a block is put back as text, whatever
+  // is in it. Rebuilding it from its tiles dropped every block without any.
+  it.each([
+    ['broken JSON', '```thinkspace-canvas v1\n{ "tiles": [ { "id": "t1", "text": "half a thou\n```'],
+    ['no tiles', '```thinkspace-canvas v1\n{ "tiles": [] }\n```'],
+    ['another shape', '```thinkspace-canvas v1\n{"nodes":[{"id":"n1"}]}\n```'],
+    ['hand-formatted tiles', '```thinkspace-canvas v1\n{"tiles":[{"id":"t1","x":1.0}],"zoom":2}\n```'],
+    ['a newer version', '```thinkspace-canvas v2\n{ "layers": [] }\n```'],
+    ['an indented fence', '  ```thinkspace-canvas v1\n  { "tiles": [] }\n```'],
+  ])('survives a text edit and save byte for byte: %s', async (name, block) => {
+    const path = `thoughts/${name}.md`
+    await vault.fs.write(path, `${FRONTMATTER}Some prose.\n\n${block}\n`)
+    for (const line of ['First.', 'Second.', 'Third.']) {
+      const { saved } = await openEditSave(path, body => `${line}\n${body}`)
+      expect(saved).toContain(line)
+      expect(saved.split(block)).toHaveLength(2)
+      expect(saved.endsWith(`Some prose.\n\n${block}\n`)).toBe(true)
+    }
+  })
+
+  it('keeps both blocks when a note holds two', async () => {
+    const second = CANVAS.replace('"t1"', '"t2"')
+    await vault.fs.write('thoughts/two.md', `${FRONTMATTER}Prose.\n\n${CANVAS}\n\n${second}\n`)
+    await openEditSave('thoughts/two.md', body => `One.\n${body}`)
+    const { saved } = await openEditSave('thoughts/two.md', body => `Two.\n${body}`)
+    expect(saved.split(CANVAS)).toHaveLength(2)
+    expect(saved.split(second)).toHaveLength(2)
   })
 
   it('keeps a note with nothing else in it from counting as empty', () => {

@@ -550,12 +550,12 @@ export function noteEditorBodyBlock(
 
 /** On-disk content for a `nextBody` the editor produced, preserving whatever
  *  frontmatter and canvas fence `content` already carried. */
-export function applyEditorBodyBlock<TTile>(
+export function applyEditorBodyBlock(
   content: string,
   nextBody: string,
   canvas: {
-    parse: (value: string) => { tiles: TTile[]; hadFence: boolean; bodyWithoutCanvas: string }
-    apply: (body: string, tiles: TTile[]) => string
+    parse: (value: string) => { fence: string | null; bodyWithoutCanvas: string }
+    append: (body: string, fence: string) => string
   },
 ): string {
   const { frontmatter, body } = splitNoteContentExactBlock(content)
@@ -565,7 +565,7 @@ export function applyEditorBodyBlock<TTile>(
   // a note whose fence sits mid-document would be rewritten just by being
   // opened and touched — and the composer touches it on every keystroke.
   if (nextBody === parsed.bodyWithoutCanvas) return content
-  const nextWithCanvas = parsed.hadFence ? canvas.apply(nextBody, parsed.tiles) : nextBody
+  const nextWithCanvas = parsed.fence === null ? nextBody : canvas.append(nextBody, parsed.fence)
   return frontmatter + nextWithCanvas
 }
 

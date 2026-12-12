@@ -31,7 +31,7 @@ import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraft
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { isNoteEmptyBlock, isReapableNoteHuskBlock } from '@/services/lego_blocks/units/noteHuskBlock'
-import { applyNoteCanvasToContent, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
+import { appendCanvasFence, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
 import {
   getThoughtForEdit,
@@ -393,7 +393,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const setEditorBody = useCallback((nextBody: string) => {
     setContent(applyEditorBodyBlock(renderedContentRef.current, nextBody, {
       parse: parseNoteCanvasBlock,
-      apply: applyNoteCanvasToContent,
+      append: appendCanvasFence,
     }))
   }, [])
 

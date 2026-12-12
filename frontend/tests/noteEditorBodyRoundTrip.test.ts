@@ -17,18 +17,15 @@ import {
 } from '@/services/lego_blocks/units/noteComposerBlock'
 import {
   parseNoteCanvasBlock,
-  applyNoteCanvasToContent,
-  stringifyNoteCanvasBlock,
+  appendCanvasFence,
 } from '@/services/lego_blocks/units/noteCanvasBlock'
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 
-const canvasOps = { parse: parseNoteCanvasBlock, apply: applyNoteCanvasToContent }
+const canvasOps = { parse: parseNoteCanvasBlock, append: appendCanvasFence }
 const editorBody = (content: string) => noteEditorBodyBlock(content, parseNoteCanvasBlock)
 const roundTrip = (content: string) =>
   applyEditorBodyBlock(content, editorBody(content), canvasOps)
 
-const tile = { id: 't1', x: 0, y: 0, w: 10, h: 10 } as unknown as CanvasTile
-const fence = stringifyNoteCanvasBlock([tile])
+const fence = '```thinkspace-canvas v1\n{ "tiles": [{ "id": "t1", "x": 0, "y": 0, "w": 10, "h": 10 }] }\n```'
 
 const frontmatter = [
   '---',
@@ -102,7 +99,7 @@ describe('editing through the round trip', () => {
   // A note without a canvas must not gain an empty one just by being edited.
   it('does not invent a canvas fence', () => {
     const edited = applyEditorBodyBlock(`${frontmatter}Words.\n`, 'More words.\n', canvasOps)
-    expect(parseNoteCanvasBlock(edited).hadFence).toBe(false)
+    expect(parseNoteCanvasBlock(edited).fence).toBeNull()
   })
 
   it('is idempotent under repeated round trips', () => {
