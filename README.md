@@ -6,17 +6,13 @@ A good base that your AI agent turns into your own tool.
 
 ## What this is
 
-Everyone keeps track of things a little differently, and the small tools people want are just as different. Nobody could guess them all and ship them in one app. But your agent can build the ones you want, as long as it has something good to start from.
+Everyone goes about work and creative thinking differently, and the tools that can support people are just as different too. Nobody could guess them all and ship them in one app. The usual solution to this problem is a lot of plugins and extensions, and waiting for features in a product you love. But your agent can build the ones you want, as long as it has something good to start from.
 
-Thinking Space is a good base for that. It's an app that sits on a folder of plain files that you own, and it's written so that an agent can change it. You tell your agent what you want in your own words, and it builds that as a tab in the app. If you want it to work differently next month, you ask again.
+Thinking Space is a good base for that. It's an app that sits on a folder of plain files that you own, and comes with a good set of core functions: a robust file layer, optimized cache and search, a strong editor and a set of readers, a UI kit and data hooks, a CLI, a model layer, the ability to show what you worked on with your agents, and a secure runtime. It's written so that an agent can change it. You can tell your agent what you want and it can build that tool in the app for you.
 
 ## Making it yours
 
-You need the app's source on your computer, and [your agent can set that up](#start-from-source). Then open that folder in Claude Code, or whichever coding agent you use, and tell it what you want. Something like:
-
-> I've been making the same chili for years and I change something every time. I want every version in here, with what I changed and how it came out, so I can go back to the good one.
-
-It could also be your garden, with what you planted in each bed and how it did that year. Or the language you're learning, built from the sentences you actually got wrong. Or a kitchen renovation, where half the work is remembering who said what and who you're waiting on.
+You need the app's source on your computer, and [your agent can set that up](#start-from-source). Then open that folder in Claude Code, or whichever coding agent you use, and tell it what you want. Something like the language you're learning, built from the sentences you actually got wrong, or a workflow that could benefit from a UI rather than a bunch of different files all over the place.
 
 The agent follows a guide that comes with the app. It asks you a question or two, builds the tab, and shows it to you on screen before it says it's done. You never have to look at the code.
 
@@ -25,18 +21,6 @@ Your tab gets its own icon on the side, and it's made from the same pieces as th
 There are four small sample tabs if you want to look at some first. Turn them on in Settings, Developer, Show sample tabs.
 
 You can change the app itself too. Your agent makes a copy of the source that belongs to you, changes it, and installs the new build in a couple of minutes. The previous build is kept, so if you don't like the change you can go back.
-
-## What's already there
-
-The app already does the everyday things you need around a folder of notes, so your agent doesn't have to build those first. Your tabs can build on top of them.
-
-You start by pointing the app at a folder. It can be notes you already have, something in iCloud, or an empty folder. Obsidian can use the same folder without conflict.
-
-There's a reader and editor for what ends up in there: Markdown with `[[wikilinks]]` and maths, PDFs, books, tables, drawings and HTML pages. If you highlight something or write on it by hand, that's saved as a file in your folder too.
-
-The organizer keeps track of projects and tasks, and leaves your folders the way you like them. The home canvas is for post-its and live notes. AI Activity reads the session transcripts already on your computer and shows you what you and your agents worked on, by project and by day.
-
-You can also schedule an agent to run at set times, even when the app is closed. Any agent can use a small command called `thinkspc` to write tasks, plans and notes into your folder in the right shape.
 
 ## Why plain files
 
