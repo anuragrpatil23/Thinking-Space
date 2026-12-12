@@ -1134,6 +1134,10 @@ function App() {
   const inlineSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'inline')
   const capacitorMenuSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'capacitor-menu')
   const leftAlignedSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'left-aligned')
+  // The Back/Forward pair comes first and never moves: it takes the margin that clears the
+  // macOS window controls. A page's sidebar toggles appear and go after it, at an ordinary
+  // gap. On a phone there is no pair, so a toggle keeps the margin itself.
+  const sidebarToggleLeftMarginPx = phoneMode ? googleWorkspaceChromeLeftOffsetPx : 8
   const leftGoogleWorkspaceChromeControlsWidthPx = showLeftAlignedGoogleWorkspaceChromeControls
     ? googleWorkspaceChromeLeftOffsetPx + 76
     : 0
@@ -2738,11 +2742,23 @@ function App() {
                 </div>
               )}
 
+              {!phoneMode && (
+                <div className="inline-flex items-center" style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}>
+                  <NavigationHistoryButtonsBlock
+                    canGoBack={navigationHistory.canGoBack}
+                    canGoForward={navigationHistory.canGoForward}
+                    onBack={navigationHistory.goBack}
+                    onForward={navigationHistory.goForward}
+                    isMac={isMacPlatform}
+                  />
+                </div>
+              )}
+
               {inlineSidebarChromeButtons.map(cfg => cfg.show && (
                 <div
                   key={cfg.id}
                   className="inline-flex items-center gap-2"
-                  style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}
+                  style={{ marginLeft: `${sidebarToggleLeftMarginPx}px` }}
                 >
                   <SidebarChromeButtonBlock
                     block={cfg.block}
@@ -2774,7 +2790,7 @@ function App() {
                 <div
                   key={cfg.id}
                   className="inline-flex items-center gap-2"
-                  style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}
+                  style={{ marginLeft: `${sidebarToggleLeftMarginPx}px` }}
                 >
                   <SidebarChromeButtonBlock
                     block={cfg.block}
@@ -2790,17 +2806,6 @@ function App() {
                   />
                 </div>
               ))}
-              {!phoneMode && (
-                <div className="ml-2 inline-flex items-center">
-                  <NavigationHistoryButtonsBlock
-                    canGoBack={navigationHistory.canGoBack}
-                    canGoForward={navigationHistory.canGoForward}
-                    onBack={navigationHistory.goBack}
-                    onForward={navigationHistory.goForward}
-                    isMac={isMacPlatform}
-                  />
-                </div>
-              )}
               </div>
             </div>
 

@@ -12,6 +12,10 @@ export interface NavigationHistoryButtonsBlockProps {
   isMac: boolean
 }
 
+// One pill holding both arrows, with the same fill as the sidebar toggles it sits beside
+// (`ltm-sidebar-chrome-toggle`: the panel surface on the desktop app), so the left of the top
+// chrome reads as one row of controls. A disabled arrow fades; the pill stays.
+const PILL_CLASS = 'ltm-sidebar-chrome-toggle inline-flex h-8 shrink-0 items-center rounded-full border border-border/60 bg-background/85 px-0.5'
 const ARROW_CLASS = 'ltm-motion-fast inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-35 disabled:hover:text-muted-foreground'
 
 export default function NavigationHistoryButtonsBlock({
@@ -24,7 +28,7 @@ export default function NavigationHistoryButtonsBlock({
   const mod = isMac ? '⌘' : 'Ctrl+'
   return (
     <div
-      className="ltm-top-chrome-capsule inline-flex h-8 shrink-0 items-center rounded-full border border-border/60 bg-background/85 px-0.5"
+      className={PILL_CLASS}
       data-ltm-nav-history=""
     >
       <button
