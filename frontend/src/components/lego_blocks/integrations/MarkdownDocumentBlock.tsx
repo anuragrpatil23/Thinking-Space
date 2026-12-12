@@ -26,7 +26,7 @@ import {
   markdownFenceRenderersVersionBlock,
   subscribeMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, List, LayoutDashboard, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
+import { Loader2, X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, List, LayoutDashboard, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
@@ -35,10 +35,9 @@ import {
   saveMarkdownDocument,
 } from '@/services/orchestrators/markdownDocumentsOrch'
 import {
-  serializeExcalidrawSceneOrch,
-  parseExcalidrawSceneRawOrch,
+  parseExcalidrawSceneRawBlock,
   type ParsedExcalidrawScene,
-} from '@/services/orchestrators/excalidrawSceneOrch'
+} from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
 import {
   excalidrawSaveGuardBlock,
   excalidrawTextCharsBlock,
@@ -77,11 +76,8 @@ import {
   openVaultPathInSystemOrch,
   renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
-import ExcalidrawDocumentBlock from '@/components/lego_blocks/integrations/ExcalidrawDocumentBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
-import TableDocumentBlock from '@/components/lego_blocks/integrations/TableDocumentBlock'
-import PdfDocumentBlock from '@/components/lego_blocks/integrations/PdfDocumentBlock'
 import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/ReadingTextMarksBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
@@ -93,12 +89,14 @@ import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/Mar
 import DocumentAiReadSlotBlock from '@/components/lego_blocks/units/DocumentAiReadSlotBlock'
 import MarkdownMiniNavBlock from '@/components/lego_blocks/integrations/MarkdownMiniNavBlock'
 import MarkdownSectionContentsBlock from '@/components/lego_blocks/integrations/MarkdownSectionContentsBlock'
-import MarkdownRichEditorBlock, { type MarkdownRichEditorBlockHandle } from '@/components/lego_blocks/integrations/MarkdownRichEditorBlock'
-import NoteCanvasBlock from '@/components/lego_blocks/integrations/NoteCanvasBlock'
+import MarkdownRichEditorBlock, {
+  preloadMarkdownRichEditorBlock,
+  type MarkdownRichEditorBlockHandle,
+} from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import SegmentedToggleBlock from '@/components/lego_blocks/units/ui/SegmentedToggleBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
-import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
-import CodeDocumentViewBlock from '@/components/lego_blocks/integrations/CodeDocumentViewBlock'
+import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
@@ -182,6 +180,37 @@ import {
   shouldNumberMarkdownHeadingsBlock,
   tagMarkdownHeadingElementsBlock,
 } from '@/services/lego_blocks/units/markdownSectionOutlineBlock'
+
+/* Opening a note must not load the machinery of every other kind of file
+   (docs/reference/blocks/notes-and-editor.md): each kind arrives when a file of
+   that kind is opened, and the rich editor once the first note has settled. */
+const ExcalidrawDocumentLazyBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/ExcalidrawDocumentBlock'))
+const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
+const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/TableDocumentBlock'))
+const PdfDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/PdfDocumentBlock'))
+/* The EPUB reader and foliate-js load only when a book is opened. */
+const EpubDocumentBlock = lazy(() => import('@/components/lego_blocks/integrations/EpubDocumentBlock'))
+const NoteCanvasBlock = lazy(() => import('@/components/lego_blocks/integrations/NoteCanvasBlock'))
+
+/* An empty box of the same size until the code is here; the canvas then shows its
+   own loading line, so the two loads do not flash the same words twice. */
+function ExcalidrawDocumentBlock(props: ComponentPropsWithoutRef<typeof ExcalidrawDocumentLazyBlock>) {
+  return (
+    <Suspense fallback={<div className={props.className} />}>
+      <ExcalidrawDocumentLazyBlock {...props} />
+    </Suspense>
+  )
+}
+
+/* The spinner the whole viewer shows while it loads (MarkdownDocumentLazyBlock),
+   for a kind whose own code is still on its way. */
+function DocumentKindLoadingBlock({ className }: { className?: string }) {
+  return (
+    <div className={cn('flex items-center justify-center bg-background', className)}>
+      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+    </div>
+  )
+}
 
 // The Doc/Canvas toggle is switched off in the explorer viewer for now (see its render site).
 const DOC_CANVAS_TOGGLE_ENABLED = false
@@ -835,7 +864,24 @@ function MarkdownTextDocumentRuntimeBlock({
   // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
   // the prose renderer wraps comments/imports as paragraphs. In view mode they
   // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
-  const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && resolveEditorLanguageBlock(path).kind === 'code'
+  const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && editorLanguageKindBlock(path).kind === 'code'
+  // What this file is about to need, started while it is still being read. The
+  // editor waits until the note is on screen, so it costs the first paint
+  // nothing and is there before anyone can reach the pencil.
+  const noteSettled = content !== null && !pendingFullRender
+  useEffect(() => {
+    if (isExcalidrawDoc) {
+      ExcalidrawDocumentLazyBlock.preload()
+      return
+    }
+    if (isCodeDoc) CodeDocumentViewBlock.preload()
+    if (isLinkedDocument) return
+    if (isEditing) {
+      preloadMarkdownRichEditorBlock()
+      return
+    }
+    if (noteSettled) return scheduleDeferredWork(preloadMarkdownRichEditorBlock)
+  }, [isCodeDoc, isEditing, isExcalidrawDoc, isLinkedDocument, noteSettled])
   const supportsMindmap = !isExcalidrawDoc
     && !isHtmlDoc
     && /\.md$/i.test(path)
@@ -1554,7 +1600,7 @@ function MarkdownTextDocumentRuntimeBlock({
   // file, plus what you did to it".
   useEffect(() => {
     if (!isExcalidrawDoc || content === null) return
-    const elements = parseExcalidrawSceneRawOrch(content)?.elements
+    const elements = parseExcalidrawSceneRawBlock(content)?.elements
     if (!elements) return
     excalidrawJournal.setBaseline(path, elements as unknown as ExcalidrawElementLikeBlock[])
   }, [content, excalidrawJournal, isExcalidrawDoc, path])
@@ -1849,7 +1895,7 @@ function MarkdownTextDocumentRuntimeBlock({
       // every auto-save — 4.59M characters for the drawing this guard was
       // written for — on the device that is already running out of memory.
       if (excalidrawBaselineCountRef.current === null) {
-        const parsed = parseExcalidrawSceneRawOrch(content)
+        const parsed = parseExcalidrawSceneRawBlock(content)
         excalidrawBaselineCountRef.current = parsed?.elements.length ?? 0
         excalidrawBaselineTextCharsRef.current = excalidrawTextCharsBlock(
           (parsed?.elements ?? []) as ReadonlyArray<{ type?: unknown; text?: unknown }>,
@@ -1876,6 +1922,8 @@ function MarkdownTextDocumentRuntimeBlock({
       }
 
       await yieldToNextFrame()
+      // Already loaded: the canvas this scene came from runs on the same module.
+      const { serializeExcalidrawSceneOrch } = await import('@/services/orchestrators/excalidrawSceneOrch')
       const contentToSave = serializeExcalidrawSceneOrch(content, sceneForSave)
       if (contentToSave === content) {
         setHasExcalidrawChanges(false)
@@ -2096,6 +2144,14 @@ function MarkdownTextDocumentRuntimeBlock({
   if (!active) {
     return <div className={cn('h-full min-h-0 bg-card', className)} aria-hidden="true" />
   }
+
+  const loadingLines = (
+    <div className="space-y-3">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="h-4 animate-pulse rounded bg-muted/40" style={{ width: `${60 + Math.random() * 40}%` }} />
+      ))}
+    </div>
+  )
 
   return (
     <div
@@ -2535,11 +2591,7 @@ function MarkdownTextDocumentRuntimeBlock({
           </div>
 
           {loading && (
-            <div className={cn('space-y-3', shouldPadViewerContent && 'px-6 py-5')}>
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-4 animate-pulse rounded bg-muted/40" style={{ width: `${60 + Math.random() * 40}%` }} />
-              ))}
-            </div>
+            <div className={cn(shouldPadViewerContent && 'px-6 py-5')}>{loadingLines}</div>
           )}
 
           {error && (
@@ -2573,7 +2625,9 @@ function MarkdownTextDocumentRuntimeBlock({
               onPointerCancel={clearLongPressTimer}
               onPointerLeave={clearLongPressTimer}
             >
-              <CodeDocumentViewBlock content={content} path={path} colorMode={resolvedColorMode === 'dark' ? 'dark' : 'light'} />
+              <Suspense fallback={loadingLines}>
+                <CodeDocumentViewBlock content={content} path={path} colorMode={resolvedColorMode === 'dark' ? 'dark' : 'light'} />
+              </Suspense>
             </div>
           )}
 
@@ -2585,11 +2639,13 @@ function MarkdownTextDocumentRuntimeBlock({
                 </div>
               )}
               <div className="min-h-[60vh] flex-1">
-                <NoteCanvasBlock
-                  surfaceId={`note:${path}`}
-                  value={content}
-                  onChange={(next) => { void handleCanvasChange(next) }}
-                />
+                <Suspense fallback={null}>
+                  <NoteCanvasBlock
+                    surfaceId={`note:${path}`}
+                    value={content}
+                    onChange={(next) => { void handleCanvasChange(next) }}
+                  />
+                </Suspense>
               </div>
             </div>
           )}
@@ -2896,9 +2952,6 @@ function MarkdownTextDocumentRuntimeBlock({
     </div>
   )
 }
-
-/* The EPUB reader and foliate-js load only when a book is opened. */
-const EpubDocumentBlock = lazy(() => import('@/components/lego_blocks/integrations/EpubDocumentBlock'))
 
 /* PDF and EPUB share one reader shell: the header, its hover peek, the
    docked/floating controls and the overlay that lets the title slide away.
@@ -3295,16 +3348,18 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isTableDocumentPathBlock(props.path)) {
     return (
-      <TableDocumentBlock
-        path={props.path}
-        initialMode={props.initialMode}
-        onSaved={props.onSaved}
-        onOpenPath={props.onOpenPath}
-        onOpenPathForEdit={props.onOpenPathForEdit}
-        onClose={props.onClose}
-        showCloseButton={props.showCloseButton}
-        className={props.className}
-      />
+      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+        <TableDocumentBlock
+          path={props.path}
+          initialMode={props.initialMode}
+          onSaved={props.onSaved}
+          onOpenPath={props.onOpenPath}
+          onOpenPathForEdit={props.onOpenPathForEdit}
+          onClose={props.onClose}
+          showCloseButton={props.showCloseButton}
+          className={props.className}
+        />
+      </Suspense>
     )
   }
   if (isGoogleDocDocumentPathBlock(props.path)) {
@@ -3335,20 +3390,22 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isPdfDocumentPathBlock(props.path) || isEpubDocumentPathBlock(props.path)) {
     return (
-      <ReaderDocumentRuntimeBlock
-        path={props.path}
-        format={isEpubDocumentPathBlock(props.path) ? 'epub' : 'pdf'}
-        active={props.active}
-        countsAsReading={props.countsAsReading}
-        topBarHidden={props.topBarHidden}
-        initialMode={props.initialMode}
-        onSaved={props.onSaved}
-        onOpenPath={props.onOpenPath}
-        onOpenPathForEdit={props.onOpenPathForEdit}
-        onClose={props.onClose}
-        showCloseButton={props.showCloseButton}
-        className={props.className}
-      />
+      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+        <ReaderDocumentRuntimeBlock
+          path={props.path}
+          format={isEpubDocumentPathBlock(props.path) ? 'epub' : 'pdf'}
+          active={props.active}
+          countsAsReading={props.countsAsReading}
+          topBarHidden={props.topBarHidden}
+          initialMode={props.initialMode}
+          onSaved={props.onSaved}
+          onOpenPath={props.onOpenPath}
+          onOpenPathForEdit={props.onOpenPathForEdit}
+          onClose={props.onClose}
+          showCloseButton={props.showCloseButton}
+          className={props.className}
+        />
+      </Suspense>
     )
   }
   if (isUnsupportedFilePathBlock(props.path)) {

@@ -1,14 +1,15 @@
-import { decompressFromBase64LzString } from '@/services/lego_blocks/units/lzStringBlock'
 import { normalizeExcalidrawSceneForInteropBlock } from '@/services/lego_blocks/integrations/excalidrawSceneCompatBlock'
 import { buildTextElementsSectionBlock } from '@/services/lego_blocks/units/excalidrawWikilinkBlock'
 import { restore, serializeAsJSON } from '@excalidraw/excalidraw'
 import { generateKeyBetween } from 'fractional-indexing'
+import {
+  findExcalidrawCodeFencesBlock,
+  parseExcalidrawSceneRawBlock,
+  tryParseExcalidrawSceneJsonBlock,
+  type ParsedExcalidrawScene,
+} from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
 
-export interface ParsedExcalidrawScene {
-  elements: unknown[]
-  appState?: Record<string, unknown>
-  files?: Record<string, unknown>
-}
+export type { ParsedExcalidrawScene }
 
 type JsonPrimitive = string | number | boolean | null
 type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue }
@@ -216,24 +217,6 @@ function sceneToJson(scene: ParsedExcalidrawScene): string {
   )
 }
 
-function tryParseJson(value: string): ParsedExcalidrawScene | null {
-  try {
-    const parsed = JSON.parse(value) as {
-      elements?: unknown
-      appState?: Record<string, unknown>
-      files?: Record<string, unknown>
-    }
-    if (!Array.isArray(parsed.elements)) return null
-    return {
-      elements: parsed.elements,
-      appState: parsed.appState,
-      files: parsed.files,
-    }
-  } catch {
-    return null
-  }
-}
-
 function normalizeObsidianHighlighterElements(elements: unknown[]): unknown[] {
   let changed = false
 
@@ -331,83 +314,9 @@ function normalizeScene(scene: ParsedExcalidrawScene): ParsedExcalidrawScene {
   }
 }
 
-function maybeNormalizeScene(scene: ParsedExcalidrawScene, normalize: boolean): ParsedExcalidrawScene {
-  return normalize ? normalizeScene(scene) : scene
-}
-
-interface CodeFenceMatch {
-  start: number
-  end: number
-  type: string
-  body: string
-}
-
-function findCodeFences(content: string): CodeFenceMatch[] {
-  const matches: CodeFenceMatch[] = []
-  const openFenceRe = /(^|\n)```([a-zA-Z0-9_-]+)?[ \t]*\n/gm
-  const closeFenceRe = /\n```[ \t]*(?=\n|$)/g
-
-  let openMatch: RegExpExecArray | null
-  while ((openMatch = openFenceRe.exec(content)) !== null) {
-    const fenceStart = openMatch.index + (openMatch[1]?.length ?? 0)
-    const type = (openMatch[2] ?? '').trim().toLowerCase()
-    const bodyStart = openFenceRe.lastIndex
-
-    closeFenceRe.lastIndex = bodyStart
-    const closeMatch = closeFenceRe.exec(content)
-    if (!closeMatch) break
-
-    matches.push({
-      start: fenceStart,
-      end: closeMatch.index + closeMatch[0].length,
-      type,
-      body: content.slice(bodyStart, closeMatch.index),
-    })
-
-    openFenceRe.lastIndex = closeMatch.index + closeMatch[0].length
-  }
-
-  return matches
-}
-
-function parseFromCodeFences(content: string, normalize: boolean): ParsedExcalidrawScene | null {
-  const fences = findCodeFences(content)
-  for (const fence of fences) {
-    const fenceType = fence.type
-    const block = fence.body.trim()
-
-    if (fenceType === '' || fenceType === 'json') {
-      const parsed = tryParseJson(block)
-      if (parsed) return maybeNormalizeScene(parsed, normalize)
-      continue
-    }
-
-    if (fenceType === 'compressed-json') {
-      const decompressed = decompressFromBase64LzString(block.replace(/\s+/g, ''))
-      if (!decompressed) continue
-      const parsed = tryParseJson(decompressed)
-      if (parsed) return maybeNormalizeScene(parsed, normalize)
-    }
-  }
-  return null
-}
-
-function parseExcalidrawSceneInternal(content: string, normalize: boolean): ParsedExcalidrawScene | null {
-  const raw = content.trim()
-  if (!raw) return null
-
-  const direct = tryParseJson(raw)
-  if (direct) return maybeNormalizeScene(direct, normalize)
-
-  return parseFromCodeFences(content, normalize)
-}
-
 export function parseExcalidrawScene(content: string): ParsedExcalidrawScene | null {
-  return parseExcalidrawSceneInternal(content, true)
-}
-
-export function parseExcalidrawSceneRaw(content: string): ParsedExcalidrawScene | null {
-  return parseExcalidrawSceneInternal(content, false)
+  const scene = parseExcalidrawSceneRawBlock(content)
+  return scene ? normalizeScene(scene) : null
 }
 
 /** Replace the `## Text Elements` section content in an existing markdown file. */
@@ -439,14 +348,14 @@ export function serializeExcalidrawScene(
 
   // Pure JSON format (.excalidraw files) — return bare JSON.
   if (raw) {
-    const direct = tryParseJson(raw)
+    const direct = tryParseExcalidrawSceneJsonBlock(raw)
     if (direct) {
       return `${serialized}\n`
     }
   }
 
   // Preserve original structure (frontmatter, headings, etc.) — only replace the code fence body.
-  const fences = findCodeFences(originalContent)
+  const fences = findExcalidrawCodeFencesBlock(originalContent)
   for (const fence of fences) {
     const fenceType = fence.type
     if (fenceType === 'compressed-json') {
@@ -456,7 +365,7 @@ export function serializeExcalidrawScene(
     }
 
     if (fenceType === '' || fenceType === 'json') {
-      const parsed = tryParseJson(fence.body.trim())
+      const parsed = tryParseExcalidrawSceneJsonBlock(fence.body.trim())
       if (!parsed) continue
       let result = `${originalContent.slice(0, fence.start)}\`\`\`json\n${serialized}\n\`\`\`${originalContent.slice(fence.end)}`
       result = replaceTextElementsSection(result, textElements)
