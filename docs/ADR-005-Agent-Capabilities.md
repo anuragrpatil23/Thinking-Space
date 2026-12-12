@@ -44,7 +44,7 @@ Execution source of truth:
 - `frontend/src/services/orchestrators/capabilityRouterOrch.ts`
 
 Audit + safety requirements:
-- Every invocation attempts to write audit entry under `.thinking-space/audit/capability-audit.log` (`capabilityAuditLogBlock.ts`). A vault that only has the older `.think-space/audit/capability-audit.log` gets it copied to the new path on the first write; the old file is left where it is.
+- Every invocation attempts to write audit entry under `.thinking-space/audit/capability-audit.log` (`capabilityAuditLogBlock.ts`).
 - Policy checks run before execution (payload size + optional node-type/project-root restrictions + agent write controls).
 - Destructive dry-run support is required for:
   - `organizer.node.move`
