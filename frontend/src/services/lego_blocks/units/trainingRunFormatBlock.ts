@@ -668,9 +668,3 @@ function focusAt(run: TrainingRunBlock, world: TrainingWorldBlock, snapshot: Tra
     guessed: guess?.shares ?? null, scoreSlopes: guess?.score_slopes ?? null,
   }
 }
-
-/** The share a counted level gives one piece: its own share when named, else null (it sits somewhere in "other"). */
-export function countedShareOfBlock(level: TrainingCountedLevelBlock, id: number): number | null {
-  const at = level.ids.indexOf(id)
-  return at < 0 ? null : level.shares[at]
-}
