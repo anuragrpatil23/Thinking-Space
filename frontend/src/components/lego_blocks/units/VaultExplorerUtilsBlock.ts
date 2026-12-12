@@ -8,8 +8,6 @@ export interface PersistedExplorerState {
   // 'list' is legacy (the old Numbered list view) — read for migration to
   // 'compact', never written anymore.
   viewMode?: 'tree' | 'compact' | 'grid' | 'list'
-  /** Per-folder file numbering toggle, only meaningful in compact mode. */
-  compactNumbering?: boolean
   /** Hides the text that extensions show beside folder names. */
   hideFolderLabels?: boolean
 }

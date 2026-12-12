@@ -29,7 +29,6 @@ import {
   FolderPlus,
   Info,
   Link,
-  ListOrdered,
   Loader2,
   Plus,
   Search,
@@ -96,12 +95,9 @@ import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrder
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
 
-// The numbering toggle is hidden for now (see its render site).
 /** Filter hits drawn in the tree; past this, ranking decides what shows. */
 const SEARCH_TREE_LIMIT = 400
 const EMPTY_SEARCH_LISTING: VaultSearchTreeNode = { folders: [], files: [] }
-
-const COMPACT_NUMBERING_TOGGLE_ENABLED = false
 
 // Internal drop targets read the explicit application/x-ltm-path types; text/plain
 // and text/uri-list carry the absolute path so dragging out of the app (Terminal,
@@ -496,11 +492,6 @@ function VaultExplorerBlockInner({
   const [viewMode, setViewMode] = useState<ExplorerViewModeBlock>(
     () => normalizeExplorerViewMode(initialPersistedState?.viewMode),
   )
-  // Per-folder file numbering in compact mode (the "Numbered list" behavior,
-  // inline in the tree). Off by default.
-  const [compactNumbering, setCompactNumbering] = useState<boolean>(
-    () => initialPersistedState?.compactNumbering === true,
-  )
   const [hideFolderLabels, setHideFolderLabels] = useState<boolean>(
     () => initialPersistedState?.hideFolderLabels === true,
   )
@@ -601,7 +592,6 @@ function VaultExplorerBlockInner({
       typeof persisted?.selectedFilePath === 'string' ? persisted.selectedFilePath : null,
     )
     setViewMode(normalizeExplorerViewMode(persisted?.viewMode))
-    setCompactNumbering(persisted?.compactNumbering === true)
     setHideFolderLabels(persisted?.hideFolderLabels === true)
     setNodes({})
     void loadPath('', true)
@@ -631,14 +621,13 @@ function VaultExplorerBlockInner({
         selectedFolderPath,
         selectedFilePath,
         viewMode,
-        compactNumbering,
         hideFolderLabels,
       }
       window.localStorage.setItem(storageKey, JSON.stringify(payload))
     } catch {
       // Ignore persistence failures; explorer should still work in-memory.
     }
-  }, [compactNumbering, expandedPaths, hideFolderLabels, selectedFilePath, selectedFolderPath, storageKey, viewMode])
+  }, [expandedPaths, hideFolderLabels, selectedFilePath, selectedFolderPath, storageKey, viewMode])
 
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
 
@@ -1545,23 +1534,6 @@ function VaultExplorerBlockInner({
         for (const f of visibleFiles) plan.push({ kind: 'file', name: f })
       }
 
-      // In compact view the numbering toggle controls badges for folders that
-      // DON'T have a _map.md — on → number every file 1..n, off → no numbers.
-      // A _map.md has highest precedence: its section numbering always shows
-      // and the toggle skips those folders entirely. Tree view is untouched.
-      if (isCompact && !map) {
-        if (compactNumbering) {
-          let counter = 0
-          for (const row of plan) {
-            if (row.kind === 'file' && !row.pinned) row.index = ++counter
-          }
-        } else {
-          for (const row of plan) {
-            if (row.kind === 'file') row.index = undefined
-          }
-        }
-      }
-
       plan.forEach(row => {
         if (row.kind === 'header') {
           rows.push(
@@ -1723,7 +1695,6 @@ function VaultExplorerBlockInner({
       canDropOnRows,
       cancelInlineRename,
       commitInlineRename,
-      compactNumbering,
       dropOverPath,
       getNode,
       handleDragOverTarget,
@@ -2113,20 +2084,6 @@ function VaultExplorerBlockInner({
                       <SelectItem value="grid">Grid view</SelectItem>
                     </SelectContent>
                   </Select>
-                  {/* TODO: numbering toggle temporarily hidden — clicking it
-                      hangs the app for a long time even on a small folder (the
-                      per-folder counting itself is cheap; the freeze is in the
-                      re-render, not yet root-caused). Re-enable once fixed.
-                      The compactNumbering state + per-folder numbering in
-                      renderPath are left intact so this is a one-line restore. */}
-                  {COMPACT_NUMBERING_TOGGLE_ENABLED && viewMode === 'compact' && (
-                    <ToolbarBtn
-                      icon={ListOrdered}
-                      label={compactNumbering ? 'Hide numbers' : 'Number files (per folder)'}
-                      active={compactNumbering}
-                      onClick={() => setCompactNumbering(prev => !prev)}
-                    />
-                  )}
                   {folderLabelsAvailable && !collapseSearchToButton && (
                     <ToolbarBtn
                       icon={Captions}
