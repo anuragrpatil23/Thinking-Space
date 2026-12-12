@@ -521,7 +521,9 @@ export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promi
   } else {
     result = await incrementalSync(lastSync, fs, options)
   }
-  // Both paths rewrite the index cache, even a partial run.
+  // After every sync, even a partial run or one that wrote nothing: listeners
+  // also use it to look for what a walk cannot see (a search index that came
+  // through iCloud). Search keeps its corpus when the cache was not written to.
   notifyVaultIndexChangedBlock()
 
   // Keep retry surface intact on partial failures.

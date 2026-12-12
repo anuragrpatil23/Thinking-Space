@@ -472,6 +472,28 @@ export async function getVaultAssetIndexRecords(): Promise<VaultFileRecord[]> {
   return getDb().assets.toArray()
 }
 
+/**
+ * Runs `listener` after a write to one of `tables` commits, in this window or
+ * any other window on the same cache. A reader that keeps a copy of a table
+ * uses it to know whether the copy still matches. It can fire for a write that
+ * changed nothing; it never misses one. Returns the unsubscribe.
+ */
+export function onCacheTablesWrittenBlock(
+  tables: ('nodes' | 'files' | 'assets')[],
+  listener: () => void,
+): () => void {
+  // Dexie names what changed as `idb://<db>/<table>/<index>`, or `all` when a
+  // page comes back from the browser's back/forward cache.
+  const prefixes = tables.map(table => `idb://ThinkingSpaceDB/${table}/`)
+  const onMutated = (parts: object) => {
+    const touched = Object.keys(parts).some(part =>
+      part === 'all' || prefixes.some(prefix => part.startsWith(prefix)))
+    if (touched) listener()
+  }
+  Dexie.on('storagemutated', onMutated)
+  return () => { Dexie.on.storagemutated.unsubscribe(onMutated) }
+}
+
 /** The fields search needs from each note, without holding whole records. */
 export interface NodeSearchSummary {
   filePath: string
