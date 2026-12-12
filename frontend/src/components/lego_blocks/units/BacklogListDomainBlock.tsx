@@ -157,7 +157,7 @@ export function nodeTypeLabel(type: NodeType): string {
     run: 'Run',
     handoff: 'Handoff',
   }
-  return labels[type]
+  return labels[type] ?? 'Node'
 }
 
 export function allowedCreateTypes(parent: NodeRecord | null): NodeType[] {

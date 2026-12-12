@@ -28,7 +28,7 @@ import {
   hierarchyToExcalidrawMdOrch,
 } from '@/services/orchestrators/backlogProjectOrch'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
-import { defaultNodeKindLabel } from '@/components/lego_blocks/integrations/HierarchyTreeBlock'
+import { nodeTypeLabel } from '@/components/lego_blocks/units/BacklogListDomainBlock'
 import {
   invokeCapabilityOrThrow,
 } from '@/services/orchestrators/capabilityRouterOrch'
@@ -1151,7 +1151,7 @@ export default function BacklogOrch({
       throw new Error('Create or select a project first.')
     }
 
-    setCurrentOperation(`Creating ${defaultNodeKindLabel(nextType)}`)
+    setCurrentOperation(`Creating ${nodeTypeLabel(nextType)}`)
     try {
       const { node: created } = await invokeCapabilityOrThrow({
         capability: 'organizer.node.create',
@@ -1174,7 +1174,7 @@ export default function BacklogOrch({
       if (!parent) {
         setPrograms(prev => sortBacklogNodes([...prev, created]))
       }
-      setMessage(`Created ${defaultNodeKindLabel(created.type)}: ${created.title}`)
+      setMessage(`Created ${nodeTypeLabel(created.type)}: ${created.title}`)
       return created
     } finally {
       setCurrentOperation(null)
@@ -1500,7 +1500,7 @@ export default function BacklogOrch({
       if (!sourceNode) throw new Error('Source node not found')
       if (sourceNode.uuid === targetNode.uuid) throw new Error('Cannot move a node onto itself.')
       if (!allowedChildTypes(targetNode.type).includes(sourceNode.type)) {
-        throw new Error(`${defaultNodeKindLabel(sourceNode.type)} cannot be grouped under ${defaultNodeKindLabel(targetNode.type)}.`)
+        throw new Error(`${nodeTypeLabel(sourceNode.type)} cannot be grouped under ${nodeTypeLabel(targetNode.type)}.`)
       }
 
       let cursor: NodeRecord | null = targetNode
