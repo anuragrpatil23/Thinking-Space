@@ -212,6 +212,17 @@ BAD_PRELOADS=$(grep -o 'modulepreload[^>]*href="[^"]*"' "$FRONTEND_DIR/dist/inde
   | grep -v "vendor-react\|vendor-dexie" || true)
 [ -z "$BAD_PRELOADS" ] || fail "startup contract violated — unexpected modulepreloads: $BAD_PRELOADS"
 
+# Startup-perf contract: the JS the first screen waits for (entry + modulepreloads)
+# stays within budget. It drifted to 3.1 MB once because nothing checked it.
+STARTUP_JS_BUDGET=2400000 # bytes; the number in docs/contracts/STARTUP-PERFORMANCE.md
+STARTUP_JS_BYTES=0
+for f in $(grep -E '<script|modulepreload' "$FRONTEND_DIR/dist/index.html" | grep -Eo 'assets/[^"]+\.js'); do
+  STARTUP_JS_BYTES=$((STARTUP_JS_BYTES + $(wc -c < "$FRONTEND_DIR/dist/$f")))
+done
+[ "$STARTUP_JS_BYTES" -gt 0 ] || fail "startup contract: found no startup JS in dist/index.html, so its size could not be checked"
+[ "$STARTUP_JS_BYTES" -le "$STARTUP_JS_BUDGET" ] \
+  || fail "startup contract violated — startup JS is $STARTUP_JS_BYTES bytes, over the $STARTUP_JS_BUDGET budget: a page or heavy library is imported statically again (see docs/contracts/STARTUP-PERFORMANCE.md)"
+
 # Security contract (built output): no inline <script> bodies in the entry HTML.
 INLINE_SCRIPTS=$(grep -Eo '<script[^>]*>' "$FRONTEND_DIR/dist/index.html" | grep -v 'src=' || true)
 [ -z "$INLINE_SCRIPTS" ] || fail "security contract: inline <script> found in dist/index.html"
