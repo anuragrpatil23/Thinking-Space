@@ -1,4 +1,4 @@
-"""AI chat router — providers, chat, and connection testing."""
+"""AI chat router — providers and chat."""
 
 from typing import Literal
 
@@ -8,7 +8,6 @@ from pydantic import BaseModel
 from app.services.orchestrators.ai_chat_orch import (
     list_providers_orch,
     send_chat_orch,
-    test_provider_orch,
 )
 
 router = APIRouter()
@@ -33,10 +32,6 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessageIn]
     model: str | None = None
     opensource_ai: OpenSourceAiConfig | None = None
-
-
-class TestProviderRequest(BaseModel):
-    provider: Provider
 
 
 class ProviderStatus(BaseModel):
@@ -108,9 +103,3 @@ async def chat_codex_cli(req: CodexCliChatRequest):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/providers/test")
-async def test_provider(req: TestProviderRequest):
-    """Test connection to a specific provider."""
-    return test_provider_orch(req.provider)
