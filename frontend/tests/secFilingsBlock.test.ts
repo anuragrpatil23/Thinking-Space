@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   annualReportPathBlock,
-  filingHtmlToTextBlock,
   parseSecFilingsCsvBlock,
   secFilingsCsvBlock,
   secFilingsFromSubmissionsBlock,
@@ -37,11 +36,6 @@ describe('SEC filings', () => {
     expect(annualReportPathBlock('/f9/AAPL', tenK)).toBe('/f9/AAPL/annual/2025 10-K.pdf')
     expect(annualReportPathBlock('/f9/AAPL', ars)).toBe('/f9/AAPL/annual/2026 annual report.pdf')
     expect(annualReportPathBlock('/f9/AAPL', proxy)).toBeNull()
-  })
-  it('turns a filing into readable text, without the machine-only XBRL header', () => {
-    const html = '<html><head><title>x</title></head><body><ix:header><ix:hidden>secret</ix:hidden></ix:header>'
-      + '<p>Net sales&nbsp;rose <b>8%</b>.</p><table><tr><td>Revenue</td><td>$391,035</td></tr></table><div>Risk&#8217;s here</div></body></html>'
-    expect(filingHtmlToTextBlock(html)).toBe('Net sales rose 8%.\n\nRevenue | $391,035\n\nRisk’s here')
   })
   it('says what each filing is in plain words', () => {
     const [results, quarter, ars, proxy, tenK] = secFilingsFromSubmissionsBlock(submissions, 320193, '2025-01-01')

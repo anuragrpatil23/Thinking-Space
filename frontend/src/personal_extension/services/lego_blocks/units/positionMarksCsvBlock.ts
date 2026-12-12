@@ -56,24 +56,3 @@ export function appendPositionMarksBlock(existing: string | null, marks: Positio
     .map(csvCellBlock).join(','))
   return rows.length === 0 ? base : `${base}${rows.join('\n')}\n`
 }
-
-export interface PositionMarkRowBlock {
-  at: string
-  quantity: number | null
-  avgCost: number | null
-  lastPrice: number | null
-  marketValue: number | null
-}
-
-/** Rows for one position, oldest first. */
-export function readPositionMarksBlock(csv: string, positionId: string): PositionMarkRowBlock[] {
-  const num = (v: string | undefined) => {
-    const n = Number(v)
-    return v !== undefined && v !== '' && Number.isFinite(n) ? n : null
-  }
-  return csv.split('\n').slice(1)
-    .map((line) => line.split(','))
-    .filter((cells) => cells[1] === positionId)
-    .map((cells) => ({ at: cells[0], quantity: num(cells[7]), avgCost: num(cells[8]), lastPrice: num(cells[9]), marketValue: num(cells[10]) }))
-    .sort((a, b) => a.at.localeCompare(b.at))
-}
