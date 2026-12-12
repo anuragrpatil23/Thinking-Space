@@ -98,3 +98,31 @@ export function buildLineDiffOpsBlock(beforeLines: string[], afterLines: string[
 
   return ops
 }
+
+export interface WordDiffOpBlock {
+  kind: 'equal' | 'added' | 'removed'
+  text: string
+}
+
+function tokenizeWithWhitespaceBlock(value: string): string[] {
+  return value.split(/(\s+)/).filter((token) => token.length > 0)
+}
+
+/** Word-level diff of one changed line, whitespace runs kept as their own
+ *  tokens. Past the cell limit it answers "all removed, all added": a
+ *  word diff that long is unreadable and costs a frame to compute. The limit
+ *  sits far below the line diff's, so its by-index fallback is never reached. */
+export function buildWordDiffOpsBlock(before: string, after: string): WordDiffOpBlock[] {
+  const a = tokenizeWithWhitespaceBlock(before)
+  const b = tokenizeWithWhitespaceBlock(after)
+
+  const matrixCellLimit = 12_000
+  if (a.length * b.length > matrixCellLimit) {
+    return [
+      { kind: 'removed', text: before },
+      { kind: 'added', text: after },
+    ]
+  }
+
+  return buildLineDiffOpsBlock(a, b).map((op) => ({ kind: op.type, text: op.line }))
+}

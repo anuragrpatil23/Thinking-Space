@@ -91,6 +91,7 @@ import {
   type InlineTextDiffRenderedHunkBlock,
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
+import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { cn } from '@/lib/utils'
 
 interface MarkdownRichEditorBlockProps {
@@ -263,78 +264,9 @@ interface InlineDiffWidgetActionsBlock {
   onUpdateAfterLines: (hunkId: string, nextAfterLines: string[]) => void
 }
 
-type InlineDiffWordOpBlock = { kind: 'equal' | 'added' | 'removed'; text: string }
-
-function tokenizeInlineDiffWordOpsBlock(value: string): string[] {
-  if (!value) return []
-  return value.split(/(\s+)/).filter((token) => token.length > 0)
-}
-
-function buildInlineDiffWordOpsBlock(before: string, after: string): InlineDiffWordOpBlock[] {
-  const a = tokenizeInlineDiffWordOpsBlock(before)
-  const b = tokenizeInlineDiffWordOpsBlock(after)
-  const n = a.length
-  const m = b.length
-  if (n === 0 && m === 0) return []
-
-  const matrixCellLimit = 12_000
-  if (n * m > matrixCellLimit) {
-    return [
-      ...(before ? [{ kind: 'removed' as const, text: before }] : []),
-      ...(after ? [{ kind: 'added' as const, text: after }] : []),
-    ]
-  }
-
-  const width = m + 1
-  const lcs = new Uint16Array((n + 1) * (m + 1))
-  const idx = (i: number, j: number) => i * width + j
-
-  for (let i = n - 1; i >= 0; i -= 1) {
-    for (let j = m - 1; j >= 0; j -= 1) {
-      if (a[i] === b[j]) {
-        lcs[idx(i, j)] = lcs[idx(i + 1, j + 1)] + 1
-      } else {
-        const down = lcs[idx(i + 1, j)]
-        const right = lcs[idx(i, j + 1)]
-        lcs[idx(i, j)] = down >= right ? down : right
-      }
-    }
-  }
-
-  const ops: InlineDiffWordOpBlock[] = []
-  let i = 0
-  let j = 0
-  while (i < n && j < m) {
-    if (a[i] === b[j]) {
-      ops.push({ kind: 'equal', text: a[i] })
-      i += 1
-      j += 1
-      continue
-    }
-    const down = lcs[idx(i + 1, j)]
-    const right = lcs[idx(i, j + 1)]
-    if (down >= right) {
-      ops.push({ kind: 'removed', text: a[i] })
-      i += 1
-    } else {
-      ops.push({ kind: 'added', text: b[j] })
-      j += 1
-    }
-  }
-  while (i < n) {
-    ops.push({ kind: 'removed', text: a[i] })
-    i += 1
-  }
-  while (j < m) {
-    ops.push({ kind: 'added', text: b[j] })
-    j += 1
-  }
-  return ops
-}
-
 function appendInlineDiffWordPreviewBlock(
   container: HTMLElement,
-  ops: InlineDiffWordOpBlock[],
+  ops: WordDiffOpBlock[],
   side: 'before' | 'after',
 ): void {
   const visible = ops.filter((op) => (
@@ -414,7 +346,7 @@ class InlineDiffWidgetBlock extends WidgetType {
         beforeWordLine.className = 'ts-ai-inline-diff-widget-word-before'
         const afterWordLine = document.createElement('div')
         afterWordLine.className = 'ts-ai-inline-diff-widget-word-after'
-        const wordOps = buildInlineDiffWordOpsBlock(this.hunk.beforeLines[0], this.hunk.afterLines[0])
+        const wordOps = buildWordDiffOpsBlock(this.hunk.beforeLines[0], this.hunk.afterLines[0])
         appendInlineDiffWordPreviewBlock(beforeWordLine, wordOps, 'before')
         appendInlineDiffWordPreviewBlock(afterWordLine, wordOps, 'after')
         wordDiffPreview.append(beforeWordLine, afterWordLine)
