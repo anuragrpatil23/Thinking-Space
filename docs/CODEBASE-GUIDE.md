@@ -3,7 +3,7 @@
 Where code lives, what the naming rules mean, and how to find things fast. Companion to
 [ARCHITECTURE.md](ARCHITECTURE.md) (system map) and [workflows/](workflows/README.md) (one guide per kind of change).
 
-_Last verified: 2026-07-16. The architecture contracts summarized here are enforced in
+_The architecture contracts summarized here are enforced in
 `CLAUDE.md` (+ `docs/contracts/`) — those win on conflict._
 
 ## Repo layout
@@ -91,6 +91,23 @@ piece that exists under a feature's own name should be made general, not written
   parse/stringify/validate), `storageKeyBlock.ts` (localStorage keys + electron write-through
   for the vault root), `vaultConstantsBlock.ts`, intelligence units
   (`schemaBlock`, `promptContractBlock`, provider profiles), etc.
+
+### Before you write a small helper
+
+These are the one home for their job. Each was several copies that had drifted apart, so add to
+the file instead of writing another.
+
+| You need | Use |
+|---|---|
+| the local calendar day, the Monday of a week, a clock time, "2h 5m" | `services/lego_blocks/units/localDateBlock.ts`. Never `toISOString().slice(0, 10)` for a day: that is the day in UTC |
+| to clean up a vault path, or to know what it is called after a folder above it moved | `services/lego_blocks/units/vaultRelPathBlock.ts`. Text only: it does not say a path is safe to open |
+| to notice that a file changed | `services/lego_blocks/units/contentHashBlock.ts` |
+| frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
+| frontmatter in an F9 record, where a broken file is skipped, not an error | `personal_extension/services/lego_blocks/units/recordFrontmatterBlock.ts`. Reads only |
+| to read or write one line of CSV in F9's data files | `personal_extension/services/lego_blocks/units/csvLineBlock.ts` |
+| a folder for a child process of the main process | `electron/src/lego_blocks/childProcessCwdBlock.ts`. Pass it to every spawn ([SECURITY.md](contracts/SECURITY.md)) |
+
+A personal tab takes its helpers from the kit, not from these paths.
 
 ## Electron main tour (`frontend/electron/src/`)
 
