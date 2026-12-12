@@ -4,6 +4,7 @@ class FakeRevisionHistoryFs {
   private readonly files = new Set<string>()
   private readonly dirs = new Set<string>([''])
   readonly deleted: string[] = []
+  listed: string[] = []
   readonly written: Array<{ path: string; data: string | Uint8Array }> = []
 
   private normalize(path: string): string {
@@ -26,6 +27,14 @@ class FakeRevisionHistoryFs {
     this.files.add(normalized)
   }
 
+  paths(): string[] {
+    return [...this.files]
+  }
+
+  removeBehindOurBack(path: string): void {
+    this.files.delete(path)
+  }
+
   async exists(path: string): Promise<boolean> {
     const normalized = this.normalize(path)
     return this.files.has(normalized) || this.dirs.has(normalized)
@@ -33,6 +42,7 @@ class FakeRevisionHistoryFs {
 
   async list(path: string): Promise<{ files: string[]; folders: string[] }> {
     const normalized = this.normalize(path)
+    this.listed.push(normalized)
     const files = new Set<string>()
     const folders = new Set<string>()
     const prefix = normalized ? `${normalized}/` : ''
@@ -115,6 +125,63 @@ describe('revisionHistoryBlock', () => {
     await pruneRevisionHistoryBlock('.thinking-space/revisions/2026-04-06/bad-file-name')
 
     expect(fakeFs.deleted).toEqual([])
+  })
+
+  describe('pruning over a long history', () => {
+    const ROOT = '.thinking-space/revisions'
+    const day = (n: number) => `2026-${String(1 + Math.floor(n / 28)).padStart(2, '0')}-${String(1 + (n % 28)).padStart(2, '0')}`
+    const at = (n: number, time: string, marker: string) => `${ROOT}/${day(n)}/${time}--${marker}`
+    const TODAY = 100
+    const save = async (time: string, marker: string, n = TODAY) => {
+      const { pruneRevisionHistoryBlock } = await import('@/services/lego_blocks/integrations/revisionHistoryBlock')
+      fakeFs.seedFile(at(n, time, marker))
+      fakeFs.listed = []
+      await pruneRevisionHistoryBlock(at(n, time, marker))
+      return fakeFs.listed.length
+    }
+    const kept = (marker: string) => fakeFs.paths().filter((path) => path.endsWith(`--${marker}`)).sort()
+
+    beforeEach(() => {
+      for (let n = 0; n < TODAY; n += 1) fakeFs.seedFile(at(n, '090000-000', `other-${n}.md`))
+      for (const n of [10, 20, 30, 40, 50]) fakeFs.seedFile(at(n, '090000-000', 'a.md'))
+    })
+
+    it('keeps the newest five on every save, without listing every day again', async () => {
+      expect(await save('100000-000', 'a.md')).toBe(102)
+      expect(kept('a.md')).toEqual([
+        at(20, '090000-000', 'a.md'), at(30, '090000-000', 'a.md'), at(40, '090000-000', 'a.md'),
+        at(50, '090000-000', 'a.md'), at(TODAY, '100000-000', 'a.md'),
+      ])
+
+      // The root, today, and the days this note still has snapshots in.
+      expect(await save('100001-000', 'a.md')).toBeLessThanOrEqual(7)
+      for (const time of ['100002-000', '100003-000', '100004-000', '100005-000']) await save(time, 'a.md')
+      expect(kept('a.md')).toEqual(
+        ['100001-000', '100002-000', '100003-000', '100004-000', '100005-000'].map((t) => at(TODAY, t, 'a.md')),
+      )
+      expect(await save('100006-000', 'a.md')).toBe(2)
+    })
+
+    it('never counts a snapshot deleted elsewhere as one of the five', async () => {
+      await save('100000-000', 'a.md')
+      fakeFs.removeBehindOurBack(at(50, '090000-000', 'a.md'))
+      fakeFs.deleted.length = 0
+
+      await save('100001-000', 'a.md')
+      expect(fakeFs.deleted).toEqual([])
+      expect(kept('a.md')).toHaveLength(5)
+    })
+
+    it('finds a snapshot synced into an old day from the next day on', async () => {
+      await save('100000-000', 'a.md')
+      fakeFs.seedFile(at(5, '080000-000', 'a.md'))
+      await save('100001-000', 'a.md')
+      expect(kept('a.md')).toContain(at(5, '080000-000', 'a.md'))
+
+      await save('090000-000', 'a.md', TODAY + 1)
+      expect(kept('a.md')).not.toContain(at(5, '080000-000', 'a.md'))
+      expect(kept('a.md')).toHaveLength(5)
+    })
   })
 
   describe('writing a snapshot', () => {

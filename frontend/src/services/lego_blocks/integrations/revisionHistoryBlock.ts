@@ -81,11 +81,7 @@ function getRevisionMarkerBlock(revisionPath: string): string | null {
 }
 
 async function listRevisionFilesRecursiveBlock(dirPath: string): Promise<string[]> {
-  const fs = getVaultFS()
-  const exists = await fs.exists(dirPath).catch(() => false)
-  if (!exists) return []
-
-  const listed = await fs.list(dirPath)
+  const listed = await getVaultFS().list(dirPath)
   const nested = await Promise.all(
     listed.folders.map((folder) => listRevisionFilesRecursiveBlock(`${dirPath}/${folder}`)),
   )
@@ -95,6 +91,47 @@ async function listRevisionFilesRecursiveBlock(dirPath: string): Promise<string[
   ]
 }
 
+/** Which documents each finished day's folder holds snapshots of. Autosave
+ *  prunes every second or so while someone types, and there is one folder per
+ *  day of use, so listing them all each time is a hundred bridge calls and
+ *  grows daily.
+ *
+ *  It only ever answers "that day has nothing of this document, skip it". Any
+ *  folder that matters is listed again before a delete is decided, so a
+ *  snapshot removed behind our back is never counted as one of those kept. A
+ *  snapshot another device syncs into an old day is missed until tomorrow's
+ *  first save, when this is rebuilt: an extra copy kept for a day. */
+let finishedDays: {
+  fs: ReturnType<typeof getVaultFS>
+  today: string
+  markersByFolder: Map<string, Set<string>>
+} | null = null
+
+async function listRevisionsOfMarkerBlock(marker: string, today: string): Promise<string[]> {
+  const fs = getVaultFS()
+  if (!finishedDays || finishedDays.fs !== fs || finishedDays.today !== today) {
+    finishedDays = { fs, today, markersByFolder: new Map() }
+  }
+  const { markersByFolder } = finishedDays
+
+  const root = await fs.list(REVISION_HISTORY_ROOT_BLOCK)
+  const nested = await Promise.all(root.folders.map(async (folder) => {
+    const known = markersByFolder.get(folder)
+    if (known && !known.has(marker)) return []
+    const paths = await listRevisionFilesRecursiveBlock(`${REVISION_HISTORY_ROOT_BLOCK}/${folder}`)
+    if (folder !== today) {
+      const markers = paths.map(getRevisionMarkerBlock).filter((entry): entry is string => entry !== null)
+      markersByFolder.set(folder, new Set(markers))
+    }
+    return paths
+  }))
+
+  return [...root.files.map((file) => `${REVISION_HISTORY_ROOT_BLOCK}/${file}`), ...nested.flat()]
+    .filter((candidate) => getRevisionMarkerBlock(candidate) === marker)
+}
+
+/** Keep the newest few snapshots of the document `revisionPath` belongs to.
+ *  Runs after the save has landed, so it is cleanup only. */
 export async function pruneRevisionHistoryBlock(
   revisionPath: string,
   options: { keepLatest?: number } = {},
@@ -104,12 +141,10 @@ export async function pruneRevisionHistoryBlock(
 
   const keepLatest = Math.max(1, Math.floor(options.keepLatest ?? DEFAULT_REVISION_RETENTION_LIMIT_BLOCK))
   const fs = getVaultFS()
-  const allRevisionPaths = await listRevisionFilesRecursiveBlock(REVISION_HISTORY_ROOT_BLOCK)
-  const matchingPaths = allRevisionPaths
-    .filter((candidate) => getRevisionMarkerBlock(candidate) === marker)
+  const today = revisionPath.slice(REVISION_HISTORY_ROOT_BLOCK.length + 1).split('/')[0]
+  const stalePaths = (await listRevisionsOfMarkerBlock(marker, today))
     .sort((left, right) => right.localeCompare(left))
-
-  const stalePaths = matchingPaths.slice(keepLatest)
+    .slice(keepLatest)
   await Promise.all(stalePaths.map(async (stalePath) => {
     try {
       await fs.delete(stalePath)
