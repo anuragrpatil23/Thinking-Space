@@ -19,9 +19,9 @@ until you have shown otherwise. The parts, when you want one alone (from `fronte
 | `npm run typecheck:electron` | the main process | 1 s | 1 s |
 | `npm run lint` | all of `frontend/`, errors only | 11 s | 1 s |
 | `npm run tabs:check` | the personal-tab rules | under 1 s | under 1 s |
-| `npm test` | vitest: `tests/` and the private folder's tests | 18 s | 16 s |
+| `npm test` | vitest: `tests/` and the private folder's tests | 13 s | 11 s |
 
-The whole command: about 47 s the first time, 20 s after that (measured on an 18-core Mac that was
+The whole command: about 41 s the first time, 15 s after that (measured on an 18-core Mac that was
 busy with other work).
 
 `npx vitest run tests/<name>.test.ts` runs one test file. The "after that" times come from
