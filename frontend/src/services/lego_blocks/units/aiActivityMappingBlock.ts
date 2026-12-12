@@ -215,7 +215,3 @@ export function resolveProjectColorOverrideBlock(
   const snapshot = settings ?? readAiActivityMappingBlock()
   return snapshot.colors[canonical] ?? readCachedProjectColorsBlock()[canonical] ?? null
 }
-
-export function newRuleIdBlock(): string {
-  return `rule-${Math.random().toString(36).slice(2, 10)}`
-}

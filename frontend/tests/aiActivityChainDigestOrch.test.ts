@@ -31,7 +31,6 @@ const ensureSessionDigestOrch = vi.fn(async (session: { path: string }) => {
 
 vi.mock('@/services/orchestrators/aiActivitySessionDigestOrch', () => ({
   ensureSessionDigestOrch: (s: { path: string }) => ensureSessionDigestOrch(s),
-  loadSessionDigestOrch: async (s: { path: string }) => sessionDigests.get(s.path) ?? null,
 }))
 
 vi.mock('@/services/lego_blocks/units/storageKeyBlock', async importActual => ({

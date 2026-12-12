@@ -45,17 +45,6 @@ import {
 // is stratum-1, so this file is just: hash the inputs, reuse or regenerate,
 // project the mechanical fields, store.
 
-/** Read-only variant — never runs the model. For callers that just want to
- *  know whether a digest exists (chain composition, timeline scrubbing). */
-export async function loadSessionDigestOrch(
-  session: ParsedSession,
-): Promise<ProjectSessionDigest | null> {
-  const parts = sessionStorageParts(session)
-  if (!parts) return null
-  const stored = await getProjectSessionDigestBlock(parts.projectId, parts.sessionId)
-  return stored ? projectSessionFieldsBlock(stored, session) : null
-}
-
 export interface SessionDigestResult {
   digest: ProjectSessionDigest
   isAi: boolean

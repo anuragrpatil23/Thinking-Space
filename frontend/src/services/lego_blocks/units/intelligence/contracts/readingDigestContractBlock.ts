@@ -59,11 +59,6 @@ export function setReadingDigestInputBlock(session: ParsedSession, excerpt: stri
   PREPARED.set(session, excerpt)
 }
 
-export function hasReadingDigestInputBlock(session: ParsedSession): boolean {
-  const prepared = PREPARED.get(session)
-  return typeof prepared === 'string' && prepared.trim().length > 0
-}
-
 export interface ReadingDigestOutput {
   title: string
   summary: string

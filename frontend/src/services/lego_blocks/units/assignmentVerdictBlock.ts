@@ -21,7 +21,6 @@
 
 import {
   confidenceBandBlock,
-  targetIdBlock,
   type ConfidenceBandBlock,
   type ProposalTargetBlock,
 } from '@/services/lego_blocks/units/assignmentProposalBlock'
@@ -71,13 +70,6 @@ export interface AssignmentVerdictBlock {
    */
   proposedBy: string
   at: string
-}
-
-/** Did the verdict land where the proposal pointed? The one place the
- *  comparison lives, so `accept` can never drift from meaning "unchanged". */
-export function isUnchangedBlock(verdict: AssignmentVerdictBlock): boolean {
-  if (!verdict.proposed || !verdict.correctedTo) return false
-  return targetIdBlock(verdict.proposed) === targetIdBlock(verdict.correctedTo)
 }
 
 export interface BandCalibrationBlock {

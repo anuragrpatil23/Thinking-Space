@@ -3,7 +3,6 @@ import type { ProjectSessionDigest } from '@/services/lego_blocks/units/aiActivi
 import { sessionActiveDurationMsBlock } from '@/services/lego_blocks/units/aiActivitySessionDigestBlock'
 import {
   ensureSessionDigestOrch,
-  loadSessionDigestOrch,
 } from '@/services/orchestrators/aiActivitySessionDigestOrch'
 import {
   chainStitchContract,
@@ -109,18 +108,6 @@ export interface ChainDigestResult {
    *  drifted — which is exactly why it must not be raised loosely (see the
    *  `promptVersion` note in `sessionDigestContractBlock`). */
   stale?: boolean
-}
-
-/** Read-only: never runs the model. Returns null when no member has a stored
- *  digest yet, and a pass-through/concatenation when they do. */
-export async function loadChainDigestOrch(chain: ActivityChain): Promise<ChainDigestView | null> {
-  const digests: ProjectSessionDigest[] = []
-  for (const session of chain.sessions) {
-    const digest = await loadSessionDigestOrch(session)
-    if (digest) digests.push(digest)
-  }
-  if (digests.length === 0) return null
-  return composeWithoutModelBlock(chain, digests)
 }
 
 /**

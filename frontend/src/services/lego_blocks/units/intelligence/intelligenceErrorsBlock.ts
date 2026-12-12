@@ -40,9 +40,3 @@ export function makeIntelligenceErrorBlock(
 ): IntelligenceError {
   return { kind, message, ...extra }
 }
-
-export function isIntelligenceErrorBlock(v: unknown): v is IntelligenceError {
-  if (!v || typeof v !== 'object') return false
-  const rec = v as Record<string, unknown>
-  return typeof rec.kind === 'string' && typeof rec.message === 'string'
-}

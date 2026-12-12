@@ -168,11 +168,6 @@ export function priceTierForModel(model: string | undefined): 'override' | 'exac
   return matchPattern(model) ? 'pattern' : null
 }
 
-/** Whether we can price this model at all. Sugar for readability at call sites. */
-export function isPriced(model: string | undefined): boolean {
-  return priceForModel(model) !== null
-}
-
 /**
  * Convert token counts to a dollar figure at list rates, or null if the model
  * is unpriced. Formatters live in the UI.
@@ -232,30 +227,6 @@ export function estimateSessionCostUsd(session: {
     }
   }
   return priced > 0 ? { usd, unpricedModels } : null
-}
-
-/**
- * Sum costs across a mixed-model list. Returns the total *and* how many
- * entries had no price, so a caller can render "~$12.30 (2 sessions unpriced)"
- * instead of quietly reporting a total that is missing rows. A total that
- * silently omits contributors is the same failure this module exists to avoid.
- */
-export function sumCostUsd(
-  list: ReadonlyArray<{ tokens?: SessionTokens; model?: string }>,
-): { usd: number; priced: number; unpriced: number } {
-  let usd = 0
-  let priced = 0
-  let unpriced = 0
-  for (const item of list) {
-    if (!item.tokens) continue
-    const cost = estimateCostUsd(item.tokens, item.model)
-    if (cost === null) unpriced += 1
-    else {
-      usd += cost
-      priced += 1
-    }
-  }
-  return { usd, priced, unpriced }
 }
 
 /** Sum a list of token bundles. Caller groups by model if they want per-model
