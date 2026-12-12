@@ -15,7 +15,12 @@ import AiConnectionsBlock from '@/components/lego_blocks/integrations/AiConnecti
 import AiPerAreaBlock from '@/components/lego_blocks/integrations/AiPerAreaBlock'
 import IntelligenceRecentRequestsBlock from '@/components/lego_blocks/integrations/IntelligenceRecentRequestsBlock'
 import IntelligenceTuningBlock from '@/components/lego_blocks/integrations/IntelligenceTuningBlock'
-import { listProvidersOrch, sendChatWithTelemetryOrch, type AiProvider, type AiProviderStatus } from '@/services/orchestrators/chatOrch'
+import {
+  sendChatWithTelemetryOrch,
+  type AiProvider,
+  type AiProviderStatus,
+} from '@/services/orchestrators/chatOrch'
+import { listProvidersBlock, listProviderModelsBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { isCapacitorNative, isElectron } from '@/services/orchestrators/runtimeOrch'
 import { availability, diagnose, runContract, type DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
 import { settingsPingContract } from '@/services/lego_blocks/units/intelligence/contracts/settingsPingContractBlock'
@@ -30,20 +35,16 @@ import {
   getImportedAiLoginStateOrch,
   importAiLoginTransferCodeOrch,
 } from '@/services/orchestrators/aiLoginTransferOrch'
+import { resolveAiSelectionFromProvidersOrch } from '@/services/orchestrators/aiSettingsOrch'
 import {
-  listAiModelOptionsOrch,
-  resolveAiModelForProviderOrch,
-  resolveAiSelectionFromProvidersOrch,
-  resolveAiThinkingForProviderOrch,
-  setAiProviderModelOrch,
-  setAiProviderThinkingOrch,
-  setAiSelectedProviderOrch,
-} from '@/services/orchestrators/aiSettingsOrch'
-import {
-  clearAiTelemetryEventsOrch,
-  listAiTelemetryEventsOrch,
-  type AiTelemetryEvent,
-} from '@/services/orchestrators/aiTelemetryOrch'
+  resolveAiModelForProviderBlock,
+  resolveAiThinkingForProviderBlock,
+  setSelectedAiModelBlock,
+  setSelectedAiThinkingBlock,
+  setSelectedAiProviderBlock,
+} from '@/services/lego_blocks/integrations/aiSettingsBlock'
+import { listAiTelemetryEventsOrch, type AiTelemetryEvent } from '@/services/orchestrators/aiTelemetryOrch'
+import { clearAiTelemetryEventsBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 
 // Settings → AI, in the order it is used: which AI does the work (the app has
@@ -105,7 +106,7 @@ export default function AiSettingsOrch() {
   const [snapshot, setSnapshot] = useState<DiagnosticsSnapshot | null>(null)
   const [probing, setProbing] = useState(false)
   const [backgroundProvider, setBackgroundProvider] = useState<ProviderId>(() => readDefaultProviderBlock())
-  const [thinkingOn, setThinkingOn] = useState(() => resolveAiThinkingForProviderOrch('opensource-ai'))
+  const [thinkingOn, setThinkingOn] = useState(() => resolveAiThinkingForProviderBlock('opensource-ai'))
   const [transferCodeInput, setTransferCodeInput] = useState('')
   const [generatingTransferCode, setGeneratingTransferCode] = useState(false)
   const [telemetryEvents, setTelemetryEvents] = useState<AiTelemetryEvent[]>([])
@@ -129,7 +130,7 @@ export default function AiSettingsOrch() {
   const loadProviders = useCallback(async (options?: { forceBackendRefresh?: boolean }): Promise<boolean> => {
     setLoadingProviders(true)
     try {
-      const items = await listProvidersOrch({ forceBackendRefresh: !!options?.forceBackendRefresh })
+      const items = await listProvidersBlock({ forceBackendRefresh: !!options?.forceBackendRefresh })
       setProviders(items)
       const selection = resolveAiSelectionFromProvidersOrch(items)
       setSelectedProvider(selection?.provider ?? null)
@@ -175,7 +176,7 @@ export default function AiSettingsOrch() {
   // The chat log only refreshes while Advanced is open (no timer otherwise)
   useVisibleIntervalBlock(loadTelemetry, advancedOpen ? 3000 : null)
 
-  const knownModels = selectedProvider ? listAiModelOptionsOrch(selectedProvider) : []
+  const knownModels = selectedProvider ? listProviderModelsBlock(selectedProvider) : []
   const selectedProviderStatus = providers.find(p => p.provider === selectedProvider) ?? null
   const [savedModel, setSavedModel] = useState('')
   const modelDirty = Boolean(selectedProvider) && modelInput.trim() !== savedModel
@@ -183,10 +184,10 @@ export default function AiSettingsOrch() {
   const labelOf = (provider: AiProvider | null) => providers.find(p => p.provider === provider)?.label ?? provider ?? '—'
 
   const onProviderChange = (provider: AiProvider) => {
-    setAiSelectedProviderOrch(provider)
+    setSelectedAiProviderBlock(provider)
     setSelectedProvider(provider)
-    setModelInput(resolveAiModelForProviderOrch(provider))
-    setSavedModel(resolveAiModelForProviderOrch(provider))
+    setModelInput(resolveAiModelForProviderBlock(provider))
+    setSavedModel(resolveAiModelForProviderBlock(provider))
     say(`Chat & writing now use ${labelOf(provider)}.`)
   }
 
@@ -195,9 +196,9 @@ export default function AiSettingsOrch() {
     const normalized = modelInput.trim()
     if (!normalized) { say('Model cannot be empty.', true); return }
     try {
-      setAiProviderModelOrch(selectedProvider, normalized)
-      setModelInput(resolveAiModelForProviderOrch(selectedProvider))
-      setSavedModel(resolveAiModelForProviderOrch(selectedProvider))
+      setSelectedAiModelBlock(selectedProvider, normalized)
+      setModelInput(resolveAiModelForProviderBlock(selectedProvider))
+      setSavedModel(resolveAiModelForProviderBlock(selectedProvider))
       say(`Default model for ${labelOf(selectedProvider)} set to ${normalized}.`)
     } catch (err) {
       say(errorMessage(err, 'Failed to save the model'), true)
@@ -407,7 +408,7 @@ export default function AiSettingsOrch() {
                 <Switch
                   checked={thinkingOn}
                   onCheckedChange={(checked) => {
-                    setAiProviderThinkingOrch('opensource-ai', checked)
+                    setSelectedAiThinkingBlock('opensource-ai', checked)
                     setThinkingOn(checked)
                     say(`Background thinking ${checked ? 'on' : 'off'} by default.`)
                   }}
@@ -475,7 +476,7 @@ export default function AiSettingsOrch() {
             events={telemetryEvents}
             loading={loadingTelemetry}
             onRefresh={loadTelemetry}
-            onClear={() => { clearAiTelemetryEventsOrch(); setTelemetryEvents([]) }}
+            onClear={() => { clearAiTelemetryEventsBlock(); setTelemetryEvents([]) }}
           />
 
           {nativeRuntime && (

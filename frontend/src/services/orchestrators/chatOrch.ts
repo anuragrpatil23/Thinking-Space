@@ -5,12 +5,11 @@ import {
   type ChatSendOptions,
 } from '@/services/lego_blocks/integrations/aiChatBlock'
 import {
-  listProvidersBlock,
   type AiProvider,
   type AiProviderStatus,
-  type ListProvidersBlockOptions,
 } from '@/services/lego_blocks/integrations/aiProviderBlock'
-import { recordAiTelemetryOrch, type AiTelemetryEvent, type RecordAiTelemetryInput } from './aiTelemetryOrch'
+import { type AiTelemetryEvent, type RecordAiTelemetryInput } from './aiTelemetryOrch'
+import { appendAiTelemetryEventBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
 
 export type {
   AiProvider,
@@ -49,18 +48,6 @@ function promptChars(messages: ChatMessage[]): number {
   return messages.reduce((total, msg) => total + (msg.content?.length ?? 0), 0)
 }
 
-export async function listProvidersOrch(options?: ListProvidersBlockOptions): Promise<AiProviderStatus[]> {
-  return listProvidersBlock(options)
-}
-
-export async function sendChatOrch(
-  provider: AiProvider,
-  messages: ChatMessage[],
-  options?: ChatSendOptions,
-): Promise<ChatResponse> {
-  return sendChatBlock(provider, messages, options)
-}
-
 export async function sendChatWithTelemetryOrch(
   provider: AiProvider,
   messages: ChatMessage[],
@@ -83,7 +70,7 @@ export async function sendChatWithTelemetryOrch(
       latency_ms: latencyMs,
     }
 
-    const telemetryEvent = recordAiTelemetryOrch({
+    const telemetryEvent = appendAiTelemetryEventBlock({
       useCase: telemetry.useCase,
       provider: completed.provider,
       model: completed.model || 'unknown',
@@ -105,7 +92,7 @@ export async function sendChatWithTelemetryOrch(
     const respondedAt = nowIso()
     const latencyMs = elapsedMs(started)
     const errorMessage = err instanceof Error ? err.message : String(err)
-    const telemetryEvent = recordAiTelemetryOrch({
+    const telemetryEvent = appendAiTelemetryEventBlock({
       useCase: telemetry.useCase,
       provider,
       model: options?.model?.trim() || 'unknown',

@@ -46,15 +46,15 @@ import {
 } from '@/services/orchestrators/excalidrawHighlighterOrch'
 import {
   FREEHAND_PEN_ID,
-  getDefaultExcalidrawPenDefaultsOrch,
-  readAllExcalidrawPerPresetSettingsOrch,
-  readExcalidrawActivePresetIdOrch,
-  readExcalidrawPenDefaultsOrch,
-  writeAllExcalidrawPerPresetSettingsOrch,
-  writeExcalidrawActivePresetIdOrch,
-  writeExcalidrawPenDefaultsOrch,
-  type ExcalidrawPenDefaultsOrch,
-} from '@/services/orchestrators/excalidrawPenDefaultsOrch'
+  getDefaultExcalidrawPenDefaultsBlock,
+  readAllExcalidrawPerPresetSettingsBlock,
+  readExcalidrawActivePresetIdBlock,
+  readExcalidrawPenDefaultsBlock,
+  writeAllExcalidrawPerPresetSettingsBlock,
+  writeExcalidrawActivePresetIdBlock,
+  writeExcalidrawPenDefaultsBlock,
+  type ExcalidrawPenDefaultsBlock,
+} from '@/services/lego_blocks/units/excalidrawPenDefaultsBlock'
 
 interface RuledNotebookDocumentBlockProps {
   path: string
@@ -277,10 +277,10 @@ export default function RuledNotebookDocumentBlock({
   const [createdSeconds, setCreatedSeconds] = useState<number | null>(null)
   const [inkStrokes, setInkStrokes] = useState<InkStroke[]>([])
   const [tool, setTool] = useState<'off' | 'pen' | 'eraser'>('off')
-  const [penDefaults, setPenDefaults] = useState<ExcalidrawPenDefaultsOrch>(() => getDefaultExcalidrawPenDefaultsOrch())
+  const [penDefaults, setPenDefaults] = useState<ExcalidrawPenDefaultsBlock>(() => getDefaultExcalidrawPenDefaultsBlock())
   const [presets, setPresets] = useState<readonly ExcalidrawHighlighterPresetBlock[]>(EXCALIDRAW_HIGHLIGHTER_PRESETS_ORCH)
   const [activePresetId, setActivePresetId] = useState<string | null>(null)
-  const [perPresetSettings, setPerPresetSettings] = useState<Record<string, ExcalidrawPenDefaultsOrch>>({})
+  const [perPresetSettings, setPerPresetSettings] = useState<Record<string, ExcalidrawPenDefaultsBlock>>({})
   const baseMtimeRef = useRef<number>(0)
   const saveTimerRef = useRef<number | null>(null)
 
@@ -599,9 +599,9 @@ export default function RuledNotebookDocumentBlock({
   /* Mount-once: load persisted pen settings + Obsidian-shared highlighter
      presets. Failures fall back to built-in defaults silently. */
   useEffect(() => {
-    setPenDefaults(readExcalidrawPenDefaultsOrch())
-    setActivePresetId(readExcalidrawActivePresetIdOrch())
-    setPerPresetSettings(readAllExcalidrawPerPresetSettingsOrch())
+    setPenDefaults(readExcalidrawPenDefaultsBlock())
+    setActivePresetId(readExcalidrawActivePresetIdBlock())
+    setPerPresetSettings(readAllExcalidrawPerPresetSettingsBlock())
     let cancelled = false
     void loadExcalidrawHighlighterPresetsOrch().then((p) => {
       if (!cancelled && p.length > 0) setPresets(p)
@@ -609,13 +609,13 @@ export default function RuledNotebookDocumentBlock({
     return () => { cancelled = true }
   }, [])
 
-  const handlePenDefaultsChange = useCallback((next: ExcalidrawPenDefaultsOrch) => {
+  const handlePenDefaultsChange = useCallback((next: ExcalidrawPenDefaultsBlock) => {
     setPenDefaults(next)
-    writeExcalidrawPenDefaultsOrch(next)
+    writeExcalidrawPenDefaultsBlock(next)
     if (activePresetId && activePresetId !== FREEHAND_PEN_ID) {
       setPerPresetSettings((prev) => {
         const merged = { ...prev, [activePresetId]: next }
-        writeAllExcalidrawPerPresetSettingsOrch(merged)
+        writeAllExcalidrawPerPresetSettingsBlock(merged)
         return merged
       })
     }
@@ -627,19 +627,19 @@ export default function RuledNotebookDocumentBlock({
 
   const applyHighlighterPreset = useCallback((presetId: string) => {
     setActivePresetId(presetId)
-    writeExcalidrawActivePresetIdOrch(presetId)
+    writeExcalidrawActivePresetIdBlock(presetId)
     const preset = presets.find((p) => p.id === presetId)
     if (!preset) return
     const stored = perPresetSettings[presetId]
     const presetColor = preset.backgroundColor !== 'transparent' ? preset.backgroundColor : preset.strokeColor
-    const next: ExcalidrawPenDefaultsOrch = stored ?? {
+    const next: ExcalidrawPenDefaultsBlock = stored ?? {
       strokeColor: presetColor !== 'transparent' ? presetColor : penDefaults.strokeColor,
       strokeWidth: preset.strokeWidth > 0 ? preset.strokeWidth : penDefaults.strokeWidth,
       opacity: preset.opacity,
       pressureSensitive: penDefaults.pressureSensitive,
     }
     setPenDefaults(next)
-    writeExcalidrawPenDefaultsOrch(next)
+    writeExcalidrawPenDefaultsBlock(next)
   }, [presets, perPresetSettings, penDefaults])
 
   const handleStrokesErase = useCallback((strokeIds: string[]) => {

@@ -27,7 +27,6 @@ import { useUndertakingDetailBlock } from '@/components/lego_blocks/hooks/units/
 import {
   addUndertakingCommentOrch,
   getUndertakingLinksOrch,
-  listUndertakingSectionsOrch,
   listUndertakingTitlesOrch,
   removeUndertakingCommentOrch,
   tagUndertakingOrch,
@@ -35,6 +34,7 @@ import {
   updateUndertakingHeadOrch,
   type UndertakingLinks,
 } from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 // The page behind an index entry, as a right-hand drawer — the index stays
@@ -94,7 +94,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
   useEffect(() => {
     let cancelled = false
     void Promise.all([
-      listUndertakingSectionsOrch(projectId),
+      listSectionsBlock(projectId),
       listUndertakingTitlesOrch(projectId),
     ]).then(([secs, titles]) => {
       if (cancelled) return

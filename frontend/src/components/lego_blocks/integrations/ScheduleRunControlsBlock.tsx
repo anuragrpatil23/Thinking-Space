@@ -11,13 +11,7 @@ import { AlertCircle, ChevronDown, ChevronRight, Loader2, Play, Trash2 } from 'l
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
-import {
-  deleteAndUnloadScheduleOrch,
-  fireScheduleNowOrch,
-  listScheduleTranscriptsOrch,
-  readScheduleTranscriptOrch,
-  saveAndSyncScheduleOrch,
-} from '@/services/orchestrators/schedulesOrch'
+import { fireScheduleNowOrch } from '@/services/orchestrators/schedulesOrch'
 import {
   getLaunchctlStatusBlock,
   getTelegramConvStatusBlock,
@@ -26,6 +20,10 @@ import {
   type ScheduleStatusBlock,
   type TelegramConvStatusBlock,
   type TranscriptEntryBlock,
+  deleteScheduleBlock,
+  listTranscriptsBlock,
+  readTranscriptBlock,
+  saveScheduleBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
 
 interface Props {
@@ -93,7 +91,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
   const refreshTranscripts = useCallback(async () => {
     setTranscriptsLoading(true)
     try {
-      const next = await listScheduleTranscriptsOrch(spec.key)
+      const next = await listTranscriptsBlock(spec.key)
       setTranscripts(next)
     } catch {
       // ignore — transcripts dir may simply not exist yet
@@ -189,7 +187,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
     setEnabled(next)
     setFeedback({ state: 'running' })
     try {
-      await saveAndSyncScheduleOrch({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
+      await saveScheduleBlock({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
       const refreshed = await getLaunchctlStatusBlock(spec.label).catch(() => null)
       if (refreshed) setStatus(refreshed)
       setFeedback({ state: 'idle' })
@@ -205,7 +203,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
     if (!confirm(`Delete schedule "${spec.title}"? This removes the launchd plist.`)) return
     setFeedback({ state: 'running' })
     try {
-      await deleteAndUnloadScheduleOrch(spec.key)
+      await deleteScheduleBlock(spec.key)
       navigate('/ai/schedules')
       onChanged?.()
     } catch (err) {
@@ -222,7 +220,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
     setOpenTranscript(filename)
     setOpenTranscriptBody('Loading…')
     try {
-      const body = await readScheduleTranscriptOrch(spec.key, filename)
+      const body = await readTranscriptBlock(spec.key, filename)
       setOpenTranscriptBody(body)
     } catch (err) {
       setOpenTranscriptBody(err instanceof Error ? `Failed to read: ${err.message}` : 'Failed to read transcript')

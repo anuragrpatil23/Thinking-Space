@@ -1,45 +1,43 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import type { ParsedExcalidrawScene } from '@/services/orchestrators/excalidrawSceneOrch'
-import {
-  parseExcalidrawSceneOrch,
-} from '@/services/orchestrators/excalidrawSceneOrch'
+import { parseExcalidrawScene, type ParsedExcalidrawScene } from '@/services/lego_blocks/integrations/excalidrawFileBlock'
 import {
   isThinkingSpaceWikilinkHrefBlock,
   parseThinkingSpaceWikilinkHrefBlock,
 } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import { resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import {
-  buildExcalidrawInitialDataOrch,
-  createExcalidrawCanvasApiOrch,
-  type ExcalidrawCanvasApiOrch,
-} from '@/services/orchestrators/excalidrawIntegrationOrch'
+  buildExcalidrawInitialDataBlock,
+  createExcalidrawCanvasApiBlock,
+  type ExcalidrawCanvasApiBlock,
+} from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import {
-  mapPencilPressureToStrokeStyleOrch,
-  nextPencilToolTypeOrch,
   subscribeNativePencilBridgeOrch,
   type NativePencilMetricsEventOrch,
   type PencilPressureStateOrch,
 } from '@/services/orchestrators/pencilBridgeOrch'
+import { mapPencilPressureToStrokeStyleBlock, nextPencilToolTypeBlock } from '@/services/lego_blocks/units/pencilBridgeBlock'
 import {
   EXCALIDRAW_HIGHLIGHTER_PRESETS_ORCH,
-  buildExcalidrawHighlighterAppStatePatchOrch,
-  isExcalidrawHighlighterEnabledOrch,
   loadExcalidrawHighlighterPresetsOrch,
   matchExcalidrawHighlighterPresetOrch,
   type ExcalidrawHighlighterPresetBlock,
 } from '@/services/orchestrators/excalidrawHighlighterOrch'
 import {
-  buildExcalidrawPenDefaultsAppStatePatchOrch,
-  readExcalidrawActivePresetIdOrch,
-  writeExcalidrawActivePresetIdOrch,
-  getDefaultExcalidrawPenDefaultsOrch,
+  buildExcalidrawHighlighterAppStatePatchBlock,
+  isExcalidrawHighlighterEnabledBlock,
+} from '@/services/lego_blocks/units/excalidrawHighlighterBlock'
+import {
+  buildExcalidrawPenDefaultsAppStatePatchBlock,
+  readExcalidrawActivePresetIdBlock,
+  writeExcalidrawActivePresetIdBlock,
+  getDefaultExcalidrawPenDefaultsBlock,
   FREEHAND_PEN_ID,
-  readAllExcalidrawPerPresetSettingsOrch,
-  writeAllExcalidrawPerPresetSettingsOrch,
-  type ExcalidrawPenDefaultsOrch,
-} from '@/services/orchestrators/excalidrawPenDefaultsOrch'
+  readAllExcalidrawPerPresetSettingsBlock,
+  writeAllExcalidrawPerPresetSettingsBlock,
+  type ExcalidrawPenDefaultsBlock,
+} from '@/services/lego_blocks/units/excalidrawPenDefaultsBlock'
 import {
   type SceneAnalysis,
   EMPTY_SCENE_ANALYSIS,
@@ -115,7 +113,7 @@ interface ExcalidrawDocumentBlockProps {
   content: string
   editable?: boolean
   onSceneChange?: (scene: ParsedExcalidrawScene) => void
-  onApiChange?: (api: ExcalidrawCanvasApiOrch | null) => void
+  onApiChange?: (api: ExcalidrawCanvasApiBlock | null) => void
   filePath?: string
   onOpenPath?: (path: string) => void
   /** Publishes a reader for the canvas viewport in world coordinates, so
@@ -165,11 +163,11 @@ export default function ExcalidrawDocumentBlock({
   const parseDurationMsRef = useRef(0)
   const parsedScene = useMemo(() => {
     const started = nowMs()
-    const parsed = parseSceneWithCache(content, parseExcalidrawSceneOrch)
+    const parsed = parseSceneWithCache(content, parseExcalidrawScene)
     parseDurationMsRef.current = nowMs() - started
     return parsed
   }, [content])
-  const [excalidrawApi, setExcalidrawApi] = useState<ExcalidrawCanvasApiOrch | null>(null)
+  const [excalidrawApi, setExcalidrawApi] = useState<ExcalidrawCanvasApiBlock | null>(null)
   const [scrollState, setScrollState] = useState({ scrollX: 0, scrollY: 0, zoom: 1 })
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [containerSize, setContainerSize] = useState({ width: 1, height: 1 })
@@ -223,16 +221,16 @@ export default function ExcalidrawDocumentBlock({
   const [activeHighlighterPresetId, setActiveHighlighterPresetId] = useState<string | null>(null)
   const [currentStrokeWidth, setCurrentStrokeWidth] = useState(2)
   const [showPropertiesPanel, setShowPropertiesPanel] = useState(() => !isIosSurface)
-  const [perPresetSettings, setPerPresetSettings] = useState<Record<string, ExcalidrawPenDefaultsOrch>>(
-    () => readAllExcalidrawPerPresetSettingsOrch()
+  const [perPresetSettings, setPerPresetSettings] = useState<Record<string, ExcalidrawPenDefaultsBlock>>(
+    () => readAllExcalidrawPerPresetSettingsBlock()
   )
-  const perPresetSettingsRef = useRef<Record<string, ExcalidrawPenDefaultsOrch>>({})
+  const perPresetSettingsRef = useRef<Record<string, ExcalidrawPenDefaultsBlock>>({})
   perPresetSettingsRef.current = perPresetSettings
 
   const activePenKey = activeHighlighterPresetId ?? FREEHAND_PEN_ID
   const activePenKeyRef = useRef(activePenKey)
   activePenKeyRef.current = activePenKey
-  const penDefaults = useMemo((): ExcalidrawPenDefaultsOrch => {
+  const penDefaults = useMemo((): ExcalidrawPenDefaultsBlock => {
     const saved = perPresetSettings[activePenKey]
     if (saved) return saved
     if (activeHighlighterPresetId) {
@@ -246,7 +244,7 @@ export default function ExcalidrawDocumentBlock({
         }
       }
     }
-    return getDefaultExcalidrawPenDefaultsOrch()
+    return getDefaultExcalidrawPenDefaultsBlock()
   }, [activePenKey, activeHighlighterPresetId, highlighterPresets, perPresetSettings])
 
   // ---------------------------------------------------------------------------
@@ -273,7 +271,7 @@ export default function ExcalidrawDocumentBlock({
 
   const initialData = useMemo(() => {
     if (!parsedScene) return null
-    return buildExcalidrawInitialDataOrch(parsedScene, editable)
+    return buildExcalidrawInitialDataBlock(parsedScene, editable)
   }, [editable, parsedScene])
   const isLargeScene = (parsedScene?.elements.length ?? 0) >= LARGE_SCENE_ELEMENT_THRESHOLD
   const useLightweightMiniMapMode = isIosSurface
@@ -542,7 +540,7 @@ export default function ExcalidrawDocumentBlock({
     const preset = highlighterPresets.find((item) => item.id === presetId)
     if (!preset) return
     const appState = excalidrawApi.getAppStateBlock()
-    const presetPatch = buildExcalidrawHighlighterAppStatePatchOrch(preset, appState)
+    const presetPatch = buildExcalidrawHighlighterAppStatePatchBlock(preset, appState)
     const nextStrokeOptionsBase = isObjectLike(appState.currentStrokeOptions)
       ? appState.currentStrokeOptions as Record<string, unknown>
       : {}
@@ -557,7 +555,7 @@ export default function ExcalidrawDocumentBlock({
         ...presetStrokeOptions,
       },
     }
-    const defaultsPatch = buildExcalidrawPenDefaultsAppStatePatchOrch(penDefaults, nextAppState)
+    const defaultsPatch = buildExcalidrawPenDefaultsAppStatePatchBlock(penDefaults, nextAppState)
     const defaultsStrokeOptions = isObjectLike(defaultsPatch.currentStrokeOptions)
       ? defaultsPatch.currentStrokeOptions as Record<string, unknown>
       : {}
@@ -572,7 +570,7 @@ export default function ExcalidrawDocumentBlock({
     })
     setActiveHighlighterPresetId(preset.id)
     lastSelectedPresetIdRef.current = preset.id
-    writeExcalidrawActivePresetIdOrch(preset.id)
+    writeExcalidrawActivePresetIdBlock(preset.id)
     // Sync stroke width display from the applied preset or current state
     const nextWidth = typeof defaultsPatch.currentItemStrokeWidth === 'number'
       ? defaultsPatch.currentItemStrokeWidth
@@ -587,23 +585,23 @@ export default function ExcalidrawDocumentBlock({
     excalidrawApi.updateAppStateBlock({ currentItemStrokeWidth: width })
     setCurrentStrokeWidth(width)
     const key = activePenKeyRef.current
-    const current = perPresetSettingsRef.current[key] ?? getDefaultExcalidrawPenDefaultsOrch()
+    const current = perPresetSettingsRef.current[key] ?? getDefaultExcalidrawPenDefaultsBlock()
     const nextDefaults = { ...current, strokeWidth: width }
     const nextPerPresetSettings = { ...perPresetSettingsRef.current, [key]: nextDefaults }
     setPerPresetSettings(nextPerPresetSettings)
-    writeAllExcalidrawPerPresetSettingsOrch(nextPerPresetSettings)
+    writeAllExcalidrawPerPresetSettingsBlock(nextPerPresetSettings)
   }, [editable, excalidrawApi])
 
-  const handlePenDefaultsChange = useCallback((nextDefaults: ExcalidrawPenDefaultsOrch) => {
+  const handlePenDefaultsChange = useCallback((nextDefaults: ExcalidrawPenDefaultsBlock) => {
     const key = activePenKeyRef.current
     const nextPerPresetSettings = { ...perPresetSettingsRef.current, [key]: nextDefaults }
     setPerPresetSettings(nextPerPresetSettings)
-    writeAllExcalidrawPerPresetSettingsOrch(nextPerPresetSettings)
+    writeAllExcalidrawPerPresetSettingsBlock(nextPerPresetSettings)
     setCurrentStrokeWidth(nextDefaults.strokeWidth)
     if (!editable || !excalidrawApi) return
     const appState = excalidrawApi.getAppStateBlock()
     excalidrawApi.updateAppStateBlock(
-      buildExcalidrawPenDefaultsAppStatePatchOrch(nextDefaults, appState),
+      buildExcalidrawPenDefaultsAppStatePatchBlock(nextDefaults, appState),
     )
   }, [editable, excalidrawApi])
 
@@ -735,7 +733,7 @@ export default function ExcalidrawDocumentBlock({
     if (!editable || !excalidrawApi) return
     const appState = excalidrawApi.getAppStateBlock()
     const currentType = readActiveToolType(appState)
-    const nextType = nextPencilToolTypeOrch(currentType)
+    const nextType = nextPencilToolTypeBlock(currentType)
     const activeToolRaw = appState.activeTool
     const activeToolBase = activeToolRaw && typeof activeToolRaw === 'object'
       ? activeToolRaw as Record<string, unknown>
@@ -751,9 +749,9 @@ export default function ExcalidrawDocumentBlock({
     if (!editable || !excalidrawApi) return
     const appState = excalidrawApi.getAppStateBlock()
     if (readActiveToolType(appState) !== 'freedraw') return
-    if (isExcalidrawHighlighterEnabledOrch(appState)) return
+    if (isExcalidrawHighlighterEnabledBlock(appState)) return
     const currentOpacity = readCurrentOpacityFromAppState(appState)
-    const mapped = mapPencilPressureToStrokeStyleOrch(event, pencilPressureStateRef.current, {
+    const mapped = mapPencilPressureToStrokeStyleBlock(event, pencilPressureStateRef.current, {
       minOpacity: currentOpacity,
       maxOpacity: currentOpacity,
     })
@@ -943,7 +941,7 @@ export default function ExcalidrawDocumentBlock({
     if (!editable || !excalidrawApi) return
     if (appliedInitialDefaultsRef.current) return
 
-    const savedPresetId = readExcalidrawActivePresetIdOrch()
+    const savedPresetId = readExcalidrawActivePresetIdBlock()
     if (savedPresetId) {
       const preset = highlighterPresets.find(p => p.id === savedPresetId)
       // If preset definitions haven't loaded from vault yet, wait for them
@@ -957,7 +955,7 @@ export default function ExcalidrawDocumentBlock({
     } else {
       const appState = excalidrawApi.getAppStateBlock()
       excalidrawApi.updateAppStateBlock(
-        buildExcalidrawPenDefaultsAppStatePatchOrch(penDefaults, appState),
+        buildExcalidrawPenDefaultsAppStatePatchBlock(penDefaults, appState),
       )
     }
   }, [editable, excalidrawApi, highlighterPresets, applyHighlighterPreset, penDefaults])
@@ -1348,7 +1346,7 @@ export default function ExcalidrawDocumentBlock({
         <ExcalidrawCanvas
           key={documentKey}
           theme={excalidrawTheme}
-          excalidrawAPI={(api: unknown) => setExcalidrawApi(createExcalidrawCanvasApiOrch(api))}
+          excalidrawAPI={(api: unknown) => setExcalidrawApi(createExcalidrawCanvasApiBlock(api))}
           initialData={initialData as any}
           viewModeEnabled={!editable}
           autoFocus={editable}

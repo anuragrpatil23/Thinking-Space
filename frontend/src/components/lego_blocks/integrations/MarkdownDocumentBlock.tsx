@@ -53,22 +53,23 @@ import {
   readAllDraftsBlock,
   resolveDraftBlock,
 } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
-import type { ExcalidrawCanvasApiOrch } from '@/services/orchestrators/excalidrawIntegrationOrch'
+import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import {
-  buildObsidianOpenUrlOrch,
-  isThinkingSpaceWikilinkHrefOrch,
-  parseThinkingSpaceWikilinkHrefOrch,
   resolveWikilinkAssetTargetOrch,
   remarkObsidianWikilinksOrch,
   resolveWikilinkTargetOrch,
 } from '@/services/orchestrators/obsidianLinkOrch'
+import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import {
+  isThinkingSpaceWikilinkHrefBlock,
+  parseThinkingSpaceWikilinkHrefBlock,
+} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import {
   getAbsolutePathForClipboardOrch,
   getOpenInSystemLabelOrch,
-  getRelativePathForClipboardOrch,
   openFileInNewTabOrch,
   openExternalUrlOrch,
   openFileInNewWindowOrch,
@@ -76,6 +77,7 @@ import {
   openVaultPathInSystemOrch,
   renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/ReadingTextMarksBlock'
@@ -109,10 +111,10 @@ import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMe
 import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import {
-  readMarkdownEditorSettingsOrch,
+  DOCUMENT_FONT_STACKS_BLOCK,
+  readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
-} from '@/services/orchestrators/markdownEditorSettingsOrch'
-import { DOCUMENT_FONT_STACKS_BLOCK } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+} from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 import {
   addGlobalSyncRefreshListenerBlock,
@@ -284,13 +286,13 @@ function MarkdownWikilinkImageBlock({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!src || !isThinkingSpaceWikilinkHrefOrch(src)) {
+    if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
       setImageUrl(null)
       setError(null)
       return
     }
 
-    const parsed = parseThinkingSpaceWikilinkHrefOrch(src)
+    const parsed = parseThinkingSpaceWikilinkHrefBlock(src)
     if (!parsed?.target) {
       setImageUrl(null)
       setError('Invalid embedded image target.')
@@ -333,7 +335,7 @@ function MarkdownWikilinkImageBlock({
     }
   }, [currentPath, src])
 
-  if (!src || !isThinkingSpaceWikilinkHrefOrch(src)) {
+  if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
     return <img src={src} alt={alt ?? ''} />
   }
 
@@ -407,7 +409,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
-    () => readMarkdownEditorSettingsOrch(),
+    () => readMarkdownEditorSettingsBlock(),
   )
   // Auto-save is the only mode (manual removed 2026-10-28). This is just the
   // hover time for the status line.
@@ -446,7 +448,7 @@ function MarkdownTextDocumentRuntimeBlock({
   }, [isIosPhone, active])
   const manualSaveFeedbackTimeoutRef = useRef<number | null>(null)
   const excalidrawSceneRef = useRef<ParsedExcalidrawScene | null>(null)
-  const excalidrawApiRef = useRef<ExcalidrawCanvasApiOrch | null>(null)
+  const excalidrawApiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
   const ignoreInitialExcalidrawChangeRef = useRef(true)
   const [hasExcalidrawChanges, setHasExcalidrawChanges] = useState(false)
   /** Set when the shrink guard refuses an auto-save. Auto-save must not simply
@@ -707,7 +709,7 @@ function MarkdownTextDocumentRuntimeBlock({
     ? path.slice(0, path.lastIndexOf('/')) || '/'
     : path.split('/').slice(0, -1).join(' / ')
   const canRenameInHeader = !isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
-  const obsidianUrl = buildObsidianOpenUrlOrch(path)
+  const obsidianUrl = buildObsidianOpenUrl(path)
   const openInSystemLabel = getOpenInSystemLabelOrch()
   const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
   const openInSystemButtonLabel = openInSystemLabel ?? 'System'
@@ -1203,8 +1205,8 @@ function MarkdownTextDocumentRuntimeBlock({
 
   // Which note a link points at, for its hover card: the same resolution a click uses.
   const resolveLinkPreviewPath = useCallback(async (href: string): Promise<string | null> => {
-    if (isThinkingSpaceWikilinkHrefOrch(href)) {
-      const parsed = parseThinkingSpaceWikilinkHrefOrch(href)
+    if (isThinkingSpaceWikilinkHrefBlock(href)) {
+      const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
       if (!parsed) return null
       const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target: parsed.target })
       const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target: parsed.target })
@@ -1222,7 +1224,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const markdownComponents = useMemo(() => {
     return {
       a: ({ href, children, ...props }: MarkdownAnchorProps) => {
-        const isWikilink = isThinkingSpaceWikilinkHrefOrch(href)
+        const isWikilink = isThinkingSpaceWikilinkHrefBlock(href)
 
         const onClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
           if (!isWikilink || !href) {
@@ -1282,7 +1284,7 @@ function MarkdownTextDocumentRuntimeBlock({
           setNavigationError(null)
           const openPlace = linkOpenPlaceBlock(event)
 
-          const parsed = parseThinkingSpaceWikilinkHrefOrch(href)
+          const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
           if (!parsed) {
             setNavigationError('Invalid wikilink target.')
             return
@@ -1599,7 +1601,7 @@ function MarkdownTextDocumentRuntimeBlock({
     excalidrawJournal.setBaseline(path, elements as unknown as ExcalidrawElementLikeBlock[])
   }, [content, excalidrawJournal, isExcalidrawDoc, path])
 
-  const handleExcalidrawApiChange = useCallback((api: ExcalidrawCanvasApiOrch | null) => {
+  const handleExcalidrawApiChange = useCallback((api: ExcalidrawCanvasApiBlock | null) => {
     excalidrawApiRef.current = api
     if (!isExcalidrawDoc) return
     preserveExcalidrawCrashMarkerOnUnmountRef.current = true
@@ -1917,8 +1919,8 @@ function MarkdownTextDocumentRuntimeBlock({
 
       await yieldToNextFrame()
       // Already loaded: the canvas this scene came from runs on the same module.
-      const { serializeExcalidrawSceneOrch } = await import('@/services/orchestrators/excalidrawSceneOrch')
-      const contentToSave = serializeExcalidrawSceneOrch(content, sceneForSave)
+      const { serializeExcalidrawScene } = await import('@/services/lego_blocks/integrations/excalidrawFileBlock')
+      const contentToSave = serializeExcalidrawScene(content, sceneForSave)
       if (contentToSave === content) {
         setHasExcalidrawChanges(false)
         excalidrawSaveOkRef.current = true
@@ -2108,7 +2110,7 @@ function MarkdownTextDocumentRuntimeBlock({
     {
       key: 'copy-rel',
       label: 'Copy Relative Path',
-      onClick: () => { void navigator.clipboard.writeText(getRelativePathForClipboardOrch(path)) },
+      onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
   ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path])
 
@@ -2955,7 +2957,7 @@ function ReaderDocumentRuntimeBlock({
     {
       key: 'copy-rel',
       label: 'Copy Relative Path',
-      onClick: () => { void navigator.clipboard.writeText(getRelativePathForClipboardOrch(path)) },
+      onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
   ], [canOpenInSystem, handleOpenInSystem, onOpenPath, openInSystemButtonLabel, path])
 

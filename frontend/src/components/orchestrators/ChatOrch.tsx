@@ -28,16 +28,15 @@ import {
   type AiProviderStatus,
   type ChatMessage,
   type ChatResponse,
-  listProvidersOrch,
   sendChatWithTelemetryOrch,
 } from '@/services/orchestrators/chatOrch'
+import { listProvidersBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
+import { resolveAiSelectionFromProvidersOrch, resolveAiSelectionOrch } from '@/services/orchestrators/aiSettingsOrch'
 import {
-  resolveAiThinkingForScopeProviderOrch,
-  resolveAiSelectionFromProvidersOrch,
-  resolveAiSelectionOrch,
-  setAiScopeProviderThinkingOrch,
-  setAiSelectedProviderOrch,
-} from '@/services/orchestrators/aiSettingsOrch'
+  resolveAiThinkingForScopeProviderBlock,
+  setSelectedAiThinkingForScopeBlock,
+  setSelectedAiProviderBlock,
+} from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import { readAiWebsitesOrch } from '@/services/orchestrators/aiWebsiteOrch'
 import type { AiWebsiteBlock } from '@/services/lego_blocks/units/aiWebsiteBlock'
 import {
@@ -144,7 +143,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
 
   useEffect(() => {
     void readAiWebsitesOrch().then(setAiWebsites)
-    listProvidersOrch()
+    listProvidersBlock()
       .then((p) => {
         setProviders(p)
         const selection = resolveAiSelectionFromProvidersOrch(p, { scope: 'chat' })
@@ -152,7 +151,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
         setSelectedModel(selection?.model ?? null)
         setThinkEnabled(
           selection?.provider === 'opensource-ai'
-            ? resolveAiThinkingForScopeProviderOrch('chat', 'opensource-ai')
+            ? resolveAiThinkingForScopeProviderBlock('chat', 'opensource-ai')
             : true,
         )
       })
@@ -170,7 +169,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
     setSelectedModel(selection?.model ?? null)
     setThinkEnabled(
       selection?.provider === 'opensource-ai'
-        ? resolveAiThinkingForScopeProviderOrch('chat', 'opensource-ai')
+        ? resolveAiThinkingForScopeProviderBlock('chat', 'opensource-ai')
         : true,
     )
   }, [providers, selectedProvider])
@@ -249,7 +248,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
       }
       setSelectedModel(selection.model)
       const resolvedThinkEnabled = selection.provider === 'opensource-ai'
-        ? resolveAiThinkingForScopeProviderOrch('chat', 'opensource-ai')
+        ? resolveAiThinkingForScopeProviderBlock('chat', 'opensource-ai')
         : true
       setThinkEnabled(resolvedThinkEnabled)
       const { response } = await sendChatWithTelemetryOrch(
@@ -376,9 +375,9 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
                       onClick={() => pushDetailIfPhone(() => {
                         setSelectedWebsiteId(null)
                         setSelectedProvider(p.provider)
-                        setAiSelectedProviderOrch(p.provider)
+                        setSelectedAiProviderBlock(p.provider)
                         if (p.provider === 'opensource-ai') {
-                          setThinkEnabled(resolveAiThinkingForScopeProviderOrch('chat', 'opensource-ai'))
+                          setThinkEnabled(resolveAiThinkingForScopeProviderBlock('chat', 'opensource-ai'))
                         }
                       })}
                       className={cn(
@@ -479,7 +478,7 @@ export default function ChatOrch({ active = true }: ChatOrchProps) {
                       checked={thinkEnabled}
                       onCheckedChange={(checked) => {
                         setThinkEnabled(checked)
-                        setAiScopeProviderThinkingOrch('chat', 'opensource-ai', checked)
+                        setSelectedAiThinkingForScopeBlock('chat', 'opensource-ai', checked)
                       }}
                     />
                   </label>

@@ -37,10 +37,9 @@ vi.mock('@/services/orchestrators/executionProgressOrch', () => ({
   listInProgressExecutionTasksOrch: async () => [],
 }))
 vi.mock('@/services/orchestrators/vaultSyncOrch', () => ({ smartSync: async () => undefined }))
-vi.mock('@/services/orchestrators/backlogProjectOrch', () => ({
-  THINKING_ORGANIZER_DIR: 'thinking-organizer',
-  getVaultFsOrch: () => ({}),
-  hierarchyToExcalidrawMdOrch: () => '',
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async importOriginal => ({
+  ...await importOriginal<object>(),
+  getVaultFS: () => ({}),
 }))
 vi.mock('@/services/lego_blocks/integrations/organizerUiStateBlock', async importOriginal => ({
   ...await importOriginal<object>(),

@@ -1,5 +1,4 @@
 import {
-  clearExtensionRegistryBlock,
   getExtensionRegistryRecordBlock,
   listExtensionRegistryBlock,
   replaceExtensionRegistryBlock,
@@ -9,11 +8,8 @@ import {
 } from '@/services/lego_blocks/integrations/extensionRegistryBlock'
 import { getVaultFS, isCapacitorNative, isElectron, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { parseExtensionActionsFromManifestBlock } from '@/services/lego_blocks/integrations/extensionActionBlock'
-import {
-  resolveExtensionManifestCompatibilityOrch,
-  validateExtensionManifestOrch,
-  type ExtensionHostCompatibilityInput,
-} from './extensionHostOrch'
+import { resolveExtensionManifestCompatibilityOrch, type ExtensionHostCompatibilityInput } from './extensionHostOrch'
+import { parseExtensionManifestBlock } from '@/services/lego_blocks/units/extensionManifestBlock'
 
 const DEFAULT_EXTENSIONS_ROOT = '.extensions'
 const DEFAULT_DEACTIVATED_MESSAGE = 'Extension deactivated by user.'
@@ -83,14 +79,6 @@ export async function reloadExtensionOrch(input: ExtensionReloadInput): Promise<
     runtimeTarget,
   })
   return upsertExtensionRegistryRecordBlock(loaded)
-}
-
-export function listRegisteredExtensionsOrch(): ExtensionRuntimeRecord[] {
-  return listExtensionRegistryBlock()
-}
-
-export function clearExtensionRegistryOrch(): void {
-  clearExtensionRegistryBlock()
 }
 
 export function deactivateExtensionOrch(
@@ -217,7 +205,7 @@ async function loadExtensionFolder(input: LoadExtensionFolderInput): Promise<Ext
     })
   }
 
-  const parsed = validateExtensionManifestOrch(manifestJson)
+  const parsed = parseExtensionManifestBlock(manifestJson)
   if (!parsed.ok) {
     return buildRecord({
       registryKey: folder,

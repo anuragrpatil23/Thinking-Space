@@ -5,7 +5,8 @@ import {
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { extractJsonObjectBlock } from '@/services/lego_blocks/units/jsonReplyBlock'
 import { sendChatWithTelemetryOrch, type AiProvider } from './chatOrch'
-import { resolveAiSelectionOrch, resolveAiThinkingForScopeProviderOrch } from './aiSettingsOrch'
+import { resolveAiSelectionOrch } from './aiSettingsOrch'
+import { resolveAiThinkingForScopeProviderBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 
 /**
  * Drafting the answer to "what is this work?" for a hand-picked set of chains.
@@ -144,7 +145,7 @@ export async function draftUndertakingForSessionsOrch(params: {
       {
         model: selection.model,
         opensourceAi: selection.provider === 'opensource-ai'
-          ? { think: resolveAiThinkingForScopeProviderOrch('ai_activity', 'opensource-ai') }
+          ? { think: resolveAiThinkingForScopeProviderBlock('ai_activity', 'opensource-ai') }
           : undefined,
       },
       {

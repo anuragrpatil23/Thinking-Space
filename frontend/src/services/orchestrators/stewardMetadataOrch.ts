@@ -2,9 +2,11 @@ import { createNote, parseNote, stringifyNote } from '@/services/lego_blocks/uni
 import { getVaultFS } from './runtimeOrch'
 import { syncSingleFile } from './vaultSyncOrch'
 import { sendChatWithTelemetryOrch, type AiProvider } from './chatOrch'
-import { recordAiTelemetryOrch, type AiTelemetryEvent } from './aiTelemetryOrch'
+import { type AiTelemetryEvent } from './aiTelemetryOrch'
+import { appendAiTelemetryEventBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
 import { findSimilarGroupedMatchesOrch, type SimilarityGroupedMatches } from './similarityOrch'
-import { resolveAiSelectionOrch, resolveAiThinkingForScopeProviderOrch } from './aiSettingsOrch'
+import { resolveAiSelectionOrch } from './aiSettingsOrch'
+import { resolveAiThinkingForScopeProviderBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 
 export interface StewardMetadataSuggestion {
   summary: string
@@ -178,7 +180,7 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
   const heuristicIdea = ideaCandidates[0]?.key
   const heuristicTelemetry = (reason: string): AiTelemetryEvent => {
     const now = new Date().toISOString()
-    return recordAiTelemetryOrch({
+    return appendAiTelemetryEventBlock({
       useCase: 'steward.metadata.proposal_generation',
       provider: 'heuristic',
       model: 'heuristic-v1',
@@ -248,7 +250,7 @@ export async function generateStewardMetadataSuggestionForFileOrch(filePath: str
       {
         model: selection.model,
         opensourceAi: selection.provider === 'opensource-ai'
-          ? { think: resolveAiThinkingForScopeProviderOrch('steward_metadata', 'opensource-ai') }
+          ? { think: resolveAiThinkingForScopeProviderBlock('steward_metadata', 'opensource-ai') }
           : undefined,
       },
       {

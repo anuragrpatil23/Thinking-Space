@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AiProvider } from '@/services/orchestrators/chatOrch'
 import { runAiAssistOrch, type AiAssistAction, type RunAiAssistResult } from '@/services/orchestrators/aiAssistOrch'
+import { resolveAiSelectionOrch } from '@/services/orchestrators/aiSettingsOrch'
+import { listProviderModelsBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import {
-  listAiModelOptionsOrch,
-  resolveAiSelectionOrch,
-  resolveAiThinkingForScopeProviderOrch,
-  setAiScopeProviderOrch,
-  setAiScopeProviderModelOrch,
-  setAiScopeProviderThinkingOrch,
-} from '@/services/orchestrators/aiSettingsOrch'
+  resolveAiThinkingForScopeProviderBlock,
+  setSelectedAiProviderForScopeBlock,
+  setSelectedAiModelForScopeBlock,
+  setSelectedAiThinkingForScopeBlock,
+} from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import {
   listAiAssistPromptHistoryOrch,
   recordAiAssistPromptHistoryOrch,
@@ -99,7 +99,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
       })) ?? [],
     )
     if (selection?.provider) {
-      const providerKnownModels = listAiModelOptionsOrch(selection.provider)
+      const providerKnownModels = listProviderModelsBlock(selection.provider)
       const providerResolvedModel = selection.providers.find(item => item.provider === selection.provider)?.model?.trim() ?? ''
       const resolvedSelectionModel = selection.model.trim()
       const ordered = [resolvedSelectionModel, providerResolvedModel, ...providerKnownModels]
@@ -109,7 +109,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
       setSelectedModelOptions([])
     }
     const nextThinkEnabled = selection?.provider === 'opensource-ai'
-      ? resolveAiThinkingForScopeProviderOrch(options.scope, 'opensource-ai')
+      ? resolveAiThinkingForScopeProviderBlock(options.scope, 'opensource-ai')
       : true
     setThinkEnabledState(nextThinkEnabled)
     return selection
@@ -152,7 +152,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
 
   const setThinkEnabled = useCallback((enabled: boolean) => {
     setThinkEnabledState(enabled)
-    setAiScopeProviderThinkingOrch(options.scope, 'opensource-ai', enabled)
+    setSelectedAiThinkingForScopeBlock(options.scope, 'opensource-ai', enabled)
   }, [options.scope])
 
   const setSelectedProviderValue = useCallback((provider: AiProvider) => {
@@ -161,7 +161,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
       ...(options.syncedProviderScopes ?? []),
     ]))
     for (const scope of scopesToUpdate) {
-      setAiScopeProviderOrch(scope, provider)
+      setSelectedAiProviderForScopeBlock(scope, provider)
     }
     void syncSelection()
   }, [options.scope, options.syncedProviderScopes, syncSelection])
@@ -175,7 +175,7 @@ export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions)
       ...(options.syncedModelScopes ?? []),
     ]))
     for (const scope of scopesToUpdate) {
-      setAiScopeProviderModelOrch(scope, selectedProvider, normalizedModel)
+      setSelectedAiModelForScopeBlock(scope, selectedProvider, normalizedModel)
     }
     setSelectedModelState(normalizedModel)
     setSelectedModelOptions((current) => (

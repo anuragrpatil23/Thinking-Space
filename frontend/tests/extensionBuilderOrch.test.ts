@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import { setCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
-import { clearExtensionRegistryOrch } from '@/services/orchestrators/extensionLoaderOrch'
+import { clearExtensionRegistryBlock } from '@/services/lego_blocks/integrations/extensionRegistryBlock'
 import {
   generateExtensionArtifactsOrch,
   saveGeneratedExtensionArtifactsOrch,
@@ -188,7 +188,7 @@ describe('extensionBuilderOrch', () => {
       yaml_fields_auto_heal_enabled: false,
       hybrid_sync_reconciliation_enabled: false,
     })
-    clearExtensionRegistryOrch()
+    clearExtensionRegistryBlock()
   })
 
   it('generates, previews, saves, activates, and runs at least one extension action', async () => {

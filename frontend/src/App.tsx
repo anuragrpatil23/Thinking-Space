@@ -110,7 +110,7 @@ import { useAppFrontTriggerBlock } from './personal_extension/components/lego_bl
 import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { PrivateSiResearchBlock, PrivateTextbooksBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
-import { deriveAdaptiveShellStateOrch } from './services/orchestrators/uiNavigationOrch'
+import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
 import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync, type SyncResult } from './services/orchestrators/vaultSyncOrch'
 import { startVaultLiveRefresh } from './services/orchestrators/vaultLiveRefreshOrch'
@@ -137,16 +137,18 @@ import {
   type WindowContextBlock,
 } from './services/lego_blocks/units/windowContextBlock'
 import {
-  readScheduledTaskLastAttemptByIdOrch,
-  readSchedulerSettingsOrch,
-  sanitizeSchedulerSettingsOrch,
-  writeScheduledTaskLastAttemptAtOrch,
-  writeSchedulerSettingsOrch,
   getNextScheduledTaskRunAtOrch,
   getPreviousScheduledTaskRunAtOrch,
   type SchedulerSettingsBlock,
   type ScheduledTaskBlock,
 } from './services/orchestrators/schedulerSettingsOrch'
+import {
+  readScheduledTaskLastAttemptByIdBlock,
+  readSchedulerSettingsBlock,
+  sanitizeSchedulerSettingsBlock,
+  writeScheduledTaskLastAttemptAtBlock,
+  writeSchedulerSettingsBlock,
+} from './services/lego_blocks/integrations/schedulerSettingsBlock'
 import { writeFileActivityIgnoredPaths } from './services/orchestrators/fileActivityOrch'
 import {
   BROWSER_VAULT_ROOT_BLOCK,
@@ -636,7 +638,7 @@ function App() {
   const [syncActionRunning, setSyncActionRunning] = useState<'sync' | 'rebuild' | null>(null)
   const [gitActionRunning, setGitActionRunning] = useState<'commit' | 'push' | null>(null)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
-    () => readSchedulerSettingsOrch(),
+    () => readSchedulerSettingsBlock(),
   )
   const [syncToolsWidth, setSyncToolsWidth] = useState(96)
   const [topChromeMenuWidth, setTopChromeMenuWidth] = useState(0)
@@ -992,7 +994,7 @@ function App() {
     [activeWorkspaceTabId, workspaceTabItems],
   )
 
-  const shell = useMemo(() => deriveAdaptiveShellStateOrch(layout), [layout])
+  const shell = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
   const keyboardVisible = layout.keyboardVisible
   const forceCompactNavForIosKeyboard = layout.surface === 'capacitor-ios' && keyboardVisible
   const compactNav = shell.compactNav || forceCompactNavForIosKeyboard
@@ -1741,14 +1743,14 @@ function App() {
   }, [needsVaultSetup, syncActionRunning])
 
   const handleSchedulerSettingsChange = useCallback((nextSettings: SchedulerSettingsBlock) => {
-    const saved = writeSchedulerSettingsOrch(nextSettings)
+    const saved = writeSchedulerSettingsBlock(nextSettings)
     setSchedulerSettings(saved)
     // Persist to vault for cross-device sync
     void setSchedulerTasksPreferenceOrch(saved.tasks)
   }, [])
 
   const runScheduledTask = useCallback((task: ScheduledTaskBlock) => {
-    writeScheduledTaskLastAttemptAtOrch(task.id, Date.now())
+    writeScheduledTaskLastAttemptAtBlock(task.id, Date.now())
     if (task.action === 'vault_sync') {
       void runSyncAction('sync', { source: 'background' })
     }
@@ -2353,7 +2355,7 @@ function App() {
     if (enabledTasks.length === 0) return
 
     const nowMs = Date.now()
-    const lastAttemptById = readScheduledTaskLastAttemptByIdOrch()
+    const lastAttemptById = readScheduledTaskLastAttemptByIdBlock()
     let overdueTask: ScheduledTaskBlock | null = null
     let overdueRunAt = Number.POSITIVE_INFINITY
     let nextTask: ScheduledTaskBlock | null = null
@@ -2439,11 +2441,11 @@ function App() {
         setWebullTabIconText(preferences.webullTabIconText || '')
         // Sync scheduler tasks from vault (overrides localStorage)
         if (preferences.schedulerTasks.length > 0) {
-          const vaultSchedulerSettings = sanitizeSchedulerSettingsOrch({
+          const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
             tasks: preferences.schedulerTasks as unknown as ScheduledTaskBlock[],
           })
           setSchedulerSettings(vaultSchedulerSettings)
-          writeSchedulerSettingsOrch(vaultSchedulerSettings)
+          writeSchedulerSettingsBlock(vaultSchedulerSettings)
         }
         // Sync file activity ignored paths from vault
         if (preferences.fileActivityIgnoredPaths.length > 0) {

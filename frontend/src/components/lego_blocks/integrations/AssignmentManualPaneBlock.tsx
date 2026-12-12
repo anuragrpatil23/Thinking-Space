@@ -9,11 +9,8 @@ import {
   mintFromSelectionOrch,
   type QueueSessionBlock,
 } from '@/services/orchestrators/assignmentQueueOrch'
-import {
-  listUndertakingSectionsOrch,
-  listUndertakingTitlesOrch,
-  listUnfedTasksOrch,
-} from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { listUndertakingTitlesOrch, listUnfedTasksOrch } from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import ActionBlock from '@/components/lego_blocks/units/AssignmentActionBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { Task } from '@/services/lego_blocks/units/aiActivityTaskBlock'
@@ -157,7 +154,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
     if (!projectId) return
     let alive = true
     void listUndertakingTitlesOrch(projectId).then(list => { if (alive) setTitles(list) })
-    void listUndertakingSectionsOrch(projectId).then(list => {
+    void listSectionsBlock(projectId).then(list => {
       if (!alive) return
       setSections(list)
       setDraftSection(current => current || list[0]?.key || '')

@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { resolveAiSelectionOrch } from '@/services/orchestrators/aiSettingsOrch'
 import {
-  getAiSettingsOrch,
-  resolveAiProviderForScopeOrch,
-  resolveAiModelForScopeProviderOrch,
-  resolveAiModelForProviderOrch,
-  resolveAiSelectionOrch,
-  setAiProviderModelOrch,
-  setAiScopeProviderOrch,
-  setAiScopeProviderModelOrch,
-  setAiSelectedProviderOrch,
-} from '@/services/orchestrators/aiSettingsOrch'
+  readAiSettingsBlock,
+  resolveAiProviderForScopeBlock,
+  resolveAiModelForScopeProviderBlock,
+  resolveAiModelForProviderBlock,
+  setSelectedAiModelBlock,
+  setSelectedAiProviderForScopeBlock,
+  setSelectedAiModelForScopeBlock,
+  setSelectedAiProviderBlock,
+} from '@/services/lego_blocks/integrations/aiSettingsBlock'
 
 const listProvidersBlockMock = vi.fn()
 
@@ -46,8 +46,8 @@ describe('aiSettingsOrch', () => {
   })
 
   it('resolves selected provider/model from persisted settings', async () => {
-    setAiSelectedProviderOrch('codex-cli')
-    setAiProviderModelOrch('codex-cli', 'gpt-5-codex')
+    setSelectedAiProviderBlock('codex-cli')
+    setSelectedAiModelBlock('codex-cli', 'gpt-5-codex')
 
     listProvidersBlockMock.mockResolvedValue([
       { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
@@ -62,7 +62,7 @@ describe('aiSettingsOrch', () => {
   })
 
   it('falls back to available provider when configured provider is unavailable', async () => {
-    setAiSelectedProviderOrch('claude')
+    setSelectedAiProviderBlock('claude')
 
     listProvidersBlockMock.mockResolvedValue([
       { provider: 'codex-cli', available: false, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
@@ -74,7 +74,7 @@ describe('aiSettingsOrch', () => {
     const selection = await resolveAiSelectionOrch()
     expect(selection?.provider).toBe('azure-gpt')
     expect(selection?.model).toBe('gpt-5')
-    expect(getAiSettingsOrch().selectedProvider).toBe('azure-gpt')
+    expect(readAiSettingsBlock().selectedProvider).toBe('azure-gpt')
   })
 
   it('stores explicit model overrides while resolving', async () => {
@@ -88,13 +88,13 @@ describe('aiSettingsOrch', () => {
     const selection = await resolveAiSelectionOrch({ provider: 'codex-cli', model: 'gpt-5-codex' })
     expect(selection?.provider).toBe('codex-cli')
     expect(selection?.model).toBe('gpt-5-codex')
-    expect(resolveAiModelForProviderOrch('codex-cli')).toBe('gpt-5-codex')
+    expect(resolveAiModelForProviderBlock('codex-cli')).toBe('gpt-5-codex')
   })
 
   it('supports per-scope model overrides with fallback to provider default', async () => {
-    setAiSelectedProviderOrch('codex-cli')
-    setAiProviderModelOrch('codex-cli', 'gpt-5.3-codex')
-    setAiScopeProviderModelOrch('new_thought', 'codex-cli', 'gpt-5-codex')
+    setSelectedAiProviderBlock('codex-cli')
+    setSelectedAiModelBlock('codex-cli', 'gpt-5.3-codex')
+    setSelectedAiModelForScopeBlock('new_thought', 'codex-cli', 'gpt-5-codex')
 
     listProvidersBlockMock.mockResolvedValue([
       { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
@@ -109,19 +109,19 @@ describe('aiSettingsOrch', () => {
     expect(scoped?.provider).toBe('codex-cli')
     expect(scoped?.model).toBe('gpt-5-codex')
     expect(global?.model).toBe('gpt-5.3-codex')
-    expect(resolveAiModelForScopeProviderOrch('new_thought', 'codex-cli')).toBe('gpt-5-codex')
-    expect(resolveAiModelForScopeProviderOrch('chat', 'codex-cli')).toBe('gpt-5.3-codex')
+    expect(resolveAiModelForScopeProviderBlock('new_thought', 'codex-cli')).toBe('gpt-5-codex')
+    expect(resolveAiModelForScopeProviderBlock('chat', 'codex-cli')).toBe('gpt-5.3-codex')
 
-    setAiScopeProviderModelOrch('new_thought', 'codex-cli', '')
-    expect(resolveAiModelForScopeProviderOrch('new_thought', 'codex-cli')).toBe('gpt-5.3-codex')
-    expect(getAiSettingsOrch().selectedProvider).toBe('codex-cli')
+    setSelectedAiModelForScopeBlock('new_thought', 'codex-cli', '')
+    expect(resolveAiModelForScopeProviderBlock('new_thought', 'codex-cli')).toBe('gpt-5.3-codex')
+    expect(readAiSettingsBlock().selectedProvider).toBe('codex-cli')
   })
 
   it('supports per-scope provider override with global fallback', async () => {
-    setAiSelectedProviderOrch('codex-cli')
-    setAiProviderModelOrch('codex-cli', 'gpt-5.3-codex')
-    setAiProviderModelOrch('claude', 'claude-sonnet-4-5-20250929')
-    setAiScopeProviderOrch('new_thought', 'claude')
+    setSelectedAiProviderBlock('codex-cli')
+    setSelectedAiModelBlock('codex-cli', 'gpt-5.3-codex')
+    setSelectedAiModelBlock('claude', 'claude-sonnet-4-5-20250929')
+    setSelectedAiProviderForScopeBlock('new_thought', 'claude')
 
     listProvidersBlockMock.mockResolvedValue([
       { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
@@ -137,12 +137,12 @@ describe('aiSettingsOrch', () => {
     expect(newThoughtSelection?.model).toBe('claude-sonnet-4-5-20250929')
     expect(chatSelection?.provider).toBe('codex-cli')
     expect(chatSelection?.model).toBe('gpt-5.3-codex')
-    expect(resolveAiProviderForScopeOrch('new_thought')).toBe('claude')
+    expect(resolveAiProviderForScopeBlock('new_thought')).toBe('claude')
 
-    setAiScopeProviderOrch('new_thought', null)
+    setSelectedAiProviderForScopeBlock('new_thought', null)
 
     const resetSelection = await resolveAiSelectionOrch({ scope: 'new_thought' })
     expect(resetSelection?.provider).toBe('codex-cli')
-    expect(resolveAiProviderForScopeOrch('new_thought')).toBeNull()
+    expect(resolveAiProviderForScopeBlock('new_thought')).toBeNull()
   })
 })

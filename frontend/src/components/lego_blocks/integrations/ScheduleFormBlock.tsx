@@ -5,10 +5,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import {
-  getScheduleByKeyOrch,
-  saveAndSyncScheduleOrch,
-} from '@/services/orchestrators/schedulesOrch'
+import { getScheduleBlock, saveScheduleBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
 import type {
   ScheduleSpecBlock,
   ScheduleExecutionSpecBlock,
@@ -339,7 +336,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     if (mode !== 'edit' || !editKey) return
     let cancelled = false
     setLoading(true)
-    getScheduleByKeyOrch(editKey)
+    getScheduleBlock(editKey)
       .then((spec) => {
         if (cancelled) return
         if (!spec) {
@@ -367,7 +364,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     setBusy(true)
     try {
       const spec = buildSpec(state, originalCreatedAt)
-      const saved = await saveAndSyncScheduleOrch(spec)
+      const saved = await saveScheduleBlock(spec)
       onSaved?.(saved)
       if (mode === 'create') {
         navigate(`/ai/schedules/${saved.key}`)

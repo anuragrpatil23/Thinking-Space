@@ -77,8 +77,9 @@ piece that exists under a feature's own name should be made general, not written
   markdown view/edit provider — never add page-local editors), etc.
 - **`services/orchestrators/`** — workflow modules the UI calls: `vaultSyncOrch` (vault→Dexie),
   `fileSystemOrch`, `chatOrch`, `intelligenceOrch`, `capabilityRouterOrch`,
-  `extensionLoaderOrch`, `vaultGraphOrch`, `aiActivity*Orch`, ... UI consumes these, not
-  low-level service blocks.
+  `extensionLoaderOrch`, `vaultGraphOrch`, `aiActivity*Orch`, ... Each one is a real
+  workflow (several blocks, state, ordered reads and writes, error handling). When one call to
+  one service block is enough, UI imports the block directly; there are no pass-through `*Orch`s.
 - **`services/lego_blocks/integrations/`** — the workhorses:
   - `fsBlock.ts` — the VaultFS abstraction (Electron IPC / Capacitor / browser FS Access /
     legacy web backend) + the `window.electronAPI` TypeScript surface. Any new preload API

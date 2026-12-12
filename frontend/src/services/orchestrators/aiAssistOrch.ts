@@ -1,6 +1,7 @@
 import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
-import { resolveAiSelectionOrch, resolveAiThinkingForScopeProviderOrch } from './aiSettingsOrch'
+import { resolveAiSelectionOrch } from './aiSettingsOrch'
+import { resolveAiThinkingForScopeProviderBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import { sendChatWithTelemetryOrch } from './chatOrch'
 import type { AiTelemetryEvent } from './aiTelemetryOrch'
 
@@ -97,7 +98,7 @@ export async function runAiAssistOrch(input: RunAiAssistInput): Promise<RunAiAss
     ? (
       typeof input.think === 'boolean'
         ? input.think
-        : resolveAiThinkingForScopeProviderOrch(input.scope ?? 'markdown_editor', 'opensource-ai')
+        : resolveAiThinkingForScopeProviderBlock(input.scope ?? 'markdown_editor', 'opensource-ai')
     )
     : undefined
 

@@ -10,19 +10,21 @@ import { SETTINGS_CONTROL_CLASS_BLOCK } from '@/components/lego_blocks/units/Set
 import { cn } from '@/lib/utils'
 import type { AiProvider, AiProviderStatus } from '@/services/orchestrators/chatOrch'
 import {
-  listAiModelOptionsOrch,
   listAiModelScopesOrch,
-  resolveAiModelForProviderOrch,
-  resolveAiModelForScopeProviderOrch,
-  resolveAiProviderForScopeOrch,
   resolveAiSelectionFromProvidersOrch,
-  resolveAiThinkingOverrideForScopeProviderOrch,
-  resolveContractThinkingOrch,
-  setAiScopeProviderModelOrch,
-  setAiScopeProviderOrch,
-  setAiScopeProviderThinkingOrch,
   type AiSettingsScope,
 } from '@/services/orchestrators/aiSettingsOrch'
+import { listProviderModelsBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
+import {
+  resolveAiModelForProviderBlock,
+  resolveAiModelForScopeProviderBlock,
+  resolveAiProviderForScopeBlock,
+  resolveAiThinkingOverrideForScopeProviderBlock,
+  resolveContractThinkingBlock,
+  setSelectedAiModelForScopeBlock,
+  setSelectedAiProviderForScopeBlock,
+  setSelectedAiThinkingForScopeBlock,
+} from '@/services/lego_blocks/integrations/aiSettingsBlock'
 
 const AI_SCOPE_LABELS_BLOCK: Record<AiSettingsScope, string> = {
   chat: 'Chat tab',
@@ -71,18 +73,18 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
       {scopes.map((scope) => {
         const selection = resolveAiSelectionFromProvidersOrch(providers, { scope })
         const provider = selection?.provider ?? null
-        const providerOverride = resolveAiProviderForScopeOrch(scope)
-        const model = provider ? resolveAiModelForScopeProviderOrch(scope, provider) : ''
-        const modelOverride = Boolean(provider && model && model !== resolveAiModelForProviderOrch(provider))
-        const thinkingOverride = provider === 'opensource-ai' ? resolveAiThinkingOverrideForScopeProviderOrch(scope, 'opensource-ai') : null
+        const providerOverride = resolveAiProviderForScopeBlock(scope)
+        const model = provider ? resolveAiModelForScopeProviderBlock(scope, provider) : ''
+        const modelOverride = Boolean(provider && model && model !== resolveAiModelForProviderBlock(provider))
+        const thinkingOverride = provider === 'opensource-ai' ? resolveAiThinkingOverrideForScopeProviderBlock(scope, 'opensource-ai') : null
         const overridden = Boolean(providerOverride) || modelOverride || thinkingOverride !== null
         const summary = overridden
           ? [labelOf(provider), model || null, thinkingOverride === null ? null : `thinking ${thinkingOverride ? 'on' : 'off'}`].filter(Boolean).join(' · ')
           : 'Follows the default'
         const isOpen = open === scope
-        const known = provider ? listAiModelOptionsOrch(provider) : []
+        const known = provider ? listProviderModelsBlock(provider) : []
         if (mode === 'background') {
-          const override = resolveAiThinkingOverrideForScopeProviderOrch(scope, 'opensource-ai')
+          const override = resolveAiThinkingOverrideForScopeProviderBlock(scope, 'opensource-ai')
           return (
             <div key={scope} className="flex items-center justify-between gap-4 px-3.5 py-3">
               <span className="min-w-0 space-y-0.5">
@@ -92,7 +94,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
               {localBackground ? (
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="text-[12px] text-muted-foreground">
-                    Thinking {resolveContractThinkingOrch(scope, 'opensource-ai') ? 'on' : 'off'}
+                    Thinking {resolveContractThinkingBlock(scope, 'opensource-ai') ? 'on' : 'off'}
                   </span>
                   <span className="inline-flex rounded-md border border-border/70 p-0.5" role="radiogroup" aria-label={`${AI_SCOPE_LABELS_BLOCK[scope]} thinking`}>
                     {([['default', null], ['on', true], ['off', false]] as const).map(([key, value]) => (
@@ -102,7 +104,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                         role="radio"
                         aria-checked={override === value}
                         onClick={() => {
-                          setAiScopeProviderThinkingOrch(scope, 'opensource-ai', value)
+                          setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', value)
                           changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${key === 'default' ? 'follows Background tasks' : key}.`)
                         }}
                         className={cn('rounded px-2.5 py-1 text-[12px]', override === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
@@ -151,8 +153,8 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                     value={providerOverride ?? ''}
                     onChange={(event) => {
                       const next = (event.target.value || null) as AiProvider | null
-                      setAiScopeProviderOrch(scope, next)
-                      setModelInput(next ? resolveAiModelForScopeProviderOrch(scope, next) : (resolveAiSelectionFromProvidersOrch(providers, { scope })?.model ?? ''))
+                      setSelectedAiProviderForScopeBlock(scope, next)
+                      setModelInput(next ? resolveAiModelForScopeProviderBlock(scope, next) : (resolveAiSelectionFromProvidersOrch(providers, { scope })?.model ?? ''))
                       changed(`${AI_SCOPE_LABELS_BLOCK[scope]}: ${next ? labelOf(next) : 'follows the default provider'}.`)
                     }}
                     aria-label={`${AI_SCOPE_LABELS_BLOCK[scope]} provider`}
@@ -170,7 +172,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                     value={modelInput}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' && provider && modelInput.trim() && modelInput.trim() !== model) {
-                        setAiScopeProviderModelOrch(scope, provider, modelInput.trim())
+                        setSelectedAiModelForScopeBlock(scope, provider, modelInput.trim())
                         changed(`${AI_SCOPE_LABELS_BLOCK[scope]} model set to ${modelInput.trim()}.`)
                       }
                     }}
@@ -178,7 +180,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                     disabled={!provider}
                     list={`ai-models-${scope}`}
                     aria-label={`${AI_SCOPE_LABELS_BLOCK[scope]} model`}
-                    placeholder={provider ? resolveAiModelForProviderOrch(provider) : 'No provider available'}
+                    placeholder={provider ? resolveAiModelForProviderBlock(provider) : 'No provider available'}
                     className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[18rem] flex-1')}
                   />
                   <datalist id={`ai-models-${scope}`}>{known.map(m => <option key={m} value={m} />)}</datalist>
@@ -186,7 +188,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                     <Button
                       size="sm"
                       onClick={() => {
-                        setAiScopeProviderModelOrch(scope, provider, modelInput.trim())
+                        setSelectedAiModelForScopeBlock(scope, provider, modelInput.trim())
                         changed(`${AI_SCOPE_LABELS_BLOCK[scope]} model set to ${modelInput.trim()}.`)
                       }}
                     >
@@ -198,8 +200,8 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                       size="sm"
                       variant="outline"
                       onClick={() => {
-                        setAiScopeProviderModelOrch(scope, provider, '')
-                        setModelInput(resolveAiModelForScopeProviderOrch(scope, provider))
+                        setSelectedAiModelForScopeBlock(scope, provider, '')
+                        setModelInput(resolveAiModelForScopeProviderBlock(scope, provider))
                         changed(`${AI_SCOPE_LABELS_BLOCK[scope]} model follows the default.`)
                       }}
                     >
@@ -216,7 +218,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                           key={key}
                           type="button"
                           onClick={() => {
-                            setAiScopeProviderThinkingOrch(scope, 'opensource-ai', value)
+                            setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', value)
                             changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${key}.`)
                           }}
                           className={cn(
@@ -229,7 +231,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                       ))}
                     </span>
                     <span className="text-muted-foreground">
-                      Background tasks here think: {resolveContractThinkingOrch(scope, 'opensource-ai') ? 'on' : 'off'}
+                      Background tasks here think: {resolveContractThinkingBlock(scope, 'opensource-ai') ? 'on' : 'off'}
                     </span>
                   </div>
                 )}
