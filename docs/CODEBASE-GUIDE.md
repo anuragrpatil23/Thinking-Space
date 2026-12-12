@@ -100,8 +100,7 @@ piece that exists under a feature's own name should be made general, not written
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,
-  `vaultWatcherBlock`, `hierarchyRepoBlock` (+ Db/Path/Schema siblings),
-  `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`,
+  `vaultWatcherBlock`, `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`,
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,
   `sourceConfigBlock`/`viteServerBlock`/`viteRebuildBlock` (Live Source Mode),
   `appleScreenTimeBlock`/`goodnotesReadingBlock` (opt-in personal harvesters).

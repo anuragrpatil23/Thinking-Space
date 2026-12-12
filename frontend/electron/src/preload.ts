@@ -664,62 +664,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   installLatestExcalidrawPlugin: (vaultRoot: string) =>
     ipcRenderer.invoke('plugin:excalidraw:installLatest', vaultRoot),
 
-  // Hierarchy sqlite management
-  hierarchyDbStatus: (vaultRoot: string) =>
-    ipcRenderer.invoke('hierarchy:status', vaultRoot),
-  initHierarchyDb: (vaultRoot: string) =>
-    ipcRenderer.invoke('hierarchy:init', vaultRoot),
-
-  // Hierarchy CRUD + thought linking
-  hierarchyListNodes: (
-    vaultRoot: string,
-    params: { parent_id: string | null; type?: 'project' | 'epic' | 'idea' | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:list', vaultRoot, params),
-  hierarchyGetNode: (vaultRoot: string, nodeId: string) =>
-    ipcRenderer.invoke('hierarchy:nodes:get', vaultRoot, nodeId),
-  hierarchyCreateNode: (
-    vaultRoot: string,
-    params: { type: 'project' | 'epic' | 'idea'; node_kind?: string | null; title: string; parent_id: string | null; slug?: string | null; sort_order: number },
-  ) => ipcRenderer.invoke('hierarchy:nodes:create', vaultRoot, params),
-  hierarchyUpdateNode: (
-    vaultRoot: string,
-    params: { node_id: string; type?: 'project' | 'epic' | 'idea' | null; node_kind?: string | null; title?: string | null; slug?: string | null; sort_order?: number | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:update', vaultRoot, params),
-  hierarchyMoveNode: (
-    vaultRoot: string,
-    params: { node_id: string; new_parent_id: string | null; sort_order?: number | null },
-  ) => ipcRenderer.invoke('hierarchy:nodes:move', vaultRoot, params),
-  hierarchyDeleteNode: (vaultRoot: string, nodeId: string) =>
-    ipcRenderer.invoke('hierarchy:nodes:delete', vaultRoot, nodeId),
-
-  hierarchyUpsertThought: (vaultRoot: string, params: { file_path: string; title?: string | null }) =>
-    ipcRenderer.invoke('hierarchy:thoughts:upsert', vaultRoot, params),
-  hierarchyListThoughts: (vaultRoot: string, params: { unlinked_only: boolean; limit: number }) =>
-    ipcRenderer.invoke('hierarchy:thoughts:list', vaultRoot, params),
-
-  hierarchyListThoughtLinks: (
-    vaultRoot: string,
-    params: { thought_id?: string | null; node_id?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:thought-links:list', vaultRoot, params),
-  hierarchyCreateThoughtLink: (
-    vaultRoot: string,
-    params: { thought_id: string; node_id: string; link_kind?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:thought-links:create', vaultRoot, params),
-  hierarchyDeleteThoughtLink: (vaultRoot: string, linkId: string) =>
-    ipcRenderer.invoke('hierarchy:thought-links:delete', vaultRoot, linkId),
-  hierarchyListEdges: (
-    vaultRoot: string,
-    params: { from_node_id?: string | null; to_node_id?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:edges:list', vaultRoot, params),
-  hierarchyCreateEdge: (
-    vaultRoot: string,
-    params: { from_node_id: string; to_node_id: string; edge_kind?: string | null },
-  ) => ipcRenderer.invoke('hierarchy:edges:create', vaultRoot, params),
-  hierarchyDeleteEdge: (vaultRoot: string, edgeId: string) =>
-    ipcRenderer.invoke('hierarchy:edges:delete', vaultRoot, edgeId),
-  hierarchyResolvePath: (vaultRoot: string, requestedPath: string) =>
-    ipcRenderer.invoke('hierarchy:path:resolve', vaultRoot, requestedPath),
-
   // AI credential management
   aiGetClaudeCredentials: () =>
     ipcRenderer.invoke('ai:credentials:claude'),
