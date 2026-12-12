@@ -1,14 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { clearAll, getAllFilePaths } from '@/services/lego_blocks/integrations/dbBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-
-// F9's company list is read from the index files on disk: the execution folder
-// is kept out of the app's cache, so a stale or partial cache must not decide it.
-const cachedNodes = vi.hoisted(() => ({ list: [] as unknown[] }))
-vi.mock('@/services/lego_blocks/integrations/dbBlock', async (importOriginal) => ({
-  ...await importOriginal<object>(),
-  getNodesUnderPath: async () => cachedNodes.list,
-}))
-
+import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
+// F9's companies and positions are read from the files on disk: the execution folder is kept
+// out of the app's cache, so a stale or partial cache (the real one, filled here) must not decide them.
 import { readWebullExecutionOverviewBlock } from '@/personal_extension/services/lego_blocks/integrations/webullExecutionStorageBlock'
 
 const ROOT = 'exec'
@@ -42,12 +38,18 @@ function vaultBlock(files: Map<string, string>) {
   return { fs, seen }
 }
 
+/** Puts a file into the app's cache, the way the app does after an edit. */
+async function cacheBlock(path: string, text: string) {
+  const fs = { stat: async () => ({ size: text.length, mtime: 1 }), read: async () => text, write: async () => {} } as unknown as VaultFS
+  expect(await syncSingleFile(path, fs)).toBe(true)
+}
+
 const position = (id: string) => `---\nid: ${id}\ntitle: ${id}\ncompany_ticker: AAA\n---\n`
 
 describe('readWebullExecutionOverviewBlock', () => {
   let files: Map<string, string>
-  beforeEach(() => {
-    cachedNodes.list = []
+  beforeEach(async () => {
+    await clearAll()
     files = new Map([
       [`${ROOT}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\n---\n'],
       [`${ROOT}/MMM/MMM-index.md`, '---\nignored: true\n---\n'],
@@ -87,10 +89,28 @@ describe('readWebullExecutionOverviewBlock', () => {
     files.set(`${ROOT}/BBB/BBB-index.md`, '---\nid: BBB-index\n---\n')
     files.set(`${ROOT}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\nstrategy_notes: changed\n---\n')
     files.set(`${ROOT}/MMM/MMM-index.md`, '---\nid: MMM-index\n---\n')
-    cachedNodes.list = [{ filePath: `${ROOT}/ZZZ/ZZZ-index.md`, key: 'old', title: 'old', status: 'active', tags: [], metadata: { strategy_notes: 'old' }, updatedAt: '' }]
+    await cacheBlock(`${ROOT}/ZZZ/ZZZ-index.md`, '---\ntype: epic\nkey: old\ntitle: old\nstrategy_notes: old\n---\n')
     const after = await readWebullExecutionOverviewBlock(ROOT, fs)
     expect(after.companies.map(c => c.companyTicker)).toEqual(['AAA', 'BBB', 'MMM', 'ZZZ'])
     expect(after.companies[3].strategyNotes).toBe('changed')
+  })
+
+  it('lists every position on disk when the cache holds only one of them', async () => {
+    const full = (id: string, symbol: string, more = '') => `---\nid: ${id}\nkey: ${id}\ntitle: ${id}\ntype: epic\nstatus: taken\ncompany_ticker: AAA\nsymbol: ${symbol}\nquantity: '3'\ncost: '1.50'\ntags: [one]\n${more}---\nNotes\n`
+    files.delete(`${ROOT}/AAA/positions/p1.md`)
+    files.set(`${ROOT}/AAA/positions/b.md`, full('b', 'SYM10'))
+    files.set(`${ROOT}/AAA/positions/a.md`, full('a', 'SYM2'))
+    files.set(`${ROOT}/AAA/archived_positions/p2.md`, full('p2', 'SYM1'))
+    files.set(`${ROOT}/ZZZ/positions/z.md`, full('z', 'SYM3', 'related_nodes: [x]\n'))
+    const { fs } = vaultBlock(files)
+    const fromDisk = await readWebullExecutionOverviewBlock(ROOT, fs)
+    expect(fromDisk.companies.map(c => c.positions.map(p => p.fileName))).toEqual([['p2.md', 'a.md', 'b.md'], ['z.md']])
+
+    // An older copy of one position gets into the cache
+    const path = `${ROOT}/AAA/positions/a.md`
+    await cacheBlock(path, full('a', 'SYM2').replace("quantity: '3'", "quantity: '1'"))
+    expect([...await getAllFilePaths()]).toEqual([path])
+    expect(await readWebullExecutionOverviewBlock(ROOT, fs)).toEqual(fromDisk)
   })
 
   it('reads the index files together, not one company at a time', async () => {

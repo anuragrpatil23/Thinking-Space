@@ -1,5 +1,4 @@
 import yaml from 'js-yaml'
-import { getNodesUnderPath } from '@/services/lego_blocks/integrations/dbBlock'
 import {
   POSITION_HISTORY_DIR_BLOCK,
   appendPositionMarksBlock,
@@ -523,7 +522,7 @@ export async function readWebullExecutionOverviewBlock(
 
   const listedRoot = await fs.list(executionRoot)
   const companies: WebullCompanyOverviewBlock[] = []
-  const positionsByCompany = await readPositionSummariesBlock(fs, executionRoot, listedRoot.folders.map(f => joinPathBlock(executionRoot, f)))
+  const positionsByCompany = await readPositionSummariesBlock(fs, listedRoot.folders.map(f => joinPathBlock(executionRoot, f)))
 
   // The index files are read from disk, all at once: this folder is kept out of the app's cache
   // (webullExecutionSettingsOrch excludes it from indexing), so IndexedDB does not have them.
@@ -998,10 +997,10 @@ export async function saveWebullPositionBodyBlock(
   }
 }
 
-// Every company's positions, by company folder: the position files as the app's cache (IndexedDB, rebuilt
-// from the vault) has them, the folder deciding open (positions/) or closed (archived_positions/). Before the
-// cache has them (a first run), the files are read directly.
-async function readPositionSummariesBlock(fs: VaultFS, executionRoot: string, companyDirs: string[]): Promise<Map<string, WebullPositionSummaryBlock[]>> {
+// Every company's positions, by company folder, always read from the position files on disk, all at once (this
+// folder is kept out of the app's cache, so whatever the cache holds of it is partial). The folder decides open
+// (positions/) or closed (archived_positions/).
+async function readPositionSummariesBlock(fs: VaultFS, companyDirs: string[]): Promise<Map<string, WebullPositionSummaryBlock[]>> {
   const out = new Map<string, WebullPositionSummaryBlock[]>(companyDirs.map(d => [d, []]))
   const place = (path: string, fm: Record<string, unknown>) => {
     const m = path.match(/^(.*)\/(positions|archived_positions)\/([^/]+\.md)$/)
@@ -1012,32 +1011,15 @@ async function readPositionSummariesBlock(fs: VaultFS, executionRoot: string, co
     const closed = m[2] === 'archived_positions'
     list.push(closed ? { ...summary, status: 'archived' as NodeStatus } : summary.status === 'archived' ? { ...summary, status: 'taken' as NodeStatus } : summary)
   }
-  const nodes = await getNodesUnderPath(`${executionRoot.replace(/\/+$/, '')}/`).catch(() => [])
-  const cached = nodes.filter(n => /\/(positions|archived_positions)\/[^/]+\.md$/.test(n.filePath))
-  if (cached.length) {
-    for (const n of cached) {
-      place(n.filePath, {
-        ...(n.metadata ?? {}),
-        id: (n.metadata?.id as string | undefined) ?? n.key,
-        title: n.title,
-        status: n.status,
-        tags: n.tags,
-        project_preset_tags: n.projectPresetTags ?? [],
-        related_nodes: n.relatedNodes ?? [],
-        updated_at: n.updatedAt,
-      })
-    }
-  } else {
-    await Promise.all(companyDirs.flatMap(dir => (['positions', 'archived_positions'] as const).map(async (sub) => {
-      const folder = joinPathBlock(dir, sub)
-      const files = (await fs.list(folder).catch(() => ({ files: [] as string[] }))).files.filter(f => f.endsWith('.md'))
-      await Promise.all(files.map(async (f) => {
-        const text = await fs.read(joinPathBlock(folder, f)).catch(() => null)
-        if (!text) return
-        try { place(joinPathBlock(folder, f), parseMarkdownFrontmatterBlock(text).frontmatter) } catch { /* unreadable: left out */ }
-      }))
-    })))
-  }
+  await Promise.all(companyDirs.flatMap(dir => (['positions', 'archived_positions'] as const).map(async (sub) => {
+    const folder = joinPathBlock(dir, sub)
+    const files = (await fs.list(folder).catch(() => ({ files: [] as string[] }))).files.filter(f => f.endsWith('.md'))
+    await Promise.all(files.map(async (f) => {
+      const text = await fs.read(joinPathBlock(folder, f)).catch(() => null)
+      if (!text) return
+      try { place(joinPathBlock(folder, f), parseMarkdownFrontmatterBlock(text).frontmatter) } catch { /* unreadable: left out */ }
+    }))
+  })))
   for (const [dir, list] of out) out.set(dir, sortPositionSummariesAscendingBlock(list))
   return out
 }
