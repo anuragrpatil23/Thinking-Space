@@ -956,7 +956,7 @@ function reportNodeKeyConflictToDebugConsole(conflict: NodeKeyConflictBlock): vo
   )
 }
 
-function frontmatterToRecord(
+export function frontmatterToRecord(
   fm: YAMLFrontmatter,
   filePath: string,
   body: string,

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import { generateKey, parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { parseOrganizerBodySections } from '@/services/lego_blocks/integrations/organizerBodyBlock'
@@ -349,5 +349,68 @@ describe('yamlHierarchyBlock project storage', () => {
     expect(detachedNote).not.toBeNull()
     expect(detachedNote!.frontmatter.parent).toBeUndefined()
     expect(detachedNote!.frontmatter.wiki_links).toBeUndefined()
+  })
+})
+
+// A folder on the exclusion list (F9's execution folder is one) is never cached. Writing an
+// organizer item there must still work and hand back the item.
+describe('organizer items in a folder excluded from sync', () => {
+  beforeEach(async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value) },
+      removeItem: (key: string) => { store.delete(key) },
+    })
+    const { addSyncExcludedPathPrefix } = await import('@/services/lego_blocks/units/vaultSyncExclusionsBlock')
+    addSyncExcludedPathPrefix('trading/exec')
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const input = { type: 'task' as const, title: 'Check fills', description: 'Compare with the log', tags: ['ops'] }
+
+  it('create writes the file and returns its record, and caches nothing', async () => {
+    const fs = new FakeVaultFS()
+    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { getAllNodes } = await import('@/services/lego_blocks/integrations/dbBlock')
+
+    const inside = await createYamlNode({ ...input, projectRoot: 'trading/exec', fs })
+
+    const note = parseNote(await fs.read(inside.filePath))!
+    expect(inside.filePath.startsWith('trading/exec/thinking-organizer/tasks/')).toBe(true)
+    expect(inside).toMatchObject({
+      uuid: note.frontmatter.uuid,
+      key: note.frontmatter.key,
+      title: note.frontmatter.title,
+      type: 'task',
+      projectRoot: 'trading/exec',
+      description: 'Compare with the log',
+      tags: ['ops'],
+    })
+    expect(await getAllNodes()).toEqual([])
+  })
+
+  it('create beside the excluded folder still caches the item and returns the cached record', async () => {
+    const fs = new FakeVaultFS()
+    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { getAllNodes } = await import('@/services/lego_blocks/integrations/dbBlock')
+
+    const beside = await createYamlNode({ ...input, projectRoot: 'trading/exec-notes', fs })
+
+    expect(beside.id).toBeDefined()
+    expect(await getAllNodes()).toEqual([beside])
+  })
+
+  it('rename, update and move of an item cached before its folder was excluded return what was written', async () => {
+    const fs = new FakeVaultFS()
+    const { createYamlNode, moveYamlNode, renameYamlNode, updateYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { addSyncExcludedPathPrefix } = await import('@/services/lego_blocks/units/vaultSyncExclusionsBlock')
+    const parent = await createYamlNode({ type: 'program', title: 'Elsewhere', projectRoot: 'projects/delta', fs })
+    const item = await createYamlNode({ ...input, projectRoot: 'late', fs })
+    addSyncExcludedPathPrefix('late')
+
+    expect((await renameYamlNode(item.uuid, 'Renamed', fs)).title).toBe('Renamed')
+    expect((await updateYamlNode(item.uuid, { priority: 'high' }, fs)).priority).toBe('high')
+    expect((await moveYamlNode(item.uuid, parent.key, fs)).parent).toBe(parent.key)
   })
 })

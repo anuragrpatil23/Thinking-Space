@@ -39,7 +39,8 @@ import {
   type NodeRecord,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getProjectStoragePath } from '@/services/lego_blocks/integrations/projectStorageBlock'
-import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
+import { isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
+import { frontmatterToRecord, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 // ── Constants ──
 
@@ -173,7 +174,7 @@ export async function createYamlNode(params: {
   await syncSingleFile(filePath, fs)
 
   // Return the cached record
-  const record = await getNodeByKey(note.frontmatter.key)
+  const record = uncachedRecord(filePath, content) ?? await getNodeByKey(note.frontmatter.key)
   if (!record) throw new Error(`Failed to sync created node: ${note.frontmatter.key}`)
   return record
 }
@@ -198,10 +199,11 @@ export async function renameYamlNode(
   note.frontmatter.title = newTitle
   note.frontmatter.updated_at = new Date().toISOString()
 
-  await vaultFs.write(record.filePath, stringifyNote(note))
+  const written = stringifyNote(note)
+  await vaultFs.write(record.filePath, written)
   await syncSingleFile(record.filePath, vaultFs)
 
-  const updated = await getNodeByUuid(uuid)
+  const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
   if (!updated) throw new Error(`Failed to sync renamed node: ${uuid}`)
   return updated
 }
@@ -282,10 +284,11 @@ export async function updateYamlNode(
   }
   note.frontmatter.updated_at = new Date().toISOString()
 
-  await vaultFs.write(record.filePath, stringifyNote(note))
+  const written = stringifyNote(note)
+  await vaultFs.write(record.filePath, written)
   await syncSingleFile(record.filePath, vaultFs)
 
-  const updated = await getNodeByUuid(uuid)
+  const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
   if (!updated) throw new Error(`Failed to sync updated node: ${uuid}`)
   return updated
 }
@@ -345,10 +348,11 @@ export async function moveYamlNode(
 
   note.frontmatter.updated_at = new Date().toISOString()
 
-  await vaultFs.write(record.filePath, stringifyNote(note))
+  const written = stringifyNote(note)
+  await vaultFs.write(record.filePath, written)
   await syncSingleFile(record.filePath, vaultFs)
 
-  const updated = await getNodeByUuid(uuid)
+  const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
   if (!updated) throw new Error(`Failed to sync moved node: ${uuid}`)
   return updated
 }
@@ -443,6 +447,17 @@ export async function searchYamlNodes(query: string, limit?: number): Promise<No
 }
 
 // ── Helpers ──
+
+/**
+ * The record of a note just written in a folder excluded from sync, or null for any other
+ * file. syncSingleFile never caches such a note, so asking the cache for it finds nothing
+ * (or an old copy); the record is built from the written text instead.
+ */
+function uncachedRecord(filePath: string, written: string): NodeRecord | null {
+  if (!isPathSyncExcluded(filePath)) return null
+  const note = parseNote(written)
+  return note ? frontmatterToRecord(note.frontmatter, filePath, note.body) : null
+}
 
 async function resolveProjectRoot(params: {
   explicitProjectRoot?: string
