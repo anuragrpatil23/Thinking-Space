@@ -20,6 +20,8 @@ import * as os from 'os';
 import * as https from 'https';
 import { promisify } from 'util';
 
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
+
 const execFileAsync = promisify(execFile);
 const execAsync = promisify(exec);
 
@@ -93,7 +95,7 @@ export async function readClaudeCredentialsBlock(): Promise<ClaudeCredentials | 
   try {
     const { stdout } = await execAsync(
       `security find-generic-password -s "${KEYCHAIN_SERVICE}" -w`,
-      { encoding: 'utf-8', timeout: 5000 },
+      { encoding: 'utf-8', timeout: 5000, cwd: resolveChildCwdBlock() },
     );
     const creds = parseKeychainPayload(stdout.trim());
     if (creds) return creds;
@@ -228,7 +230,7 @@ export async function readCodexCredentialsBlock(): Promise<CodexCredentials | nu
       const { stdout } = await execFileAsync(
         'security',
         ['find-generic-password', '-s', CODEX_KEYCHAIN_SERVICE, '-a', account, '-w'],
-        { encoding: 'utf8', timeout: 5000 },
+        { encoding: 'utf8', timeout: 5000, cwd: resolveChildCwdBlock() },
       );
       const creds = parseCodexPayload(stdout.trim());
       if (creds) return creds;
@@ -409,7 +411,7 @@ export async function readAzureTokenBlock(): Promise<AzureCredentials | null> {
   try {
     const { stdout } = await execAsync(
       `az account get-access-token --resource ${AZURE_RESOURCE} --output json`,
-      { encoding: 'utf-8', timeout: 15000 },
+      { encoding: 'utf-8', timeout: 15000, cwd: resolveChildCwdBlock() },
     );
     const parsed = JSON.parse(stdout.trim());
     if (!parsed?.accessToken) return null;
