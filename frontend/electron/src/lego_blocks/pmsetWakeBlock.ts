@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import type { ScheduleSpecBlock } from './scheduleStorageBlock';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 const execFileAsync = promisify(execFile);
 const PMSET = '/usr/bin/pmset';
@@ -93,7 +94,7 @@ function parsePmsetDateBlock(s: string): Date | null {
 
 async function listPmsetScheduleBlock(): Promise<PmsetEntryBlock[]> {
   try {
-    const { stdout } = await execFileAsync(PMSET, ['-g', 'sched']);
+    const { stdout } = await execFileAsync(PMSET, ['-g', 'sched'], { cwd: resolveChildCwdBlock() });
     return parsePmsetSchedBlock(stdout);
   } catch (err) {
     console.warn('[pmset] list failed', err);
@@ -104,7 +105,7 @@ async function listPmsetScheduleBlock(): Promise<PmsetEntryBlock[]> {
 async function cancelEntryBlock(entry: PmsetEntryBlock): Promise<void> {
   const args = ['schedule', 'cancel', entry.type, formatPmsetDate(entry.date)];
   if (entry.owner) args.push(entry.owner);
-  await execFileAsync(PMSET, args).catch((err) => {
+  await execFileAsync(PMSET, args, { cwd: resolveChildCwdBlock() }).catch((err) => {
     console.warn('[pmset] cancel failed', entry.raw, err?.message ?? err);
   });
 }
@@ -143,7 +144,7 @@ export async function armPmsetWakesForScheduleBlock(
     const wakeAt = new Date(fire.getTime() - WAKE_LEAD_SECONDS * 1000);
     if (wakeAt.getTime() <= Date.now()) continue;
     try {
-      await execFileAsync(PMSET, ['schedule', 'wake', formatPmsetDate(wakeAt), owner]);
+      await execFileAsync(PMSET, ['schedule', 'wake', formatPmsetDate(wakeAt), owner], { cwd: resolveChildCwdBlock() });
       scheduled++;
       if (!first) first = wakeAt;
     } catch (err) {

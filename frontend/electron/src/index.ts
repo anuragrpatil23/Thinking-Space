@@ -84,6 +84,7 @@ import {
   disconnectClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
+import { resolveChildCwdBlock } from './lego_blocks/childProcessCwdBlock';
 import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
 import {
   VAULT_HTML_PAGE_PARTITION_BLOCK,
@@ -1923,10 +1924,7 @@ const sfresearchSync = createSfresearchClusterSyncBlock({
     return rows.filter(row => row.repo);
   },
   token: readGithubTokenBlock,
-  childCwd: () => {
-    const vaultRoot = readPersistedVaultRootBlock();
-    return vaultRoot && fs.existsSync(vaultRoot) ? vaultRoot : app.getPath('userData');
-  },
+  childCwd: resolveChildCwdBlock,
 });
 ipcMain.handle('sfresearchSync:folders', async () => sfresearchSync.folders());
 ipcMain.handle('sfresearchSync:run', async (_event, request: unknown) => sfresearchSync.run(request));

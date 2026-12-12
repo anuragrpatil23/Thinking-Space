@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
 import { app } from 'electron';
 import * as os from 'os';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 export interface DebugProcessMetricBlock {
   pid: number;
@@ -100,7 +101,7 @@ function readThreadCountsForDarwinBlock(pids: number[]): Promise<ThreadCountMapB
   if (pids.length === 0) return Promise.resolve({});
 
   return new Promise((resolve) => {
-    execFile('ps', ['-M', '-o', 'pid=', '-p', pids.join(',')], { timeout: 2_000 }, (error, stdout) => {
+    execFile('ps', ['-M', '-o', 'pid=', '-p', pids.join(',')], { cwd: resolveChildCwdBlock(), timeout: 2_000 }, (error, stdout) => {
       if (error) {
         resolve({});
         return;
@@ -121,7 +122,7 @@ function readThreadCountsForLinuxBlock(pids: number[]): Promise<ThreadCountMapBl
   if (pids.length === 0) return Promise.resolve({});
 
   return new Promise((resolve) => {
-    execFile('ps', ['-o', 'pid=,nlwp=', '-p', pids.join(',')], { timeout: 2_000 }, (error, stdout) => {
+    execFile('ps', ['-o', 'pid=,nlwp=', '-p', pids.join(',')], { cwd: resolveChildCwdBlock(), timeout: 2_000 }, (error, stdout) => {
       if (error) {
         resolve({});
         return;

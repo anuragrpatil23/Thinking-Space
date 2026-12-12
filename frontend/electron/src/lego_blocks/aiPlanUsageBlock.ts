@@ -15,6 +15,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 /**
  * Session and weekly plan usage for the AI tools installed on this machine.
@@ -152,6 +153,7 @@ function resolveCodexBinaryBlock(): string | null {
   try {
     const merged = ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH ?? ''].join(':');
     const found = execFileSync('/usr/bin/which', ['codex'], {
+      cwd: resolveChildCwdBlock(),
       env: { ...process.env, PATH: merged },
       encoding: 'utf8',
       timeout: 3000,
@@ -254,6 +256,7 @@ class CodexAppServerClientBlock {
       let child: ChildProcess;
       try {
         child = spawn(binary, ['app-server'], {
+          cwd: resolveChildCwdBlock(),
           stdio: ['pipe', 'pipe', 'ignore'],
           env: buildCodexEnvBlock(binary),
         });
