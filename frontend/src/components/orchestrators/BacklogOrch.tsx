@@ -1178,31 +1178,48 @@ export default function BacklogOrch({
     setSelectedNode(prev => (prev?.uuid === updated.uuid ? updated : prev))
   }, [])
 
-  const updateNodeStatusFor = useCallback(async (node: NodeRecord, status: BacklogNodeStatus): Promise<NodeRecord> => {
+  /** One edit of one node from the list or the detail panel: show it as busy,
+   *  write it, put the result in the list and the panel. `onApplied` runs with
+   *  the result, `onSettled` after success and failure alike. A failure is shown
+   *  and thrown on, so the control that asked can put its old value back. */
+  const runNodeUpdate = useCallback(async (edit: {
+    operation: string
+    failure: string
+    write: () => Promise<{ node: NodeRecord }>
+    onApplied?: () => void
+    onSettled?: () => void
+  }): Promise<NodeRecord> => {
     setWorking(true)
-    setCurrentOperation(`Updating status for ${node.title}`)
+    setCurrentOperation(edit.operation)
     setError(null)
     try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: { status },
-        },
-        actor: BACKLOG_ACTOR,
-      })
+      const { node: updated } = await edit.write()
       applyUpdatedNode(updated)
+      edit.onApplied?.()
       return updated
     } catch (err) {
-      setError(errorMessage(err, 'Failed to update status'))
+      setError(errorMessage(err, edit.failure))
       throw err
     } finally {
       setWorking(false)
       setCurrentOperation(null)
+      edit.onSettled?.()
+    }
+  }, [applyUpdatedNode])
+
+  const updateNodeStatusFor = useCallback((node: NodeRecord, status: BacklogNodeStatus): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating status for ${node.title}`,
+    failure: 'Failed to update status',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { status } },
+      actor: BACKLOG_ACTOR,
+    }),
+    onSettled: () => {
       void refreshExecutionProgress()
       void refreshEpicTimeline()
-    }
-  }, [applyUpdatedNode, refreshEpicTimeline, refreshExecutionProgress])
+    },
+  }), [refreshEpicTimeline, refreshExecutionProgress, runNodeUpdate])
 
   const updateEpicCompletionDateFor = useCallback(async (
     node: NodeRecord,
@@ -1250,31 +1267,21 @@ export default function BacklogOrch({
 
   const updateTaskStatusFor = useCallback(async (node: NodeRecord, taskStatus: TaskStatusOption): Promise<NodeRecord> => {
     if (!isTaskLikeNode(node)) throw new Error('Task status can only be updated for task-like nodes.')
-    setWorking(true)
-    setCurrentOperation(`Updating task state for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
+    return runNodeUpdate({
+      operation: `Updating task state for ${node.title}`,
+      failure: 'Failed to update task state',
+      write: () => invokeCapabilityOrThrow({
         capability: 'task.update_status',
-        input: {
-          uuid: node.uuid,
-          taskStatus,
-        },
+        input: { uuid: node.uuid, taskStatus },
         actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      setTreeRevision(prev => prev + 1)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update task state'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-      void refreshExecutionProgress()
-      void refreshEpicTimeline()
-    }
-  }, [applyUpdatedNode, refreshEpicTimeline, refreshExecutionProgress])
+      }),
+      onApplied: () => setTreeRevision(prev => prev + 1),
+      onSettled: () => {
+        void refreshExecutionProgress()
+        void refreshEpicTimeline()
+      },
+    })
+  }, [refreshEpicTimeline, refreshExecutionProgress, runNodeUpdate])
 
   const updateTaskStatus = useCallback(async (taskStatus: string) => {
     if (!selectedNode) return
@@ -1282,6 +1289,8 @@ export default function BacklogOrch({
     await updateTaskStatusFor(selectedNode, taskStatus as TaskStatusOption)
   }, [selectedNode, updateTaskStatusFor])
 
+  // Not runNodeUpdate: it changes only the panel (the list row keeps the old dot
+  // until it reloads), leaves an earlier error showing, and does not throw.
   const updatePriority = useCallback(async (priority: string) => {
     if (!selectedNode) return
     setWorking(true)
@@ -1305,99 +1314,52 @@ export default function BacklogOrch({
     }
   }, [refreshExecutionProgress, selectedNode])
 
-  const updateNodeTagsFor = useCallback(async (node: NodeRecord, tags: string[]): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating tags for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            tags: normalizeTagListBlock(tags),
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update tags'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-    }
-  }, [applyUpdatedNode])
+  const updateNodeTagsFor = useCallback((node: NodeRecord, tags: string[]): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating tags for ${node.title}`,
+    failure: 'Failed to update tags',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { tags: normalizeTagListBlock(tags) } },
+      actor: BACKLOG_ACTOR,
+    }),
+  }), [runNodeUpdate])
 
   const updateNodeTags = useCallback(async (tags: string[]) => {
     if (!selectedNode) return
     await updateNodeTagsFor(selectedNode, tags)
   }, [selectedNode, updateNodeTagsFor])
 
-  const updateNodeProjectPresetTagsFor = useCallback(async (node: NodeRecord, tags: string[]): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating project tags for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            projectPresetTags: normalizeTagListBlock(tags),
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update project tags'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-    }
-  }, [applyUpdatedNode])
+  const updateNodeProjectPresetTagsFor = useCallback((node: NodeRecord, tags: string[]): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating project tags for ${node.title}`,
+    failure: 'Failed to update project tags',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { projectPresetTags: normalizeTagListBlock(tags) } },
+      actor: BACKLOG_ACTOR,
+    }),
+  }), [runNodeUpdate])
 
   const updateNodeProjectPresetTags = useCallback(async (tags: string[]) => {
     if (!selectedNode) return
     await updateNodeProjectPresetTagsFor(selectedNode, tags)
   }, [selectedNode, updateNodeProjectPresetTagsFor])
 
-  const updateNodeNotesFor = useCallback(async (
+  const updateNodeNotesFor = useCallback((
     node: NodeRecord,
     description: string,
     comments: YAMLCommentEntry[],
-  ): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating notes for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            description,
-            comments,
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update description/comments'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
+  ): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating notes for ${node.title}`,
+    failure: 'Failed to update description/comments',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { description, comments } },
+      actor: BACKLOG_ACTOR,
+    }),
+    onSettled: () => {
       void refreshExecutionProgress()
-    }
-  }, [applyUpdatedNode, refreshExecutionProgress])
+    },
+  }), [refreshExecutionProgress, runNodeUpdate])
 
   const updateNodeNotes = useCallback(async (description: string, comments: YAMLCommentEntry[]) => {
     if (!selectedNode) return
