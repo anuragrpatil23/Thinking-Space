@@ -8,13 +8,9 @@ declare module 'virtual:model-diagram-engine' {
 
 interface ImportMetaEnv {
   readonly VITE_WEBULL_BASE_URL?: string
-  readonly VITE_WEBULL_OPENAPI_BASE_URL?: string
   readonly VITE_WEBULL_ACCOUNT_LIST_PATH?: string
   readonly VITE_WEBULL_ACCOUNT_BALANCE_PATH?: string
   readonly VITE_WEBULL_ACCOUNT_POSITIONS_PATH?: string
-  readonly VITE_WEBULL_MARKET_SNAPSHOT_PATH?: string
-  readonly VITE_WEBULL_MARKET_QUOTES_PATH?: string
-  readonly VITE_WEBULL_QUOTE_SYMBOLS?: string
   /** 'true' in the static GitHub Pages build (vite.config.ts). */
   readonly VITE_HASH_ROUTER?: string
 }
