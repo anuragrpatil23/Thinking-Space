@@ -87,6 +87,7 @@ async function openEpicInPanel() {
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear() // the list keeps its open rows here
   panel.props = null
   invoke.mockImplementation(async ({ capability, input }: { capability: string; input: Record<string, unknown> }) => {
     switch (capability) {
@@ -122,5 +123,27 @@ describe('BacklogOrch: changing the priority in the panel', () => {
     write = () => ({ node: { ...epic, priority: 'critical' } })
     await act(() => panelProps().onUpdatePriority('critical'))
     expect(screen.queryByText('disk full')).toBeNull()
+  })
+})
+
+describe('BacklogOrch: renaming in the panel', () => {
+  it('updates the title in the list row', async () => {
+    write = input => ({ node: { ...epic, title: String(input.newTitle) } })
+    await openEpicInPanel()
+    await act(() => panelProps().onRename('Plant the orchard'))
+    expect(rowOf('Plant the orchard')).toBeTruthy()
+    expect(screen.queryByText('Plant the beds')).toBeNull()
+    expect(panelProps().node.title).toBe('Plant the orchard')
+    expect(screen.queryByText('Renamed to: Plant the orchard')).not.toBeNull()
+  })
+
+  it('tells its caller about a failure and keeps the old title', async () => {
+    write = () => { throw new Error('title taken') }
+    await openEpicInPanel()
+    await act(async () => {
+      await expect(panelProps().onRename('Plant the orchard')).rejects.toThrow('title taken')
+    })
+    expect(screen.queryByText('title taken')).not.toBeNull()
+    expect(rowOf('Plant the beds')).toBeTruthy()
   })
 })

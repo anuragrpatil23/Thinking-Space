@@ -1139,35 +1139,6 @@ export default function BacklogOrch({
     }
   }, [deleteNodeRecursive, loadPrograms, refreshEpicTimeline, refreshExecutionProgress, selectedNode])
 
-  const renameNode = useCallback(async (newTitle: string) => {
-    if (!selectedNode) return
-    setWorking(true)
-    setCurrentOperation(`Renaming ${selectedNode.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.rename',
-        input: {
-          uuid: selectedNode.uuid,
-          newTitle,
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      if (updated.type === 'program') {
-        setPrograms(prev => sortBacklogNodes(prev.map(p => p.uuid === updated.uuid ? updated : p)))
-      }
-      setSelectedNode(updated)
-      setMessage(`Renamed to: ${updated.title}`)
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to rename'))
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-      void refreshExecutionProgress()
-      void refreshEpicTimeline()
-    }
-  }, [refreshEpicTimeline, refreshExecutionProgress, selectedNode])
-
   const applyUpdatedNode = useCallback((updated: NodeRecord) => {
     if (updated.type === 'program') {
       setPrograms(prev => sortBacklogNodes(prev.map(p => p.uuid === updated.uuid ? updated : p)))
@@ -1186,7 +1157,7 @@ export default function BacklogOrch({
     operation: string
     failure: string
     write: () => Promise<{ node: NodeRecord }>
-    onApplied?: () => void
+    onApplied?: (updated: NodeRecord) => void
     onSettled?: () => void
   }): Promise<NodeRecord> => {
     setWorking(true)
@@ -1195,7 +1166,7 @@ export default function BacklogOrch({
     try {
       const { node: updated } = await edit.write()
       applyUpdatedNode(updated)
-      edit.onApplied?.()
+      edit.onApplied?.(updated)
       return updated
     } catch (err) {
       setError(errorMessage(err, edit.failure))
@@ -1206,6 +1177,24 @@ export default function BacklogOrch({
       edit.onSettled?.()
     }
   }, [applyUpdatedNode])
+
+  const renameNode = useCallback(async (newTitle: string) => {
+    if (!selectedNode) return
+    await runNodeUpdate({
+      operation: `Renaming ${selectedNode.title}`,
+      failure: 'Failed to rename',
+      write: () => invokeCapabilityOrThrow({
+        capability: 'organizer.node.rename',
+        input: { uuid: selectedNode.uuid, newTitle },
+        actor: BACKLOG_ACTOR,
+      }),
+      onApplied: updated => setMessage(`Renamed to: ${updated.title}`),
+      onSettled: () => {
+        void refreshExecutionProgress()
+        void refreshEpicTimeline()
+      },
+    })
+  }, [refreshEpicTimeline, refreshExecutionProgress, runNodeUpdate, selectedNode])
 
   const updateNodeStatusFor = useCallback((node: NodeRecord, status: BacklogNodeStatus): Promise<NodeRecord> => runNodeUpdate({
     operation: `Updating status for ${node.title}`,

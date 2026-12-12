@@ -302,6 +302,8 @@ export default function NodeDetailPanelBlock({
     setBusy(true)
     try {
       await onRename(next)
+    } catch {
+      // The host shows why it failed. The typed title stays, to fix or try again.
     } finally {
       setBusy(false)
     }
