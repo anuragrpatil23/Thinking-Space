@@ -1289,30 +1289,24 @@ export default function BacklogOrch({
     await updateTaskStatusFor(selectedNode, taskStatus as TaskStatusOption)
   }, [selectedNode, updateTaskStatusFor])
 
-  // Not runNodeUpdate: it changes only the panel (the list row keeps the old dot
-  // until it reloads), leaves an earlier error showing, and does not throw.
   const updatePriority = useCallback(async (priority: string) => {
     if (!selectedNode) return
-    setWorking(true)
-    setCurrentOperation(`Updating priority for ${selectedNode.title}`)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
+    await runNodeUpdate({
+      operation: `Updating priority for ${selectedNode.title}`,
+      failure: 'Failed to update priority',
+      write: () => invokeCapabilityOrThrow({
         capability: 'organizer.node.update',
         input: {
           uuid: selectedNode.uuid,
           updates: { priority: priority as 'low' | 'medium' | 'high' | 'critical' },
         },
         actor: BACKLOG_ACTOR,
-      })
-      setSelectedNode(updated)
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update priority'))
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-      void refreshExecutionProgress()
-    }
-  }, [refreshExecutionProgress, selectedNode])
+      }),
+      onSettled: () => {
+        void refreshExecutionProgress()
+      },
+    })
+  }, [refreshExecutionProgress, runNodeUpdate, selectedNode])
 
   const updateNodeTagsFor = useCallback((node: NodeRecord, tags: string[]): Promise<NodeRecord> => runNodeUpdate({
     operation: `Updating tags for ${node.title}`,
