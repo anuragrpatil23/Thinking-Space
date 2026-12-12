@@ -12,7 +12,6 @@ import {
   writeDestinationUsageCountsBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
 import { postItFilenameBlock } from '@/services/lego_blocks/units/postItNoteBlock'
-import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
 
 // Save a canvas post-it as a vault note.
 //
@@ -52,6 +51,11 @@ export async function savePostItToVaultOrch({
   const folder = normalizeSegmentsBlock(folderPath).join('/')
   if (!folder) throw new Error('Pick a destination folder first.')
   if (!text.trim()) throw new Error('This post-it is empty.')
+
+  // Loaded here, not at the top: the router reaches a hundred files the home
+  // canvas does not need at startup. Before the name is picked, so a slow load
+  // cannot leave the free name stale; if it fails, this throws and the post-it stays.
+  const { invokeCapabilityOrThrow } = await import('@/services/orchestrators/capabilityRouterOrch')
 
   const chosen = await findFreeNoteFilenameBlock(folder, ensureMarkdownFilenameBlock(filename))
   if (!chosen) throw new Error(`Could not find a free file name in ${folder}.`)
