@@ -424,12 +424,17 @@ export async function incrementalSync(
 /**
  * Sync a single file — read, parse, and upsert into cache.
  * Useful when a file is saved/created.
+ * Returns false when nothing was cached; that is not an error (a file in a folder
+ * excluded from sync, a file without frontmatter, one over the size limit).
  */
 export async function syncSingleFile(
   filePath: string,
   fs?: VaultFS,
   options?: VaultSyncOptions,
 ): Promise<boolean> {
+  // The walk-based syncs skip these folders; a single file must not slip in past them.
+  if (isPathSyncExcluded(filePath)) return false
+
   const vaultFs = fs ?? getVaultFS()
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
 
@@ -951,7 +956,7 @@ function reportNodeKeyConflictToDebugConsole(conflict: NodeKeyConflictBlock): vo
   )
 }
 
-function frontmatterToRecord(
+export function frontmatterToRecord(
   fm: YAMLFrontmatter,
   filePath: string,
   body: string,

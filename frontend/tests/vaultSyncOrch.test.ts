@@ -274,6 +274,29 @@ describe('vaultSyncOrch', () => {
     expect(success).toBe(false)
   })
 
+  it('syncSingleFile leaves a file in an excluded folder out of the cache, as fullSync does', async () => {
+    if (!fakeIdb) return
+
+    const { fullSync, syncSingleFile } = await import('@/services/orchestrators/vaultSyncOrch')
+    const { getAllFilePaths, getVaultFileRecordsByPaths } = await import('@/services/lego_blocks/integrations/dbBlock')
+    const { addSyncExcludedPathPrefix } = await import('@/services/lego_blocks/units/vaultSyncExclusionsBlock')
+
+    const inside = 'trading/exec/AAA/positions/p1.md'
+    const beside = 'trading/exec-notes/idea.md' // same start of name, not the same folder
+    const fs = new FakeVaultFS()
+    fs.seedFile(inside, stringifyNote(createNote({ type: 'epic', title: 'Position' })))
+    fs.seedFile(beside, stringifyNote(createNote({ type: 'idea', title: 'Idea' })))
+    addSyncExcludedPathPrefix('trading/exec')
+
+    expect(await syncSingleFile(inside, fs)).toBe(false)
+    expect(await syncSingleFile(beside, fs)).toBe(true)
+    expect([...await getAllFilePaths()]).toEqual([beside])
+    expect([...(await getVaultFileRecordsByPaths([inside, beside])).keys()]).toEqual([beside])
+
+    await fullSync(fs)
+    expect([...await getAllFilePaths()]).toEqual([beside])
+  })
+
   it('syncSingleFile skips oversized files when maxFileSizeBytes is exceeded', async () => {
     if (!fakeIdb) return
 
