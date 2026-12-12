@@ -5,7 +5,10 @@ import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMar
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import {
-  READING_MARK_PALETTE_ORCH,
+  READING_HIGHLIGHT_COLORS_BLOCK,
+  useReadingMarkColorBlock,
+} from '@/components/lego_blocks/hooks/shared/useReadingMarkColorBlock'
+import {
   locateReadingQuoteOrch,
   mintReadingMarkIdOrch,
   openReadingMarksOrch,
@@ -28,8 +31,6 @@ import {
    Marks are re-anchored whenever the rendered text changes. One that can no
    longer be found is simply not painted; it stays in the store. */
 
-const HIGHLIGHT_COLORS_BLOCK = READING_MARK_PALETTE_ORCH.filter((color) => color.key !== 'ink')
-const LAST_COLOR_KEY_BLOCK = 'thinkspc:reading-mark-color'
 const BLOCK_SELECTOR_BLOCK = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,pre,td,th,dt,dd,figcaption'
 const EMPTY_LIVE_BLOCK: readonly LiveReadingMarkBlock[] = []
 
@@ -91,16 +92,6 @@ function rangeOfOffsetsBlock(index: TextIndexBlock, start: number, end: number):
   return range
 }
 
-function readLastColorBlock(): string {
-  try {
-    const stored = window.localStorage.getItem(LAST_COLOR_KEY_BLOCK)
-    if (stored && HIGHLIGHT_COLORS_BLOCK.some((color) => color.key === stored)) return stored
-  } catch {
-    // Falls through to the default.
-  }
-  return HIGHLIGHT_COLORS_BLOCK[0].key
-}
-
 export default function ReadingTextMarksBlock({ containerRef, source, contentKey }: {
   /** The element whose text is being read. */
   containerRef: React.RefObject<HTMLElement | null>
@@ -110,7 +101,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
 }) {
   const instance = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [session, setSession] = useState<ReadingMarksSessionOrch | null>(null)
-  const [colorKey, setColorKey] = useState(readLastColorBlock)
+  const { colorKey, rememberColor } = useReadingMarkColorBlock()
   const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
   const closeActiveMarkBlock = useCallback(() => setActiveMark(null), [])
   const thought = useMakeReadingThoughtBlock()
@@ -158,9 +149,9 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
         })
         const range = found ? rangeOfOffsetsBlock(index, found.start, found.end) : null
         if (!range) continue
-        const key = HIGHLIGHT_COLORS_BLOCK.some((color) => color.key === mark.color)
+        const key = READING_HIGHLIGHT_COLORS_BLOCK.some((color) => color.key === mark.color)
           ? mark.color
-          : HIGHLIGHT_COLORS_BLOCK[0].key
+          : READING_HIGHLIGHT_COLORS_BLOCK[0].key
         const list = byColor.get(key)
         if (list) list.push(range)
         else byColor.set(key, [range])
@@ -172,7 +163,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
       const jump = painted.size > 0 ? takeReadingJumpOrch(sourceRef.current.path) : null
       const target = jump?.markId ? painted.get(jump.markId) : undefined
       target?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
-      for (const color of HIGHLIGHT_COLORS_BLOCK) {
+      for (const color of READING_HIGHLIGHT_COLORS_BLOCK) {
         const ranges = byColor.get(color.key)
         if (ranges) registry.set(highlightName(color.key), new Highlight(...ranges))
         else registry.delete(highlightName(color.key))
@@ -188,7 +179,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
     return () => {
       observer.disconnect()
       if (frame !== null) cancelAnimationFrame(frame)
-      for (const color of HIGHLIGHT_COLORS_BLOCK) registry.delete(highlightName(color.key))
+      for (const color of READING_HIGHLIGHT_COLORS_BLOCK) registry.delete(highlightName(color.key))
       paintedRef.current = new Map()
     }
   }, [containerRef, contentKey, highlightName, marks])
@@ -248,18 +239,11 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
       origin: 'app',
       del: 0,
     })
-    if (key !== colorKey) {
-      setColorKey(key)
-      try {
-        window.localStorage.setItem(LAST_COLOR_KEY_BLOCK, key)
-      } catch {
-        // The colour just is not remembered.
-      }
-    }
+    rememberColor(key)
     clearSelection()
-  }, [clearSelection, colorKey, containerRef, selectionRange, session])
+  }, [clearSelection, containerRef, rememberColor, selectionRange, session])
 
-  const styleText = useMemo(() => HIGHLIGHT_COLORS_BLOCK.map((color) =>
+  const styleText = useMemo(() => READING_HIGHLIGHT_COLORS_BLOCK.map((color) =>
     `::highlight(${highlightName(color.key)}){background-color:rgb(${color.rgb.join(' ')} / 0.38);}`).join(''),
   [highlightName])
 
@@ -276,7 +260,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
           boundsRight={containerRef.current?.getBoundingClientRect().right !== undefined
             ? Math.min(window.innerWidth, (containerRef.current?.getBoundingClientRect().right ?? window.innerWidth) + 64)
             : undefined}
-          colors={HIGHLIGHT_COLORS_BLOCK}
+          colors={READING_HIGHLIGHT_COLORS_BLOCK}
           colorKey={colorKey}
           onHighlight={highlightBlock}
           onInteract={holdSelection}
@@ -291,7 +275,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
           key={activeMark.id}
           anchor={activeMark}
           boundsTop={boundsTop}
-          colors={HIGHLIGHT_COLORS_BLOCK}
+          colors={READING_HIGHLIGHT_COLORS_BLOCK}
           colorKey={activeEntry.mark.color}
           quote={activeEntry.mark.quote}
           note={activeEntry.mark.note ?? ''}
