@@ -21,16 +21,22 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import treeOfLifeLogo from './assets/tree-of-life-logo.jpg'
-// Core pages — eagerly loaded (used on every session)
+// The two homes are the first screen, so they are the only pages in the entry.
 import Home from './pages/Home'
 import HomeCanvas from './pages/HomeCanvas'
-import NewThought from './pages/NewThought'
-import ThinkingSpace from './pages/ThinkingSpace'
-import ThinkingOrganizer from './pages/ThinkingOrganizer'
-import Chat from './pages/Chat'
-import Schedules from './pages/Schedules'
-import Web from './pages/Web'
-import Settings from './pages/Settings'
+import { preloadableComponentBlock, preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
+
+// Everyday pages the first screen never shows. Out of the startup bundle (see
+// docs/contracts/STARTUP-PERFORMANCE.md), and fetched as soon as the app is
+// idle after first paint, so opening one is still immediate.
+const ThinkingSpace = preloadableComponentBlock(() => import('./pages/ThinkingSpace'))
+const NewThought = preloadableComponentBlock(() => import('./pages/NewThought'))
+const ThinkingOrganizer = preloadableComponentBlock(() => import('./pages/ThinkingOrganizer'))
+const Chat = preloadableComponentBlock(() => import('./pages/Chat'))
+const Settings = preloadableComponentBlock(() => import('./pages/Settings'))
+const Web = preloadableComponentBlock(() => import('./pages/Web'))
+const Schedules = preloadableComponentBlock(() => import('./pages/Schedules'))
+const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Chat, Settings, Web, Schedules]
 
 // The assignment queue's entry point, next to the organizer's sidebar toggle.
 // Lazy without exception: it reaches chain derivation and the markdown
@@ -553,6 +559,7 @@ function App() {
   const suppressRailExitClickRef = useRef(false)
 
   useEffect(() => startStallDetector(), [])
+  useEffect(() => preloadWhenIdleBlock(PRELOADED_PAGES), [])
 
   useEffect(() => {
     const listener = () => setNavRailPrefs(getNavRailPrefsBlock())
@@ -3191,7 +3198,9 @@ function App() {
                   >
                     <RouteActivityProviderBlock active={chatSurfaceActive}>
                       <FrozenRouteBlock active={chatSurfaceActive}>
-                        <Chat active={chatSurfaceActive} />
+                        <Suspense fallback={null}>
+                          <Chat active={chatSurfaceActive} />
+                        </Suspense>
                       </FrozenRouteBlock>
                     </RouteActivityProviderBlock>
                   </div>
@@ -3213,11 +3222,13 @@ function App() {
                   >
                     <RouteActivityProviderBlock active={webSurfaceActive}>
                       <FrozenRouteBlock active={webSurfaceActive}>
-                        <Web
-                          active={webSurfaceActive}
-                          selectedSiteId={persistentWebSiteIdByTabId[tabId] ?? null}
-                          onSelectSiteId={getWebSiteSelectCallback(tabId)}
-                        />
+                        <Suspense fallback={null}>
+                          <Web
+                            active={webSurfaceActive}
+                            selectedSiteId={persistentWebSiteIdByTabId[tabId] ?? null}
+                            onSelectSiteId={getWebSiteSelectCallback(tabId)}
+                          />
+                        </Suspense>
                       </FrozenRouteBlock>
                     </RouteActivityProviderBlock>
                   </div>
@@ -3231,7 +3242,9 @@ function App() {
                 >
                   <RouteActivityProviderBlock active={isOrganizerRoute}>
                     <FrozenRouteBlock active={isOrganizerRoute}>
-                      <ThinkingOrganizer active={isOrganizerRoute} />
+                      <Suspense fallback={null}>
+                        <ThinkingOrganizer active={isOrganizerRoute} />
+                      </Suspense>
                     </FrozenRouteBlock>
                   </RouteActivityProviderBlock>
                 </div>
@@ -3248,7 +3261,9 @@ function App() {
                 >
                   <RouteActivityProviderBlock active={isNewThoughtRoute}>
                     <FrozenRouteBlock active={isNewThoughtRoute}>
-                      <NewThought />
+                      <Suspense fallback={null}>
+                        <NewThought />
+                      </Suspense>
                     </FrozenRouteBlock>
                   </RouteActivityProviderBlock>
                 </div>
@@ -3267,7 +3282,9 @@ function App() {
                   >
                     <RouteActivityProviderBlock active={thinkingSpaceSurfaceActive}>
                       <FrozenRouteBlock active={thinkingSpaceSurfaceActive}>
-                        <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
+                        <Suspense fallback={null}>
+                          <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
+                        </Suspense>
                       </FrozenRouteBlock>
                     </RouteActivityProviderBlock>
                   </div>
@@ -3281,7 +3298,9 @@ function App() {
                 >
                   <RouteActivityProviderBlock active={isWebullRoute}>
                     <FrozenRouteBlock active={isWebullRoute}>
-                      <WebullPage pageLabel={webullTabLabel} />
+                      <Suspense fallback={null}>
+                        <WebullPage pageLabel={webullTabLabel} />
+                      </Suspense>
                     </FrozenRouteBlock>
                   </RouteActivityProviderBlock>
                 </div>
