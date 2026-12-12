@@ -9,7 +9,16 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "tsBuildInfoFile": "./.cache/tsc/tests.tsbuildinfo"
+    "tsBuildInfoFile": "./.cache/tsc/tests.tsbuildinfo",
+    // Tests import a few main-process blocks from `electron/src`, and those import
+    // 'electron'. With `baseUrl: "."` that name also matches the folder `electron/`
+    // beside this file, and once the app has been built that folder has a
+    // `build/` entry point, so the import resolved to our own compiled output and
+    // lost its types. Name the real package so a built checkout and a fresh one agree.
+    "paths": {
+      "@/*": ["./src/*"],
+      "electron": ["./electron/node_modules/electron/electron.d.ts"]
+    }
   },
   "include": ["src", "tests"]
 }
