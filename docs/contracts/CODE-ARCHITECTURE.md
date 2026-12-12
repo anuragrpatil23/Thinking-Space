@@ -75,7 +75,12 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Naming is mandatory:
   - Service primitive and integration files use `*Block` suffix.
   - Service workflow files use `*Orch` suffix.
-- UI code should consume service orchestrators by default, not low-level service primitives. Direct imports from `services/lego_blocks/{units,integrations}` in UI are only allowed for shared type-only usage.
+- A component may import a service block directly, values as well as types, when one call to one block is all it needs.
+  Example: `ScheduleFormBlock.tsx` saves with `saveScheduleBlock(spec)` from `schedulesBlock.ts`.
+- An orchestrator is for a real workflow: it combines blocks, holds state across calls, sequences reads and writes, or owns error handling. UI that needs a workflow calls the orchestrator; it does not rebuild the steps in a component.
+  Example: `fireScheduleNowOrch` subscribes to a run's output, fires the schedule, and unsubscribes even when the run fails.
+- Do not write a function that only forwards its arguments to one block and returns the result (`export function saveXOrch(x) { return saveXBlock(x) }`), nor a second name for a block (`export const xOrch = xBlock`). Import the block. If the call later gains a second step, write the orchestrator then.
+- A direct import must not pull a heavy library into startup or into opening a note ([STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md)).
 - Caution: keep service orchestrators thin. Move shared algorithms, scanners, adapters, and transformation logic into service lego blocks.
 
 ## Orchestrator Template Rule

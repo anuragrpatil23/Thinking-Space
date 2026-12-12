@@ -59,7 +59,7 @@ New to the codebase? Read in this order:
 - Naming rules are mandatory:
   - Reusable service primitives and integrations use `*Block` suffix.
   - Service orchestrators use `*Orch` suffix.
-- UI code should consume service orchestration modules by default.
+- UI code may import a service block directly; an orchestrator is for a real workflow, and a function that only forwards to one block is not written ([docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md)).
 
 ## Storage Strategy
 
