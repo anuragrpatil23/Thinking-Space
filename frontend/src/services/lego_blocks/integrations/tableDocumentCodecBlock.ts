@@ -5,8 +5,6 @@ import {
 import {
   decodeGoogleSheetFileBlock,
   encodeGoogleSheetFileBlock,
-  pullGoogleSheetValuesBlock,
-  pushGoogleSheetValuesBlock,
 } from '@/services/lego_blocks/units/googleSheetTableCodecBlock'
 import {
   decodeXlsxTableBlock,
@@ -16,13 +14,11 @@ import {
   tableDocumentKindFromPathBlock,
 } from '@/services/lego_blocks/units/tableDocumentPathBlock'
 import {
-  createEmptyTableDocumentBlock,
   normalizeTableDocumentBlock,
   type TableDocKind,
   type TableDocumentBlock,
 } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import {
-  bytesToUtf8Block,
   utf8ToBytesBlock,
 } from '@/services/lego_blocks/units/byteEncodingBlock'
 
@@ -80,39 +76,4 @@ export function encodeTableDocumentBlock(path: string, document: TableDocumentBl
     text,
     bytes: utf8ToBytesBlock(text),
   }
-}
-
-export function encodedBytesToTextMaybeBlock(kind: TableDocKind, bytes: Uint8Array): string | null {
-  if (kind === 'xlsx') return null
-  return bytesToUtf8Block(bytes)
-}
-
-export function createEmptyTableDocumentByPathBlock(path: string): TableDocumentBlock {
-  return createEmptyTableDocumentBlock(tableDocumentKindFromPathBlock(path))
-}
-
-export async function pullGoogleSheetDocumentBlock(document: TableDocumentBlock): Promise<TableDocumentBlock> {
-  if (document.kind !== 'gsheet') return document
-  return pullGoogleSheetValuesBlock(document)
-}
-
-export async function pullGoogleSheetDocumentWithTokenBlock(
-  document: TableDocumentBlock,
-  accessToken: string,
-): Promise<TableDocumentBlock> {
-  if (document.kind !== 'gsheet') return document
-  return pullGoogleSheetValuesBlock(document, { accessToken })
-}
-
-export async function pushGoogleSheetDocumentBlock(document: TableDocumentBlock): Promise<void> {
-  if (document.kind !== 'gsheet') return
-  await pushGoogleSheetValuesBlock(document)
-}
-
-export async function pushGoogleSheetDocumentWithTokenBlock(
-  document: TableDocumentBlock,
-  accessToken: string,
-): Promise<void> {
-  if (document.kind !== 'gsheet') return
-  await pushGoogleSheetValuesBlock(document, { accessToken })
 }

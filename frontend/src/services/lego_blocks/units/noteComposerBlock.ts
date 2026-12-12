@@ -56,14 +56,6 @@ export function normalizePickableNoteKindBlock(kind: NoteKindBlock): NoteKindBlo
   return kind === 'none' ? 'thought' : kind
 }
 
-/** Kind tag written alongside the emotion tags, or `null` for an untagged
- *  note. `todo` never reaches this — it takes the todos capability instead. */
-export function noteKindTagBlock(kind: NoteKindBlock): string | null {
-  if (kind === 'thought') return 'thought'
-  if (kind === 'meeting') return 'meeting'
-  return null
-}
-
 export interface NoteContentMetaBlock {
   lines: number
   words: number

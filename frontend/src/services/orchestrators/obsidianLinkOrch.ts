@@ -1,7 +1,6 @@
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
 import {
   buildWikilinkSuggestionsBlock,
-  buildObsidianWikilinkBlock,
   buildThinkingSpaceWikilinkHrefBlock,
   deriveWikilinkLabelBlock,
   isThinkingSpaceWikilinkHrefBlock,
@@ -118,10 +117,6 @@ async function refreshMarkdownPathCache(): Promise<string[]> {
   return nextPaths
 }
 
-export function invalidateWikilinkPathCacheOrch(): void {
-  wikilinkPathCache = null
-}
-
 export function remarkObsidianWikilinksOrch() {
   return (tree: unknown) => {
     transformMarkdownTreeWithWikilinks(tree)
@@ -130,10 +125,6 @@ export function remarkObsidianWikilinksOrch() {
 
 export function toObsidianWikilinkTargetOrch(path: string): string {
   return toObsidianWikilinkTargetBlock(path)
-}
-
-export function buildObsidianWikilinkOrch(pathOrTarget: string, alias?: string): string {
-  return buildObsidianWikilinkBlock(pathOrTarget, alias)
 }
 
 export function isThinkingSpaceWikilinkHrefOrch(href: string | null | undefined): boolean {

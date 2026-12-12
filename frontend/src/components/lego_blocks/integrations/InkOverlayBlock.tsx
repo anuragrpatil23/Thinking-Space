@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { getStroke } from 'perfect-freehand'
 import {
   buildFreedrawInkGeometryBlock,
-  createInkStrokeIdBlock,
   type InkPointTuple,
   type InkRawPointTuple,
   type InkStroke,
@@ -352,35 +351,6 @@ export default function InkOverlayBlock({
       />
     </div>
   )
-}
-
-/* Stroke ID helper re-exported so parents can construct InkStroke
-   instances from drafts without importing a second module. */
-export function buildInkStrokeFromDraft(params: {
-  draft: InkStrokeDraft
-  anchorText: string
-  anchorContext: string
-  color: string
-  width: number
-}): InkStroke {
-  const { draft, anchorText, anchorContext, color, width } = params
-  return {
-    id: createInkStrokeIdBlock(),
-    anchorText,
-    anchorContext,
-    type: 'freedraw',
-    x: draft.x,
-    y: draft.y,
-    width: draft.width,
-    height: draft.height,
-    points: draft.points,
-    pressures: draft.pressures,
-    simulatePressure: draft.simulatePressure,
-    strokeColor: color,
-    strokeWidth: width,
-    opacity: 100,
-    createdAt: Date.now(),
-  }
 }
 
 function drawStrokeOnContext(

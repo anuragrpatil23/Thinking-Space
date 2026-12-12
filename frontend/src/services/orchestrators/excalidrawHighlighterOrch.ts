@@ -1,6 +1,5 @@
 import {
   EXCALIDRAW_HIGHLIGHTER_PRESETS_BLOCK,
-  buildExcalidrawDisableHighlighterAppStatePatchBlock,
   buildExcalidrawHighlighterAppStatePatchBlock,
   isExcalidrawHighlighterEnabledBlock,
   parseObsidianHighlighterPresetsJsonBlock,
@@ -35,12 +34,6 @@ export function buildExcalidrawHighlighterAppStatePatchOrch(
   currentAppState?: Record<string, unknown>,
 ): Record<string, unknown> {
   return buildExcalidrawHighlighterAppStatePatchBlock(preset, currentAppState)
-}
-
-export function buildExcalidrawDisableHighlighterAppStatePatchOrch(
-  currentAppState?: Record<string, unknown>,
-): Record<string, unknown> {
-  return buildExcalidrawDisableHighlighterAppStatePatchBlock(currentAppState)
 }
 
 export async function loadExcalidrawHighlighterPresetsOrch(
