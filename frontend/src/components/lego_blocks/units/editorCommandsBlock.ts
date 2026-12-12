@@ -21,7 +21,7 @@ import {
   buildMarkdownTableTemplateBlock,
   formatMarkdownTableAtSelectionBlock,
 } from '@/services/orchestrators/markdownTableOrch'
-import { toObsidianWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { toObsidianWikilinkTargetBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 
 // One catalog for every markdown-editing command the editor offers.
 //
@@ -118,7 +118,7 @@ export function insertWikilinkBlock(
 ): EditorTextPatchBlock {
   const selected = source.slice(start, end).trim()
   const rawTarget = selected || 'linked note'
-  const target = toObsidianWikilinkTargetOrch(rawTarget) || rawTarget
+  const target = toObsidianWikilinkTargetBlock(rawTarget) || rawTarget
   const wrapped = `[[${target}]]`
   const value = `${source.slice(0, start)}${wrapped}${source.slice(end)}`
   return {

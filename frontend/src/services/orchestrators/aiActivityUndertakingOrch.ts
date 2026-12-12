@@ -891,13 +891,6 @@ export async function listUnfedTasksOrch(projectId: string): Promise<Task[]> {
     .sort((a, b) => (b.openedDate || '').localeCompare(a.openedDate || ''))
 }
 
-/** The project's sections, for the re-file dropdown. */
-export async function listUndertakingSectionsOrch(
-  projectId: string,
-): Promise<Array<{ key: string; title: string }>> {
-  return listSectionsBlock(projectId)
-}
-
 /** The edges pointing *at* an undertaking. None of these are stored on the
  *  record — they are the reverse of edges other records own, which is exactly
  *  why the detail view has to be handed them: it can read its own `grewOutOf`

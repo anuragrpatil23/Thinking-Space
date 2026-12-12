@@ -45,7 +45,10 @@ vi.mock('@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock', (
 const selection = vi.fn(async () => ({ provider: 'claude', model: 'test-model' }))
 vi.mock('@/services/orchestrators/aiSettingsOrch', () => ({
   resolveAiSelectionOrch: (...args: unknown[]) => selection(...(args as [])),
-  resolveAiThinkingForScopeProviderOrch: () => false,
+}))
+vi.mock('@/services/lego_blocks/integrations/aiSettingsBlock', async importOriginal => ({
+  ...await importOriginal<object>(),
+  resolveAiThinkingForScopeProviderBlock: () => false,
 }))
 
 const reply = vi.fn(async () => ({ response: { content: '{}', provider: 'claude', model: 'test-model' } }))

@@ -9,7 +9,8 @@ import {
   parseExtensionBuilderDraftFromAiBlock,
   type ExtensionBuilderDraft,
 } from '@/services/lego_blocks/integrations/extensionPromptTemplateBlock'
-import { resolveAiSelectionOrch, resolveAiThinkingForScopeProviderOrch } from './aiSettingsOrch'
+import { resolveAiSelectionOrch } from './aiSettingsOrch'
+import { resolveAiThinkingForScopeProviderBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import { sendChatWithTelemetryOrch, type AiTelemetryEvent } from './chatOrch'
 import {
   activateExtensionOrch,
@@ -175,7 +176,7 @@ async function generateDraftWithAiOrFallback(intent: string): Promise<{
       {
         model: selection.model,
         opensourceAi: selection.provider === 'opensource-ai'
-          ? { think: resolveAiThinkingForScopeProviderOrch('chat', 'opensource-ai') }
+          ? { think: resolveAiThinkingForScopeProviderBlock('chat', 'opensource-ai') }
           : undefined,
       },
       {

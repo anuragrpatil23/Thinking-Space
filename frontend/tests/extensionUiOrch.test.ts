@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import { setCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
-import { clearExtensionRegistryOrch } from '@/services/orchestrators/extensionLoaderOrch'
+import { clearExtensionRegistryBlock } from '@/services/lego_blocks/integrations/extensionRegistryBlock'
 import {
   buildExtensionActionKeyOrch,
   invokeExtensionSlotActionOrch,
@@ -236,7 +236,7 @@ describe('extensionUiOrch', () => {
       yaml_fields_auto_heal_enabled: false,
       hybrid_sync_reconciliation_enabled: false,
     })
-    clearExtensionRegistryOrch()
+    clearExtensionRegistryBlock()
     setElectronApiMock(undefined)
   })
 

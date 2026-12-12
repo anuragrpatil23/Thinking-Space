@@ -13,10 +13,8 @@ import AssignmentManualPaneBlock from '@/components/lego_blocks/integrations/Ass
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import ActionBlock, { KbdBlock } from '@/components/lego_blocks/units/AssignmentActionBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import {
-  listUndertakingSectionsOrch,
-  listUndertakingTitlesOrch,
-} from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { listUndertakingTitlesOrch } from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import {
   confidenceBandBlock,
   type ProposalTargetBlock,
@@ -252,7 +250,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
     void listUndertakingTitlesOrch(current.group.projectId).then(list => {
       if (alive) setTitles(list)
     })
-    void listUndertakingSectionsOrch(current.group.projectId).then(list => {
+    void listSectionsBlock(current.group.projectId).then(list => {
       if (alive) setSections(list)
     })
     return () => { alive = false }
@@ -1104,4 +1102,3 @@ function TabBlock({
     </button>
   )
 }
-

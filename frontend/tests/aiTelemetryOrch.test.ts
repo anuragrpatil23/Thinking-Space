@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearAiTelemetryEventsOrch, listAiTelemetryEventsOrch, recordAiTelemetryOrch } from '@/services/orchestrators/aiTelemetryOrch'
+import { listAiTelemetryEventsOrch } from '@/services/orchestrators/aiTelemetryOrch'
+import { clearAiTelemetryEventsBlock, appendAiTelemetryEventBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
 import { sendChatWithTelemetryOrch } from '@/services/orchestrators/chatOrch'
 
 const sendChatBlockMock = vi.fn()
@@ -31,12 +32,12 @@ describe('aiTelemetryOrch', () => {
   beforeEach(() => {
     installLocalStorageMock()
     localStorage.clear()
-    clearAiTelemetryEventsOrch()
+    clearAiTelemetryEventsBlock()
     sendChatBlockMock.mockReset()
   })
 
   it('records and lists telemetry events in descending timestamp order', () => {
-    const first = recordAiTelemetryOrch({
+    const first = appendAiTelemetryEventBlock({
       useCase: 'steward.metadata.proposal_generation',
       provider: 'codex-cli',
       model: 'gpt-5.3-codex',
@@ -48,7 +49,7 @@ describe('aiTelemetryOrch', () => {
       outputTokens: 8,
       totalTokens: 28,
     })
-    const second = recordAiTelemetryOrch({
+    const second = appendAiTelemetryEventBlock({
       useCase: 'steward.metadata.proposal_generation',
       provider: 'heuristic',
       model: 'heuristic-v1',

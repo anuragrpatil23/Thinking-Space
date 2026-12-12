@@ -31,10 +31,7 @@ import RelatedThoughtsPanelBlock from '@/components/lego_blocks/integrations/Rel
 import MarkdownTableOfContentsBlock from '@/components/lego_blocks/integrations/MarkdownTableOfContentsBlock'
 import { useAiAssistRuntimeBlock } from '@/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock'
 import type { StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
-import {
-  getWikilinkSuggestionsOrch,
-  toObsidianWikilinkTargetOrch,
-} from '@/services/orchestrators/obsidianLinkOrch'
+import { getWikilinkSuggestionsOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import {
@@ -83,6 +80,7 @@ import { DOCUMENT_FONT_STACKS_BLOCK, readMarkdownEditorSettingsBlock } from '@/s
 import {
   deriveWikilinkLabelBlock,
   type WikilinkSuggestionBlock,
+  toObsidianWikilinkTargetBlock,
 } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import {
   buildInlineTextDiffSessionBlock,
@@ -774,7 +772,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     const query = getWikilinkCompletionQueryFromState(view.state)
     if (!query) return
 
-    const target = toObsidianWikilinkTargetOrch(suggestion.target) || suggestion.target
+    const target = toObsidianWikilinkTargetBlock(suggestion.target) || suggestion.target
     const hasClosingBrackets = view.state.sliceDoc(query.to, query.to + 2) === ']]'
     const insertValue = hasClosingBrackets ? target : `${target}]]`
 

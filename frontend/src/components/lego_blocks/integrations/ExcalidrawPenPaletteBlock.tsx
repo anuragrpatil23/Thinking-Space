@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Settings2 } from 'lucide-react'
 import ColorPaletteGridBlock from '@/components/lego_blocks/units/ColorPaletteGridBlock'
 import type { ExcalidrawHighlighterPresetBlock } from '@/services/orchestrators/excalidrawHighlighterOrch'
-import type { ExcalidrawPenDefaultsOrch } from '@/services/orchestrators/excalidrawPenDefaultsOrch'
+import type { ExcalidrawPenDefaultsBlock } from '@/services/lego_blocks/units/excalidrawPenDefaultsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
 
@@ -26,11 +26,11 @@ interface ExcalidrawPenPaletteBlockProps {
   presets: readonly ExcalidrawHighlighterPresetBlock[]
   activePresetId: string | null
   onSelectPreset: (presetId: string) => void
-  penDefaults: ExcalidrawPenDefaultsOrch
-  onPenDefaultsChange: (next: ExcalidrawPenDefaultsOrch) => void
+  penDefaults: ExcalidrawPenDefaultsBlock
+  onPenDefaultsChange: (next: ExcalidrawPenDefaultsBlock) => void
   currentStrokeWidth?: number
   onStrokeWidthChange?: (width: number) => void
-  perPresetSettings?: Record<string, ExcalidrawPenDefaultsOrch>
+  perPresetSettings?: Record<string, ExcalidrawPenDefaultsBlock>
 }
 
 export default function ExcalidrawPenPaletteBlock({
@@ -46,7 +46,7 @@ export default function ExcalidrawPenPaletteBlock({
   const [showWidthPicker, setShowWidthPicker] = useState(false)
   const [showDefaultsMenu, setShowDefaultsMenu] = useState(false)
 
-  const updateDefaults = useCallback((patch: Partial<ExcalidrawPenDefaultsOrch>) => {
+  const updateDefaults = useCallback((patch: Partial<ExcalidrawPenDefaultsBlock>) => {
     onPenDefaultsChange({ ...penDefaults, ...patch })
   }, [onPenDefaultsChange, penDefaults])
 

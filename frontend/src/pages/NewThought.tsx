@@ -21,7 +21,7 @@ import { useNoteComposerOrch } from '@/components/orchestrators/useNoteComposerO
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
-import { deriveAdaptiveShellStateOrch } from '@/services/orchestrators/uiNavigationOrch'
+import { deriveAdaptiveShellStateBlock } from '@/services/lego_blocks/integrations/uiNavigationBlock'
 import { suggestedFoldersBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
@@ -61,7 +61,7 @@ function CreateTab() {
   const isPhoneSurface = layout.mode === 'phone'
   // Same derivation the app shell uses, so the settings sheet reserves exactly
   // the height the bottom dock occupies rather than guessing at it.
-  const shell = deriveAdaptiveShellStateOrch(layout)
+  const shell = deriveAdaptiveShellStateBlock(layout)
   const composer = useNoteComposerOrch()
 
   // Canvas mode has no switch in the UI right now (removed 2026-07-31 at the

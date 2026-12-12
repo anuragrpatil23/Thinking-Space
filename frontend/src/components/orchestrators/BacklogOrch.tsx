@@ -22,11 +22,9 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/lego_blocks/units/ui/card'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { NodeStatus, NodeType, YAMLCommentEntry, YAMLFrontmatter } from '@/services/lego_blocks/units/yamlNoteBlock'
-import {
-  THINKING_ORGANIZER_DIR,
-  getVaultFsOrch,
-  hierarchyToExcalidrawMdOrch,
-} from '@/services/orchestrators/backlogProjectOrch'
+import { THINKING_ORGANIZER_DIR } from '@/services/lego_blocks/integrations/projectStorageBlock'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { hierarchyToExcalidrawMd } from '@/services/lego_blocks/integrations/hierarchyExcalidrawBlock'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
 import {
   allowedCreateTypes,
@@ -1021,7 +1019,7 @@ export default function BacklogOrch({
     setMessage(null)
 
     try {
-      const fs = getVaultFsOrch()
+      const fs = getVaultFS()
       await fs.mkdir(projectRoot)
       await fs.mkdir(`${projectRoot}/${THINKING_ORGANIZER_DIR}`)
 
@@ -1462,8 +1460,8 @@ export default function BacklogOrch({
         actor: BACKLOG_ACTOR,
       })
       if (allNodes.length === 0) { setError('No nodes to export.'); return }
-      const mdContent = hierarchyToExcalidrawMdOrch(allNodes)
-      const fs = getVaultFsOrch()
+      const mdContent = hierarchyToExcalidrawMd(allNodes)
+      const fs = getVaultFS()
       const filePath = 'hierarchy-mindmap.excalidraw.md'
       await fs.write(filePath, mdContent)
       setMessage(`Exported hierarchy to ${filePath}`)

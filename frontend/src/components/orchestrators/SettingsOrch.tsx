@@ -46,10 +46,10 @@ import { USER_PROFILE_FILE_PATH_BLOCK, deriveUserProfileSymbolBlock } from '@/se
 import { clearAppCacheOrch, hardRefreshOrch } from '@/services/orchestrators/appCacheOrch'
 import { backfillVaultUuidsOrch } from '@/services/orchestrators/vaultIndexBackfillOrch'
 import {
-  readMarkdownEditorSettingsOrch,
-  writeMarkdownEditorSettingsOrch,
+  readMarkdownEditorSettingsBlock,
+  writeMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
-} from '@/services/orchestrators/markdownEditorSettingsOrch'
+} from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import {
   getNextScheduledTaskRunAtOrch,
   SCHEDULED_TASK_ACTION_OPTIONS_BLOCK,
@@ -344,7 +344,7 @@ export default function SettingsOrch({
   const { colorModeId, setColorModeId, themeId, setThemeId } = useUIThemeBlock()
   const [activeTab, setActiveTab] = useState<SettingsTabWithProfileId>(() => visibleSettingsTab(initialTab))
   const [markdownEditorSettings, setMarkdownEditorSettings] = useState<MarkdownEditorSettingsBlock>(
-    () => readMarkdownEditorSettingsOrch(),
+    () => readMarkdownEditorSettingsBlock(),
   )
   const [readingKeepScreenAwake, setReadingKeepScreenAwakeState] = useState(getReadingKeepScreenAwake)
   const [showDailyHighlights, setShowDailyHighlights] = useState(false)
@@ -704,7 +704,7 @@ export default function SettingsOrch({
 
   const updateMarkdownEditorSettings = (nextSettings: MarkdownEditorSettingsBlock) => {
     setMarkdownEditorSettings(nextSettings)
-    writeMarkdownEditorSettingsOrch(nextSettings)
+    writeMarkdownEditorSettingsBlock(nextSettings)
   }
 
   const onUpdateScheduledTask = (taskId: string, patch: Partial<ScheduledTaskBlock>) => {

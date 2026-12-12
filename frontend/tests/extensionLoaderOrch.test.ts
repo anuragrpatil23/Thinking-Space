@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   activateExtensionOrch,
-  clearExtensionRegistryOrch,
   deactivateExtensionOrch,
   discoverExtensionsOrch,
-  listRegisteredExtensionsOrch,
 } from '@/services/orchestrators/extensionLoaderOrch'
+import {
+  clearExtensionRegistryBlock,
+  listExtensionRegistryBlock,
+} from '@/services/lego_blocks/integrations/extensionRegistryBlock'
 
 class FakeVaultFS implements VaultFS {
   private readonly files = new Map<string, string>()
@@ -164,7 +166,7 @@ function validManifest(overrides?: Partial<Record<string, unknown>>): string {
 
 describe('extensionLoaderOrch', () => {
   beforeEach(() => {
-    clearExtensionRegistryOrch()
+    clearExtensionRegistryBlock()
   })
 
   it('discovers and activates compatible extensions from .extensions', async () => {
@@ -186,7 +188,7 @@ describe('extensionLoaderOrch', () => {
       extensionId: 'com.thinking-space.demo',
       reason: null,
     })
-    expect(listRegisteredExtensionsOrch()).toHaveLength(1)
+    expect(listExtensionRegistryBlock()).toHaveLength(1)
   })
 
   it('marks extension invalid when manifest JSON cannot be parsed', async () => {
@@ -269,7 +271,7 @@ describe('extensionLoaderOrch', () => {
     })
 
     expect(records).toEqual([])
-    expect(listRegisteredExtensionsOrch()).toEqual([])
+    expect(listExtensionRegistryBlock()).toEqual([])
   })
 
   it('supports deactivate and activate lifecycle toggles for loadable extensions', async () => {

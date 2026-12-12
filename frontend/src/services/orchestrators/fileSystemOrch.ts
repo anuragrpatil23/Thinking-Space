@@ -964,10 +964,6 @@ export async function listFolderDescendantPaths(folderPath: string): Promise<str
   return output
 }
 
-export function getRelativePathForClipboardOrch(path: string): string {
-  return normalizeVaultRelPathBlock(path)
-}
-
 export function getAbsolutePathForClipboardOrch(path: string): string | null {
   if (isExternalDocumentPathBlock(path)) return path
   const root = resolveAbsoluteVaultRoot(getStoredVaultRoot())

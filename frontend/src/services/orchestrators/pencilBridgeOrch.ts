@@ -3,15 +3,11 @@ import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   PENCIL_DOUBLE_TAP_EVENT_BLOCK,
   PENCIL_METRICS_EVENT_BLOCK,
-  mapPencilPressureToStrokeStyleBlock,
-  nextPencilToolTypeBlock,
   normalizeNativePencilDoubleTapEventBlock,
   normalizeNativePencilMetricsEventBlock,
   shouldEnableNativePencilBridgeBlock,
   type NativePencilDoubleTapEventBlock,
   type NativePencilMetricsEventBlock,
-  type PencilPressureMappingConfigBlock,
-  type PencilPressureMappingResultBlock,
   type PencilPressureStateBlock,
 } from '@/services/lego_blocks/units/pencilBridgeBlock'
 
@@ -67,18 +63,6 @@ function getPencilRuntimeState() {
 
 export function isNativePencilBridgeSupportedOrch(): boolean {
   return shouldEnableNativePencilBridgeBlock(getPencilRuntimeState())
-}
-
-export function mapPencilPressureToStrokeStyleOrch(
-  event: NativePencilMetricsEventOrch,
-  previousState: PencilPressureStateOrch | null,
-  config?: Partial<PencilPressureMappingConfigBlock>,
-): PencilPressureMappingResultBlock {
-  return mapPencilPressureToStrokeStyleBlock(event, previousState, config)
-}
-
-export function nextPencilToolTypeOrch(currentToolType: string | null | undefined): 'freedraw' | 'eraser' {
-  return nextPencilToolTypeBlock(currentToolType)
 }
 
 export async function subscribeNativePencilBridgeOrch(

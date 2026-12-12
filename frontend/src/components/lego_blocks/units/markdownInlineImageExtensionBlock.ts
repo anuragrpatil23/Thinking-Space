@@ -7,10 +7,8 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view'
-import {
-  parseThinkingSpaceWikilinkHrefOrch,
-  resolveWikilinkAssetTargetOrch,
-} from '@/services/orchestrators/obsidianLinkOrch'
+import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
 // Live-preview phase 1 (CM6 decoration model — markdown stays the document,
@@ -293,7 +291,7 @@ export function createMarkdownInlineImageExtensionBlock(
                 const isExternal = /^https?:\/\//i.test(rawUrl) || rawUrl.startsWith('data:')
                 if (!isExternal && !hasImageExtensionBlock(rawUrl)) continue
                 // A wikilink parsed as href (preview pipeline) also matches here; skip those.
-                if (parseThinkingSpaceWikilinkHrefOrch(rawUrl)) continue
+                if (parseThinkingSpaceWikilinkHrefBlock(rawUrl)) continue
                 matches.push({
                   start: m.index,
                   end: m.index + m[0].length,

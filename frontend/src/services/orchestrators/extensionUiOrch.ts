@@ -9,7 +9,8 @@ import {
 import { getCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import type { CapabilityInputMap, CapabilityName } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
 import { invokeExtensionCapabilityOrch, type ExtensionCapabilityInvokeResult } from './extensionCapabilityOrch'
-import { discoverExtensionsOrch, listRegisteredExtensionsOrch } from './extensionLoaderOrch'
+import { discoverExtensionsOrch } from './extensionLoaderOrch'
+import { listExtensionRegistryBlock } from '@/services/lego_blocks/integrations/extensionRegistryBlock'
 import { invokeExtensionRuntimeActionOrch, type ExtensionRuntimeInvokeResult } from './extensionRuntimeOrch'
 
 export const DEFAULT_EXTENSION_UI_APP_VERSION_ORCH = '0.1.0'
@@ -177,7 +178,7 @@ export function buildExtensionActionKeyOrch(registryKey: string, actionId: strin
 }
 
 function getRuntimeActionsForTarget(target: ExtensionActionTarget): ResolvedRuntimeAction[] {
-  const records = listRegisteredExtensionsOrch()
+  const records = listExtensionRegistryBlock()
     .filter(record => record.status === 'active' && record.loadable && !!record.manifest)
 
   const actions: ResolvedRuntimeAction[] = []

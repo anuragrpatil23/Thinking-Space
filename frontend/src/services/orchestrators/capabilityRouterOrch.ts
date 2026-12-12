@@ -60,15 +60,15 @@ import { convertPdf, previewPdf } from './pdfToMarkdownOrch'
 import { cleanAndSave, previewTranscript } from './transcriptCleanerOrch'
 import { getCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import {
-  createAiSynthesisNoteOrch,
-  getImpactedAiSynthesisNotesOrch,
-  listDomainAiSynthesisHealthOrch,
-  patchNoteFrontmatterOrch,
-  readNoteOrch,
-  resolveAiSynthesisPathOrch,
-  updateAiSynthesisCompileStateOrch,
-  writeNoteOrch,
-} from './aiSynthesisInfraOrch'
+  createAiSynthesisNoteBlock,
+  getImpactedAiSynthesisNotesBlock,
+  listDomainAiSynthesisHealthBlock,
+  patchNoteFrontmatterBlock,
+  readNoteBlock,
+  resolveAiSynthesisPathBlock,
+  updateAiSynthesisCompileStateBlock,
+  writeNoteBlock,
+} from '@/services/lego_blocks/integrations/aiSynthesisInfraBlock'
 import { readTelegramCredsBlock, sendTelegramMessageBlock } from '@/services/lego_blocks/integrations/telegramBotBlock'
 import {
   closeConversationBlock,
@@ -395,19 +395,19 @@ async function executeCapability<Name extends CapabilityName>(
     case 'read_note': {
       const payload = input as CapabilityInputMap['read_note']
       assertNonEmptyString(payload.path, 'path')
-      const note = await readNoteOrch(fs ?? getVaultFS(), payload.path)
+      const note = await readNoteBlock(fs ?? getVaultFS(), payload.path)
       return note as CapabilityOutputMap[Name]
     }
     case 'write_note': {
       const payload = input as CapabilityInputMap['write_note']
       assertNonEmptyString(payload.path, 'path')
-      const result = await writeNoteOrch(fs ?? getVaultFS(), payload)
+      const result = await writeNoteBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'patch_note_frontmatter': {
       const payload = input as CapabilityInputMap['patch_note_frontmatter']
       assertNonEmptyString(payload.path, 'path')
-      const result = await patchNoteFrontmatterOrch(fs ?? getVaultFS(), payload)
+      const result = await patchNoteFrontmatterBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'resolve_ai_synthesis_path': {
@@ -415,7 +415,7 @@ async function executeCapability<Name extends CapabilityName>(
       assertNonEmptyString(payload.domain_root, 'domain_root')
       assertNonEmptyString(payload.synthesis_type, 'synthesis_type')
       assertNonEmptyString(payload.slug, 'slug')
-      const result = await resolveAiSynthesisPathOrch(fs ?? getVaultFS(), payload)
+      const result = await resolveAiSynthesisPathBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'create_ai_synthesis_note': {
@@ -426,7 +426,7 @@ async function executeCapability<Name extends CapabilityName>(
       if (!Array.isArray(payload.derived_from) || payload.derived_from.length === 0) {
         throw new Error('derived_from must contain at least one path')
       }
-      const result = await createAiSynthesisNoteOrch(fs ?? getVaultFS(), payload)
+      const result = await createAiSynthesisNoteBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'get_impacted_ai_synthesis_notes': {
@@ -434,20 +434,20 @@ async function executeCapability<Name extends CapabilityName>(
       if (!Array.isArray(payload.changed_paths) || payload.changed_paths.length === 0) {
         throw new Error('changed_paths must contain at least one path')
       }
-      const result = await getImpactedAiSynthesisNotesOrch(fs ?? getVaultFS(), payload)
+      const result = await getImpactedAiSynthesisNotesBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'update_ai_synthesis_compile_state': {
       const payload = input as CapabilityInputMap['update_ai_synthesis_compile_state']
       assertNonEmptyString(payload.path, 'path')
       assertNonEmptyString(payload.compile_status, 'compile_status')
-      const result = await updateAiSynthesisCompileStateOrch(fs ?? getVaultFS(), payload)
+      const result = await updateAiSynthesisCompileStateBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'list_domain_ai_synthesis_health': {
       const payload = input as CapabilityInputMap['list_domain_ai_synthesis_health']
       assertNonEmptyString(payload.domain_root, 'domain_root')
-      const result = await listDomainAiSynthesisHealthOrch(fs ?? getVaultFS(), payload)
+      const result = await listDomainAiSynthesisHealthBlock(fs ?? getVaultFS(), payload)
       return result as CapabilityOutputMap[Name]
     }
     case 'organizer.nodes.list_roots': {

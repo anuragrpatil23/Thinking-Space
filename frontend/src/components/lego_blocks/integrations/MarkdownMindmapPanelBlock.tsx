@@ -6,10 +6,10 @@ import {
   buildMindmapPreviewFromContentOrch,
   getDefaultMindmapBuildOptionsOrch,
   saveMindmapSceneFromContentOrch,
-  suggestMindmapOutputPathOrch,
   type MindmapBuildOptions,
   type MindmapPreviewData,
 } from '@/services/orchestrators/mindmapBuilderOrch'
+import { suggestMindmapOutputPathBlock } from '@/services/lego_blocks/integrations/mindmapBuilderBlock'
 
 // The panel sits closed inside every note and every editor, so the canvas it
 // draws with loads when it is opened.
@@ -109,7 +109,7 @@ export default function MarkdownMindmapPanelBlock({
     }
     if (lastMindmapSourcePathRef.current === normalizedPath) return
     lastMindmapSourcePathRef.current = normalizedPath
-    setMindmapOutputPath(suggestMindmapOutputPathOrch(normalizedPath))
+    setMindmapOutputPath(suggestMindmapOutputPathBlock(normalizedPath))
     setMindmapPreview(null)
     setMindmapError(null)
     setMindmapMessage(null)

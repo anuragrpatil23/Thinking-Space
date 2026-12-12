@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   resolveExtensionManifestCompatibilityOrch,
   SUPPORTED_EXTENSION_API_VERSIONS_ORCH,
-  validateExtensionManifestOrch,
 } from '@/services/orchestrators/extensionHostOrch'
+import { parseExtensionManifestBlock } from '@/services/lego_blocks/units/extensionManifestBlock'
 
 describe('extensionHostOrch', () => {
   it('exposes supported API versions for host runtime', () => {
@@ -11,7 +11,7 @@ describe('extensionHostOrch', () => {
   })
 
   it('validates and evaluates compatibility with default supported API versions', () => {
-    const parsed = validateExtensionManifestOrch({
+    const parsed = parseExtensionManifestBlock({
       id: 'com.thinking-space.host-smoke',
       name: 'Host smoke',
       version: '1.0.0',

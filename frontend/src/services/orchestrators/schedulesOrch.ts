@@ -3,22 +3,15 @@
 // on top of the IPC bridge in schedulesBlock.
 
 import {
-  deleteScheduleBlock,
   fireScheduleByIpcBlock,
   getLaunchctlStatusBlock,
-  getScheduleBlock,
-  kickstartScheduleBlock,
   listLaunchdLabelsBlock,
   listSchedulesBlock,
-  listTranscriptsBlock,
-  readTranscriptBlock,
-  saveScheduleBlock,
   subscribeRunChunksBlock,
   type ScheduleRunChunkBlock,
   type ScheduleRunResultBlock,
   type ScheduleSpecBlock,
   type ScheduleStatusBlock,
-  type TranscriptEntryBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
 
 export interface ScheduleWithStatusBlock {
@@ -47,14 +40,6 @@ export async function listExternalLaunchdAgentsOrch(): Promise<ExternalLaunchdAg
   }))
 }
 
-export async function saveAndSyncScheduleOrch(spec: ScheduleSpecBlock): Promise<ScheduleSpecBlock> {
-  return saveScheduleBlock(spec)
-}
-
-export async function deleteAndUnloadScheduleOrch(key: string): Promise<boolean> {
-  return deleteScheduleBlock(key)
-}
-
 export async function fireScheduleNowOrch(
   spec: ScheduleSpecBlock,
   options?: { onChunk?: (chunk: ScheduleRunChunkBlock) => void },
@@ -73,20 +58,4 @@ export async function fireScheduleNowOrch(
   } finally {
     unsubscribe()
   }
-}
-
-export async function listScheduleTranscriptsOrch(key: string): Promise<TranscriptEntryBlock[]> {
-  return listTranscriptsBlock(key)
-}
-
-export async function readScheduleTranscriptOrch(key: string, filename: string): Promise<string> {
-  return readTranscriptBlock(key, filename)
-}
-
-export async function kickstartScheduleViaLaunchctlOrch(label: string): Promise<void> {
-  await kickstartScheduleBlock(label)
-}
-
-export async function getScheduleByKeyOrch(key: string): Promise<ScheduleSpecBlock | null> {
-  return getScheduleBlock(key)
 }
