@@ -9,12 +9,9 @@ export interface ThinkingSpaceGoogleWorkspaceChromeStateBlock extends SidebarChr
 
 const block = createSidebarChromeBlock<ThinkingSpaceGoogleWorkspaceChromeStateBlock>('thinking-space-explorer')
 
-export const THINKING_SPACE_GOOGLE_WORKSPACE_CHROME_STATE_EVENT_BLOCK = block.stateEvent
 export const THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK = block.toggleEvent
 export const THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK = block.toggleHeaderEvent
 
 export const dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock = block.dispatchState
-export const dispatchThinkingSpaceGoogleWorkspaceToggleExplorerBlock = block.dispatchToggle
-export const dispatchThinkingSpaceGoogleWorkspaceToggleHeaderBlock = block.dispatchToggleHeader
 
 export const thinkingSpaceGoogleWorkspaceChromeBlock = block

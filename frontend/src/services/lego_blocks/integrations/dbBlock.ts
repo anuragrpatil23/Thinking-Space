@@ -412,39 +412,11 @@ export async function searchNodes(query: string, limit: number = 20): Promise<No
 }
 
 /**
- * Vault-relative filePaths of nodes whose pre-computed searchText contains
- * every query term. Powers the explorer filter's content matches (title,
- * tags, body excerpt, metadata) without any full-body indexing.
- */
-export async function searchNodeFilePathsByText(query: string): Promise<string[]> {
-  const db = getDb()
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (terms.length === 0) return []
-
-  const paths: string[] = []
-  await db.nodes.each(node => {
-    const searchable = node.searchText || ''
-    if (terms.every(term => searchable.includes(term))) {
-      paths.push(node.filePath)
-    }
-  })
-  return paths
-}
-
-/**
  * Delete a node by uuid.
  */
 export async function deleteNode(uuid: string): Promise<void> {
   const db = getDb()
   await db.nodes.where('uuid').equals(uuid).delete()
-}
-
-/**
- * Delete a node by file path (for when files are removed from vault).
- */
-export async function deleteNodeByPath(filePath: string): Promise<void> {
-  const db = getDb()
-  await db.nodes.where('filePath').equals(filePath).delete()
 }
 
 /**
@@ -500,6 +472,28 @@ export async function getVaultAssetIndexRecords(): Promise<VaultFileRecord[]> {
   return getDb().assets.toArray()
 }
 
+/**
+ * Runs `listener` after a write to one of `tables` commits, in this window or
+ * any other window on the same cache. A reader that keeps a copy of a table
+ * uses it to know whether the copy still matches. It can fire for a write that
+ * changed nothing; it never misses one. Returns the unsubscribe.
+ */
+export function onCacheTablesWrittenBlock(
+  tables: ('nodes' | 'files' | 'assets')[],
+  listener: () => void,
+): () => void {
+  // Dexie names what changed as `idb://<db>/<table>/<index>`, or `all` when a
+  // page comes back from the browser's back/forward cache.
+  const prefixes = tables.map(table => `idb://ThinkingSpaceDB/${table}/`)
+  const onMutated = (parts: object) => {
+    const touched = Object.keys(parts).some(part =>
+      part === 'all' || prefixes.some(prefix => part.startsWith(prefix)))
+    if (touched) listener()
+  }
+  Dexie.on('storagemutated', onMutated)
+  return () => { Dexie.on.storagemutated.unsubscribe(onMutated) }
+}
+
 /** The fields search needs from each note, without holding whole records. */
 export interface NodeSearchSummary {
   filePath: string
@@ -546,12 +540,6 @@ async function replaceFileRecordTable(table: Table<VaultFileRecord>, records: Va
 export async function upsertVaultFileIndexEntry(record: VaultFileRecord): Promise<void> {
   const db = getDb()
   await db.files.put(record)
-}
-
-export async function deleteVaultFileIndexPaths(paths: string[]): Promise<void> {
-  if (paths.length === 0) return
-  const db = getDb()
-  await db.files.bulkDelete(paths)
 }
 
 /** Key-only read — fastest way to get every known vault file path. */
@@ -620,16 +608,6 @@ export async function updateNodeFilePath(
 }
 
 /**
- * Close the database connection. Useful for testing cleanup.
- */
-export async function closeDb(): Promise<void> {
-  if (_db) {
-    _db.close()
-    _db = null
-  }
-}
-
-/**
  * Delete the entire database. Useful for testing or full reset.
  */
 export async function deleteDb(): Promise<void> {
@@ -655,14 +633,6 @@ export async function replaceLinksForFile(
     await db.links.where('sourceFilePath').equals(sourceFilePath).delete()
     if (links.length > 0) await db.links.bulkAdd(links)
   })
-}
-
-/**
- * Find all files that link TO the given target path.
- */
-export async function getBacklinks(targetFilePath: string): Promise<LinkRecord[]> {
-  const db = getDb()
-  return db.links.where('targetFilePath').equals(targetFilePath).toArray()
 }
 
 /**
@@ -706,14 +676,6 @@ export async function clearAllLinks(): Promise<void> {
 export async function getAllLinks(): Promise<LinkRecord[]> {
   const db = getDb()
   return db.links.toArray()
-}
-
-/**
- * Delete all links originating from a source file.
- */
-export async function deleteLinksForFile(sourceFilePath: string): Promise<void> {
-  const db = getDb()
-  await db.links.where('sourceFilePath').equals(sourceFilePath).delete()
 }
 
 /**

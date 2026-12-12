@@ -28,7 +28,12 @@ import {
   hierarchyToExcalidrawMdOrch,
 } from '@/services/orchestrators/backlogProjectOrch'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
-import { defaultNodeKindLabel } from '@/components/lego_blocks/integrations/HierarchyTreeBlock'
+import {
+  allowedCreateTypes,
+  nodeTypeLabel,
+  toDateInputValue,
+  type TaskStatusOption,
+} from '@/components/lego_blocks/units/BacklogListDomainBlock'
 import {
   invokeCapabilityOrThrow,
 } from '@/services/orchestrators/capabilityRouterOrch'
@@ -48,7 +53,11 @@ import {
   tagLookupKeyBlock,
 } from '@/services/lego_blocks/units/tagBlock'
 import { getUserCommentAuthorBlock } from '@/services/lego_blocks/units/userProfileBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import {
+  dedupeProgramIdsBlock,
+  normalizeProgramGroupsBlock,
+  normalizeTagColorsBlock,
   readOrganizerUiStateBlock,
   writeOrganizerUiStateBlock,
   type OrganizerProgramGroupEntryBlock,
@@ -63,12 +72,7 @@ import {
 type ProjectEntry = OrganizerProjectEntryBlock
 type ProjectPresetTagsByRoot = Record<string, string[]>
 type ProjectTagColorsByRoot = Record<string, Record<string, string>>
-interface ProgramGroupEntry extends OrganizerProgramGroupEntryBlock {
-  id: string
-  name: string
-  programIds: string[]
-  collapsed?: boolean
-}
+type ProgramGroupEntry = OrganizerProgramGroupEntryBlock
 type ProjectProgramGroupsByRoot = Record<string, ProgramGroupEntry[]>
 
 const BACKLOG_ACTOR: CapabilityActor = {
@@ -87,16 +91,6 @@ function errorMessage(value: unknown, fallback: string): string {
   if (value instanceof Error && value.message) return value.message
   if (typeof value === 'string' && value.trim()) return value
   return fallback
-}
-
-function toDateInputValue(value: string | undefined): string {
-  if (!value) return ''
-  const trimmed = value.trim()
-  if (!trimmed) return ''
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed
-  const parsed = new Date(trimmed)
-  if (Number.isNaN(parsed.getTime())) return ''
-  return parsed.toISOString().slice(0, 10)
 }
 
 function timelineSortTimestamp(node: Pick<NodeRecord, 'epicCompletedAt' | 'updatedAt' | 'createdAt'>): number {
@@ -136,10 +130,6 @@ function sortBacklogNodes(nodes: NodeRecord[]): NodeRecord[] {
   })
 }
 
-function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-}
-
 function makeProgramGroupId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
@@ -147,64 +137,12 @@ function makeProgramGroupId(): string {
   return `program-group-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function dedupeProgramIds(ids: string[]): string[] {
-  const seen = new Set<string>()
-  const deduped: string[] = []
-  for (const id of ids) {
-    const normalized = id.trim()
-    if (!normalized || seen.has(normalized)) continue
-    seen.add(normalized)
-    deduped.push(normalized)
-  }
-  return deduped
-}
-
-function normalizeProgramGroups(groups: ProgramGroupEntry[]): ProgramGroupEntry[] {
-  const seenGroupIds = new Set<string>()
-  const assignedPrograms = new Set<string>()
-  const normalized: ProgramGroupEntry[] = []
-
-  for (const group of groups) {
-    const id = group.id?.trim()
-    const name = group.name?.trim()
-    if (!id || seenGroupIds.has(id)) continue
-    seenGroupIds.add(id)
-
-    const nextProgramIds: string[] = []
-    for (const programId of dedupeProgramIds(group.programIds ?? [])) {
-      if (assignedPrograms.has(programId)) continue
-      assignedPrograms.add(programId)
-      nextProgramIds.push(programId)
-    }
-
-    normalized.push({
-      id,
-      name: name || 'Group',
-      programIds: nextProgramIds,
-      collapsed: !!group.collapsed,
-    })
-  }
-
-  return normalized
-}
-
-function normalizeTagColorMap(colors: Record<string, string>): Record<string, string> {
-  const normalized: Record<string, string> = {}
-  for (const [tag, color] of Object.entries(colors)) {
-    const tagKey = tagLookupKeyBlock(tag)
-    const normalizedColor = normalizeHexColorBlock(color)
-    if (!tagKey || !normalizedColor) continue
-    normalized[tagKey] = normalizedColor
-  }
-  return normalized
-}
-
 function projectUiStateSignature(state: OrganizerUiStateBlock): string {
   return JSON.stringify({
     projectName: state.projectName ?? null,
     presetTags: normalizeTagListBlock(state.presetTags ?? []),
-    tagColors: normalizeTagColorMap(state.tagColors ?? {}),
-    programGroups: normalizeProgramGroups(state.programGroups ?? []),
+    tagColors: normalizeTagColorsBlock(state.tagColors ?? {}),
+    programGroups: normalizeProgramGroupsBlock(state.programGroups ?? []),
   })
 }
 
@@ -229,7 +167,7 @@ function mergeProgramGroupsWithYamlAssignments(
   groups: ProgramGroupEntry[],
   projectPrograms: NodeRecord[],
 ): ProgramGroupEntry[] {
-  const normalizedGroups = normalizeProgramGroups(groups)
+  const normalizedGroups = normalizeProgramGroupsBlock(groups)
   const groupOrder = normalizedGroups.map(group => group.id)
   const groupMeta = new Map<string, Pick<ProgramGroupEntry, 'name' | 'collapsed'>>(
     normalizedGroups.map(group => [group.id, { name: group.name, collapsed: group.collapsed }]),
@@ -299,7 +237,7 @@ function readStoredProjectRoot(): string {
   const saved = normalizeStoredSegments(
     getJsonStorageItem<unknown>(STORAGE_KEYS.thinkingOrganizerSelectedProjectRoot, []),
   )
-  return normalizePath(saved.join('/'))
+  return normalizeVaultRelPathBlock(saved.join('/'))
 }
 
 function humanizeKey(value: string): string {
@@ -310,32 +248,12 @@ function humanizeKey(value: string): string {
     .join(' ') || 'Project'
 }
 
-function allowedChildTypes(parentType: NodeType | null): NodeType[] {
-  if (!parentType) return ['program']
-  const all: NodeType[] = ['epic', 'idea_bucket', 'idea', 'thought_bucket', 'thought', 'task', 'run', 'handoff']
-  const preferred: NodeType =
-    parentType === 'program' ? 'epic'
-      : parentType === 'epic' ? 'epic'
-        : parentType === 'idea_bucket' ? 'idea'
-          : parentType === 'idea' ? 'thought_bucket'
-            : parentType === 'thought_bucket' ? 'thought'
-              : 'thought'
-  return [preferred, ...all.filter(type => type !== preferred)]
-}
-
 function isTaskLikeNode(node: Pick<NodeRecord, 'type' | 'recordKind' | 'taskStatus'>): boolean {
   return node.type === 'task' || node.recordKind === 'task' || !!node.taskStatus
 }
 
 type BacklogNodeStatus = NodeStatus
-type BacklogTaskStatus = 'ready' | 'in_progress' | 'blocked' | 'done' | 'cancelled'
 export type BacklogView = 'list' | 'canvas'
-
-export function parseBacklogView(raw: string | null, fallback: BacklogView = 'list'): BacklogView {
-  if (raw === 'canvas') return 'canvas'
-  if (raw === 'list') return 'list'
-  return fallback
-}
 
 // Bounded canvas world for the Backlog board view. Mirrors the Webull F9
 // pattern: fixed-width content with side breathing room, mission text above,
@@ -416,7 +334,7 @@ export default function BacklogOrch({
   const [initialProjectLoadResolved, setInitialProjectLoadResolved] = useState(false)
   const [storedProjectRootPreference, setStoredProjectRootPreference] = useState(() => readStoredProjectRoot())
   const activeProjectRoot = useMemo(
-    () => normalizePath(searchParams.get(PROJECT_ROOT_QUERY_PARAM) ?? ''),
+    () => normalizeVaultRelPathBlock(searchParams.get(PROJECT_ROOT_QUERY_PARAM) ?? ''),
     [searchParams],
   )
 
@@ -432,18 +350,18 @@ export default function BacklogOrch({
   const [destinationBasePath, setDestinationBasePath] = useState(() => destinationSegments.join('/'))
   const [destinationPath, setDestinationPath] = useState(() => {
     const root = destinationSegments.join('/')
-    return normalizePath(root) ? normalizePath(`${root}/${THINKING_ORGANIZER_DIR}`) : ''
+    return normalizeVaultRelPathBlock(root) ? normalizeVaultRelPathBlock(`${root}/${THINKING_ORGANIZER_DIR}`) : ''
   })
   const [creatingProject, setCreatingProject] = useState(false)
 
   const buildProjectUiState = useCallback((projectRoot: string): OrganizerUiStateBlock => {
-    const normalizedRoot = normalizePath(projectRoot)
-    const projectEntry = projectEntries.find(entry => normalizePath(entry.root) === normalizedRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
+    const projectEntry = projectEntries.find(entry => normalizeVaultRelPathBlock(entry.root) === normalizedRoot)
     const projectPrograms = programs.filter(
-      program => normalizePath(program.projectRoot ?? '') === normalizedRoot && program.type === 'program',
+      program => normalizeVaultRelPathBlock(program.projectRoot ?? '') === normalizedRoot && program.type === 'program',
     )
     const mergedProgramGroups = mergeProgramGroupsWithYamlAssignments(
-      normalizeProgramGroups(projectProgramGroupsByRoot[normalizedRoot] ?? []),
+      normalizeProgramGroupsBlock(projectProgramGroupsByRoot[normalizedRoot] ?? []),
       projectPrograms,
     )
     return {
@@ -451,7 +369,7 @@ export default function BacklogOrch({
       updatedAt: new Date().toISOString(),
       projectName: projectEntry?.name?.trim() || undefined,
       presetTags: normalizeTagListBlock(projectPresetTagsByRoot[normalizedRoot] ?? []),
-      tagColors: normalizeTagColorMap(projectTagColorsByRoot[normalizedRoot] ?? {}),
+      tagColors: normalizeTagColorsBlock(projectTagColorsByRoot[normalizedRoot] ?? {}),
       programGroups: mergedProgramGroups,
     }
   }, [programs, projectEntries, projectPresetTagsByRoot, projectProgramGroupsByRoot, projectTagColorsByRoot])
@@ -460,7 +378,7 @@ export default function BacklogOrch({
     projectRoot: string,
     snapshot: OrganizerUiStateBlock,
   ): Promise<OrganizerUiStateBlock> => {
-    const normalizedRoot = normalizePath(projectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
     const current = normalizedRoot ? await readOrganizerUiStateBlock(normalizedRoot) : null
     return writeOrganizerUiStateBlock(normalizedRoot, {
       ...(current ?? {}),
@@ -470,19 +388,19 @@ export default function BacklogOrch({
   }, [])
 
   const applyProjectUiStateToCache = useCallback((projectRoot: string, state: OrganizerUiStateBlock) => {
-    const normalizedRoot = normalizePath(projectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
     if (!normalizedRoot) return
     const normalizedState: OrganizerUiStateBlock = {
       ...state,
       presetTags: normalizeTagListBlock(state.presetTags ?? []),
-      tagColors: normalizeTagColorMap(state.tagColors ?? {}),
-      programGroups: normalizeProgramGroups(state.programGroups ?? []),
+      tagColors: normalizeTagColorsBlock(state.tagColors ?? {}),
+      programGroups: normalizeProgramGroupsBlock(state.programGroups ?? []),
     }
 
     if (normalizedState.projectName?.trim()) {
       setProjectEntries((prev) => {
         const next = [...prev]
-        const idx = next.findIndex(project => normalizePath(project.root) === normalizedRoot)
+        const idx = next.findIndex(project => normalizeVaultRelPathBlock(project.root) === normalizedRoot)
         // Keep whichever id is known: the ui-state's if it carries one, else the
         // one discovery already resolved. Rebuilding the entry from scratch here
         // is what would silently drop it on every project selection.
@@ -526,7 +444,7 @@ export default function BacklogOrch({
 
   useEffect(() => {
     if (!activeProjectRoot) return
-    const normalizedRoot = normalizePath(activeProjectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(activeProjectRoot)
     if (!normalizedRoot) return
     if (projectUiStateHydratedRootsRef.current.has(normalizedRoot)) return
 
@@ -561,7 +479,7 @@ export default function BacklogOrch({
 
   useEffect(() => {
     if (!activeProjectRoot) return
-    const normalizedRoot = normalizePath(activeProjectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(activeProjectRoot)
     if (!normalizedRoot) return
     if (!projectUiStateHydratedRootsRef.current.has(normalizedRoot)) return
 
@@ -624,7 +542,7 @@ export default function BacklogOrch({
   }, [loadPrograms])
 
   const selectProject = useCallback((root: string) => {
-    const normalized = normalizePath(root)
+    const normalized = normalizeVaultRelPathBlock(root)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       if (normalized) next.set(PROJECT_ROOT_QUERY_PARAM, normalized)
@@ -639,7 +557,7 @@ export default function BacklogOrch({
   }, [setSearchParams])
 
   const updateProjectTagColor = useCallback((projectRoot: string, tag: string, color: string | null) => {
-    const normalizedRoot = normalizePath(projectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
     if (!normalizedRoot) return
     const tagKey = tagLookupKeyBlock(tag)
     if (!tagKey) return
@@ -657,7 +575,7 @@ export default function BacklogOrch({
   }, [])
 
   const updateProjectPresetTags = useCallback((projectRoot: string, tags: string[]) => {
-    const normalizedRoot = normalizePath(projectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
     if (!normalizedRoot) return
     const normalizedTags = normalizeTagListBlock(tags)
     setProjectPresetTagsByRoot((prev) => {
@@ -683,7 +601,7 @@ export default function BacklogOrch({
   }, [])
 
   const selectedProjectPresetTags = useMemo(() => {
-    const projectRoot = normalizePath(selectedNode?.projectRoot ?? activeProjectRoot)
+    const projectRoot = normalizeVaultRelPathBlock(selectedNode?.projectRoot ?? activeProjectRoot)
     if (!projectRoot) return []
     return normalizeTagListBlock(projectPresetTagsByRoot[projectRoot] ?? [])
   }, [activeProjectRoot, projectPresetTagsByRoot, selectedNode?.projectRoot])
@@ -692,7 +610,7 @@ export default function BacklogOrch({
     return normalizeTagListBlock(projectPresetTagsByRoot[activeProjectRoot] ?? [])
   }, [activeProjectRoot, projectPresetTagsByRoot])
   const selectedProjectTagColors = useMemo(() => {
-    const projectRoot = normalizePath(selectedNode?.projectRoot ?? activeProjectRoot)
+    const projectRoot = normalizeVaultRelPathBlock(selectedNode?.projectRoot ?? activeProjectRoot)
     if (!projectRoot) return {}
     return projectTagColorsByRoot[projectRoot] ?? {}
   }, [activeProjectRoot, projectTagColorsByRoot, selectedNode?.projectRoot])
@@ -728,11 +646,11 @@ export default function BacklogOrch({
     projectRoot: string,
     updater: (groups: ProgramGroupEntry[]) => ProgramGroupEntry[],
   ) => {
-    const normalizedRoot = normalizePath(projectRoot)
+    const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
     if (!normalizedRoot) return
     setProjectProgramGroupsByRoot((prev) => {
-      const current = normalizeProgramGroups(prev[normalizedRoot] ?? [])
-      const nextGroups = normalizeProgramGroups(updater(current))
+      const current = normalizeProgramGroupsBlock(prev[normalizedRoot] ?? [])
+      const nextGroups = normalizeProgramGroupsBlock(updater(current))
       const next: ProjectProgramGroupsByRoot = { ...prev }
       if (nextGroups.length > 0) next[normalizedRoot] = nextGroups
       else delete next[normalizedRoot]
@@ -744,10 +662,10 @@ export default function BacklogOrch({
   const activeProjectProgramGroups = useMemo(() => {
     if (!activeProjectRoot) return []
     const projectPrograms = programs.filter(
-      program => normalizePath(program.projectRoot ?? '') === activeProjectRoot && program.type === 'program',
+      program => normalizeVaultRelPathBlock(program.projectRoot ?? '') === activeProjectRoot && program.type === 'program',
     )
     return mergeProgramGroupsWithYamlAssignments(
-      normalizeProgramGroups(projectProgramGroupsByRoot[activeProjectRoot] ?? []),
+      normalizeProgramGroupsBlock(projectProgramGroupsByRoot[activeProjectRoot] ?? []),
       projectPrograms,
     )
   }, [activeProjectRoot, programs, projectProgramGroupsByRoot])
@@ -842,7 +760,7 @@ export default function BacklogOrch({
       if (!normalizedGroupId) return stripped
       return stripped.map(group => (
         group.id === normalizedGroupId
-          ? { ...group, programIds: dedupeProgramIds([...group.programIds, normalizedProgramUuid]) }
+          ? { ...group, programIds: dedupeProgramIdsBlock([...group.programIds, normalizedProgramUuid]) }
           : group
       ))
     })
@@ -920,7 +838,7 @@ export default function BacklogOrch({
         .filter(node => node.type === 'epic')
         .filter(node => {
           if (!activeProjectRoot) return true
-          return normalizePath(node.projectRoot ?? '') === activeProjectRoot
+          return normalizeVaultRelPathBlock(node.projectRoot ?? '') === activeProjectRoot
         })
       setCompletedEpicTimeline(sortTimelineEpics(epics))
     } catch (err) {
@@ -1009,7 +927,7 @@ export default function BacklogOrch({
     const byRoot = new Map<string, ProjectEntry>()
 
     for (const project of projectEntries) {
-      const root = normalizePath(project.root)
+      const root = normalizeVaultRelPathBlock(project.root)
       if (!root) continue
       byRoot.set(root, {
         name: project.name?.trim() || humanizeKey(root.split('/')[root.split('/').length - 1] || ''),
@@ -1019,7 +937,7 @@ export default function BacklogOrch({
     }
 
     for (const program of programs) {
-      const root = normalizePath(program.projectRoot ?? '')
+      const root = normalizeVaultRelPathBlock(program.projectRoot ?? '')
       if (!root) continue
       if (!byRoot.has(root)) {
         byRoot.set(root, {
@@ -1055,7 +973,7 @@ export default function BacklogOrch({
 
   const visiblePrograms = useMemo(() => {
     if (!activeProjectRoot) return programs
-    return programs.filter(program => normalizePath(program.projectRoot ?? '') === activeProjectRoot)
+    return programs.filter(program => normalizeVaultRelPathBlock(program.projectRoot ?? '') === activeProjectRoot)
   }, [activeProjectRoot, programs])
 
   const programTitleByKey = useMemo(() => {
@@ -1084,7 +1002,7 @@ export default function BacklogOrch({
 
   const createProject = useCallback(async () => {
     const trimmedName = newProjectName.trim()
-    const normalizedProjectRoot = normalizePath(destinationBasePath)
+    const normalizedProjectRoot = normalizeVaultRelPathBlock(destinationBasePath)
 
     if (!trimmedName) {
       setError('Project name is required.')
@@ -1108,7 +1026,7 @@ export default function BacklogOrch({
       await fs.mkdir(`${projectRoot}/${THINKING_ORGANIZER_DIR}`)
 
       const nextEntries = [...projectEntries]
-      const existingIdx = nextEntries.findIndex(project => normalizePath(project.root) === projectRoot)
+      const existingIdx = nextEntries.findIndex(project => normalizeVaultRelPathBlock(project.root) === projectRoot)
       if (existingIdx >= 0) {
         nextEntries[existingIdx] = { name: trimmedName, root: projectRoot }
       } else {
@@ -1142,7 +1060,7 @@ export default function BacklogOrch({
       comment?: string
     },
   ) => {
-    const allowedTypes = allowedChildTypes(parent?.type ?? null)
+    const allowedTypes = allowedCreateTypes(parent)
     const nextType = requestedType && allowedTypes.includes(requestedType)
       ? requestedType
       : allowedTypes[0]
@@ -1151,7 +1069,7 @@ export default function BacklogOrch({
       throw new Error('Create or select a project first.')
     }
 
-    setCurrentOperation(`Creating ${defaultNodeKindLabel(nextType)}`)
+    setCurrentOperation(`Creating ${nodeTypeLabel(nextType)}`)
     try {
       const { node: created } = await invokeCapabilityOrThrow({
         capability: 'organizer.node.create',
@@ -1174,7 +1092,7 @@ export default function BacklogOrch({
       if (!parent) {
         setPrograms(prev => sortBacklogNodes([...prev, created]))
       }
-      setMessage(`Created ${defaultNodeKindLabel(created.type)}: ${created.title}`)
+      setMessage(`Created ${nodeTypeLabel(created.type)}: ${created.title}`)
       return created
     } finally {
       setCurrentOperation(null)
@@ -1260,31 +1178,48 @@ export default function BacklogOrch({
     setSelectedNode(prev => (prev?.uuid === updated.uuid ? updated : prev))
   }, [])
 
-  const updateNodeStatusFor = useCallback(async (node: NodeRecord, status: BacklogNodeStatus): Promise<NodeRecord> => {
+  /** One edit of one node from the list or the detail panel: show it as busy,
+   *  write it, put the result in the list and the panel. `onApplied` runs with
+   *  the result, `onSettled` after success and failure alike. A failure is shown
+   *  and thrown on, so the control that asked can put its old value back. */
+  const runNodeUpdate = useCallback(async (edit: {
+    operation: string
+    failure: string
+    write: () => Promise<{ node: NodeRecord }>
+    onApplied?: () => void
+    onSettled?: () => void
+  }): Promise<NodeRecord> => {
     setWorking(true)
-    setCurrentOperation(`Updating status for ${node.title}`)
+    setCurrentOperation(edit.operation)
     setError(null)
     try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: { status },
-        },
-        actor: BACKLOG_ACTOR,
-      })
+      const { node: updated } = await edit.write()
       applyUpdatedNode(updated)
+      edit.onApplied?.()
       return updated
     } catch (err) {
-      setError(errorMessage(err, 'Failed to update status'))
+      setError(errorMessage(err, edit.failure))
       throw err
     } finally {
       setWorking(false)
       setCurrentOperation(null)
+      edit.onSettled?.()
+    }
+  }, [applyUpdatedNode])
+
+  const updateNodeStatusFor = useCallback((node: NodeRecord, status: BacklogNodeStatus): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating status for ${node.title}`,
+    failure: 'Failed to update status',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { status } },
+      actor: BACKLOG_ACTOR,
+    }),
+    onSettled: () => {
       void refreshExecutionProgress()
       void refreshEpicTimeline()
-    }
-  }, [applyUpdatedNode, refreshEpicTimeline, refreshExecutionProgress])
+    },
+  }), [refreshEpicTimeline, refreshExecutionProgress, runNodeUpdate])
 
   const updateEpicCompletionDateFor = useCallback(async (
     node: NodeRecord,
@@ -1310,7 +1245,7 @@ export default function BacklogOrch({
       applyUpdatedNode(updated)
       setCompletedEpicTimeline(prev => {
         const withoutCurrent = prev.filter(item => item.uuid !== updated.uuid)
-        const inScope = !activeProjectRoot || normalizePath(updated.projectRoot ?? '') === activeProjectRoot
+        const inScope = !activeProjectRoot || normalizeVaultRelPathBlock(updated.projectRoot ?? '') === activeProjectRoot
         if (updated.type === 'epic' && inScope) {
           return sortTimelineEpics([...withoutCurrent, updated])
         }
@@ -1330,40 +1265,32 @@ export default function BacklogOrch({
     await updateNodeStatusFor(selectedNode, status as BacklogNodeStatus)
   }, [selectedNode, updateNodeStatusFor])
 
-  const updateTaskStatusFor = useCallback(async (node: NodeRecord, taskStatus: BacklogTaskStatus): Promise<NodeRecord> => {
+  const updateTaskStatusFor = useCallback(async (node: NodeRecord, taskStatus: TaskStatusOption): Promise<NodeRecord> => {
     if (!isTaskLikeNode(node)) throw new Error('Task status can only be updated for task-like nodes.')
-    setWorking(true)
-    setCurrentOperation(`Updating task state for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
+    return runNodeUpdate({
+      operation: `Updating task state for ${node.title}`,
+      failure: 'Failed to update task state',
+      write: () => invokeCapabilityOrThrow({
         capability: 'task.update_status',
-        input: {
-          uuid: node.uuid,
-          taskStatus,
-        },
+        input: { uuid: node.uuid, taskStatus },
         actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      setTreeRevision(prev => prev + 1)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update task state'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-      void refreshExecutionProgress()
-      void refreshEpicTimeline()
-    }
-  }, [applyUpdatedNode, refreshEpicTimeline, refreshExecutionProgress])
+      }),
+      onApplied: () => setTreeRevision(prev => prev + 1),
+      onSettled: () => {
+        void refreshExecutionProgress()
+        void refreshEpicTimeline()
+      },
+    })
+  }, [refreshEpicTimeline, refreshExecutionProgress, runNodeUpdate])
 
   const updateTaskStatus = useCallback(async (taskStatus: string) => {
     if (!selectedNode) return
     if (!isTaskLikeNode(selectedNode)) return
-    await updateTaskStatusFor(selectedNode, taskStatus as BacklogTaskStatus)
+    await updateTaskStatusFor(selectedNode, taskStatus as TaskStatusOption)
   }, [selectedNode, updateTaskStatusFor])
 
+  // Not runNodeUpdate: it changes only the panel (the list row keeps the old dot
+  // until it reloads), leaves an earlier error showing, and does not throw.
   const updatePriority = useCallback(async (priority: string) => {
     if (!selectedNode) return
     setWorking(true)
@@ -1387,99 +1314,52 @@ export default function BacklogOrch({
     }
   }, [refreshExecutionProgress, selectedNode])
 
-  const updateNodeTagsFor = useCallback(async (node: NodeRecord, tags: string[]): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating tags for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            tags: normalizeTagListBlock(tags),
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update tags'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-    }
-  }, [applyUpdatedNode])
+  const updateNodeTagsFor = useCallback((node: NodeRecord, tags: string[]): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating tags for ${node.title}`,
+    failure: 'Failed to update tags',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { tags: normalizeTagListBlock(tags) } },
+      actor: BACKLOG_ACTOR,
+    }),
+  }), [runNodeUpdate])
 
   const updateNodeTags = useCallback(async (tags: string[]) => {
     if (!selectedNode) return
     await updateNodeTagsFor(selectedNode, tags)
   }, [selectedNode, updateNodeTagsFor])
 
-  const updateNodeProjectPresetTagsFor = useCallback(async (node: NodeRecord, tags: string[]): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating project tags for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            projectPresetTags: normalizeTagListBlock(tags),
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update project tags'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
-    }
-  }, [applyUpdatedNode])
+  const updateNodeProjectPresetTagsFor = useCallback((node: NodeRecord, tags: string[]): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating project tags for ${node.title}`,
+    failure: 'Failed to update project tags',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { projectPresetTags: normalizeTagListBlock(tags) } },
+      actor: BACKLOG_ACTOR,
+    }),
+  }), [runNodeUpdate])
 
   const updateNodeProjectPresetTags = useCallback(async (tags: string[]) => {
     if (!selectedNode) return
     await updateNodeProjectPresetTagsFor(selectedNode, tags)
   }, [selectedNode, updateNodeProjectPresetTagsFor])
 
-  const updateNodeNotesFor = useCallback(async (
+  const updateNodeNotesFor = useCallback((
     node: NodeRecord,
     description: string,
     comments: YAMLCommentEntry[],
-  ): Promise<NodeRecord> => {
-    setWorking(true)
-    setCurrentOperation(`Updating notes for ${node.title}`)
-    setError(null)
-    try {
-      const { node: updated } = await invokeCapabilityOrThrow({
-        capability: 'organizer.node.update',
-        input: {
-          uuid: node.uuid,
-          updates: {
-            description,
-            comments,
-          },
-        },
-        actor: BACKLOG_ACTOR,
-      })
-      applyUpdatedNode(updated)
-      return updated
-    } catch (err) {
-      setError(errorMessage(err, 'Failed to update description/comments'))
-      throw err
-    } finally {
-      setWorking(false)
-      setCurrentOperation(null)
+  ): Promise<NodeRecord> => runNodeUpdate({
+    operation: `Updating notes for ${node.title}`,
+    failure: 'Failed to update description/comments',
+    write: () => invokeCapabilityOrThrow({
+      capability: 'organizer.node.update',
+      input: { uuid: node.uuid, updates: { description, comments } },
+      actor: BACKLOG_ACTOR,
+    }),
+    onSettled: () => {
       void refreshExecutionProgress()
-    }
-  }, [applyUpdatedNode, refreshExecutionProgress])
+    },
+  }), [refreshExecutionProgress, runNodeUpdate])
 
   const updateNodeNotes = useCallback(async (description: string, comments: YAMLCommentEntry[]) => {
     if (!selectedNode) return
@@ -1499,8 +1379,8 @@ export default function BacklogOrch({
       })
       if (!sourceNode) throw new Error('Source node not found')
       if (sourceNode.uuid === targetNode.uuid) throw new Error('Cannot move a node onto itself.')
-      if (!allowedChildTypes(targetNode.type).includes(sourceNode.type)) {
-        throw new Error(`${defaultNodeKindLabel(sourceNode.type)} cannot be grouped under ${defaultNodeKindLabel(targetNode.type)}.`)
+      if (!allowedCreateTypes(targetNode).includes(sourceNode.type)) {
+        throw new Error(`${nodeTypeLabel(sourceNode.type)} cannot be grouped under ${nodeTypeLabel(targetNode.type)}.`)
       }
 
       let cursor: NodeRecord | null = targetNode
@@ -1751,7 +1631,7 @@ export default function BacklogOrch({
               Project root:{' '}
               <span className="font-mono text-foreground">
                 {destinationBasePath.trim()
-                  ? normalizePath(destinationBasePath)
+                  ? normalizeVaultRelPathBlock(destinationBasePath)
                   : '(choose destination folder)'}
               </span>
             </div>
@@ -1760,7 +1640,7 @@ export default function BacklogOrch({
               Organizer storage folder:{' '}
               <span className="font-mono text-foreground">
                 {destinationPath.trim()
-                  ? normalizePath(destinationPath)
+                  ? normalizeVaultRelPathBlock(destinationPath)
                   : '(choose destination folder)'}
               </span>
             </div>

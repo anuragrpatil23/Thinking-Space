@@ -1,4 +1,5 @@
 import type { DragEvent } from 'react'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 export interface PersistedExplorerState {
   expandedPaths?: string[]
@@ -23,14 +24,14 @@ export interface DroppedPathPayloadBlock {
 export const EXPLORER_PERSISTENCE_PREFIX = 'ltm.vaultExplorer.state.v1'
 
 function normalizeDroppedPathBlock(path: string): string {
-  return path.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+  return normalizeVaultRelPathBlock(path.trim())
 }
 
 export function normalizePersistedExpandedPaths(value: unknown): string[] {
   const list = Array.isArray(value)
     ? value
       .filter((item): item is string => typeof item === 'string')
-      .map(item => item.replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''))
+      .map(normalizeVaultRelPathBlock)
     : []
   const unique = new Set<string>([''])
   for (const path of list) {

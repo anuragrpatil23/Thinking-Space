@@ -3,6 +3,7 @@ import type { ComponentType, DragEvent } from 'react'
 import { cn } from '@/lib/utils'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { normalizeTagBlock, normalizeTagListBlock } from '@/services/lego_blocks/units/tagBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import type { NodePriority, NodeStatus, NodeType, YAMLCommentEntry } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 export function iconForNodeType(type: NodeType): ComponentType<{ className?: string }> {
@@ -101,15 +102,22 @@ export function formatRowOrdinal(index: number): string {
   return String(index + 1)
 }
 
-export function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+/** A stored date as the `YYYY-MM-DD` a date input takes; '' when there is none. */
+export function toDateInputValue(value: string | undefined): string {
+  if (!value) return ''
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed
+  const parsed = new Date(trimmed)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return parsed.toISOString().slice(0, 10)
 }
 
 export function selectedPresetTagsForNode(
   node: NodeRecord,
   projectPresetTagsByRoot: Record<string, string[]>,
 ): string[] {
-  const projectRoot = normalizePath(node.projectRoot ?? '')
+  const projectRoot = normalizeVaultRelPathBlock(node.projectRoot ?? '')
   if (!projectRoot) return []
   const presetTags = projectPresetTagsByRoot[projectRoot] ?? []
   if (presetTags.length === 0) return []
@@ -157,10 +165,10 @@ export function nodeTypeLabel(type: NodeType): string {
     run: 'Run',
     handoff: 'Handoff',
   }
-  return labels[type]
+  return labels[type] ?? 'Node'
 }
 
-export function allowedCreateTypes(parent: NodeRecord | null): NodeType[] {
+export function allowedCreateTypes(parent: Pick<NodeRecord, 'type'> | null): NodeType[] {
   if (!parent) return ['program']
   const all: NodeType[] = ['epic', 'idea_bucket', 'idea', 'thought_bucket', 'thought', 'task', 'run', 'handoff']
   const preferred: NodeType =

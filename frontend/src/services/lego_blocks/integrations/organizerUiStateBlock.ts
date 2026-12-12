@@ -1,6 +1,7 @@
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { THINKING_ORGANIZER_DIR } from '@/services/lego_blocks/integrations/projectStorageBlock'
 import { normalizeHexColorBlock, normalizeTagListBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 export interface OrganizerProgramGroupEntryBlock {
   id: string
@@ -34,15 +35,11 @@ export interface OrganizerUiStateBlock {
 const ORGANIZER_UI_STATE_SCHEMA_VERSION_BLOCK = 3
 const ORGANIZER_UI_STATE_FILE_BLOCK = 'organizer-ui-state.json'
 
-function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-}
-
 function normalizePresetTags(raw: unknown): string[] {
   return normalizeTagListBlock(Array.isArray(raw) ? raw.map(String) : [])
 }
 
-function normalizeTagColors(raw: unknown): Record<string, string> {
+export function normalizeTagColorsBlock(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== 'object') return {}
   const record = raw as Record<string, unknown>
   const normalizedColors: Record<string, string> = {}
@@ -57,7 +54,7 @@ function normalizeTagColors(raw: unknown): Record<string, string> {
   return normalizedColors
 }
 
-function dedupeProgramIds(ids: string[]): string[] {
+export function dedupeProgramIdsBlock(ids: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const id of ids) {
@@ -69,7 +66,7 @@ function dedupeProgramIds(ids: string[]): string[] {
   return out
 }
 
-function normalizeProgramGroups(groups: unknown): OrganizerProgramGroupEntryBlock[] {
+export function normalizeProgramGroupsBlock(groups: unknown): OrganizerProgramGroupEntryBlock[] {
   if (!Array.isArray(groups)) return []
   const seenGroupIds = new Set<string>()
   const assignedPrograms = new Set<string>()
@@ -85,7 +82,7 @@ function normalizeProgramGroups(groups: unknown): OrganizerProgramGroupEntryBloc
     const name = String(group.name ?? '').trim() || 'Group'
     const rawProgramIds = Array.isArray(group.programIds) ? group.programIds.map(String) : []
     const nextProgramIds: string[] = []
-    for (const programId of dedupeProgramIds(rawProgramIds)) {
+    for (const programId of dedupeProgramIdsBlock(rawProgramIds)) {
       if (assignedPrograms.has(programId)) continue
       assignedPrograms.add(programId)
       nextProgramIds.push(programId)
@@ -134,13 +131,13 @@ export function normalizeOrganizerUiStateBlock(raw: unknown): OrganizerUiStateBl
     aiProjectId: normalizeProjectName(record.aiProjectId),
     missionStatement: normalizeMissionStatement(record.missionStatement),
     presetTags: normalizePresetTags(record.presetTags),
-    tagColors: normalizeTagColors(record.tagColors),
-    programGroups: normalizeProgramGroups(record.programGroups),
+    tagColors: normalizeTagColorsBlock(record.tagColors),
+    programGroups: normalizeProgramGroupsBlock(record.programGroups),
   }
 }
 
 export function organizerUiStatePathBlock(projectRoot: string): string {
-  const normalizedRoot = normalizePath(projectRoot)
+  const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
   if (!normalizedRoot) return `${THINKING_ORGANIZER_DIR}/${ORGANIZER_UI_STATE_FILE_BLOCK}`
   return `${normalizedRoot}/${THINKING_ORGANIZER_DIR}/${ORGANIZER_UI_STATE_FILE_BLOCK}`
 }
@@ -166,7 +163,7 @@ export async function writeOrganizerUiStateBlock(
   fs: VaultFS = getVaultFS(),
 ): Promise<OrganizerUiStateBlock> {
   const normalized = normalizeOrganizerUiStateBlock(input)
-  const normalizedRoot = normalizePath(projectRoot)
+  const normalizedRoot = normalizeVaultRelPathBlock(projectRoot)
   const organizerDir = normalizedRoot
     ? `${normalizedRoot}/${THINKING_ORGANIZER_DIR}`
     : THINKING_ORGANIZER_DIR

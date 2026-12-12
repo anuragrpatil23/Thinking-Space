@@ -8,8 +8,6 @@ export const NESTED_ROOTS = new Set([
   'acceleration_core', 'lifeblood_systems', 'operations',
 ])
 
-export const DATE_FILENAME_RE = /^\d{4}-\d{2}-\d{2}\.md$/
-
 /**
  * Extract the meaningful section name from a vault-relative path.
  *

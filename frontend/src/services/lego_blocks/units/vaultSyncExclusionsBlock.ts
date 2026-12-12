@@ -9,10 +9,6 @@
 
 import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from './storageKeyBlock'
 
-type Listener = (prefixes: string[]) => void
-
-const listeners = new Set<Listener>()
-
 function normalizePrefix(value: string): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value
@@ -39,26 +35,10 @@ function readRaw(): string[] {
 
 function writeRaw(prefixes: string[]): void {
   setJsonStorageItem(STORAGE_KEYS.vaultSyncExcludedPrefixes, prefixes)
-  for (const listener of listeners) {
-    try { listener(prefixes) } catch { /* ignore */ }
-  }
 }
 
 export function getSyncExcludedPathPrefixes(): string[] {
   return readRaw()
-}
-
-export function setSyncExcludedPathPrefixes(prefixes: string[]): string[] {
-  const normalized: string[] = []
-  const seen = new Set<string>()
-  for (const prefix of prefixes) {
-    const value = normalizePrefix(prefix)
-    if (!value || seen.has(value)) continue
-    seen.add(value)
-    normalized.push(value)
-  }
-  writeRaw(normalized)
-  return normalized
 }
 
 /** Returns the normalized prefix that was added, or null if no change. */
@@ -92,9 +72,4 @@ export function isPathSyncExcluded(path: string, prefixes?: string[]): boolean {
     if (normalized === prefix || normalized.startsWith(`${prefix}/`)) return true
   }
   return false
-}
-
-export function subscribeSyncExcludedPathPrefixes(listener: Listener): () => void {
-  listeners.add(listener)
-  return () => { listeners.delete(listener) }
 }

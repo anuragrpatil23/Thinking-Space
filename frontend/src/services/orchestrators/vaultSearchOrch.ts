@@ -3,8 +3,9 @@
 // The corpus is built from the IndexedDB index cache (no disk walk): every
 // markdown path, every non-markdown file name, every folder those imply, and
 // each note's title/tags/indexed text. Built once on first query, then reused
-// until a sync rewrites the cache (vaultIndexChangedBlock). Works the same on
-// desktop, iPhone and web, since all three keep that cache.
+// until a sync ends (vaultIndexChangedBlock) and something was written to the
+// cache since the build. Works the same on desktop, iPhone and web, since all
+// three keep that cache.
 //
 // Full text over note bodies comes from fullTextIndexOrch (the shared index
 // the Mac writes into the vault) and feeds the ranker's content field.
@@ -13,6 +14,7 @@ import {
   getNodeSearchSummaries,
   getVaultAssetIndexRecords,
   getVaultFileIndexRecords,
+  onCacheTablesWrittenBlock,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
@@ -33,14 +35,19 @@ const resetFullText = () => { void _fullText?.then(m => m.resetFullTextReaderOrc
 export type { VaultSearchHit, VaultSearchReason } from '@/services/lego_blocks/units/vaultSearchRankBlock'
 
 let _corpus: Promise<VaultSearchDoc[]> | null = null
-let _generation = 0
+/** The cache was written to, here or in another window, since `_corpus` began
+ *  building. Most syncs run on a window focus and write nothing. */
+let _corpusOutdated = false
+let _watchingCache = false
 const _staleListeners = new Set<() => void>()
 
 onVaultIndexChangedBlock(() => {
   if (!_corpus) return
-  _corpus = null
+  if (_corpusOutdated) _corpus = null
+  // Always: the full-text index can arrive from another device through iCloud,
+  // in a hidden folder no vault walk reports, so a sync that wrote nothing is
+  // no sign that it is the same.
   resetFullText()
-  _generation++
   for (const listener of _staleListeners) listener()
 })
 
@@ -109,11 +116,14 @@ async function buildCorpus(): Promise<VaultSearchDoc[]> {
 
 function corpus(): Promise<VaultSearchDoc[]> {
   if (!_corpus) {
-    const generation = _generation
-    _corpus = buildCorpus().catch(err => {
-      if (generation === _generation) _corpus = null
-      throw err
-    })
+    if (!_watchingCache) {
+      _watchingCache = true
+      onCacheTablesWrittenBlock(['nodes', 'files', 'assets'], () => { _corpusOutdated = true })
+    }
+    _corpusOutdated = false
+    const build = buildCorpus()
+    _corpus = build
+    build.catch(() => { if (_corpus === build) _corpus = null })
   }
   return _corpus
 }
@@ -136,7 +146,6 @@ function scheduleRelease(): void {
   _releaseTimer = setTimeout(() => {
     _releaseTimer = null
     _corpus = null
-    _generation++
     resetFullText()
   }, IDLE_RELEASE_MS)
 }
