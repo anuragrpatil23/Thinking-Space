@@ -10,6 +10,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | File | Open when |
 |---|---|
 | [ai-activity.md](ai-activity.md) | touching the AI-activity caches, session telemetry, the trend and project rows, or the session digests |
+| [ai-activity-map.md](ai-activity-map.md) | you need to find which file owns a step between a raw AI session and the screen: parser, caches, chains, digests, queue |
 | [ai-cost.md](ai-cost.md) | touching the price table or how tokens are turned into dollars |
 | [ai-plan-usage.md](ai-plan-usage.md) | touching the vault mirror of AI usage, the share of a plan limit, usage history, or the status-line connection |
 | [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, back and forward, link opening, slide-over sheets, or the "a model is working" mark |
@@ -23,6 +24,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [model-diagram-layout.md](model-diagram-layout.md) | changing where something stands in a model drawing, adding an op kind, labels, or surfaces |
 | [model-diagram-compose.md](model-diagram-compose.md) | touching `kind: use`: a model made of other models |
 | [notes-and-editor.md](notes-and-editor.md) | touching post-its, the New Note composer, or text selection in the rich editor |
+| [organizer.md](organizer.md) | touching the Thinking Organizer tab: its views, the backlog list, the node panel, how an edit reaches a row |
 | [pdf-reader.md](pdf-reader.md) | touching how PDF pages are laid out, rastered, themed, zoomed, or how their links and header work |
 | [reading-attention.md](reading-attention.md) | touching how the app decides what the person is reading or working on, and for how long |
 | [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md) | touching highlights, Apple Pencil capture, PDF annotations, or where a reader resumes |
