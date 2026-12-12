@@ -413,7 +413,7 @@ describe('factorModelBlockBlock', () => {
     const two = tinySource.replace('in: [x2], out: [logits]', 'in: [x2, x1], out: [logits]')
     expect(why(two)).toEqual(['blocks layer: The block repeats 2 times, so what it gives out goes back in, but it reads 1 from outside (x0) and hands on 2 (x1, x2).'])
     // no step about any of its ops
-    const silent = tinySource.replace(/  - \{id: (attn|mlp), text: .*\n/g, '')
+    const silent = tinySource.replace(/ {2}- \{id: (attn|mlp), text: .*\n/g, '')
     expect(why(silent)).toEqual(['blocks layer: No step is about any of the block\'s ops, and a model needs at least one step.'])
   })
 })
