@@ -25,13 +25,13 @@ import {
   iconColorForNodeType,
   isTaskNode,
   NEW_ROW_HIGHLIGHT_MS,
-  normalizePath,
   nodeDisplayTitle,
   ROOT_INPUT_KEY,
   selectedPresetTagsForNode,
   sortNodesForDisplay,
   type TaskStatusOption,
 } from '@/components/lego_blocks/units/BacklogListDomainBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { useBacklogDragAndReorderBlock } from '@/components/lego_blocks/hooks/integrations/useBacklogDragAndReorderBlock'
 import { useBacklogInlineNotesBlock } from '@/components/lego_blocks/hooks/integrations/useBacklogInlineNotesBlock'
 
@@ -88,7 +88,7 @@ function normalizeRelatedNodePathsBlock(paths: string[] | undefined): string[] {
   const seen = new Set<string>()
   const normalized: string[] = []
   for (const path of paths) {
-    const next = normalizePath(path)
+    const next = normalizeVaultRelPathBlock(path)
     if (!next || seen.has(next)) continue
     seen.add(next)
     normalized.push(next)
@@ -97,7 +97,7 @@ function normalizeRelatedNodePathsBlock(paths: string[] | undefined): string[] {
 }
 
 function fileNameFromPathBlock(path: string): string {
-  const normalized = normalizePath(path)
+  const normalized = normalizeVaultRelPathBlock(path)
   const base = normalized.split('/').pop() || normalized
   return base.toLowerCase().endsWith('.md') ? base.slice(0, -3) : base
 }
@@ -328,7 +328,7 @@ function BacklogListBlockImpl({
   }, [controlledProgramLayoutEditMode, onProgramLayoutEditModeChange])
 
   const lookupTagColor = useCallback((node: NodeRecord, tag: string): string | undefined => {
-    const projectRoot = normalizePath(node.projectRoot ?? '')
+    const projectRoot = normalizeVaultRelPathBlock(node.projectRoot ?? '')
     if (!projectRoot) return undefined
     const colorsByTag = projectTagColorsByRoot[projectRoot]
     if (!colorsByTag) return undefined
@@ -684,7 +684,7 @@ function BacklogListBlockImpl({
   const relatedNodeOptionsByPath = useMemo(() => {
     const map = new Map<string, BacklogRelatedNodeOptionBlock>()
     for (const option of relatedNodeOptions) {
-      const normalizedPath = normalizePath(option.path)
+      const normalizedPath = normalizeVaultRelPathBlock(option.path)
       if (!normalizedPath) continue
       if (map.has(normalizedPath)) continue
       map.set(normalizedPath, {

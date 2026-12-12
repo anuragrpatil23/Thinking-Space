@@ -67,6 +67,7 @@ import {
   readDroppedNodeId,
   readPersistedExplorerState,
 } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
+import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { cn } from '@/lib/utils'
@@ -361,15 +362,8 @@ function getFileIcon(name: string) {
 
 const getFileIconColor = explorerFileIconColorBlock
 
-function remapPathAfterMove(path: string, sourcePath: string, targetPath: string): string {
-  if (path === sourcePath) return targetPath
-  if (!path.startsWith(`${sourcePath}/`)) return path
-  const suffix = path.slice(sourcePath.length + 1)
-  return suffix ? `${targetPath}/${suffix}` : targetPath
-}
-
 function collectRefreshPaths(path: string): string[] {
-  const trimmed = path.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+  const trimmed = normalizeVaultRelPathBlock(path.trim())
   const chain = new Set<string>([''])
   let current = trimmed
   while (current) {
@@ -942,9 +936,9 @@ function VaultExplorerBlockInner({
         const movedPath = typeof result === 'string' ? result : sourcePath
 
         if (sourceKind === 'folder' && movedPath !== sourcePath) {
-          setExpandedPaths(prev => normalizePersistedExpandedPaths(prev.map(path => remapPathAfterMove(path, sourcePath, movedPath))))
-          setSelectedFolderPath(prev => (prev ? remapPathAfterMove(prev, sourcePath, movedPath) : prev))
-          setSelectedFilePath(prev => (prev ? remapPathAfterMove(prev, sourcePath, movedPath) : prev))
+          setExpandedPaths(prev => normalizePersistedExpandedPaths(prev.map(path => remapPathAfterMoveBlock(path, sourcePath, movedPath))))
+          setSelectedFolderPath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
+          setSelectedFilePath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
         } else if (sourceKind === 'file') {
           setSelectedFilePath(prev => (prev === sourcePath ? movedPath : prev))
           setSelectedFolderPath(prev => {

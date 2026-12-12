@@ -1,4 +1,5 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
+import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
 import {
   applyFolderMapBlock,
@@ -159,10 +160,6 @@ tags: [excalidraw]
 %%
 `
 
-function normalizeRelPath(path: string): string {
-  return path.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-}
-
 function joinVaultPath(basePath: string, relPath: string): string {
   const base = basePath.replace(/\/+$/g, '')
   const rel = relPath.replace(/^\/+/g, '')
@@ -172,7 +169,7 @@ function joinVaultPath(basePath: string, relPath: string): string {
 }
 
 function splitParent(path: string): { parent: string; name: string } {
-  const normalized = normalizeRelPath(path)
+  const normalized = normalizeVaultRelPathBlock(path)
   const idx = normalized.lastIndexOf('/')
   if (idx < 0) return { parent: '', name: normalized }
   return {
@@ -182,7 +179,7 @@ function splitParent(path: string): { parent: string; name: string } {
 }
 
 function joinRel(parent: string, child: string): string {
-  const base = normalizeRelPath(parent)
+  const base = normalizeVaultRelPathBlock(parent)
   return base ? `${base}/${child}` : child
 }
 
@@ -253,20 +250,6 @@ function hasExplicitExtensionLinkPath(path: string): boolean {
 
 function hasUriScheme(value: string): boolean {
   return /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value)
-}
-
-function remapMovedPath(path: string, sourcePath: string, targetPath: string): string {
-  if (path === sourcePath) return targetPath
-  if (!path.startsWith(`${sourcePath}/`)) return path
-  const suffix = path.slice(sourcePath.length + 1)
-  return suffix ? `${targetPath}/${suffix}` : targetPath
-}
-
-function reverseRemapMovedPath(path: string, sourcePath: string, targetPath: string): string {
-  if (path === targetPath) return sourcePath
-  if (!path.startsWith(`${targetPath}/`)) return path
-  const suffix = path.slice(targetPath.length + 1)
-  return suffix ? `${sourcePath}/${suffix}` : sourcePath
 }
 
 function formatWikilinkPathLikeOriginal(
@@ -395,7 +378,7 @@ function rewriteYamlScalarValueBlock(
   const absolutePath = resolveYamlScalarAbsolutePathBlock(unquoted, currentPath, sourcePath, candidatePathsBeforeMove)
   if (!absolutePath) return scalar
 
-  const movedAbsolutePath = remapMovedPath(
+  const movedAbsolutePath = remapPathAfterMoveBlock(
     absolutePath,
     normalizeLinkPath(sourcePath),
     normalizeLinkPath(targetPath),
@@ -489,7 +472,7 @@ function rewriteMovedPathReferencesInMarkdown(
     })
     if (!resolved.path || !isSameOrChildPath(resolved.path, normalizedSourcePath)) return token.text
 
-    const movedResolvedPath = remapMovedPath(resolved.path, normalizedSourcePath, normalizedTargetPath)
+    const movedResolvedPath = remapPathAfterMoveBlock(resolved.path, normalizedSourcePath, normalizedTargetPath)
     const rewrittenPath = formatWikilinkPathLikeOriginal(parsedTarget.path, normalizedCurrentPath, movedResolvedPath)
     const suffix = parsedTarget.blockRef
       ? `#^${parsedTarget.blockRef}`
@@ -528,7 +511,7 @@ function rewriteMovedPathReferencesInMarkdown(
         : normalizeLinkPath(joinLinkPath(dirnameLinkPath(normalizedCurrentPath), pathPart))
       if (!absoluteLinkPath || !isSameOrChildPath(absoluteLinkPath, normalizedSourcePath)) return full
 
-      const movedAbsolutePath = remapMovedPath(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
+      const movedAbsolutePath = remapPathAfterMoveBlock(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
       const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, normalizedCurrentPath, movedAbsolutePath)
       const rewrittenDestinationCore = `${rewrittenPath}${hashSuffix}${trailing}`
       const rewrittenDestination = wrapped ? `<${rewrittenDestinationCore}>` : rewrittenDestinationCore
@@ -574,7 +557,7 @@ export async function rewriteMovedPathReferencesOrch(
   const allPaths = await getAllFilePaths()
   const markdownPathsAfterMove = [...allPaths]
   const candidatePathsBeforeMove = [...new Set(markdownPathsAfterMove.map(
-    (path) => reverseRemapMovedPath(path, normalizedSourcePath, normalizedTargetPath),
+    (path) => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath),
   ))]
 
   const fs = getVaultFS()
@@ -932,7 +915,7 @@ export async function listVaultEntries(extensions: string[]): Promise<VaultEntry
 }
 
 export async function getVaultPathKind(path: string): Promise<VaultPathKind> {
-  const normalized = normalizeRelPath(path)
+  const normalized = normalizeVaultRelPathBlock(path)
   if (!normalized) return 'folder'
 
   const fs = getVaultFS()
@@ -949,7 +932,7 @@ export async function getVaultPathKind(path: string): Promise<VaultPathKind> {
 
 export async function listFolderDescendantPaths(folderPath: string): Promise<string[]> {
   const fs = getVaultFS()
-  const root = normalizeRelPath(folderPath)
+  const root = normalizeVaultRelPathBlock(folderPath)
   if (!root) return []
 
   const output: string[] = []
@@ -982,7 +965,7 @@ export async function listFolderDescendantPaths(folderPath: string): Promise<str
 }
 
 export function getRelativePathForClipboardOrch(path: string): string {
-  return normalizeRelPath(path)
+  return normalizeVaultRelPathBlock(path)
 }
 
 export function getAbsolutePathForClipboardOrch(path: string): string | null {
@@ -990,7 +973,7 @@ export function getAbsolutePathForClipboardOrch(path: string): string | null {
   const root = resolveAbsoluteVaultRoot(getStoredVaultRoot())
   if (!root) return null
   const normalizedRoot = root.replace(/[\\/]+$/g, '')
-  const normalizedRel = normalizeRelPath(path)
+  const normalizedRel = normalizeVaultRelPathBlock(path)
   if (!normalizedRel) return normalizedRoot
   const separator = normalizedRoot.includes('\\') && !normalizedRoot.includes('/') ? '\\' : '/'
   const relWithSeparator = normalizedRel.replace(/[\\/]+/g, separator)
@@ -999,7 +982,7 @@ export function getAbsolutePathForClipboardOrch(path: string): string | null {
 
 export async function createFolderOrch(parentPath: string, preferredName = 'New Folder'): Promise<string> {
   const fs = getVaultFS()
-  const cleanParent = normalizeRelPath(parentPath)
+  const cleanParent = normalizeVaultRelPathBlock(parentPath)
   const cleanPreferred = normalizeNewName(preferredName)
   const name = await nextAvailableSiblingName(cleanParent, cleanPreferred)
   const outputPath = joinRel(cleanParent, name)
@@ -1013,7 +996,7 @@ export async function createFileOrch(
   content = '',
 ): Promise<string> {
   const fs = getVaultFS()
-  const cleanParent = normalizeRelPath(parentPath)
+  const cleanParent = normalizeVaultRelPathBlock(parentPath)
   const cleanPreferred = normalizeNewName(preferredName)
   const name = await nextAvailableSiblingName(cleanParent, cleanPreferred)
   const outputPath = joinRel(cleanParent, name)
@@ -1029,7 +1012,7 @@ export async function createDrawingOrch(
 }
 
 export async function renameVaultPathOrch(path: string, nextName: string): Promise<string> {
-  const currentPath = normalizeRelPath(path)
+  const currentPath = normalizeVaultRelPathBlock(path)
   if (!currentPath) throw new Error('Cannot rename vault root')
   const { parent } = splitParent(currentPath)
   const targetPath = joinRel(parent, normalizeNewName(nextName))
@@ -1058,8 +1041,8 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
 }
 
 export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string): Promise<string> {
-  const currentPath = normalizeRelPath(sourcePath)
-  const targetFolder = normalizeRelPath(targetFolderPath)
+  const currentPath = normalizeVaultRelPathBlock(sourcePath)
+  const targetFolder = normalizeVaultRelPathBlock(targetFolderPath)
   if (!currentPath) throw new Error('Cannot move vault root')
 
   const sourceKind = await getVaultPathKind(currentPath)
@@ -1095,7 +1078,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
 }
 
 export async function deleteVaultPathOrch(path: string): Promise<void> {
-  const targetPath = normalizeRelPath(path)
+  const targetPath = normalizeVaultRelPathBlock(path)
   if (!targetPath) throw new Error('Cannot delete vault root')
 
   if (isElectron()) {
@@ -1109,8 +1092,8 @@ export async function deleteVaultPathOrch(path: string): Promise<void> {
 }
 
 export async function copyVaultPathOrch(sourcePath: string, targetPath: string): Promise<void> {
-  const fromPath = normalizeRelPath(sourcePath)
-  const toPath = normalizeRelPath(targetPath)
+  const fromPath = normalizeVaultRelPathBlock(sourcePath)
+  const toPath = normalizeVaultRelPathBlock(targetPath)
   if (!fromPath || !toPath) throw new Error('Invalid copy path')
 
   if (isElectron()) {
@@ -1124,7 +1107,7 @@ export async function copyVaultPathOrch(sourcePath: string, targetPath: string):
 }
 
 export async function duplicateFileOrch(filePath: string): Promise<string> {
-  const source = normalizeRelPath(filePath)
+  const source = normalizeVaultRelPathBlock(filePath)
   const { parent, name } = splitParent(source)
   if (!name) throw new Error('Invalid file path')
   const { stem, ext } = splitExtension(name)
@@ -1139,7 +1122,7 @@ export async function revealVaultPathOrch(path: string): Promise<void> {
   if (!isElectron()) throw new Error('Open in Finder is available only on desktop Electron')
   const api = window.electronAPI
   if (!api?.revealPath) throw new Error('Open in Finder is unavailable in this desktop build')
-  await api.revealPath(getElectronVaultRoot(), normalizeRelPath(path))
+  await api.revealPath(getElectronVaultRoot(), normalizeVaultRelPathBlock(path))
 }
 
 export function getOpenInSystemLabelOrch(): 'Finder' | 'Files' | null {
@@ -1149,7 +1132,7 @@ export function getOpenInSystemLabelOrch(): 'Finder' | 'Files' | null {
 }
 
 async function openVaultPathInFilesOrch(path: string): Promise<void> {
-  const normalizedPath = normalizeRelPath(path)
+  const normalizedPath = normalizeVaultRelPathBlock(path)
   if (!normalizedPath) throw new Error('Invalid path')
 
   const { vaultRoot } = normalizeCapacitorStoredVaultRoot(getStoredVaultRoot())
@@ -1186,7 +1169,7 @@ export async function openVaultPathInSystemOrch(path: string): Promise<'finder' 
 }
 
 export async function openVaultPathWithDefaultAppOrch(path: string): Promise<'app' | 'files'> {
-  const normalizedPath = normalizeRelPath(path)
+  const normalizedPath = normalizeVaultRelPathBlock(path)
   if (!normalizedPath) throw new Error('Invalid path')
 
   if (isElectron()) {
@@ -1220,7 +1203,7 @@ export async function openExternalUrlOrch(url: string): Promise<void> {
 }
 
 export function buildThinkingSpaceFileUrlOrch(path: string): string {
-  const normalizedPath = normalizeRelPath(path)
+  const normalizedPath = normalizeVaultRelPathBlock(path)
   const encodedPath = encodeURIComponent(normalizedPath)
   const route = `/thinking-space?file=${encodedPath}`
   if (window.location.hash.startsWith('#/')) {
@@ -1232,13 +1215,13 @@ export function buildThinkingSpaceFileUrlOrch(path: string): string {
 }
 
 export function openFileInNewTabOrch(path: string): void {
-  const normalizedPath = normalizeRelPath(path)
+  const normalizedPath = normalizeVaultRelPathBlock(path)
   const route = `/thinking-space?file=${encodeURIComponent(normalizedPath)}`
   window.dispatchEvent(new CustomEvent<string>('ltm:workspace-open-route-in-new-tab', { detail: route }))
 }
 
 export function openFileInNewWindowOrch(path: string): void {
-  const normalizedPath = normalizeRelPath(path)
+  const normalizedPath = normalizeVaultRelPathBlock(path)
   const route = `/thinking-space?file=${encodeURIComponent(normalizedPath)}`
 
   if (isElectron()) {

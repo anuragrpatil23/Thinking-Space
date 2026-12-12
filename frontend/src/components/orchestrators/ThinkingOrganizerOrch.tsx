@@ -41,12 +41,9 @@ import {
   pushNativeWithForwardBlock,
   setNativeNavigationStackBlock,
 } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 const PROJECT_ROOT_QUERY_PARAM = 'projectRoot'
-
-function normalizePath(value: string): string {
-  return value.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-}
 
 const ORGANIZER_SIDEBAR_COLLAPSED_KEY = 'organizer_sidebar_collapsed'
 const ORGANIZER_PRIMARY_VIEW_KEY = 'organizer_primary_view'
@@ -125,7 +122,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
 
   // Project context
   const [projectEntries, setProjectEntries] = useOrganizerProjectsBlock()
-  const projectRoot = normalizePath(searchParams.get(PROJECT_ROOT_QUERY_PARAM) ?? '')
+  const projectRoot = normalizeVaultRelPathBlock(searchParams.get(PROJECT_ROOT_QUERY_PARAM) ?? '')
   // The ai-activity project id the index/lineage views key on. Discovery reads
   // it from the project registry, where it *is* the key — the folder name and
   // the id are allowed to differ (`lifeblood_systems/thinkingspace.ai` files its
@@ -135,7 +132,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
   // anyway, but silently — as an empty project rather than an unknown one.
   const aiProjectId = useMemo(() => {
     if (!projectRoot) return null
-    const entry = projectEntries.find(project => normalizePath(project.root) === projectRoot)
+    const entry = projectEntries.find(project => normalizeVaultRelPathBlock(project.root) === projectRoot)
     return entry?.aiProjectId?.trim() || null
   }, [projectEntries, projectRoot])
   // Which undertaking's detail page is open (null = the list/lineage view). The
@@ -163,7 +160,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
   }, [])
 
   const selectProject = useCallback((root: string) => {
-    const normalized = normalizePath(root)
+    const normalized = normalizeVaultRelPathBlock(root)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
       if (normalized) next.set(PROJECT_ROOT_QUERY_PARAM, normalized)
@@ -188,7 +185,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
   // mission is warmed into the registry cache beside it. Neither is read from
   // `organizer-ui-state.json` any more — that file held a second copy that
   // drifted from the one Settings edits.
-  const projectName = projectEntries.find(p => normalizePath(p.root) === projectRoot)?.name
+  const projectName = projectEntries.find(p => normalizeVaultRelPathBlock(p.root) === projectRoot)?.name
     || (projectRoot ? (projectRoot.split('/').pop() ?? projectRoot) : '')
   // Local state, not a straight cache read: the registry cache is module-level,
   // so nothing re-renders when it is rewarmed. Rewarmed on the projects-changed
