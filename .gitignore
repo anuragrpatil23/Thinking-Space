@@ -16,6 +16,7 @@ frontend/electron/resources/cli/thinkspc-runner.mjs
 
 # Local tooling outputs
 .vite/
+frontend/.cache/
 
 # IDE
 .idea/
