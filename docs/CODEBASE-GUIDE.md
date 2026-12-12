@@ -104,7 +104,8 @@ piece that exists under a feature's own name should be made general, not written
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,
   `sourceConfigBlock`/`viteServerBlock`/`viteRebuildBlock` (Live Source Mode),
   `appleScreenTimeBlock`/`goodnotesReadingBlock` (opt-in personal harvesters).
-- **`cli/`** — the thinkspc capability CLI entry (bundled by `frontend/scripts/bundle-cli.mjs`).
+- **`cliProvisionBlock`** (in `lego_blocks/`) — installs the `thinkspc` command on launch. The CLI's own code is
+  `frontend/scripts/agent/capabilityRunner.ts`, bundled by `frontend/scripts/bundle-cli.mjs`.
 
 ## How to find things
 

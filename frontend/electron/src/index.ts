@@ -139,12 +139,6 @@ import {
   writeSourceConfigBlock,
 } from './lego_blocks/sourceConfigBlock';
 import {
-  ensureCliToolInstalledBlock,
-  getCliSourcePathBlock,
-  getCliTargetPathBlock,
-  installCliToolBlock,
-} from './lego_blocks/cliInstallBlock';
-import {
   isViteServerRunningBlock,
   startViteServerBlock,
   stopViteServerBlock,
@@ -242,16 +236,14 @@ const appMenuBarMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [
         label: 'Install CLI Tool',
         click: async () => {
           try {
-            const result = await installCliToolBlock({
-              sourcePath: getCliSourcePathBlock(),
-              targetPath: getCliTargetPathBlock(),
-              resourcesPath: process.resourcesPath,
-            });
+            // The same step every launch runs (cliProvisionBlock.ts), on demand.
+            const result = await provisionCliBlock();
+            if (result.errors.length > 0) throw new Error(result.errors.join('\n'));
             dialog.showMessageBox({
               type: 'info',
               title: 'CLI Installed',
               message: `thinkspc CLI installed successfully.`,
-              detail: `CLI installed at ${result.targetPath}\n\nYou can now run 'thinkspc' from any terminal.\n\nSet your vault root in ~/.config/thinkspc/.env:\nTHINKSPC_VAULT_ROOT="/path/to/vault"`,
+              detail: `CLI installed at ${result.shimPath}\n\nYou can now run 'thinkspc' from a terminal. It works on the vault selected in the app.\n\nIf the terminal says "command not found", add ~/.local/bin to your PATH.`,
             });
           } catch (err) {
             dialog.showErrorBox(
@@ -465,24 +457,6 @@ if (hasSingleInstanceLock) {
       // this widens nothing: a renderer still can't get an arbitrary path in.
       for (const profileRecord of listProfilesBlock()) {
         authorizeVaultRootBlock(resolveProfileVaultRootBlock(profileRecord));
-      }
-      if (!electronIsDev) {
-        const cliInstallResult = await ensureCliToolInstalledBlock();
-        if (cliInstallResult.status === 'failed') {
-          console.warn(
-            '[cli] Failed to auto-install thinkspc:',
-            cliInstallResult.errorMessage,
-            'target=',
-            cliInstallResult.targetPath,
-          );
-        } else if (cliInstallResult.status === 'skipped' && cliInstallResult.reason !== 'dev_mode') {
-          console.info(
-            '[cli] Auto-install skipped:',
-            cliInstallResult.reason,
-            'target=',
-            cliInstallResult.targetPath,
-          );
-        }
       }
       // Apply live-source mode if configured.
       const sourceConfig = readSourceConfigBlock();

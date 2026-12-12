@@ -21,11 +21,6 @@
   ],
   "extraResources": [
     {
-      "from": "src/cli",
-      "to": "cli",
-      "filter": ["**/*"]
-    },
-    {
       "from": "resources/scheduler",
       "to": "scheduler",
       "filter": ["**/*"]
@@ -67,7 +62,6 @@
     "notarize": false
   },
   "pkg": {
-    "scripts": "pkg-scripts",
     "installLocation": "/Applications",
     "allowCurrentUserHome": false,
     "allowAnywhere": false

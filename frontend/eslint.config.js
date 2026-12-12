@@ -39,7 +39,6 @@ export default tseslint.config(
     // Checked in, but not hand-written: generated bundles and vendored code.
     ignores: [
       'electron/resources/**',
-      'electron/src/cli/capabilityRunner.bundle.cjs',
       'public/tikzjax/**',
       'ios/**',
       'android/**',
