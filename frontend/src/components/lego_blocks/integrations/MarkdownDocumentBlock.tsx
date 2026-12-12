@@ -12,7 +12,7 @@ import {
   type ComponentPropsWithoutRef,
   type MouseEvent as ReactMouseEvent,
 } from 'react'
-import ReactMarkdown from 'react-markdown'
+import MarkdownRenderedBodyBlock from '@/components/lego_blocks/units/MarkdownRenderedBodyBlock'
 import remarkGfm from 'remark-gfm'
 import {
   markdownMathRehypePluginsBlock,
@@ -1054,8 +1054,9 @@ function MarkdownTextDocumentRuntimeBlock({
     () => shouldNumberMarkdownHeadingsBlock(viewerSectionRows),
     [viewerSectionRows],
   )
-  // After every render, not on a dependency list: the markdown is re-rendered
-  // on each of this block's renders and may hand back fresh heading elements.
+  // After every render, not on a dependency list: the markdown re-renders for
+  // reasons of its own (a new renderer, a new text) and may then hand back
+  // fresh heading elements.
   useLayoutEffect(() => {
     const root = contentScrollRef.current?.querySelector('[data-markdown-nav-root]')
     if (root) tagMarkdownHeadingElementsBlock(root, viewerSectionRows, numberViewerHeadings)
@@ -2735,14 +2736,14 @@ function MarkdownTextDocumentRuntimeBlock({
                   }}
                   data-markdown-nav-root
                 >
-                  <ReactMarkdown
+                  <MarkdownRenderedBodyBlock
                     remarkPlugins={markdownRemarkPlugins}
                     rehypePlugins={markdownRehypePlugins as any}
                     components={markdownComponents}
                     urlTransform={thinkingSpaceMarkdownUrlTransformBlock}
                   >
                     {renderedViewMarkdown}
-                  </ReactMarkdown>
+                  </MarkdownRenderedBodyBlock>
                 </div>
                 {/* Highlights on what is being read. Only for a document that
                     counts as reading (not a preview or a tile) and lives in
