@@ -49,6 +49,7 @@ import {
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getVaultWriteAiActivityAnyEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
+import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
  *  plus the day timeline for the heatmap) docks under the section that owns the
@@ -64,15 +65,6 @@ const DEFAULT_SECTIONS_OPEN: Record<SectionKey, boolean> = {
   trend: true,
   planUsage: true,
   totals: true,
-}
-
-/** Local-calendar "today" as YYYY-MM-DD — the heatmap's default drill day. */
-function todayIso(): string {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
 }
 
 function fmtDateShort(iso: string): string {
@@ -230,7 +222,7 @@ export default function AiActivityPanelBlock({
     // Default the heatmap drill-down to today so the panel opens already
     // showing "what I did with AI today" instead of an empty drill area. The
     // graph opts out (initialDrillToday=false) so it starts as a plain graph.
-    initialDrillToday ? todayIso() : null,
+    initialDrillToday ? isoDayLocalBlock(new Date()) : null,
   )
   const [selectedRange, setSelectedRange] = useState<{ startIso: string; endIso: string } | null>(
     null,
@@ -252,11 +244,7 @@ export default function AiActivityPanelBlock({
       // Compare in local-calendar day, not UTC slice — matches how the heatmap
       // buckets chains into days (see useAiActivityBlock days memo).
       base = activity.chains.filter(c => {
-        const d = new Date(c.startedIso)
-        const y = d.getFullYear()
-        const m = String(d.getMonth() + 1).padStart(2, '0')
-        const day = String(d.getDate()).padStart(2, '0')
-        const localDay = `${y}-${m}-${day}`
+        const localDay = isoDayLocalBlock(c.startedIso)
         return localDay >= selectedRange.startIso && localDay <= selectedRange.endIso
       })
     } else {
@@ -315,8 +303,7 @@ export default function AiActivityPanelBlock({
         return t >= dayStart && t < dayStart + 30 * 3_600_000
       }
       if (selectedRange) {
-        const d = new Date(iso)
-        const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        const localDay = isoDayLocalBlock(iso)
         return localDay >= selectedRange.startIso && localDay <= selectedRange.endIso
       }
       return false
@@ -427,7 +414,7 @@ export default function AiActivityPanelBlock({
       drillToDate(null, 'heatmap')
       return
     }
-    const t = todayIso()
+    const t = isoDayLocalBlock(new Date())
     let day = t
     if (range && t > range.endIso) day = range.endIso
     if (range && t < range.startIso) day = range.startIso
@@ -1171,17 +1158,10 @@ function QuickRangeMenu({
   const [calY, setCalY] = useState(now0.getFullYear())
   const [calM, setCalM] = useState(now0.getMonth() + 1)
   const [pendingStart, setPendingStart] = useState<string | null>(null)
-  const iso = (d: Date) => {
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return `${y}-${m}-${day}`
-  }
   const fmtRangeLabel = (startIso: string, endIso: string) => {
-    const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const part = (s: string) => {
       const [, m, d] = s.split('-')
-      return `${MONTH[Number(m) - 1]} ${Number(d)}`
+      return `${MONTH_SHORT_BLOCK[Number(m) - 1]} ${Number(d)}`
     }
     return startIso === endIso ? part(startIso) : `${part(startIso)} – ${part(endIso)}`
   }
@@ -1202,12 +1182,6 @@ function QuickRangeMenu({
     setShowCal(false)
     setPendingStart(null)
   }
-  const mondayOf = (date: Date) => {
-    const d = new Date(date)
-    const dow = d.getDay()
-    d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow))
-    return d
-  }
   const opts: Array<{ id: string; label: string }> = [
     { id: 'week', label: 'This week' },
     { id: 'lastweek', label: 'Last week' },
@@ -1216,21 +1190,21 @@ function QuickRangeMenu({
   const rangeFor = (id: string, label: string): CustomRange => {
     const now = new Date()
     if (id === 'lastweek') {
-      const start = mondayOf(now)
+      const start = mondayOfBlock(now)
       start.setDate(start.getDate() - 7)
       const end = new Date(start)
       end.setDate(end.getDate() + 6)
-      return { id, label, startIso: iso(start), endIso: iso(end) }
+      return { id, label, startIso: isoDayLocalBlock(start), endIso: isoDayLocalBlock(end) }
     }
     if (id === 'month') {
       return {
         id,
         label,
-        startIso: iso(new Date(now.getFullYear(), now.getMonth(), 1)),
-        endIso: iso(now),
+        startIso: isoDayLocalBlock(new Date(now.getFullYear(), now.getMonth(), 1)),
+        endIso: isoDayLocalBlock(now),
       }
     }
-    return { id, label, startIso: iso(mondayOf(now)), endIso: iso(now) }
+    return { id, label, startIso: isoDayLocalBlock(mondayOfBlock(now)), endIso: isoDayLocalBlock(now) }
   }
   return (
     <span className="relative">

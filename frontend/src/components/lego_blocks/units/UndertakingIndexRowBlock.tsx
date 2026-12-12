@@ -5,6 +5,7 @@ import DensitySparklineBlock from '@/components/lego_blocks/units/DensitySparkli
 import OrganizerRowShellBlock from '@/components/lego_blocks/units/OrganizerRowShellBlock'
 import { useUndertakingDetailBlock } from '@/components/lego_blocks/hooks/units/useUndertakingDetailBlock'
 import type { TaskRef, UndertakingIndexRow } from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 // One undertaking (a doing) in the index, rendered through the shared row shell
 // — the List row's look, minus its work-item chrome. The head is the title; the
@@ -47,14 +48,6 @@ interface Props {
   gridlines?: number[]
 }
 
-function humanDuration(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000))
-  if (m < 60) return `${m}m`
-  const h = Math.floor(m / 60)
-  const rem = m % 60
-  return rem ? `${h}h ${rem}m` : `${h}h`
-}
-
 export default function UndertakingIndexRowBlock({
   row,
   projectId,
@@ -92,11 +85,11 @@ export default function UndertakingIndexRowBlock({
           <span
             className="w-14 text-right text-xs tabular-nums text-muted-foreground/70"
             title={
-              `${humanDuration(tail.activeDurationMs)} of active work · ` +
+              `${humanDurationBlock(tail.activeDurationMs)} of active work · ` +
               `${pointerCount} file pointer${pointerCount === 1 ? '' : 's'}`
             }
           >
-            {tail.activeDurationMs > 0 ? humanDuration(tail.activeDurationMs) : '—'}
+            {tail.activeDurationMs > 0 ? humanDurationBlock(tail.activeDurationMs) : '—'}
           </span>
         </>
       }
@@ -187,7 +180,7 @@ function PeekPanel({
           <div className={cn(PEEK_META, 'flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums')}>
             <span>{tail.chainCount} session{tail.chainCount === 1 ? '' : 's'}</span>
             {DOT}
-            <span>{humanDuration(tail.activeDurationMs)} active</span>
+            <span>{humanDurationBlock(tail.activeDurationMs)} active</span>
             {DOT}
             <span>{tail.dayCount} day{tail.dayCount === 1 ? '' : 's'}</span>
             {tail.firstDate && (<>{DOT}<span>{tail.firstDate} → {tail.lastDate}</span></>)}
@@ -216,7 +209,7 @@ function PeekPanel({
                     {chain.title || '(untitled session)'}
                   </span>
                   <span className={cn(PEEK_META, 'shrink-0 tabular-nums text-muted-foreground/45')}>
-                    {humanDuration(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)}
+                    {humanDurationBlock(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)}
                   </span>
                 </li>
               ))}

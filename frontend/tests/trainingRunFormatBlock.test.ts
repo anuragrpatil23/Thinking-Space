@@ -19,7 +19,11 @@ import {
   type TrainingRunBlock,
 } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
 import { parseModelSpecBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
-import { scoreSlopeGapBlock } from '../src/services/lego_blocks/units/trainingPictureMathBlock'
+
+/** The largest gap between the recorded slopes on a position's scores and the derived ones: share − 1 on the right piece, share on every other. */
+function scoreSlopeGap(recorded: number[], shares: number[], right: number): number {
+  return recorded.reduce((gap, r, i) => Math.max(gap, Math.abs(r - (i === right ? shares[i] - 1 : shares[i]))), 0)
+}
 
 // A run small enough to read: a menu of 4, one window of 6 pieces, 2 snapshots.
 const RUN = `
@@ -165,7 +169,7 @@ describe.skipIf(runs.length === 0)('the training runs in the vault', () => {
           const total = focus.guessed!.reduce((a, b) => a + b, 0)
           expect(Math.abs(total - 1)).toBeLessThan(1e-3)
           // The recorded score slopes are share − 1 on the right piece and share on the others.
-          expect(scoreSlopeGapBlock(focus.scoreSlopes!, focus.guessed!, focus.right)).toBeLessThan(1e-3)
+          expect(scoreSlopeGap(focus.scoreSlopes!, focus.guessed!, focus.right)).toBeLessThan(1e-3)
         }
         // The averaged slope is the mean of each scored piece's own slope.
         for (const f of s.few_weights) {

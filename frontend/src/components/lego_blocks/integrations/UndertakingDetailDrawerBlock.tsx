@@ -35,6 +35,7 @@ import {
   updateUndertakingHeadOrch,
   type UndertakingLinks,
 } from '@/services/orchestrators/aiActivityUndertakingOrch'
+import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 // The page behind an index entry, as a right-hand drawer — the index stays
 // mounted behind it. Everything an undertaking carries that is Anurag's judgment
@@ -54,14 +55,6 @@ interface Props {
 /** Buckets in the rail's density strip. Wider than the index's 24 because the
  *  rail strip is the only place you see one undertaking's shape on its own. */
 const DRAWER_SPARKLINE_BUCKETS = 40
-
-function humanDuration(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000))
-  if (m < 60) return `${m}m`
-  const h = Math.floor(m / 60)
-  const rem = m % 60
-  return rem ? `${h}h ${rem}m` : `${h}h`
-}
 
 export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey, onOpen, onClose }: Props) {
   const { view, loading, error, reload } = useUndertakingDetailBlock(projectId, undertakingKey)
@@ -247,7 +240,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
     if (record.head) lines.push(record.head, '')
     lines.push(
       `- **Section:** ${record.section || '(unfiled)'}`,
-      `- **Trail:** ${humanDuration(tail.activeDurationMs)} active · ` +
+      `- **Trail:** ${humanDurationBlock(tail.activeDurationMs)} active · ` +
         `${tail.chainCount} session${tail.chainCount === 1 ? '' : 's'} · ` +
         `${tail.dayCount} day${tail.dayCount === 1 ? '' : 's'}` +
         (tail.firstDate ? ` · ${tail.firstDate}${tail.lastDate !== tail.firstDate ? ` → ${tail.lastDate}` : ''}` : ''),
@@ -268,7 +261,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
       for (const chain of chains) {
         lines.push(
           `- ${chain.date} — ${chain.title || '(untitled session)'} ` +
-            `(${humanDuration(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)})`,
+            `(${humanDurationBlock(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)})`,
         )
       }
     }
@@ -383,7 +376,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         with context. */}
                     <p className="flex items-baseline gap-1.5">
                       <span className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">
-                        {tail.activeDurationMs > 0 ? humanDuration(tail.activeDurationMs) : '—'}
+                        {tail.activeDurationMs > 0 ? humanDurationBlock(tail.activeDurationMs) : '—'}
                       </span>
                       <span className="text-[11px] text-muted-foreground/70">active</span>
                     </p>
@@ -454,7 +447,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                                 {chain.title || '(untitled session)'}
                               </span>
                               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/50">
-                                {humanDuration(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)}
+                                {humanDurationBlock(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)}
                               </span>
                             </button>
                           </li>

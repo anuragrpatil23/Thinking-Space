@@ -25,6 +25,7 @@ import {
   AI_ACTIVITY_REST_DAYS_EVENT,
   getAiActivityRestDays,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 interface AiActivityTrendChartBlockProps {
   days: ActivityDay[]
@@ -44,13 +45,6 @@ interface AiActivityTrendChartBlockProps {
 }
 
 const HOUR_MS = 3_600_000
-
-function isoDayLocal(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
 
 function formatTickDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
@@ -95,7 +89,7 @@ export default function AiActivityTrendChartBlock({
     const out: string[] = []
     for (let d = 1; d <= monthLen; d++) {
       const date = new Date(year, month, d)
-      if (set.has(date.getDay())) out.push(isoDayLocal(date))
+      if (set.has(date.getDay())) out.push(isoDayLocalBlock(date))
     }
     return out
   }, [restDays])
@@ -122,7 +116,7 @@ export default function AiActivityTrendChartBlock({
   const durMsByDateProject = useMemo(() => {
     const byDate = new Map<string, Map<string, ActivityChain[]>>()
     for (const c of chains) {
-      const localDay = isoDayLocal(new Date(c.startedIso))
+      const localDay = isoDayLocalBlock(new Date(c.startedIso))
       let byProject = byDate.get(localDay)
       if (!byProject) {
         byProject = new Map()

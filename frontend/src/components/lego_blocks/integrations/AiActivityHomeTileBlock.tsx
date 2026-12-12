@@ -6,6 +6,7 @@ import { fmtDurationMsBlock, mergedDurationMsBlock } from '@/services/lego_block
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
+import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 /**
  * Home's stand-in for the AI activity card on a phone: today's date and one
@@ -31,7 +32,7 @@ export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void
     for (let i = 6; i >= 0; i--) {
       const d = new Date(end)
       d.setDate(d.getDate() - i)
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const iso = isoDayLocalBlock(d)
       let ms = 0
       let top: string | null = null
       let topMs = 0

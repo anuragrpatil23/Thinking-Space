@@ -20,6 +20,7 @@ import {
 } from '@/services/lego_blocks/units/projectKindBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { cn } from '@/lib/utils'
+import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 // The Trend section's default view: one row per day, sessions placed on the
 // clock (12a → 12a). The same language as the day card's single-day timeline
@@ -33,7 +34,6 @@ import { cn } from '@/lib/utils'
 const DAY_MIN = 24 * 60
 /** Plan usage's axis-tick grey, so both charts' labels read as one set. */
 const AXIS_TEXT = 'rgba(148,163,184,0.7)'
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 /** Faint guides at the user's day markers (hours, fractional for :15 etc.).
  *  Fixed for now; the natural home is the thinking-window setting. */
@@ -49,7 +49,7 @@ function ordinal(n: number): string {
  *  month when the range crosses one, so a 30-day view still says where it turned. */
 function fmtRowDay(day: string, crossesMonth: boolean): string {
   const [, m, d] = day.split('-').map(Number)
-  return crossesMonth && d === 1 ? `${MONTH_SHORT[m - 1]} ${ordinal(d)}` : ordinal(d)
+  return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${ordinal(d)}` : ordinal(d)
 }
 
 function fmtHourTick(h: number): string {

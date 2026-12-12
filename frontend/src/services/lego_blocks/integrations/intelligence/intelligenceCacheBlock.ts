@@ -102,7 +102,3 @@ export async function clearIntelligenceCacheBlock(taskId?: string): Promise<bool
     return false
   }
 }
-
-export function forgetIntelligenceCacheBlock(taskId: string, cacheKey: string): void {
-  memory.delete(memoryKey(taskId, cacheKey))
-}

@@ -31,6 +31,8 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
+import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { clockTimeBlock, isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
   () => import('@/components/lego_blocks/integrations/SessionGraphSlideOverBlock'),
@@ -96,18 +98,9 @@ interface AiActivityDayTableBlockProps {
   onManualChanged?: () => void
 }
 
-function fmtTime(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
-}
-
 function fmtSpan(startIso: string, endIso: string): string {
-  const a = fmtTime(startIso)
-  const b = fmtTime(endIso)
+  const a = clockTimeBlock(startIso)
+  const b = clockTimeBlock(endIso)
   if (a === b) return a
   // If the end is on a later calendar day, suffix the end with +Nd so it's
   // unambiguous the session crossed midnight (or multiple). Otherwise "4:48pm–
@@ -148,21 +141,7 @@ function fmtDuration(startIso: string, endIso: string, activeMs = 0): string {
   const start = Date.parse(startIso)
   const end = Date.parse(endIso)
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return '—'
-  const totalMin = Math.round((activeMs > 0 ? activeMs : end - start) / 60_000)
-  if (totalMin < 1) return '<1m'
-  const hours = Math.floor(totalMin / 60)
-  const mins = totalMin % 60
-  if (hours === 0) return `${mins}m`
-  if (mins === 0) return `${hours}h`
-  return `${hours}h ${mins}m`
-}
-
-function isoDayLocal(iso: string): string {
-  const d = new Date(iso)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return fmtDurationMsBlock(activeMs > 0 ? activeMs : end - start)
 }
 
 function fmtDividerDate(iso: string): string {
@@ -256,7 +235,7 @@ function buildDrillDownMarkdown(
     totalCost += cost ?? 0
     totalMsgs += c.msgCount
     lines.push(
-      `| ${mdCell(fmtTime(c.startedIso))} | ${mdCell(fmtTime(c.endedIso))} | ${mdCell(
+      `| ${mdCell(clockTimeBlock(c.startedIso))} | ${mdCell(clockTimeBlock(c.endedIso))} | ${mdCell(
         fmtDuration(c.startedIso, c.endedIso, c.activeDurationMs ?? 0),
       )} | ${mdCell(c.project)} | ${mdCell(c.source)} | ${mdCell(
         modelSummaryLabel(c) ?? '—',
@@ -529,9 +508,9 @@ export default function AiActivityDayTableBlock({
                 // when the table crosses midnight. Initialise with anchor (the
                 // day the user clicked) so the very first row doesn't get a
                 // divider unless it's already on a different day.
-                let lastDate = anchorDateIso ?? (sorted[0] ? isoDayLocal(sorted[0].startedIso) : null)
+                let lastDate = anchorDateIso ?? (sorted[0] ? isoDayLocalBlock(sorted[0].startedIso) : null)
                 return sorted.map(c => {
-                  const rowDate = isoDayLocal(c.startedIso)
+                  const rowDate = isoDayLocalBlock(c.startedIso)
                   const showDivider = rowDate !== lastDate
                   lastDate = rowDate
                   const color = getProjectColor(c.project, isDark)

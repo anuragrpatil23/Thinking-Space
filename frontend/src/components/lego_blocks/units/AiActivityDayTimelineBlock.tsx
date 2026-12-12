@@ -7,6 +7,7 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
+import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 interface AiActivityDayTimelineBlockProps {
   /** ISO day this timeline represents (anchor for the 00:00 baseline). */
@@ -49,15 +50,6 @@ function fmtHour(h: number): string {
   const suffix = display < 12 ? 'a' : 'p'
   const hour12 = display % 12 === 0 ? 12 : display % 12
   return `${hour12}${suffix}`
-}
-
-function fmtTime(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
 }
 
 /**
@@ -419,8 +411,8 @@ export default function AiActivityDayTimelineBlock({
                     ? `inset 0 0 0 1.5px ${ringStyle}`
                     : undefined,
                 }}
-                title={`${pill.agent ? 'Agents · ' : ''}${fmtTime(pill.startedIso)}–${fmtTime(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs — ${pill.topic}`}
-                aria-label={`${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs at ${fmtTime(pill.startedIso)}`}
+                title={`${pill.agent ? 'Agents · ' : ''}${clockTimeBlock(pill.startedIso)}–${clockTimeBlock(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs — ${pill.topic}`}
+                aria-label={`${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs at ${clockTimeBlock(pill.startedIso)}`}
               />
             )
           })}
@@ -446,7 +438,7 @@ export default function AiActivityDayTimelineBlock({
                     backgroundImage: `repeating-linear-gradient(90deg, ${color.stroke} 0 2px, transparent 2px 5px)`,
                     opacity: 0.55,
                   }}
-                  title={`${fmtTime(new Date(w.startMs).toISOString())}–${fmtTime(new Date(w.endMs).toISOString())} · ${w.label}`}
+                  title={`${clockTimeBlock(new Date(w.startMs).toISOString())}–${clockTimeBlock(new Date(w.endMs).toISOString())} · ${w.label}`}
                 />
               )
             }),
@@ -461,7 +453,7 @@ export default function AiActivityDayTimelineBlock({
                 key={`touch::${i}`}
                 className="absolute w-[2px] rounded-full bg-foreground/55"
                 style={{ left: (h - startHour) * pxPerHour - 1, bottom: -5, height: 5 }}
-                title={`You approved a prompt at ${fmtTime(iso)}`}
+                title={`You approved a prompt at ${clockTimeBlock(iso)}`}
               />
             )
           })}

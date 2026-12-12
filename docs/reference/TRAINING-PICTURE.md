@@ -35,11 +35,10 @@ Nothing sits under the drawing (Anurag, 2026-12-09: a constant section under the
 | File | Holds |
 |---|---|
 | `src/services/lego_blocks/units/trainingRunFormatBlock.ts` | Parser and checker for `run.yaml`, `world.json`, `curve.json`, a snapshot. Refuses by name. |
-| `src/services/lego_blocks/units/trainingPictureMathBlock.ts` | The maths as pure functions (shares, ladder, log levels, number formats). |
+| `src/services/lego_blocks/units/trainingPictureMathBlock.ts` | The maths as pure functions (log levels, thinning a series for a log step axis, number formats). |
 | `src/services/lego_blocks/units/trainingDiagramLayoutBlock.ts` | Pure: the run, one snapshot and the state go in; one scene comes out, in the model layout's own vocabulary. Every placement rule of the loop is here. |
 | `src/services/lego_blocks/integrations/modelDiagramMountBlock.ts` | With a `training` prop: the training-step row (play, scrub), the position pager, snapshot and table loading. |
 | `src/components/lego_blocks/integrations/TrainingRunPictureBlock.tsx` | The React block: the drawing, then the loss per area and the held-back questions under it. |
-| `src/components/lego_blocks/units/AreaLossCurveBlock.tsx` | The flat loss curve per area. Not used now: the curve is drawn in the scene. Left in the tree with the other flat units. |
 | `tests/trainingDiagramLayoutBlock.test.ts`, `tests/trainingRunFormatBlock.test.ts`, `tests/trainingPictureMathBlock.test.ts` | Unit tests; the real run in the vault is used when it is on the machine. |
 
 The Textbooks wiring (route, loading from the vault) lives in the personal extension.
@@ -61,7 +60,6 @@ The Textbooks wiring (route, loading from the vault) lives in the personal exten
 - The loss surface with the training path on it: waits for `landscape.json` (the real one, from a run that saved full weights). Room is left; nothing is faked.
 - Per-table brightness on the red lines inside the box (the columns under the model show the sizes instead).
 - One scale for the cloud across the whole run.
-- The small flat units from the first round (`ShareStripBlock`, `LogLadderBlock`, `ConverterCurveBlock`, `ArrowShadowBlock`, `SlopeTrianglesBlock`, `AveragingArrowsBlock`, `TrainingStepControlBlock`) are still in the tree and no longer used by this picture.
 
 ## What the run did not record
 

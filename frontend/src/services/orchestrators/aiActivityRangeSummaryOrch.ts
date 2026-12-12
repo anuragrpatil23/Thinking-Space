@@ -55,6 +55,7 @@ import {
   type RangeSubunit,
 } from '@/services/lego_blocks/units/aiActivityPeriodBlock'
 import { heavyBackgroundWorkAllowedBlock } from '@/services/lego_blocks/integrations/powerStateBlock'
+import { humanDurationMin1Block as humanDuration, MONTH_SHORT_BLOCK as MONTH_SHORT } from '@/services/lego_blocks/units/localDateBlock'
 
 /** Every contract in this file runs on behalf of the AI-activity surface, so
  *  they all resolve reasoning from that scope's thinking setting. */
@@ -85,7 +86,6 @@ const MISC_MIN_FRAC = 0.05
 const MISC_MIN_MS = 10 * 60_000
 const MAX_ARCS_LOCAL = 5
 
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 function fmtDate(iso: string): string {
   const parts = iso.split('-')
   if (parts.length !== 3) return iso
@@ -93,14 +93,6 @@ function fmtDate(iso: string): string {
 }
 function fmtDateSpan(startIso: string, endIso: string): string {
   return startIso === endIso ? `on ${fmtDate(startIso)}` : `across ${fmtDate(startIso)} → ${fmtDate(endIso)}`
-}
-function humanDuration(ms: number): string {
-  const totalMinutes = Math.max(1, Math.round(ms / 60_000))
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
 }
 function firstBulletOfSummary(summary: string): string {
   if (!summary) return ''

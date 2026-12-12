@@ -1,7 +1,4 @@
-import type {
-  ActivityChain,
-  ParsedSession,
-} from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { readNativeAiSessionBetween } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAiInputBudgetTokens } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -325,16 +322,7 @@ function emptyMetaBlock(): ChainContextMetaBlock {
 
 /**
  * Append one session's turns to `turns` / `meta`, returning the next `order`.
- *
- * Shared by the per-session and per-chain extractors so there is exactly one
- * definition of "what a transcript looks like to the model". The chain version
- * calls this in a loop and splits one budget across the members; the session
- * version calls it once and gives the whole budget to a single sitting.
- *
- * `vaultMdCache` is threaded in rather than owned here because chat-export
- * windows (`#wN`) commonly slice one underlying conversation file — the chain
- * caller fetches once and slices N times. A single-session caller passes a
- * throwaway map and pays one read, which is the correct cost for one session.
+ * The one definition of "what a transcript looks like to the model".
  */
 async function collectSessionTurnsBlock(
   s: ParsedSession,
@@ -342,7 +330,6 @@ async function collectSessionTurnsBlock(
   turns: ExtractedTurnBlock[],
   meta: ChainContextMetaBlock,
   budgets: TurnBudgets,
-  vaultMdCache: Map<string, string | null>,
 ): Promise<number> {
   const cleanPath = s.path.replace(/#w\d+$/, '')
 
@@ -352,15 +339,12 @@ async function collectSessionTurnsBlock(
   // and clip to the sitting's time window so `#wN` slices don't bleed
   // into each other.
   if (s.source === 'chatgpt' || s.source === 'grok') {
-    let md = vaultMdCache.get(cleanPath) ?? null
-    if (!vaultMdCache.has(cleanPath)) {
-      try {
-        const fs = getVaultFS()
-        md = await fs.read(cleanPath)
-      } catch {
-        md = null
-      }
-      vaultMdCache.set(cleanPath, md)
+    let md: string | null
+    try {
+      const fs = getVaultFS()
+      md = await fs.read(cleanPath)
+    } catch {
+      md = null
     }
     if (!md) return order
     return emitChatExportTurnsBlock(md, s, order, turns, meta, budgets)
@@ -457,12 +441,11 @@ async function collectSessionTurnsBlock(
  * contract.
  *
  * This is the only extractor that reads raw material, and it is deliberately
- * the *narrow* one. The chain extractor below splits a single budget across up
- * to five sittings and then drops turns from the middle of the merged stream to
- * fit, so in a multi-session chain every member arrived at the model already
- * thinned, and members past the fifth never arrived at all. Summarizing one
- * sitting at a time gives each the whole budget, and the chain-level digest is
- * then composed from complete summaries rather than shared scraps.
+ * the *narrow* one. Extracting a whole chain at once would split a single
+ * budget across its sittings and then drop turns from the middle to fit, so
+ * every member would reach the model already thinned. Summarizing one sitting
+ * at a time gives each the whole budget, and the chain-level digest is then
+ * composed from complete summaries rather than shared scraps.
  *
  * Returns an empty `turns` array when the transcript can't be read (vault-md
  * with no export, deleted JSONL); callers fall back to `session.topic`.
@@ -475,48 +458,8 @@ export async function extractSessionContextBlock(
   const turns: ExtractedTurnBlock[] = []
   const meta = emptyMetaBlock()
 
-  await collectSessionTurnsBlock(session, 0, turns, meta, budgets, new Map())
+  await collectSessionTurnsBlock(session, 0, turns, meta, budgets)
 
-  const fitted = fitToBudgetBlock(turns, budgetTokens)
-  if (fitted.dropped > 0) meta.hadTruncation = true
-  meta.droppedTurns = fitted.dropped
-  meta.turnCount = fitted.turns.length
-  return { turns: fitted.turns, meta }
-}
-
-/**
- * Walk a chain's native-jsonl sessions and produce a compact, ordered
- * transcript for the chain-digest contract. Returns an empty `turns` array
- * for vault-md-only chains; callers fall back to `chain.topic`.
- *
- * Retained for the legacy whole-chain digest path. New work should summarize
- * per session (`extractSessionContextBlock`) and compose upward — see the
- * budget note there for why.
- */
-export async function extractChainContextBlock(
-  chain: ActivityChain,
-  budgetTokens: number = getAiInputBudgetTokens(),
-): Promise<ChainContextBlock> {
-  const budgets = turnBudgetsFor(budgetTokens)
-  const turns: ExtractedTurnBlock[] = []
-  const meta = emptyMetaBlock()
-
-  const ordered = [...chain.sessions]
-    .sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso))
-    .slice(0, 5)
-
-  // Cache vault-md reads across sittings that point at the same underlying
-  // file. Chat-export chains commonly have several `#wN` windows off one
-  // conversation file — one fetch, N slices.
-  const vaultMdCache = new Map<string, string | null>()
-
-  let order = 0
-  for (const s of ordered) {
-    order = await collectSessionTurnsBlock(s, order, turns, meta, budgets, vaultMdCache)
-  }
-  // Per-turn trimming bounds each turn but never the whole transcript, so a
-  // long chain could still blow past the budget the user chose. This is the
-  // only place the total is actually enforced.
   const fitted = fitToBudgetBlock(turns, budgetTokens)
   if (fitted.dropped > 0) meta.hadTruncation = true
   meta.droppedTurns = fitted.dropped

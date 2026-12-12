@@ -1,5 +1,6 @@
 import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
 import { s } from '../schemaBlock'
+import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Stage 2 of the local two-stage range-summary pipeline: given pre-clustered
 // arcs (from rangeLabelContract + deterministic clustering), narrate each
@@ -132,7 +133,7 @@ function buildUserPromptBlock(input: RangeNarrateContractInput): string {
       .slice()
       .sort((a, b) => b.durationMs - a.durationMs)
       .forEach((c, j) => {
-        parts.push(`  ${j + 1}. ${c.title} (${c.date}, ${humanDuration(c.durationMs)})`)
+        parts.push(`  ${j + 1}. ${c.title} (${c.date}, ${humanDurationMin1Block(c.durationMs)})`)
         if (c.summary?.trim()) {
           for (const line of c.summary.trim().split('\n')) parts.push(`     ${line}`)
         }
@@ -152,15 +153,6 @@ function buildUserPromptBlock(input: RangeNarrateContractInput): string {
   parts.push('---')
   parts.push('OUTPUT:')
   return parts.join('\n')
-}
-
-function humanDuration(ms: number): string {
-  const totalMinutes = Math.max(1, Math.round(ms / 60_000))
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
 }
 
 function truncateAtWord(value: string, max: number): string {

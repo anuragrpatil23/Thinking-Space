@@ -1,5 +1,6 @@
 import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
 import { s } from '../schemaBlock'
+import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Contract that composes chain-level digests across a date range into a
 // project range summary — a numbered list of arcs ordered by wall-clock
@@ -164,16 +165,6 @@ function truncateAtWord(value: string, max: number): string {
   return `${base.trimEnd()}…`
 }
 
-// Compact duration formatter: "2h 15m", "45m", "3h", never "0h 45m".
-export function formatDurationMinutesBlock(ms: number): string {
-  const totalMinutes = Math.max(1, Math.round(ms / 60_000))
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
-}
-
 function fmtClock(iso: string): string {
   const d = new Date(iso)
   const hh = String(d.getHours()).padStart(2, '0')
@@ -185,7 +176,7 @@ function formatChainSectionBlock(
   chain: RangeSummaryChainInput,
   idx: number,
 ): string {
-  const dur = formatDurationMinutesBlock(chain.durationMs)
+  const dur = humanDurationMin1Block(chain.durationMs)
   const meta = `${chain.date} · ${fmtClock(chain.startedIso)}–${fmtClock(chain.endedIso)} · ${chain.msgCount} msgs · ${dur}`
   const lines: string[] = [`### Session ${idx + 1} — ${chain.title}`, `_${meta}_`]
   const summary = chain.summary?.trim()
@@ -202,7 +193,7 @@ function computeAggregateBlock(input: RangeSummaryContractInput): string {
   return [
     `Project: ${input.projectLabel?.trim() || input.projectId}`,
     `Range: ${input.rangeStartDate} → ${input.rangeEndDate} · ${uniqueDays} day${uniqueDays === 1 ? '' : 's'} with activity`,
-    `Chains: ${input.chains.length}   Total active: ${formatDurationMinutesBlock(totalMs)}`,
+    `Chains: ${input.chains.length}   Total active: ${humanDurationMin1Block(totalMs)}`,
   ].join('\n')
 }
 

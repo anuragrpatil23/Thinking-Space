@@ -192,7 +192,7 @@ export const chainStitchContract = defineContractBlock({
   // input, so hashing them is exact. Nothing positional appears here — this
   // memo is keyed by what it summarizes, never by where the chain sits.
   cacheKey: (input: ChainStitchContractInput) => {
-    const material = input.sessions.map(s => `${s.title} ${s.summary}`).join('')
+    const material = input.sessions.map(s => `${s.title}\u0000${s.summary}`).join('\u0001')
     let hash = 5381
     for (let i = 0; i < material.length; i += 1) {
       hash = ((hash << 5) + hash + material.charCodeAt(i)) | 0
