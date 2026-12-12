@@ -10,7 +10,7 @@
 // orchestrator wires the WHICH-provider decision on top.
 
 import type { Infer, SchemaNode } from './schemaBlock'
-import type { IntelligenceRequest, IntelligenceToolDefinition } from './intelligenceRequestBlock'
+import type { IntelligenceRequest } from './intelligenceRequestBlock'
 
 export interface ContractBuildContext {
   /** Model id the provider resolved this request to. Contracts rarely need
@@ -40,9 +40,6 @@ export interface Contract<TInput, TOutputSchema extends SchemaNode, TOutput = un
    *  the model (json_schema when supported) and the orchestrator uses it to
    *  validate before returning to the caller. */
   outputSchema: TOutputSchema
-  /** Tool definitions available to the model during this task. Most contracts
-   *  don't use tools (empty or omitted). */
-  tools?: IntelligenceToolDefinition[]
   /** Build the normalized request. Contracts must NOT set `model` — the
    *  orchestrator injects the resolved model. All other fields are the
    *  contract's responsibility. */

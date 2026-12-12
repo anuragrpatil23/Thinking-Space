@@ -6,10 +6,8 @@
 //   - `runContract` is the primary entry point. Handles: provider resolution,
 //     model resolution, JSON-schema steering, sanitizer + validation, cache
 //     read/write, telemetry, cancellation, timeout.
-//   - `runWithTools` is for open-ended tool tasks (no structured schema).
 //   - `availability` and `diagnose` power the Settings → AI → Diagnostics panel.
 
-import { runToolLoopBlock, type ToolResolver } from '@/services/lego_blocks/integrations/intelligence/toolLoopBlock'
 import { enqueueIntelligenceJobBlock, type JobPriorityBlock } from '@/services/lego_blocks/integrations/intelligence/jobQueueBlock'
 import {
   ensureEngineMonitorBlock,
@@ -33,7 +31,6 @@ import {
 } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import {
   type IntelligenceRequest,
-  type IntelligenceToolDefinition,
 } from '@/services/lego_blocks/units/intelligence/intelligenceRequestBlock'
 import { stripReasoningLeakageBlock } from '@/services/lego_blocks/units/intelligence/reasoningStripBlock'
 import { type Infer, type SchemaNode, toJsonSchemaBlock, validateBlock } from '@/services/lego_blocks/units/intelligence/schemaBlock'
@@ -165,20 +162,6 @@ export async function contractReasoningWillRunOrch(
 function reasoningLabelBlock(disableReasoning: boolean | undefined): 'on' | 'off' | undefined {
   if (disableReasoning === undefined) return undefined
   return disableReasoning ? 'off' : 'on'
-}
-
-export interface RunWithToolsOptions {
-  provider?: ProviderId
-  model?: string
-  system: string
-  userPrompt: string
-  tools: IntelligenceToolDefinition[]
-  resolveTool: ToolResolver
-  maxSteps?: number
-  timeoutMs?: number
-  signal?: AbortSignal
-  /** See RunContractOptions.scope. */
-  scope?: AiSettingsScope
 }
 
 export interface DiagnosticsSnapshot {
@@ -698,81 +681,6 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       model,
     })) as RunContractResult<Value>,
   }) as Promise<RunContractResult<Value>>
-}
-
-export async function runWithTools(options: RunWithToolsOptions): Promise<RunContractResult<string>> {
-  let provider: IntelligenceProvider
-  try {
-    provider = resolveProviderBlock(options.provider)
-  } catch (err) {
-    return failure({ kind: 'no-provider-configured', message: err instanceof Error ? err.message : String(err) })
-  }
-  if (!provider.isConfigured()) {
-    return failure(makeIntelligenceErrorBlock('no-provider-configured', `Provider ${provider.id} not configured`, {
-      providerId: provider.id,
-    }))
-  }
-  const model = await resolveModelForRun(provider, options.model)
-  if (!model) {
-    return failure(makeIntelligenceErrorBlock('no-model-available', 'Provider has no model available', {
-      providerId: provider.id,
-    }))
-  }
-  const profile = resolveModelProfileBlock(model, provider.id)
-  if (!profile.supportsTools) {
-    return failure(makeIntelligenceErrorBlock('model-unsupported', `Model ${model} does not support tool calls`, {
-      providerId: provider.id,
-      model,
-    }))
-  }
-  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
-  const toolLoopReasoning = resolveDisableReasoningBlock(profile, provider.id, options.scope)
-  const { signal, cancel } = makeTimeoutSignalBlock(options.signal, timeoutMs)
-  try {
-    const outcome = await runToolLoopBlock({
-      provider,
-      request: {
-        model,
-        system: options.system,
-        messages: [{ role: 'user', content: options.userPrompt }],
-        maxTokens: resolveMaxOutputTokensBlock(profile, toolLoopReasoning === false),
-        temperature: 0.2,
-        disableReasoning: toolLoopReasoning,
-      },
-      tools: options.tools,
-      resolveTool: options.resolveTool,
-      maxSteps: options.maxSteps,
-      signal,
-    })
-    recordTelemetryBlock({
-      taskId: 'tool-loop',
-      providerId: provider.id,
-      model: outcome.finalResponse.providerModel,
-      latencyMs: outcome.finalResponse.latencyMs,
-      status: 'ok',
-      finishReason: outcome.finalResponse.finishReason,
-      usage: outcome.finalResponse.usage,
-      responsePreview: outcome.finalResponse.content.slice(0, 200),
-      payload: {
-        system: options.system,
-        user: options.userPrompt,
-        reasoning: outcome.finalResponse.reasoning,
-        response: outcome.finalResponse.content,
-      },
-    })
-    return {
-      ok: true,
-      value: outcome.finalResponse.content,
-      meta: { toolCalls: outcome.toolCalls, steps: outcome.steps },
-      providerId: provider.id,
-      model: outcome.finalResponse.providerModel,
-      cacheHit: false,
-    }
-  } catch (err) {
-    return failure(mapErrorBlock(err, provider.id, 'tool-loop', model))
-  } finally {
-    cancel()
-  }
 }
 
 export async function availability(providerId?: ProviderId) {

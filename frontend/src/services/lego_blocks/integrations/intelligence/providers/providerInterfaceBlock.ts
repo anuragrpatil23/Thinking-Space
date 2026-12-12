@@ -1,5 +1,5 @@
 // The provider contract every backend implements. Kept small on purpose —
-// the orchestrator does the interesting work (schema validation, tool loop,
+// the orchestrator does the interesting work (schema validation,
 // caching, retry policy). Providers only translate between the normalized
 // request/response types and whatever wire format the backend speaks.
 

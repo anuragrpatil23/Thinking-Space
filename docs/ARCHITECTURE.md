@@ -98,8 +98,8 @@ and `claude -p` CLI passthrough (`claudeCli:chat` IPC) so Pro-plan users aren't 
 User chat **never** goes through the intelligence subsystem.
 
 ### Intelligence subsystem (internal AI tasks)
-Model-agnostic layer for internal jobs (session titles, structured extracts, tool loops).
-Public surface: `intelligenceOrch.ts` (`runContract`, `runWithTools`, `availability`,
+Model-agnostic layer for internal jobs (session titles, structured extracts).
+Public surface: `intelligenceOrch.ts` (`runContract`, `availability`,
 `diagnose`). Tasks are typed **Contracts** in
 `services/lego_blocks/units/intelligence/contracts/`. Results cache in
 `~/.thinking-space/intelligence-cache/<taskId>/<key>.json`, keyed by
