@@ -183,68 +183,6 @@ export interface ExcalidrawPluginStatus {
   status_error: string | null
 }
 
-// ── Hierarchy DB ──
-
-export interface HierarchyDbStatus {
-  db_path: string
-  exists: boolean
-  initialized: boolean
-  schema_version: number
-  applied_migrations: string[]
-  last_migration_id: string | null
-}
-
-export type HierarchyNodeType = 'project' | 'epic' | 'idea'
-
-export interface HierarchyNode {
-  id: string
-  type: HierarchyNodeType
-  node_kind: string
-  title: string
-  slug: string
-  parent_id: string | null
-  file_path: string
-  sort_order: number
-  created_at: string
-  updated_at: string
-}
-
-export interface HierarchyThought {
-  id: string
-  title: string | null
-  slug: string
-  file_path: string
-  status: 'active' | 'archived'
-  created_at: string
-  updated_at: string
-  link_count: number
-}
-
-export interface HierarchyThoughtLink {
-  id: string
-  thought_id: string
-  node_id: string
-  link_kind: string
-  created_at: string
-}
-
-export interface HierarchyEdge {
-  id: string
-  from_node_id: string
-  to_node_id: string
-  edge_kind: string
-  created_at: string
-}
-
-export interface HierarchyPathResolution {
-  requested_path: string
-  found: boolean
-  resolved_path: string | null
-  target_type: 'node' | 'thought' | null
-  target_id: string | null
-  via_alias: boolean
-}
-
 // ── PDF to Markdown ──
 
 export interface ConvertOptions {
