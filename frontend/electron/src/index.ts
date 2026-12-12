@@ -1981,15 +1981,13 @@ ipcMain.handle('vault:selectFolder', async () => {
   return result.filePaths[0];
 });
 
-// -- Persisted vault root (main-process storage) --
-// Legacy sync handler (kept for backwards-compat with older preload)
+// -- App version (Settings -> About) --
+// Sync: the preload needs the value before it exposes the bridge.
 ipcMain.on('app:version:getSync', (event) => {
   event.returnValue = app.getVersion();
 });
 
-// Async version — avoids blocking the renderer
-ipcMain.handle('app:version:get', () => app.getVersion());
-
+// -- Persisted vault root (main-process storage) --
 // Answered per-window: each window belongs to a workspace profile, and its
 // renderer boots against that profile's vault root. The default profile keeps
 // reading the legacy vault-root.json, so single-profile installs see no change.

@@ -165,19 +165,23 @@ ipcRenderer.on('window:context-changed', (_event, value: unknown) => {
   windowContextBlock = normalizeWindowContextBlock(value)
 })
 
-// Fetch app version asynchronously to avoid blocking the renderer at preload.
-// The contextBridge getter returns '' until the async call resolves.
-let appVersion = ''
-ipcRenderer.invoke('app:version:get').then((v: unknown) => {
-  if (typeof v === 'string') appVersion = v
-}).catch(() => { /* ignore */ })
+// Read before the bridge is exposed: contextBridge copies plain values at that
+// moment, so a version that arrived later would never reach the page.
+function readAppVersionSyncBlock(): string {
+  try {
+    const value: unknown = ipcRenderer.sendSync('app:version:getSync')
+    return typeof value === 'string' ? value : ''
+  } catch {
+    return ''
+  }
+}
 
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   setNativeColorMode: (mode: 'light' | 'dark' | 'system') =>
     ipcRenderer.invoke('window:set-native-color-mode', mode),
   versions: {
-    app: appVersion,
+    app: readAppVersionSyncBlock(),
     electron: process.versions.electron,
     chrome: process.versions.chrome,
     node: process.versions.node,
