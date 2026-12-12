@@ -3,7 +3,6 @@
 // so cached outputs survive app upgrades but stay out of the vault and out
 // of the Claude/Codex data dirs.
 
-import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
