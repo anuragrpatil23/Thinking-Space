@@ -330,7 +330,9 @@ function replaceTextElementsSection(content: string, newSection: string): string
   const endMarkers = ['\n%%\n', '\n%%\r\n']
   let sectionEnd = -1
   for (const em of endMarkers) {
-    const pos = content.indexOf(em, sectionStart)
+    // From the heading's own newline: in an empty section that is the one `%%` sits
+    // behind, and starting past it finds the `%%` after the drawing instead.
+    const pos = content.indexOf(em, sectionStart - 1)
     if (pos >= 0 && (sectionEnd < 0 || pos < sectionEnd)) sectionEnd = pos
   }
   if (sectionEnd < 0) return content
