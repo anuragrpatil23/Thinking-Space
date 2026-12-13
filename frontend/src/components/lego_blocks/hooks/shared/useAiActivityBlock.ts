@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
@@ -23,6 +23,8 @@ import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/pr
 import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { calendarRangeBlock } from '@/services/lego_blocks/units/aiActivityRangeBlock'
+import { useTodayIsoBlock } from './useTodayIsoBlock'
 // Local preset list — the shared DashboardRangePreset is tuned for the file
 // dashboard above and doesn't include the 6m midpoint that's useful for
 // month-over-month evolution watching.
@@ -120,6 +122,8 @@ export interface CustomRange {
 }
 
 export interface UseAiActivityResult {
+  /** Today's local day, kept current while the card stays open. */
+  todayIso: string
   /** All chains within the visible range, newest first. */
   chains: ActivityChain[]
   /** Today's chains, newest first — used by the auto-post-it. */
@@ -173,17 +177,18 @@ export interface UseAiActivityResult {
 function rangeFromPreset(
   preset: AiActivityPreset,
   earliestSessionIso: string | null,
+  todayIso: string,
 ): { startIso: string; endIso: string } {
   const cfg = AI_ACTIVITY_PRESETS.find(p => p.id === preset) ?? AI_ACTIVITY_PRESETS[2]
-  const end = new Date()
-  const endIso = isoDayLocalBlock(end)
+  const end = new Date(todayIso + 'T00:00:00')
+  const endIso = todayIso
   if (cfg.days == null) {
     return {
       startIso: earliestSessionIso ?? isoDayLocalBlock(new Date(end.getTime() - 365 * 86_400_000)),
       endIso,
     }
   }
-  const start = new Date()
+  const start = new Date(end)
   start.setDate(end.getDate() - (cfg.days - 1))
   return { startIso: isoDayLocalBlock(start), endIso }
 }
@@ -295,6 +300,7 @@ function writeStoredPreset(preset: AiActivityPreset): void {
 export function useAiActivityBlock(
   initialPreset: AiActivityPreset = '90d',
 ): UseAiActivityResult {
+  const todayIso = useTodayIsoBlock()
   // Persisted choice wins over the caller's initialPreset so the user's range
   // stays put across reloads (and across HMR-preserved component state).
   const [preset, setPresetState] = useState<AiActivityPreset>(
@@ -303,7 +309,12 @@ export function useAiActivityBlock(
   // A calendar-relative override (this week / last week / this month). When
   // set it replaces the preset-derived range for ALL aggregations. Picking a
   // preset pill clears it so the two range controls never silently conflict.
-  const [customRange, setCustomRangeState] = useState<CustomRange | null>(null)
+  const [pickedRange, setCustomRangeState] = useState<CustomRange | null>(null)
+  // "This week" means the week of today, not of the day it was picked.
+  const customRange = useMemo<CustomRange | null>(
+    () => pickedRange && { ...pickedRange, ...calendarRangeBlock(pickedRange.id, todayIso) },
+    [pickedRange, todayIso],
+  )
   const setPreset = useCallback((next: AiActivityPreset) => {
     writeStoredPreset(next)
     setPresetState(next)
@@ -401,12 +412,21 @@ export function useAiActivityBlock(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey])
 
+  // A new day wants its sessions too. The load is incremental, and its result
+  // arrives through the snapshot subscription above.
+  const loadedDayRef = useRef(todayIso)
+  useEffect(() => {
+    if (loadedDayRef.current === todayIso) return
+    loadedDayRef.current = todayIso
+    void loadAiActivity(getVaultFS()).catch(() => {})
+  }, [todayIso])
+
   const { startIso, endIso } = useMemo(
     () =>
       customRange
         ? { startIso: customRange.startIso, endIso: customRange.endIso }
-        : rangeFromPreset(preset, earliestSessionIso),
-    [customRange, preset, earliestSessionIso],
+        : rangeFromPreset(preset, earliestSessionIso, todayIso),
+    [customRange, preset, earliestSessionIso, todayIso],
   )
 
   // Apply temporal-inheritance once at the all-sessions layer so every
@@ -531,7 +551,6 @@ export function useAiActivityBlock(
 
   const chains = useMemo(() => buildChains(sessions), [sessions])
 
-  const todayIso = useMemo(() => isoDayLocalBlock(new Date()), [])
   const todayChains = useMemo(() => {
     // Today's chains are most useful when computed across ALL sessions (not just
     // the visible range), so a 7d-preset doesn't trim mid-chain sessions away.
@@ -652,6 +671,7 @@ export function useAiActivityBlock(
   useEffect(() => addGlobalSyncRefreshListenerBlock(() => setRefreshKey(k => k + 1)), [])
 
   return {
+    todayIso,
     chains,
     todayChains,
     days,

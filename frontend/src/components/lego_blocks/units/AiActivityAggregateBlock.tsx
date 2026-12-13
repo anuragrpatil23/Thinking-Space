@@ -39,6 +39,8 @@ import {
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
   chains: ActivityChain[]
+  /** Today's local day; marks the period we are in. */
+  todayIso: string
   /** Active project filter, used only to tint the relative-volume bars. */
   filterProject?: string | null
   /** Row click → drill into that period (clamped by the drill filter itself). */
@@ -158,6 +160,7 @@ const TOGGLE_IDLE_CLASS = 'text-muted-foreground hover:text-foreground'
 
 export default function AiActivityAggregateBlock({
   chains,
+  todayIso,
   filterProject = null,
   onSelectRange,
 }: AiActivityAggregateBlockProps) {
@@ -221,8 +224,8 @@ export default function AiActivityAggregateBlock({
   // to highlight "you are here" in both the table and the bar chart. Only
   // matters when set-mode is on (set), but it's cheap to compute unconditionally.
   const currentPeriodKey = useMemo(
-    () => periodKeyOfBlock(new Date().toISOString(), effectiveGranularity),
-    [effectiveGranularity],
+    () => periodKeyOfBlock(new Date(todayIso + 'T00:00:00').toISOString(), effectiveGranularity),
+    [todayIso, effectiveGranularity],
   )
 
   const rows = useMemo(

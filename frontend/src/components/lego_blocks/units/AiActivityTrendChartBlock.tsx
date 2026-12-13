@@ -32,6 +32,8 @@ interface AiActivityTrendChartBlockProps {
   /** Chains in range — the duration source (days only carry msg counts). */
   chains: ActivityChain[]
   projects: ActivityProject[]
+  /** Today's local day; picks the month whose rest days are marked. */
+  todayIso: string
   /** When set, only that project's series is plotted (solo view). */
   filterProject?: string | null
   /** Hide noise buckets ([auto-commit], [telegram]). */
@@ -60,6 +62,7 @@ export default function AiActivityTrendChartBlock({
   days,
   chains,
   projects,
+  todayIso,
   filterProject = null,
   hideNoise = true,
   selectedDate = null,
@@ -82,7 +85,7 @@ export default function AiActivityTrendChartBlock({
   const restDayIsos = useMemo(() => {
     if (restDays.length === 0) return [] as string[]
     const set = new Set(restDays)
-    const now = new Date()
+    const now = new Date(todayIso + 'T00:00:00')
     const year = now.getFullYear()
     const month = now.getMonth()
     const monthLen = new Date(year, month + 1, 0).getDate()
@@ -92,7 +95,7 @@ export default function AiActivityTrendChartBlock({
       if (set.has(date.getDay())) out.push(isoDayLocalBlock(date))
     }
     return out
-  }, [restDays])
+  }, [restDays, todayIso])
 
   // First-of-month ISO dates present in the window — passive calendar
   // orientation on a multi-month view. Rendered as a faint solid gridline,

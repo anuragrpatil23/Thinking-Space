@@ -40,6 +40,8 @@ interface AiActivityHeatmapBlockProps {
   loading?: boolean
   startIso: string
   endIso: string
+  /** Today's local day, kept current by the caller. */
+  todayIso: string
   /** When set, the heatmap tints cells by that project's color and intensity. */
   filterProject?: string | null
   /** Currently selected day (chord-clicked). */
@@ -230,6 +232,7 @@ export default function AiActivityHeatmapBlock({
   loading = false,
   startIso,
   endIso,
+  todayIso,
   filterProject = null,
   selectedDate = null,
   onSelectDate,
@@ -299,9 +302,9 @@ export default function AiActivityHeatmapBlock({
   // by month first so historical months are cheap no-ops.
   const restDaySet = useMemo(() => new Set(restDays), [restDays])
   const currentMonthKey = useMemo(() => {
-    const n = new Date()
+    const n = new Date(todayIso + 'T00:00:00')
     return `${n.getFullYear()}-${n.getMonth()}`
-  }, [])
+  }, [todayIso])
   const isRestDay = useMemo(
     () => (iso: string): boolean => {
       if (restDaySet.size === 0) return false
@@ -332,9 +335,9 @@ export default function AiActivityHeatmapBlock({
   // when endIso lands on "today". Lets the user see where rest-day markers
   // will fall and pace against upcoming sets.
   const endOfCurrentMonthIso = useMemo(() => {
-    const n = new Date()
+    const n = new Date(todayIso + 'T00:00:00')
     return isoDayLocalBlock(new Date(n.getFullYear(), n.getMonth() + 1, 0))
-  }, [])
+  }, [todayIso])
 
   // Columns of the grid. Normally a column is a calendar week (7 cells, Mon
   // first); in strip mode a column is a single day, which is what lets every
@@ -602,7 +605,7 @@ export default function AiActivityHeatmapBlock({
   // what makes it findable.
   const readoutDate = hoverDate ?? selectedDate ?? null
   const hovered = readoutDate ? dayMap.get(readoutDate) : null
-  const readoutIsToday = readoutDate != null && readoutDate === isoDayLocalBlock(new Date())
+  const readoutIsToday = readoutDate != null && readoutDate === todayIso
   // The footer reports every kind with hours on it, including conditioning and
   // `other`, which deliberately draw no mark. The cell is allowed to be
   // selective; the readout is not.
@@ -882,7 +885,7 @@ export default function AiActivityHeatmapBlock({
   // The "current set" is the 3-day window anchored to the 1st of the month
   // that contains today. Shown as a soft ring on whichever cells fall in it.
   const currentSetDates = useMemo(() => {
-    const now = new Date()
+    const now = new Date(todayIso + 'T00:00:00')
     const day = now.getDate()
     const setNum = Math.floor((day - 1) / 3) + 1
     const startDay = 3 * (setNum - 1) + 1
@@ -893,7 +896,7 @@ export default function AiActivityHeatmapBlock({
       dates.push(isoDayLocalBlock(new Date(now.getFullYear(), now.getMonth(), d)))
     }
     return { dates, setNum }
-  }, [])
+  }, [todayIso])
 
   // True when this date is the last day of its set — used to draw a thin
   // boundary line on the trailing edge of the cell so sets read as visual

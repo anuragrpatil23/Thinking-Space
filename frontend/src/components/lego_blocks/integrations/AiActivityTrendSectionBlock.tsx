@@ -28,6 +28,7 @@ interface Props {
   days: ActivityDay[]
   chains: ActivityChain[]
   projects: ActivityProject[]
+  todayIso: string
   filterProject?: string | null
   kindByProject: Record<string, ProjectKindBlock>
   selectedDate?: string | null
@@ -38,6 +39,7 @@ export default function AiActivityTrendSectionBlock({
   days,
   chains,
   projects,
+  todayIso,
   filterProject,
   kindByProject,
   selectedDate,
@@ -83,6 +85,7 @@ export default function AiActivityTrendSectionBlock({
             days={days}
             chains={chains}
             projects={projects}
+            todayIso={todayIso}
             filterProject={filterProject}
             selectedDate={selectedDate}
             onSelectDate={onSelectDate}

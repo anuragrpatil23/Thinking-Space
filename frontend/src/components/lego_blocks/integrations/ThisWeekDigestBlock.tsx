@@ -136,7 +136,9 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
   // previous set (its full 1-3 day span, ending the day before the current
   // set begins). Both use month-anchored set boundaries.
   const windows = useMemo(() => {
-    const now = new Date()
+    // To the end of today, not to this moment: the window is kept, and work
+    // done after it was made still belongs in it.
+    const now = new Date(activity.todayIso + 'T23:59:59.999')
     if (!setMode) {
       const start = mondayOf(now)
       return [
@@ -198,7 +200,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
         endMs: prevEnd.getTime(),
       },
     ]
-  }, [setMode])
+  }, [setMode, activity.todayIso])
 
   // For each window: chains (excluding noise buckets), project digest, and
   // a compact summary. Building once per window keeps the render loop clean.

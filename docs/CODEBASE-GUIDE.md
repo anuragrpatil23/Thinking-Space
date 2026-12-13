@@ -101,6 +101,7 @@ the file instead of writing another.
 | You need | Use |
 |---|---|
 | the local calendar day, the Monday of a week, a clock time, "2h 5m" | `services/lego_blocks/units/localDateBlock.ts`. Never `toISOString().slice(0, 10)` for a day: that is the day in UTC |
+| "today" in a component that remembers it (state, a memo) | `components/lego_blocks/hooks/shared/useTodayIsoBlock.ts`. The app stays open overnight, so a `new Date()` taken at mount is yesterday by morning |
 | to clean up a vault path, or to know what it is called after a folder above it moved | `services/lego_blocks/units/vaultRelPathBlock.ts`. Text only: it does not say a path is safe to open |
 | to notice that a file changed | `services/lego_blocks/units/contentHashBlock.ts` |
 | frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |

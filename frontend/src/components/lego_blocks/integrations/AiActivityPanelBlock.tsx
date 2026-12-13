@@ -49,7 +49,12 @@ import {
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getVaultWriteAiActivityAnyEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
-import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { isoDayLocalBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import {
+  anchorDayBlock,
+  calendarRangeBlock,
+  dayAfterRolloverBlock,
+} from '@/services/lego_blocks/units/aiActivityRangeBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
  *  plus the day timeline for the heatmap) docks under the section that owns the
@@ -222,11 +227,28 @@ export default function AiActivityPanelBlock({
     // Default the heatmap drill-down to today so the panel opens already
     // showing "what I did with AI today" instead of an empty drill area. The
     // graph opts out (initialDrillToday=false) so it starts as a plain graph.
-    initialDrillToday ? isoDayLocalBlock(new Date()) : null,
+    initialDrillToday ? activity.todayIso : null,
   )
   const [selectedRange, setSelectedRange] = useState<{ startIso: string; endIso: string } | null>(
     null,
   )
+
+  // The card stays open overnight: when the date changes, a card that was on
+  // today follows it. The graph opts out, as it does of the initial drill.
+  const { todayIso, startIso: rangeStartIso, endIso: rangeEndIso } = activity
+  const lastTodayRef = useRef(todayIso)
+  useEffect(() => {
+    const previous = lastTodayRef.current
+    if (previous === todayIso) return
+    lastTodayRef.current = todayIso
+    if (!initialDrillToday) return
+    setSelectedDate(selected =>
+      dayAfterRolloverBlock(selected, previous, todayIso, {
+        startIso: rangeStartIso,
+        endIso: rangeEndIso,
+      }),
+    )
+  }, [todayIso, rangeStartIso, rangeEndIso, initialDrillToday])
 
   const drillChains = useMemo(() => {
     let base: ActivityChain[] = []
@@ -414,11 +436,7 @@ export default function AiActivityPanelBlock({
       drillToDate(null, 'heatmap')
       return
     }
-    const t = isoDayLocalBlock(new Date())
-    let day = t
-    if (range && t > range.endIso) day = range.endIso
-    if (range && t < range.startIso) day = range.startIso
-    drillToDate(day, 'heatmap')
+    drillToDate(anchorDayBlock(isoDayLocalBlock(new Date()), range), 'heatmap')
   }
 
   const drillActive = selectedDate != null || selectedRange != null
@@ -679,6 +697,7 @@ export default function AiActivityPanelBlock({
           onToggle={() => toggleSection('heatmap')}
         >
           <AiActivityHeatmapBlock
+            todayIso={activity.todayIso}
             days={activity.days}
             loading={activity.loading}
             startIso={activity.startIso}
@@ -739,6 +758,7 @@ export default function AiActivityPanelBlock({
         >
           <Suspense fallback={null}>
             <AiActivityTrendSectionBlock
+              todayIso={activity.todayIso}
               days={activity.days}
               chains={activity.chains}
               projects={activity.projects}
@@ -789,6 +809,7 @@ export default function AiActivityPanelBlock({
         >
           <Suspense fallback={null}>
             <AiActivityAggregateBlock
+              todayIso={activity.todayIso}
               chains={aggregateChains}
               filterProject={activeProject}
               onSelectRange={range => drillToRange(range, 'totals')}
@@ -1187,25 +1208,6 @@ function QuickRangeMenu({
     { id: 'lastweek', label: 'Last week' },
     { id: 'month', label: 'This month' },
   ]
-  const rangeFor = (id: string, label: string): CustomRange => {
-    const now = new Date()
-    if (id === 'lastweek') {
-      const start = mondayOfBlock(now)
-      start.setDate(start.getDate() - 7)
-      const end = new Date(start)
-      end.setDate(end.getDate() + 6)
-      return { id, label, startIso: isoDayLocalBlock(start), endIso: isoDayLocalBlock(end) }
-    }
-    if (id === 'month') {
-      return {
-        id,
-        label,
-        startIso: isoDayLocalBlock(new Date(now.getFullYear(), now.getMonth(), 1)),
-        endIso: isoDayLocalBlock(now),
-      }
-    }
-    return { id, label, startIso: isoDayLocalBlock(mondayOfBlock(now)), endIso: isoDayLocalBlock(now) }
-  }
   return (
     <span className="relative">
       <button
@@ -1269,7 +1271,8 @@ function QuickRangeMenu({
                   aria-checked={active}
                   onClick={() => {
                     // Re-picking the active range clears it (back to the preset).
-                    onSelect(active ? null : rangeFor(o.id, o.label))
+                    const days = calendarRangeBlock(o.id, isoDayLocalBlock(new Date()))
+                    onSelect(active || !days ? null : { ...o, ...days })
                     setOpen(false)
                   }}
                   className={cn(
