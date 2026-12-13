@@ -1,5 +1,6 @@
 import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { guideDepthsBlock, guidedFoldersBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
+import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import excalidrawLogo from '@/assets/excalidraw-logo.svg'
 
 function ExcalidrawIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -1342,6 +1343,15 @@ function VaultExplorerBlockInner({
         )
       }
 
+      const isNumbered = !filterActive && !telemetryFilterOn && path !== '' && path === numberedFolderBlock(
+        selectedFolderPath,
+        folder => isExpanded(folder),
+        folder => {
+          const { folders, files, map } = getNode(folder)
+          return { count: folders.length + files.length, hasMap: Boolean(map) }
+        },
+      )
+
       const telemetryFilterActive = telemetryFilterOn && activeTelemetry !== null
 
       const listing = searchListing(path) ?? node
@@ -1368,7 +1378,7 @@ function VaultExplorerBlockInner({
         )
       )
 
-      visibleFolders.forEach(folderName => {
+      visibleFolders.forEach((folderName, folderIndex) => {
         const folderPath = joinPath(path, folderName)
         // A search branch is drawn from the hits, so it needs no disk listing.
         const searchBranch = filterActive && !isInMatchedFolder(folderPath)
@@ -1486,7 +1496,9 @@ function VaultExplorerBlockInner({
                   inSelectionTrail && 'ltm-explorer-route-pill bg-[#eeeff2] group-focus-visible:ring-2 group-focus-visible:ring-ring dark:bg-[#24262b]',
                 )}
               >
-                {expanded ? (
+                {isNumbered ? (
+                  <ExplorerNumberBlock value={folderIndex + 1} kind="folder" />
+                ) : expanded ? (
                   <FolderOpen className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
                 ) : (
                   <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
@@ -1591,7 +1603,9 @@ function VaultExplorerBlockInner({
           for (const f of unmappedVisible) plan.push({ kind: 'file', name: f, unmapped: true })
         }
       } else {
-        for (const f of visibleFiles) plan.push({ kind: 'file', name: f })
+        visibleFiles.forEach((name, i) => {
+          plan.push({ kind: 'file', name, index: isNumbered ? visibleFolders.length + i + 1 : undefined })
+        })
       }
 
       plan.forEach(row => {
@@ -1710,16 +1724,7 @@ function VaultExplorerBlockInner({
               {renderGuides(depth, path)}
               {!isSelected && renderPickingGuides(filePath)}
               {row.index != null ? (
-                <span
-                  className={cn(
-                    'ltm-explorer-file-index inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-[4px] px-[3px] text-[9px] font-semibold leading-none tabular-nums',
-                    isSelected
-                      ? 'bg-white/20 text-white'
-                      : 'bg-foreground/15 text-foreground/80',
-                  )}
-                >
-                  {row.index}
-                </span>
+                <ExplorerNumberBlock value={row.index} kind="file" selected={isSelected} />
               ) : (
                 <Icon className={cn(
                   'ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0',

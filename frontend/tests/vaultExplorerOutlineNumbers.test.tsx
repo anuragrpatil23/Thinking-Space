@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// Number badges in the explorer come from a folder's _map.md and from nowhere else. A saved
-// state from before 2026-12 can still hold `compactNumbering: true`; it must load and be ignored.
+// Number badges come from a folder's _map.md and, without one, only in the folder the person is
+// in (numberedFolderBlock). There is no switch: a saved state from before 2026-12 can still hold
+// `compactNumbering: true`; it must load and be ignored.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
@@ -25,8 +26,8 @@ const LISTINGS = {
 }
 
 /** Each file row drawn, with its number badge (null when it shows an icon). */
-async function rowsBlock(viewMode: 'compact' | 'tree') {
-  const saved = JSON.stringify({ expandedPaths: ['', 'mapped', 'plain'], viewMode, compactNumbering: true })
+async function rowsBlock(viewMode: 'compact' | 'tree', selectedFolderPath?: string) {
+  const saved = JSON.stringify({ expandedPaths: ['', 'mapped', 'plain'], viewMode, compactNumbering: true, selectedFolderPath })
   window.localStorage.setItem(`${EXPLORER_PERSISTENCE_PREFIX}:numbers-test`, saved)
   const { container } = render(
     <VaultExplorerBlock
@@ -38,7 +39,7 @@ async function rowsBlock(viewMode: 'compact' | 'tree') {
   await waitFor(() => expect(container.querySelectorAll('.ltm-explorer-file-row')).toHaveLength(8))
   return [...container.querySelectorAll('.ltm-explorer-file-row')].map(row => [
     row.getAttribute('data-path'),
-    row.querySelector('.ltm-explorer-file-index')?.textContent ?? null,
+    row.querySelector('.ltm-explorer-number')?.textContent ?? null,
   ])
 }
 
@@ -55,6 +56,19 @@ describe('explorer number badges', () => {
       ['mapped/loose.md', null],
       ['plain/a.md', null],
       ['plain/b.md', null],
+      ['root.md', null],
+    ])
+  })
+
+  it.each(['compact', 'tree'] as const)('also numbers the folder someone is in, in the %s view', async viewMode => {
+    expect(await rowsBlock(viewMode, 'plain')).toEqual([
+      ['mapped/_map.md', null],
+      ['mapped/two.md', '1'],
+      ['mapped/one.md', '2'],
+      ['mapped/three.md', '1'],
+      ['mapped/loose.md', null],
+      ['plain/a.md', '1'],
+      ['plain/b.md', '2'],
       ['root.md', null],
     ])
   })

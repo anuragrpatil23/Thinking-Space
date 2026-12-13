@@ -13,3 +13,18 @@ export function guidedFoldersBlock(picked: string, pickedIsOpen: boolean): strin
 export function guideDepthsBlock(guided: readonly string[], rowPath: string): number[] {
   return guided.filter((folder) => rowPath.startsWith(`${folder}/`)).map((folder) => folder.split('/').length - 1)
 }
+
+/** The one folder whose contents are numbered: the one the person is in. A
+ *  folder with a single thing in it (a book in its own folder) has nothing to
+ *  number, so the list it sits in keeps its numbers. Null at the top of the
+ *  vault, and where a `_map.md` numbers the files itself. */
+export function numberedFolderBlock(
+  picked: string | null,
+  isOpen: (folder: string) => boolean,
+  contentsOf: (folder: string) => { count: number; hasMap: boolean },
+): string | null {
+  if (!picked) return null
+  let folder = isOpen(picked) ? picked : parentOf(picked)
+  while (folder && !contentsOf(folder).hasMap && contentsOf(folder).count < 2) folder = parentOf(folder)
+  return folder && !contentsOf(folder).hasMap ? folder : null
+}
