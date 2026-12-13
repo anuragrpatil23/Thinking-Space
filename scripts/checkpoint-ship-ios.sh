@@ -9,6 +9,7 @@ set -euo pipefail
 #   ./scripts/checkpoint-ship-ios.sh          # checkpoint: clean+pushed tree only
 #   ./scripts/checkpoint-ship-ios.sh --dirty  # dev iteration: skip clean/pushed preflight
 #   ./scripts/checkpoint-ship-ios.sh --dry    # preflight checks only, no build
+#   ./scripts/checkpoint-ship-ios.sh --no-install  # build and sign only (ios-auto-renew.sh)
 #
 # Device selection (first match wins):
 #   1. TS_IOS_DEVICE env var (device name or UDID)
@@ -100,12 +101,13 @@ release_dist_lock() { rmdir "$DIST_LOCK" 2>/dev/null || true; }
 # Capacitor CLI needs Node >= 22; prefer Homebrew's.
 export PATH="/opt/homebrew/bin:$PATH"
 
-DIRTY=0 DRY=0
+DIRTY=0 DRY=0 NO_INSTALL=0
 for arg in "$@"; do
   case "$arg" in
     --dirty) DIRTY=1 ;;
     --dry)   DRY=1 ;;
-    *) fail "unknown flag: $arg (use --dirty or --dry)" ;;
+    --no-install) NO_INSTALL=1 ;;
+    *) fail "unknown flag: $arg (use --dirty, --dry or --no-install)" ;;
   esac
 done
 
@@ -184,6 +186,11 @@ if [ $DRY = 1 ]; then
   exit 0
 fi
 
+# ─── Preflight: never sign on a locked Mac ───────────────────────────────────
+# It makes Xcode delete the Apple ID; ios-signing-guard.sh says why.
+GUARD_SCRIPT="$ROOT_DIR/scripts/ios-signing-guard.sh"
+GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || fail "$GUARD_WHY — signing now would sign Xcode out. Unlock it and run this again"
+
 # ─── Build: web bundle + cap sync ────────────────────────────────────────────
 say "building web bundle + cap sync (log: $LOG)"
 acquire_dist_lock
@@ -261,6 +268,11 @@ if [ -x "$WATCH_SCRIPT" ]; then
   esac
 fi
 
+# Checked again: the web build above is long enough for the Mac to lock.
+GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || {
+  [ -n "$PROFILE_BACKUP" ] && cp "$PROFILE_BACKUP" "$PROFILE_ORIGIN" 2>/dev/null || true
+  fail "$GUARD_WHY — signing now would sign Xcode out. Unlock it and run this again"
+}
 say "building native app (xcodebuild Release)"
 APP_VERSION="$($JQ -r '.version // empty' "$FRONTEND_DIR/package.json")"
 [ -n "$APP_VERSION" ] || fail "could not read version from $FRONTEND_DIR/package.json"
@@ -271,7 +283,8 @@ APP_VERSION="$($JQ -r '.version // empty' "$FRONTEND_DIR/package.json")"
 # exists to prevent. Minute resolution, because that is the floor on how often
 # a ship can complete.
 BUILD_NUMBER="$(date +%Y%m%d.%H%M)"
-xcodebuild \
+# caffeinate -d: the idle timer must not lock the screen while this signs.
+caffeinate -dis xcodebuild \
   -project "$IOS_PROJ" \
   -scheme App \
   -configuration Release \
@@ -304,7 +317,9 @@ MARKETING_VERSION="$(defaults read "$APP_PATH/Info.plist" CFBundleShortVersionSt
 BUILD_VERSION="$(defaults read "$APP_PATH/Info.plist" CFBundleVersion 2>/dev/null || echo '?')"
 ANY_INSTALLED=0
 RESULTS=()
+[ $NO_INSTALL = 1 ] && { ANY_INSTALLED=1; RESULTS+=("built only, not installed"); }
 for i in "${!DEVICE_IDS[@]}"; do
+  [ $NO_INSTALL = 1 ] && break
   DEVICE_NAME="${DEVICE_NAMES[$i]}"
   DEVICE_ID="${DEVICE_IDS[$i]}"
   say "installing to $DEVICE_NAME"
@@ -341,6 +356,15 @@ for i in "${!DEVICE_IDS[@]}"; do
   done
   if [ $INSTALLED = 1 ]; then
     ANY_INSTALLED=1
+    # Tell ios-auto-renew.sh what this device holds now, and drop any older copy
+    # it was waiting to install, which would otherwise replace this build.
+    EXP_ISO="$(security cms -D -i "$APP_PATH/embedded.mobileprovision" 2>/dev/null | /usr/bin/plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)"
+    EXP_EPOCH="$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$EXP_ISO" "+%s" 2>/dev/null || echo 0)"
+    RENEW_STATE="$HOME/.thinking-space/ios-auto-renew-state.json"
+    RENEW_PREV="$(cat "$RENEW_STATE" 2>/dev/null || echo '{}')"
+    echo "$RENEW_PREV" | $JQ -c --arg b "$BUNDLE_ID" --arg k "device:${DEVICE_UDIDS[$i]}" --arg v "$EXP_EPOCH" \
+      '.[$b] = ((.[$b] // {}) + {($k): $v})' > "$RENEW_STATE.tmp" && mv "$RENEW_STATE.tmp" "$RENEW_STATE"
+    rm -rf "$HOME/.thinking-space/ios-ready/$BUNDLE_ID/${DEVICE_UDIDS[$i]}"
     # Best-effort relaunch so the new build is what's on screen. Fails
     # quietly if the device is locked — the install already succeeded.
     if xcrun devicectl device process launch --terminate-existing \

@@ -59,19 +59,43 @@ allows. (Apple's documented free-tier quota is 10 App IDs per 7 days and covers
   `MIN_MINT_INTERVAL_DAYS` floor makes a runaway loop unable to burn mints.
 - `TS_IOS_DRY_NOTIFY=1` prints the Telegram body instead of sending it.
 
-**Unattended renewal — `./scripts/ios-auto-renew.sh`.** Daily launchd job
-(`com.thinkingspace.ios-auto-renew`, 03:30, installed with `--install-agent`;
-`--status` previews). For each app in the local, uncommitted
-`~/.thinking-space/ios-auto-renew.json` (bundle, build cmd, built `.app` path,
-device UDIDs) it rebuilds + installs only when the profile is inside the
-renewal window, or when a cached profile is newer than the one last
-installed on every device. Success is judged from the built app's
-`embedded.mobileprovision`, not the cache: on 2026-10-15 Xcode signed the app
-with a profile covering only Ichigo, then minted one covering Ikigai 16s later,
-so the cache looked healthy while the iPad rejected the install. Telegram
-reports every renewal and every failure. Thinking Space builds with `--dirty`;
-other apps (Reps) build from their own repo's script, with this job running
-`--prepare-mint` for them, so the mint floor still applies.
+**Never sign while the Mac is locked — `./scripts/ios-signing-guard.sh`.** Xcode
+27 keeps the Apple ID in a keychain that is unreadable on a locked Mac, and
+`xcodebuild -allowProvisioningUpdates` answers the failed read by deleting the
+account. Every later build says `No Accounts` until someone signs in by hand.
+The renewal job used to run at 03:30, on a Mac that was asleep, and so kept
+signing Xcode out: from October to December 2026 the sign-outs mostly first show
+in the 03:30 run. (Cause as reported by others, idvorkin/bug-kit#50; our logs fit
+it, and Xcode's own log lines had rotated away before we looked.) Every script
+that signs calls the guard first and runs xcodebuild under `caffeinate -dis` so
+the idle timer cannot lock the screen mid-build. A new one must do the same.
+
+A locked *phone or iPad* on this Wi-Fi is the natural state, and installs work in
+it: 205 ships landed on a locked device. The one exception is a device
+without Apple's developer image loaded: that needs one moment unlocked, and until
+then the install fails with "device was still locked" (Ikigai, 2026-12-12, though
+it had been unlocked since its last boot). `devicectl device info ddiServices`
+shows it.
+
+**Unattended renewal — `./scripts/ios-auto-renew.sh`.** launchd job
+(`com.thinkingspace.ios-auto-renew`, every 2 minutes, installed with
+`--install-agent`; `--status` previews). Most runs do nothing. Apps and devices
+come from the local, uncommitted `~/.thinking-space/ios-auto-renew.json`; its
+`cmd` only builds (`--no-install`). Per device, because Xcode often mints a
+profile covering only one of them, and an open Xcode window re-mints one
+whenever the cache is cleared:
+
+- **Sign**, from 3 days before expiry, only while the Mac is in use. The built
+  app is re-signed with that device's profile into `~/.thinking-space/ios-ready/`.
+  A failed build waits 3 hours.
+- **Deliver**, whenever the device is reachable, Mac locked or not, retried every
+  run with no rebuild. The copy is deleted once installed. A ship records its own
+  installs in the same state file and drops a waiting copy, so an older build
+  never lands on a newer one.
+
+Telegram reports every renewal, and a problem at most once a day. Thinking Space
+builds with `--dirty`; Reps builds from its own repo's script.
+Tests: `frontend/tests/iosAutoRenew.test.ts`.
 
 **Monitoring is team-wide; renewal is this app only** (except via the auto-renew job above). Other apps on the same
 team appear in the table and trigger the same expiry ping — they share one

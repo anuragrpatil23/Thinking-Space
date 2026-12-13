@@ -3,36 +3,39 @@ set -euo pipefail
 
 # ─── ios-auto-renew.sh ────────────────────────────────────────────────────────
 # Keep free-provisioning iOS apps alive without anyone remembering to rebuild.
-# Daily launchd job: for each configured app, rebuild + reinstall only when its
-# profile is about to lapse (or a newer profile never reached the devices), then
-# say on Telegram what happened.
+# A launchd job, every 2 minutes, so that a device waiting for an unlock is caught
+# while it is in use; most runs do nothing.
 #
 #   ./scripts/ios-auto-renew.sh                  # run once now (what launchd runs)
 #   ./scripts/ios-auto-renew.sh --status         # show what a run would do, change nothing
-#   ./scripts/ios-auto-renew.sh --install-agent  # daily launchd job
+#   ./scripts/ios-auto-renew.sh --install-agent  # install the launchd job
 #
 # Apps come from ~/.thinking-space/ios-auto-renew.json — local, never committed,
 # because it names other projects' absolute paths and device UDIDs:
 #   {"apps": [{
 #      "bundle":  "com.anurag.thinking-space",
-#      "cmd":     ["/abs/path/scripts/checkpoint-ship-ios.sh", "--dirty"],
+#      "cmd":     ["/abs/path/scripts/checkpoint-ship-ios.sh", "--dirty", "--no-install"],
 #      "app":     "/abs/path/to/Built.app",      # where cmd leaves the .app
 #      "devices": ["<udid>", ...],               # every device it must reach
 #      "mintsItself": true                       # cmd runs --prepare-mint itself
 #   }]}
+# cmd only builds and signs. It is run once per device, with that device's UDID in
+# TS_IOS_DEVICE and DEVICE_ID.
 #
-# Why "installed", not "cached", is the clock that matters: the app on a device
-# carries the profile embedded at BUILD time. On 2026-10-15 Xcode minted a
-# profile covering only Ichigo, signed the app with it, then minted a second one
-# covering Ikigai 16s later — the cache looked healthy while the iPad rejected
-# the install (0xe8008012). So success is judged from the built app's
-# embedded.mobileprovision, and the expiry of what last reached every device is
-# recorded per app. A cached profile newer than that means a rebuild is owed
-# even when days-left looks fine.
+# Each device is handled alone, because Xcode often mints a profile that covers
+# only one of them: every Thinking Space profile from 2026-12-04 to 12-13 did. So
+# each device gets its own signed copy of the app in ~/.thinking-space/ios-ready,
+# and the two halves of a renewal wait for what each one needs:
 #
-# Minting cadence is unchanged: --prepare-mint (ios-profile-watch.sh) still
-# owns the window + 5-day floor, so this job cannot mint more often than a ship.
-# The one thing it cannot fix is a signed-out Xcode; that fails loudly here.
+#   SIGN     needs the Mac unlocked with someone at it (ios-signing-guard.sh: on
+#            a locked Mac it signs Xcode out). Starts with 3 days still left.
+#   DELIVER  needs only the device on this network. Locked is its normal state
+#            and is fine, with one exception: when Apple's developer image is not
+#            loaded on it, that takes one moment with the device unlocked.
+#
+# Success is judged from the signed copy's embedded.mobileprovision, never from
+# Xcode's cache, and recorded per device only when the install succeeded.
+# The one thing this cannot fix is a signed-out Xcode; that fails loudly here.
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 WATCH="$ROOT_DIR/scripts/ios-profile-watch.sh"
@@ -43,12 +46,17 @@ LOG_DIR="$HOME/.thinking-space/logs"
 LOCK_DIR="$HOME/.thinking-space/tmp/ios-auto-renew.lock"
 JQ=/usr/bin/jq
 # Same knobs as the watcher, so "due" here means what it means there.
-RENEW_WINDOW_DAYS="${TS_IOS_RENEW_WINDOW_DAYS:-2}"
-MIN_MINT_INTERVAL_DAYS="${TS_IOS_MIN_MINT_INTERVAL_DAYS:-5}"
-# What checkpoint-ship-ios.sh prints for a device it could not install to. It
-# exits 0 when ANY device took the install; for renewal, every device must.
-INSTALL_FAIL_RE='UNREACHABLE|LOCKED \(|NOT FOUND \(|DISCONNECTED \(|OUT OF SPACE|✗'
-
+# Wider than the watcher's own defaults: renewing with 3 days in hand leaves days,
+# not hours, to find the Mac in use and the devices home.
+export TS_IOS_RENEW_WINDOW_DAYS="${TS_IOS_RENEW_WINDOW_DAYS:-3}"
+export TS_IOS_MIN_MINT_INTERVAL_DAYS="${TS_IOS_MIN_MINT_INTERVAL_DAYS:-3}"
+RENEW_WINDOW_DAYS="$TS_IOS_RENEW_WINDOW_DAYS"
+GUARD="$ROOT_DIR/scripts/ios-signing-guard.sh"
+READY_DIR="${TS_IOS_READY_DIR:-$HOME/.thinking-space/ios-ready}"
+PROFILE_DIR="${TS_IOS_PROFILE_DIR:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
+# After a failed build, wait this long before another, and say it once a day.
+RETRY_SECONDS=$((3 * 3600))
+RENOTIFY_SECONDS=$((20 * 3600))
 MODE=run
 case "${1:-}" in
   "")              MODE=run ;;
@@ -79,9 +87,8 @@ if [ "$MODE" = install-agent ]; then
     <string>$SELF</string>
   </array>
   <key>EnvironmentVariables</key>
-  <dict><key>PATH</key><string>$AGENT_PATH</string></dict>
-  <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>30</integer></dict>
+  <dict><key>PATH</key><string>$AGENT_PATH</string><key>TS_IOS_QUIET</key><string>1</string></dict>
+  <key>StartInterval</key><integer>120</integer>
   <key>StandardOutPath</key><string>$AGENT_LOGS/$LABEL.out.log</string>
   <key>StandardErrorPath</key><string>$AGENT_LOGS/$LABEL.err.log</string>
 </dict>
@@ -90,7 +97,7 @@ PLIST
   /usr/bin/plutil -lint "$AGENT_DIR/$LABEL.plist" >/dev/null || { echo "  ✗ generated plist is malformed" >&2; exit 1; }
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$AGENT_DIR/$LABEL.plist" || { echo "  ✗ launchctl bootstrap failed" >&2; exit 1; }
-  echo "  ✓ installed $LABEL (daily 03:30; a run missed while asleep fires on wake)"
+  echo "  ✓ installed $LABEL (every 2 minutes; signs only while the Mac is in use)"
   echo "    remove with: launchctl bootout gui/\$(id -u)/$LABEL && rm $AGENT_DIR/$LABEL.plist"
   exit 0
 fi
@@ -126,6 +133,57 @@ state_set() {
   echo "$prev" | $JQ -c --arg b "$1" --arg k "$2" --arg v "$3" '.[$b] = ((.[$b] // {}) + {($k): $v})' > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
 }
 
+# Devices this Mac knows: "udid <tab> state <tab> name". "unavailable" is away.
+list_devices() {
+  local out; out="$(mktemp)"
+  xcrun devicectl list devices --json-output "$out" -q >/dev/null 2>&1 || true
+  $JQ -r '.result.devices[]? | [.hardwareProperties.udid, .connectionProperties.tunnelState, .deviceProperties.name] | @tsv' "$out" 2>/dev/null || true
+  rm -f "$out"
+}
+device_field() { printf '%s\n' "$DEVICES" | awk -F'\t' -v u="$1" -v n="$2" '$1 == u {print $n; exit}'; }
+device_name() { local n; n="$(device_field "$1" 3)"; echo "${n:-$1}"; }
+is_reachable() { local s; s="$(device_field "$1" 2)"; [ -n "$s" ] && [ "$s" != unavailable ]; }
+# Installing closes the app, so wait until the device is locked, not in a hand.
+device_locked() {
+  local out; out="$(xcrun devicectl -t 30 device info lockState --device "$1" 2>/dev/null || true)"
+  case "$out" in *'passcodeRequired: true'*) return 0 ;; *) return 1 ;; esac
+}
+profile_bundle() {  # <file> → bundle id without the team prefix
+  security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null | sed 's/^[^.]*\.//' || true
+}
+# When this file stops working on this device; 0 if it never would.
+good_until() {  # <profile> <udid>
+  [ -f "$1" ] && [ -z "$(profile_missing_devices "$1" "$2")" ] && profile_exp "$1" || echo 0
+}
+# The longest-lived profile for this app and device: Xcode's cache, or the build's own.
+best_profile() {  # <bundle> <udid> <built app>
+  local f e best=0 path=""
+  for f in "$3/embedded.mobileprovision" "$PROFILE_DIR"/*.mobileprovision; do
+    [ -f "$f" ] && [ "$(profile_bundle "$f")" = "$1" ] || continue
+    e="$(good_until "$f" "$2")"
+    [ "$e" -gt "$best" ] && { best="$e"; path="$f"; }
+  done
+  echo "$path"
+}
+# A copy of the built app carrying this device's profile. Same certificate and
+# entitlements, so this is only a new signature: no Xcode and no account needed.
+sign_for_device() {  # <built app> <profile> <destination .app>
+  local tmp="$3.new" ent who
+  ent="$(mktemp)"
+  who="$(codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
+  rm -rf "$tmp"; mkdir -p "$(dirname "$3")"
+  [ -n "$who" ] \
+    && codesign -d --entitlements "$ent" --xml "$1" 2>/dev/null \
+    && ditto "$1" "$tmp" \
+    && cp "$2" "$tmp/embedded.mobileprovision" \
+    && codesign --force --sign "$who" --entitlements "$ent" --generate-entitlement-der "$tmp" 2>/dev/null \
+    && codesign --verify --deep --strict "$tmp" 2>/dev/null \
+    && rm -rf "$3" && mv "$tmp" "$3"
+  local rc=$?
+  rm -rf "$ent" "$tmp"
+  return $rc
+}
+
 if [ "$MODE" = run ]; then
   mkdir -p "$(dirname "$LOCK_DIR")" "$LOG_DIR"
   mkdir "$LOCK_DIR" 2>/dev/null || { say "another renewal is running — skipping"; exit 0; }
@@ -134,116 +192,118 @@ fi
 
 NOW="$(date +%s)"
 COUNT="$($JQ '.apps | length' "$CONFIG")"
+DEVICES="$(list_devices)"
 REPORT=()
-FAILED=0
 
+# Say a problem once a day, not on every run.
+complain() {  # <bundle> <udid> <message>
+  local said; said="$(state_get "$1" "said:$2")"
+  [ $((NOW - ${said:-0})) -ge "$RENOTIFY_SECONDS" ] || return 0
+  state_set "$1" "said:$2" "$NOW"
+  REPORT+=("$3")
+}
+
+deliver() {  # sets HAS on success
+  local out
+  is_reachable "$U" || { say "$NAME: ready, waiting — not on this network"; return 0; }
+  # Still works there? Then wait until nobody is holding it.
+  [ "$HAS" -le "$NOW" ] || device_locked "$U" || { say "$NAME: ready, waiting — in use"; return 0; }
+  [ "$MODE" = status ] && { say "$NAME: WOULD INSTALL"; return 0; }
+  if out="$(xcrun devicectl -t 180 device install app --device "$U" "$READY" 2>&1)"; then
+    HAS="$READY_EXP"
+    state_set "$BUNDLE" "device:$U" "$HAS"
+    state_set "$BUNDLE" "said:$U" 0
+    rm -rf "${READY%/*}"  # spent: it must never land on top of a newer ship
+    say "$NAME: ✓ installed — good until $(fmt_day "$HAS")"
+    REPORT+=("✅ *$NAME* renewed — good until $(fmt_day "$HAS")")
+    return 0
+  fi
+  case "$out" in
+    *[Ll]ocked*|*"developer disk image"*|*"DDI metadata"*) out="Apple's developer image is not loaded on it; unlock it once on this Wi-Fi" ;;
+    *) out="$(printf '%s\n' "$out" | grep -m1 ERROR || echo "install failed")" ;;
+  esac
+  say "$NAME: ready, waiting — $out"
+  [ "$HAS" -gt $((NOW + 86400)) ] || complain "$BUNDLE" "$U" "📱 *$NAME* is built but cannot be installed: $out"
+}
+
+sign() {  # builds, and leaves this device's signed copy at READY
+  local why last log rc=0 pm backup="" origin="" minted=0 prof result prev ship_log
+  why="$("$GUARD" --present 2>&1)" || { say "$NAME: due, waiting — $why"; return 1; }
+  last="$(state_get "$BUNDLE" "failed:$U")"
+  # A run typed by a person (stdout is a terminal) never waits.
+  if [ ! -t 1 ] && [ $((NOW - ${last:-0})) -lt "$RETRY_SECONDS" ]; then
+    say "$NAME: due, waiting — the last build failed less than 3 hours ago"; return 1
+  fi
+  [ "$MODE" = status ] && { say "$NAME: WOULD BUILD"; return 1; }
+
+  say "$NAME: building"
+  log="$LOG_DIR/ios-auto-renew-$(date +%Y%m%d-%H%M%S)-$BUNDLE.log"
+  if [ "$SELF_MINT" != true ]; then
+    IFS=$'\t' read -r pm _ backup origin _ <<< "$("$WATCH" --prepare-mint "$BUNDLE" "$U" 2>/dev/null || echo none)"
+    [ "$pm" = mint ] && minted=1
+  fi
+  # caffeinate -d: the idle timer must not lock the screen while this signs.
+  TS_IOS_DEVICE="$U" DEVICE_ID="$U" caffeinate -dis "${CMD[@]}" >>"$log" 2>&1 || rc=$?
+  # Never leave the cache empty: a failed mint gets the old profile back.
+  if [ $minted = 1 ] && ! "$WATCH" --path-for "$BUNDLE" >/dev/null 2>&1; then
+    mkdir -p "$(dirname "$origin")"; cp "$backup" "$origin"; minted=0
+  fi
+  # Same ledger the ship writes, so the mint floor sees renewals made here.
+  if [ $minted = 1 ]; then
+    prev="{}"; [ -f "$PROFILE_STATE" ] && prev="$(cat "$PROFILE_STATE")"
+    echo "$prev" | $JQ -c --arg b "$BUNDLE" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.[$b] = ((.[$b] // {}) + {lastMint: $t})' > "$PROFILE_STATE"
+    rm -f "$backup"
+  fi
+
+  # Judged by the profile, not by rc: an open Xcode window can mint one while the
+  # command-line build fails, and the last good build can carry it.
+  prof="$(best_profile "$BUNDLE" "$U" "$APP")"
+  if [ -n "$prof" ] && [ "$(good_until "$prof" "$U")" -gt "$DUE" ] && sign_for_device "$APP" "$prof" "$READY"; then
+    state_set "$BUNDLE" "failed:$U" 0
+    return 0
+  fi
+  ship_log="$(sed -n 's/^ *log: //p' "$log" 2>/dev/null | tail -1)"
+  if grep -q "No Accounts" "$log" "${ship_log:-$log}" 2>/dev/null; then
+    result="Xcode is signed out (Xcode ▸ Settings ▸ Accounts)"
+  elif [ "$rc" != 0 ]; then result="build failed (exit $rc)"
+  elif [ -z "$prof" ]; then result="Xcode made no profile covering this device"
+  else result="could not renew the profile or sign with it"; fi
+  state_set "$BUNDLE" "failed:$U" "$NOW"
+  say "$NAME: ✗ $result (log: $log)"
+  complain "$BUNDLE" "$U" "❌ *$NAME*: $result
+log: \`$log\`"
+  return 1
+}
+
+# At or before this moment, a profile is due for renewal.
+DUE=$((NOW + (RENEW_WINDOW_DAYS + 1) * 86400))
 for ((i = 0; i < COUNT; i++)); do
   BUNDLE="$($JQ -r ".apps[$i].bundle" "$CONFIG")"
   APP="$($JQ -r ".apps[$i].app" "$CONFIG")"
-  UDIDS="$($JQ -r ".apps[$i].devices | join(\",\")" "$CONFIG")"
   SELF_MINT="$($JQ -r ".apps[$i].mintsItself // false" "$CONFIG")"
   CMD=()
   while IFS= read -r c; do CMD+=("$c"); done < <($JQ -r ".apps[$i].cmd[]" "$CONFIG")
-  NAME="$(basename "$APP" .app)"; [ "$NAME" = App ] && NAME="Thinking Space"
-  EMB="$APP/embedded.mobileprovision"
+  APP_NAME="$(basename "$APP" .app)"; [ "$APP_NAME" = App ] && APP_NAME="Thinking Space"
 
-  CACHED_PATH="$("$WATCH" --path-for "$BUNDLE" 2>/dev/null || true)"
-  CACHED_EXP=0; [ -n "$CACHED_PATH" ] && CACHED_EXP="$(profile_exp "$CACHED_PATH")"
-  # Seed from the app already built: absent a record, assume what was last built
-  # is what is on the devices — true right after any manual ship.
-  INSTALLED_EXP="$(state_get "$BUNDLE" installedExpiry)"
-  if [ -z "$INSTALLED_EXP" ]; then
-    INSTALLED_EXP=0; [ -f "$EMB" ] && INSTALLED_EXP="$(profile_exp "$EMB")"
-  fi
-  DAYS=$(( (CACHED_EXP - NOW) / 86400 )); [ "$CACHED_EXP" = 0 ] && DAYS=-1
+  while IFS= read -r U <&3; do
+    NAME="$APP_NAME on $(device_name "$U")"
+    READY="$READY_DIR/$BUNDLE/$U/$(basename "$APP")"
+    READY_EXP="$(good_until "$READY/embedded.mobileprovision" "$U")"
+    HAS="$(state_get "$BUNDLE" "device:$U")"; HAS="${HAS:-0}"
 
-  REASON=""
-  if [ "$CACHED_EXP" = 0 ]; then
-    REASON="no cached profile"
-  elif [ "$DAYS" -le "$RENEW_WINDOW_DAYS" ]; then
-    # Mirror --prepare-mint's floor: inside it a rebuild would just re-embed the
-    # same profile, so there is nothing to gain by running.
-    LAST_MINT="$($JQ -r --arg b "$BUNDLE" '.[$b].lastMint // empty' "$PROFILE_STATE" 2>/dev/null || true)"
-    AGE=99
-    [ -n "$LAST_MINT" ] && AGE=$(( (NOW - $(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$LAST_MINT" "+%s" 2>/dev/null || echo 0)) / 86400 ))
-    [ "$AGE" -ge "$MIN_MINT_INTERVAL_DAYS" ] && REASON="profile ${DAYS}d left"
-  fi
-  if [ -z "$REASON" ] && [ "$CACHED_EXP" -gt $((INSTALLED_EXP + 60)) ]; then
-    REASON="a newer profile never reached the devices"
-  fi
-
-  if [ -z "$REASON" ]; then
-    say "$NAME: ok — devices good until $(fmt_day "$INSTALLED_EXP")"
-    continue
-  fi
-  if [ "$MODE" = status ]; then
-    say "$NAME: WOULD REBUILD — $REASON"
-    continue
-  fi
-
-  say "$NAME: rebuilding — $REASON"
-  LOG="$LOG_DIR/ios-auto-renew-$(date +%Y%m%d-%H%M%S)-$BUNDLE.log"
-  RESULT=""
-  # Two attempts: the second exists for the coverage race above, where the
-  # first build embeds a profile that a later mint superseded.
-  for attempt in 1 2; do
-    BACKUP=""; ORIGIN=""; MINTED=0
-    if [ "$SELF_MINT" != true ]; then
-      IFS=$'\t' read -r PM_S PM_A PM_B PM_C PM_D <<< "$("$WATCH" --prepare-mint "$BUNDLE" "$UDIDS" 2>/dev/null || echo none)"
-      [ "${PM_S:-}" = mint ] && { BACKUP="$PM_B"; ORIGIN="$PM_C"; MINTED=1; }
+    if [ "$READY_EXP" -le "$DUE" ] && [ "$HAS" -le "$DUE" ]; then
+      sign && READY_EXP="$(good_until "$READY/embedded.mobileprovision" "$U")"
     fi
-    RC=0
-    "${CMD[@]}" >>"$LOG" 2>&1 || RC=$?
-    # Never leave the cache empty: a failed mint gets the old profile back.
-    if [ $MINTED = 1 ] && ! "$WATCH" --path-for "$BUNDLE" >/dev/null 2>&1; then
-      mkdir -p "$(dirname "$ORIGIN")"; cp "$BACKUP" "$ORIGIN"
-      MINTED=0
+    if [ "$READY_EXP" -gt "$NOW" ] && [ "$READY_EXP" -gt $((HAS + 60)) ]; then
+      deliver
+    elif [ "$HAS" -gt "$DUE" ]; then
+      [ -n "${TS_IOS_QUIET:-}" ] || say "$NAME: ok — good until $(fmt_day "$HAS")"
     fi
-    # Same ledger the ship writes, so the mint floor sees renewals made here.
-    if [ $MINTED = 1 ]; then
-      prev="{}"; [ -f "$PROFILE_STATE" ] && prev="$(cat "$PROFILE_STATE")"
-      echo "$prev" | $JQ -c --arg b "$BUNDLE" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.[$b] = ((.[$b] // {}) + {lastMint: $t})' > "$PROFILE_STATE"
-      rm -f "$BACKUP"
-    fi
-
-    if [ "$RC" != 0 ]; then
-      RESULT="build/install failed (exit $RC)"
-      grep -q "No Accounts" "$LOG" 2>/dev/null && RESULT="Xcode is signed out (Xcode ▸ Settings ▸ Accounts)"
-      break
-    fi
-    if grep -Eq "$INSTALL_FAIL_RE" "$LOG"; then
-      RESULT="not every device took the install: $(grep -E "$INSTALL_FAIL_RE" "$LOG" | tail -3 | sed 's/^ *//' | tr '\n' ';')"
-      break
-    fi
-    MISSING="$(profile_missing_devices "$EMB" "$UDIDS")"
-    if [ -n "$MISSING" ] && [ "$MISSING" != "?" ]; then
-      RESULT="built profile is missing device(s): $MISSING"
-      echo "--- attempt $attempt: $RESULT — rebuilding" >>"$LOG"
-      continue
-    fi
-    NEW_EXP="$(profile_exp "$EMB")"
-    state_set "$BUNDLE" installedExpiry "$NEW_EXP"
-    RESULT=""
-    break
-  done
-
-  if [ -z "$RESULT" ]; then
-    say "$NAME: ✓ renewed — good until $(fmt_day "$NEW_EXP")"
-    REPORT+=("✅ *$NAME* renewed — good until $(fmt_day "$NEW_EXP")")
-  else
-    FAILED=1
-    say "$NAME: ✗ $RESULT (log: $LOG)"
-    REPORT+=("❌ *$NAME*: $RESULT
-log: \`$LOG\`")
-  fi
+  done 3< <($JQ -r ".apps[$i].devices[]" "$CONFIG")
 done
 
 if [ ${#REPORT[@]} -gt 0 ]; then
-  HINT=""
-  [ $FAILED = 1 ] && HINT="
-
-Fix the cause, then run \`./scripts/ios-auto-renew.sh\` (or wait for tomorrow's run)."
   notify "🔁 *iOS auto-renew*
-$(printf '%s\n' "${REPORT[@]}")$HINT"
+$(printf '%s\n' "${REPORT[@]}")"
 fi
 exit 0
