@@ -50,6 +50,7 @@ fail() { echo "  ✗ $*" >&2; echo "  log: $LOG" >&2; exit 1; }
 # was left to open the log to find out which. Same rule as the app's derivation
 # contract: when you find yourself explaining *why* something is missing, check
 # that you measured the reason rather than inferred it from the gap.
+is_profile_refusal() { grep -qi '0xe8008012\|profile cannot be installed on this device' "$1" 2>/dev/null; }
 classify_install_failure() {
   local f="$1"
   if grep -qi 'DeviceLocked\|device is locked' "$f" 2>/dev/null; then
@@ -60,8 +61,14 @@ classify_install_failure() {
     echo "DISCONNECTED (tunnel dropped mid-install — plug in over USB?)"
   elif grep -qi 'no space left\|insufficient' "$f" 2>/dev/null; then
     echo "OUT OF SPACE on the device"
+  elif is_profile_refusal "$f"; then
+    echo "REFUSED: the app is not signed for this device"
   else
-    echo "UNREACHABLE (same network / plugged in / unlocked?)"
+    # Not a case above: quote it rather than guess.
+    local why
+    why="$(sed -n 's/.*NSLocalizedFailureReason = //p' "$f" 2>/dev/null | head -1)"
+    [ -n "$why" ] || why="$(grep -m1 'ERROR' "$f" 2>/dev/null || true)"
+    echo "FAILED: ${why:-no reason given, see the log}"
   fi
 }
 
@@ -244,13 +251,22 @@ WATCH_SCRIPT="$ROOT_DIR/scripts/ios-profile-watch.sh"
 PROFILE_BACKUP=""
 PROFILE_ORIGIN=""
 FORCED_MINT=0
+APP_PATH="$DERIVED_DIR/Build/Products/Release-iphoneos/App.app"
+. "$ROOT_DIR/scripts/ios-signing-lib.sh"
 
 if [ -x "$WATCH_SCRIPT" ]; then
   # Tab-delimited: the cached profile path contains spaces, so plain word
   # splitting would truncate it and the restore-on-failure would miss.
-  # Pass the target UDIDs: a profile that is fine on time can still be missing
-  # a device that was asleep when it was minted.
-  UDID_CSV="$(IFS=','; echo "${DEVICE_UDIDS[*]}")"
+  # Pass the devices that have no lasting profile of their own. Asking for one
+  # profile covering all of them re-minted on every ship and still came back
+  # covering one (2026-12-13); each device's own is kept and signed with below.
+  DUE=$(( $(date +%s) + (${TS_IOS_RENEW_WINDOW_DAYS:-2} + 1) * 86400 ))
+  UDID_CSV=""
+  for U in "${DEVICE_UDIDS[@]}"; do
+    keep_profile "$BUNDLE_ID" "$U" "$APP_PATH" || true
+    PROF="$(best_profile "$BUNDLE_ID" "$U" "$APP_PATH")"
+    [ -n "$PROF" ] && [ "$(good_until "$PROF" "$U")" -gt "$DUE" ] || UDID_CSV="${UDID_CSV:+$UDID_CSV,}$U"
+  done
   IFS=$'\t' read -r PM_STATUS PM_A PM_B PM_C PM_D <<< "$("$WATCH_SCRIPT" --prepare-mint "$BUNDLE_ID" "$UDID_CSV" 2>/dev/null || echo none)"
   case "${PM_STATUS:-none}" in
     mint)
@@ -258,7 +274,7 @@ if [ -x "$WATCH_SCRIPT" ]; then
       PROFILE_ORIGIN="$PM_C"
       FORCED_MINT=1
       case "${PM_D:-}" in
-        devices:*) say "profile is missing ${PM_D#devices:} — cleared cache to re-mint with every target device" ;;
+        devices:*) say "profile is missing ${PM_D#devices:} — cleared cache to re-mint" ;;
         *)         say "profile ${PM_A}d left — cleared cache to force a fresh mint" ;;
       esac
       ;;
@@ -304,7 +320,6 @@ caffeinate -dis xcodebuild \
     fail "xcodebuild failed"
   }
 
-APP_PATH="$DERIVED_DIR/Build/Products/Release-iphoneos/App.app"
 [ -d "$APP_PATH" ] || fail "expected artifact missing: $APP_PATH"
 
 # ─── Install + relaunch on each device ───────────────────────────────────────
@@ -322,6 +337,22 @@ for i in "${!DEVICE_IDS[@]}"; do
   [ $NO_INSTALL = 1 ] && break
   DEVICE_NAME="${DEVICE_NAMES[$i]}"
   DEVICE_ID="${DEVICE_IDS[$i]}"
+  UDID="${DEVICE_UDIDS[$i]}"
+  # The build carries one profile; a device it does not cover gets its own copy.
+  keep_profile "$BUNDLE_ID" "$UDID" "$APP_PATH" || true
+  DEVICE_APP="$APP_PATH"
+  if [ "$(good_until "$APP_PATH/embedded.mobileprovision" "$UDID")" = 0 ]; then
+    PROF="$(best_profile "$BUNDLE_ID" "$UDID" "$APP_PATH")"
+    DEVICE_APP="$TMP_DIR/ios-ship/$UDID/App.app"
+    if [ -z "$PROF" ] || [ "$(good_until "$PROF" "$UDID")" -le "$(date +%s)" ]; then
+      RESULTS+=("$DEVICE_NAME: NOT INSTALLED (Apple's profile does not cover it, and none is kept for it)")
+      continue
+    elif ! sign_for_device "$APP_PATH" "$PROF" "$DEVICE_APP"; then
+      RESULTS+=("$DEVICE_NAME: NOT INSTALLED (could not sign its own copy)")
+      continue
+    fi
+    say "signed a copy for $DEVICE_NAME with its own profile"
+  fi
   say "installing to $DEVICE_NAME"
   # Kill the app if it's running BEFORE replacing it. Installing over a live
   # process is what left iPads (which get relaunched every ship, so the app
@@ -345,12 +376,13 @@ for i in "${!DEVICE_IDS[@]}"; do
   # mean scraping a shared, ever-growing file to find out what just happened.
   INSTALL_OUT="$TMP_DIR/install-$DEVICE_ID.out"
   for attempt in 1 2 3 4; do
-    if xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH" >"$INSTALL_OUT" 2>&1; then
+    if xcrun devicectl device install app --device "$DEVICE_ID" "$DEVICE_APP" >"$INSTALL_OUT" 2>&1; then
       cat "$INSTALL_OUT" >>"$LOG"
       INSTALLED=1
       break
     fi
     cat "$INSTALL_OUT" >>"$LOG"
+    is_profile_refusal "$INSTALL_OUT" && break  # trying again changes nothing
     say "install attempt $attempt failed — $(retry_hint "$INSTALL_OUT")…"
     sleep $((attempt * 3))
   done
@@ -358,8 +390,7 @@ for i in "${!DEVICE_IDS[@]}"; do
     ANY_INSTALLED=1
     # Tell ios-auto-renew.sh what this device holds now, and drop any older copy
     # it was waiting to install, which would otherwise replace this build.
-    EXP_ISO="$(security cms -D -i "$APP_PATH/embedded.mobileprovision" 2>/dev/null | /usr/bin/plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)"
-    EXP_EPOCH="$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$EXP_ISO" "+%s" 2>/dev/null || echo 0)"
+    EXP_EPOCH="$(good_until "$DEVICE_APP/embedded.mobileprovision" "$UDID")"
     RENEW_STATE="$HOME/.thinking-space/ios-auto-renew-state.json"
     RENEW_PREV="$(cat "$RENEW_STATE" 2>/dev/null || echo '{}')"
     echo "$RENEW_PREV" | $JQ -c --arg b "$BUNDLE_ID" --arg k "device:${DEVICE_UDIDS[$i]}" --arg v "$EXP_EPOCH" \
@@ -369,9 +400,9 @@ for i in "${!DEVICE_IDS[@]}"; do
     # quietly if the device is locked — the install already succeeded.
     if xcrun devicectl device process launch --terminate-existing \
         --device "$DEVICE_ID" "$BUNDLE_ID" >>"$LOG" 2>&1; then
-      RESULTS+=("$DEVICE_NAME: relaunched")
+      RESULTS+=("$DEVICE_NAME: relaunched, good until $(date -r "$EXP_EPOCH" "+%a %b %e")")
     else
-      RESULTS+=("$DEVICE_NAME: installed (launch it manually — device likely locked)")
+      RESULTS+=("$DEVICE_NAME: installed, good until $(date -r "$EXP_EPOCH" "+%a %b %e") (launch it manually — device likely locked)")
     fi
   else
     RESULTS+=("$DEVICE_NAME: $(classify_install_failure "$INSTALL_OUT")")

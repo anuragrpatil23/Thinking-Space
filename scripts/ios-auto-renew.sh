@@ -53,7 +53,8 @@ export TS_IOS_MIN_MINT_INTERVAL_DAYS="${TS_IOS_MIN_MINT_INTERVAL_DAYS:-3}"
 RENEW_WINDOW_DAYS="$TS_IOS_RENEW_WINDOW_DAYS"
 GUARD="$ROOT_DIR/scripts/ios-signing-guard.sh"
 READY_DIR="${TS_IOS_READY_DIR:-$HOME/.thinking-space/ios-ready}"
-PROFILE_DIR="${TS_IOS_PROFILE_DIR:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
+# Profile helpers and per-device signing, shared with the ship script.
+. "$ROOT_DIR/scripts/ios-signing-lib.sh"
 # After a failed build, wait this long before another, and say it once a day.
 RETRY_SECONDS=$((3 * 3600))
 RENOTIFY_SECONDS=$((20 * 3600))
@@ -107,23 +108,6 @@ fi
 say() { echo "  $*"; }
 notify() { [ "$MODE" = run ] && "$WATCH" --notify "$1" >/dev/null 2>&1 || true; }
 
-# ─── Profile helpers ─────────────────────────────────────────────────────────
-profile_exp() {  # <file> → expiry epoch, or 0
-  local iso
-  iso="$(security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)"
-  [ -n "$iso" ] || { echo 0; return; }
-  date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$iso" "+%s" 2>/dev/null || echo 0
-}
-profile_missing_devices() {  # <file> <udid,udid> → space-separated missing (or "?" if unreadable)
-  local devs missing="" u
-  devs="$(security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract ProvisionedDevices json -o - - 2>/dev/null || true)"
-  [ -n "$devs" ] || { echo "?"; return; }
-  IFS=',' read -ra _u <<< "$2"
-  for u in "${_u[@]}"; do
-    echo "$devs" | $JQ -e --arg u "$u" 'index($u) != null' >/dev/null 2>&1 || missing="$missing $u"
-  done
-  echo "${missing# }"
-}
 fmt_day() { date -r "$1" "+%a %b %e"; }
 
 state_get() { $JQ -r --arg b "$1" --arg k "$2" '.[$b][$k] // empty' "$STATE" 2>/dev/null || true; }
@@ -148,42 +132,6 @@ device_locked() {
   local out; out="$(xcrun devicectl -t 30 device info lockState --device "$1" 2>/dev/null || true)"
   case "$out" in *'passcodeRequired: true'*) return 0 ;; *) return 1 ;; esac
 }
-profile_bundle() {  # <file> → bundle id without the team prefix
-  security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null | sed 's/^[^.]*\.//' || true
-}
-# When this file stops working on this device; 0 if it never would.
-good_until() {  # <profile> <udid>
-  [ -f "$1" ] && [ -z "$(profile_missing_devices "$1" "$2")" ] && profile_exp "$1" || echo 0
-}
-# The longest-lived profile for this app and device: Xcode's cache, or the build's own.
-best_profile() {  # <bundle> <udid> <built app>
-  local f e best=0 path=""
-  for f in "$3/embedded.mobileprovision" "$PROFILE_DIR"/*.mobileprovision; do
-    [ -f "$f" ] && [ "$(profile_bundle "$f")" = "$1" ] || continue
-    e="$(good_until "$f" "$2")"
-    [ "$e" -gt "$best" ] && { best="$e"; path="$f"; }
-  done
-  echo "$path"
-}
-# A copy of the built app carrying this device's profile. Same certificate and
-# entitlements, so this is only a new signature: no Xcode and no account needed.
-sign_for_device() {  # <built app> <profile> <destination .app>
-  local tmp="$3.new" ent who
-  ent="$(mktemp)"
-  who="$(codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
-  rm -rf "$tmp"; mkdir -p "$(dirname "$3")"
-  [ -n "$who" ] \
-    && codesign -d --entitlements "$ent" --xml "$1" 2>/dev/null \
-    && ditto "$1" "$tmp" \
-    && cp "$2" "$tmp/embedded.mobileprovision" \
-    && codesign --force --sign "$who" --entitlements "$ent" --generate-entitlement-der "$tmp" 2>/dev/null \
-    && codesign --verify --deep --strict "$tmp" 2>/dev/null \
-    && rm -rf "$3" && mv "$tmp" "$3"
-  local rc=$?
-  rm -rf "$ent" "$tmp"
-  return $rc
-}
-
 if [ "$MODE" = run ]; then
   mkdir -p "$(dirname "$LOCK_DIR")" "$LOG_DIR"
   mkdir "$LOCK_DIR" 2>/dev/null || { say "another renewal is running — skipping"; exit 0; }
@@ -259,6 +207,7 @@ sign() {  # builds, and leaves this device's signed copy at READY
   # command-line build fails, and the last good build can carry it.
   prof="$(best_profile "$BUNDLE" "$U" "$APP")"
   if [ -n "$prof" ] && [ "$(good_until "$prof" "$U")" -gt "$DUE" ] && sign_for_device "$APP" "$prof" "$READY"; then
+    keep_profile "$BUNDLE" "$U" "$APP" || true
     state_set "$BUNDLE" "failed:$U" 0
     return 0
   fi

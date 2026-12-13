@@ -111,9 +111,14 @@ registers only the devices it can *see* when it mints, so a device that was
 asleep at mint time is absent from `ProvisionedDevices` and installs to it fail
 with `0xe8008012` ("cannot be installed on this device") while days-left still
 looks healthy — an iPad stayed dead through a fully successful ship on
-2026-08-23 for exactly this reason. The ship passes its target UDIDs to
-`--prepare-mint`, which forces a re-mint on any gap, bypassing the mint floor
-(a device joining is user-driven, not a timer loop). Note `plutil -extract
+2026-08-23 for exactly this reason. Since December 2026 Xcode has minted for one
+device at a time, so both scripts treat profiles per device
+(`scripts/ios-signing-lib.sh`): each device's best one is kept in
+`~/.thinking-space/ios-device-profiles/`, and a device the build does not cover
+gets its own re-signed copy. The ship passes `--prepare-mint` only the devices
+with no lasting profile anywhere, which forces a re-mint, bypassing the mint floor
+(a device joining is user-driven, not a timer loop). An install that fails is
+reported with the device's own reason, never as "unreachable" by default. Note `plutil -extract
 ProvisionedDevices json` needs an explicit `-o -` or it silently emits nothing;
 an empty result must be treated as "check unavailable", never as "no devices
 provisioned", or every ship re-mints.

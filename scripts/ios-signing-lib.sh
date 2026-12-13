@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ─── ios-signing-lib.sh ───────────────────────────────────────────────────────
+# Sourced by checkpoint-ship-ios.sh and ios-auto-renew.sh: which provisioning
+# profile works on which device, and a copy of a built app signed with it.
+#
+# Xcode often mints a profile that covers only one of the devices, so "the
+# app's profile" is not one thing. Each device's best one is kept in
+# ~/.thinking-space/ios-device-profiles: Xcode's cache holds a single profile
+# per app, and minting for one device throws away the other's.
+
+JQ="${JQ:-/usr/bin/jq}"
+PROFILE_DIR="${TS_IOS_PROFILE_DIR:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
+DEVICE_PROFILE_DIR="${TS_IOS_DEVICE_PROFILE_DIR:-$HOME/.thinking-space/ios-device-profiles}"
+
+profile_exp() {  # <file> → expiry epoch, or 0
+  local iso
+  iso="$(security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract ExpirationDate raw -o - - 2>/dev/null || true)"
+  [ -n "$iso" ] || { echo 0; return; }
+  date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$iso" "+%s" 2>/dev/null || echo 0
+}
+profile_missing_devices() {  # <file> <udid,udid> → space-separated missing (or "?" if unreadable)
+  local devs missing="" u
+  devs="$(security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract ProvisionedDevices json -o - - 2>/dev/null || true)"
+  [ -n "$devs" ] || { echo "?"; return; }
+  IFS=',' read -ra _u <<< "$2"
+  for u in "${_u[@]}"; do
+    echo "$devs" | $JQ -e --arg u "$u" 'index($u) != null' >/dev/null 2>&1 || missing="$missing $u"
+  done
+  echo "${missing# }"
+}
+profile_bundle() {  # <file> → bundle id without the team prefix
+  security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null | sed 's/^[^.]*\.//' || true
+}
+# When this file stops working on this device; 0 if it never would.
+good_until() {  # <profile> <udid>
+  [ -f "$1" ] && [ -z "$(profile_missing_devices "$1" "$2")" ] && profile_exp "$1" || echo 0
+}
+# The longest-lived profile for this app and device: the build's own, Xcode's
+# cache, or the one kept for the device.
+best_profile() {  # <bundle> <udid> <built app>
+  local f e best=0 path=""
+  for f in "$3/embedded.mobileprovision" "$PROFILE_DIR"/*.mobileprovision "$DEVICE_PROFILE_DIR"/*.mobileprovision; do
+    [ -f "$f" ] && [ "$(profile_bundle "$f")" = "$1" ] || continue
+    e="$(good_until "$f" "$2")"
+    [ "$e" -gt "$best" ] && { best="$e"; path="$f"; }
+  done
+  echo "$path"
+}
+# Keep this device's best profile where no later mint can remove it.
+keep_profile() {  # <bundle> <udid> <built app>
+  local from to="$DEVICE_PROFILE_DIR/$2-$1.mobileprovision"
+  from="$(best_profile "$1" "$2" "$3")"
+  [ -n "$from" ] && [ "$from" != "$to" ] || return 0
+  mkdir -p "$DEVICE_PROFILE_DIR" && cp "$from" "$to.new" && mv "$to.new" "$to"
+}
+# A copy of the built app carrying this device's profile. Same certificate and
+# entitlements, so this is only a new signature: no Xcode and no account needed.
+sign_for_device() {  # <built app> <profile> <destination .app>
+  local tmp="$3.new" ent who
+  ent="$(mktemp)"
+  who="$(codesign -dvv "$1" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
+  rm -rf "$tmp"; mkdir -p "$(dirname "$3")"
+  [ -n "$who" ] \
+    && codesign -d --entitlements "$ent" --xml "$1" 2>/dev/null \
+    && ditto "$1" "$tmp" \
+    && cp "$2" "$tmp/embedded.mobileprovision" \
+    && codesign --force --sign "$who" --entitlements "$ent" --generate-entitlement-der "$tmp" 2>/dev/null \
+    && codesign --verify --deep --strict "$tmp" 2>/dev/null \
+    && rm -rf "$3" && mv "$tmp" "$3"
+  local rc=$?
+  rm -rf "$ent" "$tmp"
+  return $rc
+}
