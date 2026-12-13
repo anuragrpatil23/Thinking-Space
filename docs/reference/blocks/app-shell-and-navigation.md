@@ -64,3 +64,4 @@ Every slide-over in the app is resizable the same way: drag its left edge, doubl
 - Stacking: frame sheets sit at z-121, the markdown viewer at z-50. A frame sheet that opens a file must step aside while it is open (see `positionPanel.tsx`: `useMarkdownViewer().currentPath`).
 
 A new slide-over is built on `SheetFrameBlock` (or `DrawerShellBlock`); copying the scrim/panel/Esc is a regression — the copies drifted (lighter scrims, hard-coded `bg-white`, Esc only with focus inside, z-50 under z-121).
+- `keyboardNavBlock.ts` — focus rings show only after a key that moves the focus (Tab, arrows, Home/End, Page keys) and go at the next click. The browser's `:focus-visible` also turns on for Shift, so a screenshot shortcut ringed the last thing clicked. `focus-visible:` and `group-focus-visible:` are redefined in `tailwind.config.js` to wait for it; text fields are exempt. Use those classes as usual.

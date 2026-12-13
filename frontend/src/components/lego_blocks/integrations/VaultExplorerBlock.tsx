@@ -1,4 +1,5 @@
-import { type ComponentType, type DragEvent as ReactDragEvent, forwardRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { guideDepthsBlock, guidedFoldersBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import excalidrawLogo from '@/assets/excalidraw-logo.svg'
 
 function ExcalidrawIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -489,6 +490,10 @@ function VaultExplorerBlockInner({
       ? initialPersistedState.selectedFilePath
       : null),
   )
+  /* From clicking a folder until a file opens: two guides show which rows
+     belong together (explorerGuidesBlock). */
+  const [pickingFolder, setPickingFolder] = useState(false)
+  useEffect(() => { setPickingFolder(false) }, [selectedFilePath])
   const [viewMode, setViewMode] = useState<ExplorerViewModeBlock>(
     () => normalizeExplorerViewMode(initialPersistedState?.viewMode),
   )
@@ -1313,6 +1318,30 @@ function VaultExplorerBlockInner({
         )
       }
 
+      /* The folder holding the open file is not a choice still being made, even
+         when it was the last thing clicked. */
+      const atOpenFile = selectedFilePath !== null && getParentPath(selectedFilePath) === selectedFolderPath
+      const guided = pickingFolder && !atOpenFile && !isCompact && selectedFolderPath
+        ? guidedFoldersBlock(selectedFolderPath, filterActive ? !searchCollapsed.has(selectedFolderPath) : isExpanded(selectedFolderPath))
+        : []
+      const renderPickingGuides = (rowPath: string) => guideDepthsBlock(guided, rowPath).map(level => (
+        <span
+          key={`guide-${level}`}
+          aria-hidden="true"
+          className="ltm-explorer-picking-guide"
+          /* The picked folder's own guide has no line above it to carry on from. */
+          data-start={level === depth - 1 && rows.length === 0 && path === selectedFolderPath ? 'true' : undefined}
+          style={{ left: `${15 + level * 14}px` }}
+        />
+      ))
+      /* No height: only the round end of a guide, under the last row inside. */
+      const pushGuideEnd = (folderPath: string) => {
+        if (!guided.includes(folderPath)) return
+        rows.push(
+          <div key={`guide-end-${folderPath}`} aria-hidden="true" className="ltm-explorer-picking-guide-end" style={{ marginLeft: `${14 + depth * 14}px` }} />,
+        )
+      }
+
       const telemetryFilterActive = telemetryFilterOn && activeTelemetry !== null
 
       const listing = searchListing(path) ?? node
@@ -1324,6 +1353,20 @@ function VaultExplorerBlockInner({
       const visibleFiles = telemetryFilterActive
         ? listing.files.filter(name => activeTelemetry.files.has(joinPath(path, name)))
         : listing.files
+
+      /* One line down the way to the folder picked, an L per step: drawn by the
+         lower folder, up past the rows between. */
+      const renderRouteHook = (folderPath: string, goesOn: boolean) => (
+        depth > 0 && (selectedFolderPath === folderPath || selectedFolderPath?.startsWith(`${folderPath}/`)) && (
+          <span
+            aria-hidden="true"
+            className="ltm-explorer-route-hook"
+            data-first={depth === 1 ? 'true' : undefined}
+            data-last={!goesOn || selectedFolderPath === folderPath ? 'true' : undefined}
+            style={{ left: `${15 + (depth - 1) * 14}px`, '--rows': rows.length + 1 } as CSSProperties}
+          />
+        )
+      )
 
       visibleFolders.forEach(folderName => {
         const folderPath = joinPath(path, folderName)
@@ -1340,17 +1383,19 @@ function VaultExplorerBlockInner({
             <div
               key={`folder-${folderPath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-[13px] text-foreground',
+                'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-[13px] text-foreground',
                 canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
               data-path={folderPath}
               data-selected={inSelectionTrail ? 'true' : undefined}
             >
+              {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
               <ChevronRight
                 className={cn(
                   'h-3.5 w-3.5 text-muted-foreground transition-transform',
                   expanded && 'rotate-90',
+                  inSelectionTrail && 'invisible',
                 )}
               />
               {expanded ? (
@@ -1406,6 +1451,7 @@ function VaultExplorerBlockInner({
               onClickCapture={handleRowClickCapture}
               onClick={() => {
                 setSelectedFolderPath(folderPath)
+                setPickingFolder(true)
                 setPendingRename(prev => (
                   prev?.kind === 'folder' && prev.path === folderPath ? prev : null
                 ))
@@ -1413,8 +1459,9 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('folder', folderPath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row group flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/90 transition-colors hover:bg-muted/70',
-                inSelectionTrail && 'bg-[#e8eaee] text-foreground hover:bg-[#e8eaee] dark:bg-[#2a2d33] dark:text-foreground dark:hover:bg-[#2a2d33]',
+                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row group relative flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/90 transition-colors hover:bg-muted/70',
+                /* The pill below is the fill, and takes the focus ring. */
+                inSelectionTrail && 'text-foreground outline-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
                 expanded && !inSelectionTrail && 'bg-muted/50',
                 canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
               )}
@@ -1426,31 +1473,42 @@ function VaultExplorerBlockInner({
                 className={cn(
                   'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
                   expanded && 'rotate-90',
-                  inSelectionTrail && 'text-foreground/75',
+                  /* The route's hook runs here; the folder icon says open or shut. */
+                  inSelectionTrail && 'invisible',
                 )}
               />
-              {expanded ? (
-                <FolderOpen className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
-              ) : (
-                <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
-              )}
               {renderGuides(depth, folderPath)}
-              <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
-              {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
-              {activeTelemetry?.folders.has(folderPath) && (
-                <span
-                  aria-hidden="true"
-                  title="Contains files touched by a recent AI session"
-                  className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70"
-                />
-              )}
-              {folderNode.loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+              {renderPickingGuides(folderPath)}
+              {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
+              <span
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-1',
+                  inSelectionTrail && 'ltm-explorer-route-pill bg-[#eeeff2] group-focus-visible:ring-2 group-focus-visible:ring-ring dark:bg-[#24262b]',
+                )}
+              >
+                {expanded ? (
+                  <FolderOpen className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
+                ) : (
+                  <Folder className={cn('ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500', inSelectionTrail && 'text-foreground/85')} />
+                )}
+                <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
+                {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
+                {activeTelemetry?.folders.has(folderPath) && (
+                  <span
+                    aria-hidden="true"
+                    title="Contains files touched by a recent AI session"
+                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70"
+                  />
+                )}
+                {folderNode.loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+              </span>
             </button>,
           )
         }
 
         if (expanded && searchBranch) {
           rows.push(...renderPath(folderPath, depth + 1))
+          pushGuideEnd(folderPath)
         } else if (expanded) {
           if (folderNode.error) {
             rows.push(
@@ -1478,7 +1536,9 @@ function VaultExplorerBlockInner({
           }
 
           if (folderNode.loaded) {
-            rows.push(...renderPath(folderPath, depth + 1))
+            const inside = renderPath(folderPath, depth + 1)
+            rows.push(...inside)
+            if (inside.length > 0) pushGuideEnd(folderPath)
           }
         }
       })
@@ -1539,9 +1599,10 @@ function VaultExplorerBlockInner({
           rows.push(
             <div
               key={`hdr-${path}-${row.key}`}
-              className="ltm-explorer-row ltm-explorer-map-section-header px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/80"
+              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/80"
               style={{ paddingLeft: `${26 + depth * 14}px` }}
             >
+              {renderPickingGuides(`${path}/`)}
               {row.title}
             </div>,
           )
@@ -1558,7 +1619,7 @@ function VaultExplorerBlockInner({
             <div
               key={`file-${filePath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-[13px] text-white',
+                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-[13px] text-white',
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/10 dark:bg-blue-500/20',
               )}
               style={{ paddingLeft: `${26 + depth * 14}px` }}
@@ -1620,6 +1681,7 @@ function VaultExplorerBlockInner({
               onClickCapture={handleRowClickCapture}
               onClick={(event) => {
                 setSelectedFilePath(filePath)
+                setPickingFolder(false)
                 setSelectedFolderPath(getParentPath(filePath))
                 setPendingRename(prev => (
                   prev?.kind === 'file' && prev.path === filePath ? prev : null
@@ -1633,7 +1695,7 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('file', filePath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/80 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/80 transition-colors hover:bg-muted/70',
                 isSelected && 'border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
                 row.unmapped && !isSelected && 'opacity-60',
@@ -1646,6 +1708,7 @@ function VaultExplorerBlockInner({
               data-map-pinned={row.pinned ? 'true' : undefined}
             >
               {renderGuides(depth, path)}
+              {!isSelected && renderPickingGuides(filePath)}
               {row.index != null ? (
                 <span
                   className={cn(
@@ -1716,6 +1779,7 @@ function VaultExplorerBlockInner({
       resolveFileMeta,
       selectedFilePath,
       selectedFolderPath,
+      pickingFolder,
       activeTelemetry,
       describeTelemetryTouch,
       telemetryFilterOn,

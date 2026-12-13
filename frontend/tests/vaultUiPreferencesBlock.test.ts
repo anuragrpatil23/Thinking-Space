@@ -5,6 +5,7 @@ import {
   isMoonSceneMessageActiveBlock,
   normalizeMoonSceneMessagesPreferenceBlock,
   normalizeVaultUiPreferencesBlock,
+  resolveSelectionColorBlock,
   type MoonSceneMessagePreferenceBlock,
 } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
 
@@ -96,5 +97,30 @@ describe('isMoonSceneMessageActiveBlock', () => {
   it('is inactive when disabled or zero-length', () => {
     expect(isMoonSceneMessageActiveBlock({ ...base, enabled: false }, at(12, 0))).toBe(false)
     expect(isMoonSceneMessageActiveBlock({ ...base, startTime: '12:00', endTime: '12:00' }, at(12, 0))).toBe(false)
+  })
+})
+
+describe('selected item colour', () => {
+  const read = (record: Record<string, unknown>) => {
+    const { explorerSelectedColor, explorerSelectedColorPicked } = normalizeVaultUiPreferencesBlock(record)
+    return [explorerSelectedColor, explorerSelectedColorPicked]
+  }
+
+  it('follows the system until a colour is picked', () => {
+    expect(read({})).toEqual(['system', false])
+    // Every file written before 2026-12-13 carries the old default.
+    expect(read({ explorerSelectedColor: '#c73773' })).toEqual(['system', false])
+    expect(read({ explorerSelectedColor: 'system', explorerSelectedColorPicked: true })).toEqual(['system', false])
+  })
+
+  it('keeps a picked colour, the old default included', () => {
+    expect(read({ explorerSelectedColor: '#123456' })).toEqual(['#123456', true])
+    expect(read({ explorerSelectedColor: '#c73773', explorerSelectedColorPicked: true })).toEqual(['#c73773', true])
+  })
+
+  it('is the Mac’s colour when there is one, else blue', () => {
+    expect(resolveSelectionColorBlock('system', '#d07000')).toBe('#d07000')
+    expect(resolveSelectionColorBlock('system', null)).toBe('#0063e1')
+    expect(resolveSelectionColorBlock('#123456', '#d07000')).toBe('#123456')
   })
 })

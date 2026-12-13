@@ -1017,6 +1017,110 @@
   .ltm-explorer-compact:hover .ltm-explorer-guide-line {
     opacity: 1;
   }
+  /* Guides and route are one drawing: same columns, same stroke. Opaque, since
+     pieces overlap and a translucent line would show dots where they do. */
+  .ltm-explorer-picking-guide,
+  .ltm-explorer-picking-guide-end,
+  .ltm-explorer-route-hook {
+    --line: color-mix(in srgb, hsl(var(--foreground)) 15%, hsl(var(--background)));
+    pointer-events: none;
+    animation: ltm-fade-in 160ms ease-out;
+  }
+  /* Two levels, only while a folder is being picked (explorerGuidesBlock). */
+  .ltm-explorer-picking-guide {
+    position: absolute;
+    top: -0.5px;
+    bottom: -0.5px;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--line);
+  }
+  .ltm-explorer-picking-guide[data-start='true'] {
+    top: 3px;
+    border-radius: 1px 1px 0 0;
+  }
+  .ltm-explorer-picking-guide-end {
+    position: relative;
+    height: 0;
+  }
+  .ltm-explorer-picking-guide-end::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background-color: var(--line);
+  }
+  /* The route, through the space its folders' arrows would take: an L per
+     folder, hanging from the middle of its own row up over `--rows` rows to
+     where the L above ends. One line beside the boxes, with square joins; it
+     starts under the first box and stops short of the last. */
+  .ltm-explorer-route-hook {
+    position: absolute;
+    bottom: calc(50% - 1px);
+    box-sizing: border-box;
+    /* One indent and the line's own width: covers the next L's column. */
+    width: 16px;
+    height: calc(var(--rows) * 100% + 2px);
+    margin-left: -1px;
+    border: 0 solid var(--line);
+    border-left-width: 2px;
+    border-bottom-width: 2px;
+    border-bottom-left-radius: 4px;
+  }
+  .ltm-explorer-route-hook[data-first='true'] {
+    height: calc((var(--rows) - 0.5) * 100% - 3px);
+  }
+  .ltm-explorer-route-hook[data-last='true'] {
+    width: 12px;
+  }
+  /* Round ends, which a border cannot have: a dot on each. */
+  .ltm-explorer-route-hook[data-first='true']::before,
+  .ltm-explorer-route-hook[data-last='true']::after {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background-color: var(--line);
+  }
+  .ltm-explorer-route-hook[data-first='true']::before {
+    top: -1px;
+    left: -2px;
+  }
+  .ltm-explorer-route-hook[data-last='true']::after {
+    right: -1px;
+    bottom: -2px;
+  }
+  /* The box on the route: from just left of the icon to the row's right edge,
+     and the row's height less a hair. The margins undo the row's padding. */
+  .ltm-explorer-route-pill {
+    --row-pad: 0.375rem;
+    --gap-above: 1px;
+    --gap-below: 1px;
+    position: relative;
+    align-self: stretch;
+    margin: calc(var(--gap-above) - var(--row-pad)) -0.5rem calc(var(--gap-below) - var(--row-pad)) -0.375rem;
+    /* Uneven gaps must not move the text off the row's middle. */
+    padding: max(0px, var(--gap-below) - var(--gap-above)) 0.5rem max(0px, var(--gap-above) - var(--gap-below)) 0.375rem;
+    border-radius: inherit;
+  }
+  .ltm-explorer-compact .ltm-explorer-route-pill {
+    --row-pad: 0.14rem;
+  }
+  /* Boxes in consecutive rows are one stepped shape: no gap, and corners only
+     on its outside. They overlap a hair so no zoom level shows a seam. */
+  .ltm-explorer-folder-row[data-selected='true']:has(+ .ltm-explorer-folder-row[data-selected='true']) .ltm-explorer-route-pill {
+    --gap-below: -0.5px;
+    border-bottom-right-radius: 0;
+  }
+  .ltm-explorer-folder-row[data-selected='true'] + .ltm-explorer-folder-row[data-selected='true'] .ltm-explorer-route-pill {
+    --gap-above: -0.5px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
   .ltm-explorer-guide-line[data-active='true'] {
     background-color: var(--ltm-explorer-guide-active);
     width: 1.5px;
@@ -2503,6 +2607,9 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
     padding-top: 0.625rem !important;
     padding-bottom: 0.625rem !important;
   }
+  .ltm-touch-row .ltm-explorer-route-pill {
+    --row-pad: 0.625rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2738,4 +2845,10 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 @media (prefers-reduced-motion: reduce) {
   .ltm-panel-push,
   .ltm-panel-pop { animation: none; }
+}
+
+/* The browser's own focus outline, under the same rule as the focus-visible:
+   classes: only while moving around with the keyboard (keyboardNavBlock.ts). */
+:root:not([data-keyboard-nav]) :focus-visible:not(input, textarea, select, [contenteditable]) {
+  outline: none;
 }

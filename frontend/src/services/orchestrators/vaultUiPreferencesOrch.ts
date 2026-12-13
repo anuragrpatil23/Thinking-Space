@@ -140,8 +140,8 @@ export async function setExplorerFolderColorPreferencesOrch(
 export async function setExplorerSelectedColorPreferenceOrch(
   color: string,
 ): Promise<VaultUiPreferencesBlock> {
-  // Blank/invalid falls back to the default in normalizeVaultUiPreferencesBlock.
-  return updateVaultUiPreferencesOrch({ explorerSelectedColor: color })
+  // Anything but a hex falls back to 'system' in normalizeVaultUiPreferencesBlock.
+  return updateVaultUiPreferencesOrch({ explorerSelectedColor: color, explorerSelectedColorPicked: true })
 }
 
 export async function setWebullTabPreferencesOrch(

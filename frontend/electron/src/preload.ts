@@ -423,6 +423,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     lowPowerMode: boolean
     known: boolean
   }> => ipcRenderer.invoke('power:state:get'),
+  systemSelectionColorGet: (): Promise<string | null> => ipcRenderer.invoke('system:selection-color:get'),
+  onSystemSelectionColorChanged: (handler: (color: string) => void) => {
+    const channel = 'system:selection-color-changed';
+    const listener = (_: unknown, color: unknown) => { if (typeof color === 'string') handler(color); };
+    ipcRenderer.on(channel, listener);
+    return () => { ipcRenderer.removeListener(channel, listener); };
+  },
   // Webview swipe navigation (macOS 2-finger swipe via BrowserWindow 'swipe' event)
   onWebviewSwipe: (handler: (direction: 'left' | 'right') => void) => {
     const channel = 'webview:swipe'

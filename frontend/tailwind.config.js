@@ -1,3 +1,11 @@
+import plugin from 'tailwindcss/plugin'
+
+/* Focus rings only while someone moves around with the keyboard, not at any
+   key press (keyboardNavBlock.ts). Text fields always show theirs. `:where`
+   adds no specificity, so overrides keep working. */
+const KEYS = ':where(:root[data-keyboard-nav])'
+const TEXT_FIELD = ':where(input, textarea, select, [contenteditable])'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -52,5 +60,10 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant('focus-visible', [`${KEYS} &:focus-visible`, `&${TEXT_FIELD}:focus-visible`])
+      addVariant('group-focus-visible', `${KEYS} :merge(.group):focus-visible &`)
+    }),
+  ],
 }

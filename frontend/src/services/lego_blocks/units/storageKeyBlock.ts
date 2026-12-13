@@ -1,6 +1,8 @@
 import { IS_STATIC_WEB_BUILD_BLOCK } from './staticWebBuildBlock'
 
 export const STORAGE_KEYS = {
+  /** The Mac's selection colour as last reported (useSelectionColorBlock). */
+  systemSelectionColor: 'thinkspc.systemSelectionColor.v1',
   vaultRoot: 'ltm-vault-root',
   thinkingOrganizerTemplates: 'ltm-thinking-organizer-level-templates',
   thinkingOrganizerRecentTemplates: 'ltm-thinking-organizer-recent-templates',

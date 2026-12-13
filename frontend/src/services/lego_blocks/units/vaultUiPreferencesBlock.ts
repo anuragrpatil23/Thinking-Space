@@ -64,8 +64,11 @@ export interface VaultUiPreferencesBlock {
   newThoughtQuickDestinations: NewThoughtQuickDestinationPreferenceBlock[]
   explorerFolderColorRules: ExplorerFolderColorPreferenceBlock[]
   /** Background/border color of the selected file row in the explorer (and the
-   *  RSS feed list). Hex string; defaults to the app's magenta. */
+   *  RSS feed list). A hex the person picked, or 'system' to follow the Mac. */
   explorerSelectedColor: string
+  /** True once a hex was picked on purpose. Without it the old default reads
+   *  as 'system': every file written before 2026-12-13 carries that magenta. */
+  explorerSelectedColorPicked: boolean
   webullTabLabel: string
   webullTabIconText: string
   /** Gate for the experimental Webull → Sim subtab (F9 practice timeline). Off by default. */
@@ -112,8 +115,25 @@ export function normalizeGithubSourceReposPreferenceBlock(value: unknown): Githu
   }).slice(0, 50)
 }
 
-/** Original hardcoded selected-row highlight; the default when unset. */
-export const DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK = '#c73773'
+/** Follow the system: the Mac's own selection colour, or the blue below. */
+export const DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK = 'system'
+/** macOS's blue as it fills a selected row, for every other platform. */
+export const MAC_BLUE_SELECTION_COLOR_BLOCK = '#0063e1'
+/** The default until 2026-12-13, written into every preferences file. */
+const LEGACY_DEFAULT_SELECTED_COLOR = '#c73773'
+
+export function resolveSelectionColorBlock(preference: string, system: string | null): string {
+  if (preference && preference !== DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK) return preference
+  return system || MAC_BLUE_SELECTION_COLOR_BLOCK
+}
+
+function normalizeSelectedColorBlock(color: unknown, picked: unknown): { color: string; picked: boolean } {
+  const hex = normalizeHexColorBlock(color)
+  if (!hex || (hex === LEGACY_DEFAULT_SELECTED_COLOR && picked !== true)) {
+    return { color: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, picked: false }
+  }
+  return { color: hex, picked: true }
+}
 
 export const DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK: ExplorerFolderColorPreferenceBlock[] = [
   { id: 'explorer-color-acceleration-core', folderPath: 'acceleration_core', color: '#1491d4', includeDescendants: false },
@@ -142,6 +162,7 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   newThoughtQuickDestinations: [],
   explorerFolderColorRules: cloneExplorerFolderColorRulesBlock(DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK),
   explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
+  explorerSelectedColorPicked: false,
   webullTabLabel: 'Webull',
   webullTabIconText: '',
   webullSimTabEnabled: false,
@@ -167,6 +188,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     newThoughtQuickDestinations: [],
     explorerFolderColorRules: cloneExplorerFolderColorRulesBlock(DEFAULT_VAULT_UI_PREFERENCES_BLOCK.explorerFolderColorRules),
     explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
+    explorerSelectedColorPicked: false,
     webullTabLabel: 'Webull',
     webullTabIconText: '',
     webullSimTabEnabled: false,
@@ -323,11 +345,13 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
   const normalizedExplorerFolderColorRules = Array.isArray(record.explorerFolderColorRules)
     ? normalizeExplorerFolderColorPreferencesBlock(record.explorerFolderColorRules)
     : cloneExplorerFolderColorRulesBlock(DEFAULT_VAULT_UI_PREFERENCES_BLOCK.explorerFolderColorRules)
+  const selectedColor = normalizeSelectedColorBlock(record.explorerSelectedColor, record.explorerSelectedColorPicked)
   return {
     explorerIconStyle: normalizeExplorerIconStyleBlock(record.explorerIconStyle),
     newThoughtQuickDestinations: normalizeNewThoughtQuickDestinationsBlock(record.newThoughtQuickDestinations),
     explorerFolderColorRules: normalizedExplorerFolderColorRules,
-    explorerSelectedColor: normalizeHexColorBlock(record.explorerSelectedColor) || DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
+    explorerSelectedColor: selectedColor.color,
+    explorerSelectedColorPicked: selectedColor.picked,
     webullTabLabel: typeof record.webullTabLabel === 'string' && record.webullTabLabel.trim()
       ? record.webullTabLabel.trim()
       : 'Webull',

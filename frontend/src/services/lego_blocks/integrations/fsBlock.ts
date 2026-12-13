@@ -284,6 +284,8 @@ interface ElectronAPI {
   profilesOpenWindow?(profileId: string): Promise<void>
   clearGpuCache?(): Promise<void>
   powerStateGet?(): Promise<{ onBattery: boolean; lowPowerMode: boolean; known: boolean }>
+  systemSelectionColorGet?(): Promise<string | null>
+  onSystemSelectionColorChanged?(handler: (color: string) => void): () => void
   markdownEditorOnPasteAsTable?(handler: () => void): () => void
   sourceConfigGet?(): Promise<{ mode: string; sourcePath: string | null; vitePort: number; viteRunning: boolean }>
   sourceConfigSet?(config: { mode?: string; sourcePath?: string | null; vitePort?: number }): Promise<{ mode: string; sourcePath: string | null; vitePort: number; requiresRestart: boolean }>

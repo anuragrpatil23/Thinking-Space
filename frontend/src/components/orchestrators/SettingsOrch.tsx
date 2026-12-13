@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { FeedAiReaderSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedAiReaderSettingsRowBlock'
 import { IgnoredCompaniesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/IgnoredCompaniesSettingsRowBlock'
 import { WebullAccountNamesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/WebullAccountNamesSettingsRowBlock'
@@ -340,6 +341,7 @@ export default function SettingsOrch({
   webullTabIconText: webullTabIconTextProp = '',
   onWebullTabPreferencesChange,
 }: SettingsOrchProps) {
+  const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   const { profile, loading: profileLoading, saveProfile, reloadProfile } = useUserProfileBlock()
   const { colorModeId, setColorModeId, themeId, setThemeId } = useUIThemeBlock()
   const [activeTab, setActiveTab] = useState<SettingsTabWithProfileId>(() => visibleSettingsTab(initialTab))
@@ -1341,20 +1343,20 @@ export default function SettingsOrch({
             />
             <SettingsRowBlock
               label="Selected item color"
-              description="One accent, everywhere something is selected: the explorer file, the RSS feed row, the editor caret, and selected text and its matches."
+              description="One accent, everywhere something is selected: the explorer file, the RSS feed row, the editor caret, and selected text and its matches. Follows your Mac's own color until you pick one; blue on other devices."
               control={(
                 <>
                   <input
                     type="color"
                     aria-label="Selected item color"
-                    value={explorerSelectedColor || DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
+                    value={selectionColor}
                     onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
                     className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
                   />
                   <button
                     type="button"
                     onClick={() => onExplorerSelectedColorChange(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)}
-                    disabled={explorerSelectedColor.toLowerCase() === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
+                    disabled={explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
                     className="rounded-md border border-input px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Reset

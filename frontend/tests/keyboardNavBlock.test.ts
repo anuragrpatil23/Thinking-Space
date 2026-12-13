@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { beforeAll, beforeEach, expect, it } from 'vitest'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
+// @ts-expect-error plain JS, read by Tailwind itself
+import config from '../tailwind.config.js'
+import { installKeyboardNavBlock } from '../src/services/lego_blocks/units/keyboardNavBlock'
+
+const shown = () => document.documentElement.hasAttribute('data-keyboard-nav')
+const press = (key: string, init: KeyboardEventInit = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ...init }))
+
+beforeAll(installKeyboardNavBlock)
+beforeEach(() => { window.dispatchEvent(new Event('pointerdown')) })
+
+it('does not take a screenshot shortcut for keyboard navigation', () => {
+  press('Shift')
+  press('Meta', { shiftKey: true })
+  press('4', { metaKey: true, shiftKey: true })
+  press('ArrowLeft', { metaKey: true })
+  expect(shown()).toBe(false)
+})
+
+it('starts with a key that moves the focus and ends with a click', () => {
+  press('Tab')
+  expect(shown()).toBe(true)
+  window.dispatchEvent(new Event('pointerdown'))
+  expect(shown()).toBe(false)
+})
+
+it('is what every focus-visible class waits for, text fields aside', async () => {
+  const content = [{ raw: '<a class="focus-visible:ring-2 group-focus-visible:ring-2">' }]
+  const { css } = await postcss([tailwindcss({ ...config, content })]).process('@tailwind utilities', { from: undefined })
+  const selectors = css.match(/[^{}]*:focus-visible[^{}]*(?=\{)/g) ?? []
+  expect(selectors.length).toBeGreaterThanOrEqual(2)
+  const always = selectors.filter((selector) => !selector.includes('data-keyboard-nav'))
+  expect(always).toHaveLength(1)
+  expect(always[0]).toContain(':where(input, textarea, select, [contenteditable])')
+})

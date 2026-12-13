@@ -1,4 +1,5 @@
 import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -1188,12 +1189,13 @@ function App() {
     () => buildExplorerFolderColorCssBlock(explorerFolderColorRules),
     [explorerFolderColorRules],
   )
+  const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   // Drive the explorer selected-row highlight via a root CSS var so it applies
   // across every shell surface (including the native iPhone frame) and updates
   // live when the color is changed in Settings.
   useEffect(() => {
-    document.documentElement.style.setProperty('--ltm-explorer-selected-color', explorerSelectedColor)
-  }, [explorerSelectedColor])
+    document.documentElement.style.setProperty('--ltm-explorer-selected-color', selectionColor)
+  }, [selectionColor])
   // Mirror the safe-area insets onto the document root as well: fixed overlays
   // that mount OUTSIDE .ltm-app-shell (BackgroundActivityBannerBlock, runtime
   // error surface, portals) otherwise resolve `var(--ltm-safe-top, 0px)` to the
