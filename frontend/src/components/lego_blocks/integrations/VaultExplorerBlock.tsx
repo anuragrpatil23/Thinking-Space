@@ -1460,7 +1460,8 @@ function VaultExplorerBlockInner({
               onPointerCancel={cancelLongPress}
               onClickCapture={handleRowClickCapture}
               onClick={() => {
-                setSelectedFolderPath(folderPath)
+                /* Closing a folder is stepping out of it, into the one around it. */
+                setSelectedFolderPath(expanded ? getParentPath(folderPath) || null : folderPath)
                 setPickingFolder(true)
                 setPendingRename(prev => (
                   prev?.kind === 'folder' && prev.path === folderPath ? prev : null
