@@ -64,7 +64,7 @@ describe('computePdfChapterProgressBlock', () => {
 describe('formatPdfChapterProgressBlock', () => {
   it('reads naturally at 0, 1 and many', () => {
     expect(formatPdfChapterProgressBlock({ title: '', startPage: 1, pagesLeft: 0, nextTitle: null })).toBe('last page of chapter')
-    expect(formatPdfChapterProgressBlock({ title: '', startPage: 1, pagesLeft: 1, nextTitle: null })).toBe('1 page left in chapter')
-    expect(formatPdfChapterProgressBlock({ title: '', startPage: 1, pagesLeft: 12, nextTitle: null })).toBe('12 pages left in chapter')
+    expect(formatPdfChapterProgressBlock({ title: '', startPage: 1, pagesLeft: 1, nextTitle: null })).toBe('1 left in chapter')
+    expect(formatPdfChapterProgressBlock({ title: '', startPage: 1, pagesLeft: 12, nextTitle: null })).toBe('12 left in chapter')
   })
 })

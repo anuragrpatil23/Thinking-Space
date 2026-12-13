@@ -22,6 +22,10 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     raster; remove that await and embedded marks are drawn twice.
   - `usePdfReadingMarksBlock` is the viewer's hook; `ReadingMarkSelectionBarBlock`
     and `ReadingMarkActionBarBlock` are format-neutral and meant for every reader.
+    The selection bar shows three colours and puts the rest behind "More": the
+    last colour used carries the highlighter and takes the third place when it
+    is not one of the first three. "More" asks the owner to hold the selection
+    longer (`onInteract(holdMs)`), since iOS collapses it on the first tap.
   - **Reading tab** (`/reading`, `ReadingOrch`): Review and Highlights, in the
     F9 / si-research sidebar layout. AI Textbooks is a view inside it but keeps
     its own address, `/textbooks`, because the private TextbooksOrch navigates
@@ -50,8 +54,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     reader takes it once it has the document. It expires after 30s so a reader
     opened later still opens where the reader left off. The PDF reader also
     listens for the event, for a document that is already open.
-  - **Marks list** (`ReadingMarkListBlock`): the open PDF's marks beside the
-    page, from the toolbar. Not yet in the EPUB or markdown readers.
+  - No list of marks beside the page: the PDF reader had one behind a toolbar
+    button, removed 2026-12-13 as not needed. The Reading tab lists them.
   - The entry below describes the old write-into-the-PDF path. Nothing calls it
     on save now; it is the base for the export action.
 - `pdfAnnotationGeometryBlock.ts` + `pdfAnnotationSaveOrch.ts` — marks were

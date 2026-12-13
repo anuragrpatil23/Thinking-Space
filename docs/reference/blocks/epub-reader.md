@@ -31,7 +31,9 @@ Part of the [key blocks reference](README.md). **Open when:** touching EPUB page
   pinned commit in `src/vendor/foliate-js/` (provenance, local patch and update
   steps in its README; the PDF backend is not vendored). It shares the PDF
   reader's shell (`ReaderDocumentRuntimeBlock` in `MarkdownDocumentBlock.tsx`:
-  header, peek, docked row / floating pill) and paper-tone choice; tones and
+  header, peek, docked row / floating pill), its full screen
+  (`useReaderFocusModeBlock`), the paper menu and full screen button
+  (`ReaderToolbarPartsBlock`) and paper-tone choice; tones and
   type settings are CSS (`buildEpubReaderCssBlock`) because EPUB is reflowable
   text, not artwork. Position is a CFI per vault path
   (`thinkspc:epub-reading-positions`), which survives width, font and layout

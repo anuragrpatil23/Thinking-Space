@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +12,10 @@ export interface ContextMenuItemBlock {
      this by prefixing labels with '✓  ' or padding spaces, which does not line
      up in a proportional font and indents every row whether ticked or not. */
   checked?: boolean
+  /* A number before the label, in a column of its own (a chapter's). */
+  lead?: string
+  /* A quiet fact at the right edge (how long it is). */
+  detail?: string
 }
 
 export interface ContextMenuSeparatorBlock {
@@ -38,7 +42,12 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
-    const onScroll = () => onClose()
+    /* The page moving under the menu leaves it pointing at nothing. A long
+       menu scrolling its own list is not that. */
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return
+      onClose()
+    }
 
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
@@ -50,10 +59,26 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
     }
   }, [onClose])
 
+  /* A long list opens at the row that is ticked, not at its top; and a menu
+     wider than the estimate below is brought back inside the window. */
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    if (!menu) return
+    const overflow = menu.getBoundingClientRect().right - (window.innerWidth - 8)
+    if (overflow > 0) menu.style.left = `${Math.max(8, menu.offsetLeft - overflow)}px`
+    const current = menu.querySelector<HTMLElement>('[data-checked]')
+    if (current && menu.scrollHeight > menu.clientHeight) {
+      menu.scrollTop = current.offsetTop - (menu.clientHeight - current.offsetHeight) / 2
+    }
+  }, [position.x, position.y])
+
+  const hasChecks = entries.some((entry) => 'checked' in entry && entry.checked !== undefined)
+  const hasLeads = entries.some((entry) => 'lead' in entry && entry.lead !== undefined)
   const menuWidth = 228
   const itemCount = entries.filter((e) => !('kind' in e)).length
   const sepCount = entries.filter((e) => 'kind' in e && e.kind === 'separator').length
-  const estimatedHeight = itemCount * 28 + sepCount * 9 + 10
+  /* A long list is capped at 70vh below and scrolls. */
+  const estimatedHeight = Math.min(itemCount * 28 + sepCount * 9 + 10, window.innerHeight * 0.7)
   const maxX = Math.max(8, window.innerWidth - menuWidth - 8)
   const maxY = Math.max(8, window.innerHeight - estimatedHeight - 8)
   const style = {
@@ -70,7 +95,7 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
   return createPortal(
     <div
       ref={menuRef}
-      className="context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] overflow-y-auto rounded-lg border border-border/80 bg-background/95 p-[5px] backdrop-blur-xl"
+      className="context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-lg border border-border/80 bg-background/95 p-[5px] backdrop-blur-xl"
       style={style}
       role="menu"
     >
@@ -93,11 +118,15 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
             onMouseDown={(e) => { if (!item.disabled) e.preventDefault() }}
             disabled={item.disabled}
             role="menuitem"
+            data-checked={item.checked || undefined}
           >
-            {entries.some((other) => 'checked' in other && other.checked !== undefined) && (
+            {hasChecks && (
               <span className="mr-1.5 w-3 shrink-0 text-center">{item.checked ? '✓' : ''}</span>
             )}
-            {item.label}
+            {/* Opacity rather than a muted colour: the row inverts on hover. */}
+            {hasLeads && <span className="mr-2.5 w-5 shrink-0 text-right tabular-nums opacity-50">{item.lead}</span>}
+            <span className={cn('min-w-0 truncate', item.checked && item.detail && 'font-medium')}>{item.label}</span>
+            {item.detail && <span className="ml-auto shrink-0 pl-6 tabular-nums opacity-50">{item.detail}</span>}
           </button>
         )
       })}

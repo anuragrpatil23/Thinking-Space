@@ -1,4 +1,4 @@
-/* "12 pages left in chapter", from the PDF's own outline (its bookmarks).
+/* "12 left in chapter", from the PDF's own outline (its bookmarks).
 
    A page count to the end of a 681-page book is too far away to pull a reader
    forward; the end of the chapter is close enough to read toward. The outline
@@ -84,5 +84,5 @@ export function computePdfChapterProgressBlock(
 
 export function formatPdfChapterProgressBlock(progress: PdfChapterProgressBlock): string {
   if (progress.pagesLeft === 0) return 'last page of chapter'
-  return `${progress.pagesLeft} ${progress.pagesLeft === 1 ? 'page' : 'pages'} left in chapter`
+  return `${progress.pagesLeft} left in chapter`
 }

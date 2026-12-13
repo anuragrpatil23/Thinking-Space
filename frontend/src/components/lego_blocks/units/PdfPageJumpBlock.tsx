@@ -43,7 +43,7 @@ export default function PdfPageJumpBlock({
   const width = `${Math.max(String(numPages || pageNumber).length, 1) + 0.5}ch`
 
   return (
-    <span className="flex items-center gap-1 px-1 text-xs tabular-nums text-muted-foreground">
+    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground">
       <input
         type="text"
         inputMode="numeric"

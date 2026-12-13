@@ -29,8 +29,9 @@ export interface TextSelectionStateBlock {
    *  collapses the live selection before the control's click arrives —
    *  `preventDefault` on the pointer event does not stop it — so the captured
    *  selection is what the control must act on, and it has to outlive the
-   *  collapse. Without this, tapping "Highlight" on an iPad did nothing. */
-  holdSelection: () => void
+   *  collapse. Without this, tapping "Highlight" on an iPad did nothing.
+   *  A control that needs a second tap asks for longer; 0 lets go now. */
+  holdSelection: (holdMs?: number) => void
 }
 
 /* The selected text itself, node by node.
@@ -171,12 +172,12 @@ export function useTextSelectionBlock(params: {
     setState(NO_SELECTION_BLOCK)
   }, [])
 
-  const holdSelection = useCallback(() => {
-    holdUntilRef.current = Date.now() + SELECTION_HOLD_MS_BLOCK
+  const holdSelection = useCallback((holdMs: number = SELECTION_HOLD_MS_BLOCK) => {
+    holdUntilRef.current = Date.now() + holdMs
     /* If the touch turns out not to be a tap on a control, look again once
        the hold has run out rather than leaving a bar up for a selection that
        is gone. One shot, not a poll. */
-    window.setTimeout(() => scheduleRef.current(), SELECTION_HOLD_MS_BLOCK + 20)
+    window.setTimeout(() => scheduleRef.current(), holdMs + 20)
   }, [])
 
   return { rect: state.rect, rects: state.rects, text: state.text, range: state.range, clearSelection, holdSelection }

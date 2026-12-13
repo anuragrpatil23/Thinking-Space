@@ -78,6 +78,8 @@ react-pdf's `<Page>`.
   resizes the viewport on every toggle and jumps the text. The toolbar docks
   into the header via portal (`toolbarHost`) and morphs into the floating
   pill once the title is away; with the header hidden it floats from the start.
+  In focus mode (full screen) the pill stays on screen while you scroll; only
+  the page scrubber at the bottom hides and returns.
 - `pdfWorkerBlock.ts` — where pdf.js finds its worker. The reader loads only when
   a PDF is opened, so nothing else may assume pdf.js is set up: whoever opens a
   PDF calls `configurePdfWorkerBlock()` first (the reading digest's text pass

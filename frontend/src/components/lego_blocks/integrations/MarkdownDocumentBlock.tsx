@@ -3065,7 +3065,9 @@ function ReaderDocumentRuntimeBlock({
             ref={setToolbarHost}
             data-pill={titleAway ? 'true' : 'false'}
             className={cn(
-              'flex justify-center border-b px-6 py-2 [scrollbar-width:none]',
+              /* Centred by margins, not justify-center, which in a narrow pane
+                 pushes the first controls out past the edge it scrolls from. */
+              'flex border-b px-6 py-2 [scrollbar-width:none] [&>div]:mx-auto [&>div]:shrink-0',
               'transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',

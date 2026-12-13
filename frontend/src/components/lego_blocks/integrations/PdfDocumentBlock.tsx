@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
-import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
-import { ArrowLeft, ChevronLeft, ChevronRight, ListChecks, Maximize2, Minimize2, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
+import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
+import { ReaderFocusButtonBlock, ReaderPaperMenuBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -19,7 +20,6 @@ import PdfPageJumpBlock from '@/components/lego_blocks/units/PdfPageJumpBlock'
 import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
-import ReadingMarkListBlock from '@/components/lego_blocks/units/ReadingMarkListBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
@@ -69,11 +69,9 @@ import {
   resolvePdfRasterPixelBudgetBlock,
 } from '@/services/lego_blocks/units/pdfRasterBudgetBlock'
 import { useReaderChromeVisibilityBlock } from '@/components/lego_blocks/hooks/shared/useReaderChromeVisibilityBlock'
+import { splitChapterTitleBlock } from '@/services/lego_blocks/units/chapterTitleBlock'
 import { EMPTY_PDF_CROP_BOX_BLOCK } from '@/services/lego_blocks/units/pdfMarginCropBlock'
 import {
-  PDF_PAPER_THEME_BACKGROUNDS_BLOCK,
-  PDF_PAPER_THEME_LABELS_BLOCK,
-  PDF_PAPER_THEMES_BLOCK,
   readPdfPaperThemeBlock,
   writePdfPaperThemeBlock,
   type PdfPaperThemeBlock,
@@ -1097,9 +1095,6 @@ export default function PdfDocumentBlock({
     if (el) el.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'start' })
   }, [])
 
-  /* The notebook: this document's marks, beside the page. */
-  const [notebookOpen, setNotebookOpen] = useState(false)
-
   /* "Open at this mark", from the Reading tab. Taken when the document has
      its pages, and heard directly when this reader is already open. */
   useEffect(() => {
@@ -1121,9 +1116,12 @@ export default function PdfDocumentBlock({
   const currentChapterPage = chapterProgress?.startPage ?? null
   const chapterEntries = useMemo<ContextMenuEntryBlock[]>(() => chapterStarts.map((start, index) => {
     const length = (chapterStarts[index + 1]?.page ?? numPages + 1) - start.page
+    const { number, title } = splitChapterTitleBlock(start.title)
     return {
       key: `${start.page}`,
-      label: `${start.title || `Page ${start.page}`} · ${length} ${length === 1 ? 'page' : 'pages'}`,
+      lead: number ?? undefined,
+      label: title || `Page ${start.page}`,
+      detail: `${length} ${length === 1 ? 'p' : 'pp'}`,
       checked: start.page === currentChapterPage,
       onClick: () => { setPageNumber(start.page); scrollToPage(start.page) },
     }
@@ -1466,32 +1464,16 @@ export default function PdfDocumentBlock({
 
   /* Focus mode, mirroring the Excalidraw one: the reader takes the whole
      window as `fixed inset-0`, the native iOS chrome leaves, and the toolbar
-     becomes an overlay that hides as you read.
+     floats over the page as a pill.
 
-     The first attempt auto-hid the toolbar in place and reserved its height
-     with padding — which hid the controls and kept the empty strip, spending
-     the space and getting nothing. An overlay over a full-bleed page is the
-     only version where hiding the bar actually returns the pixels. */
-  const [focusMode, setFocusMode] = useState(false)
-  /* Only focus mode auto-hides the pill. With the header merely hidden the
-     pill stays put: it is the only chrome left, and reaching for it should
-     never first require a scroll-up. */
-  const autoHideChrome = focusMode
-  const { chromeVisible, toggleChrome } = useReaderChromeVisibilityBlock({
+     The pill stays put while you scroll (2026-12-13; it used to hide): it is
+     the only chrome left, and reaching for it should never first require a
+     scroll-up. Only the page scrubber along the bottom comes and goes. */
+  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock()
+  const { chromeVisible: scrubberVisible, toggleChrome: toggleScrubber } = useReaderChromeVisibilityBlock({
     scrollRef: viewportRef,
-    enabled: autoHideChrome && !loading && error === null,
+    enabled: focusMode && !loading && error === null,
   })
-
-  useNativeChromeImmersionBlock(focusMode)
-
-  useEffect(() => {
-    if (!focusMode) return
-    const onKeyDownBlock = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFocusMode(false)
-    }
-    window.addEventListener('keydown', onKeyDownBlock)
-    return () => window.removeEventListener('keydown', onKeyDownBlock)
-  }, [focusMode])
 
   const applyPaperThemeBlock = useCallback((next: PdfPaperThemeBlock) => {
     setPaperTheme(next)
@@ -1597,28 +1579,7 @@ export default function PdfDocumentBlock({
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
-        <PdfToolbarMenuBlock
-          title="Paper tone"
-          className="px-2.5 text-[13px] font-medium"
-          label={(
-            <span className="flex items-center gap-2">
-              {/* A tiny sheet in the current tone, so the control shows the
-                  paper rather than only naming it. */}
-              <span
-                aria-hidden="true"
-                className="h-[14px] w-[11px] rounded-[2px] ring-1 ring-inset ring-black/15 dark:ring-white/20"
-                style={{ background: PDF_PAPER_THEME_BACKGROUNDS_BLOCK[paperTheme] }}
-              />
-              {PDF_PAPER_THEME_LABELS_BLOCK[paperTheme]}
-            </span>
-          )}
-          entries={PDF_PAPER_THEMES_BLOCK.map((theme) => ({
-            key: theme,
-            label: PDF_PAPER_THEME_LABELS_BLOCK[theme],
-            checked: paperTheme === theme,
-            onClick: () => applyPaperThemeBlock(theme),
-          }))}
-        />
+        <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} className="px-2.5" />
         <Button
           type="button"
@@ -1630,18 +1591,6 @@ export default function PdfDocumentBlock({
           title="Undo the last mark"
         >
           <Undo2 className="h-4 w-4" strokeWidth={1.75} />
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn('w-8 border border-transparent px-0', notebookOpen && 'bg-muted')}
-          onClick={() => setNotebookOpen((open) => !open)}
-          aria-pressed={notebookOpen}
-          title="Marks in this document"
-        >
-          <ListChecks className="h-4 w-4" strokeWidth={1.75} />
         </Button>
 
         {/* A mark is journalled on this device the moment it is made, so
@@ -1658,20 +1607,11 @@ export default function PdfDocumentBlock({
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
-          onClick={() => setFocusMode((prev) => !prev)}
-          title={focusMode ? 'Leave focus mode (Esc)' : 'Focus mode — full screen reading'}
-        >
-          {focusMode ? <Minimize2 className="h-4 w-4" strokeWidth={1.75} /> : <Maximize2 className="h-4 w-4" strokeWidth={1.75} />}
-        </Button>
+        <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
   )
 
-  const docked = toolbarHost !== null && !autoHideChrome
+  const docked = toolbarHost !== null && !focusMode
 
   /* Link peeks and jumps. Hovering a citation or figure reference shows a crop
      of where it points (PdfLinkPeekBlock); clicking jumps there and leaves a
@@ -1815,9 +1755,7 @@ export default function PdfDocumentBlock({
           the controls sit over the desk, not in a strip above it. The page
           column is padded to clear it at the top and scrolls under it after.
 
-          In focus mode it auto-hides on scroll-down and comes back on
-          scroll-up — the same state machine the iOS reader uses. Otherwise
-          it stays visible. */}
+          It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
         <div className="flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full">
           {toolbarControls}
@@ -1827,10 +1765,8 @@ export default function PdfDocumentBlock({
       <div
         className={cn(
           'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl [scrollbar-width:none]',
-          'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
           'dark:bg-[#2a2a2d]/85 dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.6)]',
           electronRuntime && '[-webkit-app-region:no-drag]',
-          autoHideChrome && !chromeVisible && 'pointer-events-none -translate-y-[calc(100%+1rem)] opacity-0',
           '[&_button]:h-8 [&_button]:rounded-full',
         )}
         style={{
@@ -1863,17 +1799,16 @@ export default function PdfDocumentBlock({
              by the parent instead, where the transform cannot reach it. */
           'bg-transparent',
           /* The padding is only the top of the scroll: after the first
-             screen the pages run under the pill, which is what lets hiding
-             it give the pixels back. */
+             screen the pages run under the pill. */
         )}
         style={{
           touchAction: 'pan-x pan-y',
           ...(docked ? { paddingTop: topInset + 12, scrollPaddingTop: topInset + 12 } : null),
         }}
-        /* A tap on the page brings the chrome back, the way every native
+        /* A tap on the page brings the scrubber back, the way every native
            reader behaves. Only while immersive — on desktop a click in the
            page is a selection gesture, not a chrome gesture. */
-        onClick={focusMode ? toggleChrome : undefined}
+        onClick={focusMode ? toggleScrubber : undefined}
       >
         {loading && (
           <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-muted-foreground">
@@ -1993,20 +1928,6 @@ export default function PdfDocumentBlock({
         )}
       </div>
 
-      {notebookOpen && countsAsReading && (
-        <ReadingMarkListBlock
-          marks={marks}
-          topInset={topInset}
-          onClose={() => setNotebookOpen(false)}
-          onSelect={(entry) => {
-            const page = entry.mark.loc.page
-            if (!page) return
-            setPageNumber(page)
-            requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
-          }}
-        />
-      )}
-
       {selectionRect && (
         <ReadingMarkSelectionBarBlock
           rect={selectionRect}
@@ -2105,7 +2026,7 @@ export default function PdfDocumentBlock({
         <PdfPageScrubberBlock
           pageNumber={pageNumber}
           numPages={numPages}
-          visible={chromeVisible}
+          visible={scrubberVisible}
           onSeek={(page, immediate) => { setPageNumber(page); scrollToPage(page, immediate) }}
         />
       )}

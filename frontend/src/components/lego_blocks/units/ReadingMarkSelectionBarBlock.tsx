@@ -1,13 +1,14 @@
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Highlighter } from 'lucide-react'
+import { Copy, Highlighter, MoreHorizontal } from 'lucide-react'
 
 /* What a text selection offers: highlight it, in one tap.
 
-   The bar this replaced was a row of five 24px colour dots and nothing else,
-   so the main action — highlight this — was split across five small targets
-   and could not be done without first choosing a colour. Here the highlight
-   button is the control, it uses the colour used last, and the dots are the
-   way to pick a different one.
+   Three colours, always in the same places, and the rest behind one tap
+   (2026-12-13). The colour used last is the large one carrying the
+   highlighter, so the everyday action needs no choosing. It used to be a
+   highlight button above all five colours, which said one colour twice and
+   made a column tall enough to cover the margin.
 
    **Vertical, at the edge of the reading area, on purpose.** iOS and macOS put their own
    horizontal menu (Copy / Look Up / Translate) above or below a selection, and
@@ -19,6 +20,19 @@ export interface ReadingMarkColorChoiceBlock {
   key: string
   label: string
   rgb: readonly [number, number, number]
+}
+
+const SHOWN_COLOURS = 3
+/* How long "More colours" keeps the captured selection while one is picked. */
+const MORE_COLOURS_HOLD_MS = 8000
+
+/** The colours on the bar before "More": the first three, and the one used
+ *  last takes the third place when it is not among them. */
+export function shownHighlightColorsBlock<T extends { key: string }>(colors: readonly T[], currentKey: string): T[] {
+  const first = colors.slice(0, SHOWN_COLOURS)
+  const current = colors.find((color) => color.key === currentKey)
+  if (!current || first.includes(current)) return first
+  return [...first.slice(0, SHOWN_COLOURS - 1), current]
 }
 
 function isCoarsePointerBlock(): boolean {
@@ -47,19 +61,42 @@ export default function ReadingMarkSelectionBarBlock({
   onHighlight: (colorKey: string) => void
   onCopy: () => void
   /** A touch has landed on the bar. On iOS it is about to collapse the live
-   *  selection; the owner must keep its captured copy until the click. */
-  onInteract?: () => void
+   *  selection; the owner must keep its captured copy until the click, or
+   *  for `holdMs` when given (0: let go now). */
+  onInteract?: (holdMs?: number) => void
 }) {
   const coarse = isCoarsePointerBlock()
   const target = coarse ? 44 : 32
   const width = target + 8
-  const height = target * (colors.length + 2) + 8 + 18
+  const dot = coarse ? 26 : 18
   const current = colors.find((color) => color.key === colorKey) ?? colors[0]
+  const [expanded, setExpanded] = useState(false)
+  const first = shownHighlightColorsBlock(colors, current.key)
+  /* Opening adds below: the colours already on screen stay under the finger. */
+  const shown = expanded ? [...first, ...colors.filter((color) => !first.includes(color))] : first
+  /* Colours, "More" and Copy, plus the bar's padding, rule and border. */
+  const heightOf = (rows: number) => target * rows + 8 + 9 + 2
+  const closedHeight = heightOf(first.length + (first.length < colors.length ? 1 : 0) + 1)
+  const height = expanded ? heightOf(colors.length + 1) : closedHeight
+
+  /* A tap anywhere else is the reader moving on: let go of the selection
+     rather than leave the bar up until the long hold runs out. */
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const onInteractRef = useRef(onInteract)
+  onInteractRef.current = onInteract
+  useEffect(() => {
+    if (!expanded) return
+    const onPointerDownBlock = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) onInteractRef.current?.(0)
+    }
+    document.addEventListener('pointerdown', onPointerDownBlock, true)
+    return () => document.removeEventListener('pointerdown', onPointerDownBlock, true)
+  }, [expanded])
 
   /* Level with the selection, kept inside the reading area. */
   const top = Math.max(
     boundsTop + 8,
-    Math.min(rect.top + rect.height / 2 - height / 2, window.innerHeight - height - 8),
+    Math.min(rect.top + rect.height / 2 - closedHeight / 2, window.innerHeight - height - 8),
   )
   /* Always against the right edge of the reading area, never beside the
      selection itself. Beside a short selection is the middle of a paragraph:
@@ -70,6 +107,7 @@ export default function ReadingMarkSelectionBarBlock({
 
   return createPortal(
     <div
+      ref={rootRef}
       role="toolbar"
       aria-label="Selection"
       aria-orientation="vertical"
@@ -83,29 +121,7 @@ export default function ReadingMarkSelectionBarBlock({
       }}
       onTouchStart={() => onInteract?.()}
     >
-      <button
-        type="button"
-        title="Highlight"
-        aria-label="Highlight"
-        onClick={() => onHighlight(current.key)}
-        className="group flex shrink-0 items-center justify-center rounded-full"
-        style={{ width: target, height: target }}
-      >
-        <span
-          className="flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-105 group-active:scale-95"
-          style={{
-            width: target - 8,
-            height: target - 8,
-            background: `rgb(${current.rgb.join(' ')})`,
-          }}
-        >
-          <Highlighter className="h-[18px] w-[18px] text-black/80" strokeWidth={2} />
-        </span>
-      </button>
-
-      <div className="my-1 h-px w-5 shrink-0 bg-border/70" />
-
-      {colors.map((color) => (
+      {shown.map((color) => (
         <button
           key={color.key}
           type="button"
@@ -116,16 +132,38 @@ export default function ReadingMarkSelectionBarBlock({
           style={{ width: target, height: target }}
         >
           <span
-            className="block rounded-full ring-1 ring-inset ring-black/15 transition-transform group-hover:scale-110 group-active:scale-95"
+            className="flex items-center justify-center rounded-full ring-1 ring-inset ring-black/10 transition-transform group-hover:scale-105 group-active:scale-95"
             style={{
-              width: coarse ? 24 : 18,
-              height: coarse ? 24 : 18,
+              width: color.key === current.key ? target - 6 : dot,
+              height: color.key === current.key ? target - 6 : dot,
               background: `rgb(${color.rgb.join(' ')})`,
-              boxShadow: color.key === current.key ? '0 0 0 2px var(--background), 0 0 0 3.5px currentColor' : undefined,
             }}
-          />
+          >
+            {color.key === current.key && (
+              <Highlighter className="h-4 w-4 text-black/80" strokeWidth={2} />
+            )}
+          </span>
         </button>
       ))}
+
+      {shown.length < colors.length && (
+        <button
+          type="button"
+          title="More colours"
+          aria-label="More colours"
+          aria-expanded={false}
+          onClick={() => {
+            setExpanded(true)
+            /* Choosing takes a second tap, and on iOS the first one has
+               already collapsed the live selection. */
+            onInteract?.(MORE_COLOURS_HOLD_MS)
+          }}
+          className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          style={{ width: target, height: target }}
+        >
+          <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
+        </button>
+      )}
 
       <div className="my-1 h-px w-5 shrink-0 bg-border/70" />
 
