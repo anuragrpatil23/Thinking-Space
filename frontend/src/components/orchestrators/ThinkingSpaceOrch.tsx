@@ -1155,6 +1155,17 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             className="ltm-thinking-space-explorer-resizer group relative z-10 hidden w-0 shrink-0 items-stretch md:flex"
           >
             <span className="absolute inset-y-0 -left-1 w-2 cursor-col-resize" />
+            {/* A short grip on the boundary: says it can be dragged without
+                ruling the two panes apart. */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute -left-px top-1/2 w-0.5 -translate-y-1/2 rounded-full transition-[height,background-color] duration-200 ease-out',
+                isExplorerResizing
+                  ? 'h-16 bg-foreground/45'
+                  : 'h-10 bg-foreground/15 group-hover:h-16 group-hover:bg-foreground/35 group-focus-visible:h-16 group-focus-visible:bg-foreground/35',
+              )}
+            />
           </div>
         )}
 
