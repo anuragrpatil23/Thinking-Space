@@ -1098,6 +1098,10 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     explorerCollapsed,
   ])
 
+  /* The stage shows "Open a File to Start"; mirrors its branches below. */
+  const documentStageEmpty = !rssActiveArticle && !browserUrl && !ruledNotebookFilePath && !notebookFolderPath
+    && !(inlinePath && inlineDocumentContent)
+
   return (
     <div
       className="ltm-thinking-space-shell flex h-full min-h-0 flex-col overflow-hidden"
@@ -1154,13 +1158,19 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                the boundary instead, above both. */
             className="ltm-thinking-space-explorer-resizer group relative z-10 hidden w-0 shrink-0 items-stretch md:flex"
           >
-            <span className="absolute inset-y-0 -left-1 w-2 cursor-col-resize" />
-            {/* A short grip on the boundary: says it can be dragged without
-                ruling the two panes apart. */}
+            <span className="absolute inset-y-0 -left-1 w-2.5 cursor-col-resize" />
+            {/* A short grip: says the edge can be dragged without ruling the
+                two panes apart. Always there when nothing is open and both
+                panes are one grey; with a document open the edge shows itself,
+                so the grip waits for the pointer. It stands just past the
+                boundary, clear of the list's scrollbar. */}
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute -left-px top-1/2 w-0.5 -translate-y-1/2 rounded-full transition-[height,background-color] duration-200 ease-out',
+                'pointer-events-none absolute left-[3px] top-1/2 w-0.5 -translate-y-1/2 rounded-full transition-[height,background-color,opacity] duration-200 ease-out',
+                documentStageEmpty || isExplorerResizing
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
                 isExplorerResizing
                   ? 'h-16 bg-foreground/45'
                   : 'h-10 bg-foreground/15 group-hover:h-16 group-hover:bg-foreground/35 group-focus-visible:h-16 group-focus-visible:bg-foreground/35',
