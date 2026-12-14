@@ -960,6 +960,15 @@
     color: var(--ltm-explorer-icon-default);
   }
 
+  .dark .ltm-explorer-row {
+    --ltm-folder-shade: white;
+  }
+
+  .ltm-app-shell:not([data-ltm-explorer-icon-style='filled']) .ltm-explorer-folder-solid,
+  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-folder-outline {
+    display: none;
+  }
+
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-glyph {
     fill: currentColor;
     stroke: currentColor;

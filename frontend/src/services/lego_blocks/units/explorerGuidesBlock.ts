@@ -28,3 +28,18 @@ export function numberedFolderBlock(
   while (folder && !contentsOf(folder).hasMap && contentsOf(folder).count < 2) folder = parentOf(folder)
   return folder && !contentsOf(folder).hasMap ? folder : null
 }
+
+/** Depth of the lowest folder showing under `folder` (0 is the folder itself).
+ *  What is showing, not what is on disk: one branch of a real vault runs 14
+ *  levels down, which would leave everything else bunched at the top. */
+export function lowestShownLevelBlock(
+  folder: string,
+  foldersIn: (folder: string) => readonly string[],
+  isOpen: (folder: string) => boolean,
+): number {
+  if (!isOpen(folder)) return 0
+  return foldersIn(folder).reduce(
+    (lowest, name) => Math.max(lowest, 1 + lowestShownLevelBlock(`${folder}/${name}`, foldersIn, isOpen)),
+    0,
+  )
+}
