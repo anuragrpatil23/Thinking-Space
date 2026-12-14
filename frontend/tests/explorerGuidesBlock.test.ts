@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { guideDepthsBlock, guidedFoldersBlock, lowestShownLevelBlock, numberedFolderBlock } from '../src/services/lego_blocks/units/explorerGuidesBlock'
+import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '../src/services/lego_blocks/units/explorerGuidesBlock'
 
 it('guides the level being picked from and the one above', () => {
   expect(guidedFoldersBlock('a/books/teach/reads', false)).toEqual(['a/books', 'a/books/teach'])
@@ -33,14 +33,4 @@ it('numbers the folder someone is in, and stays on the list around a lone file',
   expect(numbered('a/mapped')).toBeNull()
   expect(numbered('a', false)).toBeNull()
   expect(numbered(null)).toBeNull()
-})
-
-it('finds the lowest level showing under a top folder, not the lowest on disk', () => {
-  const folders: Record<string, string[]> = { a: ['books', 'deep'], 'a/books': ['reads'], 'a/deep': ['x'], 'a/deep/x': ['y'] }
-  const lowest = (...open: string[]) => lowestShownLevelBlock('a', (path) => folders[path] ?? [], (path) => open.includes(path))
-  expect(lowest()).toBe(0)
-  expect(lowest('a')).toBe(1)
-  expect(lowest('a', 'a/books')).toBe(2)
-  // Left open inside a closed folder: not showing.
-  expect(lowest('a', 'a/deep/x')).toBe(1)
 })

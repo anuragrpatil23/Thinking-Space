@@ -5,11 +5,9 @@ import { cn } from '@/lib/utils'
  *  stays a folder with the number inside it; a file gets a small disc. Tried
  *  and turned down: discs for folders too (a list of them no longer looked
  *  like folders), a column of numbers before the arrow, a tinted number. */
-export default function ExplorerNumberBlock({ value, kind, along = 0, selected = false }: {
+export default function ExplorerNumberBlock({ value, kind, selected = false }: {
   value: number
   kind: 'folder' | 'folder-open' | 'file'
-  /** Where a folder's tab sits (ExplorerFolderShapeBlock). */
-  along?: number
   /** On the open file's own fill. */
   selected?: boolean
 }) {
@@ -29,7 +27,7 @@ export default function ExplorerNumberBlock({ value, kind, along = 0, selected =
         <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" />
       ) : (
         /* Solid whatever the icon style: the number needs a ground. */
-        <ExplorerFolderShapeBlock open={kind === 'folder-open'} along={along} className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2" />
+        <ExplorerFolderShapeBlock open={kind === 'folder-open'} className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2" />
       )}
       <span
         className={cn(

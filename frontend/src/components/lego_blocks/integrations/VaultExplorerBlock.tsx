@@ -1,7 +1,7 @@
 import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
-import { guideDepthsBlock, guidedFoldersBlock, lowestShownLevelBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import excalidrawLogo from '@/assets/excalidraw-logo.svg'
 
 function ExcalidrawIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -1284,13 +1284,6 @@ function VaultExplorerBlockInner({
 
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
-  /* Per top folder, the depth of the lowest folder showing under it. */
-  const lowestLevelByTop = useMemo(() => {
-    const listed = (path: string) => (searchListing(path) ?? getNode(path)).folders
-    const isOpen = (path: string) => (filterActive && !isInMatchedFolder(path) ? !searchCollapsed.has(path) : isExpanded(path))
-    return new Map(listed('').map(top => [top, lowestShownLevelBlock(top, listed, isOpen)]))
-  }, [filterActive, getNode, isExpanded, isInMatchedFolder, searchCollapsed, searchListing])
-
   const renderPath = useCallback(
     (path: string, depth: number): JSX.Element[] => {
       const node = getNode(path)
@@ -1390,8 +1383,6 @@ function VaultExplorerBlockInner({
         const searchBranch = filterActive && !isInMatchedFolder(folderPath)
         const expanded = searchBranch ? !searchCollapsed.has(folderPath) : isExpanded(folderPath)
         const folderNode = getNode(folderPath)
-        const lowest = lowestLevelByTop.get(folderPath.split('/')[0]) ?? 0
-        const along = lowest > 0 ? Math.min(depth / lowest, 1) : 0
         const isInlineEditing = inlineRename?.kind === 'folder' && inlineRename.path === folderPath
         const inSelectionTrail = selectedFolderPath === folderPath
           || (selectedFolderPath?.startsWith(`${folderPath}/`) ?? false)
@@ -1416,7 +1407,7 @@ function VaultExplorerBlockInner({
                   inSelectionTrail && 'invisible',
                 )}
               />
-              <ExplorerFolderIconBlock open={expanded} along={along} className="text-foreground/85" />
+              <ExplorerFolderIconBlock open={expanded} className="text-foreground/85" />
               <InlineEditorBlock
                 autoFocus
                 selectOnFocus
@@ -1502,9 +1493,9 @@ function VaultExplorerBlockInner({
                 )}
               >
                 {isNumbered ? (
-                  <ExplorerNumberBlock value={folderIndex + 1} kind={expanded ? 'folder-open' : 'folder'} along={along} />
+                  <ExplorerNumberBlock value={folderIndex + 1} kind={expanded ? 'folder-open' : 'folder'} />
                 ) : (
-                  <ExplorerFolderIconBlock open={expanded} along={along} className={inSelectionTrail ? 'text-foreground/85' : 'text-blue-500'} />
+                  <ExplorerFolderIconBlock open={expanded} className={inSelectionTrail ? 'text-foreground/85' : 'text-blue-500'} />
                 )}
                 <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
                 {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
@@ -1782,7 +1773,6 @@ function VaultExplorerBlockInner({
       searchCollapsed,
       folderLabel,
       searchListing,
-      lowestLevelByTop,
       searchTokens,
       pendingRename,
       resolveFileMeta,
