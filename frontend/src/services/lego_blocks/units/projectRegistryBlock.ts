@@ -254,6 +254,18 @@ export function readCachedProjectColorsBlock(): Record<string, string> {
   return _colorCache
 }
 
+/** Every defined project's canonical key, so colours can be resolved across
+ *  the whole list at once. Same warm-once shape as colors and names. */
+let _keyCache: string[] = []
+
+export function setCachedProjectKeysBlock(keys: string[]): void {
+  _keyCache = keys
+}
+
+export function readCachedProjectKeysBlock(): string[] {
+  return _keyCache
+}
+
 /** Canonical key → display name. Grouping, colors, and every on-disk address
  *  stay on the key; only rendered text goes through here. That split is what
  *  lets a project be renamed without moving its chain directory or splitting
