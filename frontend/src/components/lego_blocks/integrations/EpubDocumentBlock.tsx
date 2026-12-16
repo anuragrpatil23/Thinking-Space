@@ -736,7 +736,7 @@ export default function EpubDocumentBlock({
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
           A finger still scrolls and selects. Not for a book assembled in
           memory, which keeps no marks. */}
-      {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} className="px-2.5" />}
+      {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />}
 
       <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 

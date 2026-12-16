@@ -163,12 +163,24 @@ function springBackBlock(element: HTMLElement, fromX: number, fromY: number, eas
    at 120ms a slow pinch committed mid-gesture, and the commit's relayout and
    re-raster landed under the fingers as a stall. */
 const TRACKPAD_COMMIT_DEBOUNCE_MS_BLOCK = 200
+/* A trackpad pinch must travel this far (summed wheel deltaY, about 8% of
+   scale) before it zooms. A two-finger scroll whose fingers drift together
+   or apart sends a few small pinch events, and zooming on the first one
+   turned ordinary reading into accidental zooms (2026-12-16). The same
+   "watch, do not claim" rule the touch pinch follows. */
+const TRACKPAD_PINCH_ACTIVATION_DELTA_BLOCK = 8
+/* A pause this long ends a pinch that never reached the threshold. */
+const TRACKPAD_PINCH_GAP_MS_BLOCK = 250
 /* Two fingers on a page is a scroll far more often than it is a pinch. Until
    the distance between them has changed by this much, the gesture is left
    alone and the browser scrolls it — which is what Preview does, and why a
    two-finger pan there never nudges the zoom. Committing to "this is a pinch"
    on the first touchmove is what made small touches zoom the page. */
 const PINCH_ACTIVATION_PX_BLOCK = 24
+/* Two fingers that have moved this far together, without spreading by at
+   least this share of it, are scrolling. */
+const PINCH_SCROLL_TRAVEL_PX_BLOCK = 40
+const PINCH_SPREAD_OVER_TRAVEL_BLOCK = 0.6
 /* Black is a pen colour, not a highlighter: a black band hides the words. */
 const HIGHLIGHT_COLORS_BLOCK = PDF_MARK_PALETTE_BLOCK.filter((color) => color.key !== 'ink')
 /* Strokes this close together in time and on the page are one piece of
@@ -239,6 +251,10 @@ export default function PdfDocumentBlock({
   const pinchStartDistanceRef = useRef(0)
   const pinchStartScaleRef = useRef(1)
   const zoomModeRef = useRef<PdfZoomModeBlock>('fit-width')
+  /* Where the two fingers' midpoint was when they landed: how far they have
+     travelled together tells a two-finger scroll from a pinch. */
+  const pinchStartMidRef = useRef({ x: 0, y: 0 })
+  const pinchIntentRef = useRef({ travel: 0, lastAt: 0 })
   const scaleRef = useRef(1)
   const pendingScaleRef = useRef<number | null>(null)
   const previewRafRef = useRef<number | null>(null)
@@ -435,7 +451,9 @@ export default function PdfDocumentBlock({
     if (!anchor) return
     viewport.scrollTop = anchor.scrollTop
     viewport.scrollLeft = anchor.scrollLeft
-  }, [displayedScale])
+    /* The mode too: a change of mode whose scale happens to match must still
+       spend its anchor, or it would fire at some later, unrelated zoom. */
+  }, [displayedScale, zoomMode])
 
   /* The pinch preview scales the page column.
 
@@ -697,6 +715,11 @@ export default function PdfDocumentBlock({
 
     const handleTouchStartBlock = (event: TouchEvent) => {
       if (event.touches.length !== 2) return
+      /* The Pencil with a palm or finger also down is writing, not zooming. */
+      if (isStylusTouchBlock(event.touches)) {
+        pinchCandidateRef.current = false
+        return
+      }
       const distance = readTouchDistanceBlock(event.touches)
       if (!distance || distance <= 0) return
 
@@ -708,6 +731,10 @@ export default function PdfDocumentBlock({
       pinchCandidateRef.current = true
       pinchTouchActiveRef.current = false
       pinchStartDistanceRef.current = distance
+      pinchStartMidRef.current = {
+        x: (event.touches[0].clientX + event.touches[1].clientX) / 2,
+        y: (event.touches[0].clientY + event.touches[1].clientY) / 2,
+      }
       pinchStartScaleRef.current = displayedScaleRef.current
     }
 
@@ -737,7 +764,24 @@ export default function PdfDocumentBlock({
       if (!distance || distance <= 0) return
 
       if (!pinchTouchActiveRef.current) {
-        if (Math.abs(distance - pinchStartDistanceRef.current) < PINCH_ACTIVATION_PX_BLOCK) return
+        if (isStylusTouchBlock(event.touches)) {
+          pinchCandidateRef.current = false
+          return
+        }
+        /* A pinch spreads or closes more than the fingers travel together.
+           Two fingers scrolling drift apart or together by a few dozen px
+           over a long drag, and that alone used to zoom (2026-12-16, iPad):
+           the spread is now weighed against the travel, and a drag that has
+           clearly become a scroll stays one until the fingers lift. */
+        const spread = Math.abs(distance - pinchStartDistanceRef.current)
+        const midX = (event.touches[0].clientX + event.touches[1].clientX) / 2
+        const midY = (event.touches[0].clientY + event.touches[1].clientY) / 2
+        const travel = Math.hypot(midX - pinchStartMidRef.current.x, midY - pinchStartMidRef.current.y)
+        if (travel >= PINCH_SCROLL_TRAVEL_PX_BLOCK && spread < travel * PINCH_SPREAD_OVER_TRAVEL_BLOCK) {
+          pinchCandidateRef.current = false
+          return
+        }
+        if (spread < PINCH_ACTIVATION_PX_BLOCK || spread < travel * PINCH_SPREAD_OVER_TRAVEL_BLOCK) return
         activatePinchBlock(event.touches)
       }
 
@@ -910,6 +954,20 @@ export default function PdfDocumentBlock({
       if (!Number.isFinite(event.deltaY) || event.deltaY === 0) return
       event.preventDefault()
 
+      /* Not zooming yet: wait for the pinch to mean it. Its travel so far is
+         applied in one step once it does, so nothing is lost. */
+      let deltaY = event.deltaY
+      if (!zoomAnchorRef.current) {
+        const intent = pinchIntentRef.current
+        const now = performance.now()
+        if (now - intent.lastAt > TRACKPAD_PINCH_GAP_MS_BLOCK) intent.travel = 0
+        intent.lastAt = now
+        intent.travel += event.deltaY
+        if (Math.abs(intent.travel) < TRACKPAD_PINCH_ACTIVATION_DELTA_BLOCK) return
+        deltaY = intent.travel
+        intent.travel = 0
+      }
+
       const currentInteractiveScale = pendingScaleRef.current ?? displayedScaleRef.current
 
       /* First wheel tick of a burst establishes the anchor; later ticks keep
@@ -927,7 +985,7 @@ export default function PdfDocumentBlock({
         setScale(currentInteractiveScale)
       }
 
-      const zoomMultiplier = Math.exp(-event.deltaY * TRACKPAD_ZOOM_SENSITIVITY_BLOCK)
+      const zoomMultiplier = Math.exp(-deltaY * TRACKPAD_ZOOM_SENSITIVITY_BLOCK)
       const nextScale = normalizeScaleBlock(currentInteractiveScale * zoomMultiplier)
       if (Math.abs(currentInteractiveScale - nextScale) < 0.01) return
 
@@ -1189,6 +1247,13 @@ export default function PdfDocumentBlock({
   }, [commitManualScaleBlock])
 
   const applyZoomModeBlock = useCallback((mode: PdfZoomModeBlock) => {
+    /* Hold the place being read, as the zoom buttons do. Without this the
+       raw scroll offset was kept across the new page size, which is a
+       different page at another zoom (2026-12-16). */
+    const viewport = viewportRef.current
+    if (viewport && mode !== zoomModeRef.current) {
+      pendingPageAnchorRef.current = capturePageAnchorBlock(viewport.clientWidth / 2, viewport.clientHeight / 2)
+    }
     pendingScaleRef.current = null
     clearPreviewTransformBlock()
     zoomModeRef.current = mode
@@ -1580,7 +1645,7 @@ export default function PdfDocumentBlock({
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
-        <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} className="px-2.5" />
+        <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
           type="button"
           variant="ghost"
