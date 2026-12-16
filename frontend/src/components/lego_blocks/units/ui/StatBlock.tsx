@@ -22,6 +22,7 @@ export interface StatTrendBlock {
 export function StatBlock({
   label,
   value,
+  unit,
   hint,
   trend,
   icon: Icon,
@@ -31,6 +32,8 @@ export function StatBlock({
   label: string
   /** Already formatted: "1,240", "$82.50", "68%". */
   value: ReactNode
+  /** A unit set small beside the number, so the number carries the weight: "mi", "kg", "h". */
+  unit?: string
   /** A quiet line under the number, when there is no trend: "of 24 books". */
   hint?: ReactNode
   trend?: StatTrendBlock
@@ -44,12 +47,12 @@ export function StatBlock({
     : trend.good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-label text-muted-foreground">
         {Icon && <Icon className="h-3.5 w-3.5" />}
         <span className="truncate">{label}</span>
       </div>
       <div className="mt-1.5 flex items-end justify-between gap-3">
-        <div className="truncate text-[24px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}</div>
+        <div className="truncate text-[24px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}{unit && <span className="ml-1 text-body font-medium tracking-normal text-muted-foreground">{unit}</span>}</div>
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
       {trend ? (

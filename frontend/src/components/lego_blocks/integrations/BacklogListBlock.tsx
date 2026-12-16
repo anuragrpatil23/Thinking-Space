@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { Loader2 } from 'lucide-react'
 import { BacklogNodeRowBlock } from '@/components/lego_blocks/units/BacklogNodeRowBlock'
 import { BacklogProgramRowBlock } from '@/components/lego_blocks/units/BacklogProgramRowBlock'
@@ -18,7 +19,6 @@ import {
   allowedCreateTypes,
   type ChildStateBlock,
   compactTagList,
-  copyTextToClipboard,
   EPIC_BORDER_PALETTE,
   EPIC_ICON_COLOR_BY_BORDER,
   getTaskStatusBadge,
@@ -646,7 +646,7 @@ function BacklogListBlockImpl({
     event.stopPropagation()
     const label = nodeDisplayTitle(node).trim() || node.title.trim() || 'Untitled'
     try {
-      await copyTextToClipboard(label)
+      await copyTextToClipboardBlock(label)
       setCopiedRowNodeId(node.uuid)
       setLocalError(null)
     } catch (err) {

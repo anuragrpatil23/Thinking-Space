@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 // The visual parts every workspace tab is built from, macOS-native in feel:
@@ -19,7 +19,7 @@ export const WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK = {
 export const WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK = { color: 'hsl(var(--muted-foreground))' }
 
 
-export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.09)] dark:bg-zinc-900 dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1)]'
+export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-xl bg-white shadow-hairline dark:bg-zinc-900'
 
 export function WorkspacePanelBlock({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return <div id={id} className={cn(WORKSPACE_PANEL_CLASS_BLOCK, className)}>{children}</div>
@@ -34,32 +34,60 @@ export function WorkspaceSectionLabelBlock({ children, trailing, className }: { 
   )
 }
 
-export function WorkspaceSegmentedBlock<T extends string>({ options, value, onChange, ariaLabel }: {
-  options: Array<{ value: T; label: string; count?: number }>
+export interface WorkspaceSegmentedOptionBlock<T extends string> {
+  value: T
+  label: string
+  count?: number
+  icon?: ComponentType<{ className?: string }>
+  /** Tooltip; the label when left out. */
+  title?: string
+}
+
+/** The one segmented control: a value switch for two to five choices that
+ *  are always visible. `sm` is the toolbar size; `md` and `lg` are the same
+ *  control at form-row and touch scale. Route-based tabs use SubNavTabsBlock. */
+export function WorkspaceSegmentedBlock<T extends string>({ options, value, onChange, ariaLabel, size = 'sm', className }: {
+  options: Array<WorkspaceSegmentedOptionBlock<T>>
   value: T
   onChange: (value: T) => void
   ariaLabel: string
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="inline-flex gap-0.5 rounded-[7px] bg-zinc-200/70 p-0.5 dark:bg-zinc-800">
-      {options.map(option => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'rounded-[5px] px-2.5 py-0.5 text-xs transition-colors',
-            // A soft ring for the keyboard only; a click shouldn't leave an outline.
-            'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
-            value === option.value
-              ? 'bg-white text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-zinc-600 dark:text-white'
-              : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white',
-          )}
-        >
-          {option.label}{option.count !== undefined && <span className="ml-1 tabular-nums opacity-60">{option.count}</span>}
-        </button>
-      ))}
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cn(
+        'inline-flex shrink-0 gap-0.5 rounded-[7px] bg-zinc-200/70 p-0.5 dark:bg-zinc-800',
+        size !== 'sm' && 'rounded-lg',
+        className,
+      )}
+    >
+      {options.map(option => {
+        const Icon = option.icon
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+            title={option.title ?? option.label}
+            className={cn(
+              'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors',
+              size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
+              // A soft ring for the keyboard only; a click shouldn't leave an outline.
+              'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+              value === option.value
+                ? 'bg-white text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-zinc-600 dark:text-white'
+                : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white',
+            )}
+          >
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            {option.label}{option.count !== undefined && <span className="ml-1 tabular-nums opacity-60">{option.count}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

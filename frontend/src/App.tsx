@@ -67,8 +67,9 @@ import {
   perfReport,
   perfTraceEnabled,
 } from './services/lego_blocks/units/perfTraceBlock'
-import { copyTextToClipboard } from './components/lego_blocks/units/BacklogListDomainBlock'
+import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { Button } from './components/lego_blocks/units/ui/button'
+import { DialogBlock } from './components/lego_blocks/units/ui/DialogBlock'
 import RuntimeErrorBoundaryBlock from './components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
 import RuntimeErrorSurfaceBlock from './components/lego_blocks/integrations/RuntimeErrorSurfaceBlock'
 import DebugPanelBlock from './components/lego_blocks/integrations/DebugPanelBlock'
@@ -1387,7 +1388,7 @@ function App() {
 
   const copyRuntimeErrorText = useCallback(async (text: string, token: string) => {
     try {
-      await copyTextToClipboard(text)
+      await copyTextToClipboardBlock(text)
       setRuntimeErrorCopiedToken(token)
       if (runtimeErrorCopyResetTimeoutRef.current !== null) {
         window.clearTimeout(runtimeErrorCopyResetTimeoutRef.current)
@@ -3659,61 +3660,45 @@ function App() {
       />
 
       {gitCommitDialogOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-50 bg-background/60"
-            onClick={() => {
-              if (gitActionRunning) return
-              setGitCommitDialogOpen(false)
-            }}
+        <DialogBlock
+          title="Git Commit"
+          description="Enter a commit message for all pending changes in the current vault."
+          width={512}
+          busy={Boolean(gitActionRunning)}
+          onClose={() => setGitCommitDialogOpen(false)}
+          onSubmit={() => { void runGitAction('commit', gitCommitMessageDraft) }}
+          footer={(
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={gitActionRunning === 'commit'}
+                onClick={() => setGitCommitDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={gitActionRunning === 'commit'}
+              >
+                {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+                Commit
+              </Button>
+            </>
+          )}
+        >
+          <input
+            ref={gitCommitMessageInputRef}
+            type="text"
+            value={gitCommitMessageDraft}
+            onChange={(event) => setGitCommitMessageDraft(event.target.value)}
+            disabled={gitActionRunning === 'commit'}
+            placeholder="Commit message"
+            className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-300/60 disabled:cursor-not-allowed disabled:opacity-50"
           />
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <form
-              className="w-full max-w-lg rounded-2xl border border-border/70 bg-background p-4 shadow-xl"
-              onSubmit={(event) => {
-                event.preventDefault()
-                void runGitAction('commit', gitCommitMessageDraft)
-              }}
-            >
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-foreground">Git Commit</h3>
-                <p className="text-xs text-muted-foreground">
-                  Enter a commit message for all pending changes in the current vault.
-                </p>
-              </div>
-              <div className="mt-3">
-                <input
-                  ref={gitCommitMessageInputRef}
-                  type="text"
-                  value={gitCommitMessageDraft}
-                  onChange={(event) => setGitCommitMessageDraft(event.target.value)}
-                  disabled={gitActionRunning === 'commit'}
-                  placeholder="Commit message"
-                  className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-300/60 disabled:cursor-not-allowed disabled:opacity-50"
-                />
-              </div>
-              <div className="mt-4 flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={gitActionRunning === 'commit'}
-                  onClick={() => setGitCommitDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={gitActionRunning === 'commit'}
-                >
-                  {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                  Commit
-                </Button>
-              </div>
-            </form>
-          </div>
-        </>
+        </DialogBlock>
       )}
 
     </div>

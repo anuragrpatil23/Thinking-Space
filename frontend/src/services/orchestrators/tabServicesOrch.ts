@@ -1,3 +1,4 @@
+import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 // What a personal tab can ask the app to do besides keep its data
@@ -169,5 +170,5 @@ export function downloadTabTextFileOrch(fileName: string, text: string, mimeType
 }
 
 export async function copyTabTextOrch(text: string): Promise<void> {
-  await navigator.clipboard.writeText(text)
+  await copyTextToClipboardBlock(text)
 }

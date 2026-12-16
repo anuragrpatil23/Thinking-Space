@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { useMemo, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
@@ -120,13 +120,7 @@ export default function ReadingSessionEditModalBlock({
     return countAbsorbedChains(chain, startMs, endMs, dayChains)
   }, [chain, dayChains, isValid, startMs, endMs])
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  // Esc and a click outside are DialogBlock's (and do nothing while saving).
 
   const handleSave = async () => {
     if (!isValid || startMs == null || endMs == null) return
@@ -157,113 +151,77 @@ export default function ReadingSessionEditModalBlock({
   const durationMs = isValid && startMs != null && endMs != null ? endMs - startMs : 0
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm"
-      onClick={onClose}
+    <DialogBlock
+      title="Edit reading session"
+      description={chain.project}
+      width={448}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={() => { if (isValid && !saving) void handleSave() }}
+      footer={(
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" size="sm" disabled={!isValid || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+        </>
+      )}
     >
-      <div
-        className="w-full max-w-md rounded-xl border border-border/60 bg-card shadow-xl"
-        onClick={e => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="flex items-start justify-between border-b border-border/40 px-4 py-3">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">Edit reading session</h3>
-            <p className="mt-0.5 text-[11px] text-muted-foreground" title={chain.project}>
-              {chain.project}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="space-y-3 px-4 py-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Start</span>
-              <input
-                type="datetime-local"
-                value={startStr}
-                onChange={e => setStartStr(e.target.value)}
-                className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">End</span>
-              <input
-                type="datetime-local"
-                value={endStr}
-                onChange={e => setEndStr(e.target.value)}
-                className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
-            <input
-              type="number"
-              min={1}
-              step={1}
-              value={pages}
-              onChange={e => setPages(e.target.value)}
-              className="w-24 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground tabular-nums focus:border-border focus:outline-none"
-            />
-          </label>
-
-          <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-[11px]">
-            <span className="text-muted-foreground">Duration</span>
-            <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
-          </div>
-
-          {absorbCount > 0 && isValid && (
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/20 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
-              Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
-            </div>
-          )}
-
-          {!isValid && (
-            <div className="text-[11px] text-amber-600 dark:text-amber-400">
-              End must be at least one minute after start.
-            </div>
-          )}
-
-          {error && (
-            <div className="rounded-md border border-rose-500/30 bg-rose-500/10 dark:bg-rose-500/20 px-2.5 py-1.5 text-[11px] text-rose-700 dark:text-rose-300">
-              {error}
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-border/40 px-4 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-border/40 bg-card/40 px-3 py-1.5 text-xs text-muted-foreground hover:border-border/70 hover:text-foreground"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!isValid || saving}
-            className={cn(
-              'rounded-md border border-border/60 bg-foreground/[0.08] px-3 py-1.5 text-xs text-foreground transition-colors',
-              'hover:border-border/90 hover:bg-foreground/[0.12]',
-              (!isValid || saving) && 'cursor-not-allowed opacity-50 hover:bg-foreground/[0.08]',
-            )}
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-        </div>
+    <div className="space-y-3 text-xs">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <input
+            type="datetime-local"
+            value={startStr}
+            onChange={e => setStartStr(e.target.value)}
+            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">End</span>
+          <input
+            type="datetime-local"
+            value={endStr}
+            onChange={e => setEndStr(e.target.value)}
+            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+          />
+        </label>
       </div>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
+        <input
+          type="number"
+          min={1}
+          step={1}
+          value={pages}
+          onChange={e => setPages(e.target.value)}
+          className="w-24 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground tabular-nums focus:border-border focus:outline-none"
+        />
+      </label>
+
+      <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-[11px]">
+        <span className="text-muted-foreground">Duration</span>
+        <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
+      </div>
+
+      {absorbCount > 0 && isValid && (
+        <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-caption text-warning">
+          Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
+        </div>
+      )}
+
+      {!isValid && (
+        <div className="text-caption text-warning">
+          End must be at least one minute after start.
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-caption text-destructive">
+          {error}
+        </div>
+      )}
     </div>
+    </DialogBlock>
   )
 }

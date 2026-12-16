@@ -23,7 +23,8 @@ export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui
 export { WorkspacePanelBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'
 export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-export { SidePanelBlock, DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
+export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
+export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 
 // ── A board on a canvas, and what is selected on it ──
 export { default as BoardPageBlock } from '@/components/lego_blocks/units/ui/BoardPageBlock'

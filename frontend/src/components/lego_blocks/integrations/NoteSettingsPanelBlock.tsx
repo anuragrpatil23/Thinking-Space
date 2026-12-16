@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Folder, Search } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
-import SegmentedToggleBlock from '@/components/lego_blocks/units/ui/SegmentedToggleBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { NOTE_KINDS_BLOCK, type NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
@@ -158,7 +158,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
       <RowBlock label="Type" touch={props.touch}>
         {/* The app's own segmented control, at row scale — a bespoke one here
             was the only switch in the app shaped like it (2026-10-29). */}
-        <SegmentedToggleBlock
+        <WorkspaceSegmentedBlock
           value={props.noteKind}
           onChange={props.onNoteKindChange}
           options={NOTE_KINDS_BLOCK.map(kind => ({ value: kind.id, label: kind.label }))}

@@ -149,8 +149,7 @@
   "pixelFontSize": 3
  },
  "components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx": {
-  "statusColour": 9,
-  "pixelFontSize": 11
+  "pixelFontSize": 8
  },
  "components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": {
   "statusColour": 12,
@@ -227,8 +226,7 @@
   "pixelFontSize": 8
  },
  "components/lego_blocks/integrations/ReadingSessionEditModalBlock.tsx": {
-  "statusColour": 12,
-  "pixelFontSize": 8
+  "pixelFontSize": 4
  },
  "components/lego_blocks/integrations/RelatedThoughtsPanelBlock.tsx": {
   "pixelFontSize": 2
@@ -663,13 +661,8 @@
   "grey": 4,
   "pixelFontSize": 9
  },
- "components/lego_blocks/units/ui/SegmentedToggleBlock.tsx": {
-  "pixelFontSize": 3
- },
  "components/lego_blocks/units/ui/SidePanelBlock.tsx": {
-  "statusColour": 2,
-  "pixelFontSize": 4,
-  "oneOffShadow": 1
+  "pixelFontSize": 2
  },
  "components/lego_blocks/units/ui/SidebarGroupHeaderBlock.tsx": {
   "grey": 2,
@@ -678,7 +671,7 @@
  "components/lego_blocks/units/ui/StatBlock.tsx": {
   "grey": 6,
   "statusColour": 4,
-  "pixelFontSize": 7
+  "pixelFontSize": 6
  },
  "components/lego_blocks/units/ui/StateBlock.tsx": {
   "statusColour": 18,
@@ -697,7 +690,7 @@
   "grey": 16,
   "statusColour": 5,
   "pixelFontSize": 1,
-  "oneOffShadow": 3
+  "oneOffShadow": 1
  },
  "components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx": {
   "grey": 30,

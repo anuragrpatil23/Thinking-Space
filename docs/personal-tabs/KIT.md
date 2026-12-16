@@ -90,11 +90,11 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
 | `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
 | `WorkspaceSectionLabelBlock` | The small grey label alone, when `TabSectionBlock` does not fit. | — |
-| `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count }`. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
+| `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count?, icon?, title? }`; `size` is `sm` (toolbar), `md` (form row) or `lg` (touch). The app's only segmented control. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
 | `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group. | A whole set of facts: `SummaryPanelBlock`. |
 | `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
 | `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
-| `DialogBlock` | A short question or a one- to three-field form that must be answered first. | Anything long. |
+| `DialogBlock` | A short question or a one- to three-field form that must be answered first. `onSubmit` makes it a form (Enter submits); `busy` holds it open while work runs. | Anything long. |
 | `ConfirmDialogBlock` | Something that cannot be put back: clearing a whole list, sending. `confirmLabel` is the verb ("Clear history"), never "OK". | Removing one item. The data hooks already offer Undo, which is better than asking. |
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
@@ -130,7 +130,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `BoardBlock` | Things that move through three to five stages. Drag with a mouse; a "Move to" menu everywhere. Props `columns` (`BoardColumnBlock[]`), `items`, `itemKey`, `columnOf`, `onMove`, `renderCard`, `onCardClick`, `onAdd`. | More than five stages, or when order within a stage matters. |
 | `CalendarMonthBlock` | The date is the point: appointments, due dates. Hold the month with `useState(monthOfTabDayBlock())`. | A history: that is `TimelineBlock`. |
 | `TimelineBlock` | What happened, day by day, read as a story. Takes `TimelineItemBlock[]`. | Numbers to compare. |
-| `StatBlock` in `StatRowBlock` | Two to four headline numbers across the top of a page, when there is no summary column. `trend` (`StatTrendBlock`) needs `good` set when up is not obviously good. | More than four: then none reads as important. |
+| `StatBlock` in `StatRowBlock` | Two to four headline numbers across the top of a page, when there is no summary column. `trend` (`StatTrendBlock`) needs `good` set when up is not obviously good. `unit` sets a unit small beside the number ("30 mi"). | More than four: then none reads as important. |
 | `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). At most six series (`ChartSeriesBlock[]`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. | One number, or two measures in different units (two charts). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
 | `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
@@ -215,7 +215,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 | `useTabLayoutBlock` | `{ isPhone, isDesktopApp }`. The kit already adapts; ask only to choose a different arrangement. |
 | `toTabCsvOrch` | Rows as CSV text. |
 | `downloadTabTextFileOrch` | Saves text as a file in the person's downloads. |
-| `copyTabTextOrch` | Copies text to the clipboard. |
+| `copyTabTextOrch` | Copies text to the clipboard (falls back where the Clipboard API is missing). |
 
 ## Writing numbers and days for people
 

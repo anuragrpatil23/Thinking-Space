@@ -9,6 +9,7 @@ import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
@@ -1364,47 +1365,31 @@ function LinkUrlPromptOverlay({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-sm"
-      onClick={onCancel}
+    <DialogBlock
+      title="Add Link"
+      width={384}
+      onClose={onCancel}
+      footer={(
+        <>
+          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+          <Button type="button" size="sm" onClick={handleSubmit} disabled={!value.trim()}>Add</Button>
+        </>
+      )}
     >
-      <div
-        className="mx-4 w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <p className="mb-3 text-sm font-medium">Add Link</p>
-        <div className="mb-3 flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-sm focus-within:border-ring">
-          <InlineEditorBlock
-            className="min-w-0 flex-1 overflow-hidden"
-            value={value}
-            onChange={setValue}
-            onCommit={handleSubmit}
-            onCancel={onCancel}
-            autoFocus
-            markdown={false}
-            inputMode="url"
-            placeholder="https://example.com"
-            ariaLabel="Link URL"
-          />
-        </div>
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted/70"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!value.trim()}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-40 hover:bg-primary/90"
-          >
-            Add
-          </button>
-        </div>
+      <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-sm focus-within:border-ring">
+        <InlineEditorBlock
+          className="min-w-0 flex-1 overflow-hidden"
+          value={value}
+          onChange={setValue}
+          onCommit={handleSubmit}
+          onCancel={onCancel}
+          autoFocus
+          markdown={false}
+          inputMode="url"
+          placeholder="https://example.com"
+          ariaLabel="Link URL"
+        />
       </div>
-    </div>
+    </DialogBlock>
   )
 }

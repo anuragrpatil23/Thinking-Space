@@ -252,7 +252,7 @@ export interface SelectOptionBlock<V extends string = string> {
   label: string
 }
 
-/** Pick one of a fixed handful. For two or three choices that are always visible, a SegmentedToggleBlock reads faster. */
+/** Pick one of a fixed handful. For two or three choices that are always visible, a WorkspaceSegmentedBlock reads faster. */
 export function SelectFieldBlock<V extends string>({
   value,
   onChange,

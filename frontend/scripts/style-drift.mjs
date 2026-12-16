@@ -47,7 +47,7 @@ export const KINDS = {
   },
   oneOffShadow: {
     pattern: /\bshadow-\[[^\]\s'"`]+\]/g,
-    instead: 'shadow-hairline, shadow-edge, shadow-float (or shadow-sm / md / lg)',
+    instead: 'shadow-hairline, shadow-edge, shadow-float, shadow-modal (or shadow-sm / md / lg)',
   },
 }
 

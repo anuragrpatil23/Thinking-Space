@@ -6,7 +6,7 @@ import UndertakingDetailDrawerBlock from '@/components/lego_blocks/integrations/
 import TaskDetailDrawerBlock from '@/components/lego_blocks/integrations/TaskDetailDrawerBlock'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import SegmentedToggleBlock from '@/components/lego_blocks/units/ui/SegmentedToggleBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
   STORAGE_KEYS,
   setJsonStorageItem,
@@ -361,7 +361,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
               as a fifth option, which was a category error — it is a chore, not
               a lens — so it lives in the chrome beside the sidebar toggle. */}
           <div className="absolute right-3 top-3 z-40">
-            <SegmentedToggleBlock
+            <WorkspaceSegmentedBlock
               value={orgView}
               onChange={setOrgView}
               ariaLabel="Organizer view"

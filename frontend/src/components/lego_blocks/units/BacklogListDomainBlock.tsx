@@ -216,34 +216,6 @@ export function nodeTitleWithoutTicket(node: NodeRecord): string {
   return title
 }
 
-export async function copyTextToClipboard(text: string): Promise<void> {
-  const normalized = text.trim()
-  if (!normalized) return
-
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(normalized)
-    return
-  }
-
-  if (typeof document === 'undefined') {
-    throw new Error('Clipboard API is unavailable in this runtime.')
-  }
-
-  const textarea = document.createElement('textarea')
-  textarea.value = normalized
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.left = '-9999px'
-  document.body.appendChild(textarea)
-  textarea.focus()
-  textarea.select()
-  const copied = document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!copied) {
-    throw new Error('Failed to copy text to clipboard.')
-  }
-}
-
 export function isTaskNode(node: NodeRecord): boolean {
   return node.type === 'task' || node.recordKind === 'task' || !!node.taskStatus
 }

@@ -80,6 +80,7 @@ export default {
         hairline: "var(--shadow-hairline)",
         edge: "var(--shadow-edge)",
         float: "var(--shadow-float)",
+        modal: "var(--shadow-modal)",
       },
       borderRadius: {
         lg: "var(--radius)",

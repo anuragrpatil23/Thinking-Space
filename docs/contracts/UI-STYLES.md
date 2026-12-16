@@ -27,7 +27,7 @@ change to one file.
 | lines | `border-border` (the default), `divide-border` | `border-gray-200` |
 | error, success, warning | `text-destructive`, `text-success`, `text-warning`; soft fills `bg-success/10`, borders `border-warning/30` | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
 | font size | `text-micro` 10px, `text-caption` 11px, `text-label` 12px, `text-body` 13px, `text-title` 15px, `text-heading` 20px; Tailwind's `text-lg` and up for larger | `text-[11.5px]` |
-| shadow | `shadow-hairline` (a 0.5px edge), `shadow-edge` (a sidebar's side), `shadow-float` (a popover), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+| shadow | `shadow-hairline` (a 0.5px edge), `shadow-edge` (a sidebar's side), `shadow-float` (a popover), `shadow-modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
