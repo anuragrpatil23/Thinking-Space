@@ -1063,16 +1063,16 @@
     background-color: var(--line);
   }
   /* The route, through the space its folders' arrows would take: an L per
-     folder, hanging from the middle of its own row up over `--rows` rows to
-     where the L above ends. One line beside the boxes, with square joins; it
-     starts under the first box and stops short of the last. */
+     folder, hanging from the middle of its own row up over `--rows` rows
+     toward the L above. Each L stands on its own: it starts a little below
+     the step above and stops short of the next step's line, so the route
+     reads as a flight of separate steps, not one joined line (2026-12-16). */
   .ltm-explorer-route-hook {
     position: absolute;
     bottom: calc(50% - 1px);
     box-sizing: border-box;
-    /* One indent and the line's own width: covers the next L's column. */
-    width: 16px;
-    height: calc(var(--rows) * 100% + 2px);
+    width: 8px;
+    height: calc(var(--rows) * 100% - 10px);
     margin-left: -1px;
     border: 0 solid var(--line);
     border-left-width: 2px;
@@ -1082,12 +1082,9 @@
   .ltm-explorer-route-hook[data-first='true'] {
     height: calc((var(--rows) - 0.5) * 100% - 3px);
   }
-  .ltm-explorer-route-hook[data-last='true'] {
-    width: 12px;
-  }
-  /* Round ends, which a border cannot have: a dot on each. */
-  .ltm-explorer-route-hook[data-first='true']::before,
-  .ltm-explorer-route-hook[data-last='true']::after {
+  /* Round ends, which a border cannot have: a dot on each end of every L. */
+  .ltm-explorer-route-hook::before,
+  .ltm-explorer-route-hook::after {
     content: '';
     position: absolute;
     width: 2px;
@@ -1095,11 +1092,11 @@
     border-radius: 50%;
     background-color: var(--line);
   }
-  .ltm-explorer-route-hook[data-first='true']::before {
+  .ltm-explorer-route-hook::before {
     top: -1px;
     left: -2px;
   }
-  .ltm-explorer-route-hook[data-last='true']::after {
+  .ltm-explorer-route-hook::after {
     right: -1px;
     bottom: -2px;
   }
