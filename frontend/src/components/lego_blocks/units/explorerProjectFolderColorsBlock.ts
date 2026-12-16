@@ -6,9 +6,11 @@ import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColors
 /**
  * Each project's own folder in the explorer wears the project's colour: the
  * one picked for it (on this device, then on the project), else its automatic
- * colour from the AI Activity palette. Only the root folder itself, never what
- * is inside it, so a nested project keeps its own colour. Roots outside the
- * vault (absolute paths) have no row in the explorer and are skipped.
+ * colour from the AI Activity palette, and so does every folder inside it.
+ * Rules come out shallowest first: in the style sheet the later of two equal
+ * selectors wins, so a project nested in another (sfdl/sfbike) keeps its own
+ * colour. Roots outside the vault (absolute paths) have no row in the explorer
+ * and are skipped.
  */
 export function projectFolderColorRulesBlock(
   projects: readonly ProjectBlock[],
@@ -23,8 +25,9 @@ export function projectFolderColorRulesBlock(
     for (const root of project.roots ?? []) {
       const folderPath = root.trim().replace(/\/+$/, '')
       if (!folderPath || folderPath.startsWith('/')) continue
-      rules.push({ id: `project:${key}:${folderPath}`, folderPath, color, includeDescendants: false })
+      rules.push({ id: `project:${key}:${folderPath}`, folderPath, color, includeDescendants: true })
     }
   }
-  return rules
+  const depth = (path: string) => path.split('/').length
+  return rules.sort((a, b) => depth(a.folderPath) - depth(b.folderPath))
 }
