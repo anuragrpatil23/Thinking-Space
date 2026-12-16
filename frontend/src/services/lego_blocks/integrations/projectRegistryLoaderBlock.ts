@@ -14,7 +14,6 @@ import {
   projectRegistryFromProjectsBlock,
   setCachedProjectAliasesBlock,
   setCachedProjectColorsBlock,
-  setCachedProjectKeysBlock,
   setCachedProjectNamesBlock,
   setCachedProjectRegistryBlock,
 } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -50,7 +49,6 @@ export async function loadProjectRegistryBlock(): Promise<void> {
     // Aliases come only from defined projects — `projects.md` has no way to
     // express them, so a vault still on the fallback simply has none.
     setCachedProjectAliasesBlock(projectAliasesFromProjectsBlock(projects))
-    setCachedProjectKeysBlock(projects.map(p => p.key).filter(Boolean))
     setCachedProjectColorsBlock(
       Object.fromEntries(
         projects.filter(p => p.key && p.color).map(p => [p.key, p.color]),
