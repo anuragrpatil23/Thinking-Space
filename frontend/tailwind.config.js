@@ -52,6 +52,34 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive) / <alpha-value>)",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success) / <alpha-value>)",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning) / <alpha-value>)",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+      },
+      /* The type scale (docs/contracts/UI-STYLES.md). Steps are the pixel
+         sizes the app used most, so moving text-[11px] to text-caption keeps
+         the look. Size only: line height stays as each place sets it. */
+      fontSize: {
+        micro: "10px",
+        caption: "11px",
+        label: "12px",
+        body: "13px",
+        title: "15px",
+        heading: "20px",
+      },
+      boxShadow: {
+        hairline: "var(--shadow-hairline)",
+        edge: "var(--shadow-edge)",
+        float: "var(--shadow-float)",
       },
       borderRadius: {
         lg: "var(--radius)",

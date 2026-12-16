@@ -171,3 +171,4 @@ Then the edges:
 - View switches both in the sidebar and on the page for the same thing.
 - A box added to hold a fact that has no home. Find its home, or fix the data.
 - Placeholder text doing a label's job.
+- A fixed grey, a pixel font size or a hand-tuned shadow (`text-zinc-500`, `text-[11px]`, `shadow-[…]`). Use the named styles in [contracts/UI-STYLES.md](../contracts/UI-STYLES.md), so the tab matches the app and follows its theme.

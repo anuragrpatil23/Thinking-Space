@@ -1,0 +1,51 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+// @ts-expect-error plain ES module script, no type declarations
+import { BASELINE, KINDS, countStyleDrift } from '../scripts/style-drift.mjs'
+
+// Styling that bypasses the app's named styles (fixed greys, pixel font sizes,
+// palette status colours, hex values, one-off shadows) may only go down. The
+// baseline is today's count per file; a new file starts at zero. When a count
+// falls, the baseline is tightened so it cannot creep back up.
+// Contract: docs/contracts/UI-STYLES.md.
+
+type Counts = Record<string, Record<string, number>>
+
+const current: Counts = countStyleDrift()
+const baseline: Counts = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf-8')) : {}
+const kinds = Object.keys(KINDS as Record<string, unknown>)
+
+function compare(pick: (now: number, before: number) => boolean): string[] {
+  const out: string[] = []
+  const files = new Set([...Object.keys(current), ...Object.keys(baseline)])
+  for (const file of [...files].sort()) {
+    for (const kind of kinds) {
+      const now = current[file]?.[kind] ?? 0
+      const before = baseline[file]?.[kind] ?? 0
+      if (pick(now, before)) out.push(`${file}: ${kind} ${before} → ${now}`)
+    }
+  }
+  return out
+}
+
+describe('style drift', () => {
+  it('has a baseline', () => {
+    expect(existsSync(BASELINE)).toBe(true)
+  })
+
+  it('adds no styling that bypasses the named styles', () => {
+    const rose = compare((now, before) => now > before)
+    const hint = (KINDS as Record<string, { instead: string }>)
+    expect(
+      rose,
+      `Use the named styles instead (docs/contracts/UI-STYLES.md):\n${kinds.map(k => `  ${k}: ${hint[k].instead}`).join('\n')}`,
+    ).toEqual([])
+  })
+
+  it('keeps the baseline tight', () => {
+    expect(
+      compare((now, before) => now < before),
+      'Counts fell. Good: run `npm run style:tighten` in frontend/ and commit tests/styleDriftBaseline.json.',
+    ).toEqual([])
+  })
+})

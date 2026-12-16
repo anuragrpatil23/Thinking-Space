@@ -35,6 +35,19 @@
     --input: var(--ltm-theme-border-hsl, 0 0% 90%);
     --ring: var(--ltm-theme-ring-hsl, 0 0% 9%);
     --radius: var(--ltm-theme-radius, 0.75rem);
+    /* Status tones and shadows (docs/contracts/UI-STYLES.md). Values match the
+       fixed classes the app used most (red-600, emerald-700, amber-700), so
+       moving onto them keeps today's look. --destructive was used by ~230
+       classes before it existed, which rendered with no colour at all. */
+    --destructive: var(--ltm-theme-destructive-hsl, 0 72% 51%);
+    --destructive-foreground: 0 0% 100%;
+    --success: var(--ltm-theme-success-hsl, 163 94% 24%);
+    --success-foreground: 0 0% 100%;
+    --warning: var(--ltm-theme-warning-hsl, 26 90% 37%);
+    --warning-foreground: 0 0% 100%;
+    --shadow-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.09);
+    --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.18);
+    --shadow-float: 0 6px 24px -8px rgba(0, 0, 0, 0.18);
     --safe-area-inset-top: env(safe-area-inset-top, 0px);
     --safe-area-inset-right: env(safe-area-inset-right, 0px);
     --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
@@ -61,6 +74,15 @@
     --border: var(--ltm-theme-border-hsl, 0 0% 20%);
     --input: var(--ltm-theme-border-hsl, 0 0% 20%);
     --ring: var(--ltm-theme-ring-hsl, 0 0% 83%);
+    /* red-400, emerald-400, amber-400: the dark-mode pairs the app used most. */
+    --destructive: var(--ltm-theme-destructive-hsl, 0 91% 71%);
+    --destructive-foreground: 0 0% 9%;
+    --success: var(--ltm-theme-success-hsl, 158 64% 52%);
+    --success-foreground: 0 0% 9%;
+    --warning: var(--ltm-theme-warning-hsl, 43 96% 56%);
+    --warning-foreground: 0 0% 9%;
+    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+    --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
   }
 }
 
