@@ -244,6 +244,8 @@ import {
 } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import { consumeRecentExcalidrawCrashMarkerBlock } from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
+import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
+import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 
 type NavIcon = ComponentType<{ className?: string }>
 
@@ -435,7 +437,7 @@ function escapeCssAttrValueBlock(value: string): string {
     .replace(/"/g, '\\"')
 }
 
-function buildExplorerFolderColorCssBlock(rules: ExplorerFolderColorPreferenceBlock[]): string {
+function buildExplorerFolderColorCssBlock(rules: ExplorerFolderColorPreferenceBlock[], scope = ''): string {
   if (!Array.isArray(rules) || rules.length === 0) return ''
   const blocks: string[] = []
   for (const rule of rules) {
@@ -444,11 +446,11 @@ function buildExplorerFolderColorCssBlock(rules: ExplorerFolderColorPreferenceBl
     if (!path || !color) continue
     const escapedPath = escapeCssAttrValueBlock(path)
     const selectors = [
-      `.ltm-app-shell .ltm-explorer-folder-row[data-path="${escapedPath}"] .ltm-explorer-folder-icon`,
+      `${scope}.ltm-app-shell .ltm-explorer-folder-row[data-path="${escapedPath}"] .ltm-explorer-folder-icon`,
     ]
     if (rule.includeDescendants) {
       selectors.push(
-        `.ltm-app-shell .ltm-explorer-folder-row[data-path^="${escapedPath}/"] .ltm-explorer-folder-icon`,
+        `${scope}.ltm-app-shell .ltm-explorer-folder-row[data-path^="${escapedPath}/"] .ltm-explorer-folder-icon`,
       )
     }
     blocks.push(`${selectors.join(',\n')} { color: ${color}; }`)
@@ -1185,9 +1187,16 @@ function App() {
     '--ltm-safe-bottom': `${bottomInset}px`,
     '--ltm-safe-left': `${leftInset}px`,
   }) as CSSProperties, [bottomInset, leftInset, rightInset, topInset])
+  // A project's own folder wears the project's colour, and that wins over the
+  // folder rules from Settings (it comes later in the sheet, same specificity).
+  const { projects } = useProjectsBlock()
   const explorerFolderColorCss = useMemo(
-    () => buildExplorerFolderColorCssBlock(explorerFolderColorRules),
-    [explorerFolderColorRules],
+    () => [
+      buildExplorerFolderColorCssBlock(explorerFolderColorRules),
+      buildExplorerFolderColorCssBlock(projectFolderColorRulesBlock(projects, false)),
+      buildExplorerFolderColorCssBlock(projectFolderColorRulesBlock(projects, true), '.dark '),
+    ].filter(Boolean).join('\n'),
+    [explorerFolderColorRules, projects],
   )
   const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   // Drive the explorer selected-row highlight via a root CSS var so it applies
