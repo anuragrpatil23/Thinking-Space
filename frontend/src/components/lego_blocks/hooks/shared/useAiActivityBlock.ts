@@ -99,6 +99,7 @@ export type ReadingSourceFilter =
   | 'reading-md'
   | 'reading-draw'
   | 'reading-pdf'
+  | 'reading-epub'
   | 'working-app'
 
 /** Per-reading-source counts for the sub-source pill labels. */
@@ -108,6 +109,7 @@ export interface ReadingCounts {
   readingMd: number
   readingDraw: number
   readingPdf: number
+  readingEpub: number
   workingApp: number
 }
 
@@ -226,6 +228,7 @@ const VALID_READING_SOURCES: ReadonlySet<ReadingSourceFilter> = new Set([
   'reading-md',
   'reading-draw',
   'reading-pdf',
+  'reading-epub',
   'working-app',
 ])
 
@@ -526,6 +529,7 @@ export function useAiActivityBlock(
     let readingMd = 0
     let readingDraw = 0
     let readingPdf = 0
+    let readingEpub = 0
     let workingApp = 0
     for (const s of enrichedSessions) {
       const sStart = Date.parse(s.startedIso)
@@ -539,13 +543,14 @@ export function useAiActivityBlock(
       else if (src === 'reading-md') readingMd += 1
       else if (src === 'reading-draw') readingDraw += 1
       else if (src === 'reading-pdf') readingPdf += 1
+      else if (src === 'reading-epub') readingEpub += 1
       else if (src === 'working-app') workingApp += 1
       else if (src === 'claude-code') claudeCode += 1
     }
-    const reading = memorized + readingMd + readingDraw + readingPdf + workingApp
+    const reading = memorized + readingMd + readingDraw + readingPdf + readingEpub + workingApp
     return {
       sourceCounts: { claudeCode, codex, chatgpt, grok, reading },
-      readingCounts: { all: reading, memorized, readingMd, readingDraw, readingPdf, workingApp },
+      readingCounts: { all: reading, memorized, readingMd, readingDraw, readingPdf, readingEpub, workingApp },
     }
   }, [enrichedSessions, startIso, endIso])
 

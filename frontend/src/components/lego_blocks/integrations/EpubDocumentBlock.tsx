@@ -4,6 +4,12 @@ import { ALargeSmall, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import type { FoliateRelocateDetail, FoliateTocItem, View } from '@/vendor/foliate-js/view.js'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
+import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
+import {
+  READING_PRESENCE_EVENT_BLOCK,
+  useReadingAttentionBlock,
+} from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -44,6 +50,12 @@ import {
   writeEpubReadingPositionBlock,
   type EpubReaderPrefsBlock,
 } from '@/services/lego_blocks/units/epubReaderBlock'
+import {
+  PDF_MARK_PALETTE_BLOCK,
+  readPdfMarkStyleBlock,
+  writePdfMarkStyleBlock,
+  type PdfMarkStyleBlock,
+} from '@/services/lego_blocks/units/pdfMarkStyleBlock'
 import {
   PDF_PAPER_THEME_BACKGROUNDS_BLOCK,
   readPdfPaperThemeBlock,
@@ -181,6 +193,9 @@ interface EpubDocumentBlockProps {
   slotSelector?: string
   renderSlot?: (data: Record<string, string>) => ReactNode
   active?: boolean
+  /** Measure reading attention on this book (the workspace reader, not a
+   *  preview). Never for a book assembled in memory (`loadFile`). */
+  countsAsReading?: boolean
   /** Where the document header wants the toolbar docked; null floats it. */
   toolbarHost?: HTMLElement | null
   /** Height of header chrome laid over the top of this area, in px. */
@@ -209,6 +224,7 @@ export default function EpubDocumentBlock({
   slotSelector,
   renderSlot,
   active = true,
+  countsAsReading = false,
   toolbarHost = null,
   topInset = 0,
   className,
@@ -251,6 +267,19 @@ export default function EpubDocumentBlock({
   const look: PdfPaperThemeBlock = isDark && paperTheme === 'original' ? 'night' : paperTheme
 
   const electronRuntime = isElectron()
+
+  /* Reading attention, as the PDF and markdown readers measure it. The book's
+     pages are iframes, whose input never reaches this document, so the open
+     effect forwards it to the reader's root as a presence event; a page turn
+     counts too. Position is the fraction through the book, which is the only
+     place a reflowing book has. */
+  const surfaceVisible = useRouteActivityBlock()
+  const signalPresenceBlock = useCallback(() => {
+    themeScopeRef.current?.dispatchEvent(new Event(READING_PRESENCE_EVENT_BLOCK))
+  }, [themeScopeRef])
+  const signalPresenceRef = useRef(signalPresenceBlock)
+  signalPresenceRef.current = signalPresenceBlock
+  const positionSampler = useCallback(() => placeRef.current.fraction, [])
   const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock()
 
   const flowRef = useRef(prefs.flow)
@@ -282,10 +311,20 @@ export default function EpubDocumentBlock({
   /* Highlights. Off for a book assembled in memory (`loadFile`): it is rebuilt
      from its sources, and a mark's address would not survive the rebuild. */
   const placeRef = useRef({ fraction: 0, chapter: '' })
+  /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
+     reader: one choice for both formats. */
+  const [markStyle, setMarkStyle] = useState<PdfMarkStyleBlock>(readPdfMarkStyleBlock)
+  const markStyleRef = useRef(markStyle)
+  markStyleRef.current = markStyle
+  const applyMarkStyleBlock = useCallback((next: PdfMarkStyleBlock) => {
+    setMarkStyle(next)
+    writePdfMarkStyleBlock(next)
+  }, [])
   const marks = useEpubReadingMarksBlock({
     path,
     enabled: !loadFile,
     getPlace: () => placeRef.current,
+    getPenStyle: () => markStyleRef.current,
   })
   const marksRef = useRef(marks)
   marksRef.current = marks
@@ -498,6 +537,7 @@ export default function EpubDocumentBlock({
           setLocation({ fraction, chapter: detail.tocItem?.label?.trim() ?? '', href: detail.tocItem?.href ?? null })
           placeRef.current = { fraction, chapter: detail.tocItem?.label?.trim() ?? '' }
           marksRef.current.dismiss()
+          signalPresenceRef.current()
           if (detail.cfi) writeEpubReadingPositionBlock(path, detail.cfi, fraction)
           const page = (view?.renderer as unknown as EpubPageFlipRendererBlock | undefined)?.page
           setPageSide(typeof page === 'number' ? epubSinglePageSideBlock(page) : null)
@@ -515,6 +555,9 @@ export default function EpubDocumentBlock({
         view.addEventListener('load', (event) => {
           const doc = (event as CustomEvent<{ doc: Document }>).detail.doc
           doc.addEventListener('wheel', (wheelEvent) => turnWheelRef.current(wheelEvent), { passive: false })
+          for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
+            doc.addEventListener(type, () => signalPresenceRef.current(), { passive: true })
+          }
           for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
             doc.addEventListener(type, (touchEvent) => swipeHandlerRef.current(touchEvent), { capture: true, passive: false })
           }
@@ -629,6 +672,16 @@ export default function EpubDocumentBlock({
     { key: 'scrolled', label: 'Continuous scroll', checked: prefs.flow === 'scrolled', onClick: () => applyPrefsBlock({ ...prefs, flow: 'scrolled' }) },
   ], [applyPrefsBlock, prefs])
 
+  useReadingAttentionBlock(
+    countsAsReading && !loadFile ? path : null,
+    surfaceVisible && active && !loading && error === null,
+    {
+      surfaceRef: themeScopeRef,
+      positionSampler,
+      inputs: { surfaceVisible, active, loading, errored: error !== null },
+    },
+  )
+
   const percent = Math.round(location.fraction * 100)
 
   const toolbarControls = (
@@ -680,6 +733,10 @@ export default function EpubDocumentBlock({
         entries={typeEntries}
       />
       <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={applyPaperThemeBlock} />
+      {/* What the Apple Pencil does on the page: draw, highlight or erase.
+          A finger still scrolls and selects. Not for a book assembled in
+          memory, which keeps no marks. */}
+      {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} className="px-2.5" />}
 
       <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
@@ -825,7 +882,7 @@ export default function EpubDocumentBlock({
           key={marks.activeMark.id}
           anchor={marks.activeMark}
           boundsTop={themeScopeRef.current?.getBoundingClientRect().top ?? 0}
-          colors={marks.colors}
+          colors={marks.activeEntry.mark.kind === 'ink' ? PDF_MARK_PALETTE_BLOCK : marks.colors}
           colorKey={marks.activeEntry.mark.color}
           quote={marks.activeEntry.mark.quote}
           note={marks.activeEntry.mark.note ?? ''}

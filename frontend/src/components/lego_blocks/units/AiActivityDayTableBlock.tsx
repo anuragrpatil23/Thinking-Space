@@ -777,6 +777,8 @@ export default function AiActivityDayTableBlock({
                                   ? 'Working in the app (a gap, Drops, a company) — measured attention on that page; duration is real, there’s no transcript.'
                                 : c.source === 'reading-pdf'
                                   ? 'Reading session (PDF) — measured attention, recorded per page; duration is real, there’s no transcript.'
+                                : c.source === 'reading-epub'
+                                  ? 'Reading session (EPUB) — measured attention on the book, with how far through it you got; duration is real, there’s no transcript.'
                                   : 'Reading session (Markdown) — measured attention on the document; duration is real, there’s no transcript.'}
                           </span>
                         ) : c.source === 'claude-code' || c.source === 'codex' ? (

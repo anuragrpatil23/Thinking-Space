@@ -15,6 +15,7 @@ export type ActivitySource =
   | 'reading-md'
   | 'reading-draw'
   | 'reading-pdf'
+  | 'reading-epub'
   /** Measured attention on an app surface that is not a document — a gap
    *  page, the Drops list. Thinking done in the app, filed like reading. */
   | 'working-app'
@@ -34,6 +35,7 @@ export const READING_SOURCES: ReadonlySet<ActivitySource> = new Set<ActivitySour
   'reading-md',
   'reading-draw',
   'reading-pdf',
+  'reading-epub',
   'working-app',
 ])
 

@@ -3090,6 +3090,7 @@ function ReaderDocumentRuntimeBlock({
             <EpubDocumentBlock
               path={path}
               active={active}
+              countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
               toolbarHost={topBarHidden ? null : toolbarHost}
               topInset={topBarHidden ? 0 : chromeHeight}
               className="h-full"

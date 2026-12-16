@@ -65,7 +65,13 @@ import {
  * keydown + pointerdown already establish presence, so the highest-frequency
  * listener comes off the more common surface entirely.
  */
-const TEXT_PRESENCE_EVENTS = ['pointerdown', 'wheel', 'scroll'] as const
+/** A sign of presence a surface reports for itself, dispatched on its own
+ *  root (`surfaceRef`). For input this hook cannot hear: events inside an
+ *  iframe never reach the parent document, and an EPUB's pages are iframes,
+ *  so the book forwards its readers' touches, wheels and keys as this. */
+export const READING_PRESENCE_EVENT_BLOCK = 'ts-reading-presence'
+
+const TEXT_PRESENCE_EVENTS = ['pointerdown', 'wheel', 'scroll', READING_PRESENCE_EVENT_BLOCK] as const
 const CANVAS_PRESENCE_EVENTS = [...TEXT_PRESENCE_EVENTS, 'pointermove'] as const
 
 /** Ignore presence events closer together than this. The accumulator only
@@ -108,6 +114,11 @@ export interface ReadingAttentionOptions {
   uuid?: string | null
   canvasSamplers?: CanvasSamplersBlock | null
   pageSampler?: PdfPageSampler | null
+  /** How far through the document the reader is, 0..1, for a surface whose
+   *  position is not a scroll offset (an EPUB: a CFI, read as a fraction of
+   *  the book). Sampled on every credited signal and recorded as the `scroll`
+   *  where, which is the same idea: deepest point and where it ended. */
+  positionSampler?: (() => number | null) | null
   /**
    * The surface's own reasons for the `attending` it passed, recorded with
    * every sitting boundary.
@@ -133,6 +144,7 @@ export interface ReadingAttentionOptions {
 function sourceForPath(path: string): ThinkingspaceReadingSource {
   if (isExcalidrawPathBlock(path)) return 'reading-draw'
   if (/\.pdf$/i.test(path)) return 'reading-pdf'
+  if (/\.epub$/i.test(path)) return 'reading-epub'
   return 'reading-md'
 }
 
@@ -381,6 +393,12 @@ export function useReadingAttentionBlock(
         lastCheckpointRef.current = at
         const snapshot = buildRecord({ silent: true })
         if (snapshot) checkpointReadingJournalBlock(snapshot)
+      }
+      const position = optionsRef.current.positionSampler?.() ?? null
+      if (position !== null && Number.isFinite(position)) {
+        const ratio = Math.min(1, Math.max(0, position))
+        endScrollRef.current = ratio
+        if (ratio > maxScrollRef.current) maxScrollRef.current = ratio
       }
       if (pdfRef.current) {
         const page = optionsRef.current.pageSampler?.() ?? null

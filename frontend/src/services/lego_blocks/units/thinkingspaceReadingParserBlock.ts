@@ -6,7 +6,7 @@
 // *measured attention* (`activeMs`) rather than how long the document was
 // open — see readingAttentionBlock for how that is accounted. The document
 // title is the bucket so the panel groups by what was read/drawn; the record's
-// `source` ('reading-md' | 'reading-draw' | 'reading-pdf' | 'working-app') drives the
+// `source` ('reading-md' | 'reading-draw' | 'reading-pdf' | 'reading-epub' | 'working-app') drives the
 // sub-source pill.
 
 import type {
@@ -20,7 +20,7 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import type { PdfPageDwellBlock } from '@/services/lego_blocks/units/pdfAttentionBlock'
 
 export type ThinkingspaceReadingSource =
-  Extract<ActivitySource, 'reading-md' | 'reading-draw' | 'reading-pdf' | 'working-app'>
+  Extract<ActivitySource, 'reading-md' | 'reading-draw' | 'reading-pdf' | 'reading-epub' | 'working-app'>
 
 /** How a span's duration came to be known. The distinction is the point of the
  *  record: a number the app observed and a number a person asserted must never
@@ -39,7 +39,8 @@ export type ThinkingspaceReadingMethod = 'measured' | 'declared'
 export type ThinkingspaceReadingWhere =
   | {
       kind: 'scroll'
-      /** Deepest point reached, as a fraction of scrollable height. */
+      /** Deepest point reached, as a fraction of scrollable height (for an
+       *  EPUB, of the whole book: a reflowing book has no fixed pages). */
       max: number
       /** Where the sitting ended. With `max`, this answers "did I bounce off,
        *  and where" with no block-level anchoring at all. */
@@ -144,7 +145,7 @@ export function readingTitleFromPathBlock(filePath: string): string {
   const base = filePath.split('/').pop() ?? filePath
   return base
     .replace(/\.excalidraw\.md$/i, '')
-    .replace(/\.(excalidraw|md|pdf)$/i, '')
+    .replace(/\.(excalidraw|md|pdf|epub)$/i, '')
     .trim() || filePath
 }
 

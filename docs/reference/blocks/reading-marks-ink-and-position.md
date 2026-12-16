@@ -49,6 +49,28 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     listened for inside each section's iframe document and its rects are moved
     into window coordinates. Off for books assembled in memory (`loadFile`).
     Re-finding by quote when a CFI no longer resolves is not done.
+  - **EPUB Pencil (2026-12-16)**: the PDF reader's pen menu
+    (`PdfMarkSettingsBlock`, Draw / Highlight / Erase, same stored choice) is
+    in the EPUB toolbar, and the pen is heard inside each section iframe by
+    `useEpubReadingMarksBlock`. Stylus touches are cancelled at `touchstart`
+    with `stopImmediatePropagation` so neither the page-turn swipe nor foliate
+    sees them. Characters are found with `caretRangeFromPoint`, not by
+    measuring runs (a book paragraph is one text node over many lines and
+    columns), so the page keeps `user-select` on and selection is refused via
+    `selectstart` while the pen is down. Highlight = the band of carets the nib
+    crossed, widened to whole words, saved as an ordinary CFI text mark.
+    Draw = an `ink` mark anchored to the nearest block (`loc.cfi` = CFI of a
+    range around that element, `loc.block` = its text), points in thousandths
+    of the block's first box width from its top-left
+    (`epubPencilGeometryBlock`), so a note moves and scales with its
+    paragraph on reflow. Ink is drawn in foliate's overlayer from the boxes
+    foliate hands the draw (first box = origin). **Taps are hit-tested by the
+    hook, not foliate** (a capture `click` on the section document): foliate
+    hit-tests by the range's boxes, which for ink is the whole paragraph.
+    Several marks at one CFI (ink notes beside one block, or a highlight of
+    exactly that block) are one foliate annotation drawn together. Not done:
+    ink on words redrawn as a decoration after reflow (HIGHLIGHTS.md "Ink"),
+    and an on-device check of the caret hit-test with selection refused.
   - **Open at a mark** (`readingJumpBlock`): the Reading tab leaves a one-shot,
     in-memory note (path + page / CFI / mark id) and navigates to the file; the
     reader takes it once it has the document. It expires after 30s so a reader
