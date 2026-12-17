@@ -14,8 +14,8 @@ import { cn } from '@/lib/utils'
 export interface RssReadingRemovalBlock {
   /** Articles picked to be removed */
   picked: number
-  /** Of those, the ones the list is not showing now */
-  unseen: number
+  /** Whether the list has any read article that may go */
+  any: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -47,7 +47,7 @@ export default function RssReadingBarBlock({
   const row = 'flex h-[30px] items-center'
   const icon = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
   if (removal) {
-    const { picked, unseen } = removal
+    const { picked, any } = removal
     const button = cn('inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 text-body font-medium transition-colors', FOCUS_RING_CLASS_BLOCK)
     return (
       <div className="shrink-0 space-y-2 border-b border-border bg-destructive-vivid/5 px-3 pb-2 pt-2.5">
@@ -65,9 +65,9 @@ export default function RssReadingBarBlock({
           </button>
         </div>
         <p aria-live="polite" className="flex min-h-7 items-center text-label leading-tight text-foreground/80">
-          {picked === 0
-            ? 'Nothing picked. Click a story to pick it.'
-            : `${picked} picked${unseen > 0 ? `, ${unseen} of them not in this list` : ''}. Click a story to keep it.`}
+          {picked > 0 ? `${picked} picked from this list. Click a story to keep it.`
+            : any ? 'Nothing picked. Click a story to pick it.'
+              : 'No read story here to remove. Kept, important and tagged ones stay.'}
         </p>
       </div>
     )

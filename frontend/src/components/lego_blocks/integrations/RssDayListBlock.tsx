@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Layers } from 'lucide-react'
 import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock, type RssThemeDigestBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { cn } from '@/lib/utils'
 
@@ -91,6 +92,7 @@ export function RssDayListBlock({
   toggleSourceFolded,
   onSourceFilter,
   selectedItemId,
+  pendingDeleteIds,
   handleItemClick,
   onItemKeyDown,
   registerItemButton,
@@ -108,6 +110,8 @@ export function RssDayListBlock({
   toggleSourceFolded: (key: string) => void
   onSourceFilter: (feedIds: string[]) => void
   selectedItemId: string | null
+  /** Set while read articles are being removed: the ones picked */
+  pendingDeleteIds: Set<string> | null
   handleItemClick: (item: RssFeedItemBlock, rowId: string) => void
   onItemKeyDown: (rowId: string, event: KeyboardEvent<HTMLButtonElement>) => void
   registerItemButton: (rowId: string, node: HTMLButtonElement | null) => void
@@ -147,6 +151,7 @@ export function RssDayListBlock({
             {!folded && day.sources.map(source => {
               const key = `${day.day}|${source.feedId}`
               const sourceFolded = foldedSources.has(key)
+              const going = pendingDeleteIds ? rssStoriesGoingBlock(source.stories, pendingDeleteIds) : 0
               const unread = source.stories.filter(story => !story.read).length
               if (sourceFolded) idx += source.stories.length
               return (
@@ -167,6 +172,7 @@ export function RssDayListBlock({
                         ? `${source.digest.sources.length} ${source.digest.sources.length === 1 ? 'source' : 'sources'}`
                         : unread > 0 ? `${unread} of ${source.stories.length}` : source.stories.length}
                     </span>
+                    {going > 0 && <span className="shrink-0 normal-case tracking-normal text-destructive">{going} will go</span>}
                   </button>
                   {/* A theme is not a source: "only this" filters by outlet */}
                   {!source.feedId.startsWith('theme:') && <button
@@ -191,8 +197,8 @@ export function RssDayListBlock({
                       alsoInLabel={others?.label}
                       alsoInTitle={others?.title}
                       isSelected={selectedItemId === story.lead.item.id}
-                      isPendingDelete={false}
-                      deleteMode={false}
+                      isPendingDelete={pendingDeleteIds?.has(story.lead.item.id) ?? false}
+                      deleteMode={pendingDeleteIds !== null}
                       handleItemClick={handleItemClick}
                       onItemKeyDown={onItemKeyDown}
                       registerItemButton={registerItemButton}

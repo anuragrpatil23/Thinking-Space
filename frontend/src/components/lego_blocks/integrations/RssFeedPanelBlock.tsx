@@ -13,6 +13,8 @@ import RssFeedPanelHeaderBlock from './RssFeedPanelHeaderBlock'
 import { RssFeedSectionBlock, RssFeedTreeBlock } from './RssFeedTreeBlock'
 import { RssReadingListBlock, RssReadingSourcesBlock } from './RssReadingListBlock'
 import RssReadingBarBlock from './RssReadingBarBlock'
+import { useRssRemovalBlock, useRssRemovalPicksBlock } from '@/components/lego_blocks/hooks/shared/useRssRemovalBlock'
+import { rssItemRemovableBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { useRssListChoicesBlock } from '@/components/lego_blocks/hooks/shared/useRssListChoicesBlock'
 import { useExpandedSetBlock } from '@/components/lego_blocks/hooks/shared/useExpandedSetBlock'
 import {
@@ -126,8 +128,19 @@ export default function RssFeedPanelBlock({
     hasFeedsConfigured, refresh,
   } = useRssFeedsBlock()
   const {
-    readableTab, chooseReadableTab, unreadOnly, toggleUnreadOnly, sourceFilter, chooseSourceFilter, groupBy, toggleGroupBy, setGroupBy,
+    readableTab, chooseReadableTab, unreadOnly: unreadChosen, toggleUnreadOnly, sourceFilter, chooseSourceFilter, groupBy, toggleGroupBy, setGroupBy,
   } = useRssListChoicesBlock()
+  const [focusedFeedId, setFocusedFeedId] = useState<string | null>(null)
+  // "Remove read articles" works on the list as it is narrowed now, and shows each one it
+  // would take: Unread is off while it runs, and a timeline gives way to the list.
+  const [viewBefore, setViewBefore] = useState<RssViewModeBlock | null>(null)
+  const endRemoval = useCallback(() => {
+    setViewBefore(null)
+    if (viewBefore) setViewMode(viewBefore)
+  }, [viewBefore])
+  const removal = useRssRemovalBlock([day, native && readableTab, focusedFeedId, native && sourceFilter.join(',')].join('|'), endRemoval)
+  const deleteMode = removal.active
+  const unreadOnly = unreadChosen && !deleteMode
   const feeds = useMemo(() => {
     if (!native) return allFeeds
     const narrowed = allFeeds.map(feed => ({
@@ -142,11 +155,7 @@ export default function RssFeedPanelBlock({
   // Persisted in localStorage so the state survives navigation.
   const { expanded: expandedFeedIds, toggle: toggleFeedExpanded, setAll: setExpandedFeeds } = useExpandedSetBlock('ltm-rss-expanded-feeds')
   const { expanded: expandedGroupIds, toggle: toggleGroupExpanded, setAll: setExpandedGroups } = useExpandedSetBlock('ltm-rss-expanded-groups')
-  const [focusedFeedId, setFocusedFeedId] = useState<string | null>(null)
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
-  // Delete-preview mode
-  const [deleteMode, setDeleteMode] = useState(false)
-  const [pendingDeleteIds, setPendingDeleteIds] = useState<Set<string>>(new Set())
   // Row buttons keyed by rowId, so arrow keys can move DOM focus between them.
   const itemButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   // Row of the article currently open in the reader — anchors its next/prev.
@@ -175,15 +184,10 @@ export default function RssFeedPanelBlock({
     if (updated.read && others?.some(other => !other.read)) setRssItemsReadBlock(others.filter(other => !other.read), true)
   }, [])
 
+  const togglePickRef = useRef<(itemId: string) => void>(() => {})
   const handleItemClick = useCallback((item: RssFeedItemBlock, rowId: string) => {
     if (deleteMode) {
-      // Toggle selection in delete-preview mode
-      setPendingDeleteIds(prev => {
-        const next = new Set(prev)
-        if (next.has(item.id)) next.delete(item.id)
-        else next.add(item.id)
-        return next
-      })
+      togglePickRef.current(item.id)
       return
     }
     setSelectedItemId(item.id)
@@ -220,34 +224,6 @@ export default function RssFeedPanelBlock({
     if (viewMode === 'reels' && !reelsAvailable) setViewMode('timeline')
   }, [viewMode, reelsAvailable])
 
-  // First click: enter delete-preview mode, select all eligible items
-  const handleEnterDeleteMode = useCallback((feedId?: string) => {
-    const eligible = feeds
-      .filter(f => !feedId || f.feedId === feedId)
-      .flatMap(f => f.items.filter(i =>
-        i.read && !i.important && !i.keep && (!i.tags || i.tags.length === 0),
-      ))
-    if (eligible.length === 0) return
-    setPendingDeleteIds(new Set(eligible.map(i => i.id)))
-    setDeleteMode(true)
-  }, [feeds])
-
-  // Second click: commit the deletion
-  const handleConfirmDelete = useCallback(() => {
-    if (pendingDeleteIds.size === 0) {
-      setDeleteMode(false)
-      return
-    }
-    removeRssItemsBlock([...pendingDeleteIds])
-    setDeleteMode(false)
-    setPendingDeleteIds(new Set())
-  }, [pendingDeleteIds])
-
-  const handleCancelDeleteMode = useCallback(() => {
-    setDeleteMode(false)
-    setPendingDeleteIds(new Set())
-  }, [])
-
   const toggleCollapsed = useCallback((feedId: string) => {
     toggleFeedExpanded(feedId)
   }, [toggleFeedExpanded])
@@ -282,6 +258,19 @@ export default function RssFeedPanelBlock({
     if (chosenSources.length > 0) return inboxFeeds.filter(feed => chosen.has(feed.feedId))
     return chosen.size > 0 && inboxFeeds.some(feed => chosen.has(feed.feedId)) ? inboxFeeds.filter(feed => chosen.has(feed.feedId)) : inboxFeeds
   }, [inboxFeeds, sourceFilter, chosenSources])
+  // All that may go: what this list holds, nothing it is narrowed away from
+  const listed = useMemo(() => (deleteMode ? (dayMode ? filteredInboxFeeds : visibleFeeds).flatMap(feed => feed.items) : []), [deleteMode, dayMode, filteredInboxFeeds, visibleFeeds])
+  const { picks: pendingDeleteIds, toggle: togglePick } = useRssRemovalPicksBlock(removal, listed)
+  togglePickRef.current = togglePick
+  const startRemoval = () => {
+    if (!dayMode && !visibleFeeds.some(feed => feed.items.some(rssItemRemovableBlock))) return
+    if (viewMode === 'timeline') { setViewBefore(viewMode); setViewMode('compact') }
+    removal.start()
+  }
+  const confirmRemoval = () => {
+    removeRssItemsBlock([...pendingDeleteIds])
+    removal.end()
+  }
   // Grouping every day's stories is the costly step; deferred so a backlog
   // still streaming in never holds up scrolling or the keyboard.
   const deferredInboxFeeds = useDeferredValue(filteredInboxFeeds)
@@ -617,7 +606,6 @@ export default function RssFeedPanelBlock({
   )
 
   if (reading) {
-    const inList = deleteMode ? new Set(dayInbox.flatMap(d => d.sources.flatMap(source => source.stories.map(story => story.lead.item.id)))) : null
     const failed = chosenSources.length === 1 ? columnSources.find(source => source.feedId === chosenSources[0] && source.error) : undefined
     const empty = failed ? `${failed.name} is not loading: ${failed.error}`
       : loadingFeedIds.size > 0 ? 'Loading the stories…'
@@ -639,16 +627,10 @@ export default function RssFeedPanelBlock({
             viewMode={viewMode}
             onToggleViewMode={cycleViewMode}
             onMarkAllRead={() => markAllRssItemsReadBlock()}
-            // The picks are shown on the list's rows, so from the timeline it goes to the list
-            onStartRemoval={() => { setTimelineViewMode('compact'); handleEnterDeleteMode() }}
+            onStartRemoval={startRemoval}
             refreshing={refreshing}
             onRefresh={refresh}
-            removal={inList && {
-              picked: pendingDeleteIds.size,
-              unseen: [...pendingDeleteIds].filter(id => !inList.has(id)).length,
-              onConfirm: handleConfirmDelete,
-              onCancel: handleCancelDeleteMode,
-            }}
+            removal={deleteMode ? { picked: pendingDeleteIds.size, any: listed.some(rssItemRemovableBlock), onConfirm: confirmRemoval, onCancel: removal.end } : null}
           />
           {viewMode === 'timeline' ? timeline(filteredInboxFeeds) : (
             <RssReadingListBlock
@@ -690,9 +672,9 @@ export default function RssFeedPanelBlock({
         onMarkAllRead={viewMode === 'reels' ? undefined : () => markAllRssItemsReadBlock(focusedFeedId ?? undefined)}
         deleteMode={deleteMode}
         pendingDeleteCount={pendingDeleteIds.size}
-        onEnterDeleteMode={viewMode === 'reels' ? undefined : () => handleEnterDeleteMode(focusedFeedId ?? undefined)}
-        onConfirmDelete={handleConfirmDelete}
-        onCancelDeleteMode={handleCancelDeleteMode}
+        onEnterDeleteMode={viewMode === 'reels' ? undefined : startRemoval}
+        onConfirmDelete={confirmRemoval}
+        onCancelDeleteMode={removal.end}
         focusedFeedId={focusedFeedId}
         onClearFocus={() => setFocusedFeedId(null)}
         viewMode={viewMode}
@@ -725,7 +707,7 @@ export default function RssFeedPanelBlock({
       {deleteMode && (
         <div className="shrink-0 border-b border-destructive-vivid/20 bg-destructive-vivid/5 px-3 py-1.5 text-caption text-destructive-strong">
           {pendingDeleteIds.size === 0
-            ? 'Nothing selected — tap trash to cancel.'
+            ? 'Nothing selected. Tap an article to pick it, or cancel.'
             : `${pendingDeleteIds.size} article${pendingDeleteIds.size === 1 ? '' : 's'} selected. Tap any to deselect, then tap trash to delete.`}
         </div>
       )}
@@ -794,6 +776,7 @@ export default function RssFeedPanelBlock({
             toggleSourceFolded={toggleSourceFolded}
             onSourceFilter={chooseSourceFilter}
             selectedItemId={selectedItemId}
+            pendingDeleteIds={deleteMode ? pendingDeleteIds : null}
             handleItemClick={handleItemClick}
             onItemKeyDown={handleItemKeyDown}
             registerItemButton={registerItemButton}

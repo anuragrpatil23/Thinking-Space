@@ -10,6 +10,7 @@ import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_
 import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import type { RssColumnSourceBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
+import { rssCopiesGoingBlock, rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
@@ -102,6 +103,7 @@ export function RssReadingListBlock({
         const stories = dayTotals?.get(day.day)?.stories ?? day.storyCount
         const unread = dayTotals?.get(day.day)?.unread ?? day.unreadCount
         let idx = 0
+        const goingToday = removing ? day.sources.reduce((n, source) => n + rssStoriesGoingBlock(source.stories, pendingDeleteIds), 0) : 0
         return (
           <section key={day.day}>
             <button
@@ -113,12 +115,13 @@ export function RssReadingListBlock({
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-title font-bold">{rssDayLabelBlock(day.day, now)}</span>
               <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-                {unread > 0 && `${unread} unread, `}{countBlock(stories, 'story', 'stories')}
+                {removing ? <span className="text-destructive">{goingToday} will go, </span> : unread > 0 && `${unread} unread, `}{countBlock(stories, 'story', 'stories')}
               </span>
             </button>
             {!folded && day.sources.map(source => {
               const key = `${day.day}|${source.feedId}`
               const sourceFolded = foldedSources.has(key)
+              const going = removing ? rssStoriesGoingBlock(source.stories, pendingDeleteIds) : 0
               const unreadHere = source.stories.filter(story => !story.read).length
               if (sourceFolded) idx += source.stories.length
               return (
@@ -142,6 +145,7 @@ export function RssReadingListBlock({
                           ? countBlock(source.digest.sources.length, 'source', 'sources')
                           : unreadHere > 0 ? `${unreadHere} of ${source.stories.length}` : source.stories.length}
                       </span>
+                      {going > 0 && <span className="shrink-0 tabular-nums text-destructive">{going} will go</span>}
                     </button>
                     {/* A theme is not a source: "only this" filters by outlet */}
                     {onSourceFilter && !source.feedId.startsWith('theme:') && (
@@ -171,6 +175,7 @@ export function RssReadingListBlock({
                         alsoInLabel={others?.label}
                         alsoInTitle={others?.title}
                         isSelected={!removing && selectedItemId === item.id}
+                        copiesGoing={removing ? rssCopiesGoingBlock(story, pendingDeleteIds) : 0}
                         removal={!removing ? null : pendingDeleteIds.has(item.id) ? 'picked' : 'kept'}
                         handleItemClick={handleItemClick}
                         onItemKeyDown={onItemKeyDown}
@@ -234,7 +239,7 @@ function DigestRowBlock({ entry, active, onOpen, onKeyDown }: {
 // Memoised: moving the selection re-renders only the two rows whose
 // `isSelected` changed, not every row of the day.
 const RssReadingRowBlock = memo(function RssReadingRowBlock({
-  item, read, rowId, place, sourceName, alsoInLabel, alsoInTitle, isSelected, removal,
+  item, read, rowId, place, sourceName, alsoInLabel, alsoInTitle, isSelected, removal, copiesGoing,
   handleItemClick, onItemKeyDown, registerItemButton, tagColors,
 }: {
   item: RssFeedItemBlock
@@ -249,6 +254,8 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
   isSelected: boolean
   /** While removing read articles: whether this one goes */
   removal: 'picked' | 'kept' | null
+  /** Of its copies in other feeds, how many go */
+  copiesGoing: number
   handleItemClick: (item: RssFeedItemBlock, rowId: string) => void
   onItemKeyDown: (rowId: string, event: KeyboardEvent<HTMLButtonElement>) => void
   registerItemButton: (rowId: string, node: HTMLButtonElement | null) => void
@@ -302,6 +309,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
         <span className={cn('mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label leading-tight', soft)}>
           {(sourceName || at) && <span className="min-w-0 truncate tabular-nums">{[sourceName, at].filter(Boolean).join(', ')}</span>}
           {alsoInLabel && <span className="min-w-0 truncate" title={alsoInTitle}>{alsoInLabel}</span>}
+          {copiesGoing > 0 && <span className="shrink-0 text-destructive">{countBlock(copiesGoing, 'copy goes', 'copies go')}</span>}
           {item.keep && <Bookmark className="h-3 w-3 shrink-0 fill-warning-vivid text-warning-vivid" aria-label="Kept" />}
           {item.important && <Star className="h-3 w-3 shrink-0 fill-tone-rose-vivid text-tone-rose-vivid" aria-label="Important" />}
           {item.tags?.map(tag => (
