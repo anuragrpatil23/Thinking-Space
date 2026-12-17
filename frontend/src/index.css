@@ -1,4 +1,5 @@
 @import "./themes/obsidian-cupertino.css";
+@import "./themes/moon.css";
 @import "./themes/kraft.css";
 
 @tailwind base;

@@ -54,6 +54,16 @@ toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
 (dark in both modes: tooltips, consoles). On `ink`, `foreground` and
 `muted-foreground` are wrong: they follow the theme and the surface does not.
 
+**The themes.** Classic (the default), Kraft, Ink and Moon
+(`uiThemeBlock.ts`; a person picks one in Settings). A theme only gives other
+values to the same names, in `frontend/src/themes/<name>.css`; a screen never
+asks which theme is on. Moon takes its colours from the Home scene: navy from
+the night sky, text from the suit, blue from the visor, and the same moon by
+day in light mode. The creature's orange is not a name, so it cannot be mistaken
+for a warning. `frontend/tests/themeContrast.test.ts` works out every theme's
+contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring. A new theme is
+checked by being in the list.
+
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
 

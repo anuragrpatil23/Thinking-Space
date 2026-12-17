@@ -1,4 +1,4 @@
-export type UIThemeId = 'classic' | 'kraft' | 'ink'
+export type UIThemeId = 'classic' | 'kraft' | 'ink' | 'moon'
 /** Stored preference. `auto` is time-based (not OS-based): it renders like
  * light by day and flips the whole app to dark at night. */
 export type UIColorModeId = 'light' | 'dark' | 'auto'
@@ -38,6 +38,11 @@ export const UI_THEME_OPTIONS_BLOCK: readonly UIThemeOptionBlock[] = Object.free
     id: 'ink',
     label: 'Ink',
     description: 'Deep navy chrome that frames the canvas like paper on a desk.',
+  },
+  {
+    id: 'moon',
+    label: 'Moon',
+    description: 'The Home scene, carried into every screen — night navy in dark, the same moon by day in light.',
   },
 ])
 

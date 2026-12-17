@@ -1,0 +1,67 @@
+/* Moon: the Home scene's world, for the working screens. Navy from its night
+   sky, text from the suit's white and grey, blue from the visor. The creature's
+   orange is not a token: it appears only in the drawn scenes of an empty or
+   finished state, so it can never be read as a warning.
+
+   `html` and `body` both carry `data-ltm-theme` and `.dark` (uiThemeOrch), and
+   the base tokens are declared on both, so these rules match both and outrank
+   them. Contrast is checked by tests/themeContrast.test.ts. */
+
+html[data-ltm-theme='moon'],
+body[data-ltm-theme='moon'] {
+  --ltm-theme-bg-hsl: 220 40% 94%;
+  --ltm-theme-fg-hsl: 226 37% 14%;
+  --ltm-theme-card-hsl: 0 0% 100%;
+  --ltm-theme-primary-hsl: 211 79% 43%;
+  --ltm-theme-primary-foreground-hsl: 0 0% 100%;
+  --ltm-theme-muted-hsl: 220 47% 96%;
+  --ltm-theme-muted-fg-hsl: 224 20% 40%;
+  --ltm-theme-accent-hsl: 220 42% 91%;
+  --ltm-theme-border-hsl: 221 33% 87%;
+  --ltm-theme-ring-hsl: 211 79% 43%;
+  --ltm-theme-destructive-hsl: 0 72% 45%;
+  --ltm-theme-warning-hsl: 26 90% 35%;
+  --band: 220 43% 97%;
+  --raised: 0 0% 100%;
+  --ink: 228 42% 18%;
+  --ink-foreground: 225 38% 96%;
+  --info: 211 79% 41%;
+  --info-strong: 211 78% 32%;
+  --info-vivid: 205 76% 48%;
+  --info-solid: 211 79% 43%;
+}
+
+html.dark[data-ltm-theme='moon'],
+body.dark[data-ltm-theme='moon'] {
+  --ltm-theme-bg-hsl: 228 49% 10%;
+  --ltm-theme-fg-hsl: 225 38% 94%;
+  --ltm-theme-card-hsl: 226 43% 17%;
+  --ltm-theme-primary-hsl: 200 100% 68%;
+  --ltm-theme-primary-foreground-hsl: 221 57% 10%;
+  --ltm-theme-muted-hsl: 226 42% 21%;
+  --ltm-theme-muted-fg-hsl: 224 27% 70%;
+  --ltm-theme-accent-hsl: 226 41% 24%;
+  --ltm-theme-border-hsl: 226 36% 29%;
+  --ltm-theme-ring-hsl: 200 100% 68%;
+  --ltm-theme-destructive-hsl: 0 91% 71%;
+  --ltm-theme-warning-hsl: 43 96% 56%;
+  --band: 226 42% 20%;
+  --raised: 226 36% 32%;
+  --glass: 226 42% 21%;
+  --ink: 227 39% 28%;
+  --info: 200 100% 68%;
+  --info-strong: 200 100% 82%;
+  --info-vivid: 199 89% 52%;
+}
+
+/* The shell: rail and sidebar a step off the ground, the page on the ground. */
+[data-ltm-theme='moon'] .ltm-app-shell {
+  --ltm-shell-surface-bg: hsl(220 43% 97%);
+  --ltm-shell-surface-muted-bg: hsl(220 40% 95%);
+  --ltm-shell-stage-bg: hsl(var(--background));
+}
+
+.dark[data-ltm-theme='moon'] .ltm-app-shell {
+  --ltm-shell-surface-bg: hsl(227 46% 13%);
+  --ltm-shell-surface-muted-bg: hsl(227 46% 12%);
+}
