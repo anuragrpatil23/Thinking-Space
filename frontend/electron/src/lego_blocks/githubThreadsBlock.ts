@@ -1,0 +1,176 @@
+// ⚠ SECURITY-CRITICAL: the one place the saved GitHub token writes anything.
+//
+// A person's conversations can be kept as issues in a repository of their own
+// called `threads`: a channel or topic is an issue, a topic inside another is a
+// sub-issue, a post is a comment. This does five fixed things there and no
+// other: list them, comment, open one inside another, close one, take a label
+// off. See docs/contracts/SECURITY.md.
+//
+// The repository is never named by the caller. It is the one called `threads`
+// that belongs to the token's own account, as GitHub answers it, so no caller
+// can point this at another repository the token happens to reach. The caller
+// passes numbers and words, each checked; never an address, a header or a token.
+
+const API = 'https://api.github.com';
+const REPO = 'threads';
+const PAGE_LIMIT = 40;
+const MAX_TITLE = 250;
+const MAX_BODY = 60_000;
+
+export interface GithubThreadIssueBlock {
+  number: number;
+  title: string;
+  body: string;
+  open: boolean;
+  createdAt: string;
+  parent: number | null;
+  labels: string[];
+  /** Comments GitHub holds; `comments` has the newest hundred at most. */
+  commentCount: number;
+  comments: Array<{ id: string; body: string; createdAt: string }>;
+}
+
+/** Why something could not be done: no token saved, the token cannot see the repository, or may only read it. */
+export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'failed';
+export type GithubThreadsAnswerBlock<T> = { ok: true; value: T } | { ok: false; problem: GithubThreadsProblemBlock; message: string };
+
+class Problem extends Error {
+  constructor(readonly problem: GithubThreadsProblemBlock, message: string) { super(message); }
+}
+
+const LIST_QUERY = `query($after: String) {
+  viewer { login repository(name: "${REPO}", followRenames: false) {
+    issues(first: 50, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title body state createdAt parent { number }
+        labels(first: 10) { nodes { name } }
+        comments(last: 100) { totalCount nodes { id body createdAt } }
+      }
+    }
+  } }
+}`;
+
+interface ListAnswer {
+  data?: { viewer?: { login: string; repository: null | { issues: {
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    nodes: Array<{
+      number: number; title: string; body: string; state: string; createdAt: string; parent: { number: number } | null;
+      labels: { nodes: Array<{ name: string }> };
+      comments: { totalCount: number; nodes: Array<{ id: string; body: string; createdAt: string }> };
+    }>;
+  } } } };
+}
+
+const issueNumber = (value: unknown): number => {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) throw new Problem('failed', 'That topic is not valid.');
+  return value;
+};
+
+const words = (value: unknown, limit: number): string => {
+  if (typeof value !== 'string' || value.trim() === '') throw new Problem('failed', 'There is nothing written.');
+  if (value.length > limit) throw new Problem('failed', 'That is too long to post.');
+  return value;
+};
+
+export function createGithubThreadsBlock(deps: {
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  token: () => Promise<string | null>;
+}) {
+  /** Whose `threads` it is, learnt from GitHub with the token in use; asked again when the token changes. */
+  let owner: { token: string; login: string } | null = null;
+
+  async function ask(token: string, method: string, path: string, body?: unknown): Promise<unknown> {
+    const response = await deps.fetch(`${API}/${path}`, {
+      method,
+      // Following a redirect could carry the token to another site.
+      redirect: 'error',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Thinking-Space',
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 401) throw new Problem('no-access', 'GitHub did not accept the saved token. It may have expired.');
+    if (response.status === 403 || response.status === 404) {
+      throw path === 'graphql'
+        ? new Problem('no-access', `The saved token cannot see your ${REPO} repository.`)
+        : new Problem('read-only', `The saved token can read your ${REPO} repository but not post in it.`);
+    }
+    if (!response.ok) throw new Problem('failed', `GitHub answered ${response.status}. Try again in a moment.`);
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function savedToken(): Promise<string> {
+    const token = await deps.token();
+    if (!token) throw new Problem('no-token', 'No GitHub token is saved.');
+    return token;
+  }
+
+  async function page(token: string, after: string | null) {
+    const answer = await ask(token, 'POST', 'graphql', { query: LIST_QUERY, variables: { after } }) as ListAnswer;
+    const viewer = answer.data?.viewer;
+    if (!viewer?.repository) throw new Problem('no-access', `The saved token cannot see your ${REPO} repository.`);
+    if (!/^[A-Za-z0-9-]{1,39}$/.test(viewer.login)) throw new Problem('failed', 'GitHub gave no usable account name.');
+    owner = { token, login: viewer.login };
+    return viewer.repository.issues;
+  }
+
+  /** The address of something in the person's own `threads`; the only place an address is put together. */
+  async function write(method: string, below: string, body?: unknown): Promise<unknown> {
+    const token = await savedToken();
+    if (owner?.token !== token) await page(token, null);
+    return ask(token, method, `repos/${owner!.login}/${REPO}/issues${below}`, body);
+  }
+
+  async function answered<T>(work: () => Promise<T>): Promise<GithubThreadsAnswerBlock<T>> {
+    try {
+      return { ok: true, value: await work() };
+    } catch (error) {
+      if (error instanceof Problem) return { ok: false, problem: error.problem, message: error.message };
+      return { ok: false, problem: 'failed', message: 'Could not reach GitHub.' };
+    }
+  }
+
+  return {
+    list: () => answered(async () => {
+      const token = await savedToken();
+      const issues: GithubThreadIssueBlock[] = [];
+      let after: string | null = null;
+      for (let turn = 0; turn < PAGE_LIMIT; turn += 1) {
+        const { nodes, pageInfo } = await page(token, after);
+        for (const node of nodes) {
+          issues.push({
+            number: node.number, title: node.title, body: node.body, open: node.state === 'OPEN', createdAt: node.createdAt,
+            parent: node.parent?.number ?? null,
+            labels: node.labels.nodes.map(label => label.name),
+            commentCount: node.comments.totalCount,
+            comments: node.comments.nodes,
+          });
+        }
+        if (!pageInfo.hasNextPage) break;
+        after = pageInfo.endCursor;
+      }
+      return issues;
+    }),
+    comment: (number: unknown, body: unknown) => answered(async () => {
+      await write('POST', `/${issueNumber(number)}/comments`, { body: words(body, MAX_BODY) });
+    }),
+    /** Open a topic inside another; gives its number. */
+    open: (parent: unknown, title: unknown, body: unknown) => answered(async () => {
+      const under = issueNumber(parent);
+      const made = await write('POST', '', { title: words(title, MAX_TITLE), body: words(body, MAX_BODY) }) as { id: number; number: number };
+      await write('POST', `/${under}/sub_issues`, { sub_issue_id: made.id });
+      return made.number;
+    }),
+    close: (number: unknown) => answered(async () => {
+      await write('PATCH', `/${issueNumber(number)}`, { state: 'closed' });
+    }),
+    removeLabel: (number: unknown, label: unknown) => answered(async () => {
+      await write('DELETE', `/${issueNumber(number)}/labels/${encodeURIComponent(words(label, 50))}`);
+    }),
+  };
+}

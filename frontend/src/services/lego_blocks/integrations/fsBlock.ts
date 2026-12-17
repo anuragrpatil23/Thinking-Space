@@ -11,6 +11,7 @@ import {
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
+import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -215,6 +216,11 @@ interface ElectronAPI {
   selectVaultFolder(): Promise<string | null>
   openExternal?(url: string): Promise<void>
   fetchText?(url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }>
+  githubThreadsList?(): Promise<GithubThreadsAnswerBlock<GithubThreadIssueBlock[]>>
+  githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>
+  githubThreadsOpen?(parent: number, title: string, body: string): Promise<GithubThreadsAnswerBlock<number>>
+  githubThreadsClose?(number: number): Promise<GithubThreadsAnswerBlock<void>>
+  githubThreadsRemoveLabel?(number: number, label: string): Promise<GithubThreadsAnswerBlock<void>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretSave?(tab: string, name: string, value: string, host: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretClear?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
