@@ -14,6 +14,8 @@ import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks
 export function SidePanelBlock({
   title,
   eyebrow,
+  description,
+  headerAccessory,
   onClose,
   actions = [],
   footer,
@@ -25,6 +27,10 @@ export function SidePanelBlock({
   title: string
   /** A small line above the title saying what kind of thing this is: "Book", "New entry". */
   eyebrow?: string
+  /** A line under the title: what to do here, or what this is. */
+  description?: ReactNode
+  /** A control that belongs to the whole panel, beside the close button (a Live / Sim switch). */
+  headerAccessory?: ReactNode
   onClose: () => void
   /** What can be done with the thing shown (Open as a note, Remove). They sit in the header. */
   actions?: TabActionBlock[]
@@ -54,8 +60,10 @@ export function SidePanelBlock({
         <div className="min-w-0">
           {eyebrow && <p className="text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</p>}
           <h2 className="mt-0.5 break-words text-[17px] font-semibold leading-snug tracking-tight text-foreground">{title}</h2>
+          {description && <div className="mt-0.5 text-body text-muted-foreground">{description}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {headerAccessory}
           <ActionBarBlock actions={actions} maxButtons={1} />
           <SheetCloseButtonBlock onClose={onClose} />
         </div>

@@ -92,7 +92,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | `WorkspaceSectionLabelBlock` | The small grey label alone, when `TabSectionBlock` does not fit. | — |
 | `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count?, icon?, title? }`; `size` is `sm` (toolbar), `md` (form row) or `lg` (touch). The app's only segmented control. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
 | `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group. | A whole set of facts: `SummaryPanelBlock`. |
-| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
+| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
 | `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
 | `DialogBlock` | A short question or a one- to three-field form that must be answered first. `onSubmit` makes it a form (Enter submits); `busy` holds it open while work runs. | Anything long. |
 | `ConfirmDialogBlock` | Something that cannot be put back: clearing a whole list, sending. `confirmLabel` is the verb ("Clear history"), never "OK". | Removing one item. The data hooks already offer Undo, which is better than asking. |
@@ -171,7 +171,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
-| `FormActionsBlock` | The Save and Cancel pair. `busy` while saving. |
+| `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
 | `FieldBlock` | The label-and-hint wrapper, for a control the kit does not have. |
 | `Button` | A button with words. `variant`: `default` (filled, the main action), `outline`, `ghost`. Use `size="sm"`. |
 
