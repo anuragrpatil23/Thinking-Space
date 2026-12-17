@@ -512,6 +512,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   githubThreadsList: () => ipcRenderer.invoke('githubThreads:list'),
   githubThreadsComment: (number: number, body: string) => ipcRenderer.invoke('githubThreads:comment', number, body),
   githubThreadsOpen: (parent: number, title: string, body: string) => ipcRenderer.invoke('githubThreads:open', parent, title, body),
+  githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),
   githubThreadsClose: (number: number) => ipcRenderer.invoke('githubThreads:close', number),
   githubThreadsRemoveLabel: (number: number, label: string) => ipcRenderer.invoke('githubThreads:removeLabel', number, label),
   tabSecretStatus: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:status', tab, name),

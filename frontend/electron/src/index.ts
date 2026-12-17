@@ -1677,11 +1677,12 @@ ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlo
 ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));
 ipcMain.handle('githubSource:tokenClear', async () => githubLinkedSourceMainBlock.tokenClear());
 
-// -- The person's own `threads` repository: five fixed actions on its issues, with the saved GitHub token --
+// -- The person's own `threads` repository: six fixed actions on its issues, with the saved GitHub token --
 const githubThreads = createGithubThreadsBlock({ fetch: (url, init) => net.fetch(url, init) as unknown as Promise<Response>, token: readGithubTokenBlock });
 ipcMain.handle('githubThreads:list', async () => githubThreads.list());
 ipcMain.handle('githubThreads:comment', async (_event, number: unknown, body: unknown) => githubThreads.comment(number, body));
 ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unknown, body: unknown) => githubThreads.open(parent, title, body));
+ipcMain.handle('githubThreads:move', async (_event, number: unknown, to: unknown) => githubThreads.move(number, to));
 ipcMain.handle('githubThreads:close', async (_event, number: unknown) => githubThreads.close(number));
 ipcMain.handle('githubThreads:removeLabel', async (_event, number: unknown, label: unknown) => githubThreads.removeLabel(number, label));
 

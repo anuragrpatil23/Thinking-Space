@@ -79,6 +79,27 @@ describe('GitHub threads', () => {
     expect(asked(fetch).filter(line => !line.endsWith('/graphql'))).toEqual([])
   })
 
+  it('moves a topic by two numbers, looking its id up itself', async () => {
+    const { fetch, threads } = setUp([{}, { body: { id: 91, number: 9 } }, {}])
+    expect(await threads.move(9, 7)).toMatchObject({ ok: true })
+    const home = 'https://api.github.com/repos/ada/threads/issues'
+    expect(asked(fetch)).toEqual(['POST https://api.github.com/graphql', `GET ${home}/9`, `POST ${home}/7/sub_issues`])
+    expect(JSON.parse(String(fetch.mock.calls[2][1].body))).toEqual({ sub_issue_id: 91, replace_parent: true })
+  })
+
+  it('does not move a topic into itself, or by anything but numbers', async () => {
+    const { fetch, threads } = setUp()
+    for (const [from, to] of [[9, 9], ['9', 7], [9, '../../other/issues/1'], [0, 7], [9, null]]) {
+      expect((await threads.move(from, to)).ok, `${from} to ${to}`).toBe(false)
+    }
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('says a refused move and a topic that is gone for what they are, not as a fault of the token', async () => {
+    expect(await setUp([{}, { body: { id: 91 } }, { status: 422, body: {} }]).threads.move(9, 7)).toMatchObject({ ok: false, problem: 'failed' })
+    expect(await setUp([{}, { status: 404, body: {} }]).threads.move(9, 7)).toMatchObject({ ok: false, problem: 'failed' })
+  })
+
   it('refuses a label that would climb to another address', async () => {
     const { fetch, threads } = setUp()
     expect((await threads.removeLabel(9, '.')).ok).toBe(false)

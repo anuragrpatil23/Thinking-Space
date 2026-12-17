@@ -275,7 +275,8 @@ export function SelectFieldBlock<V extends string>({
   const normalized = options.map(option => (typeof option === 'string' ? { value: option, label: option } : option))
   return (
     <FieldBlock {...chrome} htmlFor={id}>
-      <Select value={value ?? undefined} onValueChange={next => onChange(next as V)} disabled={disabled}>
+      {/* '' is "nothing chosen yet"; undefined would hand the field its own memory, and it warns when a choice comes. */}
+      <Select value={value ?? ''} onValueChange={next => onChange(next as V)} disabled={disabled}>
         <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-destructive-vivid/60')}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -366,17 +367,20 @@ export function SearchFieldBlock({
   onChange,
   placeholder = 'Search',
   className,
+  autoFocus,
 }: {
   value: string
   onChange: (next: string) => void
   placeholder?: string
   className?: string
+  autoFocus?: boolean
 }) {
   return (
     <div className={cn('relative w-full max-w-[280px]', className)}>
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
+        autoFocus={autoFocus}
         value={value}
         placeholder={placeholder}
         aria-label={placeholder}

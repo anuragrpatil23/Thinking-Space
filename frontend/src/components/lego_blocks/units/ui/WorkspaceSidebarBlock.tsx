@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type DragEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import {
   PHONE_LIST_ICON_CLASS_BLOCK,
@@ -39,6 +39,10 @@ export interface WorkspaceNavItemBlock {
   title?: string
   active: boolean
   onSelect: () => void
+  /** The row can be dragged onto another one (mouse only: offer the same in a menu). */
+  draggable?: boolean
+  /** What dropping the row with this id here does; null when it cannot go here. */
+  takes?: (draggedId: string) => (() => void) | null
 }
 
 export interface WorkspaceNavGroupBlock {
@@ -61,9 +65,13 @@ export interface WorkspaceNavGroupBlock {
   /**
    * Makes the group's name a link to the group itself (a project's own page),
    * drawn in the accent colour while it or one of its items is on screen.
-   * Only for a group that does not fold, where the name has no folding to do.
+   * In a group that folds, the arrow beside the name does the folding.
    */
   heading?: { current: boolean; onSelect: () => void }
+  /** Unfolded until the person folds it. Without it a group starts folded. */
+  startsOpen?: boolean
+  /** At the group's end while it is folded: a mark for what cannot be seen then. */
+  foldedTrailing?: ReactNode
   items: WorkspaceNavItemBlock[]
 }
 
@@ -90,7 +98,18 @@ export interface WorkspaceNavSectionBlock {
 const ROW_ACTIVE = 'bg-foreground text-background'
 const ROW_IDLE = 'text-foreground/80 hover:bg-border/70'
 
-function readOpenGroups(storageKey: string | undefined): Set<string> {
+/** How long a dragged row rests on a folded group before it unfolds. */
+const UNFOLD_AFTER_MS = 500
+
+/** The row being dragged, and the one it is over. */
+interface Dragging {
+  id: string | null
+  over: string | null
+  set: (next: { id: string | null; over: string | null }) => void
+}
+
+/** The groups the person has turned from how they start: opened, or folded when they start open. */
+function readTurnedGroups(storageKey: string | undefined): Set<string> {
   if (!storageKey) return new Set()
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]')
@@ -103,8 +122,35 @@ function readOpenGroups(storageKey: string | undefined): Set<string> {
 const trailingOf = (item: WorkspaceNavItemBlock, onDark: boolean): ReactNode =>
   (typeof item.trailing === 'function' ? item.trailing(onDark) : item.trailing)
 
+/** A drag crossing a row's own words leaves them, not the row. */
+const hasLeft = (event: DragEvent<HTMLElement>) => !(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)
+
+/** The handlers of a row that can be dragged, or dropped on. */
+function dragProps(item: WorkspaceNavItemBlock, { id, over, set }: Dragging) {
+  const drop = id !== null && id !== item.id ? item.takes?.(id) ?? null : null
+  return {
+    draggable: item.draggable || undefined,
+    onDragStart: item.draggable ? (event: DragEvent) => {
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData('text/plain', item.label)
+      set({ id: item.id, over: null })
+    } : undefined,
+    onDragEnd: item.draggable ? () => set({ id: null, over: null }) : undefined,
+    onDragOver: drop ? (event: DragEvent) => {
+      event.preventDefault()
+      if (over !== item.id) set({ id, over: item.id })
+    } : undefined,
+    onDragLeave: drop ? (event: DragEvent<HTMLElement>) => { if (hasLeft(event)) set({ id, over: null }) } : undefined,
+    onDrop: drop ? (event: DragEvent) => {
+      event.preventDefault()
+      set({ id: null, over: null })
+      drop()
+    } : undefined,
+  }
+}
+
 /** One row, as a section shows it (`view`) or inside a group, where it is indented. */
-function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'view' | 'group' }) {
+function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; place: 'view' | 'group'; dragging: Dragging }) {
   const Icon = item.icon
   return (
     <button
@@ -112,6 +158,7 @@ function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'vie
       onClick={item.onSelect}
       title={item.title}
       aria-current={item.active ? 'page' : undefined}
+      {...dragProps(item, dragging)}
       className={cn(
         'ltm-motion-fast flex w-full items-center rounded-md text-left text-body transition-colors',
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
@@ -120,6 +167,8 @@ function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'vie
         // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
         'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
         item.active ? ROW_ACTIVE : ROW_IDLE,
+        dragging.id === item.id && 'opacity-40',
+        dragging.over === item.id && 'ring-2 ring-inset ring-info-vivid',
       )}
     >
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
@@ -135,6 +184,51 @@ function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'vie
         )}>{trailingOf(item, item.active)}</span>
       )}
     </button>
+  )
+}
+
+/** The name of a group that folds. Where the name opens a page of its own, only the arrow folds. */
+function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
+  group: WorkspaceNavGroupBlock
+  open: boolean
+  isDragging: boolean
+  onToggle: () => void
+}) {
+  const unfolding = useRef<number | null>(null)
+  const stopUnfolding = () => {
+    if (unfolding.current !== null) window.clearTimeout(unfolding.current)
+    unfolding.current = null
+  }
+  useEffect(() => stopUnfolding, [])
+  const arrow = <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150', open && 'rotate-90')} />
+  const name = (
+    <>
+      <span className="truncate">{group.label}</span>
+      {!open && group.foldedTrailing && <span className="ml-auto flex shrink-0 items-center gap-1 pr-0.5">{group.foldedTrailing}</span>}
+      {group.count && (
+        <span className={cn('text-caption font-normal tabular-nums text-muted-foreground/70', (open || !group.foldedTrailing) && 'ml-auto')} title={group.countTitle}>{group.count}</span>
+      )}
+    </>
+  )
+  const row = 'ltm-motion-fast flex h-7 w-full items-center rounded-md text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70'
+  // A dragged row resting on a folded group unfolds it, so it can go inside.
+  const unfolds = {
+    onDragOver: isDragging && !open ? () => { unfolding.current ??= window.setTimeout(() => { unfolding.current = null; onToggle() }, UNFOLD_AFTER_MS) } : undefined,
+    onDragLeave: (event: DragEvent<HTMLElement>) => { if (hasLeft(event)) stopUnfolding() },
+    onDrop: stopUnfolding,
+  }
+  if (!group.heading) {
+    return (
+      <button type="button" onClick={onToggle} aria-expanded={open} title={group.hint} className={cn(row, 'gap-1.5 px-1.5')} {...unfolds}>
+        {arrow}{name}
+      </button>
+    )
+  }
+  return (
+    <div className={cn(row, group.heading.current && 'text-tone-orange')} {...unfolds}>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? 'Fold' : 'Unfold'} ${group.label}`} className="flex h-full shrink-0 items-center pl-1.5 pr-1">{arrow}</button>
+      <button type="button" onClick={group.heading.onSelect} aria-current={group.heading.current ? 'true' : undefined} title={group.hint} className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1.5 text-left">{name}</button>
+    </div>
   )
 }
 
@@ -171,12 +265,18 @@ export function WorkspaceSidebarBlock({
   foldGroupsEvent?: string
   ariaLabel?: string
 }) {
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => readOpenGroups(openGroupsStorageKey))
+  const [turnedGroups, setTurnedGroups] = useState<Set<string>>(() => readTurnedGroups(openGroupsStorageKey))
+  const [drag, setDrag] = useState<{ id: string | null; over: string | null }>({ id: null, over: null })
+  const dragging: Dragging = { ...drag, set: setDrag }
+  const isOpen = (group: WorkspaceNavGroupBlock) => turnedGroups.has(group.id) !== Boolean(group.startsOpen)
+  // What "fold everything" leaves: the groups that start open, turned.
+  const allFolded = useRef<string[]>([])
+  allFolded.current = sections.flatMap(section => section.groups ?? []).filter(group => group.startsOpen).map(group => group.id)
   const remember = (next: Set<string>) => {
     if (!openGroupsStorageKey) return
     try { window.localStorage.setItem(openGroupsStorageKey, JSON.stringify([...next])) } catch { /* per-viewer nicety only */ }
   }
-  const toggleGroup = (id: string) => setOpenGroups((previous) => {
+  const toggleGroup = (id: string) => setTurnedGroups((previous) => {
     const next = new Set(previous)
     if (next.has(id)) next.delete(id)
     else next.add(id)
@@ -185,9 +285,9 @@ export function WorkspaceSidebarBlock({
   })
   useEffect(() => {
     if (!foldGroupsEvent) return
-    const fold = () => setOpenGroups((previous) => {
-      if (previous.size === 0) return previous
-      const next = new Set<string>()
+    const fold = () => setTurnedGroups((previous) => {
+      const next = new Set(allFolded.current)
+      if (previous.size === next.size && [...next].every(id => previous.has(id))) return previous
       remember(next)
       return next
     })
@@ -242,7 +342,7 @@ export function WorkspaceSidebarBlock({
           )}
           {section.items && section.items.length > 0 && (
             <nav className="space-y-0.5" aria-label={sectionIndex === 0 ? ariaLabel ?? `${title} views` : section.label}>
-              {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" />)}
+              {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" dragging={dragging} />)}
             </nav>
           )}
           {section.items?.length === 0 && section.empty && (
@@ -252,7 +352,7 @@ export function WorkspaceSidebarBlock({
             <div className="space-y-0.5">
               {section.groups.filter(group => group.items.length > 0).map((group) => {
                 const folds = group.folds !== false
-                const open = !folds || openGroups.has(group.id)
+                const open = !folds || isOpen(group)
                 // Folded, a group still shows the thing you're on, so the sidebar says where you are.
                 const visible = open ? group.items : group.items.filter(item => item.active)
                 return (
@@ -274,24 +374,10 @@ export function WorkspaceSidebarBlock({
                           <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground/70" title={group.countTitle}>{group.count}</span>
                         )}
                       </button>
-                    ) : (
-                    <button
-                      type="button"
-                      onClick={() => toggleGroup(group.id)}
-                      aria-expanded={open}
-                      title={group.hint}
-                      className="ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70"
-                    >
-                      <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150', open && 'rotate-90')} />
-                      <span className="truncate">{group.label}</span>
-                      {group.count && (
-                        <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground/70" title={group.countTitle}>{group.count}</span>
-                      )}
-                    </button>
-                    )}
+                    ) : <FoldingHeadingBlock group={group} open={open} isDragging={drag.id !== null} onToggle={() => toggleGroup(group.id)} />}
                     {visible.length > 0 && (
                       <div className="mb-1 space-y-px">
-                        {visible.map(item => <NavRowBlock key={item.id} item={item} place="group" />)}
+                        {visible.map(item => <NavRowBlock key={item.id} item={item} place="group" dragging={dragging} />)}
                       </div>
                     )}
                   </div>

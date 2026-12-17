@@ -42,6 +42,77 @@ describe('the workspace sidebar', () => {
   })
 })
 
+describe('folding groups and dragged rows', () => {
+  const row = (id: string, more: object = {}) => ({ ...item(id), ...more })
+  const show = (group: object, more: object = {}) => render(
+    <WorkspaceSidebarBlock title="T" sections={[{ id: 's', groups: [{ id: 'g', label: 'Project', items: [row('one'), row('two')], ...group }] }]} {...more} />,
+  )
+
+  it('starts open when asked, remembers being folded, and shows its mark only while folded', () => {
+    localStorage.clear()
+    show({ startsOpen: true, foldedTrailing: <i>new inside</i> }, { openGroupsStorageKey: 'k' })
+    expect(screen.getByText('one')).toBeTruthy()
+    expect(screen.queryByText('new inside')).toBeNull()
+    fireEvent.click(screen.getByText('Project'))
+    expect(screen.queryByText('one')).toBeNull()
+    expect(screen.getByText('new inside')).toBeTruthy()
+    cleanup()
+    show({ startsOpen: true }, { openGroupsStorageKey: 'k' })
+    expect(screen.queryByText('one')).toBeNull()
+  })
+
+  it('folds every group on the event, those that start open too', () => {
+    show({ startsOpen: true }, { foldGroupsEvent: 'fold-all' })
+    act(() => { window.dispatchEvent(new Event('fold-all')) })
+    expect(screen.queryByText('one')).toBeNull()
+    act(() => { window.dispatchEvent(new Event('fold-all')) })
+    expect(screen.queryByText('one')).toBeNull()
+  })
+
+  it('with a heading, the name opens the page and the arrow folds', () => {
+    const onSelect = vi.fn()
+    show({ startsOpen: true, heading: { current: false, onSelect } })
+    fireEvent.click(screen.getByText('Project'))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('one')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Fold Project'))
+    expect(screen.queryByText('one')).toBeNull()
+  })
+
+  it('drops a row only where it is taken', () => {
+    const dropped = vi.fn()
+    const dataTransfer = { setData: () => {}, effectAllowed: '' }
+    show({ startsOpen: true, items: [
+      row('topic', { draggable: true }), row('yes', { takes: (id: string) => () => dropped(id) }), row('no', { takes: () => null }),
+    ] })
+    const button = (name: string) => screen.getByText(name).closest('button')!
+    fireEvent.drop(button('yes'), { dataTransfer })
+    expect(dropped).not.toHaveBeenCalled()
+    fireEvent.dragStart(button('topic'), { dataTransfer })
+    // A prevented dragover is what tells the browser a drop is allowed.
+    expect(fireEvent.dragOver(button('no'), { dataTransfer })).toBe(true)
+    expect(fireEvent.dragOver(button('yes'), { dataTransfer })).toBe(false)
+    fireEvent.drop(button('no'), { dataTransfer })
+    expect(dropped).not.toHaveBeenCalled()
+    fireEvent.drop(button('yes'), { dataTransfer })
+    expect(dropped).toHaveBeenCalledWith('topic')
+  })
+
+  it('unfolds a folded group that a dragged row rests on', () => {
+    vi.useFakeTimers()
+    const dataTransfer = { setData: () => {}, effectAllowed: '' }
+    render(<WorkspaceSidebarBlock title="T" sections={[
+      { id: 'v', items: [row('topic', { draggable: true })] }, { id: 's', groups: [{ id: 'g', label: 'Project', items: [row('one')] }] },
+    ]} />)
+    fireEvent.dragStart(screen.getByText('topic').closest('button')!, { dataTransfer })
+    fireEvent.dragOver(screen.getByText('Project').closest('button')!, { dataTransfer })
+    expect(screen.queryByText('one')).toBeNull()
+    act(() => { vi.advanceTimersByTime(600) })
+    expect(screen.getByText('one')).toBeTruthy()
+    vi.useRealTimers()
+  })
+})
+
 describe('useConfirmDialogBlock', () => {
   it('answers yes from the button, no from Cancel, and no to a question that is replaced', async () => {
     const { result } = renderHook(() => useConfirmDialogBlock())

@@ -153,6 +153,8 @@ export const githubThreadsOrch = {
   comment: (number: number, body: string): Promise<void> => threadsAnswer(api => api.githubThreadsComment?.(number, body)),
   /** Open an issue nested inside another; gives its number. */
   open: (parent: number, title: string, body: string): Promise<number> => threadsAnswer(api => api.githubThreadsOpen?.(parent, title, body)),
+  /** Put an issue, with all it holds, inside another instead of where it is. */
+  move: (number: number, to: number): Promise<void> => threadsAnswer(api => api.githubThreadsMove?.(number, to)),
   close: (number: number): Promise<void> => threadsAnswer(api => api.githubThreadsClose?.(number)),
   removeLabel: (number: number, label: string): Promise<void> => threadsAnswer(api => api.githubThreadsRemoveLabel?.(number, label)),
 }

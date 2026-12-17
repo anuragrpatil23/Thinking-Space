@@ -56,6 +56,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | add or edit one thing in a form | `SidePanelBlock` |
 | look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
 | ask a short question before going on | `DialogBlock` |
+| choose one of many by typing part of its name | `PickDialogBlock` |
 | confirm something that cannot be undone | `ConfirmDialogBlock` |
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
@@ -94,7 +95,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | Piece | Use it when | Not for |
 |---|---|---|
 | `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`, `inspector` (a column at the right for what is selected on the page). With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
-| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, empty, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, detail, trailing, active, onSelect`; `detail` is a second quiet line). Several sections, each with a `label` and a few `items`, is how a long list of views gets headings (Settings' sidebar). On the iPhone's list page each `label` is a heading too, unless it only repeats the tab's title; `phoneLabel` says something else there, or `''` for nothing. `empty` is the line shown when `items` has nothing in it. `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds, and with `heading` its name is itself a link: for a few projects, each with its own views (si-research's sidebar). | — |
+| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, empty, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, detail, trailing, active, onSelect`; `detail` is a second quiet line; `draggable` and `takes` let a row be dragged onto another, such as a topic onto a channel). Several sections, each with a `label` and a few `items`, is how a long list of views gets headings (Settings' sidebar). On the iPhone's list page each `label` is a heading too, unless it only repeats the tab's title; `phoneLabel` says something else there, or `''` for nothing. `empty` is the line shown when `items` has nothing in it. `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`; `startsOpen` shows it unfolded the first time, `foldedTrailing` is a mark seen only while it is folded, such as a dot for something new inside, and `heading` makes its name open a page while the arrow folds it), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds: for a few projects, each with its own views (si-research's sidebar). | — |
 | `TabPageBlock` | Each view and each thing's page. Props `title`, `description` (one line under it), `meta` (small text on the right), `actions`, `toolbar`, `aside` (the summary column). | Setting margins or the ground: the frame does that. |
 | `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
 | `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
@@ -104,6 +105,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
 | `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
 | `DialogBlock` | A short question or a one- to three-field form that must be answered first. `onSubmit` makes it a form (Enter submits); `busy` holds it open while work runs. | Anything long. |
+| `PickDialogBlock` | Choosing one out of many by typing part of its name: where to move a thing, which project. `options` are `PickOptionBlock`s (`{ value, label, detail, leading }`); arrows and Enter work. | A handful of fixed choices in a form: `SelectFieldBlock`. |
 | `ConfirmDialogBlock` | Something that cannot be put back: clearing a whole list, sending. `confirmLabel` is the verb ("Clear history"), never "OK". | Removing one item. The data hooks already offer Undo, which is better than asking. |
 | `useConfirmDialogBlock` | The same question as one awaited line inside a handler: `const { confirm, confirmDialog } = useConfirmDialogBlock()`, then `if (!await confirm({ title, description, confirmLabel, destructive })) return`. Draw `{confirmDialog}` once in the component. Its argument is a `ConfirmQuestionBlock`. | The browser's own `window.confirm`: never use that. |
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
@@ -225,7 +227,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SelectFieldBlock` | One of a fixed handful. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |
 | `SwitchFieldBlock` | On or off, saved the moment it is flipped. |
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
-| `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. |
+| `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
 | `FormBlock` | Fields saved together. Enter submits. |
@@ -269,7 +271,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
 | `useTabSecretBlock` | One key for one site: `useTabSecretBlock(tabId, name, host)` → `{ saved, hint, host, available, save, clear }` (a `UseTabSecretBlock`). The page never reads the value. Desktop app only. |
 | `requestWithTabSecretOrch` | A request made by the app with that key. Write `{{secret}}` where the key goes, in a header or the query. Only https, only to the key's own site. |
-| `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `list`, `comment`, `open` (one inside another), `close`, `removeLabel`. Gives `GithubThreadIssueBlock`s. No other repository can be reached. Desktop app only. |
+| `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `list`, `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. Gives `GithubThreadIssueBlock`s. No other repository can be reached. Desktop app only. |
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only` or `failed`, so the page can say what to fix. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window is on screen: `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
 | `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |

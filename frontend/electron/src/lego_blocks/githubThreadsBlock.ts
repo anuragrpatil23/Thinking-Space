@@ -2,9 +2,9 @@
 //
 // A person's conversations can be kept as issues in a repository of their own
 // called `threads`: a channel or topic is an issue, a topic inside another is a
-// sub-issue, a post is a comment. This does five fixed things there and no
-// other: list them, comment, open one inside another, close one, take a label
-// off. See docs/contracts/SECURITY.md.
+// sub-issue, a post is a comment. This does six fixed things there and no
+// other: list them, comment, open one inside another, move one inside another,
+// close one, take a label off. See docs/contracts/SECURITY.md.
 //
 // The repository is never named by the caller. It is the one called `threads`
 // that belongs to the token's own account, as GitHub answers it, so no caller
@@ -115,12 +115,13 @@ export function createGithubThreadsBlock(deps: {
     if (isTooMany(response)) throw new Problem('failed', 'GitHub has been asked too often. Try again in a few minutes.');
     // A label that is already off is what was wanted: a session may have taken it off a moment ago.
     if (response.status === 404 && method === 'DELETE') return null;
-    if (response.status === 410) throw new Problem('failed', 'That topic is no longer on GitHub.');
+    if (response.status === 410 || (response.status === 404 && method === 'GET')) throw new Problem('failed', 'That topic is no longer on GitHub.');
     if (response.status === 403 || response.status === 404) {
       throw path === 'graphql'
         ? new Problem('no-access', `The saved token cannot see your ${REPO} repository.`)
         : new Problem('read-only', `The saved token can read your ${REPO} repository but not post in it.`);
     }
+    if (response.status === 422 && path.endsWith('/sub_issues')) throw new Problem('failed', 'GitHub would not put it there. Topics can sit at most eight levels deep, and never inside themselves.');
     if (!response.ok) throw new Problem('failed', `GitHub answered ${response.status}. Try again in a moment.`);
     const text = await response.text();
     return text ? JSON.parse(text) : null;
@@ -200,6 +201,15 @@ export function createGithubThreadsBlock(deps: {
         throw error;
       }
       return made.number;
+    }),
+    /** Put a topic, with all it holds, inside another instead of where it is. */
+    move: (number: unknown, to: unknown) => answered(async () => {
+      const moving = issueNumber(number);
+      const under = issueNumber(to);
+      if (moving === under) throw new Problem('failed', 'A topic cannot go inside itself.');
+      // GitHub takes the issue's own id here, not its number. It is looked up, so the caller passes numbers only.
+      const { id } = await write('GET', `/${moving}`) as { id: number };
+      await write('POST', `/${under}/sub_issues`, { sub_issue_id: id, replace_parent: true });
     }),
     close: (number: unknown) => answered(async () => {
       await write('PATCH', `/${issueNumber(number)}`, { state: 'closed' });

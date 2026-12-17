@@ -219,6 +219,7 @@ interface ElectronAPI {
   githubThreadsList?(): Promise<GithubThreadsAnswerBlock<GithubThreadIssueBlock[]>>
   githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsOpen?(parent: number, title: string, body: string): Promise<GithubThreadsAnswerBlock<number>>
+  githubThreadsMove?(number: number, to: number): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsClose?(number: number): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsRemoveLabel?(number: number, label: string): Promise<GithubThreadsAnswerBlock<void>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
