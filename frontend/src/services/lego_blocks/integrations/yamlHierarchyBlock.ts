@@ -40,7 +40,8 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getProjectStoragePath } from '@/services/lego_blocks/integrations/projectStorageBlock'
 import { isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
-import { frontmatterToRecord, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
+import { frontmatterToRecord } from '@/services/lego_blocks/integrations/nodeRecordBlock'
+import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 // ── Constants ──
 
