@@ -108,7 +108,7 @@ export default function OrganizerRowShellBlock({
           // one raised block; a closed row keeps the plain hover.
           active
             ? 'bg-black/[0.035] shadow-[inset_0_1px_0_rgba(0,0,0,0.06)] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-            : interactive && 'hover:bg-zinc-50 focus-visible:bg-zinc-50 dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60',
+            : interactive && 'hover:bg-muted/50 focus-visible:bg-muted/50',
         )}
       >
         {/* The spine is a rounded bar inset from the row's top and bottom, not a

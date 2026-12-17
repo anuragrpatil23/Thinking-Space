@@ -100,7 +100,7 @@ export default function SessionTelemetryStripBlock({
           'ltm-explorer-session-strip flex w-full items-center rounded-md text-label transition-colors',
           /* Selected: a soft tinted chip the exact size of the line, so the
              tree being filtered is obvious and nothing shifts. */
-          filterOn ? 'bg-emerald-500/10 text-foreground' : 'text-muted-foreground',
+          filterOn ? 'bg-success/10 text-foreground' : 'text-muted-foreground',
         )}
       >
         <button
@@ -111,11 +111,11 @@ export default function SessionTelemetryStripBlock({
             /* Focus ring for the keyboard only; a click left a ring around the
                whole line. */
             'flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            filterOn ? 'hover:bg-emerald-500/10' : 'hover:bg-muted/50',
+            filterOn ? 'hover:bg-success/10' : 'hover:bg-muted/50',
           )}
         >
           {filterOn
-            ? <Check aria-hidden="true" className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={2.5} />
+            ? <Check aria-hidden="true" className="h-3 w-3 shrink-0 text-success" strokeWidth={2.5} />
             : (
               <span
                 aria-hidden="true"

@@ -1,7 +1,7 @@
 {
  "App.tsx": {
   "grey": 4,
-  "statusColour": 6,
+  "statusColour": 2,
   "pixelFontSize": 3
  },
  "components/lego_blocks/integrations/AiActivityHomeTileBlock.tsx": {
@@ -10,63 +10,39 @@
  "components/lego_blocks/integrations/AiActivityPanelBlock.tsx": {
   "pixelFontSize": 3
  },
- "components/lego_blocks/integrations/AiAssistControlsBlock.tsx": {
-  "statusColour": 5
- },
  "components/lego_blocks/integrations/AiConnectionsBlock.tsx": {
   "grey": 1,
-  "statusColour": 9
- },
- "components/lego_blocks/integrations/AiLimitsStripBlock.tsx": {
-  "pixelFontSize": 2
+  "statusColour": 2
  },
  "components/lego_blocks/integrations/AiPerAreaBlock.tsx": {
   "statusColour": 3
  },
- "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
-  "statusColour": 5
- },
- "components/lego_blocks/integrations/AiTelemetryPanelBlock.tsx": {
-  "statusColour": 2
- },
  "components/lego_blocks/integrations/AppRebuildBlock.tsx": {
   "grey": 1,
-  "statusColour": 6
- },
- "components/lego_blocks/integrations/AssignmentManualPaneBlock.tsx": {
-  "statusColour": 4
+  "statusColour": 2
  },
  "components/lego_blocks/integrations/AssignmentQueueBlock.tsx": {
-  "statusColour": 42
- },
- "components/lego_blocks/integrations/AssignmentQueueDockBlock.tsx": {
-  "statusColour": 5
+  "statusColour": 19
  },
  "components/lego_blocks/integrations/BackgroundActivityBannerBlock.tsx": {
-  "statusColour": 3
+  "statusColour": 2
  },
  "components/lego_blocks/integrations/BacklogListBlock.tsx": {
-  "grey": 8,
+  "grey": 6,
   "statusColour": 4,
   "hex": 5,
   "oneOffShadow": 2
- },
- "components/lego_blocks/integrations/CanvasSaveToVaultDialogBlock.tsx": {
-  "statusColour": 1
- },
- "components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx": {
-  "statusColour": 4
  },
  "components/lego_blocks/integrations/DashboardChartsBlock.tsx": {
   "statusColour": 15,
   "pixelFontSize": 3
  },
  "components/lego_blocks/integrations/DebugPanelBlock.tsx": {
-  "statusColour": 49,
+  "statusColour": 24,
   "pixelFontSize": 5
  },
  "components/lego_blocks/integrations/DeveloperSetupBlock.tsx": {
-  "statusColour": 22
+  "statusColour": 1
  },
  "components/lego_blocks/integrations/EpubDocumentBlock.tsx": {
   "hex": 1
@@ -74,43 +50,32 @@
  "components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx": {
   "pixelFontSize": 1
  },
- "components/lego_blocks/integrations/FileCopyMenuBlock.tsx": {
-  "grey": 2
- },
  "components/lego_blocks/integrations/FolderTreePickerBlock.tsx": {
   "statusColour": 2,
   "hex": 4
  },
  "components/lego_blocks/integrations/HomeBoardFeedBlock.tsx": {
-  "statusColour": 1,
   "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/IntelligenceRecentRequestsBlock.tsx": {
-  "statusColour": 14
+  "statusColour": 4
  },
  "components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": {
-  "statusColour": 10,
-  "pixelFontSize": 1,
+  "statusColour": 2,
   "hex": 2,
   "oneOffShadow": 4
  },
- "components/lego_blocks/integrations/MarkdownMindmapPanelBlock.tsx": {
-  "statusColour": 6
- },
  "components/lego_blocks/integrations/MarkdownMiniNavBlock.tsx": {
-  "statusColour": 8
- },
- "components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": {
-  "statusColour": 12
+  "statusColour": 4
  },
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/MoodPickerBlock.tsx": {
-  "statusColour": 8
+  "statusColour": 5
  },
  "components/lego_blocks/integrations/NodeDetailPanelBlock.tsx": {
-  "statusColour": 8
+  "statusColour": 2
  },
  "components/lego_blocks/integrations/NoteSettingsPanelBlock.tsx": {
   "statusColour": 2,
@@ -135,65 +100,52 @@
   "grey": 2
  },
  "components/lego_blocks/integrations/RssArticleViewBlock.tsx": {
-  "grey": 7,
-  "statusColour": 23,
-  "pixelFontSize": 5,
+  "grey": 1,
+  "statusColour": 22,
+  "pixelFontSize": 4,
   "oneOffShadow": 2
  },
  "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
-  "grey": 56,
-  "statusColour": 19,
-  "pixelFontSize": 4,
+  "grey": 28,
+  "statusColour": 18,
+  "pixelFontSize": 2,
   "hex": 10,
   "oneOffShadow": 3
  },
  "components/lego_blocks/integrations/RssReelsBlock.tsx": {
   "grey": 1,
-  "statusColour": 1,
   "pixelFontSize": 3
  },
  "components/lego_blocks/integrations/RssTimelineBlock.tsx": {
-  "statusColour": 3,
   "pixelFontSize": 4
  },
  "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
-  "statusColour": 7
+  "statusColour": 5
  },
  "components/lego_blocks/integrations/ScheduleListBlock.tsx": {
-  "statusColour": 8,
   "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx": {
-  "grey": 7,
-  "statusColour": 13
- },
- "components/lego_blocks/integrations/ScrollableZoomSurfaceBlock.tsx": {
-  "grey": 10
+  "grey": 5,
+  "statusColour": 5
  },
  "components/lego_blocks/integrations/SourceEnvCheckBlock.tsx": {
   "grey": 1,
-  "statusColour": 4
- },
- "components/lego_blocks/integrations/TableDocumentBlock.tsx": {
   "statusColour": 2
  },
- "components/lego_blocks/integrations/TextDiffTableBlock.tsx": {
-  "statusColour": 5
- },
  "components/lego_blocks/integrations/ThisWeekDigestBlock.tsx": {
-  "statusColour": 4,
+  "statusColour": 2,
   "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/UndertakingIndexBlock.tsx": {
   "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/UrlDocumentBlock.tsx": {
-  "statusColour": 3
+  "statusColour": 1
  },
  "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
-  "grey": 4,
-  "statusColour": 18,
-  "pixelFontSize": 2,
+  "grey": 3,
+  "statusColour": 17,
   "hex": 2
  },
  "components/lego_blocks/integrations/WorkspaceShellBlock.tsx": {
@@ -205,7 +157,7 @@
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/AiActivityDayTableBlock.tsx": {
-  "statusColour": 6,
+  "statusColour": 2,
   "pixelFontSize": 5
  },
  "components/lego_blocks/units/AiActivityDayTimelineBlock.tsx": {
@@ -215,62 +167,52 @@
   "grey": 2
  },
  "components/lego_blocks/units/AiActivitySourceChipBlock.tsx": {
-  "statusColour": 4,
+  "statusColour": 2,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx": {
   "pixelFontSize": 5
  },
- "components/lego_blocks/units/AiLimitsMeterBlock.tsx": {
-  "pixelFontSize": 1
- },
  "components/lego_blocks/units/AiPlanUsageChartBlock.tsx": {
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/AiReadBoxBlock.tsx": {
-  "grey": 2,
   "statusColour": 12,
-  "pixelFontSize": 2
+  "pixelFontSize": 1
  },
  "components/lego_blocks/units/AppTabsBlock.tsx": {
   "grey": 1,
   "oneOffShadow": 1
  },
  "components/lego_blocks/units/BacklogListDomainBlock.tsx": {
-  "grey": 3,
-  "statusColour": 88
+  "grey": 2,
+  "statusColour": 68
  },
  "components/lego_blocks/units/BacklogNodeRowBlock.tsx": {
-  "grey": 9,
-  "statusColour": 3,
+  "grey": 1,
+  "statusColour": 1,
   "pixelFontSize": 1,
   "hex": 2,
   "oneOffShadow": 4
  },
  "components/lego_blocks/units/BacklogProgramRowBlock.tsx": {
-  "grey": 9,
-  "statusColour": 7,
+  "grey": 2,
+  "statusColour": 5,
   "pixelFontSize": 1,
   "hex": 7,
   "oneOffShadow": 4
  },
  "components/lego_blocks/units/ChainFilesSummaryBlock.tsx": {
-  "statusColour": 2,
-  "pixelFontSize": 1
+  "statusColour": 2
  },
  "components/lego_blocks/units/CursorTooltipBlock.tsx": {
-  "grey": 2,
-  "pixelFontSize": 1
+  "grey": 2
  },
  "components/lego_blocks/units/DebugToastBlock.tsx": {
-  "statusColour": 15,
+  "statusColour": 7,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/DensityAxisBlock.tsx": {
-  "pixelFontSize": 1
- },
- "components/lego_blocks/units/DensitySparklineBlock.tsx": {
-  "grey": 3,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/EpicTimelineStripBlock.tsx": {
@@ -284,12 +226,11 @@
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/IntelligenceRunsTabBlock.tsx": {
-  "statusColour": 17
+  "statusColour": 3
  },
  "components/lego_blocks/units/JsonViewBlock.tsx": {
-  "grey": 3,
-  "statusColour": 7,
-  "pixelFontSize": 2
+  "grey": 1,
+  "statusColour": 6
  },
  "components/lego_blocks/units/LinkedItemChipsBlock.tsx": {
   "statusColour": 2
@@ -298,25 +239,22 @@
   "pixelFontSize": 2
  },
  "components/lego_blocks/units/NoteFindBarBlock.tsx": {
-  "statusColour": 3
+  "statusColour": 2
  },
  "components/lego_blocks/units/OrganizerDrawerChromeBlock.tsx": {
   "statusColour": 6,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/OrganizerRowShellBlock.tsx": {
-  "grey": 4,
   "statusColour": 16,
   "pixelFontSize": 1,
   "oneOffShadow": 2
  },
  "components/lego_blocks/units/OrganizerTaskComposerBlock.tsx": {
-  "grey": 4,
   "oneOffShadow": 2
  },
  "components/lego_blocks/units/PassQueueListBlock.tsx": {
-  "grey": 8,
-  "statusColour": 4
+  "statusColour": 2
  },
  "components/lego_blocks/units/PdfLinkPeekBlock.tsx": {
   "oneOffShadow": 1
@@ -341,10 +279,10 @@
   "statusColour": 1
  },
  "components/lego_blocks/units/SaveStatusBlock.tsx": {
-  "statusColour": 3
+  "statusColour": 1
  },
  "components/lego_blocks/units/SessionTelemetryStripBlock.tsx": {
-  "statusColour": 7
+  "statusColour": 3
  },
  "components/lego_blocks/units/SettingsGroupBlock.tsx": {
   "pixelFontSize": 1
@@ -359,11 +297,10 @@
   "pixelFontSize": 4
  },
  "components/lego_blocks/units/TranscriptRailBlock.tsx": {
-  "statusColour": 2
+  "statusColour": 1
  },
  "components/lego_blocks/units/TranscriptViewBlock.tsx": {
-  "statusColour": 21,
-  "pixelFontSize": 10
+  "statusColour": 5
  },
  "components/lego_blocks/units/UndertakingIndexRowBlock.tsx": {
   "oneOffShadow": 2
@@ -372,10 +309,10 @@
   "statusColour": 4
  },
  "components/lego_blocks/units/ui/BoardBlock.tsx": {
-  "grey": 4
+  "grey": 2
  },
  "components/lego_blocks/units/ui/BoardPageBlock.tsx": {
-  "grey": 7,
+  "grey": 2,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/ui/BoardSheetBlock.tsx": {
@@ -385,7 +322,7 @@
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/ui/CardGridBlock.tsx": {
-  "statusColour": 24,
+  "statusColour": 12,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/ui/ChartBlock.tsx": {
@@ -395,91 +332,79 @@
   "pixelFontSize": 2
  },
  "components/lego_blocks/units/ui/DataTableBlock.tsx": {
-  "grey": 4,
-  "statusColour": 9
- },
- "components/lego_blocks/units/ui/FieldsBlock.tsx": {
+  "grey": 1,
   "statusColour": 5
  },
  "components/lego_blocks/units/ui/InspectorPanelBlock.tsx": {
-  "grey": 8,
-  "pixelFontSize": 1
- },
- "components/lego_blocks/units/ui/LinkPreviewCardBlock.tsx": {
+  "grey": 3,
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/ui/LinkedBoardBlock.tsx": {
-  "grey": 14,
+  "grey": 6,
   "pixelFontSize": 3
  },
  "components/lego_blocks/units/ui/MarkdownTextBlock.tsx": {
   "statusColour": 6
  },
  "components/lego_blocks/units/ui/MonthStripBlock.tsx": {
-  "grey": 10,
+  "grey": 6,
   "pixelFontSize": 1,
   "hex": 2
  },
  "components/lego_blocks/units/ui/RecordPanelBlock.tsx": {
-  "grey": 4,
-  "pixelFontSize": 6
+  "grey": 1,
+  "pixelFontSize": 5
  },
  "components/lego_blocks/units/ui/SidePanelBlock.tsx": {
   "pixelFontSize": 1
  },
  "components/lego_blocks/units/ui/StatBlock.tsx": {
-  "grey": 2,
-  "statusColour": 2,
   "pixelFontSize": 2
  },
  "components/lego_blocks/units/ui/StateBlock.tsx": {
-  "statusColour": 16
+  "statusColour": 7
  },
  "components/lego_blocks/units/ui/TabPageBlock.tsx": {
-  "statusColour": 4,
+  "statusColour": 2,
   "pixelFontSize": 1,
   "oneOffShadow": 1
  },
  "components/lego_blocks/units/ui/WorkspacePartsBlock.tsx": {
-  "grey": 9,
-  "statusColour": 3,
+  "grey": 1,
+  "statusColour": 1,
   "oneOffShadow": 1
  },
  "components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx": {
-  "grey": 24,
+  "grey": 2,
   "statusColour": 4
  },
  "components/lego_blocks/units/ui/WorkspaceWidePanelBlock.tsx": {
-  "grey": 5,
+  "grey": 2,
   "statusColour": 1,
   "hex": 1,
   "oneOffShadow": 1
  },
  "components/lego_blocks/units/ui/boardPaletteBlock.ts": {
-  "grey": 2,
   "hex": 12
  },
  "components/orchestrators/AiSettingsOrch.tsx": {
-  "statusColour": 8
- },
- "components/orchestrators/BacklogOrch.tsx": {
-  "statusColour": 5
+  "statusColour": 4
  },
  "components/orchestrators/CommandPaletteOrch.tsx": {
   "pixelFontSize": 2
  },
  "components/orchestrators/FreeformCanvasOrch.tsx": {
-  "grey": 10
+  "grey": 4
  },
  "components/orchestrators/ReadingOrch.tsx": {
-  "grey": 19,
+  "grey": 3,
   "hex": 1
  },
  "components/orchestrators/SchedulesOrch.tsx": {
-  "statusColour": 5
+  "statusColour": 2
  },
  "components/orchestrators/TodayFileActivityOrch.tsx": {
-  "statusColour": 12
+  "statusColour": 8
  },
  "components/orchestrators/VaultGraphOrch.tsx": {
   "hex": 6
@@ -488,95 +413,77 @@
   "statusColour": 8
  },
  "pages/NewThought.tsx": {
-  "statusColour": 10,
+  "statusColour": 2,
   "oneOffShadow": 1
  },
- "personal_extension/components/lego_blocks/integrations/FeedNoteCaptureBlock.tsx": {
-  "grey": 3,
-  "statusColour": 1,
-  "pixelFontSize": 1
- },
- "personal_extension/components/lego_blocks/integrations/FeedNotesByDayBlock.tsx": {
-  "grey": 11,
-  "pixelFontSize": 1
- },
  "personal_extension/components/lego_blocks/integrations/FeedOverviewBlock.tsx": {
-  "grey": 37,
-  "statusColour": 7,
-  "pixelFontSize": 5,
+  "grey": 8,
+  "statusColour": 6,
   "hex": 6
  },
  "personal_extension/components/lego_blocks/integrations/FeedThemeDigestViewBlock.tsx": {
-  "grey": 13,
+  "grey": 1,
   "statusColour": 3,
-  "pixelFontSize": 4,
+  "pixelFontSize": 3,
   "hex": 1
  },
  "personal_extension/components/lego_blocks/integrations/IgnoredCompaniesSettingsRowBlock.tsx": {
   "statusColour": 6
  },
  "personal_extension/components/lego_blocks/integrations/WebullApiAccessCheckBlock.tsx": {
-  "grey": 3,
-  "statusColour": 8
+  "statusColour": 6
  },
  "personal_extension/components/lego_blocks/integrations/WebullCompanyPageBlock.tsx": {
-  "grey": 62,
-  "statusColour": 22,
-  "pixelFontSize": 3,
+  "statusColour": 13,
+  "pixelFontSize": 2,
   "oneOffShadow": 2
  },
  "personal_extension/components/lego_blocks/integrations/WebullFeedBlock.tsx": {
-  "grey": 33,
+  "grey": 8,
   "statusColour": 7,
   "pixelFontSize": 1,
   "hex": 7
  },
  "personal_extension/components/lego_blocks/integrations/WebullOverallPageBlock.tsx": {
-  "grey": 29,
-  "statusColour": 17,
-  "pixelFontSize": 2,
+  "grey": 7,
+  "statusColour": 3,
+  "pixelFontSize": 1,
   "hex": 1
  },
  "personal_extension/components/lego_blocks/integrations/WebullSidebarBlock.tsx": {
-  "grey": 8,
+  "grey": 4,
   "statusColour": 2,
   "pixelFontSize": 1
  },
  "personal_extension/components/lego_blocks/integrations/WebullStatementsPanelBlock.tsx": {
-  "grey": 32,
-  "statusColour": 20,
+  "grey": 5,
+  "statusColour": 16,
   "pixelFontSize": 1,
   "hex": 2
  },
  "personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": {
-  "grey": 24,
-  "statusColour": 49,
+  "grey": 2,
+  "statusColour": 21,
   "oneOffShadow": 3
  },
  "personal_extension/components/lego_blocks/units/F9PriceChartBlock.tsx": {
   "statusColour": 1
  },
  "personal_extension/components/lego_blocks/units/F9SyncLineBlock.tsx": {
-  "grey": 33,
-  "statusColour": 17,
-  "pixelFontSize": 4,
+  "grey": 10,
+  "statusColour": 8,
+  "pixelFontSize": 1,
   "hex": 2
  },
- "personal_extension/components/lego_blocks/units/F9TrackRecordPartsBlock.tsx": {
-  "grey": 1,
-  "statusColour": 2
- },
  "personal_extension/components/lego_blocks/units/FeedNoteLineBlock.tsx": {
-  "grey": 4,
-  "statusColour": 12
+  "statusColour": 8
  },
  "personal_extension/components/lego_blocks/units/GapChipsBlock.tsx": {
   "statusColour": 5
  },
  "personal_extension/components/lego_blocks/units/SyncSheetPartsBlock.tsx": {
-  "grey": 7,
+  "grey": 3,
   "statusColour": 9,
-  "pixelFontSize": 1,
   "hex": 3,
   "oneOffShadow": 1
  },

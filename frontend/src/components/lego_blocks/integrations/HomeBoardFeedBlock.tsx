@@ -475,7 +475,7 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
           </button>
         )}
       </div>
-      {failed && <p className="mt-1.5 px-1 text-label text-red-600">Couldn't save — try again</p>}
+      {failed && <p className="mt-1.5 px-1 text-label text-destructive">Couldn't save — try again</p>}
     </div>
   )
 }

@@ -28,16 +28,16 @@ const dayWord = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-
 type StatusBlock = StatementRowBlock['status'] | 'unsorted'
 const STATUS_TONE: Record<StatusBlock, { label: string; dot: string; tint: string }> = {
   unsorted: { label: 'Not read yet', dot: 'bg-violet-500', tint: 'bg-violet-50 dark:bg-violet-500/10' },
-  read: { label: 'Read', dot: 'bg-emerald-500', tint: 'bg-emerald-50 dark:bg-emerald-500/10' },
+  read: { label: 'Read', dot: 'bg-emerald-500', tint: 'bg-success/10' },
   waiting: { label: 'Not read yet', dot: 'bg-sky-500', tint: 'bg-sky-50 dark:bg-sky-500/10' },
-  missing: { label: 'Missing', dot: 'bg-amber-500', tint: 'bg-amber-50 dark:bg-amber-500/10' },
+  missing: { label: 'Missing', dot: 'bg-amber-500', tint: 'bg-warning/10' },
   filed: { label: 'Filed', dot: 'bg-zinc-400', tint: 'bg-muted' },
 }
 
 function StatusChipBlock({ status }: { status: StatusBlock }) {
   const t = STATUS_TONE[status]
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-label font-medium text-zinc-700 dark:text-zinc-200', t.tint)}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-label font-medium text-foreground/80', t.tint)}>
       <span className={cn('h-[7px] w-[7px] rounded-full', t.dot)} />{t.label}
     </span>
   )
@@ -163,8 +163,8 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
   return (
     <WorkspacePanelBlock className="grid gap-6 p-5 text-body lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0 space-y-4">
-        {accounts === null ? <p className="text-zinc-500">Reading the statements folder…</p>
-          : rows.length + inbox.length === 0 ? <p className="text-zinc-500">No statements in {root} yet.</p>
+        {accounts === null ? <p className="text-muted-foreground">Reading the statements folder…</p>
+          : rows.length + inbox.length === 0 ? <p className="text-muted-foreground">No statements in {root} yet.</p>
             : (
               <div className="max-h-[320px] overflow-y-auto rounded-[10px] ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
                 <table className="w-full border-collapse text-body">
@@ -173,9 +173,9 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
                   </thead>
                   <tbody className="[&>tr>td]:border-b-[0.5px] [&>tr>td]:border-[#EFEFF2] [&>tr>td]:px-3 [&>tr>td]:py-2 dark:[&>tr>td]:border-zinc-800/70">
                     {inbox.map(name => (
-                      <tr key={`inbox|${name}`} onClick={() => onOpenFile(`${root}/inbox/${name}`)} className="cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                      <tr key={`inbox|${name}`} onClick={() => onOpenFile(`${root}/inbox/${name}`)} className="cursor-pointer hover:bg-muted/50">
                         <td className="!pl-4 max-w-[220px] truncate font-medium" title={name}>{name}</td>
-                        <td className="text-zinc-400" colSpan={3}>the agent reads which account and month</td>
+                        <td className="text-muted-foreground/70" colSpan={3}>the agent reads which account and month</td>
                         <td className="!pr-4"><StatusChipBlock status="unsorted" /></td>
                       </tr>
                     ))}
@@ -183,12 +183,12 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
                       <tr
                         key={r.key}
                         onClick={r.path ? () => onOpenFile(`${root}/${r.path}`) : undefined}
-                        className={cn(r.path && 'cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50')}
+                        className={cn(r.path && 'cursor-pointer hover:bg-muted/50')}
                       >
                         <td className="!pl-4 whitespace-nowrap font-medium tabular-nums">{monthWord(r.period)}</td>
-                        <td className="whitespace-nowrap text-zinc-600 dark:text-zinc-300">{r.account}</td>
+                        <td className="whitespace-nowrap text-muted-foreground">{r.account}</td>
                         <td className="whitespace-nowrap tabular-nums text-muted-foreground">{r.start && r.end ? `${dayWord(r.start).replace(/, \d{4}$/, '')} – ${dayWord(r.end)}` : ''}</td>
-                        <td className="text-right tabular-nums text-zinc-600 dark:text-zinc-300">{r.status === 'read' ? r.trades : ''}</td>
+                        <td className="text-right tabular-nums text-muted-foreground">{r.status === 'read' ? r.trades : ''}</td>
                         <td className="!pr-4"><StatusChipBlock status={r.status} /></td>
                       </tr>
                     ))}
@@ -198,10 +198,10 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
             )}
         {toDo > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-sky-50/70 px-3 py-2.5 dark:bg-sky-500/10">
-            <span className="min-w-0 flex-1 text-zinc-700 dark:text-zinc-200">
+            <span className="min-w-0 flex-1 text-foreground/80">
               {toDo} {toDo === 1 ? 'statement' : 'statements'} waiting for an agent to read.
             </span>
-            <button type="button" onClick={() => { void copyPrompt() }} className="rounded-[8px] bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900">
+            <button type="button" onClick={() => { void copyPrompt() }} className="rounded-[8px] bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:bg-zinc-700">
               {copied ? 'Copied' : 'Copy the prompt for an agent'}
             </button>
           </div>
@@ -223,21 +223,21 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
             'flex h-full min-h-[140px] w-full cursor-pointer flex-col gap-3 rounded-[12px] border border-dashed p-4 transition-colors',
             inbox.length ? 'justify-between' : 'items-center justify-center text-center',
             saving && 'cursor-wait opacity-60',
-            dragging ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10' : 'border-zinc-300 hover:bg-zinc-50/60 dark:border-zinc-700 dark:hover:bg-zinc-800/30',
+            dragging ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10' : 'border-border hover:bg-muted/60',
           )}
         >
           {inbox.length > 0 ? (
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-label font-medium text-muted-foreground">In the inbox · {inbox.length}</p>
-                <button type="button" onClick={e => { e.stopPropagation(); void remove(inbox) }} className="text-label text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">Remove all</button>
+                <button type="button" onClick={e => { e.stopPropagation(); void remove(inbox) }} className="text-label text-muted-foreground hover:text-foreground/90">Remove all</button>
               </div>
               {inbox.map(name => (
                 <div key={name} className="flex min-w-0 items-center gap-2">
                   <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-violet-500" />
                   <button type="button" onClick={e => { e.stopPropagation(); onOpenFile(`${root}/inbox/${name}`) }} className="min-w-0 truncate text-left font-medium hover:underline" title={name}>{name}</button>
-                  <span className="ml-auto shrink-0 text-label text-zinc-400">waiting for an agent</span>
-                  <button type="button" aria-label={`Remove ${name}`} title="Take it out of the inbox (the download stays where it was)" onClick={e => { e.stopPropagation(); void remove([name]) }} className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-muted hover:text-zinc-700">
+                  <span className="ml-auto shrink-0 text-label text-muted-foreground/70">waiting for an agent</span>
+                  <button type="button" aria-label={`Remove ${name}`} title="Take it out of the inbox (the download stays where it was)" onClick={e => { e.stopPropagation(); void remove([name]) }} className="shrink-0 rounded p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground/80">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>

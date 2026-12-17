@@ -76,7 +76,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
             <div key={month.key} className={index > 0 ? 'flex flex-1 flex-col border-l-[0.5px] border-[#F4F4F6] dark:border-zinc-800/60' : 'flex flex-1 flex-col'}>
               <div className="flex flex-1 flex-col items-center justify-end gap-1 px-2 pb-2 pt-1">
                 {month.items.length > 0 && (
-                  <span className="mb-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                  <span className="mb-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-muted-foreground">
                     {month.items.length}
                   </span>
                 )}
@@ -96,7 +96,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
                 </div>
               </div>
               <div className="border-t-[0.5px] border-[#E5E5EA] py-1.5 text-center dark:border-zinc-800">
-                <span className={month.items.length > 0 ? 'text-caption text-zinc-700 dark:text-zinc-200' : month.future ? 'text-caption text-zinc-200 dark:text-zinc-700' : 'text-caption text-zinc-300 dark:text-zinc-600'}>{month.label}</span>
+                <span className={month.items.length > 0 ? 'text-caption text-foreground/80' : month.future ? 'text-caption text-zinc-200 dark:text-zinc-700' : 'text-caption text-zinc-300 dark:text-zinc-600'}>{month.label}</span>
               </div>
             </div>
           ))}

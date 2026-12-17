@@ -76,7 +76,7 @@ export default function AssignmentQueueDockBlock() {
           // wrapping to two lines makes the whole header taller.
           'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors',
           pending > 0
-            ? 'border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300'
+            ? 'border-warning/40 bg-warning/10 text-warning hover:bg-warning/20'
             : 'border-border text-muted-foreground hover:bg-muted',
         )}
         title={

@@ -67,7 +67,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
         onClick={() => setOpen(true)}
         onPointerEnter={preloadInlineEditorBlock}
         onFocus={preloadInlineEditorBlock}
-        className="group relative flex w-full items-center gap-2 py-1.5 pl-1.5 pr-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus:outline-none dark:hover:bg-zinc-800/60 dark:focus-visible:bg-zinc-800/60"
+        className="group relative flex w-full items-center gap-2 py-1.5 pl-1.5 pr-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus:outline-none"
       >
         {/* No spine when closed. The spine marks a record, and this line is not
             one yet — a coloured token here would have the block ending on a row

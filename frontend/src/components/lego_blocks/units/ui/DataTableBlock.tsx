@@ -46,7 +46,7 @@ const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> =
 export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNode; secondary?: ReactNode; tone?: 'up' | 'down' | 'warn' | null }) {
   return (
     <span className="block">
-      <span className={cn('block', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-destructive', tone === 'warn' && 'text-amber-600 dark:text-amber-400')}>{primary}</span>
+      <span className={cn('block', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive', tone === 'warn' && 'text-warning')}>{primary}</span>
       {secondary && <span className="block text-caption text-muted-foreground">{secondary}</span>}
     </span>
   )
@@ -150,7 +150,7 @@ export function DataTableBlock<T>({
         } : undefined}
         tabIndex={onRowClick ? 0 : undefined}
         className={cn(
-          'border-t border-zinc-200/70 dark:border-zinc-800',
+          'border-t border-border/70',
           onRowClick && 'cursor-pointer transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
           selectedKey === key && 'bg-muted/70',
         )}
@@ -235,7 +235,7 @@ export function DataTableBlock<T>({
                           <span className="inline-flex items-center gap-2">
                             {group.dot && <span className={cn('h-1.5 w-1.5 rounded-full', GROUP_DOT_CLASS[group.dot])} />}
                             {group.label}
-                            <span className="font-normal tabular-nums text-zinc-400">{members.length}</span>
+                            <span className="font-normal tabular-nums text-muted-foreground/70">{members.length}</span>
                           </span>
                         </td>
                       </tr>

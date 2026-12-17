@@ -48,7 +48,7 @@ function providerBadgeFor(provider: AiActivityRangeSummaryProvider): { label: st
     case 'claude-cli':
       return { label: 'claude', className: 'text-orange-600 dark:text-orange-300' }
     case 'local':
-      return { label: 'local', className: 'text-emerald-600 dark:text-emerald-300' }
+      return { label: 'local', className: 'text-success' }
     case 'off':
     default:
       return { label: 'rules based', className: 'text-muted-foreground' }

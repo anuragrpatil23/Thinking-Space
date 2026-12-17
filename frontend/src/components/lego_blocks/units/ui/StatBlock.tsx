@@ -44,7 +44,7 @@ export function StatBlock({
 }) {
   const TrendIcon = trend?.direction === 'up' ? ArrowUpRight : trend?.direction === 'down' ? ArrowDownRight : ArrowRight
   const trendClass = trend?.good === undefined ? 'text-muted-foreground'
-    : trend.good ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+    : trend.good ? 'text-success' : 'text-destructive'
   const body = (
     <>
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
@@ -122,7 +122,7 @@ export function SummaryPanelBlock({
       <p className="font-semibold text-foreground">{label}</p>
       {value !== undefined && <p className="mt-2 text-[22px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>}
       {note && <p className="mt-0.5 text-caption text-muted-foreground">{note}</p>}
-      <div className={cn('divide-y divide-zinc-200/80 dark:divide-zinc-800', (value !== undefined || note) ? 'mt-2' : 'mt-1')}>
+      <div className={cn('divide-y divide-border/80', (value !== undefined || note) ? 'mt-2' : 'mt-1')}>
         {filled.map((row, index) => (
           <WorkspaceFactRowBlock key={index} label={row.label} value={row.value} sub={row.sub} tone={row.tone} divided={row.divided} />
         ))}

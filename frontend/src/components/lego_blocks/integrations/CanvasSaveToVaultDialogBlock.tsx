@@ -133,7 +133,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
           {folder ? `→ ${folder}/${filename.trim() || '…'}` : 'Pick a folder'}
         </div>
 
-        {error && <div className="text-xs text-red-500">{error}</div>}
+        {error && <div className="text-xs text-destructive">{error}</div>}
 
         <div className="flex justify-end gap-2">
           <button

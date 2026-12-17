@@ -1565,7 +1565,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
 
   const annotationRecoveryBlock = recoverableAnnotations ? (
-    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+    <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
       <div className="font-medium">Unsaved annotations recovered</div>
       <div className="mt-0.5 text-xs opacity-80">
         {recoverableAnnotations.delta.changed.length} element
@@ -1583,7 +1583,7 @@ function MarkdownTextDocumentRuntimeBlock({
         <button
           type="button"
           onClick={discardAnnotations}
-          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-amber-500/20"
+          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning/20"
         >
           Discard
         </button>
@@ -2298,7 +2298,7 @@ function MarkdownTextDocumentRuntimeBlock({
                   )}
                   {isExternalDocument && (
                     <span
-                      className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-micro font-medium text-warning"
+                      className="shrink-0 rounded-full border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-micro font-medium text-warning"
                       title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search."
                     >
                       Outside vault
@@ -2503,7 +2503,7 @@ function MarkdownTextDocumentRuntimeBlock({
                             languagePath="frontmatter.yaml"
                             enableFormattingToolbar={false}
                             className="h-full w-full"
-                            editorClassName="rounded-lg border border-border/50 bg-background text-[12.5px]"
+                            editorClassName="rounded-lg border border-border/50 bg-background text-body"
                             placeholder={'title: My note\ntype: thought\nparent: project-root'}
                             compactMobile={isIosPhone}
                           />

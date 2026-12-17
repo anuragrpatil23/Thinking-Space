@@ -564,7 +564,7 @@ export default function FreeformCanvasOrch({
         </div>
       )}
 
-      <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-zinc-600 shadow-sm backdrop-blur dark:text-zinc-300">
+      <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-muted-foreground shadow-sm backdrop-blur">
         <button
           type="button"
           onClick={toggleDots}
@@ -574,7 +574,7 @@ export default function FreeformCanvasOrch({
         >
           <Grip className="h-3.5 w-3.5" />
         </button>
-        <span className="mx-0.5 h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
+        <span className="mx-0.5 h-4 w-px bg-border" />
         <button type="button" onClick={() => zoomButton(1 / 1.2)} aria-label="Zoom out" className="rounded-full p-1.5 hover:bg-muted">
           <Minus className="h-3.5 w-3.5" />
         </button>
@@ -584,7 +584,7 @@ export default function FreeformCanvasOrch({
         <button type="button" onClick={() => zoomButton(1.2)} aria-label="Zoom in" className="rounded-full p-1.5 hover:bg-muted">
           <Plus className="h-3.5 w-3.5" />
         </button>
-        <span className="mx-0.5 h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
+        <span className="mx-0.5 h-4 w-px bg-border" />
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

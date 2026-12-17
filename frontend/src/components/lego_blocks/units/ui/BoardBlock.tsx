@@ -71,7 +71,7 @@ export function BoardBlock<T>({
               setOver(null)
             }}
             className={cn(
-              'flex flex-col gap-2 rounded-xl bg-zinc-200/50 p-2 transition-colors dark:bg-zinc-900/60',
+              'flex flex-col gap-2 rounded-xl bg-border/50 p-2 transition-colors',
               isPhone ? 'w-full' : 'w-[272px] shrink-0',
               over === column.id && 'bg-zinc-300/60 dark:bg-zinc-800',
             )}

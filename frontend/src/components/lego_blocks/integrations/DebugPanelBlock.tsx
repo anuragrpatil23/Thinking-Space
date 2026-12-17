@@ -66,15 +66,15 @@ const LEVEL_CONFIG: Record<DebugLogLevel, {
 }> = {
   error: {
     icon: AlertCircle,
-    badge: 'bg-red-500/15 dark:bg-red-500/25 text-red-600 dark:text-red-300 border-red-500/30',
-    text: 'text-red-500 dark:text-red-400',
+    badge: 'bg-destructive/15 text-destructive border-destructive/30',
+    text: 'text-destructive',
     rail: 'bg-red-500',
     bg: 'hover:bg-red-500/[0.04]',
   },
   warn: {
     icon: AlertTriangle,
-    badge: 'bg-amber-500/15 dark:bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-500/30',
-    text: 'text-amber-600 dark:text-amber-400',
+    badge: 'bg-warning/15 text-warning border-warning/30',
+    text: 'text-warning',
     rail: 'bg-amber-500',
     bg: 'hover:bg-amber-500/[0.04]',
   },
@@ -184,7 +184,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
                 </pre>
               )}
               {entry.stack && (
-                <pre className="whitespace-pre-wrap break-words rounded-md border border-red-500/20 bg-red-500/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-red-600/90 dark:text-red-300/80">
+                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-red-500/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
                   {entry.stack}
                 </pre>
               )}
@@ -405,7 +405,7 @@ function FrameRecorderSection() {
           onClick={recording ? stop : start}
           className={`shrink-0 rounded px-2.5 py-1 text-[11px] font-medium ${
             recording
-              ? 'bg-red-500/15 text-red-600 dark:text-red-300'
+              ? 'bg-destructive/15 text-destructive'
               : 'bg-primary text-primary-foreground'
           }`}
         >
@@ -440,8 +440,8 @@ function FrameRecorderSection() {
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-caption font-medium">{r.label}</span>
             <span className={`shrink-0 font-mono text-[11px] tabular-nums ${
-              r.fps >= 55 ? 'text-emerald-600 dark:text-emerald-400'
-                : r.fps >= 40 ? 'text-amber-600 dark:text-amber-400'
+              r.fps >= 55 ? 'text-success'
+                : r.fps >= 40 ? 'text-warning'
                   : 'text-destructive'
             }`}>
               {r.fps.toFixed(0)} fps
@@ -761,7 +761,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 {count > 0 && (
                   <span className={`rounded px-1 py-px text-[10px] tabular-nums font-semibold ${
                     hasErrors
-                      ? 'bg-red-500/20 text-red-400'
+                      ? 'bg-destructive/20 text-red-400'
                       : isActive
                         ? 'bg-muted text-muted-foreground'
                         : 'bg-muted/50 text-muted-foreground'

@@ -82,7 +82,7 @@ function TrustMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onChange={(event) => onChange(event.target.value as 'high' | 'normal' | 'low')}
       className={cn(
         'w-[76px] cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
-        value === 'high' ? 'font-medium text-success' : value === 'low' ? 'text-warning' : isDefault ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200',
+        value === 'high' ? 'font-medium text-success' : value === 'low' ? 'text-warning' : isDefault ? 'text-muted-foreground/70' : 'text-foreground/80',
       )}
     >
       {value === 'mixed' && <option value="mixed" disabled>Mixed</option>}
@@ -363,7 +363,7 @@ function VolumeChartBlock({ day, onPickDay }: { day: string; onPickDay: (day: st
 // the way AI activity writes its day. A click on the date opens the calendar,
 // which also has its own Today; the arrows step a day. Every view but Sources
 // shows this day.
-const FEED_DAY_STEP_CLASS_BLOCK = 'flex items-center justify-center rounded-md p-[0.1em] text-foreground/40 hover:bg-zinc-200/70 hover:text-foreground/80 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-zinc-800'
+const FEED_DAY_STEP_CLASS_BLOCK = 'flex items-center justify-center rounded-md p-[0.1em] text-foreground/40 hover:bg-border/70 hover:text-foreground/80 disabled:opacity-30 disabled:hover:bg-transparent'
 
 function FeedDayTitleBlock({ day, today, onPick }: { day: string; today: string; onPick: (day: string) => void }) {
   const pickerRef = useRef<HTMLInputElement>(null)
@@ -428,7 +428,7 @@ function ModeMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onChange={(event) => onChange(event.target.value as RssMergedViewsModeBlock)}
       className={cn(
         'cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
-        isDefault ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200',
+        isDefault ? 'text-muted-foreground/70' : 'text-foreground/80',
       )}
     >
       {value === 'mixed' && <option value="mixed" disabled>Mixed</option>}
@@ -445,11 +445,11 @@ function readableShareBlock(health: ReturnType<typeof rssFeedHealthBlock> | unde
 }
 
 function ReadableMeterBlock({ share, title }: { share: number | null; title: string }) {
-  if (share === null) return <span className="text-label text-zinc-400">No items</span>
+  if (share === null) return <span className="text-label text-muted-foreground/70">No items</span>
   const pct = Math.round(share * 100)
   return (
     <span className="flex items-center gap-2" title={title}>
-      <span className="h-1 w-14 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+      <span className="h-1 w-14 overflow-hidden rounded-full bg-border">
         <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-emerald-500' : share >= 0.3 ? 'bg-zinc-400' : 'bg-amber-500')} style={{ width: `${Math.max(pct, 3)}%` }} />
       </span>
       <span className="w-9 text-right text-label tabular-nums text-muted-foreground">{pct}%</span>
@@ -613,12 +613,12 @@ function SourcesBlock() {
                 aria-expanded={open}
                 onClick={() => toggleGroup(group.id)}
                 onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGroup(group.id) } }}
-                className="flex cursor-pointer items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-zinc-50/70 py-2 pl-5 pr-4 transition-colors hover:bg-zinc-100/80 dark:border-zinc-800 dark:bg-zinc-800/30 dark:hover:bg-zinc-800/60"
+                className="flex cursor-pointer items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-muted/70 py-2 pl-5 pr-4 transition-colors hover:bg-muted/80 dark:border-zinc-800"
               >
-                <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', open && 'rotate-90')} />
+                <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {group.name}
-                  <span className="ml-2 font-normal text-zinc-400">{group.feeds.length}</span>
+                  <span className="ml-2 font-normal text-muted-foreground/70">{group.feeds.length}</span>
                   {failing > 0 && <span className="ml-2 text-label font-normal text-destructive">{failing} not loading</span>}
                 </span>
                 <ReadableMeterBlock share={recent > 0 ? readable / recent : null} title={`${readable} of ${recent} readable in full`} />
@@ -688,12 +688,12 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
               type="button"
               aria-expanded={expanded}
               onClick={() => toggle(group.id)}
-              className="flex w-full items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-zinc-50/70 py-2 pl-5 pr-4 text-left transition-colors hover:bg-zinc-100/80 dark:border-zinc-800 dark:bg-zinc-800/30 dark:hover:bg-zinc-800/60"
+              className="flex w-full items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-muted/70 py-2 pl-5 pr-4 text-left transition-colors hover:bg-muted/80 dark:border-zinc-800"
             >
-              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', expanded && 'rotate-90')} />
+              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', expanded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate font-medium">
                 {group.name.replace(/\s*\((?:Kai|AI) reads\)\s*$/i, '')}
-                <span className="ml-2 font-normal text-zinc-400">{group.feeds.length}</span>
+                <span className="ml-2 font-normal text-muted-foreground/70">{group.feeds.length}</span>
               </span>
               {quiet.length > 0 && <span className="text-label text-warning" title={quiet.map((f) => f.title).join(', ')}>{quiet.length} silent</span>}
               <span className="w-[120px] text-right text-label tabular-nums text-muted-foreground">{thisWeek} this week</span>

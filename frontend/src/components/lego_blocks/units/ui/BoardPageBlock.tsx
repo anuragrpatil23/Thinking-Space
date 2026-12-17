@@ -63,7 +63,7 @@ export default function BoardPageBlock({
           onClick={onBack}
           title={backLabel}
           aria-label={backLabel}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-border/70 hover:text-foreground/90"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>

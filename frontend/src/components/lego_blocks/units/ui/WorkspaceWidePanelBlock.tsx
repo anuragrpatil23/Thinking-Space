@@ -21,7 +21,7 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
             <p className="text-title font-semibold text-foreground">{title}</p>
             {subtitle && <p className="mt-0.5 text-label text-muted-foreground">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-zinc-400 hover:bg-zinc-500/10 hover:text-zinc-700 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50 dark:hover:text-zinc-200">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-zinc-500/10 hover:text-foreground/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50">
             <X className="h-4 w-4" />
           </button>
         </div>

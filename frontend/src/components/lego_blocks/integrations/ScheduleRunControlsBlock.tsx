@@ -258,8 +258,8 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-micro font-medium uppercase tracking-wider',
-                pill.tone === 'good' && 'bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300',
-                pill.tone === 'warn' && 'bg-amber-500/15 dark:bg-amber-500/25 text-amber-700 dark:text-amber-300',
+                pill.tone === 'good' && 'bg-success/15 text-success',
+                pill.tone === 'warn' && 'bg-warning/15 text-warning',
                 pill.tone === 'info' && 'bg-sky-500/15 dark:bg-sky-500/25 text-sky-700 dark:text-sky-300',
                 pill.tone === 'muted' && 'bg-muted text-muted-foreground',
               )}
@@ -328,12 +328,12 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
             className="max-h-72 overflow-y-auto bg-zinc-950 px-3 py-2 font-mono text-caption leading-snug text-zinc-100"
           >
             {liveLog.length === 0
-              ? <span className="text-zinc-500">(no output yet)</span>
+              ? <span className="text-muted-foreground">(no output yet)</span>
               : liveLog.map((chunk, i) => {
                   const hhmmss = chunk.timestamp.slice(11, 19)
                   return (
                     <div key={i} className="whitespace-pre-wrap break-words">
-                      <span className="select-none pr-2 text-zinc-500">{hhmmss}</span>
+                      <span className="select-none pr-2 text-muted-foreground">{hhmmss}</span>
                       <span className={chunk.channel === 'stderr' ? 'text-red-400' : 'text-zinc-100'}>
                         {chunk.line || ' '}
                       </span>

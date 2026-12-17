@@ -78,8 +78,8 @@ export interface WorkspaceNavSectionBlock {
   groups?: WorkspaceNavGroupBlock[]
 }
 
-const ROW_ACTIVE = 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-const ROW_IDLE = 'text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800'
+const ROW_ACTIVE = 'bg-foreground text-background'
+const ROW_IDLE = 'text-foreground/80 hover:bg-border/70'
 
 function readOpenGroups(storageKey: string | undefined): Set<string> {
   if (!storageKey) return new Set()
@@ -188,7 +188,7 @@ export function WorkspaceSidebarBlock({
           {(section.label || section.trailing) && (
             <div className={cn('flex items-baseline justify-between px-2.5', sectionIndex === 0 ? 'mb-1.5' : 'mb-1')}>
               <p className="text-caption font-semibold text-muted-foreground">{section.label}</p>
-              {section.trailing && <p className="text-caption tabular-nums text-zinc-400" title={section.trailingHint}>{section.trailing}</p>}
+              {section.trailing && <p className="text-caption tabular-nums text-muted-foreground/70" title={section.trailingHint}>{section.trailing}</p>}
             </div>
           )}
           {section.items && section.items.length > 0 && (
@@ -209,10 +209,10 @@ export function WorkspaceSidebarBlock({
                       item.active ? ROW_ACTIVE : ROW_IDLE,
                     )}
                   >
-                    {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-white dark:text-zinc-900' : 'text-muted-foreground')} /> : item.leading}
+                    {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.trailing !== undefined && (
-                      <span className={cn('text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-zinc-400')}>{trailingOf(item, item.active)}</span>
+                      <span className={cn('text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
                     )}
                   </button>
                 )
@@ -236,13 +236,13 @@ export function WorkspaceSidebarBlock({
                         aria-current={group.heading?.current ? 'true' : undefined}
                         title={group.hint}
                         className={cn(
-                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-body font-medium text-zinc-700 transition-colors enabled:hover:bg-zinc-200/70 dark:text-zinc-200 dark:enabled:hover:bg-zinc-800',
+                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
                           group.heading?.current && 'text-orange-600 dark:text-orange-400',
                         )}
                       >
                         <span className="truncate">{group.label}</span>
                         {group.count && (
-                          <span className="ml-auto text-caption font-normal tabular-nums text-zinc-400" title={group.countTitle}>{group.count}</span>
+                          <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground/70" title={group.countTitle}>{group.count}</span>
                         )}
                       </button>
                     ) : (
@@ -251,12 +251,12 @@ export function WorkspaceSidebarBlock({
                       onClick={() => toggleGroup(group.id)}
                       aria-expanded={open}
                       title={group.hint}
-                      className="ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-body font-medium text-zinc-700 transition-colors hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      className="ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70"
                     >
-                      <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-150', open && 'rotate-90')} />
+                      <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150', open && 'rotate-90')} />
                       <span className="truncate">{group.label}</span>
                       {group.count && (
-                        <span className="ml-auto text-caption font-normal tabular-nums text-zinc-400" title={group.countTitle}>{group.count}</span>
+                        <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground/70" title={group.countTitle}>{group.count}</span>
                       )}
                     </button>
                     )}
@@ -277,10 +277,10 @@ export function WorkspaceSidebarBlock({
                               item.active ? ROW_ACTIVE : ROW_IDLE,
                             )}
                           >
-                            {item.icon ? <item.icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-white dark:text-zinc-900' : 'text-muted-foreground')} /> : item.leading}
+                            {item.icon ? <item.icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
                             <span className="min-w-0 flex-1 truncate">{item.label}</span>
                             {item.trailing !== undefined && (
-                              <span className={cn('flex items-center gap-2 text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-zinc-400')}>{trailingOf(item, item.active)}</span>
+                              <span className={cn('flex items-center gap-2 text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
                             )}
                           </button>
                         ))}

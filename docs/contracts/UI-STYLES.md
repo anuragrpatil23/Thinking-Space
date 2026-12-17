@@ -60,8 +60,15 @@ itself: the six named pixel sizes, and a fixed grey, status colour or shadow
 that comes with its own dark partner in the same class string
 (`text-zinc-500 dark:text-zinc-400` becomes `text-muted-foreground`). What it
 leaves (a lone grey, an odd size such as `text-[10.5px]`) changes how dark mode
-or a theme looks, so a person picks the name. Pass a folder to run it on the
-private repository.
+or a theme looks, so a person picks the name. `--judged` applies the names
+picked once for every screen (2026-12-17): a lone grey by its shade (400 is
+`muted-foreground/70`, 500–600 `muted-foreground`, 700–900 `foreground` at
+80/90/100), the black selected pill as `bg-foreground text-background`,
+status text and soft fills as `success`/`warning`/`destructive` with their
+alpha, a pale box (`bg-red-50`) as `/10`, a half-pixel size to the nearest
+name. It leaves solid status dots, links (sky/blue), the hand-tuned macOS hex
+greys and sizes with no near name. Pass a folder to run it on the private
+repository.
 
 `cn()` (`frontend/src/lib/utils.ts`) must know every named font size and
 shadow, or tailwind-merge reads `text-body` as a colour and drops it beside

@@ -92,15 +92,15 @@ function bandToneBlock(confidence: number): BandTone {
   switch (confidenceBandBlock(confidence)) {
     case 'high':
       return {
-        text: 'text-emerald-600 dark:text-emerald-400',
+        text: 'text-success',
         bar: 'bg-emerald-500',
-        soft: 'bg-emerald-500/15',
+        soft: 'bg-success/15',
       }
     case 'medium':
       return {
-        text: 'text-amber-600 dark:text-amber-400',
+        text: 'text-warning',
         bar: 'bg-amber-500',
-        soft: 'bg-amber-500/15',
+        soft: 'bg-warning/15',
       }
     default:
       return {
@@ -516,7 +516,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
       {(error || orphaned.length > 0 || unreadableTotal > 0) && (
         <div className="shrink-0 space-y-2 border-b border-border px-5 py-2.5">
           {error && (
-            <p className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <p className="rounded-md border border-red-300 bg-destructive/10 px-3 py-1.5 text-xs text-destructive dark:border-red-900">
               {error}
             </p>
           )}
@@ -524,7 +524,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               queue and no reason for it. Loud, not silent — this is a proposing
               pass with a bug, and it must not read as "nothing to do". */}
           {orphaned.length > 0 && (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <p className="rounded-md border border-amber-300 bg-warning/10 px-3 py-1.5 text-xs text-warning dark:border-amber-900">
               {orphaned.length} proposal{orphaned.length === 1 ? '' : 's'} name a session that does not
               exist — a proposing pass sent bad session ids (
               {[...new Set(orphaned.map(p => p.proposedBy))].join(', ')}).
@@ -536,7 +536,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               over it. Red rather than amber — an orphan is one bad pass, this is
               data on disk the app cannot read. */}
           {unreadableTotal > 0 && (
-            <div className="rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <div className="rounded-md border border-red-300 bg-destructive/10 px-3 py-1.5 text-xs text-destructive dark:border-red-900">
               <p>
                 {unreadableTotal} line{unreadableTotal === 1 ? '' : 's'} on disk could not be read
                 {unreadable.proposals > 0 && ` (${unreadable.proposals} proposal${unreadable.proposals === 1 ? '' : 's'})`}
@@ -914,7 +914,7 @@ function CardBlock({
             </button>
           )}
           {renamed && (
-            <span className="mt-2 shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide text-warning">
+            <span className="mt-2 shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide text-warning">
               renamed
             </span>
           )}
@@ -934,7 +934,7 @@ function CardBlock({
           would be telling the human after they had already decided. Advisory:
           a new strand may legitimately resemble its neighbours. */}
       {item.group.target.kind === 'new' && (item.group.proposals[0]?.similar?.length ?? 0) > 0 && (
-        <div className="mt-3 rounded-md border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+        <div className="mt-3 rounded-md border border-amber-300/70 bg-warning/10 px-3 py-2 text-xs text-warning dark:border-amber-900">
           <p className="font-medium">This resembles an undertaking you already have:</p>
           <ul className="mt-1 space-y-0.5">
             {item.group.proposals[0].similar?.map(entry => (

@@ -972,7 +972,7 @@ function PanelHeader({
       {/* Native: the page already says Feed, so the bar leads with the Readable / Other tabs;
           a single source still shows its name */}
       {!deleteMode && onChooseReadableTab && (
-        <div role="group" aria-label="Readable or other" className="ml-1 inline-flex shrink-0 gap-0.5 rounded-[7px] bg-zinc-200/70 p-0.5 dark:bg-zinc-800">
+        <div role="group" aria-label="Readable or other" className="ml-1 inline-flex shrink-0 gap-0.5 rounded-[7px] bg-border/70 p-0.5">
           {(['readable', 'other'] as const).map(tab => (
             <button
               key={tab}
@@ -1430,11 +1430,11 @@ function SourceTabsBlock({ feeds, chosen, onChange }: {
               active
                 // The open tab: the list's own selection colour, so it reads as chosen in light and dark alike
                 ? 'relative z-10 w-[30px] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white focus:outline-none'
-                : 'w-[26px] bg-zinc-200/70 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+                : 'w-[26px] bg-border/70 text-muted-foreground hover:bg-border hover:text-foreground',
             )}
           >
             <span className="max-h-[96px] truncate">{t.title}</span>
-            {t.unread > 0 && <span className={cn('tabular-nums', active ? 'text-white/75' : 'text-zinc-400')}>{t.unread}</span>}
+            {t.unread > 0 && <span className={cn('tabular-nums', active ? 'text-white/75' : 'text-muted-foreground/70')}>{t.unread}</span>}
           </button>
         )
       })}
@@ -1484,14 +1484,14 @@ function SourceFilterBlock({ options, chosen, onChange }: {
       {open && (
         <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.5)]">
           <div className="flex items-center justify-between border-b-[0.5px] border-[#EFEFF2] px-3 py-2 dark:border-zinc-800">
-            <span className="font-semibold text-zinc-700 dark:text-zinc-200">Show sources</span>
+            <span className="font-semibold text-foreground/80">Show sources</span>
             <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-sky-600 hover:!text-sky-700 disabled:!text-zinc-300 dark:!text-sky-400 dark:disabled:!text-zinc-600">All</button>
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             {sorted.map(option => (
               <label key={option.feedId} className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-muted">
                 <input type="checkbox" checked={chosenSet.has(option.feedId)} onChange={() => toggle(option.feedId)} className="h-3.5 w-3.5 accent-[var(--ltm-explorer-selected-color,#c73773)]" />
-                <span className="truncate text-zinc-700 dark:text-zinc-200">{option.title}</span>
+                <span className="truncate text-foreground/80">{option.title}</span>
               </label>
             ))}
           </div>
@@ -1556,7 +1556,7 @@ function DayInboxRenderer({
               onClick={() => toggleDayFolded(day.day)}
               className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-[#EFEFF2] bg-[#F6F6F8]/95 px-3 text-left backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95"
             >
-              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', !folded && 'rotate-90')} />
+              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-body font-semibold">{rssDayLabelBlock(day.day, now)}</span>
               <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
                 {(() => {
@@ -1581,11 +1581,11 @@ function DayInboxRenderer({
                     type="button"
                     aria-expanded={!sourceFolded}
                     onClick={() => toggleSourceFolded(key)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground/90"
                   >
                     <ChevronRight className={cn('h-3 w-3 shrink-0 transition-transform', !sourceFolded && 'rotate-90')} />
                     <span className="truncate">{source.feedTitle}</span>
-                    <span className="shrink-0 font-normal normal-case tracking-normal text-zinc-400">
+                    <span className="shrink-0 font-normal normal-case tracking-normal text-muted-foreground/70">
                       {source.stories.length === 0 && source.digest
                         ? `${source.digest.sources.length} ${source.digest.sources.length === 1 ? 'source' : 'sources'}`
                         : unread > 0 ? `${unread} of ${source.stories.length}` : source.stories.length}
@@ -1648,15 +1648,15 @@ function DayInboxRenderer({
 function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
   if (!digest.note && digest.cited.length === 0) return null
   return (
-    <div className="mx-3 mb-3 mt-1 rounded-lg bg-zinc-50 px-3 py-2.5 text-[12.5px] leading-snug dark:bg-zinc-800/50">
-      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="mx-3 mb-3 mt-1 rounded-lg bg-muted/50 px-3 py-2.5 text-body leading-snug">
+      <p className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
         From other sources · {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'}
       </p>
       {digest.cited.length > 0 && (
         <ul className="mt-1.5 space-y-1">
           {digest.cited.map(c => (
             <li key={c.topic} className="flex gap-2">
-              <span className="min-w-0 flex-1 text-zinc-800 dark:text-zinc-200">{c.topic}</span>
+              <span className="min-w-0 flex-1 text-foreground/90">{c.topic}</span>
               <span className="max-w-[55%] shrink-0 truncate text-right text-muted-foreground" title={c.sources.map(rssOutletNameBlock).join(', ')}>
                 also {c.sources.map(rssOutletNameBlock).join(', ')}
               </span>
@@ -1664,7 +1664,7 @@ function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
           ))}
         </ul>
       )}
-      {digest.note && <p className="mt-2 leading-relaxed text-zinc-700 dark:text-zinc-300">{digest.note}</p>}
+      {digest.note && <p className="mt-2 leading-relaxed text-foreground/80">{digest.note}</p>}
     </div>
   )
 }
@@ -1690,7 +1690,7 @@ function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssT
       <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', active ? 'text-white/80' : 'text-violet-500 dark:text-violet-400')} />
       <div className="min-w-0 flex-1">
         <div className="font-medium leading-snug">From other sources</div>
-        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', active ? 'text-white/85' : 'text-zinc-600 dark:text-zinc-300')}>{lead}</div>
+        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', active ? 'text-white/85' : 'text-muted-foreground')}>{lead}</div>
         <div className={cn('mt-1 truncate text-micro leading-none', active ? 'text-white/60' : 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
           {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} · {digest.sources.map(rssOutletNameBlock).join(', ')}
         </div>
@@ -1793,7 +1793,7 @@ function FeedItemRowImpl({
         {item.aiSummary && !isPendingDelete ? (
           <div className={cn(
             'mt-0.5 line-clamp-3 text-caption leading-snug',
-            isSelected ? 'text-white/85' : 'text-zinc-600 dark:text-zinc-300',
+            isSelected ? 'text-white/85' : 'text-muted-foreground',
           )}>
             <span className={cn('mr-1 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide', isSelected ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
             {item.aiSummary.text.replace(/\n/g, ' ')}
@@ -1844,7 +1844,7 @@ function FeedItemRowImpl({
             {item.important && (
               <Star className={cn(
                 'h-3 w-3 shrink-0',
-                isSelected ? 'fill-white/80 text-white/80' : 'fill-rose-500 text-rose-500',
+                isSelected ? 'fill-white/80 text-white/80' : 'fill-rose-500 text-destructive',
               )} />
             )}
             {item.tags?.map(tag => (

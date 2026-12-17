@@ -169,19 +169,19 @@ export default function DeveloperSetupBlock() {
 
             {editModeOn ? (
               liveChangesWorking ? (
-                <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 space-y-1">
+                <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-xs text-success space-y-1">
                   <p className="font-medium">No restart needed</p>
                   <p>Edit Mode is active right now. Screen changes should show up live.</p>
                 </div>
               ) : (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                <div className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning space-y-1">
                   <p className="font-medium">Restart needed</p>
                   <p>Edit Mode is turned on, but this window is still using the old app.</p>
                   <p>Close and open the app again before testing your change.</p>
                 </div>
               )
             ) : restartNeeded ? (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+              <div className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning space-y-1">
                 <p className="font-medium">Restart needed</p>
                 <p>Close and open the app again to finish applying this change.</p>
               </div>
@@ -204,21 +204,21 @@ export default function DeveloperSetupBlock() {
               Open your terminal and ask Claude to make changes
             </p>
             {fullyReady && (
-              <div className="mt-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 space-y-2.5">
-                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+              <div className="mt-2 rounded-md border border-success/30 bg-success/5 px-3 py-3 space-y-2.5">
+                <p className="text-sm font-medium text-success">
                   Ready — Edit Mode is on
                 </p>
                 <p className="text-xs text-muted-foreground">
                       In your own terminal, from the source folder shown below, run:
                     </p>
-                    <code className="block rounded bg-black/20 px-2 py-1.5 text-xs font-mono text-emerald-700 dark:text-emerald-300">
+                    <code className="block rounded bg-black/20 px-2 py-1.5 text-xs font-mono text-success">
                       claude
                     </code>
                     <p className="text-xs text-muted-foreground">
                       Tell Claude what you want to change. If the change is on an app screen, you should
                       usually see it live in this window.
                     </p>
-                <div className="rounded-md border border-emerald-500/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground space-y-1.5">
+                <div className="rounded-md border border-success/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground space-y-1.5">
                   <p className="font-medium text-foreground">If you do not see your change</p>
                   <p>1. Make sure you restarted the app after turning on Edit Mode.</p>
                   <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>
@@ -261,7 +261,7 @@ export default function DeveloperSetupBlock() {
             <div className="flex items-center gap-2 text-xs">
               {envStatus.isGitRepo ? (
                 <>
-                  <span className="text-emerald-600 dark:text-emerald-400">git repo</span>
+                  <span className="text-success">git repo</span>
                   {envStatus.gitBranch && (
                     <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">
                       {envStatus.gitBranch}

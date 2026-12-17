@@ -186,7 +186,7 @@ export default function RuntimeErrorSurfaceBlock({
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-amber-500" aria-hidden />
       <div className="flex items-start gap-2.5 px-3.5 py-3 pl-4">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">

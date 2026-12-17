@@ -22,9 +22,9 @@ function formatLatency(ms: number): string {
 }
 
 function statusPill(status: TelemetryEntry['status']): string {
-  if (status === 'ok') return 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-500'
+  if (status === 'ok') return 'bg-success/10 text-emerald-500'
   if (status === 'cache-hit') return 'bg-blue-500/10 dark:bg-blue-500/20 text-blue-500'
-  return 'bg-red-500/10 dark:bg-red-500/20 text-red-500'
+  return 'bg-destructive/10 text-destructive'
 }
 
 export default function IntelligenceRecentRequestsBlock() {
@@ -61,7 +61,7 @@ export default function IntelligenceRecentRequestsBlock() {
                     <span
                       className={cn(
                         'rounded-full px-1.5 py-0.5 text-micro',
-                        entry.reasoning === 'on' ? 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500' : 'bg-muted text-muted-foreground',
+                        entry.reasoning === 'on' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground',
                       )}
                       title={entry.reasoning === 'on' ? 'Hidden reasoning ran: it shares this request’s token budget' : 'Hidden reasoning off: a single-shot answer'}
                     >
@@ -76,7 +76,7 @@ export default function IntelligenceRecentRequestsBlock() {
               {expandedId === entry.id && (
                 <div className="mt-2 space-y-1 border-t border-border/40 pt-2">
                   {entry.error && (
-                    <div className="text-red-500">
+                    <div className="text-destructive">
                       <span className="font-mono text-micro uppercase">{entry.error.kind}</span>
                       <span> · {entry.error.message}</span>
                     </div>

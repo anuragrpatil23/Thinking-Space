@@ -911,7 +911,7 @@ function ReelCard({
         <span
           className={cn(
             'rounded-full px-2 py-0.5 text-micro font-semibold uppercase tracking-wide',
-            read ? 'bg-emerald-500/90 text-white' : 'bg-white/90 text-black',
+            read ? 'bg-success/90 text-white' : 'bg-white/90 text-black',
           )}
         >
           {read ? 'Read' : 'New'}

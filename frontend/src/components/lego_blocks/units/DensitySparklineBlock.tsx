@@ -96,18 +96,18 @@ export default function DensitySparklineBlock({
         buckets.length === 0 ? null : hoveredBucket ? (
           <div className="whitespace-nowrap">
             <div className="font-medium">{bucketRange(hoveredBucket)}</div>
-            <div className="mt-0.5 text-caption text-zinc-400">
+            <div className="mt-0.5 text-caption text-muted-foreground/70">
               {hoveredBucket.activeDurationMs > 0 ? (
                 <>
                   {humanMinutes(hoveredBucket.activeDurationMs)} active
-                  <span className="px-1 text-zinc-600">·</span>
+                  <span className="px-1 text-muted-foreground">·</span>
                   {hoveredBucket.chains} session{hoveredBucket.chains === 1 ? '' : 's'}
                 </>
               ) : (
                 'No work in this slice'
               )}
             </div>
-            <div className="mt-1.5 border-t border-white/10 pt-1.5 text-[10.5px] text-zinc-500">
+            <div className="mt-1.5 border-t border-white/10 pt-1.5 text-micro text-muted-foreground">
               {max === 0
                 ? 'Nothing recorded across the whole range'
                 : `${humanMinutes(total)} total · ${sessions} session${sessions === 1 ? '' : 's'} across the range`}

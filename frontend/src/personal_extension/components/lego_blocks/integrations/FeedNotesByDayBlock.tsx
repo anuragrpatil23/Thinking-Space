@@ -39,11 +39,11 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
             <button
               type="button"
               onClick={() => toggle(day)}
-              className={cn('flex w-full items-center gap-1.5 py-2 text-left text-label font-medium text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200', index > 0 && 'border-t border-zinc-200/80 dark:border-zinc-800', dense ? '' : 'px-5')}
+              className={cn('flex w-full items-center gap-1.5 py-2 text-left text-label font-medium text-muted-foreground hover:text-foreground/90', index > 0 && 'border-t border-border/80', dense ? '' : 'px-5')}
             >
               <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
               {rssDayLabelBlock(day)}
-              <span className="font-normal tabular-nums text-zinc-400">{articles.length}</span>
+              <span className="font-normal tabular-nums text-muted-foreground/70">{articles.length}</span>
             </button>
             {open && articles.map(article => {
               const openArticle = onOpenArticle?.(article) ?? null
@@ -63,7 +63,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                         {article.questions.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="question" />{article.questions.length}</span>}
                         {article.comments.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="comment" />{article.comments.length}</span>}
                         {article.tags.map(tag => (
-                          <span key={tag.id} className="rounded bg-muted px-1 py-px text-zinc-600 dark:text-zinc-300">{tag.tag}</span>
+                          <span key={tag.id} className="rounded bg-muted px-1 py-px text-muted-foreground">{tag.tag}</span>
                         ))}
                         <span className="min-w-0 truncate">{article.companies.length ? `${article.companies.slice(0, 3).map(c => c.ticker ?? c.name).join(' · ')} · ` : ''}{article.source.split(':')[0]}</span>
                       </span>
@@ -77,13 +77,13 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                           title="Remove from here (the article's questions and comments stay)"
                           className="rounded-md p-1 hover:bg-muted"
                         >
-                          <X className="h-3.5 w-3.5 text-zinc-400 hover:text-zinc-700" />
+                          <X className="h-3.5 w-3.5 text-muted-foreground/70 hover:text-foreground/80" />
                         </button>
                       )}
                     </span>
                   </div>
                   {[...article.questions, ...article.comments].map(note => (
-                    <FeedNoteLineBlock key={note.id} note={note} className="mt-1.5 text-[12.5px] text-zinc-700 dark:text-zinc-200" />
+                    <FeedNoteLineBlock key={note.id} note={note} className="mt-1.5 text-body text-foreground/80" />
                   ))}
                 </div>
               )

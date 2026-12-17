@@ -73,10 +73,10 @@ function RecordPanelPathBlock({ path, levelWords }: { path: RecordPanelOutlineRo
         const box = (
           <div className="flex items-start gap-3 bg-white/35 px-4 py-3 dark:bg-white/5">
             {row.number !== null && row.number !== undefined && (
-              <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-body font-semibold tabular-nums text-white dark:bg-zinc-100 dark:text-zinc-900">{row.number}</span>
+              <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-body font-semibold tabular-nums text-background">{row.number}</span>
             )}
             <span className="min-w-0 flex-1 text-left">
-              <span className="block text-[10.5px] uppercase tracking-wide text-foreground/55">{kicker}</span>
+              <span className="block text-micro uppercase tracking-wide text-foreground/55">{kicker}</span>
               <span className="mt-0.5 block break-words text-[14.5px] font-semibold leading-snug underline-offset-2 first-letter:uppercase group-hover:underline">{row.label.replace(/^\d+\.\s*/, '')}</span>
             </span>
           </div>

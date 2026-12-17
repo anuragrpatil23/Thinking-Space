@@ -367,7 +367,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
         </div>
 
         {error && (
-          <p className="shrink-0 border-b border-border bg-red-50 px-4 py-2 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">
+          <p className="shrink-0 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
             {error}
           </p>
         )}

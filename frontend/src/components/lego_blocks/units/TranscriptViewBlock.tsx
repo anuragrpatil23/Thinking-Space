@@ -153,7 +153,7 @@ function Dot({ tone = 'text' }: { tone?: 'text' | 'ok' | 'error' | 'muted' | 'ag
       className={cn(
         'w-4 shrink-0 select-none',
         tone === 'text' && 'text-foreground/80',
-        tone === 'ok' && 'text-emerald-600/80 dark:text-emerald-400/80',
+        tone === 'ok' && 'text-success/80',
         tone === 'error' && 'text-destructive/80',
         tone === 'muted' && 'text-muted-foreground/50',
         tone === 'agent' && 'text-violet-500/80 dark:text-violet-400/80',
@@ -168,7 +168,7 @@ function DiffCount({ added, removed }: { added?: number; removed?: number }) {
   if (!added && !removed) return null
   return (
     <span className="shrink-0 tabular-nums">
-      {added ? <span className="text-emerald-600/90 dark:text-emerald-400/90">+{added}</span> : null}
+      {added ? <span className="text-success/90">+{added}</span> : null}
       {added && removed ? ' ' : null}
       {removed ? <span className="text-destructive/70">−{removed}</span> : null}
     </span>
@@ -177,7 +177,7 @@ function DiffCount({ added, removed }: { added?: number; removed?: number }) {
 
 function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
   return (
-    <div className="mt-1 overflow-x-auto rounded border border-border/40 bg-background/60 py-1 text-[11.5px] leading-[1.55]">
+    <div className="mt-1 overflow-x-auto rounded border border-border/40 bg-background/60 py-1 text-caption leading-[1.55]">
       {lines.map((l, i) => {
         if (l === '@@') return <div key={i} className="px-2 text-muted-foreground/40">⋯</div>
         const sign = l[0]
@@ -186,7 +186,7 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
             key={i}
             className={cn(
               'whitespace-pre px-2',
-              sign === '+' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300/90',
+              sign === '+' && 'bg-success/10 text-success',
               sign === '-' && 'bg-destructive/10 text-destructive/85',
               sign !== '+' && sign !== '-' && 'text-muted-foreground/70',
             )}
@@ -219,7 +219,7 @@ function PeerBadge({ from, notice }: { from: string; notice: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1.5">
       <span
-        className="shrink-0 rounded px-1 text-[10.5px] uppercase tracking-wide"
+        className="shrink-0 rounded px-1 text-micro uppercase tracking-wide"
         style={{ color: `hsl(${hue} 50% 45%)`, background: `hsl(${hue} 60% 50% / 0.12)` }}
       >
         {notice ? 'notice' : 'agent'}
@@ -315,7 +315,7 @@ function PeerRow({
         className={cn('-mx-2 min-w-0 scroll-mt-4 space-y-1 rounded px-2 py-1.5 text-foreground/90', hit && hitRing)}
         style={{ background: `hsl(${hue} 60% 50% / 0.07)`, boxShadow: `inset 2px 0 0 hsl(${hue} 55% 50% / 0.6)` }}
       >
-        <div className="flex items-baseline justify-between gap-2 text-[11.5px]">
+        <div className="flex items-baseline justify-between gap-2 text-caption">
           <PeerBadge from={item.from} notice={item.notice} />
           {time}
         </div>
@@ -333,7 +333,7 @@ function PeerRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group flex w-full min-w-0 items-baseline gap-2 text-left text-[11.5px]"
+        className="group flex w-full min-w-0 items-baseline gap-2 text-left text-caption"
         title={open ? 'Close' : 'Show the full message'}
       >
         <span className="w-2 shrink-0 select-none" style={{ color: `hsl(${hue} 50% 50%)` }}>⇢</span>
@@ -353,10 +353,10 @@ function PeerRow({
           ref={cardRef}
           role="dialog"
           aria-label={`Message from ${item.from}`}
-          className="fixed z-[120] overflow-y-auto rounded-lg border border-border/60 bg-background/95 p-3 font-mono text-[12.5px] leading-[1.7] text-foreground/85 shadow-xl backdrop-blur"
+          className="fixed z-[120] overflow-y-auto rounded-lg border border-border/60 bg-background/95 p-3 font-mono text-body leading-[1.7] text-foreground/85 shadow-xl backdrop-blur"
           style={{ top: pos.top, right: pos.right, width: pos.width, maxHeight: pos.maxHeight, boxShadow: `inset 2px 0 0 hsl(${hue} 55% 50% / 0.6)` }}
         >
-          <div className="mb-2 flex items-baseline justify-between gap-2 text-[11.5px]">
+          <div className="mb-2 flex items-baseline justify-between gap-2 text-caption">
             <PeerBadge from={item.from} notice={item.notice} />
             {time}
           </div>
@@ -367,7 +367,7 @@ function PeerRow({
     </div>
   )
 }
-const flashBg = 'bg-amber-400/20'
+const flashBg = 'bg-warning/20'
 
 function OpenButton({ rel, opener }: { rel: string; opener: TranscriptFileOpenerBlock }) {
   return (
@@ -508,7 +508,7 @@ function PasteChip({ n, lines, body, forceOpen }: { n: number; lines: number; bo
         [Pasted text #{n} +{lines} line{lines === 1 ? '' : 's'}]
       </button>
       {shown && (
-        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded border border-border/40 bg-background/70 px-2 py-1.5 text-[11.5px] text-foreground/75">
+        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded border border-border/40 bg-background/70 px-2 py-1.5 text-caption text-foreground/75">
           {body}
         </pre>
       )}
@@ -541,8 +541,8 @@ export function TranscriptFileRowBlock({
         <span
           className={cn(
             'w-3 shrink-0 select-none',
-            f.change === 'created' && 'text-emerald-600/90 dark:text-emerald-400/90',
-            f.change === 'edited' && 'text-amber-600/90 dark:text-amber-400/90',
+            f.change === 'created' && 'text-success/90',
+            f.change === 'edited' && 'text-warning/90',
             f.change === 'read' && 'text-muted-foreground/50',
           )}
         >
@@ -597,7 +597,7 @@ function FilesSummary({
   return (
     <div className="mb-4 rounded-md border border-border/40 bg-muted/20 px-3 py-2.5">
       <div className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground">
-        <span className="select-none text-amber-600/80 dark:text-amber-400/80">✻</span>
+        <span className="select-none text-warning/80">✻</span>
         <span>{stats.join(' · ')}</span>
         {summary.errors > 0 && (
           <button
@@ -720,7 +720,7 @@ export default function TranscriptViewBlock({
   }, [errorItems, errorCursor, jump])
 
   return (
-    <div className="font-mono text-[12.5px] leading-[1.7] text-foreground/85">
+    <div className="font-mono text-body leading-[1.7] text-foreground/85">
       {!nested && (
         <FilesSummary
           summary={summary}
@@ -865,11 +865,11 @@ export default function TranscriptViewBlock({
                 <Dot />
                 <article
                   className={cn(
-                    'prose prose-sm dark:prose-invert min-w-0 max-w-none flex-1 font-mono text-[12.5px] leading-[1.7]',
+                    'prose prose-sm dark:prose-invert min-w-0 max-w-none flex-1 font-mono text-body leading-[1.7]',
                     'text-foreground/85 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-pre:my-2',
                     // Bold in monospace reads heavy — medium weight, a shade brighter instead.
                     'prose-strong:font-medium prose-strong:text-foreground',
-                    'prose-headings:mb-1 prose-headings:mt-4 prose-headings:text-[12.5px] prose-headings:font-medium',
+                    'prose-headings:mb-1 prose-headings:mt-4 prose-headings:text-body prose-headings:font-medium',
                     'prose-code:font-normal prose-code:before:content-none prose-code:after:content-none',
                   )}
                   style={{ overflowWrap: 'anywhere' }}
@@ -889,7 +889,7 @@ export default function TranscriptViewBlock({
           }
           return (
             <div key={index} id={itemId(index)} className="text-muted-foreground/70">
-              <span className="select-none text-amber-600/80 dark:text-amber-400/80">✻ </span>
+              <span className="select-none text-warning/80">✻ </span>
               Conversation compacted
             </div>
           )

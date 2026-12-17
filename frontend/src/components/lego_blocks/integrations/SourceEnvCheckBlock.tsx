@@ -255,7 +255,7 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
           {/* All-good summary */}
           {status.nodeMeetsMinimum && status.npmVersion && status.depsInstalled && (
             <div className="pt-2 text-xs space-y-1">
-              <p className="text-emerald-600 dark:text-emerald-400">
+              <p className="text-success">
                 Live editing is ready.
               </p>
               {!nodeSupportsAppBuild && (

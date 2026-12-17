@@ -320,7 +320,7 @@ export default function RssArticleViewBlock({
           title={important ? 'Important — click to unmark' : 'Mark as important'}
           className={cn(
             'shrink-0 rounded p-0.5 transition-colors',
-            important ? 'text-rose-500 hover:text-rose-400' : 'text-muted-foreground/50 hover:text-muted-foreground',
+            important ? 'text-destructive hover:text-rose-400' : 'text-muted-foreground/50 hover:text-muted-foreground',
           )}
         >
           <Star className={cn('h-3.5 w-3.5', important && 'fill-rose-500')} />
@@ -365,7 +365,7 @@ export default function RssArticleViewBlock({
           </div>
         )}
         {native && tags.filter(t => presetTags.some(p => p.toLowerCase() === t.toLowerCase())).map(tag => (
-          <span key={`applied-${tag}`} className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-zinc-600 dark:text-zinc-300">{tag}</span>
+          <span key={`applied-${tag}`} className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">{tag}</span>
         ))}
 
         {/* Preset tag chips — toggle on/off */}
@@ -471,7 +471,7 @@ export default function RssArticleViewBlock({
         const points = articleSummaryPointsBlock(item.aiSummary.text)
         const more = points.length > 1
         return (
-          <div className="shrink-0 border-b border-border/50 bg-violet-50/60 px-4 py-2 text-[12.5px] leading-snug text-zinc-700 dark:bg-violet-500/5 dark:text-zinc-200">
+          <div className="shrink-0 border-b border-border/50 bg-violet-50/60 px-4 py-2 text-body leading-snug text-foreground/80 dark:bg-violet-500/5">
             <div className={cn('flex gap-2', aiOpen && more ? 'items-start' : 'items-center')}>
               <span className="shrink-0 rounded bg-violet-100 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-500/15 dark:text-violet-300" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
               {!(aiOpen && more) && <span className={cn('min-w-0 flex-1', !aiOpen && 'truncate')}>{points[0]}</span>}
@@ -622,7 +622,7 @@ function CachedArticleTextBlock({ item, native = false, sourceLabel, scrollerRef
             {[sourceLabel, when].filter(Boolean).join(' · ')}
           </p>
           <h1 className="mt-2 font-serif text-[32px] leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
-          <div className="mt-7 space-y-5 font-serif text-[18px] leading-[1.65] text-zinc-800 dark:text-zinc-200">
+          <div className="mt-7 space-y-5 font-serif text-[18px] leading-[1.65] text-foreground/90">
             {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
           </div>
           {item.link && (

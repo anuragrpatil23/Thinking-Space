@@ -766,7 +766,7 @@ function TimelineCard({
               title={isMarkedRead ? 'Marked read — tap to put back to unread' : 'Mark read'}
               className={cn(
                 'ltm-touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-body transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95',
-                isMarkedRead && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                isMarkedRead && 'bg-success/10 text-success',
               )}
             >
               {isMarkedRead

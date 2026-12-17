@@ -19,6 +19,10 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
 const WRITE = args.includes('--write')
+// --judged adds the second pass: names chosen by eye for what has no exact
+// twin (a lone grey, a status colour, a half-pixel size). It can move dark mode
+// or a theme a little; the table below is the choice, made once for every screen.
+const JUDGED = args.includes('--judged')
 const ROOT_ARG = args.find(arg => !arg.startsWith('--'))
 const ROOT = resolve(ROOT_ARG ?? join(HERE, '..', 'src'))
 // The private folders are their own repositories: run on them by passing their path.
@@ -51,6 +55,71 @@ const SHADOWS = [
   ['shadow-[6px_0_10px_-8px_rgba(0,0,0,0.18)]', 'shadow-[6px_0_10px_-8px_rgba(0,0,0,0.6)]', 'shadow-edge'],
 ]
 
+const PAIRS_JUDGED = [
+  ['bg', 'zinc-900', 'white', 'bg-foreground'],
+  ['bg', 'zinc-900', 'zinc-100', 'bg-foreground'],
+  ['bg', 'zinc-900', 'zinc-50', 'bg-foreground'],
+  ['text', 'white', 'zinc-900', 'text-background'],
+]
+
+const HALF_PIXEL_SIZES = { '10.5': 'micro', '11.5': 'caption', '12.5': 'body' }
+
+const GREYS = 'zinc|gray|slate|neutral|stone'
+/** The judged name for a lone `util-family-shade`, or null to leave it. */
+function judgedName(util, family, shade) {
+  const grey = new RegExp(`^(${GREYS})$`).test(family)
+  if (grey && util === 'text') {
+    if (shade === 400) return 'text-muted-foreground/70'
+    if (shade === 500 || shade === 600) return 'text-muted-foreground'
+    if (shade === 700) return 'text-foreground/80'
+    if (shade === 800) return 'text-foreground/90'
+    if (shade === 900 || shade === 950) return 'text-foreground'
+  }
+  if (grey && util === 'bg') {
+    if (shade === 50) return 'bg-muted/50'
+    if (shade === 100) return 'bg-muted'
+    if (shade === 200) return 'bg-border'
+  }
+  if (grey && (util === 'border' || util === 'divide') && shade >= 100 && shade <= 300) return `${util}-border`
+  const status = { emerald: 'success', green: 'success', amber: 'warning', red: 'destructive', rose: 'destructive' }[family]
+  if (!status) return null
+  if (util === 'text') {
+    if (status === 'success' && shade >= 600 && shade <= 700) return 'text-success'
+    if (status === 'warning' && shade >= 600 && shade <= 800) return 'text-warning'
+    if (status === 'destructive' && shade >= 500 && shade <= 700) return 'text-destructive'
+    return null
+  }
+  // A pale box (red-50, amber-100) and its line (red-200): the soft tone of the name.
+  if (util === 'bg' && shade <= 100) return `bg-${status}/10`
+  if (util === 'border' && shade === 200) return `border-${status}/30`
+  // Soft fills and lines only (they come with an alpha); a solid dot keeps its colour.
+  if ((util === 'bg' || util === 'border') && shade >= 400 && shade <= 600) return `${util}-${status}`
+  return null
+}
+
+function judgedPass(tokens) {
+  let changes = 0
+  const tokenRe = new RegExp(`^((?:[\\w-]+:)*)(text|bg|border|divide)-([a-z]+)-(\\d{2,3})(/\\d+)?$`)
+  for (let index = 0; index < tokens.length; index += 1) {
+    const match = tokens[index].match(tokenRe)
+    if (!match || /(^|:)dark:/.test(match[1])) continue
+    const [, variants, util, family, shadeText, alpha = ''] = match
+    const named = judgedName(util, family, Number(shadeText))
+    if (!named) continue
+    // A soft fill needs its alpha; without one it is a solid colour.
+    if (!named.includes('/') && (util === 'bg' || util === 'border') && !/^(zinc|gray|slate|neutral|stone)$/.test(family) && !alpha) continue
+    const base = named.includes('/') && alpha ? named.split('/')[0] : named
+    tokens[index] = `${variants}${base}${alpha}`
+    // Drop its own dark partner: same utility, same family kind.
+    const kind = new RegExp(`^(${GREYS})$`).test(family) ? GREYS : family
+    const partnerRe = new RegExp(`^(?:dark:${escapeRe(variants)}|${escapeRe(variants)}dark:)${util}-(?:${kind})-\\d{2,3}(/\\d+)?$`)
+    const partnerIndex = tokens.findIndex(token => partnerRe.test(token))
+    if (partnerIndex !== -1) tokens[partnerIndex] = ''
+    changes += 1
+  }
+  return changes
+}
+
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 function walk(dir, out = []) {
@@ -74,8 +143,16 @@ function migrateClasses(text) {
     changes += 1
     return `${prefix}text-${name}`
   }))
+  if (JUDGED) {
+    tokens = tokens.map(token => token.replace(/^((?:[\w-]+:)*!?)text-\[(\d+\.5)px\]$/, (whole, prefix, px) => {
+      const name = HALF_PIXEL_SIZES[px]
+      if (!name) return whole
+      changes += 1
+      return `${prefix}text-${name}`
+    }))
+  }
   // Light/dark pairs: `V:util-light[/a]` with `dark:V:util-dark[/a]` (or `V:dark:`).
-  for (const [util, light, dark, named] of PAIRS) {
+  for (const [util, light, dark, named] of [...PAIRS, ...(JUDGED ? PAIRS_JUDGED : [])]) {
     const lightRe = new RegExp(`^((?:[\\w-]+:)*)${util}-${light}(/\\d+)?$`)
     for (let index = 0; index < tokens.length; index += 1) {
       const match = tokens[index].match(lightRe)
@@ -105,6 +182,7 @@ function migrateClasses(text) {
       changes += 1
     }
   }
+  if (JUDGED) changes += judgedPass(tokens)
   if (!changes) return [text, 0]
   const lead = text.match(/^\s*/)[0]
   const trail = text.match(/\s*$/)[0]

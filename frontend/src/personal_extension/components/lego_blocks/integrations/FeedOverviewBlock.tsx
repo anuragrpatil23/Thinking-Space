@@ -75,7 +75,7 @@ function DayBarsBlock({ rows, day, onPickDay }: { rows: Array<{ day: string; sto
 function ShareRowBlock({ label, count, total, color, divided }: { label: string; count: number; total: number; color: string; divided?: boolean }) {
   const share = total > 0 ? Math.round((count / total) * 100) : 0
   return (
-    <div className={cn('py-2 tabular-nums', divided && 'mt-2 border-t border-zinc-200/80 dark:border-zinc-800')}>
+    <div className={cn('py-2 tabular-nums', divided && 'mt-2 border-t border-border/80')}>
       <div className="flex items-baseline justify-between gap-4">
         <span className="text-muted-foreground">{label}</span>
         <span><span className="font-medium">{count}</span><span className="ml-1.5 text-xs text-muted-foreground">{share}%</span></span>
@@ -172,7 +172,7 @@ function CountsSplitLineBlock({ swatch, label, articles, outlets }: { swatch: st
     <span className="flex items-center gap-2 py-0.5">
       <span className={cn('h-2 w-2 shrink-0 rounded-sm', swatch)} aria-hidden />
       <span className="flex-1 whitespace-nowrap pr-4">{label}</span>
-      <span className="whitespace-nowrap tabular-nums text-zinc-800 dark:text-zinc-100">{articles} {articles === 1 ? 'article' : 'articles'} · {outlets} {outlets === 1 ? 'outlet' : 'outlets'}</span>
+      <span className="whitespace-nowrap tabular-nums text-foreground/90">{articles} {articles === 1 ? 'article' : 'articles'} · {outlets} {outlets === 1 ? 'outlet' : 'outlets'}</span>
     </span>
   )
 }
@@ -182,7 +182,7 @@ function CountsOutletNamesBlock({ names }: { names: string[] }) {
   const shown = names.slice(0, OUTLET_NAMES_SHOWN_BLOCK)
   const more = names.length - shown.length
   return (
-    <span className="mb-1.5 block max-w-[340px] whitespace-normal pl-4 text-[11.5px] leading-snug text-muted-foreground">
+    <span className="mb-1.5 block max-w-[340px] whitespace-normal pl-4 text-caption leading-snug text-muted-foreground">
       {shown.join(', ')}{more > 0 ? ` and ${more} more` : ''}
     </span>
   )
@@ -207,19 +207,19 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
       onMouseEnter={other > 0 ? e => setAt(e.currentTarget.getBoundingClientRect()) : undefined}
       onMouseLeave={() => setAt(null)}
     >
-      <span className="block font-medium tabular-nums text-zinc-700 dark:text-zinc-200">{lead}</span>
+      <span className="block font-medium tabular-nums text-foreground/80">{lead}</span>
       <span className="mt-1 block tabular-nums">{rest}</span>
       {other > 0 && (
         // Small and in two greys: your reading list the darker share, the other sources the lighter
         <span className="ml-auto mt-1.5 flex h-[3px] w-14 overflow-hidden rounded-full" aria-hidden>
           <span className="h-full bg-zinc-500 dark:bg-zinc-300" style={{ width: `${(own / total) * 100}%` }} />
-          <span className="h-full bg-zinc-200 dark:bg-zinc-600" style={{ width: `${(other / total) * 100}%` }} />
+          <span className="h-full bg-border" style={{ width: `${(other / total) * 100}%` }} />
         </span>
       )}
       {at && createPortal(
         // On the page, not in the panel (which clips its edges): to the right of the counts, or left when the window has no room
         <span
-          className="pointer-events-none fixed z-50 w-max rounded-lg border-[0.5px] border-zinc-200 bg-card px-3 py-2 text-left text-label text-zinc-600 shadow-md dark:border-zinc-700 dark:text-zinc-300"
+          className="pointer-events-none fixed z-50 w-max rounded-lg border-[0.5px] border-border bg-card px-3 py-2 text-left text-label text-muted-foreground shadow-md"
           style={window.innerWidth - at.right > SPLIT_CARD_WIDTH_BLOCK + 24
             ? { left: at.right + 12, top: at.top }
             : { right: window.innerWidth - at.left + 12, top: at.top }}
@@ -227,7 +227,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
         >
           <CountsSplitLineBlock swatch="bg-zinc-500 dark:bg-zinc-300" label="Your reading list" articles={own} outlets={ownOutlets} />
           {outletNames.length > 0 && <CountsOutletNamesBlock names={outletNames} />}
-          <CountsSplitLineBlock swatch="bg-zinc-200 dark:bg-zinc-600" label="Other sources the AI read" articles={other} outlets={otherOutlets} />
+          <CountsSplitLineBlock swatch="bg-border" label="Other sources the AI read" articles={other} outlets={otherOutlets} />
           {otherOutletNames.length > 0 && <CountsOutletNamesBlock names={otherOutletNames} />}
         </span>,
         document.body,
@@ -248,10 +248,10 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
   const lead = topic.detail ?? items[0]?.aiSummary?.text.split('\n').find(Boolean)?.replace(/^-\s*/, '') ?? items.find(i => i.sourceSummary)?.sourceSummary ?? null
   return (
     <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
-      <button type="button" onClick={() => setOpen(o => !o)} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+      <button type="button" onClick={() => setOpen(o => !o)} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
         <span className="min-w-0 flex-1">
           <span className="block font-medium leading-snug text-foreground">{topic.name}</span>
-          {lead && <span className={cn('mt-1 block text-[12.5px] leading-snug text-zinc-600 dark:text-zinc-300', !open && 'line-clamp-3')}>{lead}</span>}
+          {lead && <span className={cn('mt-1 block text-body leading-snug text-muted-foreground', !open && 'line-clamp-3')}>{lead}</span>}
         </span>
         <span className="w-[140px] shrink-0 pt-px text-right text-label text-muted-foreground">
           <RowCountsBlock own={distinct.length} other={outside?.articles ?? 0} ownOutlets={outlets.length} otherOutlets={outside?.outlets ?? 0} outletNames={outlets} otherOutletNames={outside?.outletNames ?? []} />
@@ -260,9 +260,9 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
       {open && (
         <div className="pb-2.5 pl-5 pr-5">
           {distinct.map(({ item, copies }) => (
-            <button key={item.id} type="button" onClick={() => onOpenItem(item)} className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-muted">
-              <span className="min-w-0 flex-1 truncate text-zinc-800 dark:text-zinc-200">{item.title}</span>
-              <span className="shrink-0 text-[11.5px] text-muted-foreground">
+            <button key={item.id} type="button" onClick={() => onOpenItem(item)} className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-body hover:bg-muted">
+              <span className="min-w-0 flex-1 truncate text-foreground/90">{item.title}</span>
+              <span className="shrink-0 text-caption text-muted-foreground">
                 {copies > 1 && <span className="mr-1.5 tabular-nums" title={`Published ${copies} times; the latest opens`}>×{copies}</span>}
                 {publisherNameBlock(sourceOf(item))}{item.pubDate ? ` · ${new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}
               </span>
@@ -300,14 +300,14 @@ function FeedThemeRowBlock({ theme, entries, sourceOf, onOpenItem, mood, default
   const outlets = new Set(entries.flatMap(e => e.items.map(item => publisherNameBlock(sourceOf(item))).filter(Boolean)))
   return (
     <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-        <ChevronRight className={cn('mt-[3px] h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', open && 'rotate-90')} />
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
+        <ChevronRight className={cn('mt-[3px] h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold leading-snug text-foreground">{theme}</span>
           {/* Its topics, easy to scan: a few as plain rows read whole; more
               than that as a small three-column table, one name a cell */}
           {!open && (
-            <span className={cn('mt-1.5 grid gap-x-5 gap-y-1 text-[12.5px] leading-snug text-muted-foreground', entries.length > THEME_ROWS_BLOCK ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1')}>
+            <span className={cn('mt-1.5 grid gap-x-5 gap-y-1 text-body leading-snug text-muted-foreground', entries.length > THEME_ROWS_BLOCK ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1')}>
               {entries.map(e => <span key={e.topic.id} className={entries.length > THEME_ROWS_BLOCK ? 'truncate' : undefined} title={e.topic.name}>{e.topic.name}</span>)}
             </span>
           )}
@@ -384,7 +384,7 @@ function FeedTopicsPanelBlock({ topics, sourceOf, onOpenItem, dayLabel }: { topi
         showSingles
           ? singles.map(entry => <FeedTopicRowBlock key={entry.topic.id} entry={entry} sourceOf={sourceOf} onOpenItem={onOpenItem} />)
           : (
-            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-[#EFEFF2] px-5 py-2.5 text-left text-label text-[#3b6fb6] hover:bg-zinc-50 dark:border-zinc-800 dark:text-sky-400 dark:hover:bg-zinc-800/50">
+            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-[#EFEFF2] px-5 py-2.5 text-left text-label text-[#3b6fb6] hover:bg-muted/50 dark:border-zinc-800 dark:text-sky-400">
               {singles.length} more {singles.length === 1 ? 'topic' : 'topics'} with one article each
             </button>
           )
@@ -564,8 +564,8 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
           <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-body">
             <p className="mb-1.5 font-semibold">Worth a look</p>
             {warnings.map((w, i) => (
-              <div key={w} className={cn('flex items-start gap-2.5 py-2 text-zinc-600 dark:text-zinc-300', i > 0 && 'border-t border-zinc-200/80 dark:border-zinc-800')}>
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400/80" aria-hidden />
+              <div key={w} className={cn('flex items-start gap-2.5 py-2 text-muted-foreground', i > 0 && 'border-t border-border/80')}>
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning/80" aria-hidden />
                 {w}
               </div>
             ))}

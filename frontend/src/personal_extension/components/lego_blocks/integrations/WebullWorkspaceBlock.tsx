@@ -1882,7 +1882,7 @@ export default function WebullWorkspaceBlock({
                 {new Date(`${expiry}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
               {metadata.webull_position_status !== 'archived' && (
-                <span className={cn('block text-caption tabular-nums', days <= 30 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+                <span className={cn('block text-caption tabular-nums', days <= 30 ? 'text-warning' : 'text-muted-foreground')}>
                   {days < 0 ? 'expired' : days === 0 ? 'today' : `in ${days}d · ${businessDays} business days`}
                 </span>
               )}
@@ -1940,7 +1940,7 @@ export default function WebullWorkspaceBlock({
           const payload = metadata.webull_position_payload as Record<string, unknown> | undefined
           const value = firstNumberBlock(node.type === 'program' ? metadata.webull_total_unrealized_profit_loss : payload?.unrealized_profit_loss)
           return (
-            <span className={cn('tabular-nums', value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-destructive')}>
+            <span className={cn('tabular-nums', value !== null && value > 0 && 'text-success', value !== null && value < 0 && 'text-destructive')}>
               {formatCurrencyBlock(value)}
             </span>
           )
@@ -1978,7 +1978,7 @@ export default function WebullWorkspaceBlock({
             paid = r ? r.worth - r.made : 0
           }
           if (!r) return null
-          const tone = r.made >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+          const tone = r.made >= 0 ? 'text-success' : 'text-destructive'
           return (
             <span className={cn('block leading-tight tabular-nums', node.type === 'program' && 'font-semibold')} title={`Worth about ${formatCurrencyBlock(r.worth)}, against ${formatCurrencyBlock(paid)} paid`}>
               <span className={cn('block', tone)}>{r.made >= 0 ? '+' : '−'}{formatCurrencyBlock(Math.abs(r.made))}</span>
@@ -2080,7 +2080,7 @@ export default function WebullWorkspaceBlock({
           if (own) return own
           const value = firstNumberBlock(asMetadataRecordBlock(node).webull_closed_result)
           return (
-            <span className={cn(value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-destructive')}>
+            <span className={cn(value !== null && value > 0 && 'text-success', value !== null && value < 0 && 'text-destructive')}>
               {formatCurrencyBlock(value)}
             </span>
           )
@@ -2474,7 +2474,7 @@ export default function WebullWorkspaceBlock({
                 ]
                 if (notices.length === 0) return null
                 return (
-                  <ul className="space-y-1.5 rounded-lg bg-amber-50 px-3 py-2.5 text-label text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                  <ul className="space-y-1.5 rounded-lg bg-warning/10 px-3 py-2.5 text-label text-amber-900 dark:text-amber-200">
                     {notices.map(notice => (
                       <li key={notice} className="flex gap-2">
                         <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
@@ -2526,13 +2526,13 @@ export default function WebullWorkspaceBlock({
                     ],
                   },
                 ] as Array<{ title: string; rows: Array<[string, string]> }>).map(group => (
-                  <div key={group.title} className="min-w-0 rounded-lg bg-zinc-50 px-3 py-2.5 dark:bg-zinc-800/50">
+                  <div key={group.title} className="min-w-0 rounded-lg bg-muted/50 px-3 py-2.5">
                     <p className="mb-1 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{group.title}</p>
                     <dl>
                       {group.rows.map(([label, value]) => (
                         <div key={label} className="flex items-baseline justify-between gap-3 py-1">
                           <dt className="shrink-0 text-muted-foreground">{label}</dt>
-                          <dd className={cn('min-w-0 break-all text-right text-zinc-800 dark:text-zinc-200', value === 'Not requested' && 'text-zinc-400 dark:text-zinc-500')}>{value}</dd>
+                          <dd className={cn('min-w-0 break-all text-right text-foreground/90', value === 'Not requested' && 'text-muted-foreground/70')}>{value}</dd>
                         </div>
                       ))}
                     </dl>
@@ -2543,7 +2543,7 @@ export default function WebullWorkspaceBlock({
               {attempts.length > 0 && (
                 <div>
                   <p className="mb-1 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">Sync log</p>
-                  <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-caption leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{attempts.join('\n')}</pre>
+                  <pre className="max-h-48 overflow-auto rounded-lg bg-muted/50 px-3 py-2 font-mono text-caption leading-5 text-foreground/80">{attempts.join('\n')}</pre>
                 </div>
               )}
               <details className="group/raw">
@@ -2551,7 +2551,7 @@ export default function WebullWorkspaceBlock({
                   <ChevronRight className="h-3 w-3 transition-transform group-open/raw:rotate-90" />
                   Raw account positions payloads
                 </summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-caption leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{toJsonBlock({
+                <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-muted/50 px-3 py-2 font-mono text-caption leading-5 text-foreground/80">{toJsonBlock({
                   accountPositionsLegacy,
                   assetsPositions,
                 })}</pre>
@@ -2563,7 +2563,7 @@ export default function WebullWorkspaceBlock({
   const nativeFooter = (
     <p className="flex flex-wrap items-center justify-end gap-1.5 text-right text-caption leading-relaxed text-muted-foreground">
       {nativeSnapshotNotice ? (
-        <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-amber-100 px-2 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
+        <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-warning/10 px-2 font-medium text-warning" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
           {nativeSnapshotNotice}
         </span>
@@ -2573,7 +2573,7 @@ export default function WebullWorkspaceBlock({
           type="button"
           onClick={() => openF9SyncPanelBlock('account')}
           title="Open the Webull account's sync details"
-          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-amber-800 shadow-[inset_0_0_0_1px_rgba(245,158,11,0.45)] transition-colors hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10"
+          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-warning shadow-[inset_0_0_0_1px_rgba(245,158,11,0.45)] transition-colors hover:bg-warning/10"
         >
           {allWarnings.length} {allWarnings.length === 1 ? 'warning' : 'warnings'}
         </button>
@@ -2581,7 +2581,7 @@ export default function WebullWorkspaceBlock({
       {/* Rarely needed: tucked behind the overflow menu. */}
       <OverflowMenuButtonBlock
         title="More"
-        className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-zinc-200/70 p-0 text-zinc-600 hover:bg-zinc-300/80 hover:text-zinc-900 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 [&>svg]:h-3.5 [&>svg]:w-3.5"
+        className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-border/70 p-0 text-muted-foreground hover:bg-zinc-300/80 hover:text-foreground dark:hover:bg-zinc-700 [&>svg]:h-3.5 [&>svg]:w-3.5"
         entries={[
           {
             key: 'project-tags',
@@ -2626,7 +2626,7 @@ export default function WebullWorkspaceBlock({
     <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
       {backlogLayoutEditMode && (
         <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-500">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <input type="checkbox" checked={showArchivedByDefault} onChange={toggleShowArchivedByDefault} className="h-3.5 w-3.5" />
             Show archived positions by default
           </label>
@@ -2759,7 +2759,7 @@ export default function WebullWorkspaceBlock({
       </div>
       {closedTableModel.total > closedTableModel.nodes.length && (
         <button type="button" onClick={() => setClosedShown(n => n + CLOSED_PAGE_SIZE_BLOCK)} className="text-sm text-sky-600 hover:text-sky-700 dark:text-sky-400">
-          Show {Math.min(CLOSED_PAGE_SIZE_BLOCK, closedTableModel.total - closedTableModel.nodes.length)} more <span className="text-zinc-500">({closedTableModel.total - closedTableModel.nodes.length} older)</span>
+          Show {Math.min(CLOSED_PAGE_SIZE_BLOCK, closedTableModel.total - closedTableModel.nodes.length)} more <span className="text-muted-foreground">({closedTableModel.total - closedTableModel.nodes.length} older)</span>
         </button>
       )}
     </div>
@@ -2904,7 +2904,7 @@ export default function WebullWorkspaceBlock({
           )}
 
           {allWarnings.length > 0 && !privateViewActive && !nativeView && (
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/20 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
               {allWarnings.map((warning) => (
                 <p key={warning}>{warning}</p>
               ))}
@@ -2912,7 +2912,7 @@ export default function WebullWorkspaceBlock({
           )}
 
           {workspaceMessage && (
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-500/20 p-3 text-sm text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm text-success">
               {workspaceMessage}
             </div>
           )}
@@ -3064,7 +3064,7 @@ export default function WebullWorkspaceBlock({
                   <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'overflow-hidden pt-2')}>
                     {backlogLayoutEditMode && (
                     <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
-                        <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-500">
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
                           <input
                             type="checkbox"
                             checked={showArchivedByDefault}

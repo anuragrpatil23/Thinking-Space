@@ -57,9 +57,9 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
   if (!kind && notes.length === 0) return null
 
   return (
-    <div className="shrink-0 border-b border-border/50 px-4 py-2 text-[12.5px]">
+    <div className="shrink-0 border-b border-border/50 px-4 py-2 text-body">
       {notes.map(note => (
-        <FeedNoteLineBlock key={note.id} note={note} className="py-0.5 text-zinc-700 dark:text-zinc-200" />
+        <FeedNoteLineBlock key={note.id} note={note} className="py-0.5 text-foreground/80" />
       ))}
       {kind && (
         <div className="flex items-center gap-2 py-1">
@@ -84,10 +84,10 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
               className="min-w-0 flex-1 overflow-hidden"
             />
           </div>
-          <span className="shrink-0 text-caption text-zinc-400">Enter saves · Tab switches · Esc</span>
+          <span className="shrink-0 text-caption text-muted-foreground/70">Enter saves · Tab switches · Esc</span>
         </div>
       )}
-      {error && <p className="text-caption text-red-600">{error}</p>}
+      {error && <p className="text-caption text-destructive">{error}</p>}
     </div>
   )
 }

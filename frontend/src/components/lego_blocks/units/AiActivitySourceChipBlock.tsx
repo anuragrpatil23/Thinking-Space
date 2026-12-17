@@ -13,7 +13,7 @@ function descriptor(
     case 'claude':
       return { label: 'claude', className: 'text-orange-600 dark:text-orange-300' }
     case 'local':
-      return { label: 'local', className: 'text-emerald-600 dark:text-emerald-300' }
+      return { label: 'local', className: 'text-success' }
     case 'rule-based':
       return { label: 'rules based', className: 'text-muted-foreground' }
     default:

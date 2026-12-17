@@ -32,7 +32,7 @@ export const BOARD_FILL_BLOCK = {
   mint: 'bg-[color:color(display-p3_0.58_0.941_0.667_/_0.4)] border-transparent dark:bg-[#21402a]',
   /** Something not done yet that should be. */
   amber: 'bg-[color:color(display-p3_0.98_0.725_0.137_/_0.4)] border-transparent dark:bg-[#4a3a1c]',
-  white: 'bg-card border-zinc-200 dark:border-zinc-700',
+  white: 'bg-card border-border',
 } as const
 
 /** The deep green of "Yes / Total cost = 35.7K". */

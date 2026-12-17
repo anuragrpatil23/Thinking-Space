@@ -11,15 +11,15 @@ const LEVEL_CONFIG = {
   error: {
     icon: AlertCircle,
     accentClass: 'before:bg-red-500',
-    iconClass: 'text-red-500 dark:text-red-400',
-    labelClass: 'text-red-600 dark:text-red-300',
+    iconClass: 'text-destructive',
+    labelClass: 'text-destructive',
     label: 'Error',
   },
   warn: {
     icon: AlertTriangle,
     accentClass: 'before:bg-amber-500',
-    iconClass: 'text-amber-600 dark:text-amber-400',
-    labelClass: 'text-amber-700 dark:text-amber-300',
+    iconClass: 'text-warning',
+    labelClass: 'text-warning',
     label: 'Warning',
   },
   info: {

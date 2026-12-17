@@ -70,7 +70,7 @@ function StatusPillBlock({ ok, label, title }: { ok: boolean; label: string; tit
       title={title}
       className={cn(
         'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-caption',
-        ok ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 text-destructive',
+        ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive',
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', ok ? 'bg-emerald-500' : 'bg-red-500')} />

@@ -25,7 +25,7 @@ function isColourWordBlock(text: string): boolean {
 function PlainValueBlock({ value }: { value: JsonValue }) {
   if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">none</span>
   if (typeof value === 'boolean') {
-    return <span className={cn('rounded px-1.5 py-px text-[11.5px] font-medium', value ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400')}>{value ? 'yes' : 'no'}</span>
+    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success/15 text-emerald-800 dark:text-emerald-300' : 'bg-zinc-500/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
   }
   if (typeof value === 'number') return <span className="font-medium tabular-nums text-sky-700 dark:text-sky-300">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>
   const text = String(value)
@@ -100,5 +100,5 @@ export default function JsonViewBlock({ value, foldAt = 2, className }: {
   foldAt?: number
   className?: string
 }) {
-  return <div className={cn('text-[12.5px] leading-snug', className)}><NodeBlock value={value} depth={0} foldAt={foldAt} /></div>
+  return <div className={cn('text-body leading-snug', className)}><NodeBlock value={value} depth={0} foldAt={foldAt} /></div>
 }

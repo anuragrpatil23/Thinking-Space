@@ -470,7 +470,7 @@ function UrlDocumentBlock({
             title={linkCopied ? 'Copied' : 'Copy link'}
             aria-label="Copy link"
           >
-            {linkCopied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Link2 className="h-3.5 w-3.5" />}
+            {linkCopied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"

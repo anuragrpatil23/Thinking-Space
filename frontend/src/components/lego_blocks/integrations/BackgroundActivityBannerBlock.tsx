@@ -115,7 +115,7 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
               style={{ width: `${pct}%` }}
             />
           ) : (
-            <div className="h-full w-1/3 rounded-full bg-emerald-500/80 animate-[ltm-bg-shimmer_1.2s_ease-in-out_infinite]" />
+            <div className="h-full w-1/3 rounded-full bg-success/80 animate-[ltm-bg-shimmer_1.2s_ease-in-out_infinite]" />
           )}
         </div>
       </div>

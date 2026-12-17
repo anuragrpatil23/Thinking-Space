@@ -179,13 +179,13 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
         native ? 'group/noderow cursor-pointer' : 'cursor-pointer overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
         native ? 'px-4 py-2 transition-colors' : 'border-l-[3px] px-3 py-2 transition-colors',
         // Native: solid colours, matching the pinned title cell, which can't be see-through
-        native ? 'bg-card hover:bg-zinc-50 dark:hover:bg-[#212124]' : 'bg-card hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
+        native ? 'bg-card hover:bg-muted/50 dark:hover:bg-[#212124]' : 'bg-card hover:bg-muted/50',
         !native && borderColorClass,
         selected && 'bg-accent/40',
         dragOver && 'ring-2 ring-primary/40 bg-primary/5',
         dragOver && dragOverEdge === 'before' && 'shadow-[inset_0_2px_0_rgba(59,130,246,0.7)]',
         dragOver && dragOverEdge === 'after' && 'shadow-[inset_0_-2px_0_rgba(59,130,246,0.7)]',
-        newlyCreated && 'bg-emerald-100/80 dark:bg-emerald-500/30 ring-2 ring-emerald-400/70',
+        newlyCreated && 'bg-success/80 ring-2 ring-emerald-400/70',
       )}
       style={{ paddingLeft: `${native ? 16 : 12 + (depth * 16)}px` }}
     >
@@ -242,7 +242,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
                 key={`${node.uuid}-column-${column.id}`}
                 className={cn(
                   'shrink-0 truncate',
-                  native ? 'text-body tabular-nums text-zinc-800 dark:text-zinc-200' : 'text-xs text-muted-foreground',
+                  native ? 'text-body tabular-nums text-foreground/90' : 'text-xs text-muted-foreground',
                   nativeGridTemplate ? 'min-w-0' : (column.widthClassName ?? 'w-24'),
                   column.align === 'center' && 'text-center',
                   column.align === 'right' && 'text-right',
@@ -350,7 +350,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
                 onChange={onNodeStatusChange}
                 variant="pill"
                 title="Change status"
-                className={native ? 'h-5 gap-0.5 rounded-[5px] border-transparent bg-muted px-1.5 text-label font-normal text-zinc-800 hover:bg-zinc-200 dark:text-zinc-200 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:opacity-60' : undefined}
+                className={native ? 'h-5 gap-0.5 rounded-[5px] border-transparent bg-muted px-1.5 text-label font-normal text-foreground/90 hover:bg-border [&>svg]:h-3 [&>svg]:w-3 [&>svg]:opacity-60' : undefined}
               />
             )}
           </div>

@@ -88,7 +88,7 @@ export default function FileCopyMenuHostBlock() {
       {flash && (
         <div
           role="status"
-          className="pointer-events-none fixed z-[100] rounded-md bg-zinc-900 px-2 py-1 text-caption font-medium text-white shadow-lg dark:bg-white dark:text-zinc-900"
+          className="pointer-events-none fixed z-[100] rounded-md bg-foreground px-2 py-1 text-caption font-medium text-background shadow-lg"
           style={{ left: flash.x + 8, top: flash.y + 8 }}
         >
           {flash.text}

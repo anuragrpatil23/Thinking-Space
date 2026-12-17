@@ -116,7 +116,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
   }
   if (!latest && !status && !valueLine.available) return null
   return (
-    <div className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
+    <div className="border-b border-border/70 last:border-b-0">
       <button
         type="button"
         aria-expanded={opensDirectly ? undefined : expanded}
@@ -125,7 +125,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
           const saved = rows.find(row => row.path)?.path
           if (saved) openFileCopyMenuBlock(event, opensDirectly ? { kind: 'file', path: saved } : { kind: 'folder', path: folderOfBlock(saved) })
         }}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-muted/50"
       >
         <span className="truncate">Value Line</span>
         <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
@@ -174,8 +174,8 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                     disabled={!row.path && Boolean(valueLine.fetchingIssue)}
                     title={row.path ? 'Open' : 'Download from the library and open'}
                     className={cn(
-                      'flex w-full items-center justify-between gap-3 px-4 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
-                      row.path ? 'text-zinc-700 hover:text-zinc-900 dark:text-zinc-200' : 'text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200',
+                      'flex w-full items-center justify-between gap-3 px-4 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-muted/50',
+                      row.path ? 'text-foreground/80 hover:text-foreground' : 'text-muted-foreground hover:text-foreground/90',
                     )}
                   >
                     <span className="truncate">{row.label}</span>
@@ -206,25 +206,25 @@ function EarningsCallsRowBlock({ calls, sync, expanded, onToggle, onOpenFile }: 
   if (calls.length === 0) {
     const note = sync.checking ? 'Fetching…' : sync.notCovered ? 'Not covered' : null
     return note ? (
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 px-4 py-2.5 text-body last:border-b-0 dark:border-zinc-800">
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5 text-body last:border-b-0">
         <span>Earnings calls</span>
         <span className="text-muted-foreground">{note}</span>
       </div>
     ) : null
   }
   return (
-    <div className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
+    <div className="border-b border-border/70 last:border-b-0">
       <button
         type="button"
         aria-expanded={calls.length > 1 ? expanded : undefined}
         onClick={() => (calls.length === 1 ? onOpenFile(calls[0].path) : onToggle())}
         onContextMenu={(event) => openFileCopyMenuBlock(event, calls.length === 1 ? { kind: 'file', path: calls[0].path } : { kind: 'folder', path: folderOfBlock(calls[0].path) })}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-muted/50"
       >
         <span className="truncate">Earnings calls</span>
         <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
           {valueLineIssueLabelBlock(calls[0])}
-          {calls.length > 1 && <span className="tabular-nums text-zinc-400"> · {calls.length}</span>}
+          {calls.length > 1 && <span className="tabular-nums text-muted-foreground/70"> · {calls.length}</span>}
           {calls.length > 1 && <ChevronRight className={cn('h-3.5 w-3.5 opacity-60 transition-transform', expanded && 'rotate-90')} />}
         </span>
       </button>
@@ -236,7 +236,7 @@ function EarningsCallsRowBlock({ calls, sync, expanded, onToggle, onOpenFile }: 
                 type="button"
                 onClick={() => onOpenFile(call.path)}
                 onContextMenu={(event) => openFileCopyMenuBlock(event, { kind: 'file', path: call.path })}
-                className="block w-full truncate px-4 py-1.5 pl-7 text-left text-xs text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
+                className="block w-full truncate px-4 py-1.5 pl-7 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
               >
                 {valueLineIssueLabelBlock(call)}
               </button>
@@ -266,18 +266,18 @@ function FoldRowBlock({ label, newest, count, expanded, onToggle, onOpenOnly, on
 }) {
   const folds = count > 1 || !onOpenOnly
   return (
-    <div className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
+    <div className="border-b border-border/70 last:border-b-0">
       <button
         type="button"
         aria-expanded={folds ? expanded : undefined}
         onClick={() => (folds ? onToggle() : onOpenOnly?.())}
         onContextMenu={onContextMenu}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-muted/50"
       >
         <span className="truncate">{label}</span>
         <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
           {newest}
-          {count > 1 && <span className="tabular-nums text-zinc-400"> · {count}</span>}
+          {count > 1 && <span className="tabular-nums text-muted-foreground/70"> · {count}</span>}
           {folds && <ChevronRight className={cn('h-3.5 w-3.5 opacity-60 transition-transform', expanded && 'rotate-90')} />}
         </span>
       </button>
@@ -286,7 +286,7 @@ function FoldRowBlock({ label, newest, count, expanded, onToggle, onOpenOnly, on
   )
 }
 
-const FOLD_ITEM_CLASS = 'flex w-full items-baseline gap-2 px-4 py-1.5 pl-7 text-left text-xs text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60'
+const FOLD_ITEM_CLASS = 'flex w-full items-baseline gap-2 px-4 py-1.5 pl-7 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground'
 
 // The SEC filings the sync lists (filings.csv). Reports (annual, quarterly,
 // the proxy) first; the news (8-K, 6-K) folded under them, since a foreign
@@ -300,7 +300,7 @@ function FilingItemBlock({ f, state, onRead }: { f: SecFilingBlock; state: 'idle
     <li>
       <button type="button" onClick={onRead} disabled={state === 'reading'} title={`Read it here (form ${f.form})`} className={cn(FOLD_ITEM_CLASS, 'items-start')}>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-zinc-800 dark:text-zinc-200">{title}</span>
+          <span className="block truncate text-foreground/90">{title}</span>
           {(covers || state === 'reading' || failed) && (
             <span className={cn('block truncate text-caption', failed ? 'text-destructive' : 'text-muted-foreground')}>
               {state === 'reading' ? 'Fetching from the SEC…' : failed ? state : covers}
@@ -309,7 +309,7 @@ function FilingItemBlock({ f, state, onRead }: { f: SecFilingBlock; state: 'idle
         </span>
         <span className="shrink-0 text-right">
           <span className="block tabular-nums text-muted-foreground">{shortDayBlock(f.date)}</span>
-          <span className="block text-[10.5px] text-zinc-400 dark:text-zinc-500">{f.form}</span>
+          <span className="block text-micro text-muted-foreground/70">{f.form}</span>
         </span>
       </button>
     </li>
@@ -348,7 +348,7 @@ function SecFilingsRowBlock({ filings, companyFolder, ticker, expanded, onToggle
       {news.length > 0 && (
         <li>
           <button type="button" onClick={() => setNewsOpen(v => !v)} aria-expanded={newsOpen} className={cn(FOLD_ITEM_CLASS, 'items-center text-muted-foreground')}>
-            <span className="flex-1">Company news <span className="tabular-nums text-zinc-400">{news.length}</span></span>
+            <span className="flex-1">Company news <span className="tabular-nums text-muted-foreground/70">{news.length}</span></span>
             <ChevronRight className={cn('h-3 w-3 opacity-60 transition-transform', newsOpen && 'rotate-90')} />
           </button>
         </li>
@@ -374,7 +374,7 @@ function AnnualReportsRowBlock({ reports, expanded, onToggle, onOpenFile }: { re
       {reports.map(r => (
         <li key={r.path}>
           <button type="button" onClick={() => onOpenFile(r.path)} onContextMenu={(event) => openFileCopyMenuBlock(event, { kind: 'file', path: r.path })} className={FOLD_ITEM_CLASS}>
-            <span className="w-10 shrink-0 tabular-nums text-zinc-800 dark:text-zinc-200">{r.name.slice(0, 4)}</span>
+            <span className="w-10 shrink-0 tabular-nums text-foreground/90">{r.name.slice(0, 4)}</span>
             <span className="min-w-0 flex-1 truncate">{/annual report/i.test(r.name) ? 'Annual report to shareholders' : `Annual report (form ${r.name.slice(5)})`}</span>
           </button>
         </li>
@@ -389,8 +389,8 @@ function OptionPricesRowBlock({ months, expanded, onToggle, onOpenFile, onShowTa
   // With the private folder: this company's row of the Drops table, in a side panel
   if (onShowTable) {
     return (
-      <div className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
-        <button type="button" onClick={onShowTable} className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
+      <div className="border-b border-border/70 last:border-b-0">
+        <button type="button" onClick={onShowTable} className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-muted/50">
           <span className="truncate">Options</span>
           <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
             {monthLabelBlock(months[0].name)}
@@ -468,13 +468,13 @@ function ResearchPanelBlock({ reports, calls, filings, annualReports, optionMont
       {groups.map(group => {
         const expanded = openGroup === group.label
         return (
-          <div key={group.label} className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
+          <div key={group.label} className="border-b border-border/70 last:border-b-0">
             <button
               type="button"
               aria-expanded={expanded}
               onClick={() => toggle(group.label)}
               onContextMenu={(event) => { if (group.files[0]) openFileCopyMenuBlock(event, { kind: 'folder', path: folderOfBlock(group.files[0].path) }) }}
-              className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+              className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-muted/50"
             >
               <span className="truncate">{group.label}</span>
               <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
@@ -490,7 +490,7 @@ function ResearchPanelBlock({ reports, calls, filings, annualReports, optionMont
                       type="button"
                       onClick={() => onOpenFile(file.path)}
                       onContextMenu={(event) => openFileCopyMenuBlock(event, { kind: 'file', path: file.path })}
-                      className="block w-full truncate px-4 py-1.5 pl-7 text-left text-xs text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
+                      className="block w-full truncate px-4 py-1.5 pl-7 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
                     >
                       {file.name}
                     </button>
@@ -523,16 +523,16 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
     <WorkspacePanelBlock className="px-4 py-3.5 text-body">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">Track record</span>
-        <span className="text-xs text-zinc-400" title="From the Webull statements; re-run webull_statements_to_csv.py for newer ones">through {through}</span>
+        <span className="text-xs text-muted-foreground/70" title="From the Webull statements; re-run webull_statements_to_csv.py for newer ones">through {through}</span>
       </div>
-      <div className="mt-1 divide-y divide-zinc-200/70 dark:divide-zinc-800">
+      <div className="mt-1 divide-y divide-border/70">
         {record.shortDated && <F9TrackRowBlock label="Short-dated options" summary={record.shortDated} />}
         {record.longerDated && <F9TrackRowBlock label="Longer-dated options" summary={record.longerDated} />}
         {record.stock && (
           <div className="py-2">
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">Shares</span>
-              <span className={cn('font-medium tabular-nums', record.stock.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+              <span className={cn('font-medium tabular-nums', record.stock.net >= 0 ? 'text-success' : 'text-destructive')}>
                 {f9SignedMoneyKBlock(record.stock.net)}
               </span>
             </div>
@@ -665,7 +665,7 @@ export default function WebullCompanyPageBlock({
                 {fromMid !== null && mid && range ? (
                   <CursorTooltipBlock instant content={`${fromMid >= 0 ? '+' : '−'}${formatPriceBlock(Math.abs(fromMid))} from your range mid of ${formatPriceBlock(mid)}`}>
                     <div className="cursor-default">
-                      <p className={cn('text-title font-medium leading-tight', fromMid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+                      <p className={cn('text-title font-medium leading-tight', fromMid >= 0 ? 'text-success' : 'text-destructive')}>
                         {fromMid >= 0 ? '+' : '−'}{Math.abs(Math.round((fromMid / mid) * 100))}%
                       </p>
                       <p className="text-micro leading-snug text-muted-foreground">{fromMid >= 0 ? 'above' : 'below'} your range</p>
@@ -690,7 +690,7 @@ export default function WebullCompanyPageBlock({
               </div>
             )}
             {(priceStale || !current?.date) && (
-              <p className="text-body font-medium text-amber-600 dark:text-amber-400">
+              <p className="text-body font-medium text-warning">
                 {current?.date ? `Price from ${formatDateBlock(current.date)} · stale` : 'Price date unknown'}
               </p>
             )}
@@ -727,7 +727,7 @@ export default function WebullCompanyPageBlock({
             <F9PriceChartBlock points={chartPoints} range={range} bands={dossier?.bands?.bands ?? []} timedBands={privateChartBands} idKey={ticker || 'company'} />
           </div>
         ) : (
-          <p className="py-10 text-center text-sm text-zinc-500">{dossier ? 'No prices yet: they fill in with the next daily pass (Feed → Sources → Prices).' : 'Loading…'}</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">{dossier ? 'No prices yet: they fill in with the next daily pass (Feed → Sources → Prices).' : 'Loading…'}</p>
         )}
       </WorkspacePanelBlock>
 
@@ -820,13 +820,13 @@ export default function WebullCompanyPageBlock({
               {study.statusRaw && <p className="mt-1 text-muted-foreground">“{study.statusRaw}”</p>}
               {range && rangePosition !== null && (
                 <>
-                  <div className="relative mt-3.5 h-1.5 rounded-full bg-emerald-500/15">
+                  <div className="relative mt-3.5 h-1.5 rounded-full bg-success/15">
                     <span
                       className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.25),0_1px_3px_rgba(0,0,0,0.2)]"
                       style={{ left: `${rangePosition * 100}%` }}
                     />
                   </div>
-                  <div className="mt-1.5 flex justify-between text-xs text-zinc-500 tabular-nums">
+                  <div className="mt-1.5 flex justify-between text-xs text-muted-foreground tabular-nums">
                     <span>{formatPriceBlock(range.low)}</span>
                     <span>mid {formatPriceBlock((range.low + range.high) / 2)}</span>
                     <span>{formatPriceBlock(range.high)}</span>
@@ -834,12 +834,12 @@ export default function WebullCompanyPageBlock({
                 </>
               )}
               <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                <dt className="text-zinc-500">Range set</dt><dd>{formatDateBlock(range?.setOn ?? null)}</dd>
-                <dt className="text-zinc-500">Valid through</dt>
-                <dd className={cn(validThroughPassed && 'font-medium text-amber-600 dark:text-amber-400')}>
+                <dt className="text-muted-foreground">Range set</dt><dd>{formatDateBlock(range?.setOn ?? null)}</dd>
+                <dt className="text-muted-foreground">Valid through</dt>
+                <dd className={cn(validThroughPassed && 'font-medium text-warning')}>
                   {formatDateBlock(study.validThrough)}{validThroughPassed ? ' · due for review' : ''}
                 </dd>
-                <dt className="text-zinc-500">Last updated</dt><dd>{formatDateBlock(study.lastUpdated)}</dd>
+                <dt className="text-muted-foreground">Last updated</dt><dd>{formatDateBlock(study.lastUpdated)}</dd>
               </dl>
               {PrivateCompanyPanelsBlock && executionRoot && ticker && (
                 <Suspense fallback={null}>
@@ -849,7 +849,7 @@ export default function WebullCompanyPageBlock({
               <button type="button" onClick={() => onOpenFile(study.filePath)} className="mt-2.5 text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">Read full study ›</button>
             </>
           ) : (
-            <p className="mt-1 text-zinc-500">{dossier ? `No study record for ${ticker} yet.` : 'Loading…'}</p>
+            <p className="mt-1 text-muted-foreground">{dossier ? `No study record for ${ticker} yet.` : 'Loading…'}</p>
           )}
         </WorkspacePanelBlock>
 

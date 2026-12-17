@@ -207,9 +207,9 @@ const QUEUE_VISIBLE = 3
 const BANNER_TONE: Record<EngineToneBlock, string> = {
   ok: '',
   unknown: 'border-border/50 bg-muted/30 text-muted-foreground',
-  waiting: 'border-amber-500/30 bg-amber-500/10 text-warning',
+  waiting: 'border-warning/30 bg-warning/10 text-warning',
   paused: 'border-border/60 bg-muted/40 text-muted-foreground',
-  down: 'border-red-500/30 bg-red-500/10 text-destructive',
+  down: 'border-destructive/30 bg-destructive/10 text-destructive',
 }
 
 /** Shown only while the engine is not taking work, so its presence alone says
@@ -452,8 +452,8 @@ export default function IntelligenceRunsTabBlock() {
                     grid={FINISHED_GRID}
                     cells={[
                       failed
-                        ? <span className="text-red-500">✕</span>
-                        : entry.reasoning === 'on' ? <span className="text-micro text-amber-600 dark:text-amber-500" title="Thinking on">✦</span> : null,
+                        ? <span className="text-destructive">✕</span>
+                        : entry.reasoning === 'on' ? <span className="text-micro text-warning" title="Thinking on">✦</span> : null,
                       <span className={failed ? 'text-destructive' : 'text-foreground/90'}>{subjectBlock(entry)}</span>,
                       failed
                         ? <span className="text-destructive/80">{entry.error?.kind ?? 'error'}</span>
@@ -468,7 +468,7 @@ export default function IntelligenceRunsTabBlock() {
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
-                        <div className="rounded border border-red-500/30 bg-red-500/5 p-2 text-micro text-destructive">
+                        <div className="rounded border border-destructive/30 bg-destructive/5 p-2 text-micro text-destructive">
                           <span className="font-mono uppercase">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
@@ -484,7 +484,7 @@ export default function IntelligenceRunsTabBlock() {
                         </div>
                       )}
                       {entry.payload?.truncated && (
-                        <div className="text-micro text-amber-600 dark:text-amber-500">
+                        <div className="text-micro text-warning">
                           Some fields were truncated for display.
                         </div>
                       )}
@@ -570,10 +570,10 @@ export default function IntelligenceRunsTabBlock() {
                       // The bar is the "it's alive" signal: it breathes while
                       // generating and holds still, amber, while the job waits
                       // for the engine to come back.
-                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-amber-500/70' : 'animate-pulse bg-sky-500/80')} />,
+                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-warning/70' : 'animate-pulse bg-sky-500/80')} />,
                       <span className="font-medium text-foreground">{subjectBlock(job)}</span>,
                       job.attempt != null
-                        ? <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-500">{job.waitingForEngine && <RotateCw className="h-2.5 w-2.5 shrink-0" />}retry {job.attempt}/2</span>
+                        ? <span className="inline-flex items-center gap-1 text-warning">{job.waitingForEngine && <RotateCw className="h-2.5 w-2.5 shrink-0" />}retry {job.attempt}/2</span>
                         : taskLabelBlock(job.taskId),
                       <span className="text-foreground/80">{fmtAgo(job.startedAt, now)}</span>,
                       <span className="text-micro">{fmtClock(job.startedAt)}</span>,

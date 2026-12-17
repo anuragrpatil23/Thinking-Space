@@ -229,7 +229,7 @@ function ConnectInviteBlock({
           type="button"
           onClick={copyCommand}
           title="Copy this command"
-          className="w-full rounded break-all px-2 py-1 text-left font-mono text-[10.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+          className="w-full rounded break-all px-2 py-1 text-left font-mono text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
           style={{
             color: heading,
             background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(28,25,23,0.05)',
@@ -237,7 +237,7 @@ function ConnectInviteBlock({
         >
           {command}
         </button>
-        <p className="text-[10.5px]" style={{ color: muted }}>
+        <p className="text-micro" style={{ color: muted }}>
           {copied ? 'Copied' : 'Click to copy · then send one message'}
         </p>
       </div>

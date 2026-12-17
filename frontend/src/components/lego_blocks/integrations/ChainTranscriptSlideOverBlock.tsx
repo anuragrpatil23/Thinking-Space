@@ -87,7 +87,7 @@ const STATUS_META: Record<
   },
   reconstructed: {
     label: 'prompts only',
-    tone: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    tone: 'border-warning/40 bg-warning/10 text-warning',
     icon: History,
   },
   unavailable: {

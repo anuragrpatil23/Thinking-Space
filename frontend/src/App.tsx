@@ -3396,7 +3396,7 @@ function App() {
               if (!hasAnyError) return null
 
               return (
-                <div className="rounded-md bg-red-50 dark:bg-red-500/20 p-2 text-micro text-red-700 dark:text-red-300">
+                <div className="rounded-md bg-destructive/10 p-2 text-micro text-destructive">
                   {(syncActionError || syncEntryErrors.length > 0) && (
                     <div>
                       <p className="font-semibold uppercase tracking-[0.12em]">Sync Errors</p>

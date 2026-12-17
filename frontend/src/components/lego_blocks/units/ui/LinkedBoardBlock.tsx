@@ -128,11 +128,11 @@ export function LinkedBoardBlock({
             <div
               className={cn(
                 'flex h-full flex-col px-3 py-2 text-foreground',
-                box.parked ? 'border border-dashed border-zinc-400 bg-zinc-100 text-muted-foreground dark:bg-zinc-900' : BOARD_FILL_BLOCK[box.fill],
+                box.parked ? 'border border-dashed border-zinc-400 bg-muted text-muted-foreground' : BOARD_FILL_BLOCK[box.fill],
                 selected === id && 'outline outline-2 outline-offset-2 outline-zinc-800 dark:outline-zinc-200',
               )}
             >
-              <div className="flex items-baseline justify-between gap-2 text-caption text-zinc-600 dark:text-zinc-400">
+              <div className="flex items-baseline justify-between gap-2 text-caption text-muted-foreground">
                 <span>{box.kind}</span>
                 {box.note && <span>{box.note}</span>}
               </div>
@@ -151,7 +151,7 @@ export function LinkedBoardBlock({
                 aria-expanded={open}
                 onClick={() => onToggleBranch(id)}
                 title={open ? 'Fold the side branches' : `Show ${branches} more`}
-                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-zinc-200 px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-100"
+                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-border px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-foreground/80 hover:bg-zinc-300"
               >
                 {open ? '−' : `+${branches}`}
               </button>

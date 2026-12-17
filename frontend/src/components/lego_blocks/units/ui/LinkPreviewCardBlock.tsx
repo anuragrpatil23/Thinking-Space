@@ -42,7 +42,7 @@ export default function LinkPreviewCardBlock({ anchorRect, title, summary, excer
       {summary && <div className="mt-2 text-label italic leading-relaxed text-muted-foreground line-clamp-2">{summary}</div>}
       {loading
         ? <div className="mt-2 h-10 animate-pulse rounded bg-muted/60" />
-        : excerpt && <div className="mt-2 text-[12.5px] leading-relaxed line-clamp-6">{excerpt}</div>}
+        : excerpt && <div className="mt-2 text-body leading-relaxed line-clamp-6">{excerpt}</div>}
     </div>,
     document.body,
   )

@@ -94,8 +94,8 @@ export function TabSectionBlock({
 
 const NOTICE_TONE_CLASS: Record<TabNoticeBlock['tone'], string> = {
   plain: 'border-border/70 bg-card text-foreground',
-  good: 'border-emerald-500/30 bg-card text-foreground',
-  bad: 'border-red-500/40 bg-card text-foreground',
+  good: 'border-success/30 bg-card text-foreground',
+  bad: 'border-destructive/40 bg-card text-foreground',
 }
 
 function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {

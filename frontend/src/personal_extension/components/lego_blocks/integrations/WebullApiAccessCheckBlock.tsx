@@ -30,9 +30,9 @@ export function WebullApiAccessCheckBlock() {
         <ul className="mt-2 space-y-1">
           {rows.map(r => (
             <li key={r.area} className="grid grid-cols-[1rem_10rem_1fr] gap-2">
-              <span className={cn(r.ok ? 'text-emerald-600' : 'text-red-600')}>{r.ok ? '✓' : '✗'}</span>
-              <span className="text-zinc-700 dark:text-zinc-300">{r.area}</span>
-              <span className="truncate text-zinc-500" title={`${r.status ?? ''} ${r.path}\n${r.note}`}>{r.status ?? '—'} · {r.note}</span>
+              <span className={cn(r.ok ? 'text-success' : 'text-destructive')}>{r.ok ? '✓' : '✗'}</span>
+              <span className="text-foreground/80">{r.area}</span>
+              <span className="truncate text-muted-foreground" title={`${r.status ?? ''} ${r.path}\n${r.note}`}>{r.status ?? '—'} · {r.note}</span>
             </li>
           ))}
         </ul>

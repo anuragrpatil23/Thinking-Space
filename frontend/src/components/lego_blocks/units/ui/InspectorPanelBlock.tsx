@@ -33,11 +33,11 @@ export function InspectorPanelBlock({
     <aside aria-label={title} className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-muted-foreground">{meta}</p>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-muted-foreground hover:bg-border/70"><X className="h-4 w-4" /></button>
       </div>
       <h2 className="mt-1 text-[16px] font-semibold leading-snug first-letter:uppercase">{title}</h2>
       {action && (
-        <button type="button" onClick={action.onClick} className="mt-3 rounded-md bg-zinc-200/70 px-2.5 py-1 text-xs font-medium hover:bg-zinc-300/70 dark:bg-zinc-800 dark:hover:bg-zinc-700">{action.label}</button>
+        <button type="button" onClick={action.onClick} className="mt-3 rounded-md bg-border/70 px-2.5 py-1 text-xs font-medium hover:bg-zinc-300/70 dark:hover:bg-zinc-700">{action.label}</button>
       )}
       {children}
     </aside>

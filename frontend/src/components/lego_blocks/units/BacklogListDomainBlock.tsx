@@ -23,10 +23,10 @@ export function iconColorForNodeType(type: NodeType): string {
   if (type === 'program') return 'text-sky-600 dark:text-sky-400'
   if (type === 'epic') return 'text-violet-600 dark:text-violet-400'
   if (type === 'idea_bucket') return 'text-indigo-600 dark:text-indigo-400'
-  if (type === 'idea') return 'text-amber-600 dark:text-amber-400'
-  if (type === 'thought_bucket') return 'text-emerald-600 dark:text-emerald-400'
+  if (type === 'idea') return 'text-warning'
+  if (type === 'thought_bucket') return 'text-success'
   if (type === 'thought') return 'text-cyan-600 dark:text-cyan-400'
-  if (type === 'task') return 'text-rose-600 dark:text-rose-400'
+  if (type === 'task') return 'text-destructive'
   if (type === 'run') return 'text-blue-700 dark:text-blue-300'
   if (type === 'handoff') return 'text-fuchsia-700 dark:text-fuchsia-300'
   return 'text-muted-foreground'
@@ -34,10 +34,10 @@ export function iconColorForNodeType(type: NodeType): string {
 
 export const TASK_STATUS_COLORS = {
   ready: 'bg-indigo-500/15 dark:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300',
-  in_progress: 'bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300',
-  blocked: 'bg-amber-500/15 dark:bg-amber-500/25 text-amber-700 dark:text-amber-300',
+  in_progress: 'bg-success/15 text-success',
+  blocked: 'bg-warning/15 text-warning',
   done: 'bg-blue-500/15 dark:bg-blue-500/25 text-blue-700 dark:text-blue-300',
-  cancelled: 'bg-zinc-500/15 text-zinc-500',
+  cancelled: 'bg-zinc-500/15 text-muted-foreground',
 } as const
 
 export const TASK_STATUS_OPTIONS = ['ready', 'in_progress', 'blocked', 'done', 'cancelled'] as const
@@ -69,9 +69,9 @@ export const EPIC_BORDER_PALETTE = [
 export const EPIC_ICON_COLOR_BY_BORDER: Record<string, string> = {
   'border-l-blue-500': 'text-blue-600 dark:text-blue-400',
   'border-l-violet-500': 'text-violet-600 dark:text-violet-400',
-  'border-l-emerald-500': 'text-emerald-600 dark:text-emerald-400',
-  'border-l-amber-500': 'text-amber-600 dark:text-amber-400',
-  'border-l-rose-500': 'text-rose-600 dark:text-rose-400',
+  'border-l-emerald-500': 'text-success',
+  'border-l-amber-500': 'text-warning',
+  'border-l-rose-500': 'text-destructive',
   'border-l-cyan-500': 'text-cyan-600 dark:text-cyan-400',
   'border-l-fuchsia-500': 'text-fuchsia-600 dark:text-fuchsia-400',
   'border-l-lime-500': 'text-lime-600 dark:text-lime-400',

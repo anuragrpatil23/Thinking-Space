@@ -8,7 +8,7 @@ import {
 } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
 import { cn } from '@/lib/utils'
 
-const QUIET_BUTTON_CLASS_BLOCK = 'h-6 shrink-0 px-1.5 text-caption font-normal text-zinc-500 hover:text-foreground'
+const QUIET_BUTTON_CLASS_BLOCK = 'h-6 shrink-0 px-1.5 text-caption font-normal text-muted-foreground hover:text-foreground'
 
 interface ScrollableZoomSurfaceBlockProps {
   children: ReactNode
@@ -203,10 +203,10 @@ export default function ScrollableZoomSurfaceBlock({
           {resetLabel}
         </button>
       )}
-      <div className="flex h-6 items-center rounded-md bg-zinc-100 p-px text-zinc-600 dark:bg-zinc-800/80 dark:text-zinc-300">
+      <div className="flex h-6 items-center rounded-md bg-muted p-px text-muted-foreground">
         <button
           type="button"
-          className={cn(quietPillButtonClass, 'px-1.5 hover:text-zinc-900 dark:hover:text-white')}
+          className={cn(quietPillButtonClass, 'px-1.5 hover:text-foreground dark:hover:text-white')}
           disabled={!canZoomOut}
           onClick={() => setZoom((current) => clampZoomBlock(Number((current - zoomStep).toFixed(2)), minZoom, maxZoom))}
           aria-label="Zoom out"
@@ -217,7 +217,7 @@ export default function ScrollableZoomSurfaceBlock({
         <span className="min-w-[2.6rem] text-center text-caption leading-none tabular-nums">{zoomPercent}</span>
         <button
           type="button"
-          className={cn(quietPillButtonClass, 'px-1.5 hover:text-zinc-900 dark:hover:text-white')}
+          className={cn(quietPillButtonClass, 'px-1.5 hover:text-foreground dark:hover:text-white')}
           disabled={!canZoomIn}
           onClick={() => setZoom((current) => clampZoomBlock(Number((current + zoomStep).toFixed(2)), minZoom, maxZoom))}
           aria-label="Zoom in"
@@ -229,7 +229,7 @@ export default function ScrollableZoomSurfaceBlock({
     </div>
   )
   const controls = quiet ? quietControls : (
-    <div className={cn(controlsHost ? '' : 'w-full', 'flex items-center justify-start overflow-x-auto whitespace-nowrap px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:justify-end', quiet ? cn('gap-0.5 text-caption text-zinc-500', !controlsHost && 'pt-1.5') : 'gap-1.5 text-xs')}>
+    <div className={cn(controlsHost ? '' : 'w-full', 'flex items-center justify-start overflow-x-auto whitespace-nowrap px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:justify-end', quiet ? cn('gap-0.5 text-caption text-muted-foreground', !controlsHost && 'pt-1.5') : 'gap-1.5 text-xs')}>
       <span className="hidden shrink-0 text-muted-foreground sm:inline">{controlsLabel}</span>
       {showFitColumnsToWidthButton && (
         <Button
@@ -265,7 +265,7 @@ export default function ScrollableZoomSurfaceBlock({
         type="button"
         variant={quiet ? 'ghost' : 'outline'}
         size="icon"
-        className={quiet ? 'h-6 w-6 shrink-0 text-zinc-500' : 'h-6 w-6 shrink-0 sm:h-7 sm:w-7'}
+        className={quiet ? 'h-6 w-6 shrink-0 text-muted-foreground' : 'h-6 w-6 shrink-0 sm:h-7 sm:w-7'}
         disabled={!canZoomOut}
         onClick={() => setZoom((current) => clampZoomBlock(Number((current - zoomStep).toFixed(2)), minZoom, maxZoom))}
         aria-label="Zoom out"
@@ -280,7 +280,7 @@ export default function ScrollableZoomSurfaceBlock({
         type="button"
         variant={quiet ? 'ghost' : 'outline'}
         size="icon"
-        className={quiet ? 'h-6 w-6 shrink-0 text-zinc-500' : 'h-6 w-6 shrink-0 sm:h-7 sm:w-7'}
+        className={quiet ? 'h-6 w-6 shrink-0 text-muted-foreground' : 'h-6 w-6 shrink-0 sm:h-7 sm:w-7'}
         disabled={!canZoomIn}
         onClick={() => setZoom((current) => clampZoomBlock(Number((current + zoomStep).toFixed(2)), minZoom, maxZoom))}
         aria-label="Zoom in"

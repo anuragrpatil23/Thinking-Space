@@ -1034,7 +1034,7 @@ function ChainTopicCellBlock({
         )}
         {isReconstructed && (
           <span
-            className="shrink-0 rounded bg-amber-500/15 dark:bg-amber-500/25 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
+            className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >
             rebuilt
@@ -1107,7 +1107,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
           <span
-            className="shrink-0 rounded bg-amber-500/15 dark:bg-amber-500/25 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
+            className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >
             stale

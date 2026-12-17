@@ -33,7 +33,7 @@ export function F9TrackSparklineBlock({ running }: { running: WebullTrackSummary
 /** Its share of a whole, under the figure: "30% of total". */
 export function F9TrackShareBlock({ net, total }: { net: number; total: number | undefined }) {
   if (!total || total <= 0) return null
-  return <span className="block text-right text-caption tabular-nums text-zinc-400">{Math.round((net / total) * 100)}% of total</span>
+  return <span className="block text-right text-caption tabular-nums text-muted-foreground/70">{Math.round((net / total) * 100)}% of total</span>
 }
 
 export function F9TrackRowBlock({ label, summary, total }: {
@@ -49,7 +49,7 @@ export function F9TrackRowBlock({ label, summary, total }: {
         <span className="flex items-center gap-2">
           <F9TrackSparklineBlock running={summary.running} />
           <span>
-            <span className={cn('block text-right font-medium tabular-nums', summary.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+            <span className={cn('block text-right font-medium tabular-nums', summary.net >= 0 ? 'text-success' : 'text-destructive')}>
               {f9SignedMoneyKBlock(summary.net)}
             </span>
             <F9TrackShareBlock net={summary.net} total={total} />

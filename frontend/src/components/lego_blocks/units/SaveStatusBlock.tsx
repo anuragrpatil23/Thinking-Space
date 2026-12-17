@@ -168,7 +168,7 @@ export function SaveStatusBlock({
         // visible row instead (below), and the browser's own ring is off.
         clickable && 'group cursor-pointer outline-none hover:text-foreground',
         status === 'failed'
-          ? 'font-medium text-amber-600 dark:text-amber-400'
+          ? 'font-medium text-warning'
           : confirming && status === 'saved'
             ? 'text-foreground'
             : 'text-muted-foreground',

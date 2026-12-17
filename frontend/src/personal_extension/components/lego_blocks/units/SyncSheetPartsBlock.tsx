@@ -18,7 +18,7 @@ export function syncWhenBlock(iso: string): string {
 
 export const SYNC_INK = 'text-[#3b6fb6] dark:text-sky-400'
 // Blue while usable; grey when not, in both themes (dark: alone would win over disabled:)
-export const SYNC_ACTION = cn(SYNC_INK, 'rounded-md hover:bg-sky-500/10 disabled:text-zinc-400 disabled:hover:bg-transparent dark:disabled:text-zinc-600 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50')
+export const SYNC_ACTION = cn(SYNC_INK, 'rounded-md hover:bg-sky-500/10 disabled:text-muted-foreground/70 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50')
 
 export type SyncToneBlock = 'busy' | 'bad' | 'due' | 'good' | 'idle'
 export const SYNC_TONE_DOT: Record<SyncToneBlock, string> = {
@@ -77,7 +77,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   useLayoutEffect(() => { if (open && lineRef.current) setAnchor(lineRef.current.getBoundingClientRect()) }, [open])
   return (
-    <div ref={lineRef} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-[11.5px]">
+    <div ref={lineRef} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-caption">
       {share !== null && (
         <div className="absolute inset-x-0 top-[-1px] h-px">
           <div className="h-full bg-[#3b6fb6] transition-[width] duration-300 dark:bg-sky-400" style={{ width: `${Math.round(share * 100)}%` }} />
@@ -90,7 +90,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
         onMouseDown={e => e.stopPropagation()}
         aria-expanded={open}
         title={title}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-zinc-600 hover:bg-zinc-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50 dark:text-zinc-300"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-zinc-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50"
       >
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', SYNC_TONE_DOT[tone])} />
         <span className="truncate">{text}</span>

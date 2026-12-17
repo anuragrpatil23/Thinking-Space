@@ -1653,7 +1653,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             )}
             <span className={cn(
               'text-xs',
-              aiStateBusy ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground',
+              aiStateBusy ? 'text-warning' : 'text-muted-foreground',
             )}>
               {`State: ${aiStateLabel}`}
             </span>
@@ -1671,7 +1671,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             {assistResultPill && (
               <span className={cn(
                 'inline-flex h-8 items-center rounded-md border px-2 text-xs',
-                assistResultPill.tone === 'success' && 'border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
+                assistResultPill.tone === 'success' && 'border-success/40 bg-success/10 text-success',
                 assistResultPill.tone === 'error' && 'border-destructive/40 bg-destructive/10 text-destructive',
                 assistResultPill.tone === 'neutral' && 'border-border/60 bg-background text-muted-foreground',
               )}>
@@ -1761,7 +1761,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   <button
                     type="button"
                     onClick={acceptAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-500/20 px-3 text-xs text-emerald-700 dark:text-emerald-300"
+                    className="inline-flex h-8 items-center rounded-md border border-success/50 bg-success/10 px-3 text-xs text-success"
                   >
                     Accept all
                   </button>

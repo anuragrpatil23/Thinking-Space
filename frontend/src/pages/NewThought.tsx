@@ -474,7 +474,7 @@ function CreateTab() {
       className={cn(
         'ltm-motion-fast inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors',
         composer.saveFeedbackVisible && !composer.saving
-          ? 'text-emerald-600 dark:text-emerald-400'
+          ? 'text-success'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
         !composer.canSave && 'opacity-40',
       )}
@@ -944,7 +944,7 @@ function CreateTab() {
       {composer.recoverableDrafts.map(draft => (
         <div
           key={draft.id}
-          className="rounded-md border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+          className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning"
         >
           <div className="font-medium">Unsaved note recovered</div>
           <div className="mt-0.5 text-xs opacity-80">
@@ -963,7 +963,7 @@ function CreateTab() {
             <button
               type="button"
               onClick={() => { void composer.discardDraft(draft.id) }}
-              className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-amber-500/20"
+              className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning/20"
             >
               Discard
             </button>

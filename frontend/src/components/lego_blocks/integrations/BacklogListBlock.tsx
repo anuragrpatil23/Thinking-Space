@@ -1316,7 +1316,7 @@ function BacklogListBlockImpl({
               type="button"
               onClick={createProgramGroupFromDraft}
               disabled={!programGroupDraft.trim()}
-              className="text-label text-sky-600 hover:text-sky-700 disabled:text-zinc-400 dark:text-sky-400 dark:disabled:text-zinc-600"
+              className="text-label text-sky-600 hover:text-sky-700 disabled:text-muted-foreground/70 dark:text-sky-400"
             >
               Add group
             </button>

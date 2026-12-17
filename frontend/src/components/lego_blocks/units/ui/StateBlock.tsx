@@ -73,8 +73,8 @@ export function ErrorStateBlock({
   onRetry?: () => void
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.04] px-6 py-10 text-center">
-      <XCircle className="h-6 w-6 text-red-500" />
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 bg-red-500/[0.04] px-6 py-10 text-center">
+      <XCircle className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
@@ -93,9 +93,9 @@ export type BannerToneBlock = 'info' | 'good' | 'warn' | 'bad'
 
 const BANNER_TONE: Record<BannerToneBlock, { box: string; icon: ComponentType<{ className?: string }>; iconClass: string }> = {
   info: { box: 'border-border/70 bg-muted/40', icon: Info, iconClass: 'text-muted-foreground' },
-  good: { box: 'border-emerald-500/30 bg-emerald-500/[0.06]', icon: CheckCircle2, iconClass: 'text-emerald-600 dark:text-emerald-400' },
-  warn: { box: 'border-amber-500/40 bg-amber-500/[0.07]', icon: AlertTriangle, iconClass: 'text-amber-600 dark:text-amber-400' },
-  bad: { box: 'border-red-500/40 bg-red-500/[0.06]', icon: XCircle, iconClass: 'text-destructive' },
+  good: { box: 'border-success/30 bg-emerald-500/[0.06]', icon: CheckCircle2, iconClass: 'text-success' },
+  warn: { box: 'border-warning/40 bg-amber-500/[0.07]', icon: AlertTriangle, iconClass: 'text-warning' },
+  bad: { box: 'border-destructive/40 bg-red-500/[0.06]', icon: XCircle, iconClass: 'text-destructive' },
 }
 
 /** A message that stays on the page until its cause is gone (a notice is for one that passes). */

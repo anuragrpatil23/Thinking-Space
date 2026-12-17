@@ -222,7 +222,7 @@ function ExplorerRowTooltip({
           <>
             {summary ? (
               <div>
-                <span className="font-semibold uppercase tracking-wide text-[10.5px] text-emerald-300">
+                <span className="font-semibold uppercase tracking-wide text-micro text-emerald-300">
                   Summary
                 </span>
                 <div className="mt-0.5 text-zinc-100">{summary}</div>
@@ -231,14 +231,14 @@ function ExplorerRowTooltip({
             {summary && mapDescription ? <div className="border-t border-white/10" /> : null}
             {mapDescription ? (
               <div>
-                <span className="font-semibold uppercase tracking-wide text-[10.5px] text-amber-300">
+                <span className="font-semibold uppercase tracking-wide text-micro text-amber-300">
                   Why here
                 </span>
                 <div className="mt-0.5 text-zinc-300">{mapDescription}</div>
               </div>
             ) : null}
             {hasDates ? (
-              <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 text-micro text-zinc-500">
+              <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 text-micro text-muted-foreground">
                 {createdLabel ? <span>Created {createdLabel}</span> : null}
                 {showUpdated ? <span>Updated {updatedLabel}</span> : null}
               </div>
@@ -1503,7 +1503,7 @@ function VaultExplorerBlockInner({
                   <span
                     aria-hidden="true"
                     title="Contains files touched by a recent AI session"
-                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70"
+                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success/70"
                   />
                 )}
                 {folderNode.loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}

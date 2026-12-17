@@ -420,7 +420,7 @@ export default function MarkdownMindmapPanelBlock({
           </div>
         )}
         {mindmapMessage && (
-          <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/45 bg-emerald-50 dark:bg-emerald-500/20 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
             {mindmapMessage}
           </div>
         )}

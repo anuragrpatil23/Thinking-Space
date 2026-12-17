@@ -59,7 +59,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex shrink-0 gap-0.5 rounded-[7px] bg-zinc-200/70 p-0.5 dark:bg-zinc-800',
+        'inline-flex shrink-0 gap-0.5 rounded-[7px] bg-border/70 p-0.5',
         size !== 'sm' && 'rounded-lg',
         className,
       )}
@@ -79,8 +79,8 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
               // A soft ring for the keyboard only; a click shouldn't leave an outline.
               'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
               value === option.value
-                ? 'bg-white text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-zinc-600 dark:text-white'
-                : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white',
+                ? 'bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-zinc-600 dark:text-white'
+                : 'text-muted-foreground hover:text-foreground dark:hover:text-white',
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -101,10 +101,10 @@ export function WorkspaceFactRowBlock({ label, value, sub, tone, divided }: {
   divided?: boolean
 }) {
   return (
-    <div className={cn('flex items-baseline justify-between gap-4 py-2 tabular-nums', divided && 'mt-2 border-t border-zinc-200/80 dark:border-zinc-800')}>
+    <div className={cn('flex items-baseline justify-between gap-4 py-2 tabular-nums', divided && 'mt-2 border-t border-border/80')}>
       <span className="text-muted-foreground">{label}</span>
       <span className="text-right">
-        <span className={cn('font-medium', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-destructive')}>{value}</span>
+        <span className={cn('font-medium', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive')}>{value}</span>
         {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
       </span>
     </div>

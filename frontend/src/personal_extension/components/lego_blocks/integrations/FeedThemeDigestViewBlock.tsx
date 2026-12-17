@@ -32,7 +32,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
     return digest.itemIds.map(id => byId.get(id)).filter((x): x is { item: RssFeedItemBlock; source: string } => Boolean(x))
       .sort((a, b) => Date.parse(b.item.pubDate ?? '') - Date.parse(a.item.pubDate ?? ''))
   }, [feeds, digest.itemIds])
-  const section = 'text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground'
+  const section = 'text-micro font-semibold uppercase tracking-wide text-muted-foreground'
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -44,7 +44,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
             {digest.itemIds.length} {digest.itemIds.length === 1 ? 'article' : 'articles'} from {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} the AI read beyond your reading list
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-zinc-400 hover:bg-muted hover:text-zinc-700">
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted hover:text-foreground/80">
           <X className="h-4 w-4" />
         </button>
       </header>
@@ -58,7 +58,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                 <li key={i} className="flex gap-2.5">
                   <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400/80" aria-hidden />
                   <span className="min-w-0">
-                    <span className="text-zinc-800 dark:text-zinc-100">{p.text}</span>
+                    <span className="text-foreground/90">{p.text}</span>
                     {p.outlets && <span className="ml-1.5 whitespace-nowrap text-label text-muted-foreground">{p.outlets}</span>}
                   </span>
                 </li>
@@ -70,10 +70,10 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
         {digest.cited.length > 0 && (
           <section>
             <p className={section}>Your topics, also carried by</p>
-            <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+            <ul className="mt-2 divide-y divide-border">
               {digest.cited.map(c => (
                 <li key={c.topic} className="flex items-baseline gap-3 py-1.5">
-                  <span className="min-w-0 flex-1 text-zinc-800 dark:text-zinc-100">{c.topic}</span>
+                  <span className="min-w-0 flex-1 text-foreground/90">{c.topic}</span>
                   <span className="shrink-0 text-right text-label text-muted-foreground">{c.sources.map(rssOutletNameBlock).join(', ')}</span>
                 </li>
               ))}
@@ -90,9 +90,9 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                 const point = item.aiSummary?.text.split('\n').find(Boolean)?.replace(/^-\s*/, '')
                 return (
                   <li key={item.id}>
-                    <button type="button" onClick={() => onOpenItem(item)} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
+                    <button type="button" onClick={() => onOpenItem(item)} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left hover:bg-muted">
                       <span className="block font-medium leading-snug text-foreground">{item.title || '(Untitled)'}</span>
-                      {point && !headline && <span className="mt-0.5 block text-label leading-snug text-zinc-600 line-clamp-2 dark:text-zinc-300">{point}</span>}
+                      {point && !headline && <span className="mt-0.5 block text-label leading-snug text-muted-foreground line-clamp-2">{point}</span>}
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}

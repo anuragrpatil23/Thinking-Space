@@ -74,7 +74,7 @@ export default function AiLimitsMeterBlock({
   // the whole strip.
   const name = (
     <p
-      className="mb-3 flex items-baseline justify-between gap-3 text-[10.5px] leading-none"
+      className="mb-3 flex items-baseline justify-between gap-3 text-micro leading-none"
       style={{ color: mutedColor }}
     >
       <span>{KIND_LABEL_BLOCK[kind]}</span>

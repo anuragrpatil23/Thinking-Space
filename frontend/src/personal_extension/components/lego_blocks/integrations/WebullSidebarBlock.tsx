@@ -49,7 +49,7 @@ function CompanyAvatarBlock({ company, executionRoot, className }: { company: We
   }
   const initial = (company.name ?? company.ticker ?? '?').charAt(0).toUpperCase()
   return (
-    <span className={cn(className, 'flex items-center justify-center rounded-full bg-zinc-200 text-[9px] font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-200')}>
+    <span className={cn(className, 'flex items-center justify-center rounded-full bg-border text-[9px] font-semibold text-muted-foreground')}>
       {initial}
     </span>
   )

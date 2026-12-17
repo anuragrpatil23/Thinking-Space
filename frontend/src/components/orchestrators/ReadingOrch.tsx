@@ -154,7 +154,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
           <p className="px-7 pt-6 text-sm text-destructive">Could not read your highlights: {error}</p>
         )}
         {view !== 'textbooks' && !error && !library && (
-          <p className="px-7 pt-6 text-sm text-zinc-500">Reading your highlights.</p>
+          <p className="px-7 pt-6 text-sm text-muted-foreground">Reading your highlights.</p>
         )}
 
         {view === 'review' && library && review && (
@@ -162,7 +162,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
             <div className="mb-6 flex items-baseline justify-between">
               <h1 className="text-xl font-semibold tracking-tight">Review</h1>
               {review.items.length > 0 && (
-                <p className="text-body tabular-nums text-zinc-500">
+                <p className="text-body tabular-nums text-muted-foreground">
                   {Math.min(answered + 1, review.items.length)} of {review.items.length}
                 </p>
               )}
@@ -181,7 +181,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <button
                     type="button"
                     onClick={() => openSourceOrch(navigate, current.source, current)}
-                    className="mt-6 block text-left text-body text-zinc-500 underline-offset-2 hover:text-foreground hover:underline"
+                    className="mt-6 block text-left text-body text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {current.source.title || current.source.path}
                     {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
@@ -191,21 +191,21 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <button
                     type="button"
                     onClick={() => gradeOrch('keep')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-zinc-900 px-6 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-zinc-700 dark:hover:bg-zinc-200"
                   >
                     Keep
                   </button>
                   <button
                     type="button"
                     onClick={() => gradeOrch('less')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60"
                   >
                     Show less often
                   </button>
                   <button
                     type="button"
                     onClick={() => gradeOrch('never')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-foreground dark:hover:bg-zinc-800"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm text-muted-foreground transition-colors hover:bg-border/60 hover:text-foreground"
                   >
                     Don’t show again
                   </button>
@@ -213,7 +213,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                     type="button"
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
-                    className="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-zinc-200/60 disabled:opacity-50 dark:hover:bg-zinc-800"
+                    className="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60 disabled:opacity-50"
                   >
                     Make a thought
                   </button>
@@ -223,7 +223,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                 )}
               </>
             ) : (
-              <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-zinc-500">
+              <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-muted-foreground">
                 {library.total === 0
                   ? 'Nothing to review yet. Highlight something while you read and it will come back here, starting the day after.'
                   : review.items.length > 0 || review.reviewedToday > 0
@@ -238,7 +238,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
           <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-7">
             <h1 className="mb-6 text-xl font-semibold tracking-tight">Highlights</h1>
             {library.sources.length === 0 && (
-              <p className="text-sm text-zinc-500">No highlights yet. They appear here as you mark what you read.</p>
+              <p className="text-sm text-muted-foreground">No highlights yet. They appear here as you mark what you read.</p>
             )}
             {library.sources.map(({ source, marks }) => (
               <section key={source.id} className="mb-8">
@@ -250,7 +250,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <span className="truncate text-title font-semibold underline-offset-2 hover:underline">
                     {source.title || source.path}
                   </span>
-                  <span className="shrink-0 text-label tabular-nums text-zinc-500">{marks.length}</span>
+                  <span className="shrink-0 text-label tabular-nums text-muted-foreground">{marks.length}</span>
                 </button>
                 <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
                   {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
@@ -262,7 +262,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                       >
                         <ReadingMarkCardBlock mark={mark} inkWith={rest} />
                         {readingMarkWhereBlock(mark) && (
-                          <p className="mt-1.5 pl-4 text-label text-zinc-500">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
+                          <p className="mt-1.5 pl-4 text-label text-muted-foreground">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
                         )}
                       </button>
                     </li>
