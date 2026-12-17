@@ -1,0 +1,494 @@
+// Puts markdown files into the IndexedDB cache: read, parse, heal, write the node
+// and its links, and follow a note that moved. The sync orchestrators decide which
+// files; this is what happens to them.
+
+import { getPlatformName, type VaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import {
+  parseNote,
+  stringifyNote,
+  hasFrontmatter,
+  type YAMLFrontmatter,
+  type YAMLNote,
+} from '@/services/lego_blocks/units/yamlNoteBlock'
+import { frontmatterToRecord } from '@/services/lego_blocks/integrations/nodeRecordBlock'
+import {
+  bulkUpsertNodes,
+  bulkDeleteLinksForFiles,
+  getNodeByKey,
+  getNodesByPaths,
+  updateNodeFilePath,
+  updateLinkTargets,
+  updateLinkSourcePaths,
+  bulkUpsertLinks,
+  type NodeRecord,
+  type NodeKeyConflictBlock,
+  type LinkRecord,
+  type VaultFileRecord,
+} from '@/services/lego_blocks/integrations/dbBlock'
+import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
+import { logError } from '@/services/lego_blocks/units/debugLogBlock'
+import {
+  mergeWikiLinksIntoFrontmatterBlock,
+  resolveGeneratedWikiLinksForFrontmatterBlock,
+} from '@/services/lego_blocks/units/wikiLinksBlock'
+
+// ── Types ──
+
+export interface SyncResult {
+  totalFiles: number
+  parsedNodes: number
+  skippedFiles: number
+  deletedNodes: number
+  errors: Array<{ path: string; error: string }>
+  durationMs: number
+}
+
+export interface VaultSyncOptions {
+  maxFileSizeBytes?: number
+  // If set, restricts the sync to entries whose vault-relative path begins
+  // with this prefix. Saves CLI write commands from re-parsing the entire
+  // vault when only one project is being touched. Caller is responsible for
+  // not relying on cross-project state in this run.
+  rootPath?: string
+}
+
+// ── File paths cache ──
+// Avoid re-querying all file paths from IndexedDB on every single-file sync.
+// Invalidated after full/incremental sync completes.
+// Stable array identity matters: downstream link resolution memoizes per-array
+// lookups (WeakMap), so reusing the same array across single-file syncs keeps
+// those caches warm.
+let _cachedFilePathsArray: string[] | null = null
+let _cachedFilePathsAge = 0
+const FILE_PATHS_CACHE_TTL_MS = 30_000
+
+export function getCachedFilePathsArray(): string[] | null {
+  if (_cachedFilePathsArray && (Date.now() - _cachedFilePathsAge) < FILE_PATHS_CACHE_TTL_MS) {
+    return _cachedFilePathsArray
+  }
+  _cachedFilePathsArray = null
+  return null
+}
+
+export function setCachedFilePaths(paths: Set<string>): void {
+  _cachedFilePathsArray = [...paths]
+  _cachedFilePathsAge = Date.now()
+}
+
+const IOS_MAX_SYNC_FILE_SIZE_BYTES = 2 * 1024 * 1024
+const DEFAULT_MAX_SYNC_FILE_SIZE_BYTES = 12 * 1024 * 1024
+const MAX_REASONABLE_EPOCH_SECONDS = 10_000_000_000
+
+export function resolveMaxSyncFileSizeBytes(options?: VaultSyncOptions): number {
+  if (typeof options?.maxFileSizeBytes === 'number' && Number.isFinite(options.maxFileSizeBytes)) {
+    return Math.max(1, Math.floor(options.maxFileSizeBytes))
+  }
+  return getPlatformName() === 'ios'
+    ? IOS_MAX_SYNC_FILE_SIZE_BYTES
+    : DEFAULT_MAX_SYNC_FILE_SIZE_BYTES
+}
+
+export function normalizeEpochSeconds(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0
+  // Some adapters can return epoch in milliseconds. Normalize to seconds for sync comparisons.
+  return value > MAX_REASONABLE_EPOCH_SECONDS ? (value / 1000) : value
+}
+
+/** Non-markdown types worth finding by name. Sync never reads them; it only
+ *  records that they exist, in the same walk it already makes for markdown. */
+export const SEARCHABLE_ASSET_EXTENSIONS = [
+  '.pdf', '.csv', '.tsv', '.txt', '.html', '.htm', '.excalidraw', '.canvas',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.heic',
+  '.mp4', '.mov', '.m4a', '.mp3', '.wav',
+  '.docx', '.xlsx', '.pptx', '.epub',
+]
+
+export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
+  return entries.map(e => ({
+    path: e.path,
+    mtime: normalizeEpochSeconds(e.mtime),
+    size: e.size,
+  }))
+}
+
+// ── Indexing ──
+
+const LINK_BATCH_SIZE = 500
+
+interface SyncEntriesParams {
+  fs: VaultFS
+  entries: VaultEntry[]
+  options?: VaultSyncOptions
+  /** Every markdown path a link may point at. */
+  candidatePaths: string[]
+  /** True when the link table holds nothing for these files yet (a full sync). */
+  linksStartEmpty: boolean
+  autoHealEnabled: boolean
+  parentKeyToPath?: Map<string, string>
+  onProgress?: (completed: number) => void
+  skipIfUpdatedAtMatches?: Map<string, string>
+}
+
+export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
+  const {
+    fs, entries, candidatePaths, linksStartEmpty, autoHealEnabled,
+    parentKeyToPath, onProgress, skipIfUpdatedAtMatches,
+  } = params
+  const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
+  const result: SyncResult = {
+    totalFiles: entries.length,
+    parsedNodes: 0,
+    skippedFiles: 0,
+    deletedNodes: 0,
+    errors: [],
+    durationMs: 0,
+  }
+
+  const pendingLinks: Omit<LinkRecord, 'id'>[] = []
+  const pendingLinkSources: string[] = []
+  const pendingNodes: Omit<NodeRecord, 'id'>[] = []
+
+  const NODE_BATCH_SIZE = 200
+
+  async function flushNodes() {
+    if (pendingNodes.length === 0) return
+    const batch = pendingNodes.splice(0)
+    const { conflicts } = await bulkUpsertNodes(batch)
+    if (conflicts.length > 0) {
+      for (const conflict of conflicts) {
+        result.errors.push({
+          path: conflict.filePath,
+          error: formatNodeKeyConflictError(conflict),
+        })
+        reportNodeKeyConflictToDebugConsole(conflict)
+      }
+    }
+  }
+
+  async function flushLinks() {
+    const links = pendingLinks.splice(0)
+    const sources = pendingLinkSources.splice(0)
+    // Drop what each file linked to before, a file that now links to nothing
+    // included; otherwise its old links stay beside the new ones.
+    if (!linksStartEmpty) await bulkDeleteLinksForFiles(sources)
+    await bulkUpsertLinks(links)
+  }
+
+  // Process entries in small batches: parallelize the per-file fs.read
+  // (each one is a bridge call on iOS / IPC on Electron and benefits from
+  // overlap), then yield the event loop between batches so the renderer
+  // can paint. Without this, a large incremental sync visibly freezes the
+  // iOS UI for seconds at a time.
+  const READ_BATCH_SIZE = getPlatformName() === 'ios' ? 8 : 16
+
+  let progressCount = 0
+  let nextProgressReport = 0
+  for (let batchStart = 0; batchStart < entries.length; batchStart += READ_BATCH_SIZE) {
+    const batch = entries.slice(batchStart, batchStart + READ_BATCH_SIZE)
+
+    // Parallel reads. Each slot is either {content}, {error}, or null
+    // (skipped because file is too large).
+    type ReadSlot = { content: string } | { error: unknown } | null
+    const reads: ReadSlot[] = await Promise.all(batch.map(async (entry) => {
+      if (entry.size > maxFileSizeBytes) return null
+      try {
+        return { content: await fs.read(entry.path) }
+      } catch (err) {
+        return { error: err }
+      }
+    }))
+
+    for (let i = 0; i < batch.length; i++) {
+      const entry = batch[i]
+      const slot = reads[i]
+      progressCount++
+      if (onProgress && progressCount >= nextProgressReport) {
+        onProgress(progressCount)
+        // Report every ~2% of work, min every 5 files, to avoid bus churn.
+        nextProgressReport = progressCount + Math.max(5, Math.floor(entries.length / 50))
+      }
+      if (slot === null) {
+        result.skippedFiles++
+        continue
+      }
+      if ('error' in slot) {
+        result.errors.push({
+          path: entry.path,
+          error: slot.error instanceof Error ? slot.error.message : String(slot.error),
+        })
+        continue
+      }
+      try {
+      let content = slot.content
+      if (!hasFrontmatter(content)) {
+        result.skippedFiles++
+        continue
+      }
+
+      // iCloud-aware fast path: if the file's frontmatter `updated_at` matches
+      // what we already cached for this path, skip the full parse + upsert.
+      // iCloud frequently bumps mtimes when it re-materializes files in the
+      // background, which would otherwise force a redundant reparse on every
+      // focus event.
+      if (skipIfUpdatedAtMatches && skipIfUpdatedAtMatches.size > 0) {
+        const cachedUpdatedAt = skipIfUpdatedAtMatches.get(entry.path)
+        if (cachedUpdatedAt) {
+          const fileUpdatedAt = peekFrontmatterUpdatedAt(content)
+          if (fileUpdatedAt && fileUpdatedAt === cachedUpdatedAt) {
+            result.skippedFiles++
+            continue
+          }
+        }
+      }
+
+      const note = parseNote(content)
+      if (!note) {
+        result.skippedFiles++
+        continue
+      }
+
+      if (autoHealEnabled) {
+        const healed = await healWikiLinksForNote(fs, entry.path, note, parentKeyToPath)
+        if (healed) content = healed
+      }
+
+      const record = frontmatterToRecord(note.frontmatter, entry.path, note.body)
+      pendingNodes.push(record)
+      result.parsedNodes++
+
+      // Extract links for the index
+      const extracted = extractLinksFromContentBlock(content, entry.path, candidatePaths)
+      pendingLinkSources.push(entry.path)
+      for (const link of extracted) {
+        pendingLinks.push({
+          sourceFilePath: entry.path,
+          targetFilePath: link.targetFilePath,
+          linkType: link.linkType,
+          rawText: link.rawText,
+        })
+      }
+
+      if (pendingNodes.length >= NODE_BATCH_SIZE) {
+        await flushNodes()
+      }
+      if (pendingLinks.length >= LINK_BATCH_SIZE) {
+        await flushLinks()
+      }
+      } catch (err) {
+        result.errors.push({
+          path: entry.path,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
+
+    // Yield to the event loop between batches so the UI can paint and
+    // input events get serviced. On iOS this is the difference between
+    // a responsive app and a frozen keyboard.
+    if (batchStart + READ_BATCH_SIZE < entries.length) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0))
+    }
+  }
+
+  // Flush remaining batches
+  await flushNodes()
+  await flushLinks()
+
+  return result
+}
+
+// Fast key extractor for the full-sync prepass: avoids a full YAML parse.
+// Matches a top-level `key: <value>` line inside the leading frontmatter block.
+const FRONTMATTER_KEY_RE = /^key:\s*["']?([^"'\n]+?)["']?\s*$/m
+
+// Fast `updated_at` peek used by incremental sync to skip work on files whose
+// content is unchanged despite a new mtime (common on iCloud-backed vaults
+// where iCloud re-materializes files in the background).
+const FRONTMATTER_UPDATED_AT_RE = /^updated_at:\s*["']?([^"'\n]+?)["']?\s*$/m
+
+function peekFrontmatterUpdatedAt(content: string): string | null {
+  if (!hasFrontmatter(content)) return null
+  const match = FRONTMATTER_UPDATED_AT_RE.exec(content)
+  return match?.[1]?.trim() ?? null
+}
+
+// Fast `uuid` peek used by hybrid reconciliation to detect moved files —
+// matches a file's stable identity to a cached node even when its path has
+// changed. Returns null for files without our YAML frontmatter (loose
+// markdown), which correctly falls back to path-based handling.
+const FRONTMATTER_UUID_RE = /^uuid:\s*["']?([^"'\n]+?)["']?\s*$/m
+
+function peekFrontmatterUuid(content: string): string | null {
+  if (!hasFrontmatter(content)) return null
+  const match = FRONTMATTER_UUID_RE.exec(content)
+  return match?.[1]?.trim() ?? null
+}
+
+interface HybridReconcileResultBlock {
+  movedNewPaths: Set<string>
+  trueDeletes: string[]
+}
+
+export async function reconcileMovesByUuid(params: {
+  fs: VaultFS
+  allEntries: VaultEntry[]
+  cachedPaths: Set<string>
+  suspectedDeletes: string[]
+  maxFileSizeBytes: number
+}): Promise<HybridReconcileResultBlock> {
+  const { fs, allEntries, cachedPaths, suspectedDeletes, maxFileSizeBytes } = params
+  const trueDeletes: string[] = []
+  const movedNewPaths = new Set<string>()
+
+  // Candidate destinations = paths in the current walk that the cache has
+  // never seen at this location. A move's new path always lands here.
+  const newToCache = allEntries.filter(
+    e => !cachedPaths.has(e.path) && e.size <= maxFileSizeBytes,
+  )
+  if (newToCache.length === 0) {
+    return { movedNewPaths, trueDeletes: suspectedDeletes }
+  }
+
+  // Peek uuid for each new-to-cache path. Files without frontmatter return
+  // null and simply don't participate in move detection.
+  const newPathByUuid = new Map<string, string>()
+  await Promise.all(newToCache.map(async (entry) => {
+    try {
+      const content = await fs.read(entry.path)
+      const uuid = peekFrontmatterUuid(content)
+      if (uuid) newPathByUuid.set(uuid, entry.path)
+    } catch {
+      // Unreadable file; treat as not-a-move-candidate.
+    }
+  }))
+
+  if (newPathByUuid.size === 0) {
+    return { movedNewPaths, trueDeletes: suspectedDeletes }
+  }
+
+  // Batch-fetch cached node records for the suspected-delete paths so we
+  // can read their uuids in one indexed query.
+  const cachedByPath = await getNodesByPaths(suspectedDeletes)
+
+  for (const oldPath of suspectedDeletes) {
+    const cachedNode = cachedByPath.get(oldPath)
+    const cachedUuid = cachedNode?.uuid
+    if (!cachedUuid) {
+      // Loose-file row (no uuid) — fall back to path-based deletion. Documented
+      // limitation: moves of files without YAML can't be tracked.
+      trueDeletes.push(oldPath)
+      continue
+    }
+    const newPath = newPathByUuid.get(cachedUuid)
+    if (!newPath) {
+      trueDeletes.push(oldPath)
+      continue
+    }
+    // It's a move. Update the cache entry's filePath in place, rewrite the
+    // link index so both outgoing (sourceFilePath) and incoming
+    // (targetFilePath) link rows reflect the new path, and mark the new
+    // path for reparse so the moved file's own outgoing links get
+    // re-extracted at the new location.
+    //
+    // Source files containing markdown-style links like [text](oldPath) are
+    // NOT rewritten here — the IndexedDB index is correct (backlinks
+    // queries work), but if the user clicks such a link in another note
+    // they'll hit a missing file until that linker note is re-saved. See
+    // ADR notes / followup: source-file markdown rewrite on move.
+    await updateNodeFilePath(cachedUuid, newPath)
+    await updateLinkSourcePaths(oldPath, newPath)
+    await updateLinkTargets(oldPath, newPath)
+    movedNewPaths.add(newPath)
+  }
+
+  return { movedNewPaths, trueDeletes }
+}
+
+export async function buildParentKeyToPathIndex(
+  fs: VaultFS,
+  entries: VaultEntry[],
+  maxFileSizeBytes: number,
+): Promise<Map<string, string>> {
+  const keyToPath = new Map<string, string>()
+  for (const entry of entries) {
+    if (entry.size > maxFileSizeBytes) continue
+    try {
+      const content = await fs.read(entry.path)
+      if (!hasFrontmatter(content)) continue
+      const match = FRONTMATTER_KEY_RE.exec(content)
+      const key = match?.[1]?.trim()
+      if (!key) continue
+      keyToPath.set(key, entry.path)
+    } catch {
+      // Ignore index misses; sync will report file-level issues separately.
+    }
+  }
+  return keyToPath
+}
+
+/**
+ * Heal generated wiki_links on an already-parsed note. Mutates note.frontmatter
+ * in place and writes the file when something changed. Returns the rewritten
+ * content if a write occurred, otherwise undefined (caller keeps original).
+ */
+export async function healWikiLinksForNote(
+  fs: VaultFS,
+  filePath: string,
+  note: YAMLNote,
+  parentKeyToPath?: Map<string, string>,
+): Promise<string | undefined> {
+  const parentKey = typeof note.frontmatter.parent === 'string'
+    ? note.frontmatter.parent.trim()
+    : ''
+  const parentFilePath = parentKey
+    ? (parentKeyToPath?.get(parentKey) ?? (await getNodeByKey(parentKey))?.filePath)
+    : undefined
+  const { frontmatter: nextFrontmatter, changed } = mergeWikiLinksIntoFrontmatterBlock(
+    note.frontmatter as Record<string, unknown>,
+    {
+      generatedLinks: resolveGeneratedWikiLinksForFrontmatterBlock(
+        note.frontmatter as Record<string, unknown>,
+        { parentFilePath },
+      ),
+    },
+  )
+  if (!changed) return undefined
+
+  note.frontmatter = nextFrontmatter as YAMLFrontmatter
+  const rewritten = stringifyNote(note)
+  await fs.write(filePath, rewritten)
+  return rewritten
+}
+
+function formatNodeKeyConflictError(conflict: NodeKeyConflictBlock): string {
+  const other = conflict.conflictingFilePath || `[uuid:${conflict.conflictingUuid}]`
+  return `Duplicate YAML key "${conflict.key}" — also claimed by "${other}". Rename the YAML \`key:\` field in one file so each node has a unique key.`
+}
+
+// De-dupe key for a conflict pair so we only emit one debug-console entry per
+// (key, both-paths) per session. The same conflict surfaces on every sync tick
+// until the user resolves it; the panel doesn't need 50 copies of it.
+const reportedKeyConflictsBlock = new Set<string>()
+
+function reportNodeKeyConflictToDebugConsole(conflict: NodeKeyConflictBlock): void {
+  const pair = [conflict.filePath, conflict.conflictingFilePath].sort().join('|')
+  const dedupeKey = `${conflict.key}::${pair}`
+  if (reportedKeyConflictsBlock.has(dedupeKey)) return
+  reportedKeyConflictsBlock.add(dedupeKey)
+
+  const details = [
+    `key: ${conflict.key}`,
+    `file A: ${conflict.filePath || '[unknown]'} (uuid: ${conflict.uuid})`,
+    `file B: ${conflict.conflictingFilePath || '[unknown]'} (uuid: ${conflict.conflictingUuid})`,
+    '',
+    'Fix: open one of the files and change the `key:` field in its YAML',
+    'frontmatter to something unique, then re-sync. If one is a stale',
+    'duplicate (e.g. left over from an iCloud move), delete that file.',
+  ].join('\n')
+
+  logError(
+    `Duplicate YAML key "${conflict.key}" — two files claim it`,
+    details,
+    'vaultSync',
+  )
+}
