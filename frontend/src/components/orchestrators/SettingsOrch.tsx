@@ -1,3 +1,4 @@
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { FeedAiReaderSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedAiReaderSettingsRowBlock'
@@ -351,15 +352,11 @@ export default function SettingsOrch({
   }, [])
   const updateShowDailyHighlights = (next: boolean) => {
     setShowDailyHighlights(next)
-    void setShowDailyHighlightsPreferenceOrch(next).catch(err => {
-      console.warn('[settings] failed to persist showDailyHighlights:', err)
-    })
+    void setShowDailyHighlightsPreferenceOrch(next).catch(err => tellFailureBlock('The daily tiles setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
   }
   const updateWebullSimTabEnabled = (next: boolean) => {
     setWebullSimTabEnabled(next)
-    void setWebullSimTabEnabledPreferenceOrch(next).catch(err => {
-      console.warn('[settings] failed to persist webullSimTabEnabled:', err)
-    })
+    void setWebullSimTabEnabledPreferenceOrch(next).catch(err => tellFailureBlock('The simulator tab setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
   }
 
   const [schedulerSettingsDraft, setSchedulerSettingsDraft] = useState<SchedulerSettingsBlock>(() => schedulerSettings)
@@ -847,9 +844,7 @@ export default function SettingsOrch({
 
   const updateMoonSceneIdleAnimationsEnabled = (next: boolean) => {
     setMoonSceneIdleAnimationsEnabled(next)
-    void setMoonSceneIdleAnimationsEnabledOrch(next).catch(err => {
-      console.warn('[settings] failed to persist moonSceneIdleAnimationsEnabled:', err)
-    })
+    void setMoonSceneIdleAnimationsEnabledOrch(next).catch(err => tellFailureBlock('The moon scene setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
   }
 
   const onAddMoonSceneMessage = () => {

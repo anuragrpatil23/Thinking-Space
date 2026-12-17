@@ -134,6 +134,10 @@ checkbox or a badge.
 - Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
 - A strip that is wider than its place opens where something is, not at its empty start.
 
+## What pops up over the page
+
+Only errors (`popsUpBlock`). A `console.warn` goes to the debug panel, counted on its button in the menu, and reaches nobody by itself. So a save, sync or post that did not go through is never only a warning: say it on the screen where it happened, or with `tellFailureBlock` in plain words.
+
 ## Moments: one small picture
 
 A page with nothing else to show gets a small still scene of Home's moon (`MoonVignetteBlock`), and gets it from `StateBlock.tsx`, never by hand: nothing yet (Clawd thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.

@@ -85,7 +85,7 @@ import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
 import {
   addDebugLogListenerBlock,
   dispatchDebugLogBlock,
-  installConsoleInterceptBlock,
+  installConsoleInterceptBlock, popsUpBlock, tellFailureBlock,
   type DebugLogEntryBlock,
 } from './services/lego_blocks/units/debugLogBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
@@ -1401,8 +1401,8 @@ function App() {
     installConsoleInterceptBlock()
     return addDebugLogListenerBlock((entry) => {
       setDebugLogEntries(prev => [...prev, entry].slice(-500))
-      if (entry.level === 'error' || entry.level === 'warn') {
-        setDebugUnreadCount(prev => prev + 1)
+      if (entry.level === 'error' || entry.level === 'warn') setDebugUnreadCount(prev => prev + 1)
+      if (popsUpBlock(entry)) {
         setDebugToast(entry)
         if (debugToastTimerRef.current !== null) window.clearTimeout(debugToastTimerRef.current)
         debugToastTimerRef.current = window.setTimeout(() => {
@@ -1435,7 +1435,7 @@ function App() {
   const handleExplorerIconStyleChange = useCallback((nextStyle: ExplorerIconStyleBlock) => {
     setExplorerIconStyle(nextStyle)
     void setExplorerIconStylePreferenceOrch(nextStyle).catch((error) => {
-      console.warn('[App] Failed to persist explorer icon style preference:', error)
+      tellFailureBlock('The explorer icon style could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
     })
   }, [])
 
@@ -1443,7 +1443,7 @@ function App() {
     const normalized = nextColor.trim() || DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
     setExplorerSelectedColor(normalized)
     void setExplorerSelectedColorPreferenceOrch(normalized).catch((error) => {
-      console.warn('[App] Failed to persist explorer selected color preference:', error)
+      tellFailureBlock('The explorer color could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
     })
   }, [])
 

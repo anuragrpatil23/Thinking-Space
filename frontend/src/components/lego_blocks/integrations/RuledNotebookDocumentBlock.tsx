@@ -1,3 +1,4 @@
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, Loader2, Pencil, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
@@ -465,9 +466,8 @@ export default function RuledNotebookDocumentBlock({
         baseMtimeRef.current = result.mtime
         setContent(next)
       } catch (err) {
-        /* Conflict / IO error: surface in console for now; pen mode stays
-           on, user can retry by drawing again. Avoid a noisy toast for v1. */
-        console.warn('[ruled-notebook] ink save failed', err)
+        /* Conflict / IO error: pen mode stays on, the next stroke tries again. */
+        tellFailureBlock('Your last ink strokes are not saved yet. Draw one more stroke to try again.', err, 'Notebook')
       }
     }, 600)
   }, [content, path])
@@ -561,7 +561,7 @@ export default function RuledNotebookDocumentBlock({
       baseMtimeRef.current = result.mtime
       setContent(next)
     } catch (err) {
-      console.warn('[ruled-notebook] memorized session save failed', err)
+      tellFailureBlock('This memorizing session could not be saved to the note.', err, 'Notebook')
     }
   }, [content, path, pauseMemorizeActive])
 

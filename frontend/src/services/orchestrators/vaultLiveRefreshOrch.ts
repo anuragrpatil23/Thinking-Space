@@ -18,6 +18,7 @@
  * whose links were healed is not healed twice.
  */
 
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { syncChangedPaths, type VaultPathChange } from './vaultChangedPathsSyncOrch'
 import { smartSync } from './vaultSyncOrch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -64,7 +65,7 @@ export function startVaultLiveRefresh(
       await smartSync()
       options.onSynced?.(trigger)
     } catch (err) {
-      console.warn('[vaultLiveRefresh] sync failed', err)
+      tellFailureBlock('The vault could not be synced. Lists may be out of date; use Sync to try again.', err, 'Sync')
     }
   }
 

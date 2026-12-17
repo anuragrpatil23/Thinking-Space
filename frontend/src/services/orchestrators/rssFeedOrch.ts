@@ -1,3 +1,4 @@
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { parseFeed } from 'feedsmith'
 import * as yaml from 'js-yaml'
 import {
@@ -399,22 +400,20 @@ async function patchRssItemFrontmatterOrch(
   try {
     const content = await fs.read(path)
     const closeIdx = content.indexOf('\n---', 4)
-    // These three paths all mean "the mark was made and then dropped on the
-    // floor". They used to be silent, which is how a per-article durability
-    // failure could look like a flaky UI for a whole session.
+    // These three paths all mean "the mark was made and then dropped": never silently.
     if (closeIdx === -1) {
-      console.warn(`[rss] no frontmatter in ${path}; state patch dropped`, patch)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has lost its header.', path, 'Feed')
       return
     }
     let fm: unknown
     try {
       fm = yaml.load(content.slice(4, closeIdx))
     } catch (error) {
-      console.warn(`[rss] unparseable frontmatter in ${path}; state patch dropped`, error)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', error, 'Feed')
       return
     }
     if (!fm || typeof fm !== 'object') {
-      console.warn(`[rss] non-object frontmatter in ${path}; state patch dropped`, patch)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', path, 'Feed')
       return
     }
     const updated = { ...(fm as Record<string, unknown>), ...patch }
@@ -424,9 +423,9 @@ async function patchRssItemFrontmatterOrch(
     const body = content.slice(closeIdx + 4).replace(/^\n+/, '')
     await fs.write(path, `---\n${newYaml}\n---\n\n${body}`)
   } catch (error) {
-    // Most often the article was never retained, so there is nothing to patch
-    // and nothing to hydrate later either. Say so rather than losing it mutely.
-    console.warn(`[rss] could not persist state for ${itemId}`, error)
+    // Most often the article was never retained: there is no file to patch, and that is only logged.
+    if (await fs.exists(path).catch(() => true)) tellFailureBlock('What you marked in this story could not be saved to the vault.', error, 'Feed')
+    else console.warn(`[rss] could not persist state for ${itemId}`, error)
   }
 }
 

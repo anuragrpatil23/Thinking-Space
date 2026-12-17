@@ -43,6 +43,17 @@ export function logError(message: string, details?: string, source?: string): vo
   dispatchDebugLogBlock({ level: 'error', message, details, source })
 }
 
+/** Something the person did or counts on did not go through. `words` say what, in plain words, and what to do;
+ *  the error itself goes to the debug panel with them. A warning never reaches the person (popsUpBlock), so a lost
+ *  save, sync or post must come through here or through the screen it happened on. */
+export function tellFailureBlock(words: string, error: unknown, source?: string): void {
+  const { message, details, stack } = formatConsolePayloadBlock([error])
+  dispatchDebugLogBlock({ level: 'error', message: words, details: [message, details].filter(Boolean).join('\n'), stack, source })
+}
+
+/** Only errors are shown over the page. Warnings wait in the debug panel, counted on its button in the menu. */
+export const popsUpBlock = (entry: Pick<DebugLogEntryBlock, 'level'>): boolean => entry.level === 'error'
+
 export function logWarn(message: string, details?: string, source?: string): void {
   dispatchDebugLogBlock({ level: 'warn', message, details, source })
 }
