@@ -90,6 +90,13 @@ seeing it beside a lighter grey. A tint of the accent under the whole file row w
 tried the same day and turned down. If it hardly shows somewhere, firm up
 its edge (`--shadow-picked-row`), not the ground under it.
 
+**A hover label or card** ends with the hover, however that ends. Labels are
+`units/ui/tooltip.tsx`, a card at the cursor is `CursorTooltipBlock`; anything else
+that opens on a hover calls `useHoverGoneBlock(open, close)`. It closes when the
+pointer leaves the window or enters an embedded page, when the window loses focus or
+is hidden, on a scroll under it and on a key. A label opens for the pointer or for
+Tab, never for focus the program moved. `tests/hoverLabel.test.tsx` has each case.
+
 The label is semibold and the icon takes the text colour, so it never rests on
 colour alone. No mark or line on the edge: four of them on one screen read as
 stray brackets (2026-12-17). A scrolling list clips sideways as well as up and

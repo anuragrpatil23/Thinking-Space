@@ -1,4 +1,5 @@
 import { createContext, useContext, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useHoverGoneBlock } from '@/components/lego_blocks/hooks/shared/useHoverGoneBlock'
 import { createPortal } from 'react-dom'
 import { ChevronRight } from 'lucide-react'
 import { FEED_OTHER_THEME_BLOCK } from '@/services/lego_blocks/units/intelligence/contracts/feedTopicThemesContractBlock'
@@ -189,6 +190,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
   const lead = topics !== undefined ? `${topics} ${topics === 1 ? 'topic' : 'topics'}` : articles
   const rest = topics !== undefined ? `${articles} · ${outletsLabel}` : outletsLabel
   const [at, setAt] = useState<DOMRect | null>(null)
+  useHoverGoneBlock(at !== null, () => setAt(null))
   return (
     // With other sources, hovering shows the split at once; without, the outlet names (native, as before)
     <span

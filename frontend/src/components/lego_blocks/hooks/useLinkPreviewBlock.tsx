@@ -8,6 +8,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import LinkPreviewCardBlock from '@/components/lego_blocks/units/ui/LinkPreviewCardBlock'
+import { useHoverGoneBlock } from '@/components/lego_blocks/hooks/shared/useHoverGoneBlock'
+import { windowLeftSinceBlock } from '@/services/lego_blocks/units/hoverGoneBlock'
 import { readLinkPreviewOrch, type LinkPreviewOrch } from '@/services/orchestrators/fileSystemOrch'
 
 export const LINK_PREVIEW_DELAY_MS_BLOCK = 450
@@ -41,11 +43,12 @@ export function useLinkPreviewBlock(resolvePath: (href: string) => Promise<strin
   const show = useCallback((href: string, anchor: HTMLElement) => {
     hide()
     const token = tokenRef.current
+    const askedAt = performance.now()
     timerRef.current = setTimeout(() => {
       timerRef.current = null
       void (async () => {
         const path = await resolveRef.current(href).catch(() => null)
-        if (token !== tokenRef.current || !path || !anchor.isConnected) return
+        if (token !== tokenRef.current || !path || !anchor.isConnected || windowLeftSinceBlock(askedAt)) return
         const box = anchor.getBoundingClientRect()
         const rect = { left: box.left, top: box.top, bottom: box.bottom }
         setShown({ rect, path, preview: null })
@@ -60,17 +63,10 @@ export function useLinkPreviewBlock(resolvePath: (href: string) => Promise<strin
   const visible = shown !== null
   useEffect(() => {
     if (!visible) return
-    window.addEventListener('scroll', hide, true)
-    window.addEventListener('keydown', hide, true)
     window.addEventListener('pointerdown', hide, true)
-    window.addEventListener('blur', hide)
-    return () => {
-      window.removeEventListener('scroll', hide, true)
-      window.removeEventListener('keydown', hide, true)
-      window.removeEventListener('pointerdown', hide, true)
-      window.removeEventListener('blur', hide)
-    }
+    return () => window.removeEventListener('pointerdown', hide, true)
   }, [hide, visible])
+  useHoverGoneBlock(visible, hide)
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
 

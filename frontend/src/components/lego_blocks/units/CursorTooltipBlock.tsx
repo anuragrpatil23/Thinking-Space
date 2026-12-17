@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { useHoverGoneBlock } from '@/components/lego_blocks/hooks/shared/useHoverGoneBlock'
+import { windowLeftSinceBlock } from '@/services/lego_blocks/units/hoverGoneBlock'
 import { deviceCanHoverBlock } from '@/services/lego_blocks/units/hoverCapabilityBlock'
 
 // The app's hover tooltip: a dark card anchored to the *cursor*, not to the
@@ -49,6 +51,7 @@ export default function CursorTooltipBlock({
   const cursorRef = useRef({ x: 0, y: 0 })
   const showTimerRef = useRef<number | null>(null)
   const tipRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<Element | null>(null)
 
   const clearShowTimer = () => {
     if (showTimerRef.current != null) {
@@ -63,8 +66,11 @@ export default function CursorTooltipBlock({
     // overlays are mouse/trackpad-only chrome.
     if (!deviceCanHoverBlock()) return
     cursorRef.current = { x: event.clientX, y: event.clientY }
+    triggerRef.current = event.currentTarget
     clearShowTimer()
+    const enteredAt = performance.now()
     const open = () => {
+      if (windowLeftSinceBlock(enteredAt)) return
       setPos(cursorRef.current)
       setVisible(true)
     }
@@ -78,13 +84,18 @@ export default function CursorTooltipBlock({
     // While open, the card tracks the cursor — on a strip you are reading a
     // different bucket with every pixel, so a card frozen where you entered
     // would be labelling the wrong bar.
-    if (visible && instant) setPos({ x: event.clientX, y: event.clientY })
+    // A scroll or a key closed it under a pointer that is still here: the next move brings it back.
+    if (!instant || !deviceCanHoverBlock()) return
+    setPos({ x: event.clientX, y: event.clientY })
+    if (!visible) setVisible(true)
   }
 
   const handleLeave = () => {
     clearShowTimer()
     setVisible(false)
   }
+
+  useHoverGoneBlock(visible, handleLeave, triggerRef)
 
   useEffect(() => () => clearShowTimer(), [])
 
