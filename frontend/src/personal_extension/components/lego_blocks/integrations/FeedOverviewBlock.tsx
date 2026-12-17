@@ -10,9 +10,9 @@ import { readLastLibraryPassOrch } from '@/services/orchestrators/libraryFullTex
 import { useF9SyncBlock } from '../hooks/useF9AppSyncBlock'
 import { cn } from '@/lib/utils'
 import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBlock'
-import { Bar, BarChart, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartBlock, ChartLegendBlock } from '@/components/kit'
 import { feedDayNowBlock, feedDayShortLabelBlock, feedDaysAgoBlock, feedDaysEndingBlock } from '@/personal_extension/services/lego_blocks/units/feedDayBlock'
-import { WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK, WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { FEED_PASTELS_BLOCK } from '@/personal_extension/components/lego_blocks/units/feedPastelsBlock'
 import { useRssTopicsBlock, type useFeedAiReadBlock } from './FeedAiReaderBlock'
 import { FeedReadingNotesPanelBlock } from './FeedReadingNotesPanelBlock'
@@ -29,44 +29,35 @@ const storyReadByAiBlock = (story: RssStoryBlock) => [story.lead, ...story.other
 // reader got through. The day shown is full strength; a click on another goes there.
 function DayBarsBlock({ rows, day, onPickDay }: { rows: Array<{ day: string; stories: number; read: number; ai: number }>; day: string; onPickDay: (day: string) => void }) {
   const data = rows.map(r => ({ ...r, label: rssDayLabelBlock(r.day).replace(/^(\w+), /, '').replace('Yesterday', 'Yest.') }))
-  const cells = (fill: string) => data.map(r => <Cell key={r.day} fill={fill} fillOpacity={r.day === day ? 1 : 0.45} />)
-  const key = (color: string, label: string) => (
-    <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-[3px]" style={{ background: color }} />{label}</span>
-  )
+  const opacityOf = (row: { day: string }) => (row.day === day ? 1 : 0.45)
   return (
     <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-body">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">{rows.length > 0 && rows[rows.length - 1].day !== localDayBlock(new Date()) ? `The week to ${feedDayShortLabelBlock(rows[rows.length - 1].day)}` : 'The last week'}</p>
-        <span className="flex items-center gap-3 text-label text-muted-foreground">
-          {key(FEED_PASTELS_BLOCK.lavender.fill, 'Stories')}
-          {key(FEED_PASTELS_BLOCK.mint.fill, 'Read by you')}
-          {key(FEED_PASTELS_BLOCK.peach.fill, 'Read by the AI')}
-        </span>
+        <ChartLegendBlock
+          items={[
+            { label: 'Stories', color: FEED_PASTELS_BLOCK.lavender.fill, mark: 'square' },
+            { label: 'Read by you', color: FEED_PASTELS_BLOCK.mint.fill, mark: 'square' },
+            { label: 'Read by the AI', color: FEED_PASTELS_BLOCK.peach.fill, mark: 'square' },
+          ]}
+        />
       </div>
-        <div className="h-[170px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
-              barGap={2}
-              barCategoryGap="22%"
-              className="cursor-pointer"
-              onClick={(state) => { const r = data[Number(state?.activeTooltipIndex)]; if (r) onPickDay(r.day) }}
-            >
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} />
-              <YAxis width={30} tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} allowDecimals={false} tickCount={3} />
-              <Tooltip
-                cursor={{ fill: 'rgba(127,127,127,0.06)' }}
-                contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
-                labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
-                formatter={(value, name) => [value, name === 'stories' ? 'Stories' : name === 'read' ? 'Read by you' : 'Read by the AI']}
-              />
-              <Bar dataKey="stories" fill={FEED_PASTELS_BLOCK.lavender.fill} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false}>{cells(FEED_PASTELS_BLOCK.lavender.fill)}</Bar>
-              <Bar dataKey="read" fill={FEED_PASTELS_BLOCK.mint.fill} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false}>{cells(FEED_PASTELS_BLOCK.mint.fill)}</Bar>
-              <Bar dataKey="ai" fill={FEED_PASTELS_BLOCK.peach.fill} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false}>{cells(FEED_PASTELS_BLOCK.peach.fill)}</Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <ChartBlock
+        bare
+        small
+        kind="bar"
+        height={170}
+        data={data}
+        xKey="label"
+        y={{ width: 30, whole: true, tickCount: 3 }}
+        bars={{ spacing: '22%', maxWidth: 18 }}
+        onPick={row => onPickDay(row.day)}
+        series={[
+          { key: 'stories', label: 'Stories', color: FEED_PASTELS_BLOCK.lavender.fill, opacityOf },
+          { key: 'read', label: 'Read by you', color: FEED_PASTELS_BLOCK.mint.fill, opacityOf },
+          { key: 'ai', label: 'Read by the AI', color: FEED_PASTELS_BLOCK.peach.fill, opacityOf },
+        ]}
+      />
     </WorkspacePanelBlock>
   )
 }
@@ -113,35 +104,34 @@ function hourLabelBlock(hour: number): string {
 }
 
 function ArrivalsChartBlock({ rows, dayLabel }: { rows: ReturnType<typeof feedArrivalsByHourBlock>; dayLabel: string | null }) {
-  const key = (color: string, label: string, line?: boolean) => (
-    <span className="inline-flex items-center gap-1.5"><span className={line ? 'h-0.5 w-3 rounded-full' : 'h-2 w-2 rounded-[3px]'} style={{ background: color }} />{label}</span>
-  )
   return (
     <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-body">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">{dayLabel ? `When it landed on ${dayLabel}` : 'When it landed today'}</p>
-        <span className="flex items-center gap-3 text-label text-muted-foreground">
-          {key(FEED_PASTELS_BLOCK.lavender.fill, 'Articles this hour')}
-          {key(FEED_PASTELS_BLOCK.peach.line, 'A usual day (last 7)', true)}
-        </span>
+        <ChartLegendBlock
+          items={[
+            { label: 'Articles this hour', color: FEED_PASTELS_BLOCK.lavender.fill, mark: 'square' },
+            { label: 'A usual day (last 7)', color: FEED_PASTELS_BLOCK.peach.line, mark: 'line' },
+          ]}
+        />
       </div>
-      <div className="h-[150px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
-            <XAxis dataKey="hour" tickFormatter={hourLabelBlock} interval={2} tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} />
-            <YAxis width={30} tick={{ fontSize: 10, fill: '#8E8E93' }} axisLine={false} tickLine={false} allowDecimals={false} tickCount={3} />
-            <Tooltip
-              cursor={{ fill: 'rgba(127,127,127,0.06)' }}
-              contentStyle={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK}
-              labelStyle={WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK}
-              labelFormatter={(hour) => `${hourLabelBlock(Number(hour))}–${hourLabelBlock((Number(hour) + 1) % 24)}`}
-              formatter={(value, name) => [value ?? '–', name === 'today' ? (dayLabel ?? 'Today') : 'A usual day']}
-            />
-            <Bar dataKey="today" fill={FEED_PASTELS_BLOCK.lavender.fill} radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false} />
-            <Line dataKey="usual" type="monotone" stroke={FEED_PASTELS_BLOCK.peach.line} strokeWidth={2} dot={false} isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartBlock
+        bare
+        small
+        kind="bar"
+        height={150}
+        data={rows}
+        xKey="hour"
+        x={{ skip: 2 }}
+        y={{ width: 30, whole: true, tickCount: 3 }}
+        bars={{ spacing: '18%', maxWidth: 14 }}
+        formatX={hour => hourLabelBlock(Number(hour))}
+        formatXTitle={hour => `${hourLabelBlock(Number(hour))}–${hourLabelBlock((Number(hour) + 1) % 24)}`}
+        series={[
+          { key: 'today', label: dayLabel ?? 'Today', color: FEED_PASTELS_BLOCK.lavender.fill },
+          { key: 'usual', label: 'A usual day', draw: 'line', dots: false, color: FEED_PASTELS_BLOCK.peach.line },
+        ]}
+      />
     </WorkspacePanelBlock>
   )
 }
@@ -212,7 +202,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
       {other > 0 && (
         // Small and in two greys: your reading list the darker share, the other sources the lighter
         <span className="ml-auto mt-1.5 flex h-[3px] w-14 overflow-hidden rounded-full" aria-hidden>
-          <span className="h-full bg-zinc-500 dark:bg-zinc-300" style={{ width: `${(own / total) * 100}%` }} />
+          <span className="h-full bg-muted-foreground" style={{ width: `${(own / total) * 100}%` }} />
           <span className="h-full bg-border" style={{ width: `${(other / total) * 100}%` }} />
         </span>
       )}
@@ -225,7 +215,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
             : { right: window.innerWidth - at.left + 12, top: at.top }}
           role="tooltip"
         >
-          <CountsSplitLineBlock swatch="bg-zinc-500 dark:bg-zinc-300" label="Your reading list" articles={own} outlets={ownOutlets} />
+          <CountsSplitLineBlock swatch="bg-muted-foreground" label="Your reading list" articles={own} outlets={ownOutlets} />
           {outletNames.length > 0 && <CountsOutletNamesBlock names={outletNames} />}
           <CountsSplitLineBlock swatch="bg-border" label="Other sources the AI read" articles={other} outlets={otherOutlets} />
           {otherOutletNames.length > 0 && <CountsOutletNamesBlock names={otherOutletNames} />}
@@ -247,7 +237,7 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
   // The AI's summary first; else a source's own summary of the story (Webull writes one)
   const lead = topic.detail ?? items[0]?.aiSummary?.text.split('\n').find(Boolean)?.replace(/^-\s*/, '') ?? items.find(i => i.sourceSummary)?.sourceSummary ?? null
   return (
-    <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
+    <div className={cn('border-t-[0.5px] border-border', mood && 'border-l-2 border-l-warning/40')}>
       <button type="button" onClick={() => setOpen(o => !o)} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
         <span className="min-w-0 flex-1">
           <span className="block font-medium leading-snug text-foreground">{topic.name}</span>
@@ -279,7 +269,7 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
  * on its own strip, then each subject with its key details, the most articles
  * first. Topics of one article sit folded at the end.
  */
-const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-[#EFEFF2] px-5 pb-1 pt-3 text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground dark:border-zinc-800'
+const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-border px-5 pb-1 pt-3 text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground'
 
 /** Up to this many topics a theme lists as rows; more go into three columns. */
 const THEME_ROWS_BLOCK = 4
@@ -299,7 +289,7 @@ function FeedThemeRowBlock({ theme, entries, sourceOf, onOpenItem, mood, default
   const articles = useMemo(() => rssDistinctHeadlinesBlock(entries.flatMap(e => e.items)).length, [entries])
   const outlets = new Set(entries.flatMap(e => e.items.map(item => publisherNameBlock(sourceOf(item))).filter(Boolean)))
   return (
-    <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
+    <div className={cn('border-t-[0.5px] border-border', mood && 'border-l-2 border-l-warning/40')}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
         <ChevronRight className={cn('mt-[3px] h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
         <span className="min-w-0 flex-1">
@@ -384,7 +374,7 @@ function FeedTopicsPanelBlock({ topics, sourceOf, onOpenItem, dayLabel }: { topi
         showSingles
           ? singles.map(entry => <FeedTopicRowBlock key={entry.topic.id} entry={entry} sourceOf={sourceOf} onOpenItem={onOpenItem} />)
           : (
-            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-[#EFEFF2] px-5 py-2.5 text-left text-label text-[#3b6fb6] hover:bg-muted/50 dark:border-zinc-800 dark:text-sky-400">
+            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-border px-5 py-2.5 text-left text-label text-info hover:bg-muted/50">
               {singles.length} more {singles.length === 1 ? 'topic' : 'topics'} with one article each
             </button>
           )
@@ -531,7 +521,7 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
                   type="button"
                   onClick={() => { void reader.runNow() }}
                   title="Read what is waiting, sort the news into topics and write their key details, one job after another until nothing is left"
-                  className="mb-1.5 text-label font-medium text-[#3b6fb6] hover:underline dark:text-sky-400"
+                  className="mb-1.5 text-label font-medium text-info hover:underline"
                 >
                   Run the AI now{reader.waiting > 0 ? ` · ${reader.waiting} waiting` : ''}
                 </button>

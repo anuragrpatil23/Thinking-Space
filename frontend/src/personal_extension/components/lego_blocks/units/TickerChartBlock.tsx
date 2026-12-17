@@ -41,7 +41,7 @@ export default function TickerChartBlock({ ticker, executionRoot, className }: T
   if (!data || data.points.length < 2) return null
   return (
     <div className={cn('flex h-[220px] w-full', className)}>
-      <F9PriceChartBlock points={data.points} bands={data.bands} idKey={`study-${ticker}`} className="h-full w-full" />
+      <F9PriceChartBlock points={data.points} bands={data.bands} className="h-full w-full" />
     </div>
   )
 }
