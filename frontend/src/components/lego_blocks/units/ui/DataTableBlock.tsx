@@ -526,7 +526,7 @@ export function DataTableBlock<T>({
                   type="button"
                   onClick={() => setSort(current => nextTableSortBlock(current, column.key, column.sortFirst))}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
+                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     active && 'text-foreground',
                   )}
                 >

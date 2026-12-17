@@ -71,6 +71,7 @@ import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { cn } from '@/lib/utils'
+import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -244,7 +245,6 @@ function getFileIcon(name: string) {
   return isExcalidrawPathBlock(name.toLowerCase()) ? ExcalidrawIcon : explorerBaseFileIconBlock(name)
 }
 
-const getFileIconColor = explorerFileIconColorBlock
 
 function collectRefreshPaths(path: string): string[] {
   const trimmed = normalizeVaultRelPathBlock(path.trim())
@@ -1495,14 +1495,15 @@ function VaultExplorerBlockInner({
             <div
               key={`file-${filePath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-body text-white',
+                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body',
+                SELECTED_FILE_CLASS_BLOCK,
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/10',
               )}
               style={{ paddingLeft: `${26 + depth * 14}px` }}
               data-path={filePath}
               data-selected={isSelected ? 'true' : undefined}
             >
-              <Icon className="ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0 text-white" />
+              <Icon className="ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0 text-selected-accent-mark" />
               <InlineEditorBlock
                 autoFocus
                 selectOnFocus
@@ -1512,7 +1513,7 @@ function VaultExplorerBlockInner({
                 onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
                 onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs text-white"
+                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
                 ariaLabel="Rename file"
               />
             </div>,
@@ -1567,7 +1568,7 @@ function VaultExplorerBlockInner({
               ref={bindRowRef('file', filePath)}
               className={cn(
                 'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
-                isSelected && 'border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
+                isSelected && cn(SELECTED_FILE_CLASS_BLOCK, 'font-medium'),
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
                 row.unmapped && !isSelected && 'opacity-60',
                 row.pinned && !isSelected && 'text-foreground/95',
@@ -1585,7 +1586,7 @@ function VaultExplorerBlockInner({
               ) : (
                 <Icon className={cn(
                   'ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0',
-                  row.pinned && !isSelected ? 'text-warning-vivid' : getFileIconColor(fileName, isSelected),
+                  row.pinned && !isSelected ? 'text-warning-vivid' : explorerFileIconColorBlock(fileName, isSelected),
                 )} />
               )}
               <HighlightedNameBlock className="truncate" text={fileName} tokens={filterActive ? searchTokens : []} />
@@ -1599,7 +1600,6 @@ function VaultExplorerBlockInner({
                     className={cn(
                       'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
                       touch === 'created' ? 'bg-success-vivid' : 'bg-warning-vivid',
-                      isSelected && 'ring-1 ring-white/60',
                     )}
                   />
                 )

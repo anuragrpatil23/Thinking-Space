@@ -8,6 +8,7 @@ import {
   PhoneListSectionHeaderBlock,
 } from '@/components/lego_blocks/units/PhoneListBlock'
 import { cn } from '@/lib/utils'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The sidebar of a workspace tab: the tab's views first, then the things it
 // is about, in groups that fold. It answers "where am I and where can I go"
@@ -29,8 +30,8 @@ export interface WorkspaceNavItemBlock {
   leading?: ReactNode
   /** The same mark at the phone list's size (22px), when it differs. */
   phoneLeading?: ReactNode
-  /** Small quiet text at the row's end (a count, a share), or a mark. Gets `onDark` when the row is the selected, black one. */
-  trailing?: ReactNode | ((onDark: boolean) => ReactNode)
+  /** Small quiet text at the row's end (a count, a share), or a mark. */
+  trailing?: ReactNode
   /** The same for the phone list, when it differs. */
   phoneTrailing?: ReactNode
   /** A second, quiet line under the label: when a schedule runs, whose a thing is. */
@@ -95,7 +96,7 @@ export interface WorkspaceNavSectionBlock {
   groups?: WorkspaceNavGroupBlock[]
 }
 
-const ROW_ACTIVE = 'bg-foreground text-background'
+const ROW_ACTIVE = cn(SELECTED_ROW_CLASS_BLOCK, 'font-medium')
 const ROW_IDLE = 'text-foreground/80 hover:bg-border/70'
 
 /** How long a dragged row rests on a folded group before it unfolds. */
@@ -118,9 +119,6 @@ function readTurnedGroups(storageKey: string | undefined): Set<string> {
     return new Set()
   }
 }
-
-const trailingOf = (item: WorkspaceNavItemBlock, onDark: boolean): ReactNode =>
-  (typeof item.trailing === 'function' ? item.trailing(onDark) : item.trailing)
 
 /** A drag crossing a row's own words leaves them, not the row. */
 const hasLeft = (event: DragEvent<HTMLElement>) => !(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)
@@ -164,24 +162,23 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         item.detail && 'h-auto py-1.5',
-        // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
-        'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
+        FOCUS_RING_CLASS_BLOCK,
         item.active ? ROW_ACTIVE : ROW_IDLE,
         dragging.id === item.id && 'opacity-40',
         dragging.over === item.id && 'ring-2 ring-inset ring-info-vivid',
       )}
     >
-      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
+      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-selected-mark' : 'text-muted-foreground')} /> : item.leading}
       <span className="min-w-0 flex-1 truncate">
         {item.label}
-        {item.detail && <span className={cn('block truncate text-caption', item.active ? 'text-background/70' : 'text-muted-foreground')}>{item.detail}</span>}
+        {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (
         <span className={cn(
           'text-caption tabular-nums',
           place === 'group' && 'flex items-center gap-2',
-          item.active ? 'text-background/80' : 'text-muted-foreground/70',
-        )}>{trailingOf(item, item.active)}</span>
+          item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground',
+        )}>{item.trailing}</span>
       )}
     </button>
   )
@@ -241,7 +238,7 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
       label={item.detail
         ? <>{item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
         : item.label}
-      trailing={item.phoneTrailing ?? trailingOf(item, false)}
+      trailing={item.phoneTrailing ?? item.trailing}
       onClick={item.onSelect}
     />
   )

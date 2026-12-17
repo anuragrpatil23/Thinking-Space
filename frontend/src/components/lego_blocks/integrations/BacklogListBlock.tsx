@@ -1308,7 +1308,7 @@ function BacklogListBlockImpl({
               ? `New ${programGroupNounSingular.toLowerCase()}, e.g. 2025 or Core holdings`
               : `Add ${programNounSingular} ${programGroupNounSingular} (e.g. 2025)`}
             className={appearance === 'native'
-              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-info-vivid/40'
+              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-ring'
               : 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring'}
           />
           {appearance === 'native' ? (

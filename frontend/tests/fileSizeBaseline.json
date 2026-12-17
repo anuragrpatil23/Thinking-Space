@@ -18,7 +18,7 @@
  "src/components/orchestrators/SettingsOrch.tsx": 2709,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1388,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1548,
- "src/index.css": 2950,
+ "src/index.css": 2923,
  "src/pages/NewThought.tsx": 1060,
  "src/personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": 3382,
  "src/personal_extension/services/lego_blocks/integrations/webullExecutionStorageBlock.ts": 1908,

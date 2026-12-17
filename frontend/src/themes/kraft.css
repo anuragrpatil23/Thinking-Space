@@ -5,6 +5,8 @@
 html[data-ltm-theme='kraft'],
 body[data-ltm-theme='kraft'] {
   --ltm-theme-muted-fg-hsl: 36 14% 34%;
+  --selected: 41 38% 78%;
+  --selected-mark: 33 45% 28%;
 }
 
 [data-ltm-theme='kraft'] .ltm-app-shell {
@@ -20,6 +22,8 @@ body[data-ltm-theme='kraft'] {
 html.dark[data-ltm-theme='kraft'],
 body.dark[data-ltm-theme='kraft'] {
   --ltm-theme-muted-fg-hsl: 38 12% 66%;
+  --selected: 36 14% 25%;
+  --selected-mark: 40 55% 70%;
 }
 
 .dark[data-ltm-theme='kraft'] .ltm-app-shell {

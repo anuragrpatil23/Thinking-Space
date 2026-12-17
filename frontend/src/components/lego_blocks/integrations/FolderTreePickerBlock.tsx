@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, Folder, FolderOpen, FolderPlus, Loader2, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   fetchFolderChildrenBlock,
@@ -315,7 +316,7 @@ export default function FolderTreePickerBlock({
               className={cn(
                 'ltm-motion-fast flex items-center gap-1 rounded-md pr-1 transition-colors',
                 isSelected
-                  ? 'bg-foreground text-background'
+                  ? SELECTED_ROW_CLASS_BLOCK
                   // The trail down to the selection, lighter than the selection
                   // itself — it shows the path being built without competing
                   // with the folder actually chosen.

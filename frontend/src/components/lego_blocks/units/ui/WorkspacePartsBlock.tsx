@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The visual parts every workspace tab is built from, macOS-native in feel:
 // white grouped panels on a soft grey ground, small grey section labels,
@@ -83,11 +84,10 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             className={cn(
               'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
-              // A soft ring for the keyboard only; a click shouldn't leave an outline.
-              'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
+              FOCUS_RING_CLASS_BLOCK,
               value === option.value
-                ? 'bg-raised text-foreground shadow-lift dark:text-white'
-                : 'text-muted-foreground hover:text-foreground dark:hover:text-white',
+                ? SELECTED_TAB_CLASS_BLOCK
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}

@@ -27,17 +27,15 @@ const STUDY_LABEL_BLOCK: Record<WebullStudyStateBlock, string> = {
 }
 
 /** ● studied · ◐ due for review · ○ not studied */
-function StudyMarkerBlock({ state, onDark }: { state: WebullStudyStateBlock; onDark?: boolean }) {
+function StudyMarkerBlock({ state }: { state: WebullStudyStateBlock }) {
   return (
     <span
       aria-label={STUDY_LABEL_BLOCK[state]}
       className={cn(
         'h-[7px] w-[7px] shrink-0 rounded-full',
-        state === 'current' && (onDark ? 'bg-card' : 'bg-success-vivid'),
-        state === 'due' && (onDark
-          ? 'bg-[linear-gradient(90deg,#fff_50%,transparent_50%)] ring-1 ring-card dark:bg-[linear-gradient(90deg,#18181b_50%,transparent_50%)]'
-          : 'bg-[linear-gradient(90deg,#f59e0b_50%,transparent_50%)] ring-1 ring-warning-vivid'),
-        state === 'none' && (onDark ? 'ring-1 ring-card/70' : 'ring-1 ring-muted-foreground/50'),
+        state === 'current' && 'bg-success-vivid',
+        state === 'due' && 'bg-[linear-gradient(90deg,#f59e0b_50%,transparent_50%)] ring-1 ring-warning-vivid',
+        state === 'none' && 'ring-1 ring-muted-foreground/50',
       )}
     />
   )
@@ -119,10 +117,10 @@ export default function WebullSidebarBlock({
             title: `${company.name ?? company.ticker ?? ''} · ${STUDY_LABEL_BLOCK[company.studyState]}`,
             leading: <CompanyAvatarBlock company={company} executionRoot={executionRoot} className="h-4 w-4" />,
             phoneLeading: <CompanyAvatarBlock company={company} executionRoot={executionRoot} className="h-[22px] w-[22px]" />,
-            trailing: (onDark: boolean) => (
+            trailing: (
               <>
                 {share(company)}
-                <StudyMarkerBlock state={company.studyState} onDark={onDark} />
+                <StudyMarkerBlock state={company.studyState} />
               </>
             ),
             phoneTrailing: (

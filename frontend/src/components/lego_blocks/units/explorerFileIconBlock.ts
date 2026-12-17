@@ -11,7 +11,7 @@ export function explorerBaseFileIconBlock(name: string): LucideIcon {
 }
 
 export function explorerFileIconColorBlock(name: string, isSelected: boolean): string {
-  if (isSelected) return 'text-white'
+  if (isSelected) return 'text-selected-accent-mark'
   const lower = name.toLowerCase()
   if (lower.endsWith('.url')) return 'text-tone-blue-vivid'
   if (isExcalidrawPathBlock(lower)) return 'text-tone-violet-vivid'

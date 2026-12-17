@@ -69,6 +69,8 @@ function rgb(vars: Vars, name: string): Rgb {
   return [f(0), f(8), f(4)]
 }
 
+const over = (top: Rgb, alpha: number, under: Rgb): Rgb => top.map((c, i) => c * alpha + under[i] * (1 - alpha)) as Rgb
+
 function luminance(colour: Rgb): number {
   const [r, g, b] = colour.map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -90,8 +92,9 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     for (const vars of grounds) {
       const rail = theme === 'classic' ? [] : ['--ltm-shell-surface-bg', '--ltm-shell-surface-muted-bg']
-      for (const surface of ['--background', '--card', '--ground', '--sheet', ...rail]) {
+      for (const surface of ['--background', '--card', '--ground', '--sheet', '--selected', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
+          if (surface === '--selected' && text !== '--foreground') continue
           if (rail.includes(surface) && !text.endsWith('foreground')) continue
           const ratio = contrast(rgb(vars, text), rgb(vars, surface))
           if (ratio < 4.5) low.push(`${text} on ${surface}: ${ratio.toFixed(2)}`)
@@ -101,19 +104,41 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         const ratio = contrast(rgb(vars, text), rgb(vars, fill))
         if (ratio < 4.5) low.push(`${text} on ${fill}: ${ratio.toFixed(2)}`)
       }
+      // The quiet text of a selected row is the foreground at 75%.
+      const selected = rgb(vars, '--selected')
+      const quiet = contrast(over(rgb(vars, '--foreground'), 0.75, selected), selected)
+      if (quiet < 4.5) low.push(`quiet text on --selected: ${quiet.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
 
-  it('the focus ring is at least 3:1', () => {
+  it('the focus ring and the selected mark are at least 3:1', () => {
     const low: string[] = []
     for (const vars of grounds) {
       for (const [mark, surface] of [
-        ['--ring', '--background'], ['--ring', '--card'], ['--ring', '--ground'],
+        ['--ring', '--background'], ['--ring', '--card'], ['--ring', '--ground'], ['--ring', '--selected'],
+        ['--selected-mark', '--selected'], ['--selected-mark', '--background'],
       ]) {
         const ratio = contrast(rgb(vars, mark), rgb(vars, surface))
         if (ratio < 3) low.push(`${mark} on ${surface}: ${ratio.toFixed(2)}`)
       }
+    }
+    expect(low).toEqual([])
+  })
+
+  it("the explorer's open file reads in any colour picked for it", () => {
+    const low: string[] = []
+    const [fill, mark] = dark ? [0.34, 0.6] : [0.16, 0.85]
+    const toward: Rgb = dark ? [1, 1, 1] : [0, 0, 0]
+    for (const hue of ['#0063e1', '#b9501a', '#c73773', '#2f9e44', '#8e44ad', '#808080', '#ffd60a', '#000000', '#ffffff']) {
+      const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
+      const row = over(picked, fill, rgb(page, '--background'))
+      const text = contrast(rgb(page, '--foreground'), row)
+      if (text < 4.5) low.push(`text on ${hue}: ${text.toFixed(2)}`)
+      // A very pale or very dark pick cannot give a 3:1 mark on its own ground.
+      if (['#ffd60a', '#000000', '#ffffff'].includes(hue)) continue
+      const edge = contrast(over(picked, mark, toward), row)
+      if (edge < 3) low.push(`mark for ${hue}: ${edge.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })

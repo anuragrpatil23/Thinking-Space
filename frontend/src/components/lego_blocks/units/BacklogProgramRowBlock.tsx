@@ -102,7 +102,7 @@ function ProgramSortOrdinalInputBlock({
       value={text}
       title="Sort position"
       className={native
-        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground outline-none [appearance:textfield] focus:ring-2 focus:ring-info-vivid/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground outline-none [appearance:textfield] focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
         : 'h-6 w-11 rounded border border-input bg-background px-1 text-center text-xs tabular-nums outline-none focus:border-ring'}
       onClick={(event) => event.stopPropagation()}
       onFocus={(event) => {
@@ -240,7 +240,7 @@ export function BacklogProgramRowBlock({
           onAssignProgramToGroup(nextValue === '__ungrouped__' ? null : nextValue)
         }}
         className={native
-          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info-vivid/40'
+          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'
           : 'h-6 max-w-[140px] rounded-md border border-input bg-background px-1.5 text-micro text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'}
         title="Assign group"
       >

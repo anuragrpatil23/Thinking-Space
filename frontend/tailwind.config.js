@@ -90,6 +90,8 @@ export default {
           brown: tone('tone-brown'),
           slate: tone('tone-slate'),
         },
+        /* What is selected: units/ui/selectedStyleBlock.ts. */
+        selected: { DEFAULT: colour('selected'), mark: colour('selected-mark'), accent: 'var(--selected-accent)', 'accent-mark': 'var(--selected-accent-mark)' },
         sheet: colour('sheet'),
         ground: colour('ground'),
         band: colour('band'),
@@ -130,6 +132,9 @@ export default {
         menu: "var(--shadow-menu)",
         halo: "var(--shadow-halo)",
         book: "var(--shadow-book)",
+        "mark-row": "inset 3px 0 0 hsl(var(--selected-mark))",
+        "mark-foot": "inset 0 -2px 0 hsl(var(--selected-mark))",
+        "mark-file": "inset 3px 0 0 var(--selected-accent-mark)",
         "drop-before": "var(--shadow-drop-before)",
         "drop-after": "var(--shadow-drop-after)",
       },

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export default function ExplorerNumberBlock({ value, kind, selected = false }: {
   value: number
   kind: 'folder' | 'folder-open' | 'file'
-  /** On the open file's own fill. */
+  /** The open file: the disc takes the colour of its mark. */
   selected?: boolean
 }) {
   const isFile = kind === 'file'
@@ -20,7 +20,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
         'ltm-explorer-number relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center',
         'text-[rgb(97,96,96)] dark:text-[rgb(150,150,154)]',
         !isFile && 'ltm-explorer-folder-icon mr-1',
-        selected && 'text-white dark:text-white',
+        selected && 'text-selected-accent-mark dark:text-selected-accent-mark',
       )}
     >
       {isFile ? (
@@ -34,7 +34,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
           'relative font-bold leading-none tracking-[-0.02em] tabular-nums',
           /* Centred on the folder's front panel, which sits lower when open. */
           isFile ? 'text-mini' : kind === 'folder-open' ? 'top-[2.5px] text-mini' : 'top-px text-mini',
-          selected ? 'text-[var(--ltm-explorer-selected-color,#0063e1)]' : 'text-white dark:text-background',
+          'text-white dark:text-background',
         )}
       >
         {value}

@@ -1,6 +1,7 @@
 @import "./themes/obsidian-cupertino.css";
 @import "./themes/moon.css";
 @import "./themes/kraft.css";
+@import "./themes/selection.css";
 
 @tailwind base;
 @tailwind components;
@@ -557,16 +558,6 @@
     border-color: transparent;
   }
 
-  /* The active tab pill matches the sidebar-chrome toggles (panel-surface
-   * grey) instead of opaque white — quieter on the vibrancy material, and
-   * theme-aware for free: --ltm-shell-stage-bg tracks --background in dark
-   * mode plus the kraft/ink overrides. Web/PWA keeps the white pill. */
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-tab-item.ltm-tab-active {
-    background: var(--ltm-shell-stage-bg);
-    border-color: transparent;
-    color: hsl(var(--foreground));
-  }
-
   /* Dark mode elevation. The base --ltm-shell-surface-shadow is a black drop
    * shadow tuned for light chrome — too faint dark-on-dark, so the board
    * loses the lift it has in light mode. Same shadow-only language, just
@@ -578,11 +569,6 @@
       0 4px 18px -6px rgb(0 0 0 / 0.75);
   }
 
-  /* The active pill lives inside the tab scroll track, whose overflow clip
-   * shears any wide shadow blur into a visible smudge with hard edges on the
-   * vibrancy material — so its shadow must stay tight (small blur, negative
-   * spread, downward bias) to fade out before hitting the clip boundary. */
-  .dark .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-tab-item.ltm-tab-active,
   .dark .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-sidebar-chrome-toggle {
     box-shadow:
       0 1px 2px rgb(0 0 0 / 0.25),
@@ -1061,7 +1047,7 @@
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-selected='true'] .ltm-explorer-file-icon {
-    color: #ffffff;
+    color: var(--selected-accent-mark);
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.pdf' i] .ltm-explorer-file-icon {
@@ -1447,11 +1433,6 @@
       border-color var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1)),
       color var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
     border: 0;
-    box-shadow: none;
-  }
-
-  .ltm-shell-tabs .ltm-tab-item.ltm-tab-active {
-    box-shadow: none;
   }
 
   .ltm-shell-tabs .ltm-tab-slot {

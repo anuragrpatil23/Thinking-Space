@@ -1,0 +1,26 @@
+/* What is selected (a tab, a rail icon, a sidebar row, a choice in a switch):
+   one quiet fill and one mark on its edge, in every theme (Kraft and Moon set
+   theirs in their own files). The mark says "selected" without colour. Used through the class strings in
+   units/ui/selectedStyleBlock.ts; contrast in tests/themeContrast.test.ts. */
+
+:root {
+  --selected: 240 6% 88%;
+  --selected-mark: 0 0% 9%;
+  /* The explorer's open file keeps its own colour, as a tint: the one
+     picked in Settings, else the Mac's accent (useSelectionColorBlock). */
+  --selected-accent: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 16%, transparent);
+  --selected-accent-mark: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 85%, black);
+}
+
+.dark {
+  --selected: 240 4% 24%;
+  --selected-mark: 0 0% 95%;
+  --selected-accent: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 34%, transparent);
+  --selected-accent-mark: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 60%, white);
+}
+
+html.dark[data-ltm-theme='ink'],
+body.dark[data-ltm-theme='ink'] {
+  --selected: 221 26% 30%;
+  --selected-mark: 213 90% 80%;
+}
