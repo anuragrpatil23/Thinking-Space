@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock, siteOfUrlBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
+import { SITE_CHECK_WAIT_MS_BLOCK } from '@/components/lego_blocks/hooks/shared/useWebviewSiteCheckBlock'
+import { pageAnswerBlock } from '../electron/src/lego_blocks/pageAnswerBlock'
+
+// A story whose page is a "verify you are human" check is shown as text. The
+// site is made up; it answers with the header a real one sends.
+
+const keptText = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/services/orchestrators/rssFeedOrch', () => ({
+  markRssItemViewedOrch: async () => {}, moveRssArticleToVaultOrch: async () => '', updateRssItemMetaOrch: async () => {}, setRssItemFullTextOrch: keptText,
+}))
+vi.mock('@/services/lego_blocks/units/articleExtractBlock', () => ({ extractArticleTextBlock: async (html: string) => html || null }))
+const { default: RssArticleViewBlock } = await import('@/components/lego_blocks/integrations/RssArticleViewBlock')
+
+const SITE = 'https://news.check.example'
+const LONG = 'The whole story, sentence after sentence. '.repeat(40)
+const item = (id: string, over: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock => ({
+  id, feedId: 'made-up', title: `Story ${id}`, link: `${SITE}/${id}`, description: LONG, pubDate: '2026-12-17T12:00:00', imageUrl: null,
+  read: true, viewedAt: null, dismissedAt: null, tags: [], keep: false, important: false, ...over,
+})
+
+let headers: Record<string, string[]>
+let status: number
+const fetchText = vi.fn()
+const openExternal = vi.fn()
+const update = vi.fn()
+
+const CHECK = { 'CF-Mitigated': ['challenge'] }
+const page = () => document.querySelector('webview') as (HTMLElement & { getWebContentsId?: () => number }) | null
+const line = () => screen.queryByText(/asked for a check that does not finish here/)
+
+/** The site answers the page now open, the way Electron tells it. */
+async function answer(next: Record<string, string[]>, code = 403) {
+  headers = next; status = code
+  const webview = page()!
+  webview.getWebContentsId = () => 7
+  await act(async () => { webview.dispatchEvent(new Event('dom-ready')) })
+}
+const pass = (ms: number) => act(async () => { vi.advanceTimersByTime(ms) })
+const story = (of: RssFeedItemBlock) => <RssArticleViewBlock item={of} onClose={() => {}} onItemUpdate={update} onMoved={() => {}} appearance="reading" />
+const show = (of: RssFeedItemBlock) => render(story(of), { wrapper: MemoryRouter })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  Element.prototype.scrollTo = () => {}
+  document.hasFocus = () => true
+  for (const fn of [fetchText, openExternal, update, keptText]) fn.mockReset()
+  fetchText.mockResolvedValue({ status: 403, body: '' })
+  forgetSiteCheckBlock(SITE)
+  window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  Object.assign(window, { electronAPI: { isElectron: true, fetchText, openExternal, webviewPageAnswer: async () => pageAnswerBlock(status, headers) } })
+})
+afterEach(() => { cleanup(); vi.useRealTimers(); delete (window as { electronAPI?: unknown }).electronAPI })
+
+describe('what the site answered', () => {
+  it('is a check only when the site says so itself', () => {
+    expect(pageAnswerBlock(403, { 'cf-mitigated': ['challenge'] })).toBe('check')
+    expect(pageAnswerBlock(200, { 'CF-Mitigated': 'Challenge' })).toBe('check')
+    expect(pageAnswerBlock(403, { server: ['cloudflare'] })).toBe('error')
+    expect(pageAnswerBlock(200, {})).toBe('page')
+    expect(pageAnswerBlock(503, undefined)).toBe('error')
+  })
+})
+
+describe('one site, however its address starts', () => {
+  it('is told by its name', () => {
+    expect(siteOfUrlBlock('https://tech.slashdot.org/story/1')).toBe('slashdot.org')
+    expect(siteOfUrlBlock('https://www.bbc.co.uk/news')).toBe('bbc.co.uk')
+    expect(siteOfUrlBlock('file:///etc/hosts')).toBeNull()
+    expect(siteOfUrlBlock('not a link')).toBeNull()
+    rememberSiteCheckBlock('https://tech.check.example/a')
+    expect(siteAsksForCheckBlock('https://check.example/b')).toBe(true)
+    expect(siteAsksForCheckBlock('https://uncheck.example/b')).toBe(false)
+  })
+})
+
+describe('a story whose page is a check', () => {
+  it('becomes the feed\'s text after a few seconds, and the site\'s next story is text at once', async () => {
+    const view = show(item('a'))
+    await answer(CHECK)
+    await pass(SITE_CHECK_WAIT_MS_BLOCK - 100)
+    expect(line()).toBeNull()
+    await pass(200)
+    expect(line()).not.toBeNull()
+    expect(page()).toBeNull()
+    expect(document.querySelector('article')!.textContent).toContain('sentence after sentence')
+    // The feed's own text is neither fetched again nor marked as a page's article
+    expect(fetchText).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+
+    view.rerender(story(item('b')))
+    expect(line()).not.toBeNull()
+    expect(page()).toBeNull()
+  })
+
+  it('is left to finish when it passes by itself', async () => {
+    show(item('a'))
+    await answer(CHECK)
+    await pass(4000)
+    await answer({}, 200)
+    await pass(60_000)
+    expect(page()).not.toBeNull()
+    expect(line()).toBeNull()
+  })
+
+  it('has not finished when it only leads to another check', async () => {
+    show(item('a'))
+    await answer(CHECK)
+    await pass(5000)
+    await answer(CHECK)
+    await pass(SITE_CHECK_WAIT_MS_BLOCK - 5000 + 100)
+    expect(line()).not.toBeNull()
+  })
+
+  it('is never taken away while the person is in it', async () => {
+    show(item('a'))
+    await answer(CHECK)
+    page()!.tabIndex = 0
+    act(() => page()!.focus())
+    await pass(60_000)
+    expect(page()).not.toBeNull()
+    act(() => page()!.blur())
+    await pass(SITE_CHECK_WAIT_MS_BLOCK - 100)
+    expect(page()).not.toBeNull()
+    await pass(200)
+    expect(line()).not.toBeNull()
+  })
+
+  it('opens again on "Try the page", and a page that loads is open for the next story too', async () => {
+    const view = show(item('a'))
+    await answer(CHECK)
+    await pass(SITE_CHECK_WAIT_MS_BLOCK + 100)
+    fireEvent.click(screen.getByRole('button', { name: 'Try the page' }))
+    expect(page()).not.toBeNull()
+    expect(siteAsksForCheckBlock(SITE)).toBe(true)
+    await answer({}, 200)
+    expect(siteAsksForCheckBlock(SITE)).toBe(false)
+    view.rerender(story(item('b')))
+    expect(page()).not.toBeNull()
+  })
+
+  it('opens in the browser when asked', () => {
+    rememberSiteCheckBlock(SITE)
+    show(item('a'))
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
+  })
+
+  it('fetches the article when the feed has only a teaser, and shows the teaser when there is none', async () => {
+    rememberSiteCheckBlock(SITE)
+    fetchText.mockResolvedValue({ status: 200, body: 'Fetched article' })
+    show(item('teaser-1', { description: 'Only a teaser.' }))
+    await pass(0)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ description: 'Fetched article', textInCache: true }))
+    cleanup()
+
+    fetchText.mockResolvedValue({ status: 403, body: '' })
+    show(item('teaser-2', { description: 'Only a teaser.' }))
+    expect(screen.queryByText('Only a teaser.')).toBeNull()
+    await pass(0)
+    expect(screen.queryByText('Only a teaser.')).not.toBeNull()
+    expect(screen.queryByText(/The feed has only a teaser/)).not.toBeNull()
+  })
+
+  it('shows markup in the feed\'s text as text', () => {
+    rememberSiteCheckBlock(SITE)
+    show(item('a', { description: `<img src=x onerror=alert(1)> ${LONG}` }))
+    expect(document.querySelector('article img')).toBeNull()
+    expect(document.querySelector('article')!.textContent).toContain('<img src=x')
+  })
+})
+
+describe('R', () => {
+  it('turns to the feed\'s text and back without fetching or marking anything', () => {
+    show(item('a'))
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(document.querySelector('article')!.textContent).toContain('sentence after sentence')
+    expect(line()).toBeNull()
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(page()).not.toBeNull()
+    expect(fetchText).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+  })
+})

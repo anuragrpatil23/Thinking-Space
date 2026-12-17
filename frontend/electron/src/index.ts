@@ -56,7 +56,7 @@ import { clearTabSecretBlock, readTabSecretStatusBlock, requestWithTabSecretBloc
 import { clearLibraryCardBlock, saveLibraryCardBlock } from './lego_blocks/librarySessionBlock';
 import { earningsCallGetBlock, earningsCallsListBlock } from './lego_blocks/earningsCallsBlock';
 import { yahooOptionsChainBlock } from './lego_blocks/yahooOptionsBlock';
-import { installReaderAdblockBlock } from './lego_blocks/readerAdblockBlock';
+import { installReaderPagesBlock } from './lego_blocks/readerPagesBlock';
 import {
   addLinkedFolderBlock,
   linkedFileToOpenBlock,
@@ -425,8 +425,8 @@ if (electronIsDev) {
 }
 
 // Run Application
-// Ads and clutter blocked in the reader's in-app browser only (readerAdblockBlock.ts)
-installReaderAdblockBlock();
+// The reader's in-app browser only: ads blocked, human checks noticed (readerPagesBlock.ts)
+installReaderPagesBlock();
 
 if (hasSingleInstanceLock) {
   (async () => {

@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 
-const READER_PARTITION_PREFIX = 'persist:thinking-space-links';
+export const READER_PARTITION_PREFIX = 'persist:thinking-space-links';
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 let blockerPromise: Promise<ElectronBlocker | null> | null = null;

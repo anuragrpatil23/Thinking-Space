@@ -1,3 +1,4 @@
+import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
 import { normalizeTagListBlock } from '@/services/lego_blocks/units/tagBlock'
 export interface RssFeedConfigBlock {
   id: string
@@ -31,9 +32,6 @@ export function rssMergedViewsModeBlock(feed: Pick<RssFeedConfigBlock, 'inMerged
   return feed.inMergedViews ?? RSS_DEFAULT_MERGED_VIEWS_MODE_BLOCK
 }
 
-/** Below this much plain text, a feed item is a teaser, not the article. */
-export const RSS_READABLE_MIN_CHARS_BLOCK = 1200
-
 /** Sites whose articles stop at a paywall when opened directly. A link
  *  anywhere else opens to the article, so it counts as readable. */
 export const RSS_PAYWALLED_HOSTS_BLOCK = [
@@ -57,8 +55,7 @@ export function rssLinkPaywalledBlock(link: string): boolean {
 export function rssItemReadableBlock(item: Pick<RssFeedItemBlock, 'textInCache' | 'description' | 'link'>): boolean {
   if (item.textInCache) return true
   if (!rssLinkPaywalledBlock(item.link)) return true
-  const text = item.description.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim()
-  return text.length >= RSS_READABLE_MIN_CHARS_BLOCK
+  return rssItemHasFeedTextBlock(item)
 }
 
 export interface RssFeedHealthBlock {

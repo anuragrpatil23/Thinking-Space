@@ -11,6 +11,7 @@ import {
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
+import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
@@ -164,7 +165,7 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 /** A linked GitHub repo as the desktop's main process is told of it: names only, never an address. */
 interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string }
 
-interface ElectronAPI extends GithubThreadsApiBlock {
+interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   isElectron: true
   windowGetContext?(): {
     browserWindowId: number | null
@@ -215,8 +216,6 @@ interface ElectronAPI extends GithubThreadsApiBlock {
     dryRun?: boolean
   }): Promise<unknown>
   selectVaultFolder(): Promise<string | null>
-  openExternal?(url: string): Promise<void>
-  fetchText?(url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }>
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>

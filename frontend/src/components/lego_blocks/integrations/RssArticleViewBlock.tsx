@@ -3,6 +3,9 @@ import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intellig
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Loader2, Star, Tag, X } from 'lucide-react'
 import { loadReaderViewOrch, readerViewAvailableOrch } from '@/services/orchestrators/rssReaderViewOrch'
 import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
+import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
+import RssSiteCheckLineBlock from './RssSiteCheckLineBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import {
   markRssItemViewedOrch,
@@ -88,14 +91,22 @@ export default function RssArticleViewBlock({
   // first use. Articles whose text came from the library or a feed behind a
   // paywall open in the reader view, since their site would only show the wall.
   const [readerOn, setReaderOn] = useState(() => native && Boolean(item.textInCache) && (!item.link || rssLinkPaywalledBlock(item.link)))
+  // The site answers with a "verify you are human" check that does not finish in
+  // here: the story is shown as text instead, at once for the site's next ones.
+  const [checkText, setCheckText] = useState(() => siteAsksForCheckBlock(item.link))
+  // Text that came with the feed is read as it is, and never marked `textInCache`
+  // (that mark is for a page's whole article, kept by the reader view or a tool).
+  const hasText = Boolean(item.textInCache) || rssItemHasFeedTextBlock(item)
+  const readerPossible = hasText || readerViewAvailableOrch(item)
   const [preparingReader, setPreparingReader] = useState(false)
   const [readerNote, setReaderNote] = useState<string | null>(null)
   useEffect(() => {
-    if (!native || !readerOn || item.textInCache) {
+    if (!((native && readerOn) || checkText) || hasText) {
       setPreparingReader(false)
       return
     }
     if (!readerViewAvailableOrch(item)) {
+      if (checkText) return // the feed's teaser stands, with the line above it
       setReaderOn(false)
       setReaderNote('No reader view for this page.')
       return
@@ -107,19 +118,33 @@ export default function RssArticleViewBlock({
       if (cancelled) return
       setPreparingReader(false)
       if (withText) onItemUpdate?.(withText)
-      else {
+      else if (!checkText) {
         setReaderOn(false)
         setReaderNote('No reader view for this page.')
       }
     })
     return () => { cancelled = true }
     // One attempt per switch; a change of the article's text is what ends it
-  }, [item.id, native, readerOn]) // eslint-disable-line react-hooks/exhaustive-deps
-  const readerView = native && readerOn && Boolean(item.textInCache)
-  const toggleReader = useCallback(() => {
+  }, [item.id, native, readerOn, checkText]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Known while drawing, so the teaser never flashes before the page's text is asked for
+  const preparing = preparingReader || (checkText && !hasText && readerViewAvailableOrch(item))
+  const textShown = checkText || (native ? readerOn && hasText : Boolean(item.textInCache))
+  const readerActive = readerOn || checkText
+  const showPage = useCallback(() => {
     setReaderNote(null)
-    setReaderOn(prev => !prev)
+    setCheckText(false)
+    setReaderOn(false)
   }, [])
+  const toggleReader = useCallback(() => {
+    if (readerActive) return showPage()
+    setReaderNote(null)
+    setReaderOn(true)
+  }, [readerActive, showPage])
+  const onCheckUnfinished = useCallback(() => {
+    rememberSiteCheckBlock(item.link)
+    setCheckText(true)
+  }, [item.link])
+  const onPageLoaded = useCallback(() => { forgetSiteCheckBlock(item.link) }, [item.link])
   const [tagMenuOpen, setTagMenuOpen] = useState(false)
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
@@ -157,6 +182,7 @@ export default function RssArticleViewBlock({
     setShowMoveDialog(false)
     setMoveError(null)
     setReaderOn(native && Boolean(item.textInCache) && (!item.link || rssLinkPaywalledBlock(item.link)))
+    setCheckText(siteAsksForCheckBlock(item.link))
     setPreparingReader(false)
     setReaderNote(null)
   }
@@ -223,7 +249,7 @@ export default function RssArticleViewBlock({
         toggleAiOpen()
         return
       }
-      if (native && (event.key === 'r' || event.key === 'R') && (item.textInCache || readerViewAvailableOrch(item))) {
+      if (native && (event.key === 'r' || event.key === 'R') && (readerPossible || checkText)) {
         event.preventDefault()
         toggleReader()
         return
@@ -245,7 +271,7 @@ export default function RssArticleViewBlock({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => { window.removeEventListener('keydown', onKeyDown) }
-  }, [nav, showMoveDialog, onClose, markViewed, native, item, toggleReader, toggleAiOpen])
+  }, [nav, showMoveDialog, onClose, markViewed, native, item, readerPossible, checkText, toggleReader, toggleAiOpen])
 
   const applyMeta = useCallback((
     nextTags: string[],
@@ -305,7 +331,7 @@ export default function RssArticleViewBlock({
           tags={tags}
           presetTags={presetTags}
           nav={nav}
-          reader={item.textInCache || readerViewAvailableOrch(item) ? { on: readerOn, toggle: toggleReader } : null}
+          reader={readerPossible || checkText ? { on: readerActive, toggle: toggleReader } : null}
           onToggleKeep={toggleKeep}
           onToggleImportant={toggleImportant}
           onToggleTag={toggleTag}
@@ -473,14 +499,14 @@ export default function RssArticleViewBlock({
         )}
 
         {/* Reader view ↔ the site itself */}
-        {native && (item.textInCache || readerViewAvailableOrch(item)) && (
+        {native && (readerPossible || checkText) && (
           <button
             type="button"
             onClick={toggleReader}
-            title={readerOn ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'}
-            className={cn('mr-1 shrink-0 rounded p-0.5 hover:text-muted-foreground', readerOn ? 'text-foreground' : 'text-muted-foreground/60')}
+            title={readerActive ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'}
+            className={cn('mr-1 shrink-0 rounded p-0.5 hover:text-muted-foreground', readerActive ? 'text-foreground' : 'text-muted-foreground/60')}
           >
-            {readerOn ? <Globe className="h-3.5 w-3.5" /> : <BookOpen className="h-3.5 w-3.5" />}
+            {readerActive ? <Globe className="h-3.5 w-3.5" /> : <BookOpen className="h-3.5 w-3.5" />}
           </button>
         )}
 
@@ -531,19 +557,23 @@ export default function RssArticleViewBlock({
 
       {!reading && belowSummary}
 
+      {checkText && !preparing && (
+        <RssSiteCheckLineBlock link={item.link} short={!hasText} onTryPage={showPage} />
+      )}
+
       {/* URL content — wrapped so h-full inside UrlDocumentBlock resolves to the
            flex-allocated space, not the full container (fixes iOS WKWebView overlap) */}
       <div className="relative min-h-0 flex-1">
         {readerNote && (
           <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
-        {(readerView || (!native && item.textInCache)) ? (
+        {textShown && !preparing ? (
           <CachedArticleTextBlock item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
-        ) : preparingReader ? (
+        ) : preparing ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Preparing the reader view…
-            <button type="button" onClick={() => setReaderOn(false)} className="text-label text-link hover:text-info-strong">Show the page instead</button>
+            <button type="button" onClick={showPage} className="text-label text-link hover:text-info-strong">Show the page instead</button>
           </div>
         ) : (
         <UrlDocumentBlock
@@ -554,6 +584,8 @@ export default function RssArticleViewBlock({
           roomy={reading}
           suspended={suspended}
           scrollerRef={articleScrollerRef}
+          onCheckUnfinished={onCheckUnfinished}
+          onPageLoaded={onPageLoaded}
           className="absolute inset-0"
         />
         )}

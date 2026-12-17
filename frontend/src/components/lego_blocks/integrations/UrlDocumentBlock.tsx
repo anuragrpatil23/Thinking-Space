@@ -15,6 +15,7 @@ import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/web
 import { startWebviewMagnifierBlock } from '@/services/lego_blocks/units/webviewPinchZoomBlock'
 import { startWebviewSiteCleanupBlock } from '@/services/lego_blocks/units/webviewSiteCleanupBlock'
 import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
+import { useWebviewSiteCheckBlock } from '@/components/lego_blocks/hooks/shared/useWebviewSiteCheckBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
 import { readUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
@@ -74,6 +75,10 @@ interface UrlDocumentBlockProps {
    *  Stays null for the iOS native overlay and for the plain <iframe> fallback
    *  (cross-origin — the parent cannot script it). */
   scrollerRef?: MutableRefObject<UrlDocumentScrollerBlock | null>
+  /** The site answered with a "verify you are human" check that did not finish (desktop only) */
+  onCheckUnfinished?: () => void
+  /** The page itself arrived, not a check (desktop only) */
+  onPageLoaded?: () => void
 }
 
 /** Scrolls the embedded document by `deltaPx` (negative scrolls up). */
@@ -120,6 +125,8 @@ function UrlDocumentBlock({
   roomy = false,
   suspended,
   scrollerRef,
+  onCheckUnfinished,
+  onPageLoaded,
 }: UrlDocumentBlockProps) {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(directUrl ?? null)
   const [loading, setLoading] = useState(!directUrl)
@@ -186,6 +193,14 @@ function UrlDocumentBlock({
     webviewRef,
     resolvedUrl,
     logSource: 'webview',
+  })
+  useWebviewSiteCheckBlock({
+    enabled: isElectronRuntime && isTrusted && electronGuestMounted,
+    webviewRef,
+    url: resolvedUrl,
+    instance: electronWebviewInstanceKey,
+    onUnfinished: onCheckUnfinished,
+    onLoaded: onPageLoaded,
   })
 
   // Strip Electron/app tokens so webview looks like a plain Chrome browser to sites like Gmail.

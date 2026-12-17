@@ -438,6 +438,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => { ipcRenderer.removeListener(channel, listener) }
   },
 
+  /** What the site answered for the page in this webview: 'check' is a "verify you are human" page */
+  webviewPageAnswer: (guestId: number) => ipcRenderer.invoke('webview:pageAnswer', guestId) as Promise<'check' | 'page' | 'error' | null>,
+
   markdownEditorOnPasteAsTable: (handler: () => void) => {
     const channel = 'markdown-editor:paste-as-table'
     const listener = () => {
