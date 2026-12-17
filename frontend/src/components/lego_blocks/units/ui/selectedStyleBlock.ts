@@ -28,7 +28,7 @@ export const FOCUS_RING_CLASS_BLOCK = 'outline-none focus-visible:ring-2 focus-v
 /** A filter that is on or off, beside others on a white panel ("Unread", "By theme"). Off it is
  *  a grey chip; on it takes the `info` colour, since a tint alone would not tell it from the rest. */
 export const filterChipClassBlock = (on: boolean): string => [
-  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-body font-medium transition-colors',
+  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control px-2.5 text-body font-medium transition-colors',
   FOCUS_RING_CLASS_BLOCK,
   on ? 'bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25' : 'bg-muted text-foreground hover:bg-border/70',
 ].join(' ')

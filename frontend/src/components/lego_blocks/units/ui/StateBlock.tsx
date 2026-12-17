@@ -36,9 +36,9 @@ export function EmptyStateBlock({
 }) {
   const ActionIcon = action?.icon
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-xl border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
+    <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-panel border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
       {picture ?? (
-        <div className={cn('flex items-center justify-center rounded-2xl border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
+        <div className={cn('flex items-center justify-center rounded-control border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
           <Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
         </div>
       )}
@@ -81,7 +81,7 @@ export function ErrorStateBlock({
   onRetry?: () => void
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
       <XCircle className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
@@ -120,7 +120,7 @@ export function BannerBlock({
 }) {
   const { box, icon: Icon, iconClass } = BANNER_TONE[tone]
   return (
-    <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-xl border px-3.5 py-3', box)}>
+    <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-panel border px-3.5 py-3', box)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} />
       <div className="min-w-0 flex-1 text-body leading-relaxed text-foreground">
         {title && <p className="font-medium">{title}</p>}

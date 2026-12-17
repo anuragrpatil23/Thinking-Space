@@ -50,7 +50,7 @@ export function DialogBlock({
         aria-modal="true"
         aria-label={title}
         style={{ width: `min(100%, ${width}px)` }}
-        className="relative z-[131] flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-modal ltm-animate-fade-in"
+        className="relative z-[131] flex max-h-[85vh] flex-col overflow-hidden rounded-dialog border border-border/70 bg-card shadow-modal ltm-animate-fade-in"
         onSubmit={onSubmit ? (event: FormEvent) => { event.preventDefault(); onSubmit() } : undefined}
       >
         <div className="px-5 pt-5">

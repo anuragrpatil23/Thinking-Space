@@ -116,6 +116,15 @@ in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's
 series or a project's colour is not a palette file.
 
+## Corners: three sizes
+
+`rounded-control` (10px) for what is pressed or typed in: a button, a field, a row, a
+selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
+menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
+corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a button
+had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
+checkbox or a badge.
+
 ## Type: four levels
 
 | What | Class | Piece that has it |

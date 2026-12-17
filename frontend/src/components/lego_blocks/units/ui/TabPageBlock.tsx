@@ -112,7 +112,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
     <div
       role={notice.tone === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
+        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-panel border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
         NOTICE_TONE_CLASS[notice.tone],
       )}
     >
@@ -126,7 +126,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       {notice.action && (
         <button
           type="button"
-          className="shrink-0 rounded-md px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
+          className="shrink-0 rounded-control px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
           onClick={() => {
             void notice.action?.run()
             dismissTabNoticeBlock(notice.id)
@@ -138,7 +138,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       <button
         type="button"
         aria-label="Dismiss"
-        className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-control p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => dismissTabNoticeBlock(notice.id)}
       >
         <X className="h-3.5 w-3.5" />

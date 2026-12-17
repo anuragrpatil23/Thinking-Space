@@ -95,7 +95,7 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
   return createPortal(
     <div
       ref={menuRef}
-      className="ltm-popover context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-lg p-[5px]"
+      className="ltm-popover context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-control p-[5px]"
       style={style}
       role="menu"
     >

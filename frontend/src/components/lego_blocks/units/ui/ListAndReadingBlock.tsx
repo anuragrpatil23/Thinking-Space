@@ -158,7 +158,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
 }) {
   const passing = useContext(PassingContext)
   return (
-    <div className={cn('flex items-start rounded-xl transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
+    <div className={cn('flex items-start rounded-control transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
       <button
         type="button"
         data-reading-row={expanded === undefined ? 'opens' : 'folds'}
@@ -166,7 +166,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
         aria-expanded={expanded}
         title={hint}
         onClick={() => onClick(passing.current)}
-        className={cn('flex min-w-0 flex-1 rounded-xl text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
+        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
       >
         {expanded === undefined
           ? <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />

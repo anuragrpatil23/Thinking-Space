@@ -143,6 +143,10 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        /* By what a thing is (docs/contracts/UI-STYLES.md): what lies inside has the smaller corner. */
+        control: "calc(var(--radius) - 2px)",
+        panel: "calc(var(--radius) + 2px)",
+        dialog: "calc(var(--radius) + 6px)",
       },
     },
   },

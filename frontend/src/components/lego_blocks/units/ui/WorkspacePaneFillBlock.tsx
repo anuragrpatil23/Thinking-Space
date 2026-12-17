@@ -27,7 +27,7 @@ export default function WorkspacePaneFillBlock({ fillRef, className, children, .
       className={cn(
         'flex bg-sheet',
         // Outside a workspace pane it is a tall panel in the page.
-        pane ? 'absolute inset-0 z-10' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-xl',
+        pane ? 'absolute inset-0 z-10' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-panel',
         className,
       )}
     >

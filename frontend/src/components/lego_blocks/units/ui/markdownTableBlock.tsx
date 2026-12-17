@@ -23,7 +23,7 @@ const SIZE = { caption: 'text-caption', label: 'text-label', body: 'text-body', 
 /** The box and table element, for a renderer that draws some tables another way. */
 export function MarkdownTableBlock({ look = 'lines', size = 'body', className, children }: MarkdownTableLookBlock & { children?: React.ReactNode }) {
   return (
-    <div className={cn('overflow-x-auto', look === 'panel' && 'rounded-lg shadow-hairline', className)}>
+    <div className={cn('overflow-x-auto', look === 'panel' && 'rounded-control shadow-hairline', className)}>
       <table className={cn('w-full border-collapse leading-snug tabular-nums', SIZE[size])}>{children}</table>
     </div>
   )

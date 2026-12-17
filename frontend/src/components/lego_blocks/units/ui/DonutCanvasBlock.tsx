@@ -65,7 +65,7 @@ export default function DonutCanvasBlock({
             const slice = active ? sliceOf((payload?.[0]?.payload as DonutSliceBlock | undefined)?.key) : undefined
             if (!slice) return null
             return (
-              <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+              <div className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
                 {tooltip ? tooltip(slice) : (
                   <span className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full" style={{ background: slice.color }} />

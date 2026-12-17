@@ -223,7 +223,7 @@ export default function ChartCanvasBlock({
           const own = tooltip?.(payload[0].payload as ChartRowBlock)
           if (tooltip && !own) return null
           return (
-            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+            <div className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
               {own ?? (
                 <>
                   <div className="mb-1 font-medium">{formatXTitle(label as string | number)}</div>

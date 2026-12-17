@@ -554,7 +554,7 @@ export function DataTableBlock<T>({
   return (
     <div className={cn(clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK, className)}>
       {headerSticksToPage && (
-        <div ref={pageHeadRef} className="sticky top-0 z-[4] overflow-hidden rounded-t-xl border-b border-border/70 bg-card">
+        <div ref={pageHeadRef} className="sticky top-0 z-[4] overflow-hidden rounded-t-panel border-b border-border/70 bg-card">
           <table {...table}>{head}</table>
         </div>
       )}
@@ -566,7 +566,7 @@ export function DataTableBlock<T>({
           if (next !== scrolled) setScrolled(next)
         } : undefined}
         style={maxHeight ? { maxHeight } : undefined}
-        className={cn(!scrollsInParent && (maxHeight ? 'overflow-auto' : 'overflow-x-auto'), captureWheel && 'overscroll-contain', headerSticksToPage && 'rounded-b-xl [&_tbody>tr:first-child]:border-t-0')}
+        className={cn(!scrollsInParent && (maxHeight ? 'overflow-auto' : 'overflow-x-auto'), captureWheel && 'overscroll-contain', headerSticksToPage && 'rounded-b-panel [&_tbody>tr:first-child]:border-t-0')}
       >
         <table {...table}>
           {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}

@@ -56,7 +56,7 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
     ? <div className="w-max py-6">{children}</div>
     : (
       <div
-        className="overflow-x-auto rounded-xl bg-sheet px-6 py-6 shadow-hairline"
+        className="overflow-x-auto rounded-panel bg-sheet px-6 py-6 shadow-hairline"
         style={dots ? BOARD_DOT_GRID_STYLE_BLOCK : undefined}
       >
         {children}
@@ -66,6 +66,6 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
   // Both run the page's full width, in a panel like the rest of it.
   return canvas
     // The full width of the page, in a panel like the rest of it
-    ? <div className="overflow-hidden rounded-xl shadow-hairline"><FreeformCanvasOrch dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch></div>
+    ? <div className="overflow-hidden rounded-panel shadow-hairline"><FreeformCanvasOrch dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch></div>
     : sheet
 }
