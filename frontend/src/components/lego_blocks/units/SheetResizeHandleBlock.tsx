@@ -10,13 +10,15 @@ import { cn } from '@/lib/utils'
  * while this is mounted it holds the immersion lease: the native dock and top
  * veil hide rather than float over the sheet's header and footer.
  */
-export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleClick, resizing }: {
+export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleClick, resizing, inPane = false }: {
   width: number
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
   onDoubleClick: () => void
   resizing: boolean
+  /** At the left edge of a pane within the page (ResizablePaneBlock), not of a sheet over the window. */
+  inPane?: boolean
 }) {
-  useNativeChromeImmersionBlock(typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true')
+  useNativeChromeImmersionBlock(!inPane && typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true')
   return (
     <div
       role="separator"
@@ -25,9 +27,10 @@ export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleC
       title="Drag to resize · double-click to widen"
       onPointerDown={onPointerDown}
       onDoubleClick={onDoubleClick}
-      style={{ right: width - 4 }}
+      style={inPane ? undefined : { right: width - 4 }}
       className={cn(
-        'fixed inset-y-0 z-[200] hidden w-2 cursor-col-resize sm:block',
+        'inset-y-0 hidden w-2 cursor-col-resize sm:block',
+        inPane ? 'absolute left-0 z-20 -translate-x-1/2' : 'fixed z-[200]',
         'after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-info-vivid/60',
         resizing && 'after:bg-info-vivid/80',
       )}

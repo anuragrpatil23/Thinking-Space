@@ -227,6 +227,8 @@ export async function readNativeAiSessionBlock(
 
 /** How far back a read-since may go, whatever the window: a session writing enormous amounts can't fill memory. */
 const MAX_SINCE_BYTES = 16 * 1024 * 1024;
+/** The same for one sitting, which is asked for one at a time. A day's work with many pictures passes 16 MB, and what is past this is cut. */
+const MAX_SITTING_BYTES = 64 * 1024 * 1024;
 const CHUNK_BYTES = 1024 * 1024;
 const LINE_TIME = /"timestamp":"([^"]+)"/;
 
@@ -282,28 +284,30 @@ export async function readTranscriptSinceBlock(abs: string, sinceMs: number): Pr
   }
 }
 
-/** The first line's timestamp at or after `offset` (skipping the partial line there), with that line's start. */
-async function lineTimeAtBlock(handle: fsPromises.FileHandle, offset: number, size: number): Promise<{ at: number; ms: number } | null> {
-  const probe = Buffer.alloc(Math.min(256 * 1024, size - offset));
-  await handle.read(probe, 0, probe.length, offset);
-  const text = probe.toString('utf-8');
-  let cursor = offset === 0 ? 0 : text.indexOf('\n') + 1;
-  while (cursor > 0 || offset === 0) {
-    const end = text.indexOf('\n', cursor);
-    const line = text.slice(cursor, end < 0 ? undefined : end);
-    const stamp = LINE_TIME.exec(line.slice(0, 4000))?.[1];
-    const ms = stamp ? Date.parse(stamp) : NaN;
-    if (Number.isFinite(ms)) return { at: offset + Buffer.byteLength(text.slice(0, cursor), 'utf-8'), ms };
-    if (end < 0) return null;
-    cursor = end + 1;
+const PROBE_BYTES = 256 * 1024;
+
+/**
+ * The time of the first line after `offset` that says one (the partial line there is skipped), looking no
+ * further than `limit`; null when there is none before it. Looks further and further on: a pasted picture or a
+ * long tool result is a line of a megabyte or more with no time near its start.
+ */
+async function lineTimeAtBlock(handle: fsPromises.FileHandle, offset: number, limit: number): Promise<number | null> {
+  for (let length = PROBE_BYTES; ; length *= 2) {
+    const probe = Buffer.alloc(Math.min(length, limit - offset));
+    await handle.read(probe, 0, probe.length, offset);
+    const lines = probe.toString('utf-8').split('\n');
+    for (const line of offset === 0 ? lines : lines.slice(1)) {
+      const ms = Date.parse(LINE_TIME.exec(line.slice(0, 4000))?.[1] ?? '');
+      if (Number.isFinite(ms)) return ms;
+    }
+    if (probe.length < length) return null;
   }
-  return null;
 }
 
 /**
  * A native transcript's lines between `startMs` and `endMs` (one sitting), never the whole file: a binary
  * search on the lines' timestamps finds where the sitting starts, then lines are read forward until one is
- * past its end (at most 16 MB). For an AI summary of one sitting (2026-12-04: digests queued at startup each
+ * past its end (at most 64 MB). For an AI summary of one sitting (2026-12-04: digests queued at startup each
  * read a whole 100 MB transcript and ran main out of memory). A line with no timestamp is kept with its
  * neighbours. Same root lock as a full read.
  */
@@ -330,8 +334,8 @@ export async function readTranscriptBetweenBlock(abs: string, startMs: number, e
     let hi = size;
     while (hi - lo > CHUNK_BYTES) {
       const mid = Math.floor((lo + hi) / 2);
-      const found = await lineTimeAtBlock(handle, mid, size);
-      if (found && found.ms < from) lo = mid;
+      const found = await lineTimeAtBlock(handle, mid, hi);
+      if (found !== null && found < from) lo = mid;
       else hi = mid;
     }
     const out: string[] = [];
@@ -339,7 +343,7 @@ export async function readTranscriptBetweenBlock(abs: string, startMs: number, e
     let offset = lo;
     let first = lo !== 0;
     let done = false;
-    while (offset < size && offset - lo < MAX_SINCE_BYTES && !done) {
+    while (offset < size && offset - lo < MAX_SITTING_BYTES && !done) {
       const chunk = Buffer.alloc(Math.min(CHUNK_BYTES, size - offset));
       await handle.read(chunk, 0, chunk.length, offset);
       offset += chunk.length;

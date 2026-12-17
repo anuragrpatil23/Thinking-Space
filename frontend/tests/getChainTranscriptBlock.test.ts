@@ -13,6 +13,7 @@ const read = vi.fn<(path: string) => Promise<string>>()
 
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
   readNativeAiSession: (source: string, relPath: string) => readNativeAiSession(source, relPath),
+  readNativeAiSessionBetween: (source: string, relPath: string) => readNativeAiSession(source, relPath),
 }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({ read: (path: string) => read(path) }),

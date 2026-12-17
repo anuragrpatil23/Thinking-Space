@@ -33,6 +33,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show things moving through stages | `BoardBlock` |
 | show things joined by what led to what, on a canvas you can move and zoom | `LinkedBoardBlock` on a `BoardSheetBlock`, inside a `BoardPageBlock` |
 | show what is selected on a board, beside it | `InspectorPanelBlock` in the frame's `inspector` |
+| show something beside the page, as wide as the person drags it | `ResizablePaneBlock` in the frame's `inspector` |
+| show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |
 | open one thing to read at length, over the page | `RecordPanelBlock` |
 | show a note's text with its lists, tables and code | `MarkdownTextBlock` |
 | show things by date | `CalendarMonthBlock` |
@@ -120,6 +122,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `BoardSheetBlock` | The canvas a board sits on: drag to move, pinch or ctrl-scroll to zoom, a small map in the corner, dots that can be turned off. Pass `canvas`, `fill`, and `dots` / `onDotsChange` from `useBoardDotsBlock()`. | Anything that is not a board. |
 | `useBoardDotsBlock` | The person's dots setting, the same on every board: `const [dots, setDots] = useBoardDotsBlock()`. | — |
 | `BoardPageBlock` | A view whose board is the whole page: one slim bar that never moves (title, actions) and the canvas under it, edge to edge. Pass `canvas`, `onBack={null}`, `backLabel=""`, `title`, `actions`. Use it in place of `TabPageBlock` for that view. | A page with other content than the board. |
+| `ResizablePaneBlock` | A column at the right, in `TabWorkspaceBlock`'s `inspector`, whose width the person drags: a conversation or a document beside the page. `paneId` (panes with one id share a width), `label`, `defaultWidth`. You draw what is in it. | Saying what is selected on a board: `InspectorPanelBlock`. |
 | `InspectorPanelBlock` | Something is selected on a board (or a row) and the person wants to see how it connects while still using the board. Goes in `TabWorkspaceBlock`'s `inspector`. Props `meta`, `title`, `action` (one button, usually "Read it"), `onClose`; inside it `InspectorSectionBlock`s ("Led here by", "Led to") holding `InspectorLinksBlock` (`InspectorLinkBlock[]`: `key, kind, label, note, onOpen`). | Reading at length, or a form. |
 | `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
 | `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. | Editing. |
@@ -132,89 +135,6 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `DataTableBlock` | More than three things to compare across rows. Sorts on header click. Props `rows`, `columns` (`DataTableColumnBlock[]`), `rowKey`, `onRowClick`, `rowActions`, `groups` with `groupOf`, `initialSort`, `empty`, `footer`, `dense`. Mark columns `hideOnPhone` until two or three remain. Numbers get `align: 'right'`. Everything else it can do is in [What the table can do](#what-the-table-can-do). | Things with one name and one detail. A fixed grid of figures: `NumberGridBlock`. |
 | `TableTreeCellBlock` | The first cell of a table whose rows sit under one another: set in by depth, joined by a line, with the fold arrow. Give it the `place` (a `DataTableRowPlaceBlock`) that a column's `cell` receives. | A table with no rows under rows. |
 | `NumberGridBlock` | Figures read by two headings: years across and measures down, prices against dates. `columns` (`NumberGridColumnBlock[]`: `label`, `over` for headings above it that neighbours share (words, or a `NumberGridOverBlock`), `active` for the one looked at, `onPick`), `rows` (`NumberGridRowBlock[]`: `label`, `cells`, `strong`, `kind` `heading` or `under`). A cell is a value or a `NumberGridCellBlock` (`value`, `title`, `tip`, `className`, `style`, `onClick`); `null` shows a dash. `look="tiles"` tints each cell by its amount; `pinLabels`, `maxHeight` with `centerRow`, `minWidth`, `size="sm"`, `fit="content"`, `headings="quiet"`. No panel of its own. | Rows to sort, open or act on: `DataTableBlock`. |
-| `TableCellBlock` |
-| group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
-| show a state or a label on a thing | `ChipBadgeBlock` |
-| show a line or two the AI wrote (bold and headings only) | `LightMarkdownTextBlock` |
-| open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
-| add or edit one thing in a form | `SidePanelBlock` |
-| look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
-| ask a short question before going on | `DialogBlock` |
-| confirm something that cannot be undone | `ConfirmDialogBlock` |
-| offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
-| offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
-| offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
-| switch between the tab's views | sidebar items (`sections`) |
-| switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
-| handle loading, empty and failed | `DataStateBlock` (wraps all three) |
-| say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
-| say something that stays | `BannerBlock` |
-| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … |
-| keep a set of things, one note each | `defineTabCollectionOrch` + `useTabRecordsBlock` |
-| keep things that each gather their own files | `defineTabThingsOrch` + `useTabThingsBlock` |
-| keep a running log of entries | `defineTabLogOrch` + `useTabLogBlock` |
-| keep one row a day | `defineTabLogOrch` with `key: 'day'` |
-| keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
-| keep the tab's own choices | `useTabSettingsBlock` |
-| remember something for this visit only | `useSessionStateBlock` |
-| do something slow from a button | `useTabTaskBlock` |
-| ask the AI | `askTabAiOrch` |
-| read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
-| call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
-| find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
-| let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
-| write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
-
-## Declaring a tab
-
-| Piece | What it is |
-|---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. |
-| `personalTabRouteBlock` | The address of a tab, from its id (`/tools/tab/<id>`). Rarely needed. |
-| `PersonalTabManifestBlock` | The type of that object. |
-
-## The tab's frame and its pages
-
-| Piece | Use it when | Not for |
-|---|---|---|
-| `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`, `inspector` (a column at the right for what is selected on the page). With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
-| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, trailing, active, onSelect`). `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds, and with `heading` its name is itself a link: for a few projects, each with its own views (si-research's sidebar). | — |
-| `TabPageBlock` | Each view and each thing's page. Props `title`, `description` (one line under it), `meta` (small text on the right), `actions`, `toolbar`, `aside` (the summary column). | Setting margins or the ground: the frame does that. |
-| `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
-| `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
-| `WorkspaceSectionLabelBlock` | The small grey label alone, when `TabSectionBlock` does not fit. | — |
-| `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count?, icon?, title? }`; `size` is `sm` (toolbar), `md` (form row) or `lg` (touch). The app's only segmented control. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
-| `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group. | A whole set of facts: `SummaryPanelBlock`. |
-| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
-| `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
-| `DialogBlock` | A short question or a one- to three-field form that must be answered first. `onSubmit` makes it a form (Enter submits); `busy` holds it open while work runs. | Anything long. |
-| `ConfirmDialogBlock` | Something that cannot be put back: clearing a whole list, sending. `confirmLabel` is the verb ("Clear history"), never "OK". | Removing one item. The data hooks already offer Undo, which is better than asking. |
-| `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
-| `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
-| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
-| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
-
-## A board on a canvas, and what is selected on it
-
-These are si-research's and F9's boards, made general. A board answers "how do these connect, and in what order did they happen"; a table cannot.
-
-| Piece | Use it when | Not for |
-|---|---|---|
-| `LinkedBoardBlock` | Things grew out of one another and that is what the person wants to see: pale boxes joined by arrows, time running down, the day in handwriting at the left. Props `title`, `layout`, `boxOf` (id → a `LinkedBoardBoxBlock`: `kind, title, fill, parked, note, branches`), `isDashedLink`, `selected`, `onSelect`, `onToggleBranch`. `fill` is a `BoardFillBlock` name (`mint`, `cyan`, `lavender`, `pink`, `amber`, `idea`, …): one fill per kind of thing, the same everywhere. | Things with no links between them: that is a table or a `BoardBlock`. |
-| `layoutLinkedBoardBlock` | Works out where each box goes, from `LinkedBoardNodeBlock`s (`id, day, parents`). Returns a `LinkedBoardLayoutBlock`. Wrap in `useMemo`. Places are never stored: they follow the links. | — |
-| `BoardSheetBlock` | The canvas a board sits on: drag to move, pinch or ctrl-scroll to zoom, a small map in the corner, dots that can be turned off. Pass `canvas`, `fill`, and `dots` / `onDotsChange` from `useBoardDotsBlock()`. | Anything that is not a board. |
-| `useBoardDotsBlock` | The person's dots setting, the same on every board: `const [dots, setDots] = useBoardDotsBlock()`. | — |
-| `BoardPageBlock` | A view whose board is the whole page: one slim bar that never moves (title, actions) and the canvas under it, edge to edge. Pass `canvas`, `onBack={null}`, `backLabel=""`, `title`, `actions`. Use it in place of `TabPageBlock` for that view. | A page with other content than the board. |
-| `InspectorPanelBlock` | Something is selected on a board (or a row) and the person wants to see how it connects while still using the board. Goes in `TabWorkspaceBlock`'s `inspector`. Props `meta`, `title`, `action` (one button, usually "Read it"), `onClose`; inside it `InspectorSectionBlock`s ("Led here by", "Led to") holding `InspectorLinksBlock` (`InspectorLinkBlock[]`: `key, kind, label, note, onOpen`). | Reading at length, or a form. |
-| `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
-| `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. | Editing. |
-| `markdownTableComponentsBlock` | You render markdown yourself (a page with its own headings or links) and its tables should look like the app's: spread it into react-markdown's `components`. `look` is `lines` (in running text) or `panel` (in a hairline frame); `size`; `className` for margins. `MarkdownTableBlock` is the box and table alone, for drawing one kind of table another way. | Rows you hold as data: `DataTableBlock`. |
-
-## Showing things
-
-| Piece | Use it when | Not for |
-|---|---|---|
-| `DataTableBlock` | More than three things to compare across rows. Sorts on header click. Props `rows`, `columns` (`DataTableColumnBlock[]`, each may add a cell `className`), `rowKey`, `onRowClick`, `onRowContextMenu`, `rowClassName`, `rowActions`, `groups` (`DataTableGroupBlock[]`) with `groupOf`, `initialSort`, `empty`, `footer`, `dense`, `pinFirstColumn` with `tableWidth` for a wide table (`scrollsInParent` inside a zoom surface), column `headerTitle` for hover text, `groupStyle` (`band` for runs of rows by day). Mark columns `hideOnPhone` until two or three remain. Numbers get `align: 'right'`. | Things with one name and one detail. |
 | `TableCellBlock` | A table cell with a second, quieter line: a day and how long ago, a name and its author. `tone` colours the first line. | — |
 | `MonthStripBlock` | When things happened: a column per month, each thing a small mark, empty months left as quiet slots. Takes `title`, `note`, `items` (`MonthStripItemBlock[]`: `key, day, title, mark, onOpen`). Hides itself when nothing has a day. | Exact values: that is a table or a chart. |
 | `SummaryPanelBlock` | The page's answer in a few numbers (in `aside`), or the facts about one thing. `label`, optional large `value` and `note`, then `rows` (`SummaryRowBlock[]`: `label, value, sub, tone, divided`). A row with an empty value is left out. | More than about six rows. |
@@ -352,6 +272,10 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 | `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `list`, `comment`, `open` (one inside another), `close`, `removeLabel`. Gives `GithubThreadIssueBlock`s. No other repository can be reached. Desktop app only. |
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only` or `failed`, so the page can say what to fix. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window is on screen: `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |
+| `sittingAtBlock` | The sitting a named session was in at a moment: `sittingAtBlock(session, at)`. |
+| `SessionTranscriptBlock` | One sitting's transcript over the page: `sittingId` (a sitting's `id`, or `null` for closed) and `onClose`. |
+| `findTabVaultFileOrch` | Turns a path as someone wrote it into one `useOpenVaultFileBlock` opens; `null` when the vault has no such file. |
 | `searchTabVaultOrch` | Finds notes by words; returns `TabVaultHitBlock[]` (`{ path, name }`). |
 | `useOpenVaultFileBlock` | Returns `openFile(path)`, which opens a vault file in the app. Every record has a `path`. |
 | `useTabLayoutBlock` | `{ isPhone, isDesktopApp }`. The kit already adapts; ask only to choose a different arrangement. |

@@ -19,6 +19,7 @@ import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/
 const readNativeAiSession = vi.fn()
 vi.mock('@/services/lego_blocks/integrations/nativeAiSessionsBlock', () => ({
   readNativeAiSession: (...a: unknown[]) => readNativeAiSession(...(a as [])),
+  readNativeAiSessionBetween: (...a: unknown[]) => readNativeAiSession(...(a as [])),
 }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({ read: async () => '' }),

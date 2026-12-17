@@ -1,0 +1,88 @@
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getCachedSnapshot, loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
+import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { listNativeAiSessions } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
+import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
+import { namedSessionsBlock, type NamedSessionBlock } from '@/services/lego_blocks/units/namedSessionBlock'
+import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+
+// AI sessions looked up by the name they were given, with what the AI-activity
+// layer knows of them. Reads only: a summary is shown when one is already
+// stored and is never asked for here, so looking costs no model run
+// (docs/contracts/DERIVATION.md).
+
+export interface NamedSessionInfoBlock extends NamedSessionBlock {
+  projectLabel: string
+  /** The newest stored summary, in markdown, and the sitting it is of, which can be days old; null when none was made. */
+  latestSummary: { title: string; text: string; at: string } | null
+}
+
+/** How many of the newest sittings have their stored summaries read. */
+const READ_SITTINGS = 40
+/** What a summary of a sitting with nothing in it is called; it says nothing about the session. */
+const EMPTY_TITLE = /^\(empty session\)$/i
+
+const fromVault = (path: string): string => {
+  const root = (getStoredVaultRoot() ?? '').replace(/\/+$/, '')
+  return root && path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
+}
+
+/** When each transcript last changed, by the path the parsed sessions carry. */
+async function transcriptTimes(): Promise<Map<string, number>> {
+  return new Map((await listNativeAiSessions()).map(entry => [`native/${entry.source}/${entry.relPath}`, entry.mtime * 1000]))
+}
+
+async function withDigests(found: NamedSessionBlock, sessions: Map<string, ParsedSession>): Promise<NamedSessionInfoBlock> {
+  const digests = await Promise.all(found.sittings.slice(0, READ_SITTINGS).map(async (sitting) => {
+    const session = sessions.get(sitting.id)
+    const digest = session ? await getProjectSessionDigestBlock(session.project, sessionIdOf(session)).catch(() => null) : null
+    return digest?.title && !EMPTY_TITLE.test(digest.title) ? digest : null
+  }))
+  const newest = digests.find(digest => digest !== null) ?? null
+  return {
+    ...found,
+    projectLabel: projectLabelBlock(found.project),
+    latestSummary: newest && { title: newest.title, text: newest.summary.trim(), at: newest.startedIso },
+    sittings: found.sittings.map((sitting, index) => ({ ...sitting, title: digests[index]?.title ?? null })),
+    files: found.files.map(fromVault),
+  }
+}
+
+/** Everything known of the sessions with these names. A name nobody here used is simply absent. */
+export async function loadNamedSessionsOrch(names: readonly string[]): Promise<Record<string, NamedSessionInfoBlock>> {
+  if (names.length === 0) return {}
+  const [{ sessions }, times] = await Promise.all([loadAiActivity(getVaultFS()), transcriptTimes()])
+  const byPath = new Map(sessions.map(session => [session.path, session]))
+  const found = await Promise.all(Object.values(namedSessionsBlock(names, sessions, times)).map(session => withDigests(session, byPath)))
+  return Object.fromEntries(found.map(session => [session.name, session]))
+}
+
+/** Only who is at work right now: file times, no transcript read. Cheap enough to ask each minute. */
+export async function refreshNamedSessionsOrch(current: Record<string, NamedSessionInfoBlock>): Promise<Record<string, NamedSessionInfoBlock>> {
+  const snapshot = getCachedSnapshot()
+  if (!snapshot) return current
+  const now = namedSessionsBlock(Object.keys(current), snapshot.sessions, await transcriptTimes())
+  return Object.fromEntries(Object.entries(current).map(([name, session]) => [
+    name, now[name] ? { ...session, isLive: now[name].isLive, lastActiveAt: now[name].lastActiveAt } : session,
+  ]))
+}
+
+/** One sitting in the shape the transcript panel reads; null when it is no longer known. */
+export function sittingChainOrch(sittingId: string): ActivityChain | null {
+  const session = getCachedSnapshot()?.sessions.find(entry => entry.path === sittingId)
+  if (!session) return null
+  return {
+    key: `${session.project}::${session.path}`,
+    project: session.project,
+    source: session.source,
+    startedIso: session.startedIso,
+    endedIso: session.endedIso || session.startedIso,
+    msgCount: session.userMsgCount,
+    topic: session.topic,
+    sessions: [session],
+    touchedPaths: session.touchedPaths,
+    activeDurationMs: session.activeDurationMs,
+  }
+}

@@ -42,6 +42,15 @@ describe('reading a transcript by time, never whole', () => {
     expect(tail).toEqual([39_995, 39_996, 39_997, 39_998, 39_999])
   })
 
+  it('finds a sitting past long stretches with no time in them, such as pasted pictures', async () => {
+    // Each picture is far longer than what is first looked at for a time, and says its own time only at its end.
+    const picture = (minute: number) => JSON.stringify({ type: 'user', picture: 'x'.repeat(3 * 1024 * 1024), timestamp: at(minute) })
+    const heavy = path.join(dir, 'pictures.jsonl')
+    const lines = Array.from({ length: 30 }, (_, n) => [JSON.stringify({ type: 'user', timestamp: at(n * 10), n: n * 10 }), picture(n * 10 + 1)]).flat()
+    await writeFile(heavy, `${lines.join('\n')}\n`)
+    expect(minutes(await readTranscriptBetweenBlock(heavy, Date.parse(at(270)), Date.parse(at(280))))).toEqual([270, 280])
+  })
+
   it('reads only the latest lines from a time on', async () => {
     const got = minutes(await readTranscriptSinceBlock(file, Date.parse(at(39_900))))
     expect(got[0]).toBe(39_900)

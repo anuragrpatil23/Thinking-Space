@@ -14,7 +14,7 @@
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { readNativeAiSession } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
+import { readNativeAiSession, readNativeAiSessionBetween } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import {
   parseTranscriptEventsBlock,
   transcriptItemsToMarkdownBlock,
@@ -96,7 +96,9 @@ async function loadSessionContent(
     if (slash < 0) throw new Error(`Malformed native path: ${s.path}`)
     const source = rest.slice(0, slash) as 'claude' | 'codex'
     const relPath = rest.slice(slash + 1)
-    const jsonl = await readNativeAiSession(source, relPath)
+    // Only this sitting's lines: a session kept for weeks has a transcript of hundreds of megabytes, and reading
+    // such files whole has crashed the app.
+    const jsonl = await readNativeAiSessionBetween(source, relPath, Date.parse(s.startedIso), Date.parse(s.endedIso ?? s.startedIso))
     const parsed = parseJsonlTranscript(jsonl, s)
     return { markdown: transcriptItemsToMarkdownBlock(parsed.items), parsed }
   }

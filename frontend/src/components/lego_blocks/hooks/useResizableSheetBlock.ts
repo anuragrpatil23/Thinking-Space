@@ -51,13 +51,18 @@ export function useResizableSheetBlock(
     const target = event.currentTarget
     target.setPointerCapture(event.pointerId)
     setResizing(true)
-    const onMove = (move: PointerEvent) => setWidth(clampSheetWidthBlock(window.innerWidth - move.clientX, minWidth))
+    // A sheet ends at the window's edge; a pane within the page ends where the page does.
+    const pane = target.closest<HTMLElement>('[data-resizable-pane]')
+    const right = pane?.getBoundingClientRect().right ?? window.innerWidth
+    const onMove = (move: PointerEvent) => setWidth(clampSheetWidthBlock(right - move.clientX, minWidth))
     const onUp = (up: PointerEvent) => {
       target.removeEventListener('pointermove', onMove)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
       setResizing(false)
-      commitWidth(window.innerWidth - up.clientX)
+      // A pane may be held narrower than it was dragged; what is seen is what is kept.
+      const dragged = right - up.clientX
+      commitWidth(pane ? Math.min(dragged, pane.offsetWidth) : dragged)
     }
     target.addEventListener('pointermove', onMove)
     target.addEventListener('pointerup', onUp)

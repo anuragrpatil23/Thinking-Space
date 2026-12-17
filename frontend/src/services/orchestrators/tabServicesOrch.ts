@@ -1,5 +1,6 @@
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
-import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock, GithubThreadsProblemBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 
 // What a personal tab can ask the app to do besides keep its data
@@ -173,6 +174,14 @@ export async function searchTabVaultOrch(query: string, limit = 20): Promise<Tab
   return hits
     .filter(hit => hit.kind === 'file')
     .map(hit => ({ path: hit.path, name: (hit.path.split('/').pop() ?? hit.path).replace(/\.md$/, '') }))
+}
+
+/** A file's path in the vault, from a path as someone wrote it (in full, or from the vault's root); null when it is not there. */
+export async function findTabVaultFileOrch(written: string): Promise<string | null> {
+  const root = (getStoredVaultRoot() ?? '').replace(/\/+$/, '')
+  const path = root && written.startsWith(`${root}/`) ? written.slice(root.length + 1) : written
+  if (path.startsWith('/') || path.startsWith('~')) return null
+  return await getVaultFS().exists(path).catch(() => false) ? path : null
 }
 
 /** The route that opens a vault file in the app's own viewer and editor. */

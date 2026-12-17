@@ -46,6 +46,7 @@ export { MarkdownTableBlock, markdownTableComponentsBlock } from '@/components/l
 // ── Showing things ──
 export { DataTableBlock, TableCellBlock, TableTreeCellBlock, type DataTableColumnBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
+export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
@@ -132,6 +133,10 @@ export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useS
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 
 // ── Doing things beyond the tab ──
+export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSessionsBlock'
+export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
+export { sittingAtBlock } from '@/services/lego_blocks/units/namedSessionBlock'
+export { default as SessionTranscriptBlock } from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
 export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
 export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
@@ -144,6 +149,7 @@ export {
   githubThreadsOrch,
   GithubThreadsErrorBlock,
   searchTabVaultOrch,
+  findTabVaultFileOrch,
   toTabCsvOrch,
   downloadTabTextFileOrch,
   copyTabTextOrch,
