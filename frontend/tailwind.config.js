@@ -91,7 +91,7 @@ export default {
           slate: tone('tone-slate'),
         },
         /* What is selected: units/ui/selectedStyleBlock.ts. */
-        selected: { quiet: colour('selected-quiet'), accent: 'var(--selected-accent)', 'accent-icon': 'var(--selected-accent-icon)' },
+        selected: { row: 'var(--selected-row)', quiet: colour('selected-quiet'), accent: 'var(--selected-accent)', 'accent-icon': 'var(--selected-accent-icon)' },
         sheet: colour('sheet'),
         ground: colour('ground'),
         band: colour('band'),
@@ -133,6 +133,7 @@ export default {
         halo: "var(--shadow-halo)",
         book: "var(--shadow-book)",
         picked: "var(--shadow-picked)",
+        "picked-row": "var(--shadow-picked-row)",
         "drop-before": "var(--shadow-drop-before)",
         "drop-after": "var(--shadow-drop-after)",
       },

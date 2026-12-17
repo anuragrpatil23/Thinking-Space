@@ -2650,7 +2650,7 @@ function App() {
                 <TooltipProvider delayDuration={0}>
                 <div className="flex h-full flex-col px-2 py-3">
                 <div
-                  className="ltm-nav-scroll ltm-sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto"
+                  className="ltm-nav-scroll ltm-sidebar-nav-scroll -mx-1.5 -my-1 min-h-0 flex-1 overflow-y-auto px-1.5 py-1"
                   onDragOver={allowHomeRailDrop}
                   onDrop={dropHomeRailAt('top')}
                 >
@@ -2679,7 +2679,7 @@ function App() {
                                 if (dragged && dragged !== '/') reorderNavRailItemBlock(primaryNavItems.map(entry => entry.to), dragged, item.to)
                               }}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'bg-selected-row text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <span className="relative inline-flex">
@@ -2730,7 +2730,7 @@ function App() {
                                 if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
                               }}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'bg-selected-row text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <span className="relative inline-flex">
@@ -2774,7 +2774,7 @@ function App() {
                             <Link
                               to={item.to}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'bg-selected-row text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <Icon className={item.railIconClassName ?? RAIL_ICON_CLASS} />
@@ -3000,7 +3000,7 @@ function App() {
               className="ltm-mobile-drawer-content flex min-h-0 flex-1 flex-col p-3"
               style={drawerBottomInset ? { paddingBottom: `${drawerBottomInset + 12}px` } : undefined}
             >
-              <div className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
+              <div className="ltm-nav-scroll -mx-1.5 -my-1 min-h-0 flex-1 overflow-y-auto px-1.5 py-1">
                 <div className="space-y-1">
                   <div className="px-2 pb-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Core
@@ -3014,7 +3014,7 @@ function App() {
                         to={resolveWorkspaceNavigationRoute(item.to)}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'bg-selected-row font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3033,7 +3033,7 @@ function App() {
                         to={TOOLS_NAV_ITEM.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'bg-selected-row font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3049,7 +3049,7 @@ function App() {
                         to={VAULT_GRAPH_NAV_ITEM.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'bg-selected-row font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3072,7 +3072,7 @@ function App() {
                         to={item.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'bg-selected-row font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />

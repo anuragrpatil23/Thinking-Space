@@ -70,13 +70,16 @@ solid block of the text colour: that is the main action button's, and only its.
 
 | Where | Class | Look |
 |---|---|---|
-| on the app's ground: a tab, a rail icon, a sidebar row, a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
+| on a darker ground: the top tab, a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
+| a rail icon, a sidebar row | `SELECTED_ROW_CLASS_BLOCK` (`bg-selected-row` with `shadow-picked-row`) | the same raised surface, but for Classic and Kraft by day: their ground is near white and the tile hardly showed, so it is a soft fill with no shadow, in Classic the grey of the explorer's open folder (2026-12-17) |
 | on a white panel: a list, a tree in a dialog | `SELECTED_ON_PANEL_CLASS_BLOCK` (a fill alone: `bg-selected-quiet`) | a quiet tint |
 | the explorer's open file | `SELECTED_FILE_CLASS_BLOCK` | a tint of the colour picked in Settings, else the Mac's accent |
 
 The label is semibold and the icon takes the text colour, so it never rests on
 colour alone. No mark or line on the edge: four of them on one screen read as
-stray brackets (2026-12-17). Where the row is only as wide as its words, wrap
+stray brackets (2026-12-17). A scrolling list clips sideways as well as up and
+down: give one that holds a raised row at least 4px of its own padding on all
+sides (`-mx-1.5 px-1.5` moves nothing), or the shadow is sliced flat. Where the row is only as wide as its words, wrap
 them in `KeepWidthBlock`, so going semibold moves nothing. Focus has its own
 ring, all the way round (`FOCUS_RING_CLASS_BLOCK`).
 

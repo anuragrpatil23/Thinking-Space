@@ -19,6 +19,13 @@ body[data-ltm-theme='kraft'] {
   --ltm-shell-divider-group: rgba(120, 102, 70, 0.4);
 }
 
+/* In the app its ground is near white too, so a cream tile hardly shows. Part
+   see-through, so it also shows on the tan ground of the browser. */
+html[data-ltm-theme='kraft']:not(.dark) {
+  --selected-row: hsl(38 35% 50% / 0.2);
+  --shadow-picked-row: 0 0 0 0 transparent;
+}
+
 html.dark[data-ltm-theme='kraft'],
 body.dark[data-ltm-theme='kraft'] {
   --ltm-theme-muted-fg-hsl: 38 12% 66%;

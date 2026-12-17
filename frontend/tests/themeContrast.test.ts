@@ -33,6 +33,7 @@ function varsFor(theme: string, dark: boolean): Vars {
   const add = (selectors: string[]) => declared(selectors).forEach(([name, value]) => vars.set(name, value))
   if (dark) add(['.dark'])
   add([`html[data-ltm-theme='${theme}']`])
+  if (!dark) add([`html[data-ltm-theme='${theme}']:not(.dark)`])
   if (dark) add([`html.dark[data-ltm-theme='${theme}']`])
   add([`[data-ltm-theme='${theme}'] .ltm-app-shell`])
   if (dark) add([`.dark[data-ltm-theme='${theme}'] .ltm-app-shell`])
@@ -139,6 +140,18 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       }
     }
     expect(low).toEqual([])
+  })
+
+  // White on Classic's near-white ground hardly showed (2026-12-17), so by day it has a grey of its own.
+  it.runIf(theme === 'classic' && !dark)('a selected row of the rail or a sidebar shows on the near-white ground', () => {
+    expect(page.get('--selected-row')).toBe('hsl(var(--border) / 0.6)')
+    for (const surface of ['--background', '--card']) {
+      const ground = rgb(page, surface)
+      const row = over(rgb(page, '--border'), 0.6, ground)
+      // The grey he chose is this strong: the same as the explorer's open folder.
+      expect(contrast(row, ground)).toBeGreaterThan(1.09)
+      expect(contrast(over(rgb(page, '--foreground'), 0.75, row), row)).toBeGreaterThan(4.5)
+    }
   })
 
   it("the explorer's open file reads in any colour picked for it", () => {

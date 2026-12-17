@@ -159,7 +159,7 @@ export default function AppTabsBlock({
             <div
               ref={scrollInnerRef}
               className={cn(
-                'ltm-tab-scroll-inner inline-flex items-center gap-1 py-1 pr-1',
+                'ltm-tab-scroll-inner inline-flex items-center gap-1 p-1',
                 tabsOverflowing ? 'min-w-max' : 'w-max max-w-full',
               )}
             >

@@ -8,7 +8,7 @@ import {
   PhoneListSectionHeaderBlock,
 } from '@/components/lego_blocks/units/PhoneListBlock'
 import { cn } from '@/lib/utils'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The sidebar of a workspace tab: the tab's views first, then the things it
 // is about, in groups that fold. It answers "where am I and where can I go"
@@ -162,7 +162,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         item.detail && 'h-auto py-1.5',
         FOCUS_RING_CLASS_BLOCK,
-        item.active ? SELECTED_CLASS_BLOCK : ROW_IDLE,
+        item.active ? SELECTED_ROW_CLASS_BLOCK : ROW_IDLE,
         dragging.id === item.id && 'opacity-40',
         dragging.over === item.id && 'ring-2 ring-inset ring-info-vivid',
       )}
