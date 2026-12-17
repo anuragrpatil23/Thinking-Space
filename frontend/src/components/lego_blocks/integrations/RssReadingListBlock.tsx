@@ -6,7 +6,7 @@ import { memo, useEffect, useRef, type KeyboardEvent } from 'react'
 import { Bookmark, Check, ChevronRight, Circle, Layers, Star, Trash2 } from 'lucide-react'
 import type { RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import type { RssColumnSourceBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
@@ -37,7 +37,7 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
       className={cn(
         'flex h-[34px] w-full shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-body',
         FOCUS_RING_CLASS_BLOCK,
-        on ? SELECTED_CLASS_BLOCK : 'text-foreground hover:bg-border/50',
+        on ? SELECTED_ROW_CLASS_BLOCK : 'text-foreground hover:bg-border/50',
       )}
     >
       <span className="min-w-0 flex-1 truncate">{name}</span>
