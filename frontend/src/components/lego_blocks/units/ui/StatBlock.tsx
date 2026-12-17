@@ -99,7 +99,7 @@ export function StatCellBlock({ label, value, beside, sub, tone, children, class
 }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <p className="text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground">{label}</p>
+      <p className="text-label font-medium text-muted-foreground">{label}</p>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
         {children ?? (
           <span

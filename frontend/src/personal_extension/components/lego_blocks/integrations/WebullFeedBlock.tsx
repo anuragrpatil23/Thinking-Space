@@ -556,7 +556,7 @@ function SourcesBlock() {
     <div className="flex flex-col gap-4">
       {attention.length > 0 && (
         <WorkspacePanelBlock className="overflow-hidden text-body">
-          <div className="px-5 pb-1.5 pt-3 text-caption font-semibold uppercase tracking-wide text-muted-foreground">Needs attention</div>
+          <div className="px-5 pb-1.5 pt-3 text-body font-semibold text-foreground">Needs attention</div>
           {attention.map(({ feed, reason, detail, tone }) => (
             <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-border py-2 pl-5 pr-4">
               <span className="min-w-0 flex-1 truncate">{feed.title}</span>
@@ -575,7 +575,7 @@ function SourcesBlock() {
 
       <WorkspacePanelBlock className="overflow-hidden text-body">
         <div className="flex items-center gap-4 px-5 pb-1.5 pt-3 text-caption text-muted-foreground">
-          <span className="flex-1 font-semibold uppercase tracking-wide">Sources</span>
+          <span className="flex-1 text-body font-semibold text-foreground">Sources</span>
           <span>Readable this week</span>
           <span className="w-[76px] text-right">Trust</span>
           <span className="w-[104px] text-right">In reels</span>
@@ -656,7 +656,7 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
   return (
     <WorkspacePanelBlock className="overflow-hidden text-body">
       <div className="px-5 pb-2 pt-3">
-        <div className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">AI reads</div>
+        <div className="text-body font-semibold text-foreground">AI reads</div>
         <p className="mt-0.5 text-label text-muted-foreground">
           Crowd headlines and filings for the companies you track. The AI reads them for the briefs and the digest; they stay out of All Unread and the reels.
         </p>

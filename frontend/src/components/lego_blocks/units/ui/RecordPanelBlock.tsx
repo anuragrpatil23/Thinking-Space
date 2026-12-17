@@ -76,7 +76,7 @@ function RecordPanelPathBlock({ path, levelWords }: { path: RecordPanelOutlineRo
               <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-body font-semibold tabular-nums text-background">{row.number}</span>
             )}
             <span className="min-w-0 flex-1 text-left">
-              <span className="block text-micro uppercase tracking-wide text-foreground/55">{kicker}</span>
+              <span className="block text-label text-foreground/70 first-letter:uppercase">{kicker}</span>
               <span className="mt-0.5 block break-words text-title font-semibold leading-snug underline-offset-2 first-letter:uppercase group-hover:underline">{row.label.replace(/^\d+\.\s*/, '')}</span>
             </span>
           </div>

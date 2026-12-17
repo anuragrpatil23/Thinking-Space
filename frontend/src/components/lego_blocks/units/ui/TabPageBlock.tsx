@@ -58,7 +58,7 @@ export function TabPageBlock({
           {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
-          {meta && <div className="text-caption text-muted-foreground">{meta}</div>}
+          {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
           <ActionBarBlock actions={actions} />
         </div>
       </header>
@@ -76,7 +76,7 @@ export function TabPageBlock({
   return onSheet ? <WorkspacePaneFillBlock className="block overflow-y-auto px-8 py-5">{page}</WorkspacePaneFillBlock> : page
 }
 
-/** A titled part of a page: a small grey label, then its content. Do not nest them. */
+/** A titled part of a page: its title, then its content. Do not nest them. */
 export function TabSectionBlock({
   title,
   trailing,
@@ -91,7 +91,7 @@ export function TabSectionBlock({
 }) {
   return (
     <section className={className}>
-      <WorkspaceSectionLabelBlock trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
+      <WorkspaceSectionLabelBlock large trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )

@@ -116,11 +116,25 @@ in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's
 series or a project's colour is not a palette file.
 
+## Type: four levels
+
+| What | Class | Piece that has it |
+|---|---|---|
+| the page's title | `text-page`, bold | `TabPageBlock` |
+| a section of a page | `text-title`, semibold | `TabSectionBlock` |
+| a section inside a dense page, a panel's group | `text-body`, semibold | `WorkspaceSectionLabelBlock` |
+| a label, a count, a date beside something | `text-label` (12px), medium or plain, `muted-foreground` | `StatBlock`, a panel's head |
+
+Reading text is `text-body` or `text-reading` (13 to 14px). Below 12px only for a
+true detail: a digit in a circle, an axis, a badge. A label is in sentence case, never
+in capitals: capitals made every small label on a page as loud as the next. Numbers
+that stand under each other, or that change, are `tabular-nums`.
+
 ## The check
 
-`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts five
+`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts six
 kinds per file: fixed greys, fixed status colours, pixel font sizes, hex
-values and one-off shadows (`frontend/scripts/style-drift.mjs`). It compares
+values, one-off shadows and labels in capitals (`frontend/scripts/style-drift.mjs`). It compares
 them with `frontend/tests/styleDriftBaseline.json`:
 
 - **A count rose, or a new file has any:** use the names above.

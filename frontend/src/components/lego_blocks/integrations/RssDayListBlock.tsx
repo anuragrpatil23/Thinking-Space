@@ -163,7 +163,7 @@ export function RssDayListBlock({
                     type="button"
                     aria-expanded={!sourceFolded}
                     onClick={() => toggleSourceFolded(key)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground/90"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-label font-semibold text-muted-foreground hover:text-foreground/90"
                   >
                     <ChevronRight className={cn('h-3 w-3 shrink-0 transition-transform', !sourceFolded && 'rotate-90')} />
                     <span className="truncate">{source.feedTitle}</span>
@@ -232,7 +232,7 @@ function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
   if (!digest.note && digest.cited.length === 0) return null
   return (
     <div className="mx-3 mb-3 mt-1 rounded-lg bg-muted/50 px-3 py-2.5 text-body leading-snug">
-      <p className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-label font-medium text-muted-foreground">
         From other sources · {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'}
       </p>
       {digest.cited.length > 0 && (

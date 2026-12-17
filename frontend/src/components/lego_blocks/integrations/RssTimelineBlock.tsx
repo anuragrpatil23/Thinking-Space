@@ -462,7 +462,7 @@ export default function RssTimelineBlock({
           {group && (
             <div
               ref={node => registerDayHeader(group.key, node)}
-              className="sticky top-0 z-[5] border-b border-border/40 bg-background/95 px-4 py-1.5 text-label font-semibold uppercase tracking-[0.1em] text-muted-foreground backdrop-blur"
+              className="sticky top-0 z-[5] border-b border-border/40 bg-background/95 px-4 py-1.5 text-label font-semibold text-muted-foreground backdrop-blur"
             >
               {group.label}
             </div>

@@ -85,7 +85,7 @@ export function CalendarMonthBlock<T>({
       </header>
       <div className="grid grid-cols-7 border-b border-border/60">
         {weekdays.map(name => (
-          <div key={name} className="px-2 py-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">{name}</div>
+          <div key={name} className="px-2 py-1.5 text-label font-medium text-muted-foreground">{name}</div>
         ))}
       </div>
       <div className="grid grid-cols-7">

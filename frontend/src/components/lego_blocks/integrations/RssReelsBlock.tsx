@@ -642,7 +642,7 @@ export default function RssReelsBlock({
 
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAY_LABELS.map(label => (
-                <div key={label} className="pb-1 text-micro font-medium uppercase text-muted-foreground/70">
+                <div key={label} className="pb-1 text-micro font-medium text-muted-foreground/70">
                   {label}
                 </div>
               ))}
@@ -898,7 +898,7 @@ function ReelCard({
         )}
         <span
           className={cn(
-            'rounded-full px-2 py-0.5 text-micro font-semibold uppercase tracking-wide',
+            'rounded-full px-2 py-0.5 text-micro font-semibold',
             read ? 'bg-success-solid/90 text-white' : 'bg-white/90 text-black',
           )}
         >

@@ -48,7 +48,7 @@ export function InspectorPanelBlock({
 export function InspectorSectionBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h3 className="mb-1.5 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{label}</h3>
+      <h3 className="mb-1.5 text-body font-semibold text-foreground">{label}</h3>
       {children}
     </section>
   )

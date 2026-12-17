@@ -26,10 +26,12 @@ export function WorkspacePanelBlock({ children, className, id }: { children: Rea
   return <div id={id} className={cn(WORKSPACE_PANEL_CLASS_BLOCK, className)}>{children}</div>
 }
 
-export function WorkspaceSectionLabelBlock({ children, trailing, className }: { children: ReactNode; trailing?: ReactNode; className?: string }) {
+/** The label over a part of a page, in sentence case. `large` for a page's own sections
+ *  (TabSectionBlock), a step above what is in them; the usual size inside a dense page. */
+export function WorkspaceSectionLabelBlock({ children, trailing, large = false, className }: { children: ReactNode; trailing?: ReactNode; large?: boolean; className?: string }) {
   return (
     <div className={cn('mx-1 mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
-      <p className="text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{children}</p>
+      <p className={cn('font-semibold text-foreground', large ? 'text-title tracking-tight' : 'text-body')}>{children}</p>
       {trailing}
     </div>
   )
