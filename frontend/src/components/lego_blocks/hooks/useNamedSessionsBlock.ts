@@ -4,6 +4,8 @@ import type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessio
 
 const LOOK_AGAIN_MS = 60_000
 const NONE: Record<string, NamedSessionInfoBlock> = {}
+/** The same object when nothing in it changed, so that a quiet look draws nothing. */
+const kept = <T,>(current: T, next: T): T => (JSON.stringify(current) === JSON.stringify(next) ? current : next)
 
 /**
  * The AI sessions with these names (`claude -n`, /rename), by name: what each
@@ -22,7 +24,7 @@ export function useNamedSessionsBlock(names: readonly string[]): Record<string, 
       .then(orch => orch.loadNamedSessionsOrch(key ? key.split('\n') : []))
       // What is said about a session is an extra; without it the page still works.
       .catch(() => NONE)
-      .then((found) => { if (isCurrent) setSessions(found) })
+      .then((found) => { if (isCurrent) setSessions(current => kept(current, found)) })
     return () => { isCurrent = false }
   }, [key])
 
@@ -30,7 +32,7 @@ export function useNamedSessionsBlock(names: readonly string[]): Record<string, 
     void import('@/services/orchestrators/namedSessionsOrch')
       .then(orch => orch.refreshNamedSessionsOrch(sessions))
       // A load that finished meanwhile knows more than this look does.
-      .then(next => setSessions(current => (current === sessions ? next : current)))
+      .then(next => setSessions(current => (current === sessions ? kept(current, next) : current)))
       .catch(() => undefined)
   }, key ? LOOK_AGAIN_MS : null)
 

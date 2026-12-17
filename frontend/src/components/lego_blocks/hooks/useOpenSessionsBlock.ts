@@ -5,6 +5,11 @@ import type { ClaudeSessionShownBlock } from '@/services/lego_blocks/units/openC
 
 const LOOK_AGAIN_MS = 10_000
 // Fetched when asked for: the AI-activity layer is not part of the app's start.
+/** What the last look found, so that opening a page again shows it at once. */
+let latest: OpenSessionBlock[] | null = null
+/** The same list when nothing changed, so that nothing is drawn again. */
+const keep = (found: OpenSessionBlock[]): OpenSessionBlock[] =>
+  (latest && JSON.stringify(latest) === JSON.stringify(found) ? latest : (latest = found))
 const orch = () => import('@/services/orchestrators/openSessionsOrch')
 
 export interface UseOpenSessionsBlock {
@@ -28,7 +33,7 @@ export interface UseOpenSessionsBlock {
  */
 export function useOpenSessionsBlock(): UseOpenSessionsBlock {
   const available = Boolean(window.electronAPI?.claudeSessionsList)
-  const [sessions, setSessions] = useState<OpenSessionBlock[] | null>(null)
+  const [sessions, setSessions] = useState<OpenSessionBlock[] | null>(latest)
   const [error, setError] = useState<string | null>(null)
   const newest = useRef(0)
 
@@ -37,7 +42,7 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     try {
       const found = await (await orch()).loadOpenSessionsOrch()
       if (mine !== newest.current) return
-      setSessions(found)
+      setSessions(keep(found))
       setError(null)
     } catch (cause) {
       if (mine === newest.current) setError(cause instanceof Error ? cause.message : String(cause))
