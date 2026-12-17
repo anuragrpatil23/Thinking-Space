@@ -442,7 +442,7 @@ export default function RssTimelineBlock({
         {!showSkeleton && filteredEntries.length === 0 && (
           <div className="py-20">
             <EmptyStateBlock
-              fill
+              fill done={selectedSourceId === '__all__'}
               icon={Rss}
               title={selectedSourceId === '__all__' ? "You're all caught up" : 'Nothing here yet'}
               description={selectedSourceId === '__all__'

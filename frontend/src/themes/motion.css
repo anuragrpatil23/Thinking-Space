@@ -32,6 +32,10 @@
 .ltm-popover.left-1\/2 { transform-origin: top center; }
 .ltm-popover.bottom-full { transform-origin: bottom left; }
 
+/* The picture over a page that is still loading: only once the wait is worth
+   mentioning, so a quick load never flashes it. The delay is the stylesheet's, no timer. */
+.ltm-waiting { animation: ltm-scrim-in 200ms ease-out 900ms backwards; }
+
 @media (prefers-reduced-motion: reduce) {
   .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }

@@ -125,6 +125,10 @@ corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a bu
 had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
 checkbox or a badge.
 
+## Moments: one small picture
+
+A page with nothing else to show gets a small still scene of Home's moon (`MoonVignetteBlock`), and gets it from `StateBlock.tsx`, never by hand: nothing yet (Clawd thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
+
 ## Motion
 
 Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only

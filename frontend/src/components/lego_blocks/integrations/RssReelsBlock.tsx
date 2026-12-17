@@ -491,7 +491,7 @@ export default function RssReelsBlock({
     if (!loading) {
       return (
         <EmptyStateBlock
-          fill
+          fill done
           icon={Check}
           title="Inbox clear"
           description="Nothing unread. Pull a refresh from the timeline view to fetch more."

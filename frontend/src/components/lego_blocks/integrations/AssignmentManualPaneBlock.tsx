@@ -311,7 +311,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
 
   if (sessions.length === 0) {
     return (
-      <EmptyStateBlock fill title="Nothing left to sort" description="Every session here has either a suggestion waiting for you or an answer already." />
+      <EmptyStateBlock fill done title="Nothing left to sort" description="Every session here has either a suggestion waiting for you or an answer already." />
     )
   }
 

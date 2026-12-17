@@ -1049,7 +1049,7 @@ function EmptyBlock({ unproposed, onShowUnsorted }: { unproposed: number; onShow
     // pass" used to be the only thing this said, which left the larger half
     // of the backlog unreachable until a model had had an opinion about it.
     <EmptyStateBlock
-      fill
+      fill done={unproposed === 0}
       title={unproposed > 0 ? 'Nothing suggested right now' : 'All sorted'}
       description={unproposed > 0
         ? `${unproposed} sessions still need an answer. Sort them yourself, or ask Kai to take a pass first.`
