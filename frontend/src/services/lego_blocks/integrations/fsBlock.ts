@@ -12,6 +12,7 @@ import {
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
 import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -222,6 +223,8 @@ interface ElectronAPI {
   githubThreadsMove?(number: number, to: number): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsClose?(number: number): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsRemoveLabel?(number: number, label: string): Promise<GithubThreadsAnswerBlock<void>>
+  claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
+  claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretSave?(tab: string, name: string, value: string, host: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretClear?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>

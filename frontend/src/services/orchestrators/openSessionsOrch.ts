@@ -1,0 +1,100 @@
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getCachedSnapshot, loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
+import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
+import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import { projectLabelBlock, readCachedProjectRegistryBlock, resolveProjectByCwdBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+
+// The Claude Code sessions open on this Mac, each with its project and what it
+// is about, as far as the AI-activity layer knows. The app's main process finds
+// them and shows one by its id (docs/contracts/SECURITY.md); this only adds
+// words to them, and never asks a model for any.
+
+export interface OpenSessionBlock extends OpenClaudeSessionBlock {
+  projectLabel: string
+  /** What it worked on last, or what it was first asked; null when nothing is known yet. */
+  about: string | null
+}
+
+/** A session that is not open, found by searching. */
+export interface ClosedSessionBlock {
+  id: string
+  /** The name it was given, or what it was asked first. */
+  title: string
+  projectLabel: string
+  lastActiveAt: string
+}
+
+/** A session's own transcript: one folder down. What an agent inside it wrote lies deeper and cannot be resumed. */
+const TRANSCRIPT = /^native\/claude\/[^/]+\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl(?:#.*)?$/
+const FOUND_AT_MOST = 20
+
+const endOf = (session: ParsedSession): string => session.endedIso || session.startedIso
+
+let indexed: { of: readonly ParsedSession[]; byId: Map<string, ParsedSession> } | null = null
+
+/** Each session's newest sitting, by session id. Worked out once for each load of the AI activity. */
+function newestSittings(sessions: readonly ParsedSession[]): Map<string, ParsedSession> {
+  if (indexed?.of === sessions) return indexed.byId
+  const byId = new Map<string, ParsedSession>()
+  for (const session of sessions) {
+    const id = TRANSCRIPT.exec(session.path)?.[1]
+    if (!id) continue
+    const known = byId.get(id)
+    if (!known || endOf(known) < endOf(session)) byId.set(id, session)
+  }
+  indexed = { of: sessions, byId }
+  return byId
+}
+
+/** Titles of stored summaries, by sitting: one is read once and does not change. */
+const titles = new Map<string, string>()
+
+async function aboutOf(sitting: ParsedSession | undefined): Promise<string | null> {
+  if (!sitting) return null
+  const known = titles.get(sitting.path)
+  if (known) return known
+  const digest = await getProjectSessionDigestBlock(sitting.project, sessionIdOf(sitting)).catch(() => null)
+  const title = digest?.title && !/^\(empty session\)$/i.test(digest.title) ? digest.title : null
+  if (title) titles.set(sitting.path, title)
+  return title ?? (sitting.topic || null)
+}
+
+const projectOf = (folder: string, sitting: ParsedSession | undefined): string =>
+  projectLabelBlock(sitting?.project ?? resolveProjectByCwdBlock(folder, readCachedProjectRegistryBlock()) ?? folder.split('/').pop() ?? folder)
+
+async function ask<T>(question: ((api: NonNullable<typeof window.electronAPI>) => Promise<ClaudeSessionTabsAnswerBlock<T>> | undefined)): Promise<T> {
+  const answer = window.electronAPI ? await question(window.electronAPI) : undefined
+  if (!answer) throw new Error('Open sessions can be seen from the desktop app only.')
+  if (!answer.ok) throw new Error(answer.message)
+  return answer.value
+}
+
+export async function loadOpenSessionsOrch(): Promise<OpenSessionBlock[]> {
+  const open = await ask(api => api.claudeSessionsList?.())
+  // Whatever was parsed already: who is open is worth knowing before the whole activity has loaded.
+  const sittings = newestSittings(getCachedSnapshot()?.sessions ?? [])
+  return Promise.all(open.map(async session => ({
+    ...session,
+    projectLabel: projectOf(session.folder, sittings.get(session.id)),
+    about: await aboutOf(sittings.get(session.id)),
+  })))
+}
+
+/** Sessions on this Mac that are not open and have all these words in their name, first words or project; the latest first. */
+export async function searchClosedSessionsOrch(query: string, open: ReadonlySet<string>): Promise<ClosedSessionBlock[]> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  const { sessions } = await loadAiActivity(getVaultFS())
+  return [...newestSittings(sessions)]
+    .filter(([id, sitting]) => !open.has(id) && !sitting.reconstructed)
+    .map(([id, sitting]) => ({ id, title: sitting.sessionName ?? sitting.topic, topic: sitting.topic, projectLabel: projectLabelBlock(sitting.project), lastActiveAt: endOf(sitting) }))
+    .filter(({ title, topic, projectLabel }) => { const text = `${title} ${topic} ${projectLabel}`.toLowerCase(); return title !== '' && words.every(word => text.includes(word)) })
+    .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
+    .slice(0, FOUND_AT_MOST)
+    .map(({ topic: _topic, ...found }) => found)
+}
+
+/** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
+export const showSessionOrch = (id: string): Promise<ClaudeSessionShownBlock> => ask(api => api.claudeSessionsShow?.(id))

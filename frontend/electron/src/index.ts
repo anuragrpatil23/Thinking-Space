@@ -15,9 +15,10 @@ import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
+import * as os from 'os';
 import * as path from 'path';
 import * as https from 'https';
-import { spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import { createHash, createHmac, randomUUID } from 'crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
@@ -76,6 +77,7 @@ import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchCluste
 import { createMinervaGpuHistoryBlock } from './lego_blocks/minervaGpuHistoryBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { createGithubThreadsBlock } from './lego_blocks/githubThreadsBlock';
+import { createClaudeSessionTabsBlock } from './lego_blocks/claudeSessionTabsBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
   readAiPlanUsageBlock,
@@ -1685,6 +1687,24 @@ ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unkn
 ipcMain.handle('githubThreads:move', async (_event, number: unknown, to: unknown) => githubThreads.move(number, to));
 ipcMain.handle('githubThreads:close', async (_event, number: unknown) => githubThreads.close(number));
 ipcMain.handle('githubThreads:removeLabel', async (_event, number: unknown, label: unknown) => githubThreads.removeLabel(number, label));
+
+// -- Claude Code sessions open on this Mac: list them, and bring one on screen in iTerm by its id alone --
+const claudeSessionTabs = createClaudeSessionTabsBlock({
+  sessionsDir: path.join(os.homedir(), '.claude', 'sessions'),
+  transcriptsDir: () => readNativeAiRootsBlock().claude,
+  launchDir: path.join(os.tmpdir(), 'thinking-space-session-tabs'),
+  isAlive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
+  run: (program, args, stdin) => new Promise((resolve, reject) => {
+    // Two minutes: the first time, macOS asks the person whether the app may control iTerm.
+    const child = execFile(program, args, { cwd: resolveChildCwdBlock(), timeout: 120_000, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
+      if (error) reject(new Error(error.killed ? 'timed out' : stderr || error.message));
+      else resolve(stdout);
+    });
+    child.stdin?.end(stdin ?? '');
+  }),
+});
+ipcMain.handle('claudeSessions:list', async () => claudeSessionTabs.list());
+ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => claudeSessionTabs.show(id));
 
 // Secrets a personal tab saves (docs/contracts/SECURITY.md): each is bound to one host,
 // main alone uses it, and the renderer never reads a value back.

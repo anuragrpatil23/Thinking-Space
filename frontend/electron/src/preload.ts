@@ -515,6 +515,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),
   githubThreadsClose: (number: number) => ipcRenderer.invoke('githubThreads:close', number),
   githubThreadsRemoveLabel: (number: number, label: string) => ipcRenderer.invoke('githubThreads:removeLabel', number, label),
+  // Claude Code sessions open on this Mac, and one of them on screen in iTerm: an id only, main looks up the rest (claudeSessionTabsBlock.ts)
+  claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
+  claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
   tabSecretStatus: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:status', tab, name),
   tabSecretSave: (tab: string, name: string, value: string, host: string) => ipcRenderer.invoke('tabSecrets:save', tab, name, value, host),
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),

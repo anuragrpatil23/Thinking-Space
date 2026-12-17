@@ -57,7 +57,8 @@
     "entitlements": "resources/entitlements.mac.plist",
     "entitlementsInherit": "resources/entitlements.mac.plist",
     "extendInfo": {
-      "UIDesignRequiresCompatibility": true
+      "UIDesignRequiresCompatibility": true,
+      "NSAppleEventsUsageDescription": "Thinking Space goes to a Claude session's iTerm tab, or opens one, when you ask it to."
     },
     "notarize": false
   },

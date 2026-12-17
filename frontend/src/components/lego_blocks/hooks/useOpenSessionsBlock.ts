@@ -1,0 +1,62 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
+import type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
+import type { ClaudeSessionShownBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+
+const LOOK_AGAIN_MS = 10_000
+// Fetched when asked for: the AI-activity layer is not part of the app's start.
+const orch = () => import('@/services/orchestrators/openSessionsOrch')
+
+export interface UseOpenSessionsBlock {
+  /** False outside the desktop app, where there are no sessions to see. */
+  available: boolean
+  /** Null until the first look is done. */
+  sessions: OpenSessionBlock[] | null
+  /** Why the last look failed, in plain words. */
+  error: string | null
+  reload: () => Promise<void>
+  /** Sessions that are not open, by words in their name, first prompt or project. */
+  searchClosed: (query: string) => Promise<ClosedSessionBlock[]>
+  /** Bring one on screen in iTerm: its tab, or a new one that resumes it. Throws a plain sentence. */
+  show: (id: string) => Promise<ClaudeSessionShownBlock>
+}
+
+/**
+ * The Claude Code sessions open on this Mac: which are at work, which wait for
+ * the person, and a way to go to one. While the window is on screen it looks
+ * again every ten seconds.
+ */
+export function useOpenSessionsBlock(): UseOpenSessionsBlock {
+  const available = Boolean(window.electronAPI?.claudeSessionsList)
+  const [sessions, setSessions] = useState<OpenSessionBlock[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const newest = useRef(0)
+
+  const reload = useCallback(async () => {
+    const mine = ++newest.current
+    try {
+      const found = await (await orch()).loadOpenSessionsOrch()
+      if (mine !== newest.current) return
+      setSessions(found)
+      setError(null)
+    } catch (cause) {
+      if (mine === newest.current) setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }, [])
+
+  useEffect(() => {
+    if (available) void reload()
+    return () => { newest.current += 1 }
+  }, [available, reload])
+  useVisibleIntervalBlock(() => void reload(), available ? LOOK_AGAIN_MS : null)
+
+  const searchClosed = useCallback(async (query: string) =>
+    (await orch()).searchClosedSessionsOrch(query, new Set(sessions?.map(session => session.id))), [sessions])
+  const show = useCallback(async (id: string) => {
+    const shown = await (await orch()).showSessionOrch(id)
+    void reload()
+    return shown
+  }, [reload])
+
+  return { available, sessions, error, reload, searchClosed, show }
+}

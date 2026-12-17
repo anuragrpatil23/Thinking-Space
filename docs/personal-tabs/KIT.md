@@ -35,6 +35,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show what is selected on a board, beside it | `InspectorPanelBlock` in the frame's `inspector` |
 | show something beside the page, as wide as the person drags it | `ResizablePaneBlock` in the frame's `inspector` |
 | show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |
+| show which AI sessions are open, or go to one in iTerm | `useOpenSessionsBlock` |
 | open one thing to read at length, over the page | `RecordPanelBlock` |
 | show a note's text with its lists, tables and code | `MarkdownTextBlock` |
 | show things by date | `CalendarMonthBlock` |
@@ -275,6 +276,7 @@ Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only` or `failed`, so the page can say what to fix. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window is on screen: `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
 | `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |
+| `useOpenSessionsBlock` | The Claude Code sessions open on this Mac (a `UseOpenSessionsBlock`): `sessions` are `OpenSessionBlock`s (`state` is `busy`, `waiting` or `quiet`, `waitingFor`, `since`, `projectLabel`, `about`), `show(id)` goes to one's iTerm tab or opens a tab that resumes it, `searchClosed(words)` finds `ClosedSessionBlock`s. Nothing can be typed into a session from here. Desktop app only: `available` says so. |
 | `sittingAtBlock` | The sitting a named session was in at a moment: `sittingAtBlock(session, at)`. |
 | `SessionTranscriptBlock` | One sitting's transcript over the page: `sittingId` (a sitting's `id`, or `null` for closed) and `onClose`. |
 | `findTabVaultFileOrch` | Turns a path as someone wrote it into one `useOpenVaultFileBlock` opens; `null` when the vault has no such file. |
