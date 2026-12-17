@@ -17,8 +17,9 @@ export interface VaultExternalChange {
   relPath: string | null
 }
 
-function toVaultRelative(absPath: string): string | null {
-  const root = (getStoredVaultRoot() ?? '').replace(/\/+$/, '')
+/** Null when the path is outside the vault, '' for the vault folder itself. */
+export function toVaultRelative(absPath: string, vaultRoot: string | null = getStoredVaultRoot()): string | null {
+  const root = (vaultRoot ?? '').replace(/\/+$/, '')
   if (!root) return null
   if (absPath === root) return ''
   return absPath.startsWith(`${root}/`) ? absPath.slice(root.length + 1) : null

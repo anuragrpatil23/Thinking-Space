@@ -39,7 +39,8 @@ export interface SyncResult {
   parsedNodes: number
   skippedFiles: number
   deletedNodes: number
-  errors: Array<{ path: string; error: string }>
+  /** `keyConflict`: the file was read, but its key belongs to another note. */
+  errors: Array<{ path: string; error: string; keyConflict?: true }>
   durationMs: number
 }
 
@@ -70,9 +71,10 @@ export function getCachedFilePathsArray(): string[] | null {
   return null
 }
 
-export function setCachedFilePaths(paths: Set<string>): void {
+export function setCachedFilePaths(paths: Set<string>): string[] {
   _cachedFilePathsArray = [...paths]
   _cachedFilePathsAge = Date.now()
+  return _cachedFilePathsArray
 }
 
 const IOS_MAX_SYNC_FILE_SIZE_BYTES = 2 * 1024 * 1024
@@ -159,6 +161,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         result.errors.push({
           path: conflict.filePath,
           error: formatNodeKeyConflictError(conflict),
+          keyConflict: true,
         })
         reportNodeKeyConflictToDebugConsole(conflict)
       }

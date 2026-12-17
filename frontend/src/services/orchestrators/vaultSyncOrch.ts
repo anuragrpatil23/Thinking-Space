@@ -68,6 +68,15 @@ function consumeVaultIndexTrustMarker(): boolean {
   }
 }
 
+/** Whether the last whole-vault sync finished, so the index can be relied on. */
+export function isVaultIndexTrusted(): boolean {
+  try {
+    return localStorage.getItem(VAULT_INDEX_TRUST_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 function setVaultIndexTrustMarker(): void {
   try {
     localStorage.setItem(VAULT_INDEX_TRUST_KEY, '1')
@@ -111,13 +120,36 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
   return markdown
 }
 
+// ── Whole-vault syncs in progress ──
+// Several callers start one (launch, focus, the sync button, a backfill). Its
+// walk is a list of the vault at one moment, and it writes that list to the
+// index later. An update for a file that changed after the walk has to come
+// after the write, or the old list wins.
+const runningVaultSyncs = new Set<Promise<unknown>>()
+
+function trackVaultSync<T>(sync: Promise<T>): Promise<T> {
+  const settled = sync.then(() => undefined, () => undefined)
+  runningVaultSyncs.add(settled)
+  void settled.then(() => runningVaultSyncs.delete(settled))
+  return sync
+}
+
+/** Resolves when no whole-vault sync is running in this window. */
+export async function waitForVaultSyncs(): Promise<void> {
+  while (runningVaultSyncs.size > 0) await Promise.all(runningVaultSyncs)
+}
+
 // ── Public API ──
 
 /**
  * Full vault sync — clears IndexedDB and rebuilds from all .md files.
  * Use on first load or when cache is suspected corrupt.
  */
-export async function fullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
+export function fullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
+  return trackVaultSync(runFullSync(fs, options))
+}
+
+async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
   const vaultFs = fs ?? getVaultFS()
   const start = Date.now()
   const autoHealEnabled = getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled
@@ -189,7 +221,15 @@ export async function fullSync(fs?: VaultFS, options?: VaultSyncOptions): Promis
  * Incremental sync — only process files modified after the given timestamp.
  * Also detects and removes deleted files from cache.
  */
-export async function incrementalSync(
+export function incrementalSync(
+  sinceTimestamp: number,
+  fs?: VaultFS,
+  options?: VaultSyncOptions,
+): Promise<SyncResult> {
+  return trackVaultSync(runIncrementalSync(sinceTimestamp, fs, options))
+}
+
+async function runIncrementalSync(
   sinceTimestamp: number,
   fs?: VaultFS,
   options?: VaultSyncOptions,
@@ -446,7 +486,11 @@ export function setLastSyncTimestamp(ts?: number): void {
  * Smart sync — does incremental if we have a previous timestamp,
  * full sync otherwise.
  */
-export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
+export function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
+  return trackVaultSync(runSmartSync(fs, options))
+}
+
+async function runSmartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
   const lastSync = getLastSyncTimestamp()
   const nodeCount = await getNodeCount()
   const usedFullSync = lastSync === 0 || nodeCount === 0
@@ -476,33 +520,45 @@ export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promi
 
   setLastSyncTimestamp(Math.floor(startedAt / 1000))
 
-  // Fire-and-forget cross-device Home snapshot refresh. No-ops on
-  // non-Electron platforms, where the snapshot is read-only.
-  //
-  // A sync that found nothing still used to rewrite the ~115 KB snapshot into
-  // the iCloud vault every time — and sync runs on every focus and watcher
-  // event. The snapshot also carries things a vault sync cannot see change
-  // (today's reading time, the date rolling over), so a no-change sync still
-  // refreshes it, just not more often than HOME_SNAPSHOT_IDLE_REFRESH_MS.
-  const syncChangedSomething = result.parsedNodes > 0 || result.deletedNodes > 0
-  const now = Date.now()
-  if (syncChangedSomething || now - lastHomeSnapshotRegenerateAt >= HOME_SNAPSHOT_IDLE_REFRESH_MS) {
-    lastHomeSnapshotRegenerateAt = now
-    void regenerateHomeSnapshotAfterSync()
-  }
+  refreshHomeSnapshotAfterSync('vault', result.parsedNodes > 0 || result.deletedNodes > 0)
 
   return result
 }
 
-const HOME_SNAPSHOT_IDLE_REFRESH_MS = 10 * 60 * 1000
-let lastHomeSnapshotRegenerateAt = 0
+// ── Cross-device Home snapshot ──
+// Phones and iPads read it; the Mac computes its own Home page live. Writing it
+// walks the vault and puts ~115 KB into iCloud, and it also holds things a sync
+// cannot see change (today's reading time, the date rolling over). So:
+// - a whole-vault sync writes it when a note changed since it was last written,
+//   and otherwise at most every HOME_SNAPSHOT_REFRESH_MS;
+// - an update of a few files writes it at most that often, and leaves the rest to
+//   the next whole-vault sync.
+// Nothing is written off Electron.
+
+const HOME_SNAPSHOT_REFRESH_MS = 10 * 60 * 1000
+let lastHomeSnapshotAt = 0
+/** Syncs that changed a note so far, and how many of them the snapshot has. */
+let noteChangeCount = 0
+let noteChangesInSnapshot = 0
+
+export function refreshHomeSnapshotAfterSync(scope: 'vault' | 'files', changedSomething: boolean): void {
+  if (changedSomething) noteChangeCount += 1
+  const now = Date.now()
+  const due = now - lastHomeSnapshotAt >= HOME_SNAPSHOT_REFRESH_MS
+  if (!due && !(scope === 'vault' && noteChangeCount > noteChangesInSnapshot)) return
+  lastHomeSnapshotAt = now
+  void regenerateHomeSnapshotAfterSync()
+}
 
 async function regenerateHomeSnapshotAfterSync(): Promise<void> {
+  const included = noteChangeCount
   try {
     const { regenerateHomeSnapshot } = await import(
       '@/services/lego_blocks/integrations/homeSnapshotBlock'
     )
     await regenerateHomeSnapshot()
+    // Only now: after a failure the next whole-vault sync has to try again.
+    noteChangesInSnapshot = Math.max(noteChangesInSnapshot, included)
   } catch (err) {
     console.warn('[vaultSyncOrch] home snapshot regenerate failed', err)
   }

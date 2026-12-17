@@ -1,8 +1,12 @@
-// Tracks recent file writes initiated by this app so the fs-watcher driven
-// vault sync can ignore events it caused itself. Without this, every save
-// from inside the app (markdown editor, capability runner, webull writer,
-// auto-heal rewrites) bounces back as a chokidar event and triggers a full
-// incremental sync — death by feedback loop on chatty paths.
+// Tracks recent file writes made by this app, so that a listener on the vault
+// watcher can tell them from changes made outside it.
+//
+// Ask with the same form of path the write was recorded under. The app records
+// vault-relative paths (`notifyFileChanged`); the watcher reports absolute ones,
+// and asking with those never matches. `vaultExternalChangeBlock` does that today.
+//
+// The index sync does not ask: a save that came back through the watcher is how
+// most in-app saves get indexed (see `vaultLiveRefreshOrch`).
 //
 // Bounded ring buffer; entries expire after WINDOW_MS. Older entries get
 // trimmed on access so we never pay GC cost on the write path.

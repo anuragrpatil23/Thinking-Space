@@ -541,6 +541,41 @@ export async function forgetVaultFileFingerprints(paths: string[]): Promise<void
   await getDb().files.where('path').anyOf(paths).modify({ size: UNPROCESSED_FILE_SIZE })
 }
 
+export interface FileIndexChange {
+  put: VaultFileRecord[]
+  remove: string[]
+}
+
+/**
+ * Apply changes to the two file tables. Writes only what differs and says
+ * whether anything did: readers drop their copy of a table on any write.
+ */
+export async function applyFileIndexChanges(
+  change: { files: FileIndexChange; assets: FileIndexChange },
+): Promise<boolean> {
+  const db = getDb()
+  return db.transaction('rw', db.files, db.assets, async () => {
+    let wrote = false
+    for (const [table, { put, remove }] of [[db.files, change.files], [db.assets, change.assets]] as const) {
+      const before = await table.bulkGet(put.map(record => record.path))
+      const changed = put.filter((record, i) =>
+        before[i]?.mtime !== record.mtime || before[i]?.size !== record.size)
+      const gone = (await table.bulkGet(remove)).flatMap(record => record ? [record.path] : [])
+      if (changed.length > 0) await table.bulkPut(changed)
+      if (gone.length > 0) await table.bulkDelete(gone)
+      wrote ||= changed.length > 0 || gone.length > 0
+    }
+    return wrote
+  })
+}
+
+/** Whether either file table holds something inside `folder`, at any depth. */
+export async function hasIndexedFileUnder(folder: string): Promise<boolean> {
+  const db = getDb()
+  const inFiles = await db.files.where('path').startsWith(`${folder}/`).limit(1).count()
+  return inFiles > 0 || await db.assets.where('path').startsWith(`${folder}/`).limit(1).count() > 0
+}
+
 /** Key-only read — fastest way to get every known vault file path. */
 export async function getVaultFileIndexPaths(): Promise<string[]> {
   const db = getDb()
