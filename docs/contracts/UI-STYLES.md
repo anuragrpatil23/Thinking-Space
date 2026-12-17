@@ -50,7 +50,8 @@ them with `frontend/tests/styleDriftBaseline.json`:
 The baseline only goes down. Never raise it to make a change pass. Do not
 add a file to it by hand either. The private folder
 (`personal_extension/thinkingspace-personal`) is a separate repository and is
-not counted here.
+not counted here: it has its own guard and baseline in its `tests/`, run by
+the same `npx vitest run` (`style-drift.mjs --root <folder> --baseline <file>`).
 
 `npm run style:drift` prints the totals and the files with the most.
 

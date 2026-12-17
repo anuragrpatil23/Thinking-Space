@@ -51,30 +51,33 @@ export const KINDS = {
   },
 }
 
-function sourceFiles(dir) {
+function sourceFiles(dir, root) {
   const out = []
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
-    const rel = relative(SRC, full)
+    const rel = relative(root, full)
     if (ABSENT.some(folder => rel === folder || rel.startsWith(`${folder}/`))) continue
     if (SKIP.includes(rel)) continue
-    if (statSync(full).isDirectory()) out.push(...sourceFiles(full))
+    if (statSync(full).isDirectory()) out.push(...sourceFiles(full, root))
     else if (/\.(ts|tsx)$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name)) out.push(full)
   }
   return out
 }
 
-/** `{ 'path/from/src.tsx': { grey: 3, pixelFontSize: 1 } }`, files with nothing left out. */
-export function countStyleDrift() {
+/**
+ * `{ 'path/from/root.tsx': { grey: 3, pixelFontSize: 1 } }`, files with nothing left out.
+ * `root` is src/ by default; the private repository passes its own folder.
+ */
+export function countStyleDrift(root = SRC) {
   const counts = {}
-  for (const file of sourceFiles(SRC).sort()) {
+  for (const file of sourceFiles(root, root).sort()) {
     const text = readFileSync(file, 'utf-8')
     const entry = {}
     for (const [kind, { pattern }] of Object.entries(KINDS)) {
       const found = text.match(pattern)?.length ?? 0
       if (found) entry[kind] = found
     }
-    if (Object.keys(entry).length) counts[relative(SRC, file).split('\\').join('/')] = entry
+    if (Object.keys(entry).length) counts[relative(root, file).split('\\').join('/')] = entry
   }
   return counts
 }
@@ -86,9 +89,16 @@ export function totals(counts) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const counts = countStyleDrift()
+  // `--root <folder> --baseline <file>` for another tree (the private repository).
+  const option = (name) => {
+    const index = process.argv.indexOf(name)
+    return index === -1 ? undefined : process.argv[index + 1]
+  }
+  const root = option('--root') ?? SRC
+  const baseline = option('--baseline') ?? BASELINE
+  const counts = countStyleDrift(root)
   if (process.argv.includes('--write')) {
-    writeFileSync(BASELINE, `${JSON.stringify(counts, null, 1)}\n`)
+    writeFileSync(baseline, `${JSON.stringify(counts, null, 1)}\n`)
     console.log(`Baseline saved: ${Object.keys(counts).length} files.`)
   }
   console.log(totals(counts))
