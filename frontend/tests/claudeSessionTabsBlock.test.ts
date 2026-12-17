@@ -3,6 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { execFileSync } from 'child_process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { madeUpItermBlock } from './helpers/madeUpItermBlock'
 import { createClaudeSessionTabsBlock } from '../electron/src/lego_blocks/claudeSessionTabsBlock'
 
 // The rule under test (docs/contracts/SECURITY.md): an id goes in, and all that
@@ -24,7 +25,7 @@ function transcript(id: string, folder: string, entries: object[] = []) {
 }
 
 /** `iterm` answers what osascript is asked; the last word of a command is kept as the file it ran. */
-function setUp({ ps = '', iterm = () => 'shown', dead = [] as number[], now = () => 1_000_000 }: { ps?: string; iterm?: (kind: string, args: string[]) => string; dead?: number[]; now?: () => number } = {}) {
+function setUp({ ps = '', iterm = () => 'shown', dead = [] as number[], now = () => 1_000_000 }: { ps?: string; iterm?: (kind: string, args: string[], script: string) => string; dead?: number[]; now?: () => number } = {}) {
   const calls: Array<{ kind: string; args: string[]; launched?: string }> = []
   const run = vi.fn(async (program: string, args: string[], script = '') => {
     if (program === '/bin/ps') return ps
@@ -33,7 +34,7 @@ function setUp({ ps = '', iterm = () => 'shown', dead = [] as number[], now = ()
     const kind = script.includes('create tab') ? 'open' : script.includes('name of s') ? 'titles' : 'select'
     const file = kind === 'open' ? args[1].split(' ').pop()! : null
     calls.push({ kind, args: args.slice(1), ...(file ? { launched: readFileSync(file, 'utf8') } : {}) })
-    return iterm(kind, args.slice(1))
+    return iterm(kind, args.slice(1), script)
   })
   const tabs = createClaudeSessionTabsBlock({
     sessionsDir: join(root, 'sessions'), transcriptsDir: () => join(root, 'projects'), launchDir: join(root, 'launch'), isAlive: pid => !dead.includes(pid), run, now,
@@ -170,5 +171,44 @@ describe('showing a session', () => {
     expect((await tabs.show(A)).ok).toBe(false)
     expect(calls).toHaveLength(1)
     expect(readdirSync(join(root, 'launch'))).toEqual([])
+  })
+})
+
+describe('in an iTerm whose windows change places', () => {
+  const windows = () => [
+    { id: 11, tabs: [['/dev/ttys001'], ['/dev/ttys002']] },
+    { id: 22, tabs: [['/dev/ttys003'], ['/dev/ttys004', '/dev/ttys005'], ['/dev/ttys006']] },
+    { id: 33, tabs: [['/dev/ttys007'], ['/dev/ttys008'], ['/dev/ttys009']], isInDock: true },
+  ]
+  const show = async (tty: string, more: Parameters<typeof madeUpItermBlock>[1] = {}) => {
+    const iterm = madeUpItermBlock(windows(), more)
+    record(10)
+    const { tabs } = setUp({ ps: `  10 ${tty.slice(5)}  claude\n`, iterm: (_kind, args, script) => iterm.run(script, args) })
+    return { answer: await tabs.show(A), iterm }
+  }
+
+  it('goes to every tab, in front, behind or in the Dock', async () => {
+    for (const tty of windows().flatMap(window => window.tabs.flat())) {
+      const { answer, iterm } = await show(tty)
+      expect(answer, tty).toEqual({ ok: true, value: 'went-to-tab' })
+      expect(iterm.front(), tty).toBe(tty)
+    }
+  })
+
+  it('tries once more, and does not say it went there when it did not', async () => {
+    const slow = await show('/dev/ttys006', { ignoredSelections: 3 })
+    expect(slow.answer).toEqual({ ok: true, value: 'went-to-tab' })
+    expect(slow.iterm.front()).toBe('/dev/ttys006')
+    const stuck = await show('/dev/ttys006', { ignoredSelections: 99 })
+    expect(stuck.answer).toEqual({ ok: false, message: expect.stringContaining('did not go to it') })
+  })
+
+  it('opens a new tab in the window of its neighbour', async () => {
+    transcript(A, join(root, 'work'))
+    record(20, { sessionId: B })
+    const iterm = madeUpItermBlock(windows())
+    const { tabs } = setUp({ ps: '  20 ttys008  claude\n', iterm: (_kind, args, script) => iterm.run(script, args) })
+    expect(await tabs.show(A)).toEqual({ ok: true, value: 'opened-tab' })
+    expect(iterm.newTabsIn).toEqual([33])
   })
 })

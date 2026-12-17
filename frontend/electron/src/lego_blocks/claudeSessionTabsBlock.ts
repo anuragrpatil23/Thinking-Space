@@ -102,6 +102,13 @@ function readRecord(text: string, pid: number): OpenRecord | null {
 }
 
 // ── what iTerm is asked, with every value an argument ──
+//
+// A window is always named by its id. AppleScript keeps `w` in
+// `repeat with w in windows` as "window 2", and looks that up again at every
+// use. iTerm lists its windows front to back, so selecting one, taking one out
+// of the Dock or a click by the person makes "window 2" another window, and
+// everything read or selected through it after that is in the wrong one. Tabs
+// and sessions keep their places inside a window, so there a number is safe.
 
 /** The titles of the tabs on these terminals, as `tty<TAB>title` lines. Titles only, never what a tab shows. */
 const TITLES = `on run argv
@@ -109,10 +116,13 @@ const TITLES = `on run argv
   set gap to character id 9
   if application "iTerm" is not running then return out
   tell application "iTerm"
-    repeat with w in windows
-      repeat with t in tabs of w
-        repeat with s in sessions of t
-          if argv contains (tty of s) then set out to out & (tty of s) & gap & (name of s) & linefeed
+    set ids to id of windows
+    repeat with i from 1 to count of ids
+      set w to item i of ids
+      repeat with t from 1 to count of tabs of window id w
+        repeat with s from 1 to count of sessions of tab t of window id w
+          set here to tty of session s of tab t of window id w
+          if argv contains here then set out to out & here & gap & (name of session s of tab t of window id w) & linefeed
         end repeat
       end repeat
     end repeat
@@ -120,26 +130,41 @@ const TITLES = `on run argv
   return out
 end run`;
 
-/** Bring the tab on one terminal forward, out of the Dock too. */
+/**
+ * Bring the tab on one terminal forward, out of the Dock too. First it is
+ * found, with nothing selected; then it is selected from the inside out, the
+ * window last. "shown" is what iTerm says afterwards, not what was asked of it.
+ */
 const SELECT = `on run argv
+  set asked to item 1 of argv
+  set atWindow to missing value
   if application "iTerm" is not running then return "none"
   tell application "iTerm"
-    repeat with w in windows
-      repeat with t in tabs of w
-        repeat with s in sessions of t
-          if tty of s is item 1 of argv then
-            if miniaturized of w then set miniaturized of w to false
-            select w
-            select t
-            select s
-            activate
-            return "shown"
+    set ids to id of windows
+    repeat with i from 1 to count of ids
+      set w to item i of ids
+      repeat with t from 1 to count of tabs of window id w
+        repeat with s from 1 to count of sessions of tab t of window id w
+          if tty of session s of tab t of window id w is asked then
+            set atWindow to w
+            set atTab to t
+            set atSession to s
           end if
         end repeat
       end repeat
     end repeat
+    if atWindow is missing value then return "none"
+    repeat 2 times
+      if miniaturized of window id atWindow then set miniaturized of window id atWindow to false
+      select session atSession of tab atTab of window id atWindow
+      select tab atTab of window id atWindow
+      select window id atWindow
+      activate
+      if tty of current session of current window is asked then return "shown"
+      delay 0.3
+    end repeat
   end tell
-  return "none"
+  return "missed"
 end run`;
 
 /** Run a command in a new tab: beside the first of the given terminals that is found, else in the front window. */
@@ -147,11 +172,13 @@ const OPEN = `on run argv
   set cmd to item 1 of argv
   set target to missing value
   tell application "iTerm"
-    repeat with w in windows
+    set ids to id of windows
+    repeat with i from 1 to count of ids
+      set w to item i of ids
       if target is missing value then
-        repeat with t in tabs of w
-          repeat with s in sessions of t
-            if argv contains (tty of s) then set target to id of w
+        repeat with t from 1 to count of tabs of window id w
+          repeat with s from 1 to count of sessions of tab t of window id w
+            if argv contains (tty of session s of tab t of window id w) then set target to w
           end repeat
         end repeat
       end if
@@ -301,7 +328,9 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   async function showOpen(record: OpenRecord, all: OpenRecord[]): Promise<ClaudeSessionShownBlock> {
     const running = await processes();
     const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
-    if (tty && await iterm(SELECT, [tty]) === 'shown') return 'went-to-tab';
+    const said = tty ? await iterm(SELECT, [tty]) : 'none';
+    if (said === 'shown') return 'went-to-tab';
+    if (said === 'missed') throw new Problem('That session is open in an iTerm tab, but iTerm did not go to it. Try again, or look for it there.');
     // Never a second copy of a session that is open somewhere else.
     if (!record.isBackground) throw new Problem('That session is open, but not in an iTerm tab.');
     if (!record.jobId) throw new Problem('That session runs in the background, and how to open it is not known.');
