@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 export default function ExplorerNumberBlock({ value, kind, selected = false }: {
   value: number
   kind: 'folder' | 'folder-open' | 'file'
-  /** The open file: the disc is more of the row's own tint. */
+  /** The open file: the disc is the accent itself, the row's one strong point. */
   selected?: boolean
 }) {
   const isFile = kind === 'file'
@@ -24,7 +24,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
       )}
     >
       {isFile ? (
-        <span aria-hidden="true" className={cn('absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full', selected ? 'bg-selected-accent' : 'bg-foreground/10')} />
+        <span aria-hidden="true" className={cn('absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full', selected ? 'bg-selected-accent-solid' : 'bg-foreground/10')} />
       ) : (
         /* Solid whatever the icon style: the number needs a ground. */
         <ExplorerFolderShapeBlock open={kind === 'folder-open'} className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2" />
@@ -35,7 +35,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
           /* Centred on the folder's front panel, which sits lower when open. */
           isFile ? 'text-mini' : kind === 'folder-open' ? 'top-[2.5px] text-mini' : 'top-px text-mini',
           /* 4.5:1 on its disc in every theme (tests/themeContrast.test.ts). */
-          !isFile ? 'text-white dark:text-background' : selected ? 'text-foreground' : 'text-foreground/80',
+          !isFile ? 'text-white dark:text-background' : selected ? 'text-selected-accent-digit' : 'text-foreground/80',
         )}
       >
         {value}

@@ -82,6 +82,37 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** What macOS fills a selected row with, for each accent in System Settings. */
+const MAC_ACCENTS = {
+  light: { blue: '#0064e1', purple: '#7d2a7e', pink: '#d93b86', red: '#c4262b', orange: '#d96b0a', yellow: '#e1ac15', green: '#4da033', graphite: '#808080' },
+  dark: { blue: '#0059d1', purple: '#803482', pink: '#c93379', red: '#d13539', orange: '#c96003', yellow: '#d19e00', green: '#43932a', graphite: '#7a7a7a' },
+}
+const OWN_PICKS = { 'bright yellow': '#ffd60a', 'old pink': '#c73773', navy: '#101a4d', black: '#000000', white: '#ffffff' }
+
+/** Björn Ottosson's matrices: https://bottosson.github.io/posts/oklab/ */
+function toOklch(colour: Rgb): [number, number, number] {
+  const [r, g, b] = colour.map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, bb), Math.atan2(bb, a) * 180 / Math.PI]
+}
+
+/** Cut to sRGB, as Chromium does with what the screen cannot show. */
+function fromOklch([L, c, h]: [number, number, number]): Rgb {
+  const [a, b] = [c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map(v => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))) as Rgb
+}
+
 // Ink is dark whatever the colour mode (DARK_THEMES in uiThemeOrch).
 const CASES = UI_THEME_OPTIONS_BLOCK.flatMap(({ id }) => (id === 'ink' ? [true] : [false, true]).map(dark => ({ theme: id, dark })))
 
@@ -183,20 +214,42 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
 
   it("the explorer's open file reads in any colour picked for it", () => {
     const low: string[] = []
-    const [fill, icon] = dark ? [0.34, 0.6] : [0.16, 0.85]
-    const toward: Rgb = dark ? [1, 1, 1] : [0, 0, 0]
-    for (const hue of ['#0063e1', '#b9501a', '#c73773', '#2f9e44', '#8e44ad', '#808080', '#ffd60a', '#000000', '#ffffff']) {
+    const number = (name: string) => {
+      const value = Number(page.get(name))
+      expect(value, name).toBeGreaterThan(0)
+      return value
+    }
+    expect(page.get('--selected-accent')).toContain('oklch(from')
+    const limit = (name: string) => /(min|max)\(l, ([\d.]+)\)/.exec(page.get(name)!)
+    const clampL = (l: number, rule: RegExpExecArray | null) => (rule ? Math[rule[1] as 'min' | 'max'](l, Number(rule[2])) : l)
+    for (const [name, hue] of Object.entries({ ...MAC_ACCENTS[dark ? 'dark' : 'light'], ...OWN_PICKS })) {
       const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
+      const [l, c, h] = toOklch(picked)
+      const leaning = h + 16 * Math.max(0, Math.cos((h - 52) * Math.PI / 180)) ** 24
+      const row = fromOklch([number('--selected-accent-l'), Math.min(c, number('--selected-accent-c')), leaning])
+      const disc = fromOklch([clampL(l, limit('--selected-accent-solid')), c, h])
+      const digit: Rgb = luminance(disc) < 0.179 ? [1, 1, 1] : [0, 0, 0]
+      const icon = fromOklch([clampL(l, limit('--selected-accent-icon')), c, h])
+      for (const [what, ratio, least] of [
+        ['name', contrast(rgb(page, '--foreground'), row), 4.5],
+        ['number', contrast(digit, disc), 4.5],
+        ['icon', contrast(icon, row), 3],
+      ] as Array<[string, number, number]>) if (ratio < least) low.push(`${what} on ${name}: ${ratio.toFixed(2)}`)
+      // Never a solid bar, and a grey stays grey.
+      if (dark ? luminance(row) > 0.12 : luminance(row) < 0.6) low.push(`${name} is too strong: ${luminance(row).toFixed(2)}`)
+      if (c < 0.01 && Math.max(...row) - Math.min(...row) > 0.02) low.push(`${name} is not grey`)
+    }
+    expect(low).toEqual([])
+  })
+
+  it('the open file reads where the browser cannot make that colour', () => {
+    const low: string[] = []
+    for (const [name, hue] of Object.entries(MAC_ACCENTS[dark ? 'dark' : 'light'])) {
+      const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
+      const fill = dark ? 0.34 : 0.16
       const row = over(picked, fill, rgb(page, '--background'))
-      const text = contrast(rgb(page, '--foreground'), row)
-      if (text < 4.5) low.push(`text on ${hue}: ${text.toFixed(2)}`)
-      // A very pale or very dark pick cannot give a 3:1 icon on its own ground.
-      if (['#ffd60a', '#000000', '#ffffff'].includes(hue)) continue
-      // Its number lies on one more coat of the same tint.
-      const digit = contrast(rgb(page, '--foreground'), over(picked, fill, row))
-      if (digit < 4.5) low.push(`number on ${hue}: ${digit.toFixed(2)}`)
-      const edge = contrast(over(picked, icon, toward), row)
-      if (edge < 3) low.push(`icon for ${hue}: ${edge.toFixed(2)}`)
+      const ratio = contrast(rgb(page, '--foreground'), over(picked, fill, row))
+      if (ratio < 4.5) low.push(`number on ${name}: ${ratio.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })

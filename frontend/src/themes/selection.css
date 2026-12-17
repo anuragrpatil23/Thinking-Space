@@ -11,6 +11,8 @@
   /* The colour picked in Settings, else the Mac's accent (useSelectionColorBlock). */
   --selected-accent: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 16%, transparent);
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 85%, black);
+  --selected-accent-solid: var(--selected-accent);
+  --selected-accent-digit: hsl(var(--foreground));
 }
 
 /* Their ground is near white, so the tile's own edge and shadow are a little
@@ -33,4 +35,36 @@ html[data-ltm-theme='kraft']:not(.dark) {
 html.dark[data-ltm-theme='ink'],
 body.dark[data-ltm-theme='ink'] {
   --raised: 221 25% 35%;
+}
+
+/* The open file's colour, made by lightness and chroma where the browser can.
+   What the Mac reports is a deep shade of its accent, and a deep shade thinned
+   with transparency, as above, is a dull one. Here it keeps its hue and gets a
+   fixed lightness; a grey has no chroma to keep and stays grey. Every Mac
+   accent is checked in tests/themeContrast.test.ts. */
+@supports (color: oklch(from red l calc(c * pow(cos(1deg), 2)) h)) {
+  /* Both, or the plain mix that `.dark` sets above would win in the dark. */
+  :root,
+  .dark {
+    --selected-accent-l: 0.905;
+    --selected-accent-c: 0.075;
+    /* A pale orange looks pink unless its hue leans to yellow: up to 16 degrees
+       around hue 52, next to nothing at red (27) and yellow (80). */
+    --selected-accent-h: calc(h + 16 * pow(max(0, cos((h - 52) * 1deg)), 24));
+    --selected-accent: oklch(from var(--ltm-explorer-selected-color, #0063e1) var(--selected-accent-l) min(c, var(--selected-accent-c)) var(--selected-accent-h));
+    --selected-accent-icon: oklch(from var(--ltm-explorer-selected-color, #0063e1) min(l, 0.55) c h);
+    /* The disc behind a number is the accent itself, the digit white or black,
+       whichever reads: the two are equal at a luminance of 0.179. */
+    --selected-accent-solid: var(--ltm-explorer-selected-color, #0063e1);
+    --selected-accent-white: clamp(0, (0.179 - 0.2126 * r - 0.7152 * g - 0.0722 * b) * 9999, 1);
+    --selected-accent-digit: color(from var(--selected-accent-solid) srgb-linear var(--selected-accent-white) var(--selected-accent-white) var(--selected-accent-white));
+  }
+
+  .dark {
+    --selected-accent-l: 0.4;
+    --selected-accent-c: 0.1;
+    --selected-accent-icon: oklch(from var(--ltm-explorer-selected-color, #0063e1) max(l, 0.72) c h);
+    /* Lifted, or a deep accent would sink into its own row. */
+    --selected-accent-solid: oklch(from var(--ltm-explorer-selected-color, #0063e1) max(l, 0.64) c h);
+  }
 }
