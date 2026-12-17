@@ -5,7 +5,7 @@ Code that is for one person, kept apart from the shared product folders. Four th
 | Folder | What it is | Who owns it |
 |---|---|---|
 | `components/`, `services/`, `pages/` | **F9**: the owner's market workspace (the `/webull` route), public code | this repository |
-| `thinkingspace-personal/` | the owner's private views (Gaps, Study, Sim, si-research, …) | its own private repository, cloned here; ignored by this one |
+| `thinkingspace-personal/` | the owner's private views (Gaps, Study, Sim, si-research, …), and their own personal tabs in its `tabs/` | its own private repository, cloned here; ignored by this one |
 | `starter-tabs/` | sample **personal tabs**: working tabs to copy from; shown by the dev server, or when Settings → Developer → "Show sample tabs" is on | this repository |
 | `my-tabs/` | a person's own **personal tabs** | their own repository, cloned here; ignored by this one |
 
@@ -14,6 +14,9 @@ Code that is for one person, kept apart from the shared product folders. Four th
 To build or change one, follow `.claude/skills/build-personal-tab/SKILL.md`. Everything about
 them is in `docs/personal-tabs/`. In short: a tab is one folder with a `tab.tsx`; the app finds
 it on disk, gives it a rail icon and a route, and nothing outside the folder is edited.
+
+The owner's tabs are in `thinkingspace-personal/tabs/<id>/`, not in `my-tabs/`: they already have a
+private repository, and one is enough. The rules are the same, and `npm run tabs:check` reads both.
 
 ## F9
 

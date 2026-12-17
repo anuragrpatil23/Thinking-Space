@@ -53,6 +53,8 @@ frontend/src/personal_extension/
 
 The app finds every `my-tabs/<id>/tab.tsx` by itself (`frontend/src/components/lego_blocks/units/personalTabsBlock.ts`) and gives it a rail icon, an address (`/tab/<id>`) and an entry in ⌘K. **Adding a tab never edits a file outside `my-tabs/`.** That is why app updates cannot conflict with a tab.
 
+The app's owner has no `my-tabs/`: their private repository, `thinkingspace-personal/`, is already there, so their tabs are in its `tabs/<id>/`, found and checked the same way. If that folder exists in the checkout, put a tab there, commit it there, and do not create another repository.
+
 A tab's data is not in this folder. It is in the vault: under `personal-tabs/<id>/`, or in a folder the person already keeps for that part of their life ([DATA.md](DATA.md)).
 
 ## Setting up, once per computer

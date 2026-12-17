@@ -112,6 +112,7 @@ export function TextAreaFieldBlock({
   rows = 3,
   maxRows = 12,
   disabled,
+  autoFocus,
   ...chrome
 }: FieldChromeProps & {
   value: string
@@ -120,6 +121,7 @@ export function TextAreaFieldBlock({
   rows?: number
   maxRows?: number
   disabled?: boolean
+  autoFocus?: boolean
 }) {
   const labelId = useId()
   const frameRef = useRef<HTMLDivElement | null>(null)
@@ -135,6 +137,7 @@ export function TextAreaFieldBlock({
       >
         <InlineEditorBlock
           ref={editorRef}
+          autoFocus={autoFocus}
           value={value}
           onChange={onChange}
           onCommit={() => frameRef.current?.closest('form')?.requestSubmit()}

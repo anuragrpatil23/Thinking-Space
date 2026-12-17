@@ -4,14 +4,14 @@ import { createGithubThreadsBlock } from '../electron/src/lego_blocks/githubThre
 // The rule under test (docs/contracts/SECURITY.md): the saved GitHub token
 // writes only issues, only in the `threads` repository of its own account.
 
-const listed = (login = 'ada', repository: unknown = { issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } }) =>
+const listed = (login = 'ada', repository: unknown = { isPrivate: true, issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } }) =>
   ({ data: { viewer: { login, repository } } })
 
-function setUp(answers: Array<{ status?: number; body?: unknown }> = [], token: string | null = 'github_pat_secret') {
+function setUp(answers: Array<{ status?: number; body?: unknown; headers?: Record<string, string> }> = [], token: string | null = 'github_pat_secret') {
   const queue = [...answers]
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => {
-    const { status = 200, body = listed() } = queue.shift() ?? {}
-    return new Response(body === null ? null : JSON.stringify(body), { status })
+    const { status = 200, body = listed(), headers } = queue.shift() ?? {}
+    return new Response(body === null ? null : JSON.stringify(body), { status, headers })
   })
   return { fetch, threads: createGithubThreadsBlock({ fetch, token: async () => token }) }
 }
@@ -66,8 +66,39 @@ describe('GitHub threads', () => {
 
   it('reads every page', async () => {
     const node = (number: number) => ({ number, title: 't', body: 'b', state: 'OPEN', createdAt: '2026-12-17T00:00:00Z', parent: null, labels: { nodes: [{ name: 'channel' }] }, comments: { totalCount: 0, nodes: [] } })
-    const page = (number: number, hasNextPage: boolean) => ({ body: listed('ada', { issues: { pageInfo: { hasNextPage, endCursor: 'next' }, nodes: [node(number)] } }) })
+    const page = (number: number, hasNextPage: boolean) => ({ body: listed('ada', { isPrivate: true, issues: { pageInfo: { hasNextPage, endCursor: 'next' }, nodes: [node(number)] } }) })
     const answer = await setUp([page(1, true), page(2, false)]).threads.list()
     expect(answer.ok && answer.value.map(issue => issue.number)).toEqual([1, 2])
+  })
+
+  it('neither reads nor posts when the repository is public', async () => {
+    const open = { isPrivate: false, issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } }
+    const { fetch, threads } = setUp([{ body: listed('ada', open) }, { body: listed('ada', open) }])
+    expect(await threads.list()).toMatchObject({ ok: false, problem: 'failed' })
+    expect((await threads.comment(1, 'hello')).ok).toBe(false)
+    expect(asked(fetch).filter(line => !line.endsWith('/graphql'))).toEqual([])
+  })
+
+  it('refuses a label that would climb to another address', async () => {
+    const { fetch, threads } = setUp()
+    expect((await threads.removeLabel(9, '.')).ok).toBe(false)
+    expect((await threads.removeLabel(9, '..')).ok).toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('counts a label that is already off as taken off', async () => {
+    expect(await setUp([{}, { status: 404, body: {} }]).threads.removeLabel(9, 'waiting')).toMatchObject({ ok: true })
+  })
+
+  it('does not blame the token for a busy or failing GitHub', async () => {
+    expect(await setUp([{}, { status: 403, body: {}, headers: { 'retry-after': '60' } }]).threads.comment(1, 'hello')).toMatchObject({ ok: false, problem: 'failed' })
+    expect(await setUp([{ status: 403, body: {}, headers: { 'x-ratelimit-remaining': '0' } }]).threads.list()).toMatchObject({ ok: false, problem: 'failed' })
+    expect(await setUp([{ body: { data: null, errors: [{ type: 'RATE_LIMITED' }] } }]).threads.list()).toMatchObject({ ok: false, problem: 'failed' })
+  })
+
+  it('closes a topic it could not put inside another, instead of leaving it loose', async () => {
+    const { fetch, threads } = setUp([{}, { body: { id: 91, number: 9 } }, { status: 500, body: {} }, {}])
+    expect((await threads.open(7, 'A question?', 'Some words')).ok).toBe(false)
+    expect(asked(fetch).slice(-1)[0]).toBe('PATCH https://api.github.com/repos/ada/threads/issues/9')
   })
 })

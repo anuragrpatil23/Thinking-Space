@@ -30,7 +30,9 @@ Read `docs/personal-tabs/README.md`, section "When to offer one".
 
 ## Step 2: Set up (skip what already exists)
 
-Check, in this order:
+If `personal_extension/thinkingspace-personal/` exists, this is the app owner's checkout. Their tabs go in `thinkingspace-personal/tabs/<id>/`, in that repository, with its notes in its own `docs/`; read `thinkingspace-personal/tabs/README.md`, use that folder wherever this skill says `my-tabs/`, and create no repository. Skip to step 3.
+
+Otherwise check, in this order:
 
 ```bash
 ls frontend/src/personal_extension/my-tabs/.git        # exists → the tabs repository is there

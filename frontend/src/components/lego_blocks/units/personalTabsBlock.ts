@@ -1,11 +1,15 @@
 import { collectPersonalTabsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { areSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabsSettingBlock'
 
-// Finds the personal tabs present in this checkout. Two folders are looked in:
+// Finds the personal tabs present in this checkout. Three folders are looked in:
 //
 //   personal_extension/my-tabs/<id>/tab.tsx        the person's own tabs. The folder is their
 //                                                  own git repository, ignored by this one,
 //                                                  so app updates never touch it.
+//   personal_extension/thinkingspace-personal/tabs/<id>/tab.tsx
+//                                                  the owner's own tabs, kept in the private
+//                                                  repository they already have, so they need
+//                                                  no second one. Ignored by this one too.
 //   personal_extension/starter-tabs/<id>/tab.tsx   the sample tabs that ship with the app: what
 //                                                  an agent copies from, not part of anyone's
 //                                                  app. Shown by the dev server, and in the
@@ -18,9 +22,10 @@ import { areSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabs
 // missing its glob matches nothing and there are simply no tabs.
 
 const OWN_TAB_MODULES = import.meta.glob('../../../personal_extension/my-tabs/*/tab.{ts,tsx}', { eager: true })
+const PRIVATE_TAB_MODULES = import.meta.glob('../../../personal_extension/thinkingspace-personal/tabs/*/tab.{ts,tsx}', { eager: true })
 const SAMPLE_TAB_MODULES = import.meta.glob('../../../personal_extension/starter-tabs/*/tab.{ts,tsx}', { eager: true })
 
-const collected = collectPersonalTabsBlock({ ...(areSampleTabsShownBlock() ? SAMPLE_TAB_MODULES : {}), ...OWN_TAB_MODULES })
+const collected = collectPersonalTabsBlock({ ...(areSampleTabsShownBlock() ? SAMPLE_TAB_MODULES : {}), ...OWN_TAB_MODULES, ...PRIVATE_TAB_MODULES })
 
 /** Every usable tab, in list order. */
 export const PERSONAL_TABS_BLOCK = collected.tabs

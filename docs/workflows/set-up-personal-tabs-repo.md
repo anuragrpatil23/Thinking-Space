@@ -4,6 +4,9 @@
 does not exist yet (or exists without its docs). Once per person; on a second computer it is one
 `git clone`.
 
+**Not when** `personal_extension/thinkingspace-personal/` exists: that is the app
+owner's private repository, and their tabs go in its `tabs/` folder. There is nothing to set up.
+
 A person's tabs live in their own git repository, cloned into the app's source at
 `frontend/src/personal_extension/my-tabs/`. The app's repository ignores that folder, so the
 app can update without touching their tabs. The repository is laid out the same way as this

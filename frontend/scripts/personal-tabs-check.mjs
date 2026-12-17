@@ -23,7 +23,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/starter-tabs']
+const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/starter-tabs']
 const KIT_IMPORT = '@/components/kit'
 const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
 const TAB_ID = /^[a-z0-9][a-z0-9-]{0,39}$/

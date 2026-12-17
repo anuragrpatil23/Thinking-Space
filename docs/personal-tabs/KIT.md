@@ -299,7 +299,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 |---|---|
 | `InlineEditorBlock` | Typing in place, with no label: a note on a number, a cell, the words in a box on a board. Writes like New Note (same gliding caret, selection, dimmed `**` marks, undo) in the page's own type. `onCommit` on Enter, `onCancel` on Esc, `onBlur` for "click away saves"; `multiline` + `submitOn`; `surface="field"` for a quiet well in a popover. Call `preloadInlineEditorBlock()` on the gesture that opens it (right-click, hover, double-click). `InlineEditorBlockHandle` gives `focus()`; `InlineEditorBlockProps` lists the rest. Every text box in the app should be this; do not style a `<textarea>`. |
 | `TextFieldBlock` | One line of text. `onEnter` for "type and add". Types through `InlineEditorBlock`. |
-| `TextAreaFieldBlock` | Several lines. Grows as typed; Cmd/Ctrl-Enter submits the form. Types through `InlineEditorBlock`. |
+| `TextAreaFieldBlock` | Several lines. Grows as typed; Cmd/Ctrl-Enter submits the form; `autoFocus` starts in it. Types through `InlineEditorBlock`. |
 | `NumberFieldBlock` | A number or nothing (`null`). `unit` shows "kg" inside the field. |
 | `DateFieldBlock` | A day, as the `YYYY-MM-DD` a `date` field stores. |
 | `SelectFieldBlock` | One of a fixed handful. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |

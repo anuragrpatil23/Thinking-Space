@@ -1677,8 +1677,6 @@ ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlo
 ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));
 ipcMain.handle('githubSource:tokenClear', async () => githubLinkedSourceMainBlock.tokenClear());
 
-// Secrets a personal tab saves (docs/contracts/SECURITY.md): each is bound to one host,
-// main alone uses it, and the renderer never reads a value back.
 // -- The person's own `threads` repository: five fixed actions on its issues, with the saved GitHub token --
 const githubThreads = createGithubThreadsBlock({ fetch: (url, init) => net.fetch(url, init) as unknown as Promise<Response>, token: readGithubTokenBlock });
 ipcMain.handle('githubThreads:list', async () => githubThreads.list());
@@ -1686,6 +1684,9 @@ ipcMain.handle('githubThreads:comment', async (_event, number: unknown, body: un
 ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unknown, body: unknown) => githubThreads.open(parent, title, body));
 ipcMain.handle('githubThreads:close', async (_event, number: unknown) => githubThreads.close(number));
 ipcMain.handle('githubThreads:removeLabel', async (_event, number: unknown, label: unknown) => githubThreads.removeLabel(number, label));
+
+// Secrets a personal tab saves (docs/contracts/SECURITY.md): each is bound to one host,
+// main alone uses it, and the renderer never reads a value back.
 ipcMain.handle('tabSecrets:status', async (_event, tab: unknown, name: unknown) => readTabSecretStatusBlock(tab, name));
 ipcMain.handle('tabSecrets:save', async (_event, tab: unknown, name: unknown, value: unknown, host: unknown) => saveTabSecretBlock(tab, name, value, host));
 ipcMain.handle('tabSecrets:clear', async (_event, tab: unknown, name: unknown) => clearTabSecretBlock(tab, name));

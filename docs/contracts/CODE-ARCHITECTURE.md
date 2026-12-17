@@ -56,7 +56,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   "no barrels"). It is the only app import a personal tab may use. Everything it exports has
   an entry in `docs/personal-tabs/KIT.md`; `frontend/tests/kitCatalog.test.ts` keeps the two
   the same list.
-- A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `starter-tabs/<id>/`) is one
+- A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `starter-tabs/<id>/`, and the owner's `thinkingspace-personal/tabs/<id>/`) is one
   folder, found on disk (`personalTabsBlock.ts`). Adding one edits no file outside its folder.
   It imports only the kit, `react`, `lucide-react` and its own files, and keeps data only
   through the kit's data hooks. `npm run tabs:check` (`frontend/scripts/personal-tabs-check.mjs`)

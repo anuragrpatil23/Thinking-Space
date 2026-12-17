@@ -8,12 +8,15 @@
 //
 // The repository is never named by the caller. It is the one called `threads`
 // that belongs to the token's own account, as GitHub answers it, so no caller
-// can point this at another repository the token happens to reach. The caller
-// passes numbers and words, each checked; never an address, a header or a token.
+// can point this at another repository the token happens to reach. It must be
+// private: someone can own a public repository that happens to be called
+// `threads`, and these are conversations. The caller passes numbers and words,
+// each checked; never an address, a header or a token.
 
 const API = 'https://api.github.com';
 const REPO = 'threads';
 const PAGE_LIMIT = 40;
+const TIMEOUT_MS = 30_000;
 const MAX_TITLE = 250;
 const MAX_BODY = 60_000;
 
@@ -40,6 +43,7 @@ class Problem extends Error {
 
 const LIST_QUERY = `query($after: String) {
   viewer { login repository(name: "${REPO}", followRenames: false) {
+    isPrivate
     issues(first: 50, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
       pageInfo { hasNextPage endCursor }
       nodes {
@@ -51,15 +55,17 @@ const LIST_QUERY = `query($after: String) {
   } }
 }`;
 
+interface IssuesPage {
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  nodes: Array<null | {
+    number: number; title: string; body: string; state: string; createdAt: string; parent: { number: number } | null;
+    labels: { nodes: Array<{ name: string }> };
+    comments: { totalCount: number; nodes: Array<null | { id: string; body: string; createdAt: string }> };
+  }>;
+}
+
 interface ListAnswer {
-  data?: { viewer?: { login: string; repository: null | { issues: {
-    pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    nodes: Array<{
-      number: number; title: string; body: string; state: string; createdAt: string; parent: { number: number } | null;
-      labels: { nodes: Array<{ name: string }> };
-      comments: { totalCount: number; nodes: Array<{ id: string; body: string; createdAt: string }> };
-    }>;
-  } } } };
+  data?: null | { viewer?: null | { login: string; repository: null | { isPrivate: boolean; issues: IssuesPage } } };
 }
 
 const issueNumber = (value: unknown): number => {
@@ -73,6 +79,17 @@ const words = (value: unknown, limit: number): string => {
   return value;
 };
 
+/** A label's place in an address. "." and ".." are not names there: they would climb to another address. */
+const labelName = (value: unknown): string => {
+  const label = words(value, 50);
+  if (/^\.+$/.test(label)) throw new Problem('failed', 'That label is not valid.');
+  return encodeURIComponent(label);
+};
+
+/** GitHub says 403 both for "not allowed" and for "too many requests"; only its headers tell them apart. */
+const isTooMany = (response: Response): boolean =>
+  response.status === 429 || (response.status === 403 && (response.headers.has('retry-after') || response.headers.get('x-ratelimit-remaining') === '0'));
+
 export function createGithubThreadsBlock(deps: {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   token: () => Promise<string | null>;
@@ -85,6 +102,7 @@ export function createGithubThreadsBlock(deps: {
       method,
       // Following a redirect could carry the token to another site.
       redirect: 'error',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
@@ -94,6 +112,10 @@ export function createGithubThreadsBlock(deps: {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.status === 401) throw new Problem('no-access', 'GitHub did not accept the saved token. It may have expired.');
+    if (isTooMany(response)) throw new Problem('failed', 'GitHub has been asked too often. Try again in a few minutes.');
+    // A label that is already off is what was wanted: a session may have taken it off a moment ago.
+    if (response.status === 404 && method === 'DELETE') return null;
+    if (response.status === 410) throw new Problem('failed', 'That topic is no longer on GitHub.');
     if (response.status === 403 || response.status === 404) {
       throw path === 'graphql'
         ? new Problem('no-access', `The saved token cannot see your ${REPO} repository.`)
@@ -110,20 +132,26 @@ export function createGithubThreadsBlock(deps: {
     return token;
   }
 
-  async function page(token: string, after: string | null) {
+  async function page(token: string, after: string | null): Promise<{ login: string; issues: IssuesPage }> {
     const answer = await ask(token, 'POST', 'graphql', { query: LIST_QUERY, variables: { after } }) as ListAnswer;
     const viewer = answer.data?.viewer;
-    if (!viewer?.repository) throw new Problem('no-access', `The saved token cannot see your ${REPO} repository.`);
+    // No account in the answer means GitHub could not answer, not that the token lacks something.
+    if (!viewer) throw new Problem('failed', 'GitHub could not answer. Try again in a moment.');
+    if (!viewer.repository) throw new Problem('no-access', `The saved token cannot see your ${REPO} repository.`);
     if (!/^[A-Za-z0-9-]{1,39}$/.test(viewer.login)) throw new Problem('failed', 'GitHub gave no usable account name.');
+    if (viewer.repository.isPrivate !== true) {
+      owner = null;
+      throw new Problem('failed', `Your ${REPO} repository on GitHub is public, so nothing is read or posted there. Make it private first.`);
+    }
     owner = { token, login: viewer.login };
-    return viewer.repository.issues;
+    return { login: viewer.login, issues: viewer.repository.issues };
   }
 
   /** The address of something in the person's own `threads`; the only place an address is put together. */
   async function write(method: string, below: string, body?: unknown): Promise<unknown> {
     const token = await savedToken();
-    if (owner?.token !== token) await page(token, null);
-    return ask(token, method, `repos/${owner!.login}/${REPO}/issues${below}`, body);
+    const login = owner?.token === token ? owner.login : (await page(token, null)).login;
+    return ask(token, method, `repos/${login}/${REPO}/issues${below}`, body);
   }
 
   async function answered<T>(work: () => Promise<T>): Promise<GithubThreadsAnswerBlock<T>> {
@@ -141,14 +169,15 @@ export function createGithubThreadsBlock(deps: {
       const issues: GithubThreadIssueBlock[] = [];
       let after: string | null = null;
       for (let turn = 0; turn < PAGE_LIMIT; turn += 1) {
-        const { nodes, pageInfo } = await page(token, after);
+        const { nodes, pageInfo }: IssuesPage = (await page(token, after)).issues;
         for (const node of nodes) {
+          if (!node) continue;
           issues.push({
             number: node.number, title: node.title, body: node.body, open: node.state === 'OPEN', createdAt: node.createdAt,
             parent: node.parent?.number ?? null,
             labels: node.labels.nodes.map(label => label.name),
             commentCount: node.comments.totalCount,
-            comments: node.comments.nodes,
+            comments: node.comments.nodes.filter(comment => comment !== null),
           });
         }
         if (!pageInfo.hasNextPage) break;
@@ -163,14 +192,20 @@ export function createGithubThreadsBlock(deps: {
     open: (parent: unknown, title: unknown, body: unknown) => answered(async () => {
       const under = issueNumber(parent);
       const made = await write('POST', '', { title: words(title, MAX_TITLE), body: words(body, MAX_BODY) }) as { id: number; number: number };
-      await write('POST', `/${under}/sub_issues`, { sub_issue_id: made.id });
+      try {
+        await write('POST', `/${under}/sub_issues`, { sub_issue_id: made.id });
+      } catch (error) {
+        // Outside any channel nobody would ever see it, and trying again would make a second one.
+        await write('PATCH', `/${issueNumber(made.number)}`, { state: 'closed' }).catch(() => null);
+        throw error;
+      }
       return made.number;
     }),
     close: (number: unknown) => answered(async () => {
       await write('PATCH', `/${issueNumber(number)}`, { state: 'closed' });
     }),
     removeLabel: (number: unknown, label: unknown) => answered(async () => {
-      await write('DELETE', `/${issueNumber(number)}/labels/${encodeURIComponent(words(label, 50))}`);
+      await write('DELETE', `/${issueNumber(number)}/labels/${labelName(label)}`);
     }),
   };
 }
