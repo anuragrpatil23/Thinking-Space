@@ -125,6 +125,15 @@ corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a bu
 had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
 checkbox or a badge.
 
+## Motion
+
+Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only
+(`themes/motion.css`), and not at all with reduced motion. A dialog grows from where it
+was asked for (`ltm-opens` with `useOpensFromBlock`), a menu from the corner it hangs
+on (`ltm-popover` does it), a side panel from its edge. Under them lies `ltm-scrim`, a
+plain dim: blurring the whole window is redone for every change beneath it. Nothing
+loops, and nothing moves in a list or a table because of data.
+
 ## Type: four levels
 
 | What | Class | Piece that has it |

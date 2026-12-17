@@ -14,8 +14,8 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
   }, [onClose])
   return createPortal(
     <div className="fixed inset-0 z-[80] flex justify-end" role="dialog" aria-label={title}>
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default bg-black/20 dark:bg-black/40" />
-      <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 ltm-scrim cursor-default" />
+      <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal ltm-opens-side">
         <div className="flex items-start justify-between gap-3 border-b border-black/5 px-5 py-3.5 dark:border-white/10">
           <div className="min-w-0">
             <p className="text-title font-semibold text-foreground">{title}</p>

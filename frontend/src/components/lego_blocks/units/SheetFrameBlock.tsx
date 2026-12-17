@@ -73,7 +73,7 @@ export function SheetFrameBlock({
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
           beneath anything drawn over them. */}
-      <div className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm [-webkit-app-region:no-drag]" onClick={onClose} />
+      <div className="fixed inset-0 z-[120] ltm-scrim [-webkit-app-region:no-drag]" onClick={onClose} />
       <SheetResizeHandleBlock {...sheet.handle} />
       {aside && asideRoom < 320 && (
         <>

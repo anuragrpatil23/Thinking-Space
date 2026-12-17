@@ -609,7 +609,7 @@ export default function NodeDetailPanelBlock({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[120] bg-background/60 backdrop-blur-sm"
+        className="fixed inset-0 z-[120] ltm-scrim"
         onClick={onClose}
       />
       <SheetResizeHandleBlock {...sheet.handle} />
