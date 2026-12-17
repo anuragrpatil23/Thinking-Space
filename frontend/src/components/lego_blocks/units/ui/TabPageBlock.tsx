@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import {
@@ -27,6 +28,7 @@ export function TabPageBlock({
   actions = [],
   toolbar,
   aside,
+  onSheet = false,
   children,
 }: {
   title: string
@@ -43,10 +45,12 @@ export function TabPageBlock({
    * (SummaryPanelBlocks). On a narrow window it moves above the content.
    */
   aside?: ReactNode
+  /** The page is one white sheet, edge to edge, for content that brings no panels of its own (a board of tiles). */
+  onSheet?: boolean
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
-  return (
+  const page = (
     <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-body text-foreground', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
@@ -69,6 +73,7 @@ export function TabPageBlock({
       )}
     </div>
   )
+  return onSheet ? <WorkspacePaneFillBlock className="block overflow-y-auto px-8 py-5">{page}</WorkspacePaneFillBlock> : page
 }
 
 /** A titled part of a page: a small grey label, then its content. Do not nest them. */
