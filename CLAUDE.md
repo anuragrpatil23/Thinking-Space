@@ -91,7 +91,7 @@ These are architecture constraints, not optional positioning variants:
 11. **Editor = one CM6 engine, decorations on top** — no ProseMirror/Notion block model, ever. See [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md).
 12. **Lego blocks + orchestrators** everywhere. See [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md).
 13. **No embedded terminal.** Users run agents in their own terminal. Do not bring it back.
-14. **Nothing new goes in the Tools tab.** What one person needs is a personal tab; AI Chat and Web are reached from ⌘K.
+14. **Nothing new goes in the Tools tab.** What one person needs is a personal tab. The AI Chat and Web pages were removed (2026-12-17); live sites belong on the Home canvas as web cards.
 
 ## Enforced Contracts
 

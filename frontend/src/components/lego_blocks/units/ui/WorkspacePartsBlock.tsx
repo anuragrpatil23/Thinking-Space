@@ -45,7 +45,7 @@ export interface WorkspaceSegmentedOptionBlock<T extends string> {
 
 /** The one segmented control: a value switch for two to five choices that
  *  are always visible. `sm` is the toolbar size; `md` and `lg` are the same
- *  control at form-row and touch scale. Route-based tabs use SubNavTabsBlock. */
+ *  control at form-row and touch scale. */
 export function WorkspaceSegmentedBlock<T extends string>({ options, value, onChange, ariaLabel, size = 'sm', className }: {
   options: Array<WorkspaceSegmentedOptionBlock<T>>
   value: T

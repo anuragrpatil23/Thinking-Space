@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import SubNavTabsBlock from '@/components/lego_blocks/units/ui/SubNavTabsBlock'
 import ScheduleListBlock from '@/components/lego_blocks/integrations/ScheduleListBlock'
 import ScheduleFormBlock from '@/components/lego_blocks/integrations/ScheduleFormBlock'
 import ScheduleRunControlsBlock from '@/components/lego_blocks/integrations/ScheduleRunControlsBlock'
@@ -29,19 +28,9 @@ export default function SchedulesOrch(_props: SchedulesOrchProps) {
     <div className="flex h-full min-h-0">
       {/* ── Left sidebar: tab switcher + schedules list ── */}
       <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-r border-border/50">
-        <p className="mb-2 mt-4 px-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          AI
+        <p className="mb-2 mt-4 px-4 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Schedules
         </p>
-        <div className="flex shrink-0 items-center justify-between gap-1 px-2 pb-2">
-          <SubNavTabsBlock
-            ariaLabel="AI section"
-            className="text-xs"
-            tabs={[
-              { to: '/ai/chat', label: 'Chat' },
-              { to: '/ai/schedules', label: 'Schedules' },
-            ]}
-          />
-        </div>
         <ScheduleListBlock key={listRefreshKey} />
       </aside>
 

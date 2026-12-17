@@ -1,7 +1,7 @@
 // Workspace tabs + persistent surface orchestrator.
 //
 // Owns the cluster of state that drives the app-shell tab strip and the
-// per-route "persistent surface" mounts (chat / web / organizer / thinking
+// per-route "persistent surface" mounts (organizer / thinking
 // space). Previously inlined in App.tsx — extracted to (a) shrink the
 // 3700-line App.tsx, (b) move the open/close/switch/persistence transitions
 // into a single reducer so re-render risk lives in one place, and (c) make
@@ -31,8 +31,6 @@ import {
 import type { WindowContextBlock } from '../../services/lego_blocks/units/windowContextBlock'
 import { perfTraceEnabled } from '../../services/lego_blocks/units/perfTraceBlock'
 
-export const MAX_HIDDEN_PERSISTENT_CHAT_SURFACES = 1
-export const MAX_HIDDEN_PERSISTENT_WEB_SURFACES = 1
 export const MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES = 2
 
 export interface WorkspaceTabsPersistentMounts {
@@ -45,9 +43,6 @@ export interface WorkspaceTabsPersistentMounts {
 export interface WorkspaceTabsState {
   workspaceTabs: AppWorkspaceTab[]
   activeWorkspaceTabId: string
-  persistentChatTabIds: string[]
-  persistentWebTabIds: string[]
-  persistentWebSiteIdByTabId: Record<string, string | null>
   persistentThinkingSpaceTabIds: string[]
   persistentOrganizerRouteByTabId: Record<string, string>
   persistentRouteMounts: WorkspaceTabsPersistentMounts
@@ -68,34 +63,14 @@ type Action =
     }
   | { type: 'setTabLabel'; tabId: string; label: string }
   | {
-      type: 'recordChatSurface'
-      tabId: string
-      activeChatTabId: string | null
-    }
-  | {
-      type: 'recordWebSurface'
-      tabId: string
-      activeWebTabId: string | null
-      siteId?: string | null
-      writeSiteId: boolean
-    }
-  | {
       type: 'recordThinkingSpaceSurface'
       tabId: string
       activeThinkingSpaceTabId: string | null
     }
   | { type: 'recordOrganizerRoute'; tabId: string; route: string }
   | {
-      type: 'selectWebSite'
-      tabId: string
-      siteId: string
-      activeWebTabId: string | null
-    }
-  | {
       type: 'pruneToTabs'
       tabIds: Set<string>
-      activeChatTabId: string | null
-      activeWebTabId: string | null
       activeThinkingSpaceTabId: string | null
     }
   | { type: 'mergeMounts'; flags: Partial<WorkspaceTabsPersistentMounts> }
@@ -138,11 +113,7 @@ function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState 
         if (action.normalizedCurrentRoute !== action.pendingRoute) return state
       }
       const current = state.workspaceTabs[index]
-      const pathname = parseTabRoute(action.normalizedCurrentRoute).pathname
-      const prevPathname = parseTabRoute(current.route).pathname
-      const nextLabel = (pathname === '/ai/chat' || pathname === '/web') && prevPathname === pathname
-        ? resolvePreferredSameRouteTabLabel(pathname, current.label, action.derivedLabel)
-        : action.derivedLabel
+      const nextLabel = action.derivedLabel
       if (current.route === action.normalizedCurrentRoute && current.label === nextLabel) return state
       const nextTabs = state.workspaceTabs.slice()
       nextTabs[index] = { ...current, route: action.normalizedCurrentRoute, label: nextLabel }
@@ -155,35 +126,6 @@ function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState 
       const nextTabs = state.workspaceTabs.slice()
       nextTabs[index] = { ...nextTabs[index], label: action.label }
       return { ...state, workspaceTabs: nextTabs }
-    }
-    case 'recordChatSurface': {
-      const next = appendPersistentSurfaceTabId(
-        state.persistentChatTabIds,
-        action.tabId,
-        MAX_HIDDEN_PERSISTENT_CHAT_SURFACES,
-        action.activeChatTabId,
-      )
-      return sameTabIdSequence(next, state.persistentChatTabIds)
-        ? state
-        : { ...state, persistentChatTabIds: next }
-    }
-    case 'recordWebSurface': {
-      const next = appendPersistentSurfaceTabId(
-        state.persistentWebTabIds,
-        action.tabId,
-        MAX_HIDDEN_PERSISTENT_WEB_SURFACES,
-        action.activeWebTabId,
-      )
-      const nextState = sameTabIdSequence(next, state.persistentWebTabIds)
-        ? state
-        : { ...state, persistentWebTabIds: next }
-      if (!action.writeSiteId) return nextState
-      const prev = nextState.persistentWebSiteIdByTabId
-      if (prev[action.tabId] === (action.siteId ?? null)) return nextState
-      return {
-        ...nextState,
-        persistentWebSiteIdByTabId: { ...prev, [action.tabId]: action.siteId ?? null },
-      }
     }
     case 'recordThinkingSpaceSurface': {
       const next = appendPersistentSurfaceTabId(
@@ -204,55 +146,20 @@ function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState 
         persistentOrganizerRouteByTabId: { ...prev, [action.tabId]: action.route },
       }
     }
-    case 'selectWebSite': {
-      const nextIds = appendPersistentSurfaceTabId(
-        state.persistentWebTabIds,
-        action.tabId,
-        MAX_HIDDEN_PERSISTENT_WEB_SURFACES,
-        action.activeWebTabId,
-      )
-      const idsChanged = !sameTabIdSequence(nextIds, state.persistentWebTabIds)
-      const siteChanged = state.persistentWebSiteIdByTabId[action.tabId] !== action.siteId
-      if (!idsChanged && !siteChanged) return state
-      return {
-        ...state,
-        persistentWebTabIds: idsChanged ? nextIds : state.persistentWebTabIds,
-        persistentWebSiteIdByTabId: siteChanged
-          ? { ...state.persistentWebSiteIdByTabId, [action.tabId]: action.siteId }
-          : state.persistentWebSiteIdByTabId,
-      }
-    }
     case 'pruneToTabs': {
-      const { tabIds, activeChatTabId, activeWebTabId, activeThinkingSpaceTabId } = action
-      const prunedChat = applyPersistentSurfaceBudget(
-        state.persistentChatTabIds.filter(id => tabIds.has(id)),
-        MAX_HIDDEN_PERSISTENT_CHAT_SURFACES,
-        activeChatTabId,
-      )
-      const prunedWeb = applyPersistentSurfaceBudget(
-        state.persistentWebTabIds.filter(id => tabIds.has(id)),
-        MAX_HIDDEN_PERSISTENT_WEB_SURFACES,
-        activeWebTabId,
-      )
+      const { tabIds, activeThinkingSpaceTabId } = action
       const prunedTs = applyPersistentSurfaceBudget(
         state.persistentThinkingSpaceTabIds.filter(id => tabIds.has(id)),
         MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES,
         activeThinkingSpaceTabId,
       )
-      const siteEntries = Object.entries(state.persistentWebSiteIdByTabId).filter(([id]) => tabIds.has(id))
       const orgEntries = Object.entries(state.persistentOrganizerRouteByTabId).filter(([id]) => tabIds.has(id))
-      const chatChanged = !sameTabIdSequence(prunedChat, state.persistentChatTabIds)
-      const webChanged = !sameTabIdSequence(prunedWeb, state.persistentWebTabIds)
       const tsChanged = !sameTabIdSequence(prunedTs, state.persistentThinkingSpaceTabIds)
-      const siteChanged = siteEntries.length !== Object.keys(state.persistentWebSiteIdByTabId).length
       const orgChanged = orgEntries.length !== Object.keys(state.persistentOrganizerRouteByTabId).length
-      if (!chatChanged && !webChanged && !tsChanged && !siteChanged && !orgChanged) return state
+      if (!tsChanged && !orgChanged) return state
       return {
         ...state,
-        persistentChatTabIds: chatChanged ? prunedChat : state.persistentChatTabIds,
-        persistentWebTabIds: webChanged ? prunedWeb : state.persistentWebTabIds,
         persistentThinkingSpaceTabIds: tsChanged ? prunedTs : state.persistentThinkingSpaceTabIds,
-        persistentWebSiteIdByTabId: siteChanged ? Object.fromEntries(siteEntries) as Record<string, string | null> : state.persistentWebSiteIdByTabId,
         persistentOrganizerRouteByTabId: orgChanged ? Object.fromEntries(orgEntries) as Record<string, string> : state.persistentOrganizerRouteByTabId,
       }
     }
@@ -303,20 +210,6 @@ function buildInitialState(
   return {
     workspaceTabs,
     activeWorkspaceTabId,
-    persistentChatTabIds: applyPersistentSurfaceBudget(
-      workspaceTabs.filter(t => parseTabRoute(t.route).pathname === '/ai/chat').map(t => t.id),
-      MAX_HIDDEN_PERSISTENT_CHAT_SURFACES,
-    ),
-    persistentWebTabIds: applyPersistentSurfaceBudget(
-      workspaceTabs.filter(t => parseTabRoute(t.route).pathname === '/web').map(t => t.id),
-      MAX_HIDDEN_PERSISTENT_WEB_SURFACES,
-    ),
-    persistentWebSiteIdByTabId: Object.fromEntries(
-      workspaceTabs.map(t => {
-        const parsed = parseTabRoute(t.route)
-        return [t.id, parsed.pathname === '/web' ? parsed.search.get('site') : null]
-      }),
-    ),
     persistentThinkingSpaceTabIds: applyPersistentSurfaceBudget(
       workspaceTabs.filter(t => parseTabRoute(t.route).pathname === '/thinking-space').map(t => t.id),
       MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES,
@@ -343,9 +236,6 @@ export interface WorkspaceTabsOrchInputs {
   location: { pathname: string; search: string }
   currentRoute: string
   routeLabelByPath: Map<string, string>
-  chatChromeLabel: string | undefined
-  webChromeLabel: string | undefined
-  webChromeSiteLabels: Record<string, string> | undefined
   webullTabLabel: string
 }
 
@@ -354,9 +244,6 @@ export interface WorkspaceTabsOrchApi {
   workspaceTabs: AppWorkspaceTab[]
   activeWorkspaceTabId: string
   activeWorkspaceTab: AppWorkspaceTab | null
-  persistentChatTabIds: string[]
-  persistentWebTabIds: string[]
-  persistentWebSiteIdByTabId: Record<string, string | null>
   persistentThinkingSpaceTabIds: string[]
   persistentOrganizerRouteByTabId: Record<string, string>
   persistentRouteMounts: WorkspaceTabsPersistentMounts
@@ -364,8 +251,6 @@ export interface WorkspaceTabsOrchApi {
 
   // route booleans (derived from location.pathname; kept here so they stay
   // in sync with the persistent-surface logic that reads them)
-  isChatRoute: boolean
-  isWebRoute: boolean
   isOrganizerRoute: boolean
   isNewThoughtRoute: boolean
   isThinkingSpaceRoute: boolean
@@ -373,8 +258,6 @@ export interface WorkspaceTabsOrchApi {
   usesPersistentRouteSurface: boolean
 
   // augmented surface arrays (always include active tab even before record effect runs)
-  activeChatTabIds: string[]
-  activeWebTabIds: string[]
   activeThinkingSpaceTabIds: string[]
   activeOrganizerRoute: string | null
 
@@ -392,8 +275,6 @@ export interface WorkspaceTabsOrchApi {
   handleCreateWorkspaceTab: () => void
   handleSelectWorkspaceTab: (tabId: string) => void
   handleCloseWorkspaceTab: (tabId: string) => void
-  handlePersistentWebSiteSelect: (tabId: string, siteId: string) => void
-  getWebSiteSelectCallback: (tabId: string) => (siteId: string) => void
   syncActiveWorkspaceTabLabel: (pathname: string, nextLabel: string) => void
 }
 
@@ -403,9 +284,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     location,
     currentRoute,
     routeLabelByPath,
-    chatChromeLabel,
-    webChromeLabel,
-    webChromeSiteLabels,
     webullTabLabel,
   } = inputs
 
@@ -424,9 +302,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
   const {
     workspaceTabs,
     activeWorkspaceTabId,
-    persistentChatTabIds,
-    persistentWebTabIds,
-    persistentWebSiteIdByTabId,
     persistentThinkingSpaceTabIds,
     persistentOrganizerRouteByTabId,
     persistentRouteMounts,
@@ -439,13 +314,11 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
 
   // Derived route flags
   const pathname = location.pathname
-  const isChatRoute = pathname === '/ai/chat'
-  const isWebRoute = pathname === '/web'
   const isOrganizerRoute = pathname === '/thinking-organizer' || pathname === '/file-organizer'
   const isNewThoughtRoute = pathname === '/new-thought'
   const isThinkingSpaceRoute = pathname === '/thinking-space'
   const isWebullRoute = pathname === '/webull'
-  const usesPersistentRouteSurface = isChatRoute || isWebRoute || isOrganizerRoute || isNewThoughtRoute || isThinkingSpaceRoute || isWebullRoute
+  const usesPersistentRouteSurface = isOrganizerRoute || isNewThoughtRoute || isThinkingSpaceRoute || isWebullRoute
 
   const appShellTabsStorageKey = useMemo(
     () => getWindowScopedAppShellTabsStorageKey(windowContext),
@@ -478,47 +351,17 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
   }, [activeWorkspaceTabId, currentRoute])
 
   const derivedActiveWorkspaceTabLabel = useMemo(
-    () => getTabLabel(
-      activeWorkspaceTabDisplayRoute,
-      routeLabelByPath,
-      chatChromeLabel,
-      webChromeLabel,
-      webullTabLabel,
-      webChromeSiteLabels,
-    ),
-    [
-      activeWorkspaceTabDisplayRoute,
-      routeLabelByPath,
-      chatChromeLabel,
-      webChromeLabel,
-      webullTabLabel,
-      webChromeSiteLabels,
-    ],
+    () => getTabLabel(activeWorkspaceTabDisplayRoute, routeLabelByPath, webullTabLabel),
+    [activeWorkspaceTabDisplayRoute, routeLabelByPath, webullTabLabel],
   )
 
   const activeWorkspaceTabLabel = useMemo(
-    () => resolvePreferredSameRouteTabLabel(
-      parseTabRoute(activeWorkspaceTabDisplayRoute).pathname,
-      activeWorkspaceTab?.label,
-      derivedActiveWorkspaceTabLabel,
-    ),
-    [activeWorkspaceTab?.label, activeWorkspaceTabDisplayRoute, derivedActiveWorkspaceTabLabel],
+    () => resolvePreferredSameRouteTabLabel(activeWorkspaceTab?.label, derivedActiveWorkspaceTabLabel),
+    [activeWorkspaceTab?.label, derivedActiveWorkspaceTabLabel],
   )
 
   // Augmented surface arrays — include active tab eagerly while the record
   // effect catches up. Mirrors the inline useMemos from the previous App.tsx.
-  const activeChatTabIds = useMemo(
-    () => (isChatRoute && activeWorkspaceTabId && !persistentChatTabIds.includes(activeWorkspaceTabId)
-      ? [...persistentChatTabIds, activeWorkspaceTabId]
-      : persistentChatTabIds),
-    [activeWorkspaceTabId, isChatRoute, persistentChatTabIds],
-  )
-  const activeWebTabIds = useMemo(
-    () => (isWebRoute && activeWorkspaceTabId && !persistentWebTabIds.includes(activeWorkspaceTabId)
-      ? [...persistentWebTabIds, activeWorkspaceTabId]
-      : persistentWebTabIds),
-    [activeWorkspaceTabId, isWebRoute, persistentWebTabIds],
-  )
   const activeThinkingSpaceTabIds = useMemo(
     () => (isThinkingSpaceRoute && activeWorkspaceTabId && !persistentThinkingSpaceTabIds.includes(activeWorkspaceTabId)
       ? [...persistentThinkingSpaceTabIds, activeWorkspaceTabId]
@@ -551,19 +394,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     const activeTabRoutePending = pending?.tabId === activeWorkspaceTabId
       && pending.route !== normalizedCurrentRoute
 
-    if (isChatRoute) {
-      dispatch({ type: 'recordChatSurface', tabId: activeWorkspaceTabId, activeChatTabId: activeWorkspaceTabId })
-    }
-    if (isWebRoute) {
-      const selectedSiteId = new URLSearchParams(location.search).get('site')
-      dispatch({
-        type: 'recordWebSurface',
-        tabId: activeWorkspaceTabId,
-        activeWebTabId: activeWorkspaceTabId,
-        siteId: selectedSiteId,
-        writeSiteId: !activeTabRoutePending && selectedSiteId !== null,
-      })
-    }
     if (isThinkingSpaceRoute) {
       dispatch({
         type: 'recordThinkingSpaceSurface',
@@ -575,7 +405,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
       if (activeTabRoutePending) return
       dispatch({ type: 'recordOrganizerRoute', tabId: activeWorkspaceTabId, route: normalizedCurrentRoute })
     }
-  }, [activeWorkspaceTabId, currentRoute, isChatRoute, isNewThoughtRoute, isOrganizerRoute, isThinkingSpaceRoute, isWebRoute, isWebullRoute, location.search])
+  }, [activeWorkspaceTabId, currentRoute, isNewThoughtRoute, isOrganizerRoute, isThinkingSpaceRoute, isWebullRoute])
 
   // Fallback-tab + reactivate-on-vanished-active effect (was App.tsx:2410).
   useEffect(() => {
@@ -593,27 +423,15 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     dispatch({ type: 'setActiveTab', tabId: (matchingRouteTab ?? workspaceTabs[0]).id })
   }, [activeWorkspaceTabId, currentRoute, workspaceTabs])
 
-  // Per-tab stable web-site-select callbacks. Indirection via ref keeps each
-  // tab's callback identity fixed across renders (the memoized Web surface
-  // depends on this for re-render isolation). Declared before the prune
-  // effect so the GC loop has the ref to walk.
-  const handlePersistentWebSiteSelectRef = useRef<(tabId: string, siteId: string) => void>(() => {})
-  const webSiteSelectCallbackByTabIdRef = useRef(new Map<string, (siteId: string) => void>())
-
   // Prune persistent slices to current tab set (was App.tsx:2425).
   useEffect(() => {
     const tabIds = new Set(workspaceTabs.map(t => t.id))
-    for (const tabId of webSiteSelectCallbackByTabIdRef.current.keys()) {
-      if (!tabIds.has(tabId)) webSiteSelectCallbackByTabIdRef.current.delete(tabId)
-    }
     dispatch({
       type: 'pruneToTabs',
       tabIds,
-      activeChatTabId: isChatRoute ? activeWorkspaceTabId : null,
-      activeWebTabId: isWebRoute ? activeWorkspaceTabId : null,
       activeThinkingSpaceTabId: isThinkingSpaceRoute ? activeWorkspaceTabId : null,
     })
-  }, [activeWorkspaceTabId, isChatRoute, isThinkingSpaceRoute, isWebRoute, workspaceTabs])
+  }, [activeWorkspaceTabId, isThinkingSpaceRoute, workspaceTabs])
 
   // Sync active tab's route + label whenever currentRoute settles (was App.tsx:2464).
   useEffect(() => {
@@ -765,29 +583,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     }
   }, [activeWorkspaceTabId, currentRoute, navigate, workspaceTabs])
 
-  const getWebSiteSelectCallback = useCallback((tabId: string) => {
-    let callback = webSiteSelectCallbackByTabIdRef.current.get(tabId)
-    if (!callback) {
-      callback = (siteId: string) => handlePersistentWebSiteSelectRef.current(tabId, siteId)
-      webSiteSelectCallbackByTabIdRef.current.set(tabId, callback)
-    }
-    return callback
-  }, [])
-
-  const handlePersistentWebSiteSelect = useCallback((tabId: string, siteId: string) => {
-    const nextSearch = new URLSearchParams()
-    nextSearch.set('site', siteId)
-    dispatch({
-      type: 'selectWebSite',
-      tabId,
-      siteId,
-      activeWebTabId: isWebRoute ? activeWorkspaceTabId : null,
-    })
-    if (tabId !== activeWorkspaceTabId) return
-    navigate(`/web?${nextSearch.toString()}`, { replace: true })
-  }, [activeWorkspaceTabId, isWebRoute, navigate])
-  handlePersistentWebSiteSelectRef.current = handlePersistentWebSiteSelect
-
   const syncActiveWorkspaceTabLabel = useCallback((labelPathname: string, nextLabel: string) => {
     if (parseTabRoute(currentRouteRef.current).pathname !== labelPathname) return
     const tabId = activeWorkspaceTabIdRef.current
@@ -799,24 +594,17 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     workspaceTabs,
     activeWorkspaceTabId,
     activeWorkspaceTab,
-    persistentChatTabIds,
-    persistentWebTabIds,
-    persistentWebSiteIdByTabId,
     persistentThinkingSpaceTabIds,
     persistentOrganizerRouteByTabId,
     persistentRouteMounts,
     mountedTabIdSet,
 
-    isChatRoute,
-    isWebRoute,
     isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
     isWebullRoute,
     usesPersistentRouteSurface,
 
-    activeChatTabIds,
-    activeWebTabIds,
     activeThinkingSpaceTabIds,
     activeOrganizerRoute,
 
@@ -831,8 +619,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     handleCreateWorkspaceTab,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
-    handlePersistentWebSiteSelect,
-    getWebSiteSelectCallback,
     syncActiveWorkspaceTabLabel,
   }
 }

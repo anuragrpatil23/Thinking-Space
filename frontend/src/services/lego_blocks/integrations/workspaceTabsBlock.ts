@@ -16,14 +16,15 @@ export function createWorkspaceTabId(): string {
   return `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+const REMOVED_PAGE_ROUTES_BLOCK = new Set(['/chat', '/ai', '/ai/chat', '/web'])
+
 export function normalizeTabRoute(route: string): string {
   const trimmed = route.trim()
   if (!trimmed) return '/'
   const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
-  // Migrate legacy /chat tabs to /ai/chat (preserves query/hash).
-  if (withSlash === '/chat' || withSlash.startsWith('/chat?') || withSlash.startsWith('/chat#')) {
-    return `/ai/chat${withSlash.slice('/chat'.length)}`
-  }
+  // The AI Chat and Web pages were removed (2026-12-17); a tab saved on one opens Home.
+  const pathOnly = withSlash.split(/[?#]/)[0]
+  if (REMOVED_PAGE_ROUTES_BLOCK.has(pathOnly)) return '/'
   return withSlash
 }
 
@@ -158,7 +159,7 @@ export function safeDecodeURIComponent(value: string): string {
   }
 }
 
-export function getTabLabel(route: string, labelByPath: Map<string, string>, chatLabel?: string, webLabel?: string, webullLabel?: string, webSiteLabels?: Record<string, string>): string {
+export function getTabLabel(route: string, labelByPath: Map<string, string>, webullLabel?: string): string {
   const { pathname, search } = parseTabRoute(route)
   if (pathname === '/thinking-space') {
     const filePath = search.get('file')?.trim()
@@ -174,30 +175,11 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>, cha
     if (tab) return `Organizer · ${toTitleCase(tab)}`
   }
 
-  if (pathname === '/ai/chat' && chatLabel) return chatLabel
-
-  if (pathname === '/web') {
-    const siteId = search.get('site')
-    if (siteId && webSiteLabels) {
-      const siteName = webSiteLabels[siteId]
-      if (siteName) return `Web · ${siteName}`
-    }
-    if (webLabel) return webLabel
-  }
-
   if (pathname === '/webull' && webullLabel) return webullLabel
 
   return labelByPath.get(pathname) ?? 'Workspace'
 }
 
-export function resolvePreferredSameRouteTabLabel(pathname: string, cachedLabel: string | undefined, derivedLabel: string): string {
-  const trimmedCachedLabel = cachedLabel?.trim()
-  const genericLabel = pathname === '/ai/chat'
-    ? 'AI'
-    : (pathname === '/web' ? 'Web' : null)
-
-  if (!genericLabel) return trimmedCachedLabel || derivedLabel
-  if (trimmedCachedLabel && trimmedCachedLabel !== genericLabel) return trimmedCachedLabel
-  if (derivedLabel !== genericLabel) return derivedLabel
-  return trimmedCachedLabel || derivedLabel
+export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
+  return cachedLabel?.trim() || derivedLabel
 }

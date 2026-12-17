@@ -295,9 +295,6 @@
   "statusColour": 4,
   "pixelFontSize": 5
  },
- "components/lego_blocks/integrations/ToolsBreadcrumbHeaderBlock.tsx": {
-  "pixelFontSize": 1
- },
  "components/lego_blocks/integrations/ToolsShellBlock.tsx": {
   "pixelFontSize": 1
  },
@@ -327,9 +324,6 @@
  },
  "components/lego_blocks/integrations/WakeListBlock.tsx": {
   "pixelFontSize": 3
- },
- "components/lego_blocks/integrations/WebSitePanelBlock.tsx": {
-  "pixelFontSize": 2
  },
  "components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock.tsx": {
   "pixelFontSize": 2
@@ -716,15 +710,6 @@
   "statusColour": 5,
   "pixelFontSize": 4
  },
- "components/orchestrators/ChatOrch.tsx": {
-  "pixelFontSize": 2
- },
- "components/orchestrators/CodexUsageDashboardOrch.tsx": {
-  "grey": 1,
-  "statusColour": 31,
-  "pixelFontSize": 17,
-  "hex": 1
- },
  "components/orchestrators/CommandPaletteOrch.tsx": {
   "pixelFontSize": 3
  },
@@ -739,8 +724,7 @@
   "hex": 1
  },
  "components/orchestrators/SchedulesOrch.tsx": {
-  "statusColour": 5,
-  "pixelFontSize": 1
+  "statusColour": 5
  },
  "components/orchestrators/SettingsOrch.tsx": {
   "pixelFontSize": 16

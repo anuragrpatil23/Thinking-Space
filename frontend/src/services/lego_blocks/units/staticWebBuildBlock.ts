@@ -6,9 +6,9 @@
  * vite.config.ts). So two kinds of surface are left out of it entirely — no
  * nav entry, no settings tab, and their routes go home:
  *  - the owner's personal tools (brokerage, heading assignments);
- *  - anything that has to reach another host: AI chat and schedules (they also
- *    need API keys, which this build never stores), the Web tab, RSS, and the
- *    Google integrations.
+ *  - anything that has to reach another host: AI schedules (they also need API
+ *    keys, which this build never stores), web sites, RSS, and the Google
+ *    integrations.
  */
 
 export const IS_STATIC_WEB_BUILD_BLOCK = import.meta.env.VITE_HASH_ROUTER === 'true'
@@ -18,14 +18,11 @@ const STATIC_WEB_HIDDEN_ROUTES_BLOCK = new Set([
   '/personal-extension',
   '/textbooks',
   '/si-research',
-  '/ai/chat',
   '/ai/schedules',
-  '/web',
 ])
 
 const STATIC_WEB_HIDDEN_SETTINGS_TABS_BLOCK = new Set([
   'ai',
-  'ai_websites',
   'web_bookmarks',
   'google_docs_sheets',
   'rss',

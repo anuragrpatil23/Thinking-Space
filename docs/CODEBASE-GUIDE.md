@@ -72,7 +72,7 @@ piece that exists under a feature's own name should be made general, not written
   vault-setup gate, tab shell. Big file; new pages plug in here.
 - **`pages/`** — thin page components; each mounts an orchestrator. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
-  workspace), `ThinkingOrganizerOrch` (hierarchy/backlog), `HomeCanvasOrch`, `ChatOrch`,
+  workspace), `ThinkingOrganizerOrch` (hierarchy/backlog), `HomeCanvasOrch`,
   `VaultGraphOrch`, `SettingsOrch`, `SchedulesOrch`, `MarkdownViewerOrch` (the ONE shared
   markdown view/edit provider — never add page-local editors), etc.
 - **`services/orchestrators/`** — workflow modules the UI calls: `vaultSyncOrch` (vault→Dexie),

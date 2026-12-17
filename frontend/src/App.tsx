@@ -32,11 +32,9 @@ import { preloadableComponentBlock, preloadWhenIdleBlock } from './components/le
 const ThinkingSpace = preloadableComponentBlock(() => import('./pages/ThinkingSpace'))
 const NewThought = preloadableComponentBlock(() => import('./pages/NewThought'))
 const ThinkingOrganizer = preloadableComponentBlock(() => import('./pages/ThinkingOrganizer'))
-const Chat = preloadableComponentBlock(() => import('./pages/Chat'))
 const Settings = preloadableComponentBlock(() => import('./pages/Settings'))
-const Web = preloadableComponentBlock(() => import('./pages/Web'))
 const Schedules = preloadableComponentBlock(() => import('./pages/Schedules'))
-const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Chat, Settings, Web, Schedules]
+const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules]
 
 // The assignment queue's entry point, next to the organizer's sidebar toggle.
 // Lazy without exception: it reaches chain derivation and the markdown
@@ -130,7 +128,6 @@ import {
 } from './services/orchestrators/storageOrch'
 import {
   getTabLabel,
-  normalizeTabRoute,
 } from './services/lego_blocks/integrations/workspaceTabsBlock'
 import { useWorkspaceTabsOrch } from './components/orchestrators/useWorkspaceTabsOrch'
 import {
@@ -179,14 +176,6 @@ import {
   thinkingSpaceGoogleWorkspaceChromeBlock,
   type ThinkingSpaceGoogleWorkspaceChromeStateBlock,
 } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import {
-  chatSidebarChromeBlock,
-  type ChatSidebarChromeStateBlock,
-} from '@/services/lego_blocks/units/chatSidebarChromeBlock'
-import {
-  webSidebarChromeBlock,
-  type WebSidebarChromeStateBlock,
-} from '@/services/lego_blocks/units/webSidebarChromeBlock'
 import {
   organizerSidebarChromeBlock,
   type OrganizerSidebarChromeStateBlock,
@@ -343,13 +332,11 @@ function formatSyncTimestamp(value: number | null): string {
 }
 
 
-// AI chat and Web are reached from ⌘K, not the Tools list, but they still
-// light the Tools rail item so the rail never shows nothing selected.
+// Schedules is reached from ⌘K, not the Tools list, but it still lights the
+// Tools rail item so the rail never shows nothing selected.
 const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
   '/tools',
-  '/ai/chat',
   '/ai/schedules',
-  '/web',
 ]
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
@@ -585,23 +572,8 @@ function App() {
     headerVisible: true,
     showHeaderToggle: false,
   })
-  const [chatSidebarChromeState, setChatSidebarChromeState] = useState<ChatSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    headerVisible: true,
-    showHeaderToggle: false,
-    label: 'AI',
-  })
   const [webullTabLabel, setWebullTabLabel] = useState('Webull')
   const [webullTabIconText, setWebullTabIconText] = useState('')
-  const [webSidebarChromeState, setWebSidebarChromeState] = useState<WebSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    headerVisible: true,
-    showHeaderToggle: false,
-    label: 'Web',
-    siteLabels: undefined,
-  })
   const [organizerSidebarChromeState, setOrganizerSidebarChromeState] = useState<OrganizerSidebarChromeStateBlock>({
     enabled: false,
     collapsed: false,
@@ -745,11 +717,6 @@ function App() {
   })
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
-  const showChatSidebarChromeControl = location.pathname === '/ai/chat'
-    && chatSidebarChromeState.enabled
-  const showChatHeaderToggle = showChatSidebarChromeControl && chatSidebarChromeState.showHeaderToggle
-  const showWebSidebarChromeControl = location.pathname === '/web' && webSidebarChromeState.enabled
-  const showWebHeaderToggle = showWebSidebarChromeControl && webSidebarChromeState.showHeaderToggle
   const showOrganizerSidebarChromeControl = (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer')
     && organizerSidebarChromeState.enabled
   const showOrganizerHeaderToggle = showOrganizerSidebarChromeControl && organizerSidebarChromeState.showHeaderToggle
@@ -763,8 +730,6 @@ function App() {
   // On Capacitor, each of these tabs owns its own edge-swipe gesture.
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
-    || showChatSidebarChromeControl
-    || showWebSidebarChromeControl
     || showOrganizerSidebarChromeControl
     || showWebullSidebarChromeControl
     || showSiResearchSidebarChromeControl
@@ -865,9 +830,8 @@ function App() {
       group: 'Tools' as const,
       activePaths: TOOLS_NAV_ITEM.activePaths,
     },
-    // AI chat and Web left the Tools list; ⌘K is their door.
-    { to: '/ai/chat', label: 'AI Chat', group: 'Tools' as const, keywords: 'ai assistant chat', activePaths: ['/ai/schedules'] },
-    { to: '/web', label: 'Web', group: 'Tools' as const, keywords: 'browser site' },
+    // Schedules left the Tools list; ⌘K is its door.
+    { to: '/ai/schedules', label: 'Schedules', group: 'Tools' as const, keywords: 'ai scheduled jobs automation' },
   ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [primaryNavItems, utilityNavItems])
 
   const routeLabelByPath = useMemo(() => {
@@ -898,18 +862,13 @@ function App() {
     workspaceTabs,
     activeWorkspaceTabId,
     activeWorkspaceTab,
-    persistentWebSiteIdByTabId,
     persistentRouteMounts,
     mountedTabIdSet,
-    isChatRoute,
-    isWebRoute,
     isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
     isWebullRoute,
     usesPersistentRouteSurface,
-    activeChatTabIds: renderedPersistentChatTabIds,
-    activeWebTabIds: renderedPersistentWebTabIds,
     activeThinkingSpaceTabIds: renderedPersistentThinkingSpaceTabIds,
     activeOrganizerRoute,
     derivedActiveWorkspaceTabLabel,
@@ -919,16 +878,11 @@ function App() {
     handleCreateWorkspaceTab,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
-    getWebSiteSelectCallback,
-    syncActiveWorkspaceTabLabel,
   } = useWorkspaceTabsOrch({
     windowContext,
     location,
     currentRoute,
     routeLabelByPath,
-    chatChromeLabel: chatSidebarChromeState.label,
-    webChromeLabel: webSidebarChromeState.label,
-    webChromeSiteLabels: webSidebarChromeState.siteLabels,
     webullTabLabel,
   })
   // Back / forward through the active tab's own history (⌘[ / ⌘], mouse side buttons, the ‹ › pair).
@@ -965,9 +919,7 @@ function App() {
       case '/textbooks':
         return '/reading'
       case '/tools':
-      case '/ai/chat':
       case '/ai/schedules':
-      case '/web':
         return '/tools'
       default:
         if (isToolsShellRoute(location.pathname)) return '/tools'
@@ -985,9 +937,9 @@ function App() {
         ? activeWorkspaceTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
             ? tab.label
-            : getTabLabel(tab.route, routeLabelByPath, chatSidebarChromeState.label, webSidebarChromeState.label, webullTabLabel, webSidebarChromeState.siteLabels)),
+            : getTabLabel(tab.route, routeLabelByPath, webullTabLabel)),
     })),
-    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs, chatSidebarChromeState.label, webSidebarChromeState.label, webSidebarChromeState.siteLabels, webullTabLabel],
+    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs, webullTabLabel],
   )
   const nativeTabItems = useMemo(
     () => workspaceTabItems.map((tab) => ({
@@ -1053,26 +1005,6 @@ function App() {
       headerToggleLabels: { show: 'Show document header', hide: 'Hide document header' },
       variant: 'soft',
       position: 'left-aligned',
-    },
-    {
-      id: 'chat',
-      show: showChatSidebarChromeControl,
-      block: chatSidebarChromeBlock,
-      collapsed: chatSidebarChromeState.collapsed,
-      headerVisible: chatSidebarChromeState.headerVisible,
-      showHeaderToggle: chatSidebarChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show chat sidebar', hide: 'Hide chat sidebar' },
-      headerToggleLabels: { show: 'Show URL bar', hide: 'Hide URL bar' },
-    },
-    {
-      id: 'web',
-      show: showWebSidebarChromeControl,
-      block: webSidebarChromeBlock,
-      collapsed: webSidebarChromeState.collapsed,
-      headerVisible: webSidebarChromeState.headerVisible,
-      showHeaderToggle: webSidebarChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show web sidebar', hide: 'Hide web sidebar' },
-      headerToggleLabels: { show: 'Show URL bar', hide: 'Hide URL bar' },
     },
     {
       id: 'organizer',
@@ -1163,17 +1095,9 @@ function App() {
   const mainBottomPadding = keyboardVisible
     ? Math.max(0, Math.round(layout.keyboardInset))
     : (shouldUsePhoneSafeBottomPadding ? Math.max(bottomInset, 14) : 0)
-  const routeOwnsMainScroll = !isChatRoute && !isWebRoute
-  const mainStageStyle = useMemo<CSSProperties | undefined>(() => {
-    const style: CSSProperties = {}
-    if (mainBottomPadding) {
-      style.paddingBottom = `${mainBottomPadding}px`
-    }
-    if (!routeOwnsMainScroll) {
-      style.overflowY = 'hidden'
-    }
-    return Object.keys(style).length > 0 ? style : undefined
-  }, [mainBottomPadding, routeOwnsMainScroll])
+  const mainStageStyle = useMemo<CSSProperties | undefined>(() => (
+    mainBottomPadding ? { paddingBottom: `${mainBottomPadding}px` } : undefined
+  ), [mainBottomPadding])
   const commandPaletteTopPadding = Math.max(80, topInset + 56)
   const commandPaletteBottomPadding = Math.max(16, bottomInset + 12)
   const compactDrawerBaseOffset = layout.surface === 'capacitor-ios' ? 24 : 16
@@ -1231,22 +1155,6 @@ function App() {
         enabled: layout.mode !== 'phone',
         active: !thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
         label: thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showChatSidebarChromeControl) {
-      return {
-        kind: 'chat-sidebar',
-        enabled: true,
-        active: !chatSidebarChromeState.collapsed,
-        label: chatSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showWebSidebarChromeControl) {
-      return {
-        kind: 'web-sidebar',
-        enabled: true,
-        active: !webSidebarChromeState.collapsed,
-        label: webSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
       }
     }
     if (showOrganizerSidebarChromeControl) {
@@ -1307,16 +1215,13 @@ function App() {
       label: 'Side panel',
     }
   }, [
-    chatSidebarChromeState.collapsed,
     compactNav,
     drawerOpen,
     layout.mode,
     organizerSidebarChromeState.collapsed,
-    showChatSidebarChromeControl,
     showGoogleWorkspaceChromeControls,
     showOrganizerSidebarChromeControl,
     showSettingsSidebarChromeControl,
-    showWebSidebarChromeControl,
     showWebullSidebarChromeControl,
     showSiResearchSidebarChromeControl,
     siResearchSidebarChromeState.collapsed,
@@ -1324,7 +1229,6 @@ function App() {
     workspaceTabSidebarChromeState.collapsed,
     settingsSidebarChromeState.collapsed,
     thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-    webSidebarChromeState.collapsed,
     webullSidebarChromeState.collapsed,
   ])
   const nativeHeaderToolControl = useMemo(() => {
@@ -1333,20 +1237,6 @@ function App() {
         kind: 'thinking-space-header',
         enabled: true,
         label: thinkingSpaceGoogleWorkspaceChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
-      }
-    }
-    if (showChatHeaderToggle) {
-      return {
-        kind: 'chat-header',
-        enabled: true,
-        label: chatSidebarChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
-      }
-    }
-    if (showWebHeaderToggle) {
-      return {
-        kind: 'web-header',
-        enabled: true,
-        label: webSidebarChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
       }
     }
     if (showOrganizerHeaderToggle) {
@@ -1362,14 +1252,10 @@ function App() {
       label: 'Toggle Header',
     }
   }, [
-    chatSidebarChromeState.headerVisible,
     organizerSidebarChromeState.headerVisible,
-    showChatHeaderToggle,
     showOrganizerHeaderToggle,
     showThinkingSpaceHeaderToggle,
-    showWebHeaderToggle,
     thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
-    webSidebarChromeState.headerVisible,
   ])
 
   const pushRuntimeErrorReport = useCallback((report: RuntimeErrorReportBlock) => {
@@ -1873,8 +1759,6 @@ function App() {
       case '/':
       case '/thinking-space':
       case '/new-thought':
-      case '/ai/chat':
-      case '/web':
       case '/webull':
       case '/thinking-organizer':
       case '/settings':
@@ -1897,12 +1781,6 @@ function App() {
     switch (nativeSidebarControl.kind) {
       case 'thinking-space-sidebar':
         thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggle()
-        return
-      case 'chat-sidebar':
-        chatSidebarChromeBlock.dispatchToggle()
-        return
-      case 'web-sidebar':
-        webSidebarChromeBlock.dispatchToggle()
         return
       case 'organizer-sidebar':
         organizerSidebarChromeBlock.dispatchToggle()
@@ -1931,12 +1809,6 @@ function App() {
     switch (nativeHeaderToolControl.kind) {
       case 'thinking-space-header':
         thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggleHeader()
-        return
-      case 'chat-header':
-        chatSidebarChromeBlock.dispatchToggleHeader()
-        return
-      case 'web-header':
-        webSidebarChromeBlock.dispatchToggleHeader()
         return
       case 'organizer-header':
         organizerSidebarChromeBlock.dispatchToggleHeader()
@@ -2041,14 +1913,6 @@ function App() {
     setDrawerOpen(false)
     setCommandPaletteOpen(false)
   }, [currentRoute])
-
-  useEffect(() => {
-    if (routeOwnsMainScroll) return
-    const mainElement = mainContentRef.current
-    if (!mainElement) return
-    mainElement.scrollTop = 0
-    mainElement.scrollLeft = 0
-  }, [activeWorkspaceTabId, currentRoute, routeOwnsMainScroll])
 
   useEffect(() => {
     if (!compactNav) {
@@ -2487,40 +2351,6 @@ function App() {
         headerVisible: Boolean(detail.headerVisible),
         showHeaderToggle: Boolean(detail.showHeaderToggle),
       })
-    },
-  )
-
-  useChromeStateEventBlock<ChatSidebarChromeStateBlock>(
-    chatSidebarChromeBlock.stateEvent,
-    (detail) => {
-      const nextLabel = typeof detail.label === 'string' ? detail.label : 'AI'
-      setChatSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        headerVisible: detail.headerVisible !== false,
-        showHeaderToggle: Boolean(detail.showHeaderToggle),
-        label: nextLabel,
-      })
-      syncActiveWorkspaceTabLabel('/ai/chat', nextLabel)
-    },
-  )
-
-  useChromeStateEventBlock<WebSidebarChromeStateBlock>(
-    webSidebarChromeBlock.stateEvent,
-    (detail) => {
-      const nextLabel = typeof detail.label === 'string' ? detail.label : 'Web'
-      setWebSidebarChromeState(prev => ({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        headerVisible: detail.headerVisible !== false,
-        showHeaderToggle: Boolean(detail.showHeaderToggle),
-        label: nextLabel,
-        siteLabels: (detail.siteLabels && typeof detail.siteLabels === 'object') ? detail.siteLabels : prev.siteLabels,
-      }))
-      const currentNormalizedRoute = normalizeTabRoute(currentRouteRef.current)
-      const pending = pendingWorkspaceTabNavigationRef.current
-      if (pending && currentNormalizedRoute !== pending.route) return
-      syncActiveWorkspaceTabLabel('/web', nextLabel)
     },
   )
 
@@ -3075,55 +2905,6 @@ function App() {
             style={mainStageStyle}
           >
             <div className="relative h-full min-h-0">
-              {renderedPersistentChatTabIds.map((tabId) => {
-                const chatTabMounted = mountedTabIdSet.has(tabId)
-                if (!chatTabMounted) return null
-                const chatSurfaceActive = isChatRoute && activeWorkspaceTabId === tabId
-                return (
-                  <div
-                    key={`chat-surface:${tabId}`}
-                    className="absolute inset-0 overflow-hidden"
-                    style={{ visibility: chatSurfaceActive ? 'visible' : 'hidden', pointerEvents: chatSurfaceActive ? 'auto' : 'none' }}
-                    aria-hidden={!chatSurfaceActive}
-                  >
-                    <RouteActivityProviderBlock active={chatSurfaceActive}>
-                      <FrozenRouteBlock active={chatSurfaceActive}>
-                        <Suspense fallback={null}>
-                          <Chat active={chatSurfaceActive} />
-                        </Suspense>
-                      </FrozenRouteBlock>
-                    </RouteActivityProviderBlock>
-                  </div>
-                )
-              })}
-              {renderedPersistentWebTabIds.map((tabId) => {
-                const webTabMounted = mountedTabIdSet.has(tabId)
-                if (!webTabMounted) return null
-                const webSurfaceActive = isWebRoute && activeWorkspaceTabId === tabId
-                return (
-                  <div
-                    key={`web-surface:${tabId}`}
-                    className="absolute inset-0 overflow-hidden"
-                    style={{
-                      visibility: webSurfaceActive ? 'visible' : 'hidden',
-                      pointerEvents: webSurfaceActive ? 'auto' : 'none',
-                    }}
-                    aria-hidden={!webSurfaceActive}
-                  >
-                    <RouteActivityProviderBlock active={webSurfaceActive}>
-                      <FrozenRouteBlock active={webSurfaceActive}>
-                        <Suspense fallback={null}>
-                          <Web
-                            active={webSurfaceActive}
-                            selectedSiteId={persistentWebSiteIdByTabId[tabId] ?? null}
-                            onSelectSiteId={getWebSiteSelectCallback(tabId)}
-                          />
-                        </Suspense>
-                      </FrozenRouteBlock>
-                    </RouteActivityProviderBlock>
-                  </div>
-                )
-              })}
               {persistentRouteMounts.organizer && (
                 <div
                   className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
@@ -3204,9 +2985,12 @@ function App() {
                       so the canvas can be tested from any client. */}
                   <Route path="/" element={isElectron() ? <HomeCanvas /> : <Home />} />
                   <Route path="/home-canvas" element={<HomeCanvas />} />
-                  <Route path="/ai" element={<Navigate to="/ai/chat" replace />} />
+                  {/* The AI Chat and Web pages were removed; old links land on Home. */}
+                  <Route path="/ai" element={<Navigate to="/" replace />} />
+                  <Route path="/ai/chat" element={<Navigate to="/" replace />} />
+                  <Route path="/web" element={<Navigate to="/" replace />} />
                   <Route path="/ai/schedules/*" element={<Schedules />} />
-                  <Route path="/chat" element={<Navigate to="/ai/chat" replace />} />
+                  <Route path="/chat" element={<Navigate to="/" replace />} />
                   <Route path="/thinking-space" element={<ThinkingSpace />} />
                   {/* Vault Graph is a top-level rail destination — standalone,
                       outside the Tools shell so it carries no tools subtab bar. */}

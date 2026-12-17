@@ -107,13 +107,6 @@ import {
   tagColorStyleBlock,
   tagLookupKeyBlock,
 } from '@/services/lego_blocks/units/tagBlock'
-import {
-  addAiWebsiteOrch,
-  readAiWebsitesOrch,
-  removeAiWebsiteOrch,
-  updateAiWebsiteOrch,
-} from '@/services/orchestrators/aiWebsiteOrch'
-import type { AiWebsiteBlock } from '@/services/lego_blocks/units/aiWebsiteBlock'
 import AiActivityProjectMappingSettingsBlock from '@/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock'
 import AiActivitySpawnPatternsSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySpawnPatternsSettingsBlock'
 import AiActivitySessionSourcesSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySessionSourcesSettingsBlock'
@@ -155,7 +148,7 @@ import {
 
 // 'activity' is no longer a tab — it folded into 'ai_activity' — but it stays
 // here as the busyAction key for saving the file-activity paths.
-export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'ai_websites' | 'web_bookmarks' | 'google_docs_sheets' | 'webull' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
+export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'webull' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
 export type SettingsTabWithProfileId = SettingsTabId | 'profile'
 
 interface SettingsOrchProps {
@@ -245,7 +238,6 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
     heading: 'AI',
     items: [
       { id: 'ai', label: 'AI' },
-      { id: 'ai_websites', label: 'AI Websites' },
     ],
   },
   {
@@ -1874,10 +1866,6 @@ export default function SettingsOrch({
         <AiSettingsOrch />
       )}
 
-      {activeTab === 'ai_websites' && (
-        <AiWebsitesSettingsSection />
-      )}
-
       {activeTab === 'web_bookmarks' && <WebSettingsSection />}
 
       {activeTab === 'google_docs_sheets' && (
@@ -2601,114 +2589,6 @@ function RssFeedSettingsSection() {
             </select>
           )}
         />
-      </SettingsGroupBlock>
-    </>
-  )
-}
-
-function AiWebsitesSettingsSection() {
-  const [sites, setSites] = useState<AiWebsiteBlock[]>([])
-  const [newUrl, setNewUrl] = useState('')
-  const [newName, setNewName] = useState('')
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editNameDraft, setEditNameDraft] = useState('')
-
-  useEffect(() => { void readAiWebsitesOrch().then(setSites) }, [])
-
-  const handleAdd = async () => {
-    const url = newUrl.trim()
-    if (!url) return
-    const entry = await addAiWebsiteOrch(newName.trim() || url, url)
-    setSites(prev => [...prev, entry])
-    setNewUrl('')
-    setNewName('')
-  }
-
-  const handleRemove = async (id: string) => {
-    await removeAiWebsiteOrch(id)
-    setSites(prev => prev.filter(s => s.id !== id))
-  }
-
-  const handleStartEdit = (site: AiWebsiteBlock) => {
-    setEditingId(site.id)
-    setEditNameDraft(site.name)
-  }
-
-  const handleSaveEdit = async (id: string) => {
-    const name = editNameDraft.trim()
-    if (!name) return
-    await updateAiWebsiteOrch(id, { name })
-    setSites(prev => prev.map(s => s.id === id ? { ...s, name } : s))
-    setEditingId(null)
-  }
-
-  return (
-    <>
-      <SettingsSectionHeaderBlock
-        title="AI Websites"
-        description="AI chat websites (grok.com, chatgpt.com, …) shown in the Chat tab. Each entry gets its own isolated login session — add the same site twice for two accounts."
-      />
-
-      <SettingsGroupBlock heading="Websites">
-        {sites.length === 0 && <SettingsRowBlock label="No AI websites added yet." />}
-        {sites.map(site => (
-          editingId === site.id ? (
-            <SettingsRowBlock
-              key={site.id}
-              stacked
-              className="gap-2"
-            >
-              <div className="flex items-center gap-2">
-                <SettingsTextInputBlock
-                  value={editNameDraft}
-                  onChange={setEditNameDraft}
-                  onCommit={() => handleSaveEdit(site.id)}
-                  ariaLabel="Website name"
-                  className="min-w-0 flex-1"
-                  autoFocus
-                />
-                <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveEdit(site.id)}>Save</Button>
-                <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditingId(null)}>Cancel</Button>
-              </div>
-            </SettingsRowBlock>
-          ) : (
-            <SettingsRowBlock
-              key={site.id}
-              label={<span className="block truncate">{site.name}</span>}
-              description={<span className="block truncate">{site.url}</span>}
-              control={(
-                <>
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => handleStartEdit(site)}>Rename</Button>
-                  <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => handleRemove(site.id)}>Remove</Button>
-                </>
-              )}
-            />
-          )
-        ))}
-        <SettingsRowBlock stacked className="gap-2">
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <SettingsTextInputBlock
-              value={newUrl}
-              onChange={setNewUrl}
-              onCommit={() => handleAdd()}
-              placeholder="https://grok.com"
-              ariaLabel="New website URL"
-              inputMode="url"
-              className="w-full"
-            />
-            <SettingsTextInputBlock
-              value={newName}
-              onChange={setNewName}
-              onCommit={() => handleAdd()}
-              placeholder="Display name (optional)"
-              ariaLabel="New website name"
-              className="w-full"
-            />
-            <Button type="button" size="sm" className="h-8" onClick={handleAdd} disabled={!newUrl.trim()}>
-              Add Website
-            </Button>
-          </div>
-        </SettingsRowBlock>
       </SettingsGroupBlock>
     </>
   )
