@@ -62,6 +62,21 @@ async function collectSkills() {
 const SKILLS = await collectSkills();
 console.log(`[bundle-cli] skills: ${SKILLS.map((g) => g.contract.name).join(', ') || 'none'}`);
 
+// The drawing kit (`thinkspc drawing *`): one plain script a page can carry. Not
+// minified, because the copy beside a page is there to be read and changed.
+const kit = await build({
+  entryPoints: [resolve(FRONTEND, 'src/services/lego_blocks/integrations/drawingKitEntryBlock.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  target: 'es2021',
+  legalComments: 'none',
+  banner: { js: '// The drawing kit. Sets `kit`. This copy belongs to the page beside it: change it freely.\n// Guide: thinkspc skill get --name drawings' },
+});
+const KIT = kit.outputFiles[0].text;
+if (/from ["']three["']|REVISION/.test(KIT)) throw new Error('The drawing kit must hold no three.js.');
+console.log(`[bundle-cli] drawing kit: ${(KIT.length / 1024).toFixed(1)} KB`);
+
 const result = await build({
   entryPoints: [ENTRY],
   outfile: OUT,
@@ -93,6 +108,7 @@ const result = await build({
   ],
   define: {
     __THINKSPC_SKILLS__: JSON.stringify(SKILLS),
+    __THINKSPC_DRAWING_KIT__: JSON.stringify(KIT),
     // Shared code reads Vite's build-time env (e.g. staticWebBuildBlock); the
     // CLI is not a Vite build, so every flag there is simply unset.
     'import.meta.env': '{}',

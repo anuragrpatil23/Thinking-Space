@@ -48,3 +48,13 @@ export async function validateSkillOrch(name: string, folderOverride?: string): 
   const checks = validateSkillFolderBlock(skill.contract, files, f => texts.get(f) ?? null)
   return { name, folder, version: skill.contract.version, ok: checks.every(c => c.ok), checks }
 }
+
+/** A folder that fails its contract is an error, so an agent (or a script) sees the job is not done. */
+export async function requireValidSkillOrch(name: string, folderOverride?: string): ReturnType<typeof validateSkillOrch> {
+  const result = await validateSkillOrch(name, folderOverride)
+  if (!result.ok) {
+    const failed = result.checks.filter(c => !c.ok).map(c => `- ${c.label}: ${c.detail}`).join('\n')
+    throw new Error(`${result.folder} does not match the "${result.name}" skill (v${result.version}):\n${failed}`)
+  }
+  return result
+}
