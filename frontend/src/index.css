@@ -1,4 +1,5 @@
 @import "./themes/obsidian-cupertino.css";
+@import "./themes/kraft.css";
 
 @tailwind base;
 @tailwind components;
@@ -28,7 +29,7 @@
     --secondary: var(--ltm-theme-muted-hsl, 0 0% 96%);
     --secondary-foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
     --muted: var(--ltm-theme-muted-hsl, 0 0% 96%);
-    --muted-foreground: var(--ltm-theme-muted-fg-hsl, 0 0% 45%);
+    --muted-foreground: var(--ltm-theme-muted-fg-hsl, 0 0% 42%);
     --accent: var(--ltm-theme-accent-hsl, 0 0% 96%);
     --accent-foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
     --border: var(--ltm-theme-border-hsl, 0 0% 90%);
@@ -39,7 +40,7 @@
        fixed classes the app used most (red-600, emerald-700, amber-700), so
        moving onto them keeps today's look. --destructive was used by ~230
        classes before it existed, which rendered with no colour at all. */
-    --destructive: var(--ltm-theme-destructive-hsl, 0 72% 51%);
+    --destructive: var(--ltm-theme-destructive-hsl, 0 72% 48%);
     --destructive-foreground: 0 0% 100%;
     --success: var(--ltm-theme-success-hsl, 163 94% 24%);
     --success-foreground: 0 0% 100%;
@@ -585,16 +586,6 @@
     box-shadow:
       0 1px 2px rgb(0 0 0 / 0.25),
       0 2px 4px -2px rgb(0 0 0 / 0.3);
-  }
-
-  [data-ltm-theme='kraft'] .ltm-app-shell {
-    --ltm-shell-surface-bg: #ece4d2;
-    --ltm-shell-surface-muted-bg: #e3dac4;
-    --ltm-shell-surface-border: rgba(120, 102, 70, 0.22);
-    --ltm-shell-stage-bg: #f3ecdb;
-    --ltm-shell-divider-strong: rgba(120, 102, 70, 0.28);
-    --ltm-shell-divider-soft: rgba(120, 102, 70, 0.16);
-    --ltm-shell-divider-group: rgba(120, 102, 70, 0.4);
   }
 
   [data-ltm-theme='ink'] .ltm-app-shell {

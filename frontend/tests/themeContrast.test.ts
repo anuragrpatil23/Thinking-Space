@@ -1,0 +1,120 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
+
+// Contrast of the named colours, worked out from the theme files in every
+// theme and mode. It resolves the same cascade the app uses: the base tokens,
+// then `.dark`, then the theme, then the theme in dark (docs/contracts/UI-STYLES.md).
+
+type Rgb = [number, number, number]
+type Vars = Map<string, string>
+
+const src = resolve(__dirname, '../src')
+const themeFiles = readdirSync(resolve(src, 'themes')).filter(name => name !== 'obsidian-cupertino.css').map(name => `themes/${name}`)
+const css = ['index.css', ...themeFiles]
+  .map(file => readFileSync(resolve(src, file), 'utf8'))
+  .join('\n')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+
+/** Every `--name: value` in rules whose selector list holds one of `selectors`. */
+function declared(selectors: string[]): Array<[string, string]> {
+  const found: Array<[string, string]> = []
+  for (const rule of css.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+    const names = rule[1].split(',').map(name => name.trim().replace(/\s+/g, ' '))
+    if (!names.some(name => selectors.includes(name))) continue
+    for (const line of rule[2].matchAll(/(--[\w-]+):\s*([^;]+);/g)) found.push([line[1], line[2].trim()])
+  }
+  return found
+}
+
+function varsFor(theme: string, dark: boolean): Vars {
+  const vars: Vars = new Map(declared([':root']))
+  const add = (selectors: string[]) => declared(selectors).forEach(([name, value]) => vars.set(name, value))
+  if (dark) add(['.dark'])
+  add([`html[data-ltm-theme='${theme}']`])
+  if (dark) add([`html.dark[data-ltm-theme='${theme}']`])
+  add([`[data-ltm-theme='${theme}'] .ltm-app-shell`])
+  if (dark) add([`.dark[data-ltm-theme='${theme}'] .ltm-app-shell`])
+  return vars
+}
+
+/** Ink repaints its rail, sidebar and page in place. */
+function inkShell(vars: Vars): Vars {
+  const shell = new Map(vars)
+  declared(["[data-ltm-theme='ink'] .ltm-shell-nav-surface"]).forEach(([name, value]) => shell.set(name, value))
+  return shell
+}
+
+function triple(vars: Vars, name: string): string {
+  let value = vars.get(name) ?? ''
+  for (let i = 0; i < 5; i += 1) {
+    const ref = /^var\((--[\w-]+)(?:,\s*(.+))?\)$/.exec(value)
+    if (!ref) return value
+    value = vars.get(ref[1]) ?? ref[2] ?? ''
+  }
+  return value
+}
+
+function rgb(vars: Vars, name: string): Rgb {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(triple(vars, name))
+  if (hex) return [1, 2, 3].map(i => parseInt(hex[i], 16) / 255) as Rgb
+  const match = /^(?:hsl\()?([\d.]+) ([\d.]+)% ([\d.]+)%\)?$/.exec(triple(vars, name))
+  if (!match) throw new Error(`${name} is not an H S% L% colour: "${triple(vars, name)}"`)
+  const [h, s, l] = [Number(match[1]), Number(match[2]) / 100, Number(match[3]) / 100]
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+  }
+  return [f(0), f(8), f(4)]
+}
+
+function luminance(colour: Rgb): number {
+  const [r, g, b] = colour.map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// Ink is dark whatever the colour mode (DARK_THEMES in uiThemeOrch).
+const CASES = UI_THEME_OPTIONS_BLOCK.flatMap(({ id }) => (id === 'ink' ? [true] : [false, true]).map(dark => ({ theme: id, dark })))
+
+describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
+  const page = varsFor(theme, dark)
+  const grounds = theme === 'ink' ? [page, inkShell(page)] : [page]
+
+  it('text is at least 4.5:1 on every surface it sits on', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      const rail = theme === 'classic' ? [] : ['--ltm-shell-surface-bg', '--ltm-shell-surface-muted-bg']
+      for (const surface of ['--background', '--card', '--ground', '--sheet', ...rail]) {
+        for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
+          if (rail.includes(surface) && !text.endsWith('foreground')) continue
+          const ratio = contrast(rgb(vars, text), rgb(vars, surface))
+          if (ratio < 4.5) low.push(`${text} on ${surface}: ${ratio.toFixed(2)}`)
+        }
+      }
+      for (const [text, fill] of [['--primary-foreground', '--primary'], ['--ink-foreground', '--ink'], ['--accent-foreground', '--accent']]) {
+        const ratio = contrast(rgb(vars, text), rgb(vars, fill))
+        if (ratio < 4.5) low.push(`${text} on ${fill}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  it('the focus ring is at least 3:1', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      for (const [mark, surface] of [
+        ['--ring', '--background'], ['--ring', '--card'], ['--ring', '--ground'],
+      ]) {
+        const ratio = contrast(rgb(vars, mark), rgb(vars, surface))
+        if (ratio < 3) low.push(`${mark} on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+})

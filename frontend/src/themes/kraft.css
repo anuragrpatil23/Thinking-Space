@@ -1,0 +1,33 @@
+/* Kraft: warm paper chrome. In dark mode the rail and sidebar are the same
+   paper with the lamp off; with only the daytime colours, their light text sat
+   on cream and could not be read. */
+
+html[data-ltm-theme='kraft'],
+body[data-ltm-theme='kraft'] {
+  --ltm-theme-muted-fg-hsl: 36 14% 34%;
+}
+
+[data-ltm-theme='kraft'] .ltm-app-shell {
+  --ltm-shell-surface-bg: #ece4d2;
+  --ltm-shell-surface-muted-bg: #e3dac4;
+  --ltm-shell-surface-border: rgba(120, 102, 70, 0.22);
+  --ltm-shell-stage-bg: #f3ecdb;
+  --ltm-shell-divider-strong: rgba(120, 102, 70, 0.28);
+  --ltm-shell-divider-soft: rgba(120, 102, 70, 0.16);
+  --ltm-shell-divider-group: rgba(120, 102, 70, 0.4);
+}
+
+html.dark[data-ltm-theme='kraft'],
+body.dark[data-ltm-theme='kraft'] {
+  --ltm-theme-muted-fg-hsl: 38 12% 66%;
+}
+
+.dark[data-ltm-theme='kraft'] .ltm-app-shell {
+  --ltm-shell-surface-bg: #221e17;
+  --ltm-shell-surface-muted-bg: #2a251c;
+  --ltm-shell-surface-border: rgba(224, 204, 164, 0.14);
+  --ltm-shell-stage-bg: #1d1a14;
+  --ltm-shell-divider-strong: rgba(224, 204, 164, 0.18);
+  --ltm-shell-divider-soft: rgba(224, 204, 164, 0.1);
+  --ltm-shell-divider-group: rgba(224, 204, 164, 0.26);
+}
