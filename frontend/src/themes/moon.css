@@ -29,8 +29,7 @@ body[data-ltm-theme='moon'] {
   --info-strong: 211 78% 32%;
   --info-vivid: 205 76% 48%;
   --info-solid: 211 79% 43%;
-  --selected: 214 58% 88%;
-  --selected-mark: 211 79% 41%;
+  --selected-quiet: 218 50% 93%;
 }
 
 html.dark[data-ltm-theme='moon'],
@@ -54,8 +53,7 @@ body.dark[data-ltm-theme='moon'] {
   --info: 200 100% 68%;
   --info-strong: 200 100% 82%;
   --info-vivid: 199 89% 52%;
-  --selected: 217 47% 26%;
-  --selected-mark: 200 100% 68%;
+  --selected-quiet: 222 42% 26%;
 }
 
 /* The shell: rail and sidebar a step off the ground, the page on the ground. */

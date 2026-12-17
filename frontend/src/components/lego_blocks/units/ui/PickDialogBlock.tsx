@@ -79,7 +79,7 @@ export function PickDialogBlock({
               tabIndex={-1}
               onMouseMove={() => { if (index !== marked) setAt(index) }}
               onClick={() => onPick(option.value)}
-              className={cn('flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left', index === marked && 'bg-muted')}
+              className={cn('flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left', index === marked && 'bg-selected-quiet')}
             >
               {option.leading}
               <span className="min-w-0 flex-1">

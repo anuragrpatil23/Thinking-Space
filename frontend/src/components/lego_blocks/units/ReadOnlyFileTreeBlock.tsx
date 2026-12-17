@@ -116,7 +116,7 @@ export default function ReadOnlyFileTreeBlock({ root, reveal = null, load, selec
           onClick={() => onSelect(filePath)}
           className={cn(
             'ltm-explorer-row ltm-explorer-file-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
-            isSelected && cn(SELECTED_FILE_CLASS_BLOCK, 'font-medium'),
+            isSelected && SELECTED_FILE_CLASS_BLOCK,
           )}
           style={{ paddingLeft: `${26 + depth * 14}px` }}
         >

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The visual parts every workspace tab is built from, macOS-native in feel:
 // white grouped panels on a soft grey ground, small grey section labels,
@@ -32,6 +32,15 @@ export function WorkspaceSectionLabelBlock({ children, trailing, className }: { 
       <p className="text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{children}</p>
       {trailing}
     </div>
+  )
+}
+
+/** A label that turns semibold when selected, kept at its semibold width so nothing beside it moves. */
+export function KeepWidthBlock({ children }: { children: string }) {
+  return (
+    <span data-text={children} className="inline-grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]">
+      {children}
+    </span>
   )
 }
 
@@ -86,12 +95,12 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
               FOCUS_RING_CLASS_BLOCK,
               value === option.value
-                ? SELECTED_TAB_CLASS_BLOCK
+                ? SELECTED_CLASS_BLOCK
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
-            {option.label}{option.count !== undefined && <span className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning-vivid/20 px-1.5 text-micro font-medium text-warning-strong' : 'opacity-60')}>{option.count}</span>}
+            <KeepWidthBlock>{option.label}</KeepWidthBlock>{option.count !== undefined && <span className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning-vivid/20 px-1.5 text-micro font-medium text-warning-strong' : 'opacity-60')}>{option.count}</span>}
           </button>
         )
       })}

@@ -14,7 +14,7 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
@@ -64,7 +64,7 @@ export default function ProjectDestinationListBlock({
   const rowClass = (active: boolean) => cn(
     'ltm-motion-fast flex w-full items-baseline gap-2 rounded-lg px-2.5 text-left transition-colors',
     touch ? 'min-h-[44px] py-2 text-sm' : 'py-1.5 text-body',
-    active ? SELECTED_ROW_CLASS_BLOCK : 'hover:bg-muted',
+    active ? SELECTED_ON_PANEL_CLASS_BLOCK : 'hover:bg-muted',
   )
 
   return (

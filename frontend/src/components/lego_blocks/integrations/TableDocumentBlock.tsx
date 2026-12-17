@@ -942,7 +942,7 @@ function TableDocumentBlock({
                 onClick={() => setActiveSheetBlock(sheet.id)}
                 className={cn(
                   'rounded px-2 py-1 text-xs',
-                  draft.activeSheetId === sheet.id ? 'bg-selected text-foreground shadow-mark-foot' : 'border border-border/70 bg-background hover:bg-muted',
+                  draft.activeSheetId === sheet.id ? 'bg-raised font-semibold text-foreground shadow-picked' : 'border border-border/70 bg-background hover:bg-muted',
                 )}
               >
                 {sheet.name}

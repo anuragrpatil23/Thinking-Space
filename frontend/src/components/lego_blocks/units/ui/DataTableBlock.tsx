@@ -403,7 +403,7 @@ export function DataTableBlock<T>({
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
           onOpen && (pinned ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
           tone && ROW_TONE_CLASS[tone],
-          selectedKey === key && (pinned ? 'bg-muted' : 'bg-muted/70'),
+          selectedKey === key && 'bg-selected-quiet',
           rowClassName?.(row),
         )}
       >

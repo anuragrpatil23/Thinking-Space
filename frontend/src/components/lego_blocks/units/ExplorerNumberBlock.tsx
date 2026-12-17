@@ -20,7 +20,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
         'ltm-explorer-number relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center',
         'text-[rgb(97,96,96)] dark:text-[rgb(150,150,154)]',
         !isFile && 'ltm-explorer-folder-icon mr-1',
-        selected && 'text-selected-accent-mark dark:text-selected-accent-mark',
+        selected && 'text-selected-accent-icon dark:text-selected-accent-icon',
       )}
     >
       {isFile ? (

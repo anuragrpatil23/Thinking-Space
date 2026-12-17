@@ -33,8 +33,7 @@ change to one file.
 
 Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,
 a colour dot), `inset-top` and `inset-both` (an opened row), `drop-before` and
-`drop-after` (where a dragged row lands), `mark-row`, `mark-foot` and `mark-file` (the edge of something selected),
-`halo` (a lit box), `book` (a cover).
+`drop-after` (where a dragged row lands), `picked` (something selected), `halo` (a lit box), `book` (a cover).
 
 **The four steps of a status or category.** The same step is right in light and
 dark, so no `dark:` partner is written:
@@ -62,18 +61,24 @@ asks which theme is on. Moon takes its colours from the Home scene: navy from
 the night sky, text from the suit, blue from the visor, and the same moon by
 day in light mode. The creature's orange is not a name, so it cannot be mistaken
 for a warning. `frontend/tests/themeContrast.test.ts` works out every theme's
-contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring and the selected mark. A new theme is
+contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring, and that what is
+selected stands out from what it lies on. A new theme is
 checked by being in the list.
 
-**What is selected** (a tab, a rail icon, a sidebar row, a choice in a switch,
-the open file) has one look: a quiet fill and a mark on its edge, from
-`units/ui/selectedStyleBlock.ts` (`SELECTED_ROW_CLASS_BLOCK`,
-`SELECTED_TAB_CLASS_BLOCK`, `SELECTED_FILE_CLASS_BLOCK`; colours in
-`themes/selection.css`). Never a solid block of the text colour: that is the main
-action button's look, and only its. The mark says "selected" without colour; a
-focus ring goes all the way round (`FOCUS_RING_CLASS_BLOCK`), so the two never
-look alike. The open file takes the colour picked in Settings, else the Mac's
-accent.
+**What is selected** has one look, from `units/ui/selectedStyleBlock.ts`. Never a
+solid block of the text colour: that is the main action button's, and only its.
+
+| Where | Class | Look |
+|---|---|---|
+| on the app's ground: a tab, a rail icon, a sidebar row, a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
+| on a white panel: a list, a tree in a dialog | `SELECTED_ON_PANEL_CLASS_BLOCK` (a fill alone: `bg-selected-quiet`) | a quiet tint |
+| the explorer's open file | `SELECTED_FILE_CLASS_BLOCK` | a tint of the colour picked in Settings, else the Mac's accent |
+
+The label is semibold and the icon takes the text colour, so it never rests on
+colour alone. No mark or line on the edge: four of them on one screen read as
+stray brackets (2026-12-17). Where the row is only as wide as its words, wrap
+them in `KeepWidthBlock`, so going semibold moves nothing. Focus has its own
+ring, all the way round (`FOCUS_RING_CLASS_BLOCK`).
 
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.

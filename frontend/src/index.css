@@ -1047,7 +1047,7 @@
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-selected='true'] .ltm-explorer-file-icon {
-    color: var(--selected-accent-mark);
+    color: var(--selected-accent-icon);
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.pdf' i] .ltm-explorer-file-icon {

@@ -8,7 +8,7 @@ import {
   PhoneListSectionHeaderBlock,
 } from '@/components/lego_blocks/units/PhoneListBlock'
 import { cn } from '@/lib/utils'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The sidebar of a workspace tab: the tab's views first, then the things it
 // is about, in groups that fold. It answers "where am I and where can I go"
@@ -96,7 +96,6 @@ export interface WorkspaceNavSectionBlock {
   groups?: WorkspaceNavGroupBlock[]
 }
 
-const ROW_ACTIVE = cn(SELECTED_ROW_CLASS_BLOCK, 'font-medium')
 const ROW_IDLE = 'text-foreground/80 hover:bg-border/70'
 
 /** How long a dragged row rests on a folded group before it unfolds. */
@@ -163,12 +162,12 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         item.detail && 'h-auto py-1.5',
         FOCUS_RING_CLASS_BLOCK,
-        item.active ? ROW_ACTIVE : ROW_IDLE,
+        item.active ? SELECTED_CLASS_BLOCK : ROW_IDLE,
         dragging.id === item.id && 'opacity-40',
         dragging.over === item.id && 'ring-2 ring-inset ring-info-vivid',
       )}
     >
-      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-selected-mark' : 'text-muted-foreground')} /> : item.leading}
+      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-foreground' : 'text-muted-foreground')} /> : item.leading}
       <span className="min-w-0 flex-1 truncate">
         {item.label}
         {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}

@@ -1,16 +1,17 @@
-// How a selected thing looks, everywhere: a quiet fill and a mark on its edge
-// (colours in themes/selection.css). The mark, not the colour, says it is
-// selected; a focus ring goes all the way round, so the two never look alike.
-// A filled main action button is not a selection and stays filled.
+// How a selected thing looks, everywhere (values in themes/selection.css). A
+// filled main action button is not a selection and stays filled.
 
-/** A row or a rail icon: the mark runs down its leading edge. */
-export const SELECTED_ROW_CLASS_BLOCK = 'bg-selected text-foreground shadow-mark-row'
+/** On the app's ground (a rail icon, a sidebar row, a tab, a switch's picked
+ *  choice): a raised surface, white with a soft shadow by day, a lighter fill
+ *  in the dark. Its label is semibold and its icon in the text colour, so it
+ *  does not rest on colour alone. */
+export const SELECTED_CLASS_BLOCK = 'bg-raised font-semibold text-foreground shadow-picked'
 
-/** A tab, or the picked choice of a switch: the mark runs along its foot. */
-export const SELECTED_TAB_CLASS_BLOCK = 'bg-selected text-foreground shadow-mark-foot'
+/** On a white panel, where raised white would not show: a quiet tint. */
+export const SELECTED_ON_PANEL_CLASS_BLOCK = 'bg-selected-quiet font-semibold text-foreground'
 
-/** The explorer's open file: the same, in the colour picked in Settings, else the Mac's accent. */
-export const SELECTED_FILE_CLASS_BLOCK = 'bg-selected-accent text-foreground shadow-mark-file hover:bg-selected-accent'
+/** The explorer's open file: a tint of its own colour. */
+export const SELECTED_FILE_CLASS_BLOCK = 'bg-selected-accent font-semibold text-foreground hover:bg-selected-accent'
 
 /** Focus for the keyboard, on anything that can also be selected. */
 export const FOCUS_RING_CLASS_BLOCK = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'

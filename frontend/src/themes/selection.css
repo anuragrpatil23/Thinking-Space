@@ -1,26 +1,25 @@
-/* What is selected (a tab, a rail icon, a sidebar row, a choice in a switch):
-   one quiet fill and one mark on its edge, in every theme (Kraft and Moon set
-   theirs in their own files). The mark says "selected" without colour. Used through the class strings in
-   units/ui/selectedStyleBlock.ts; contrast in tests/themeContrast.test.ts. */
+/* What is selected (units/ui/selectedStyleBlock.ts): on the app's ground, the
+   `raised` surface with one small shadow; on a white panel, `selected-quiet`;
+   the explorer's open file, `selected-accent`. In the dark a lighter fill does
+   the work and there is no shadow. Kraft and Moon set their own fills in their
+   files; tests/themeContrast.test.ts checks that each one shows. */
 
 :root {
-  --selected: 240 6% 88%;
-  --selected-mark: 0 0% 9%;
-  /* The explorer's open file keeps its own colour, as a tint: the one
-     picked in Settings, else the Mac's accent (useSelectionColorBlock). */
+  --shadow-picked: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
+  --selected-quiet: 240 8% 92%;
+  /* The colour picked in Settings, else the Mac's accent (useSelectionColorBlock). */
   --selected-accent: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 16%, transparent);
-  --selected-accent-mark: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 85%, black);
+  --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 85%, black);
 }
 
 .dark {
-  --selected: 240 4% 24%;
-  --selected-mark: 0 0% 95%;
+  --shadow-picked: 0 0 0 0 transparent;
+  --selected-quiet: 240 4% 23%;
   --selected-accent: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 34%, transparent);
-  --selected-accent-mark: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 60%, white);
+  --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 60%, white);
 }
 
 html.dark[data-ltm-theme='ink'],
 body.dark[data-ltm-theme='ink'] {
-  --selected: 221 26% 30%;
-  --selected-mark: 213 90% 80%;
+  --raised: 221 25% 35%;
 }

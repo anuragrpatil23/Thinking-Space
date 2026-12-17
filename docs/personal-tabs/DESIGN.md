@@ -147,7 +147,7 @@ Add five or more realistic things (real names, varied dates; not "test 1"), then
 - [ ] Something missing is said in words, not left blank.
 - [ ] Removing or setting aside shows a notice with Undo, and Undo brings it back.
 - [ ] If there is a canvas board: it moves and zooms, the small map shows where you are, a box's title selects it, and the inspector opens beside the board without covering it.
-- [ ] Selected things carry the quiet fill and edge mark the kit gives them; the only solid block of colour is the primary button.
+- [ ] Selected things are the raised surface the kit gives them; the only solid block of colour is the primary button.
 - [ ] Put it beside F9 or a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
 
 Then the edges:

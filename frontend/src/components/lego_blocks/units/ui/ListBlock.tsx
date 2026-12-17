@@ -76,7 +76,7 @@ export function ListRowBlock({
     </>
   )
   return (
-    <div className={cn('flex items-center gap-3 px-3.5 py-2.5', selected && 'bg-muted/70', className)}>
+    <div className={cn('flex items-center gap-3 px-3.5 py-2.5', selected && 'bg-selected-quiet', className)}>
       {leading && <div className="flex shrink-0 items-center">{leading}</div>}
       {onClick ? (
         <button
