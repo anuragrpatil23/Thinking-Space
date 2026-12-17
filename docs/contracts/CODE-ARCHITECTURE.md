@@ -83,6 +83,14 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - A direct import must not pull a heavy library into startup or into opening a note ([STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md)).
 - Caution: keep service orchestrators thin. Move shared algorithms, scanners, adapters, and transformation logic into service lego blocks.
 
+## File Size
+
+- A source file (`.ts`, `.tsx`, `.css` in `frontend/src` and `frontend/electron/src`) stays at or under 1,000 lines. A longer one cannot be read in one go, so people and agents change it from a part of it.
+- The files already over that may shrink, never grow. `frontend/tests/fileSize.test.ts`, part of `npm run check`, compares each with its number in `frontend/tests/fileSizeBaseline.json`.
+- **It says a file is too long:** move a part with one job into its own block, hook or orchestrator. Do not raise the number, and do not cut a file in two at an arbitrary line.
+- **It says a file got shorter:** run `npm run size:tighten` in `frontend/` and commit the baseline. It refuses to save a higher number.
+- `npm run size` lists the files over the limit. Private folders are not counted; they are separate repositories.
+
 ## Orchestrator Template Rule
 
 - New major screen-level orchestrators should follow `agents/TEMPLATES/ORCHESTRATOR_TEMPLATE.md`.

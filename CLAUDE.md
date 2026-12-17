@@ -45,12 +45,13 @@ Where new knowledge goes:
 - A **record** (what was planned or decided at the time) → `docs/history/`. Never status in this file.
 - **Active work** (tasks, plans, handoffs) → the organizer (`thinkspc`), not markdown.
 
-Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Four checks make drift fail instead of spread; when one fails, fix the cause, not the check:
+Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Five checks make drift fail instead of spread; when one fails, fix the cause, not the check:
 
 | Check | Fails when |
 |---|---|
 | `frontend/tests/docsIntegrity.test.ts` | a doc link is dead, a path named in the core docs is gone, a doc is missing from its index, a workflow or blocks file passes 16k chars, a contract is missing from the table below, or this file passes 40k chars |
 | `frontend/tests/kitCatalog.test.ts` | the kit exports a piece `docs/personal-tabs/KIT.md` does not describe, or the reverse |
+| `frontend/tests/fileSize.test.ts` | a source file over 1,000 lines grew, or another passed 1,000 (the rule: [CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md), "File Size") |
 | `npm run tabs:check` (in `frontend/`) | a personal tab rebuilds a kit piece, reaches past the kit, or stores data outside the vault |
 | `frontend/tests/privateFolderSeam.test.ts` | public code imports a folder most checkouts do not have |
 
