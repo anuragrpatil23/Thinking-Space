@@ -8,7 +8,6 @@
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1989,
  "src/components/lego_blocks/integrations/NodeDetailPanelBlock.tsx": 1095,
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 2098,
- "src/components/lego_blocks/integrations/RssFeedPanelBlock.tsx": 1037,
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1325,
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2213,
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1182,
