@@ -89,7 +89,8 @@ export interface ChartYAxisBlock {
   tickCount?: number
   /** Counts of things: never writes 2.5. */
   whole?: boolean
-  domain?: [number | ((low: number) => number), number | ((high: number) => number)]
+  /** The scale's ends: an amount, `auto` for a round number past the data, or worked out from it. */
+  domain?: [number | 'auto' | ((low: number) => number), number | 'auto' | ((high: number) => number)]
 }
 
 export interface ChartBlockProps<T extends object = ChartRowBlock> {
@@ -163,11 +164,11 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
 export function ChartBlock<T extends object = ChartRowBlock>({ className, ...props }: ChartBlockProps<T>) {
   const { height = 220, bare = false } = props
   const fill = height === 'fill'
-  const box = { className: cn(fill && 'h-full'), style: fill ? undefined : { height } }
+  const box = { className: cn(fill && 'min-h-0 flex-1'), style: fill ? undefined : { height } }
   // `lazy` forgets the row type; the canvas only ever hands rows back to the functions they came with.
   const Canvas = ChartCanvasBlock as unknown as ComponentType<ChartBlockProps<T>>
   return (
-    <div className={cn(!bare && [WORKSPACE_PANEL_CLASS_BLOCK, 'p-4'], fill && 'h-full', className)}>
+    <div className={cn(!bare && [WORKSPACE_PANEL_CLASS_BLOCK, 'p-4'], fill && 'flex h-full flex-col', className)}>
       {props.data.length === 0 ? (
         <div {...box} className={cn('flex items-center justify-center text-body text-muted-foreground', box.className)}>Nothing to chart yet</div>
       ) : (

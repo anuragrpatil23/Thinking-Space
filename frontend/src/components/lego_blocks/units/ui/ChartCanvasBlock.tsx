@@ -264,9 +264,10 @@ export default function ChartCanvasBlock({
   }
   const fill = height === 'fill'
   return (
-    <div ref={hostRef} className={cn(fill && 'flex h-full flex-col')}>
+    <div ref={hostRef} className={cn(fill && 'flex min-h-0 flex-1 flex-col')}>
       {!bare && shown.length > 1 && <ChartLegendBlock className="mb-2" items={shown.map(({ item, color }) => ({ label: item.label, color }))} />}
-      <div className={cn(fill && 'min-h-0 flex-1')} style={fill ? undefined : { height }}>
+      {/* Filling: placed by its edges, since a height in percent is nothing inside a box sized by its neighbours. */}
+      <div className={cn(fill && 'relative min-h-0 flex-1 [&>*]:!absolute [&>*]:inset-0')} style={fill ? undefined : { height }}>
         <ResponsiveContainer width="100%" height="100%">
           {/* Bars alone get the column tint under the pointer; anything with a line gets a hairline. */}
           {allBars ? <BarChart {...common}>{body}</BarChart> : <ComposedChart {...common}>{body}</ComposedChart>}

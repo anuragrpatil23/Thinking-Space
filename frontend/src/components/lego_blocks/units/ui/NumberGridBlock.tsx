@@ -3,13 +3,16 @@ import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBloc
 import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { cn } from '@/lib/utils'
 
+/** A heading over others, when it is more than words (struck through, with a badge). */
+export interface NumberGridOverBlock { key: string; label: ReactNode }
+
 export interface NumberGridColumnBlock {
   key: string
   label: ReactNode
   /** Hover text on the heading. */
   title?: string
   /** Headings over this one, outermost first; neighbours with the same one share it ("Model A" over its three columns). */
-  over?: string[]
+  over?: Array<string | NumberGridOverBlock>
   /** The column being looked at (this year, the day picked): its heading and cells are tinted. */
   active?: boolean
   align?: 'left' | 'right' | 'center'
@@ -48,6 +51,8 @@ export interface NumberGridRowBlock {
   labelClassName?: string
 }
 
+const overLabel = (over: string | NumberGridOverBlock | undefined): ReactNode => (typeof over === 'object' ? over.label : over)
+
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const
 
 /**
@@ -78,7 +83,8 @@ export function NumberGridBlock({
   rows: NumberGridRowBlock[]
   /** The words over the row labels. */
   corner?: ReactNode
-  look?: 'lines' | 'tiles'
+  /** `plain`: no lines, for a few rows in a hover card. */
+  look?: 'lines' | 'tiles' | 'plain'
   /** `sm` inside a hover card, a board card or a narrow column. */
   size?: 'sm' | 'md'
   /** `quiet`: small grey headings, where the row labels matter more. */
@@ -112,7 +118,7 @@ export function NumberGridBlock({
   const tiles = look === 'tiles'
   const sticks = Boolean(maxHeight)
   const pad = size === 'sm' ? 'px-2 py-1' : 'px-2.5 py-1.5'
-  const paths = columns.map(column => column.over ?? [])
+  const paths = columns.map(column => (column.over ?? []).map(over => (typeof over === 'string' ? over : over.key)))
   const levels = Math.max(0, ...paths.map(path => path.length))
   const hasHead = levels > 0 || Boolean(corner) || columns.some(column => column.label !== null && column.label !== undefined && column.label !== '')
   // A line where one outer heading ends and the next begins.
@@ -120,7 +126,7 @@ export function NumberGridBlock({
   // The first column sits against the panel's own padding.
   const labelCell = cn(pad, 'text-left', pinLabels && ['sticky left-0 z-[1] bg-card transition-shadow', scrolled && 'shadow-edge'])
   const headCell = cn(pad, 'align-bottom leading-tight', headings === 'strong' ? 'text-label font-semibold' : 'text-caption font-normal text-muted-foreground')
-  const line = tiles ? '' : 'border-t border-border/60'
+  const line = look !== 'lines' ? '' : 'border-t border-border/60'
 
   const drawCell = (row: NumberGridRowBlock, column: NumberGridColumnBlock, at: number) => {
     const given = row.cells?.[at]
@@ -174,7 +180,7 @@ export function NumberGridBlock({
                   <td className={cn(labelCell, sticks && 'bg-card')} />
                   {headerSpansBlock(paths, level).map(cell => (
                     <th key={cell.at} scope={cell.span > 1 ? 'colgroup' : 'col'} colSpan={cell.span} className={cn(headCell, cell.span > 1 ? 'border-b border-border text-center' : ALIGN[columns[cell.at].align ?? 'right'], cell.startsBlock && 'border-l border-border')}>
-                      <span className="inline-block first-letter:uppercase">{paths[cell.at][level]}</span>
+                      <span className="inline-block first-letter:uppercase">{overLabel(columns[cell.at].over?.[level])}</span>
                     </th>
                   ))}
                 </tr>

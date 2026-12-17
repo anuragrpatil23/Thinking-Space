@@ -24,6 +24,10 @@ export interface DataTableRowPlaceBlock {
   /** Whether the row can be folded, and whether it is unfolded now. */
   folds: boolean
   open: boolean
+  /** Its number from the top, as the table shows the rows now. */
+  position: number
+  /** Whether the rows are in their groups; false when a sort has made them one list. */
+  grouped: boolean
 }
 
 export interface DataTableColumnBlock<T> {
@@ -78,11 +82,11 @@ export interface DataTableGroupBlock {
 export type DataTableRowToneBlock = 'info' | 'good' | 'warn' | 'quiet'
 
 const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> = {
-  emerald: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  sky: 'bg-sky-500',
-  red: 'bg-red-500',
-  zinc: 'bg-zinc-400',
+  emerald: 'bg-success',
+  amber: 'bg-warning',
+  sky: 'bg-info',
+  red: 'bg-destructive',
+  zinc: 'bg-muted-foreground/60',
 }
 
 // Solid tints, mixed into the panel's own colour: a pinned cell takes its
@@ -137,7 +141,7 @@ function rawValue<T>(row: T, key: string): unknown {
 
 type DrawnLine<T> =
   | { kind: 'group'; group: DataTableGroupBlock; open: boolean; count: number }
-  | { kind: 'row'; item: TableTreeRowBlock<T> }
+  | { kind: 'row'; item: TableTreeRowBlock<T>; position: number }
 
 /**
  * The table for anything with more than three things to compare across rows.
@@ -321,12 +325,13 @@ export function DataTableBlock<T>({
   if (rows.length === 0 && empty) return <>{empty}</>
 
   const isFlipped = (id: string) => flipped.has(id)
+  let position = 0
   const treeOf = (top: T[]) => tableTreeRowsBlock(top, {
     rowKey,
     childrenOf,
     folds: rowFolds,
     isOpen: (key, row) => (rowStartsOpen?.(row) ?? false) !== isFlipped(`row:${key}`),
-  }).map((item): DrawnLine<T> => ({ kind: 'row', item }))
+  }).map((item): DrawnLine<T> => ({ kind: 'row', item, position: (position += 1) }))
 
   const sortedColumn = sort && columns.find(column => column.key === sort.key && column.sortValue !== false)
   const grouped = groups && groupOf && !(sortedColumn && groupSorts && !groupSorts.includes(sortedColumn.key))
@@ -365,7 +370,8 @@ export function DataTableBlock<T>({
   )
   const pinStyle = (index: number): CSSProperties | undefined => (index < lefts.length ? { left: lefts[index] } : undefined)
 
-  const drawRow = ({ row, key, depth, folds, open }: TableTreeRowBlock<T>) => {
+  const drawRow = ({ row, key, depth, folds, open }: TableTreeRowBlock<T>, at: number) => {
+    const place: DataTableRowPlaceBlock = { depth, folds, open, position: at, grouped: Boolean(grouped) }
     const actions = rowActions?.(row) ?? []
     const onOpen = folds ? () => flip(`row:${key}`) : onRowClick ? () => onRowClick(row) : undefined
     const tone = rowTone?.(row)
@@ -405,7 +411,7 @@ export function DataTableBlock<T>({
           if (covered > 0) { covered -= 1; return null }
           const span = Math.min(column.span?.(row) ?? 1, shown.length - index)
           covered = span - 1
-          const value = column.cell ? column.cell(row, { depth, folds, open }) : rawValue(row, column.key)
+          const value = column.cell ? column.cell(row, place) : rawValue(row, column.key)
           const blank = value === null || value === undefined || value === ''
           const onCell = column.onCellClick?.(row)
           const cell = (
@@ -520,7 +526,7 @@ export function DataTableBlock<T>({
                   type="button"
                   onClick={() => setSort(current => nextTableSortBlock(current, column.key, column.sortFirst))}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40',
                     active && 'text-foreground',
                   )}
                 >
@@ -565,7 +571,7 @@ export function DataTableBlock<T>({
         <table {...table}>
           {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}
           <tbody>
-            {drawn.map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item)))}
+            {drawn.map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
             {over && (
               <tr className="border-t border-border/70">
                 <td colSpan={width} className="py-2.5">
