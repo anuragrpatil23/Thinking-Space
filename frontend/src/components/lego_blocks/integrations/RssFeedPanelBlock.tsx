@@ -611,7 +611,7 @@ export default function RssFeedPanelBlock({
       : loadingFeedIds.size > 0 ? 'Loading the stories…'
         : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'Nothing here.'
     return (
-      <div className={cn('grid h-full min-h-0 grid-cols-[minmax(132px,172px)_minmax(320px,378px)] [@container(max-width:700px)]:grid-cols-[minmax(0,1fr)]', className)}>
+      <div className={cn('grid h-full min-h-0 grid-cols-[minmax(160px,196px)_minmax(320px,1fr)] [@container(max-width:700px)]:grid-cols-[minmax(0,1fr)]', className)}>
         <RssReadingSourcesBlock sources={columnSources} chosen={chosenSources} onChange={chooseSourceFilter} />
         <section aria-label="Stories" className="flex min-h-0 min-w-0 flex-col">
           <RssReadingBarBlock

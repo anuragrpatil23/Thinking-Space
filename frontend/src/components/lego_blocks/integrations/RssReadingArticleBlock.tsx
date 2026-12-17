@@ -115,7 +115,7 @@ export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors,
   const shown = pointsOpen ? points : points.slice(0, 1)
   return (
     <div className="flex max-h-[58%] shrink-0 flex-col border-b border-border">
-      <div ref={scrollRef} className="min-h-0 overflow-y-auto px-7 pb-6 pt-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]">
+      <div ref={scrollRef} className="min-h-0 overflow-y-auto px-7 pb-6 pt-5 [&>*]:max-w-[720px] [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]">
         <h2 className="text-balance text-heading font-bold leading-snug tracking-tight">{item.title || '(Untitled)'}</h2>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-body text-muted-foreground">
           <span className="tabular-nums">{[sourceLabel, item.pubDate && rssTimeTextBlock(item.pubDate)].filter(Boolean).join(', ')}</span>

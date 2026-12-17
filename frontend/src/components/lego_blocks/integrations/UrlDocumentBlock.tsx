@@ -63,7 +63,7 @@ interface UrlDocumentBlockProps {
   partition?: string
   /** Hide the URL bar (e.g. when top chrome provides a header toggle). */
   hideHeader?: boolean
-  /** Larger buttons, and the page in its own rounded frame (F9's reading side) */
+  /** Larger buttons (F9's reading side) */
   roomy?: boolean
   /** Suspend the native WKWebView (iOS) — use when a native-layer overlay (e.g. drawer) is open. */
   suspended?: boolean
@@ -503,7 +503,7 @@ function UrlDocumentBlock({
       )}
 
       {/* Content area */}
-      <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'mx-3 mb-3 rounded-xl')}>
+      <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'border-t border-border dark:mx-3 dark:mb-3 dark:rounded-xl dark:border-t-0')}>
         {/* The site would not load: say so here, with the ways out */}
         {pageLoadError && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">

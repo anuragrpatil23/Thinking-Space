@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PassQueueListBlock } from '@/components/lego_blocks/units/PassQueueListBlock'
 import type { PassItemBlock } from '@/services/lego_blocks/units/passQueueBlock'
 import { useSearchParams } from 'react-router-dom'
@@ -47,6 +47,7 @@ import { writeFeedReadLogsOrch } from '@/personal_extension/services/orchestrato
 import { readWebullExecutionSettingsOrch } from '@/personal_extension/services/orchestrators/webullExecutionSettingsOrch'
 import { feedReadLogPathBlock, feedThemeListPathBlock } from '@/personal_extension/services/lego_blocks/units/feedReadLogBlock'
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
+import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { WorkspacePanelBlock, WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 // F9's Feed: the front of the loop, where things are first seen. One product
@@ -872,73 +873,76 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
     />
   )
 
-  // Reading keeps the header to one line, so the list and the article get the height
-  const compactHeader = view === 'reading' && !phone
-  const header = (
-      <header className={cn('flex flex-wrap justify-between gap-4', compactHeader ? 'items-center' : 'items-start')}>
-        <div className="min-w-0">
-          {/* "Feed" and the day it shows, as one title */}
-          <h1 className={cn('font-bold leading-tight tracking-tight', compactHeader ? 'text-heading' : 'text-display')}>
-            Feed{view !== 'sources' && view !== 'calendar' && <FeedDayTitleBlock day={feedDay} today={todayKey} onPick={pickDay} />}
-          </h1>
-          {!compactHeader && <p className="mt-0.5 text-body text-muted-foreground">Where things are first seen. Write down what you notice.</p>}
-        </div>
-        <WorkspaceSegmentedBlock ariaLabel="Feed view" value={view} onChange={setView} options={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'reading', label: 'Reading' },
-          ...(FEED_DROPS_AVAILABLE ? [{ value: 'drops' as const, label: 'Drops' }] : []),
-          ...(PrivateEarningsCalendarViewBlock ? [{ value: 'calendar' as const, label: 'Calendar' }] : []),
-          { value: 'sources', label: 'Sources' },
-        ]} />
-      </header>
+  // "Feed" and the day it shows, as one title
+  const title = <>Feed{view !== 'sources' && view !== 'calendar' && <FeedDayTitleBlock day={feedDay} today={todayKey} onPick={pickDay} />}</>
+  const intro = <p className="text-body text-muted-foreground">Where things are first seen. Write down what you notice.</p>
+  const views = (
+    <WorkspaceSegmentedBlock ariaLabel="Feed view" value={view} onChange={setView} options={[
+      { value: 'overview', label: 'Overview' },
+      { value: 'reading', label: 'Reading' },
+      ...(FEED_DROPS_AVAILABLE ? [{ value: 'drops' as const, label: 'Drops' }] : []),
+      ...(PrivateEarningsCalendarViewBlock ? [{ value: 'calendar' as const, label: 'Calendar' }] : []),
+      { value: 'sources', label: 'Sources' },
+    ]} />
   )
-
-  if (view === 'drops' && PrivateFeedDropsBlock) {
-    return (
-      <div className="flex flex-col gap-4">
-        {header}
-        <Suspense fallback={null}><PrivateFeedDropsBlock groups={dropGroups} day={pickedDay} /></Suspense>
-      </div>
-    )
-  }
-
-  if (view === 'calendar' && PrivateEarningsCalendarViewBlock) {
-    return (
-      <div className="flex flex-col gap-4">
-        {header}
-        <Suspense fallback={null}><PrivateEarningsCalendarViewBlock groups={dropGroups} /></Suspense>
-      </div>
-    )
-  }
-
-  if (view === 'overview') {
-    return <FeedOverviewBlock reader={aiReader} onOpenItem={openFromOverview} chart={<VolumeChartBlock day={feedDay} onPickDay={pickDay} />} header={header} day={feedDay} onPickDay={pickDay} side={PrivateEarningsCalendarBlock && <Suspense fallback={null}><PrivateEarningsCalendarBlock groups={dropGroups} day={pickedDay} /></Suspense>} />
-  }
-
-  return (
-    <div className={cn("flex h-full min-h-0 flex-col", compactHeader ? "gap-3" : "gap-4")}>
-      {header}
-
-      {view === 'sources' ? (
+  const overview = (top: ReactNode) => (
+    <FeedOverviewBlock reader={aiReader} onOpenItem={openFromOverview} chart={<VolumeChartBlock day={feedDay} onPickDay={pickDay} />} header={top} day={feedDay} onPickDay={pickDay} side={PrivateEarningsCalendarBlock && <Suspense fallback={null}><PrivateEarningsCalendarBlock groups={dropGroups} day={pickedDay} /></Suspense>} />
+  )
+  const content = view === 'drops' && PrivateFeedDropsBlock
+    ? <Suspense fallback={null}><PrivateFeedDropsBlock groups={dropGroups} day={pickedDay} /></Suspense>
+    : view === 'calendar' && PrivateEarningsCalendarViewBlock
+      ? <Suspense fallback={null}><PrivateEarningsCalendarViewBlock groups={dropGroups} /></Suspense>
+      : (
         <div className="space-y-4 pb-12">
           <LibraryStatusBlock library={library} reader={aiReader} />
           <SourcesBlock />
         </div>
-      ) : phone ? (
-        <div ref={readingSurfaceRef} className="-mx-7 min-h-0 flex-1">{panel}</div>
-      ) : (
-        // Desktop: the sources, the stories and the article on one sheet. It is pinned to
-        // the window's height, so each scrolls on its own, not the page. With no room for
-        // three, the column of sources goes first: the Sources menu makes the same choice.
-        <div ref={readingSurfaceRef} className="h-[calc(100dvh-10rem)] min-h-[420px] [container-type:inline-size]">
-          <WorkspacePanelBlock className="grid h-full grid-cols-[clamp(452px,50%,550px)_minmax(0,1fr)] overflow-hidden [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
+      )
+
+  if (phone) {
+    const header = (
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-display font-bold leading-tight tracking-tight">{title}</h1>
+          <div className="mt-0.5">{intro}</div>
+        </div>
+        {views}
+      </header>
+    )
+    if (view === 'overview') return overview(header)
+    return (
+      <div className={cn('flex flex-col gap-4', view === 'reading' && 'h-full min-h-0')}>
+        {header}
+        {view === 'reading' ? <div ref={readingSurfaceRef} className="-mx-7 min-h-0 flex-1">{panel}</div> : content}
+      </div>
+    )
+  }
+
+  // Desktop: the page is one sheet, edge to edge. Its top line is the same in
+  // every view, so it stays where it is when the view changes; under it hang
+  // Reading's three columns, or the other views' panels on their grey ground.
+  return (
+    <WorkspacePaneFillBlock className="flex-col overflow-hidden bg-card">
+      <header className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
+        <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">{title}</h1>
+        {views}
+      </header>
+      {view === 'reading' ? (
+        // Each column scrolls on its own. With no room for three, the column of
+        // sources goes first: the Sources menu makes the same choice.
+        <div ref={readingSurfaceRef} className="min-h-0 flex-1 [container-type:inline-size]">
+          <div className="grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
             {panel}
             <div className="min-h-0 min-w-0 border-l border-border">
               {reader || digestView || <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
             </div>
-          </WorkspacePanelBlock>
+          </div>
+        </div>
+      ) : (
+        <div key={view} className="min-h-0 flex-1 overflow-y-auto bg-ground px-7 pb-6 pt-4">
+          {view === 'overview' ? overview(intro) : <div className="flex flex-col gap-4">{intro}{content}</div>}
         </div>
       )}
-    </div>
+    </WorkspacePaneFillBlock>
   )
 }
