@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown,  ChevronRight,  Loader2,  Layers,  RefreshCw,  Rss,  Sparkles,  X } from 'lucide-react'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -9,9 +8,12 @@ import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/t
 import RssTimelineBlock from './RssTimelineBlock'
 import RssReelsBlock from './RssReelsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
-import { RssDayListBlock, RssSourceFilterBlock, RssSourceTabsBlock, type RssThemeDigestEntryBlock } from './RssDayListBlock'
+import { RssDayListBlock, RssSourceFilterBlock, type RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssFeedPanelHeaderBlock from './RssFeedPanelHeaderBlock'
 import { RssFeedSectionBlock, RssFeedTreeBlock } from './RssFeedTreeBlock'
+import { RssReadingListBlock, RssReadingSourcesBlock } from './RssReadingListBlock'
+import RssReadingBarBlock from './RssReadingBarBlock'
+import { useRssListChoicesBlock } from '@/components/lego_blocks/hooks/shared/useRssListChoicesBlock'
 import { useExpandedSetBlock } from '@/components/lego_blocks/hooks/shared/useExpandedSetBlock'
 import {
   forgetRssItemBlock,
@@ -40,17 +42,20 @@ import {
   type RssFeedGroupTreeNodeBlock,
   nextRssViewModeBlock,
   type RssFeedItemBlock,
+  type RssFeedResultBlock,
   type RssViewModeBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
+import { rssChosenSourcesBlock, rssColumnSourcesBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
 import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBlock'
 import { localDayBlock, regroupRssDayInboxByThemeBlock } from '@/services/lego_blocks/units/rssTopicBlock'
 import { loadRssTopicsOrch, readRssTopicsOrch, subscribeRssTopicsOrch } from '@/services/orchestrators/rssTopicOrch'
 import { buildRssDayInboxBlock, type RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 
 interface RssFeedPanelBlockProps {
-  /** 'native': F9's look: a quiet header, plain counts, the list by day. */
-  appearance?: 'default' | 'native'
+  /** 'native': F9's look on a phone: a quiet header, plain counts, the list by day. 'reading': the same on the desktop, with
+   *  the column of sources, a two-row bar and quieter rows (RssReadingListBlock). */
+  appearance?: 'default' | 'native' | 'reading'
   onOpenArticle: (
     item: RssFeedItemBlock,
     onItemUpdate: (updated: RssFeedItemBlock) => void,
@@ -83,9 +88,6 @@ interface RssFeedPanelBlockProps {
   onOpenDigest?: (entry: RssThemeDigestEntryBlock) => void
   /** The digest open beside the list, to mark its row */
   activeDigestKey?: string | null
-  /** Native, desktop: an element beside the list (outside its card) to hold the
-   *  sources as notebook tabs; picking one narrows the list to that source. */
-  sourceTabsHost?: HTMLElement | null
 }
 
 export default function RssFeedPanelBlock({
@@ -99,9 +101,9 @@ export default function RssFeedPanelBlock({
   focus = null,
   onOpenDigest,
   activeDigestKey = null,
-  sourceTabsHost = null,
 }: RssFeedPanelBlockProps) {
-  const native = appearance === 'native'
+  const native = appearance !== 'default'
+  const reading = appearance === 'reading'
   const { layout } = useUILayoutBlock()
   // This is intentionally device-local: iPhone gets the spacious timeline by
   // default without changing a desktop user's compact explorer preference.
@@ -123,28 +125,9 @@ export default function RssFeedPanelBlock({
     feeds: allFeeds, preferences, loading, refreshing, loadingFeedIds, sessionReadIds,
     hasFeedsConfigured, refresh,
   } = useRssFeedsBlock()
-  // Native (F9): the list splits like a mail app's Focused / Other — Readable
-  // (the app can show the article in full) and Other (teasers behind a paywall,
-  // dead links). Every view and count follows the tab. Remembered on this device.
-  const [readableTab, setReadableTab] = useState<'readable' | 'other'>(() => {
-    try { return localStorage.getItem('ltm-rss-readable-tab') === 'other' ? 'other' : 'readable' } catch { return 'readable' }
-  })
-  const chooseReadableTab = useCallback((tab: 'readable' | 'other') => {
-    setReadableTab(tab)
-    try { localStorage.setItem('ltm-rss-readable-tab', tab) } catch { /* storage is optional */ }
-  }, [])
-  // Native: "Unread" keeps the folders and sources but shows only unread
-  // articles (sources with none drop out). Articles read this session stay
-  // until the next refresh, so the list does not shift while reading.
-  const [unreadOnly, setUnreadOnly] = useState<boolean>(() => {
-    try { return localStorage.getItem('ltm-rss-unread-only') === '1' } catch { return false }
-  })
-  const toggleUnreadOnly = useCallback(() => {
-    setUnreadOnly((prev) => {
-      try { localStorage.setItem('ltm-rss-unread-only', prev ? '0' : '1') } catch { /* storage is optional */ }
-      return !prev
-    })
-  }, [])
+  const {
+    readableTab, chooseReadableTab, unreadOnly, toggleUnreadOnly, sourceFilter, chooseSourceFilter, groupBy, toggleGroupBy, setGroupBy,
+  } = useRssListChoicesBlock()
   const feeds = useMemo(() => {
     if (!native) return allFeeds
     const narrowed = allFeeds.map(feed => ({
@@ -287,18 +270,18 @@ export default function RssFeedPanelBlock({
   // rules apply), sources inside each day, one row per story. Days fold;
   // folded days are remembered on this device.
   const dayMode = native && !focusedFeedId
-  // Native: show only some sources, across every day. Remembered on this device.
-  const [sourceFilter, setSourceFilter] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem('ltm-rss-source-filter') ?? '[]') as string[] } catch { return [] }
-  })
-  const chooseSourceFilter = useCallback((next: string[]) => {
-    setSourceFilter(next)
-    try { localStorage.setItem('ltm-rss-source-filter', JSON.stringify(next)) } catch { /* storage is optional */ }
-  }, [])
+  // Desktop: every source of the day, read to the end or not, so none moves while reading.
+  // One chosen there keeps the list to itself, also when nothing in it is unread.
+  const columnSources = useMemo(
+    () => (reading ? rssColumnSourcesBlock(allFeeds, preferences, { readable: readableTab === 'readable', day }) : []),
+    [reading, allFeeds, preferences, readableTab, day],
+  )
+  const chosenSources = useMemo(() => rssChosenSourcesBlock(sourceFilter, columnSources), [sourceFilter, columnSources])
   const filteredInboxFeeds = useMemo(() => {
     const chosen = new Set(sourceFilter)
+    if (chosenSources.length > 0) return inboxFeeds.filter(feed => chosen.has(feed.feedId))
     return chosen.size > 0 && inboxFeeds.some(feed => chosen.has(feed.feedId)) ? inboxFeeds.filter(feed => chosen.has(feed.feedId)) : inboxFeeds
-  }, [inboxFeeds, sourceFilter])
+  }, [inboxFeeds, sourceFilter, chosenSources])
   // Grouping every day's stories is the costly step; deferred so a backlog
   // still streaming in never holds up scrolling or the keyboard.
   const deferredInboxFeeds = useDeferredValue(filteredInboxFeeds)
@@ -312,18 +295,6 @@ export default function RssFeedPanelBlock({
       : []),
     [dayMode, deferredInboxFeeds, filteredInboxFeeds, allFeeds, preferences, readableTab, unreadOnly, sessionReadIds, sourceFilter, day],
   )
-  // Native: each day by source (as it arrived) or by theme (as the AI sorted
-  // it: the Overview's themes). Remembered on this device.
-  const [groupBy, setGroupBy] = useState<'sources' | 'themes'>(() => {
-    try { return localStorage.getItem('ltm-rss-group-by') === 'themes' ? 'themes' : 'sources' } catch { return 'sources' }
-  })
-  const toggleGroupBy = useCallback(() => {
-    setGroupBy((prev) => {
-      const next = prev === 'themes' ? 'sources' : 'themes'
-      try { localStorage.setItem('ltm-rss-group-by', next) } catch { /* storage is optional */ }
-      return next
-    })
-  }, [])
   const byTheme = dayMode && groupBy === 'themes'
   // The days' topics, read from the vault once each; a sorting pass redraws the list
   const [topicsTick, setTopicsTick] = useState(0)
@@ -340,17 +311,18 @@ export default function RssFeedPanelBlock({
   )
   // Each day's whole count, whatever Unread hides: the filter chooses the rows,
   // not the day's size. Grouped once per feed snapshot (only with Unread on).
+  const totalsFilter = (reading ? chosenSources : sourceFilter).join(',')
   const dayTotals = useMemo(() => {
     if (!dayMode || !unreadOnly) return null
-    return identityMemoBlock('rss-day-totals', [allFeeds, preferences, readableTab, sourceFilter.join(',')], () => {
+    return identityMemoBlock('rss-day-totals', [allFeeds, preferences, readableTab, totalsFilter], () => {
       const tabFeeds = allFeeds.map(feed => ({ ...feed, items: feed.items.filter(item => rssItemReadableBlock(item) === (readableTab === 'readable')) }))
       let base = rssReaderFeedsBlock(tabFeeds, preferences, { keepTeasers: readableTab === 'other' })
-      const chosen = new Set(sourceFilter)
+      const chosen = new Set(totalsFilter ? totalsFilter.split(',') : [])
       if (chosen.size > 0 && base.some(feed => chosen.has(feed.feedId))) base = base.filter(feed => chosen.has(feed.feedId))
       return new Map(buildRssDayInboxBlock({ feeds: base, configs: preferences?.feeds ?? [] }).map(day => [day.day, { stories: day.storyCount, unread: day.unreadCount }]))
     })
-  }, [dayMode, unreadOnly, allFeeds, preferences, readableTab, sourceFilter])
-  const { expanded: foldedSources, toggle: toggleSourceFolded } = useExpandedSetBlock('ltm-rss-folded-sources')
+  }, [dayMode, unreadOnly, allFeeds, preferences, readableTab, totalsFilter])
+  const { expanded: foldedSources, toggle: toggleSourceFolded, setAll: setFoldedSources } = useExpandedSetBlock('ltm-rss-folded-sources')
   useEffect(() => {
     const map = new Map<string, RssFeedItemBlock[]>()
     for (const day of dayInbox) for (const source of day.sources) for (const story of source.stories) {
@@ -358,7 +330,7 @@ export default function RssFeedPanelBlock({
     }
     storyOthersRef.current = map
   }, [dayInbox])
-  const { expanded: foldedDays, toggle: toggleDayFolded } = useExpandedSetBlock('ltm-rss-folded-days')
+  const { expanded: foldedDays, toggle: toggleDayFolded, setAll: setFoldedDays } = useExpandedSetBlock('ltm-rss-folded-days')
 
   // Counted per article, not per copy, so the number agrees with the inbox.
   const totalUnread = useMemo(
@@ -388,16 +360,25 @@ export default function RssFeedPanelBlock({
   const useGroupedRendering = Boolean(preferences && preferences.groups.length > 0 && !focusedFeedId)
 
   // One button opens every folder and source, or closes them all
-  const anythingExpanded = expandedFeedIds.size > 0 || expandedGroupIds.size > 0
-  const toggleExpandAll = useCallback(() => {
-    if (anythingExpanded) {
+  const groupKeys = dayInbox.flatMap(d => d.sources.map(source => `${d.day}|${source.feedId}`))
+  const anythingExpanded = dayMode
+    ? dayInbox.some(d => !foldedDays.has(d.day) && d.sources.some(source => !foldedSources.has(`${d.day}|${source.feedId}`)))
+    : expandedFeedIds.size > 0 || expandedGroupIds.size > 0
+  const toggleExpandAll = () => {
+    if (dayMode) {
+      // The folded days and groups of other days stay as they are
+      const here = new Set([...groupKeys, ...dayInbox.map(d => d.day)])
+      const elsewhere = [...foldedSources].filter(key => !here.has(key))
+      setFoldedSources(anythingExpanded ? [...elsewhere, ...groupKeys] : elsewhere)
+      if (!anythingExpanded) setFoldedDays([...foldedDays].filter(d => !here.has(d)))
+    } else if (anythingExpanded) {
       setExpandedFeeds([])
       setExpandedGroups([])
     } else {
       setExpandedFeeds(feeds.map(feed => feed.feedId))
       setExpandedGroups((preferences?.groups ?? []).map(group => group.id))
     }
-  }, [anythingExpanded, feeds, preferences, setExpandedFeeds, setExpandedGroups])
+  }
 
   const visibleRows = useMemo(() => (dayMode
     ? dayInbox.filter(day => !foldedDays.has(day.day)).flatMap(day => day.sources.filter(source => !foldedSources.has(`${day.day}|${source.feedId}`)).flatMap(source => source.stories.map(story => ({
@@ -425,10 +406,7 @@ export default function RssFeedPanelBlock({
   useEffect(() => {
     if (!focus || !dayMode) return
     pendingFocusRef.current = focus
-    if (groupBy !== 'themes') {
-      setGroupBy('themes')
-      try { localStorage.setItem('ltm-rss-group-by', 'themes') } catch { /* storage is optional */ }
-    }
+    if (groupBy !== 'themes') setGroupBy('themes')
   }, [focus?.nonce, dayMode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const pending = pendingFocusRef.current
@@ -624,12 +602,83 @@ export default function RssFeedPanelBlock({
     </>
   )
 
+  const timeline = (timelineFeeds: RssFeedResultBlock[]) => (
+    <RssTimelineBlock
+      feeds={timelineFeeds}
+      loadingFeedIds={loadingFeedIds}
+      refreshing={refreshing}
+      onRefresh={refresh}
+      onOpen={(item) => handleItemClick(item, rssRowIdBlock('__timeline__', item.id))}
+      onViewed={markRssItemViewedBlock}
+      onMarkRead={markRssItemsReadBlock}
+      onUnmarkRead={unmarkRssItemReadBlock}
+      onToggleSaved={toggleRssItemSavedBlock}
+    />
+  )
+
+  if (reading) {
+    const inList = deleteMode ? new Set(dayInbox.flatMap(d => d.sources.flatMap(source => source.stories.map(story => story.lead.item.id)))) : null
+    const failed = chosenSources.length === 1 ? columnSources.find(source => source.feedId === chosenSources[0] && source.error) : undefined
+    const empty = failed ? `${failed.name} is not loading: ${failed.error}`
+      : loadingFeedIds.size > 0 ? 'Loading the stories…'
+        : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'Nothing here.'
+    return (
+      <div className={cn('grid h-full min-h-0 grid-cols-[minmax(132px,172px)_minmax(320px,378px)] [@container(max-width:700px)]:grid-cols-[minmax(0,1fr)]', className)}>
+        <RssReadingSourcesBlock sources={columnSources} chosen={chosenSources} onChange={chooseSourceFilter} />
+        <section aria-label="Stories" className="flex min-h-0 min-w-0 flex-col">
+          <RssReadingBarBlock
+            readableTab={readableTab}
+            onChooseReadableTab={chooseReadableTab}
+            unreadOnly={unreadOnly}
+            onToggleUnreadOnly={toggleUnreadOnly}
+            byTheme={viewMode === 'compact' ? byTheme : null}
+            onToggleByTheme={toggleGroupBy}
+            sourcePicker={<RssSourceFilterBlock chip options={columnSources.map(source => ({ feedId: source.feedId, title: source.name }))} chosen={chosenSources} onChange={chooseSourceFilter} />}
+            anythingOpen={anythingExpanded}
+            onToggleAll={viewMode === 'compact' ? toggleExpandAll : undefined}
+            viewMode={viewMode}
+            onToggleViewMode={cycleViewMode}
+            onMarkAllRead={() => markAllRssItemsReadBlock()}
+            // The picks are shown on the list's rows, so from the timeline it goes to the list
+            onStartRemoval={() => { setTimelineViewMode('compact'); handleEnterDeleteMode() }}
+            refreshing={refreshing}
+            onRefresh={refresh}
+            removal={inList && {
+              picked: pendingDeleteIds.size,
+              unseen: [...pendingDeleteIds].filter(id => !inList.has(id)).length,
+              onConfirm: handleConfirmDelete,
+              onCancel: handleCancelDeleteMode,
+            }}
+          />
+          {viewMode === 'timeline' ? timeline(filteredInboxFeeds) : (
+            <RssReadingListBlock
+              days={dayInbox}
+              dayTotals={dayTotals}
+              byTheme={byTheme}
+              empty={empty}
+              foldedDays={foldedDays}
+              toggleDayFolded={toggleDayFolded}
+              foldedSources={foldedSources}
+              toggleSourceFolded={toggleSourceFolded}
+              onSourceFilter={chosenSources.length === 1 ? undefined : chooseSourceFilter}
+              selectedItemId={activeDigestKey ? null : selectedItemId}
+              pendingDeleteIds={deleteMode ? pendingDeleteIds : null}
+              handleItemClick={handleItemClick}
+              onItemKeyDown={handleItemKeyDown}
+              registerItemButton={registerItemButton}
+              tagColors={tagColors}
+              onOpenDigest={onOpenDigest}
+              onDigestKeyDown={handleDigestKeyDown}
+              activeDigestKey={activeDigestKey}
+              scrollKey={`${day}|${readableTab}|${chosenSources.join(',')}`}
+            />
+          )}
+        </section>
+      </div>
+    )
+  }
+
   return (
-    <>
-    {native && dayMode && sourceTabsHost && createPortal(
-      <RssSourceTabsBlock feeds={inboxFeeds} chosen={sourceFilter} onChange={chooseSourceFilter} />,
-      sourceTabsHost,
-    )}
     <div className={cn('flex h-full flex-col', className)}>
       {!reelsFullBleed && <RssFeedPanelHeaderBlock
         native={native}
@@ -695,19 +744,7 @@ export default function RssFeedPanelBlock({
           fullBleed={reelsFullBleed}
           headerActions={reelsFullBleed ? reelsHeaderActions : undefined}
         />
-      ) : viewMode === 'timeline' ? (
-        <RssTimelineBlock
-          feeds={inboxFeeds}
-          loadingFeedIds={loadingFeedIds}
-          refreshing={refreshing}
-          onRefresh={refresh}
-          onOpen={(item) => handleItemClick(item, rssRowIdBlock('__timeline__', item.id))}
-          onViewed={markRssItemViewedBlock}
-          onMarkRead={markRssItemsReadBlock}
-          onUnmarkRead={unmarkRssItemReadBlock}
-          onToggleSaved={toggleRssItemSavedBlock}
-        />
-      ) : <div className="min-h-0 flex-1 overflow-y-auto">
+      ) : viewMode === 'timeline' ? timeline(inboxFeeds) : <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Merged unread inbox — one flat queue across every source, so new
             articles can be read straight through without hunting per feed. */}
         {showUnreadInbox && !native && (
@@ -808,6 +845,5 @@ export default function RssFeedPanelBlock({
         ))}
       </div>}
     </div>
-    </>
   )
 }

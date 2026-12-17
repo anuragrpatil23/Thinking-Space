@@ -23,6 +23,7 @@ import CascadingFolderPicker, {
   type CascadingFolderPickerChange,
 } from './CascadingFolderPickerBlock'
 import UrlDocumentBlock, { type UrlDocumentScrollerBlock } from './UrlDocumentBlock'
+import { RssReadingArticleBarBlock, RssReadingArticleHeadBlock } from './RssReadingArticleBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 
@@ -55,8 +56,10 @@ interface RssArticleViewBlockProps {
    *  the next article without bouncing back to the list. */
   nav?: RssArticleNavStateBlock | null
   /** 'native': F9's look. The preset tags fold into one Tag menu, and a
-   *  cached article reads like a publication (source line, serif text). */
-  appearance?: 'default' | 'native'
+   *  cached article reads like a publication (source line, serif text).
+   *  'reading': the same on the desktop, led by the title and the AI's points
+   *  (RssReadingArticleBlock). */
+  appearance?: 'default' | 'native' | 'reading'
   /** The source's name, shown above a cached article's title (native). */
   sourceLabel?: string
   /** Shown under the AI's points (the F9 Feed puts its reading notes here) */
@@ -78,7 +81,8 @@ export default function RssArticleViewBlock({
   sourceLabel,
   belowSummary,
 }: RssArticleViewBlockProps) {
-  const native = appearance === 'native'
+  const native = appearance !== 'default'
+  const reading = appearance === 'reading'
   // Native: the site opens by default (it has the pictures); R or the book
   // button switches to the reader view, clean text pulled from the page on
   // first use. Articles whose text came from the library or a feed behind a
@@ -294,7 +298,33 @@ export default function RssArticleViewBlock({
   return (
     <div className={cn('relative flex h-full min-h-0 flex-col', className)}>
       {/* Meta bar — hidden together with the URL bar when header is toggled off */}
-      {!hideUrlBar && <div
+      {reading && (
+        <RssReadingArticleBarBlock
+          keep={keep}
+          important={important}
+          tags={tags}
+          presetTags={presetTags}
+          nav={nav}
+          reader={item.textInCache || readerViewAvailableOrch(item) ? { on: readerOn, toggle: toggleReader } : null}
+          onToggleKeep={toggleKeep}
+          onToggleImportant={toggleImportant}
+          onToggleTag={toggleTag}
+          onMove={() => { setShowMoveDialog(true); setMoveError(null) }}
+        />
+      )}
+      {reading && (
+        <RssReadingArticleHeadBlock
+          item={item}
+          sourceLabel={sourceLabel}
+          tags={tags}
+          tagColors={tagColors}
+          onToggleTag={toggleTag}
+          pointsOpen={aiOpen}
+          onTogglePoints={toggleAiOpen}
+          below={belowSummary}
+        />
+      )}
+      {!reading && !hideUrlBar && <div
         className={cn(
           'flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/40 px-3 py-1.5',
           hasAnything ? 'bg-muted/20' : 'bg-muted/10',
@@ -467,7 +497,7 @@ export default function RssArticleViewBlock({
 
       {/* The AI's summary, when it has read the article: the same record either reader leaves.
            One line until opened (A, or the toggle), so the article keeps the room. */}
-      {item.aiSummary && (() => {
+      {!reading && item.aiSummary && (() => {
         const points = articleSummaryPointsBlock(item.aiSummary.text)
         const more = points.length > 1
         return (
@@ -499,7 +529,7 @@ export default function RssArticleViewBlock({
         )
       })()}
 
-      {belowSummary}
+      {!reading && belowSummary}
 
       {/* URL content — wrapped so h-full inside UrlDocumentBlock resolves to the
            flex-allocated space, not the full container (fixes iOS WKWebView overlap) */}
@@ -508,7 +538,7 @@ export default function RssArticleViewBlock({
           <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
         {(readerView || (!native && item.textInCache)) ? (
-          <CachedArticleTextBlock item={item} native={native} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
+          <CachedArticleTextBlock item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
         ) : preparingReader ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -521,6 +551,7 @@ export default function RssArticleViewBlock({
           onClose={onClose}
           showCloseButton={!isIos}
           hideHeader={hideUrlBar}
+          roomy={reading}
           suspended={suspended}
           scrollerRef={articleScrollerRef}
           className="absolute inset-0"
@@ -597,9 +628,11 @@ export default function RssArticleViewBlock({
 
 /** The article's own text from the cache, for feeds whose links need a login.
  *  Paragraphs are the blank-line-separated blocks the outside tool wrote. */
-function CachedArticleTextBlock({ item, native = false, sourceLabel, scrollerRef }: {
+function CachedArticleTextBlock({ item, native = false, titled = true, sourceLabel, scrollerRef }: {
   item: RssFeedItemBlock
   native?: boolean
+  /** Off where the title, source and time already stand above */
+  titled?: boolean
   sourceLabel?: string
   /** ↑/↓ and Page Up/Down scroll this text, as they scroll a page */
   scrollerRef?: React.MutableRefObject<UrlDocumentScrollerBlock | null>
@@ -617,12 +650,16 @@ function CachedArticleTextBlock({ item, native = false, sourceLabel, scrollerRef
   if (native) {
     return (
       <div ref={textScrollRef} className="absolute inset-0 overflow-y-auto">
-        <article className="mx-auto max-w-[680px] px-6 pb-16 pt-10">
-          <p className="text-caption font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            {[sourceLabel, when].filter(Boolean).join(' · ')}
-          </p>
-          <h1 className="mt-2 font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
-          <div className="mt-7 space-y-5 font-serif text-section leading-[1.65] text-foreground/90">
+        <article className={cn('mx-auto max-w-[680px] pb-16', titled ? 'px-6 pt-10' : 'px-7 pt-6')}>
+          {titled && (
+            <>
+              <p className="text-caption font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                {[sourceLabel, when].filter(Boolean).join(' · ')}
+              </p>
+              <h1 className="mb-7 mt-2 font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
+            </>
+          )}
+          <div className="space-y-5 font-serif text-section leading-[1.65] text-foreground/90">
             {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
           </div>
           {item.link && (

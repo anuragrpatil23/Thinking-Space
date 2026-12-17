@@ -5,48 +5,8 @@ import { Bookmark, Check, Circle, Star, Trash2 } from 'lucide-react'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { cn } from '@/lib/utils'
-
-function formatRelativeDate(dateStr: string | null): string {
-  if (!dateStr) return ''
-  try {
-    const date = new Date(dateStr)
-    if (isNaN(date.getTime())) return ''
-    const now = Date.now()
-    const diffMs = now - date.getTime()
-    const diffMin = Math.floor(diffMs / 60000)
-    if (diffMin < 1) return 'just now'
-    if (diffMin < 60) return `${diffMin}m`
-    const diffHrs = Math.floor(diffMin / 60)
-    if (diffHrs < 24) return `${diffHrs}h`
-    const diffDays = Math.floor(diffHrs / 24)
-    if (diffDays < 30) return `${diffDays}d`
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  } catch {
-    return ''
-  }
-}
-
-/** Absolute publish date + time for the row body, e.g. "Mar 5, 2:30 PM" (year
- *  added only when it isn't the current year). The corner still shows the terse
- *  relative age; this line is the exact timestamp the user asked to see. */
-function formatAbsoluteDateTime(dateStr: string | null): string {
-  if (!dateStr) return ''
-  try {
-    const date = new Date(dateStr)
-    if (isNaN(date.getTime())) return ''
-    const includeYear = date.getFullYear() !== new Date().getFullYear()
-    return date.toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      ...(includeYear ? { year: 'numeric' } : {}),
-      hour: 'numeric',
-      minute: '2-digit',
-    })
-  } catch {
-    return ''
-  }
-}
 
 // Memoised: moving the selection re-renders only the two rows whose
 // `isSelected` changed, not every row of every day in the list.
@@ -168,7 +128,7 @@ function FeedItemRowImpl({
             )}
             {sourceLabel && item.pubDate && <span aria-hidden>·</span>}
             {item.pubDate && (
-              <span className="shrink-0 tabular-nums">{formatAbsoluteDateTime(item.pubDate)}</span>
+              <span className="shrink-0 tabular-nums">{rssTimeTextBlock(item.pubDate)}</span>
             )}
             {alsoInLabel && (
               <>
@@ -213,7 +173,7 @@ function FeedItemRowImpl({
         deleteMode && isPendingDelete ? 'text-destructive/50' : '',
         !deleteMode && isSelected ? 'text-white/70' : 'text-muted-foreground',
       )}>
-        {formatRelativeDate(item.pubDate)}
+        {rssAgeTextBlock(item.pubDate)}
       </span>
     </button>
   )

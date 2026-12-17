@@ -1,8 +1,10 @@
 // F9's Feed, the list by day: days, then sources (or themes), one row per story,
-// with the sources as notebook tabs beside it and the sources menu in its bar.
+// and the sources menu in its bar. The iPhone's; the desktop draws
+// the same days with RssReadingListBlock.
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronRight, Layers } from 'lucide-react'
+import { ChevronDown, ChevronRight, Layers } from 'lucide-react'
+import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock, type RssThemeDigestBlock } from '@/services/lego_blocks/units/rssStoryBlock'
@@ -15,67 +17,14 @@ export interface RssThemeDigestEntryBlock {
   digest: RssThemeDigestBlock
 }
 
-// The sources as a notebook's divider tabs, standing out of the list's left
-// edge: "All" first, then each source with its unread count, the text running
-// up the tab. One source at a time (the Sources menu still picks several); the
-// chosen tab is white like the page it opens. Scrolls when there are many.
-export function RssSourceTabsBlock({ feeds, chosen, onChange }: {
-  feeds: Array<{ feedId: string; feedTitle: string; items: RssFeedItemBlock[] }>
-  chosen: string[]
-  onChange: (feedIds: string[]) => void
-}) {
-  const only = chosen.length === 1 ? chosen[0] : null
-  const tabs = [
-    { id: null as string | null, title: 'All', unread: feeds.reduce((n, f) => n + f.items.filter(i => !i.read).length, 0) },
-    // Your sources' own order, so a tab never moves as its count changes
-    ...feeds.map(f => ({ id: f.feedId as string | null, title: f.feedTitle.replace(/\s*[-:–].*$/, '').replace(/\s*\(.*\)$/, ''), unread: f.items.filter(i => !i.read).length })),
-  ]
-  const columnRef = useRef<HTMLDivElement>(null)
-  // The chosen tab scrolled into view whenever the choice changes
-  useEffect(() => {
-    columnRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [only, chosen.length])
-  return (
-    // The scroller is wider than the column and clipped, so its scrollbar falls
-    // outside what shows; the tabs keep a fixed 30px track flush against the card
-    <div className="h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black,black_calc(100%-24px),transparent)]">
-    <div className="h-full w-[calc(100%+40px)] overflow-y-auto">
-    <div ref={columnRef} className="flex w-[30px] flex-col items-end gap-1 pb-8 pt-1" role="tablist" aria-label="Sources" aria-orientation="vertical">
-      {tabs.map(t => {
-        const active = t.id === null ? chosen.length === 0 : only === t.id
-        return (
-          <button
-            key={t.id ?? 'all'}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            title={`${t.title}${t.unread ? ` · ${t.unread} unread` : ''}`}
-            onClick={() => onChange(t.id === null || active ? [] : [t.id])}
-            className={cn(
-              'flex shrink-0 items-center gap-1.5 rounded-r-lg py-2.5 pl-1 pr-1.5 text-caption font-medium transition-colors [writing-mode:vertical-rl] rotate-180',
-              active
-                // The open tab: the list's own selection colour, so it reads as chosen in light and dark alike
-                ? 'relative z-10 w-[30px] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white focus:outline-none'
-                : 'w-[26px] bg-border/70 text-muted-foreground hover:bg-border hover:text-foreground',
-            )}
-          >
-            <span className="max-h-[96px] truncate">{t.title}</span>
-            {t.unread > 0 && <span className={cn('tabular-nums', active ? 'text-white/75' : 'text-muted-foreground/70')}>{t.unread}</span>}
-          </button>
-        )
-      })}
-    </div>
-    </div>
-    </div>
-  )
-}
-
 // Which sources the day inbox shows: a pill beside Unread that opens a small
 // menu of sources to tick; the choice holds on every day.
-export function RssSourceFilterBlock({ options, chosen, onChange }: {
+export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }: {
   options: Array<{ feedId: string; title: string }>
   chosen: string[]
   onChange: (feedIds: string[]) => void
+  /** The desktop's look: a filter chip, its menu opening to the right */
+  chip?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -96,19 +45,21 @@ export function RssSourceFilterBlock({ options, chosen, onChange }: {
   const toggle = (feedId: string) => onChange(chosenSet.has(feedId) ? chosen.filter(id => id !== feedId) : [...chosen, feedId])
   const label = active.length === 0 ? 'Sources' : active.length === 1 ? active[0].title : `${active.length} sources`
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div ref={rootRef} className={cn('relative', chip ? 'min-w-0' : 'shrink-0')}>
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(prev => !prev)}
         title={active.length > 0 ? active.map(option => option.title).join(', ') : 'Show only some sources'}
-        className={cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-border/80 !text-foreground dark:!text-white')}
+        className={chip
+          ? cn(filterChipClassBlock(active.length > 0), 'max-w-full gap-1 pr-1.5')
+          : cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-border/80 !text-foreground dark:!text-white')}
       >
-        {label}
+        {chip ? <><span className="min-w-0 truncate">{label}</span><ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" /></> : label}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-menu">
+        <div className={cn('absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-menu', chip ? '-left-16' : 'right-0')}>
           <div className="flex items-center justify-between border-b-[0.5px] border-border/60 px-3 py-2">
             <span className="font-semibold text-foreground/80">Show sources</span>
             <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-link hover:!text-info-strong disabled:!text-muted-foreground/45">All</button>

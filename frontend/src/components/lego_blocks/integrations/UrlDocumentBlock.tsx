@@ -30,6 +30,7 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
+import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { cn } from '@/lib/utils'
 import { getCurrentWorkspaceProfileBlock } from '@/services/lego_blocks/units/profileContextBlock'
 
@@ -62,6 +63,8 @@ interface UrlDocumentBlockProps {
   partition?: string
   /** Hide the URL bar (e.g. when top chrome provides a header toggle). */
   hideHeader?: boolean
+  /** Larger buttons, and the page in its own rounded frame (F9's reading side) */
+  roomy?: boolean
   /** Suspend the native WKWebView (iOS) — use when a native-layer overlay (e.g. drawer) is open. */
   suspended?: boolean
   /** Receives a scroller for the embedded page, letting a keyboard-driven
@@ -114,6 +117,7 @@ function UrlDocumentBlock({
   className,
   partition,
   hideHeader,
+  roomy = false,
   suspended,
   scrollerRef,
 }: UrlDocumentBlockProps) {
@@ -437,64 +441,69 @@ function UrlDocumentBlock({
     )
   }
 
+  const barButton = cn('shrink-0 text-muted-foreground', roomy
+    ? cn('inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING_CLASS_BLOCK)
+    : 'rounded-md p-1 hover:bg-muted/80 hover:text-foreground')
+  const barIcon = roomy ? 'h-4 w-4' : 'h-3.5 w-3.5'
+
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
       {/* URL bar */}
       {!hideHeader && (
-        <div className="ts-doc-header flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-2">
+        <div className={cn('ts-doc-header flex shrink-0 items-center', roomy ? 'h-11 gap-0.5 pl-4 pr-3' : 'gap-2 border-b border-border/50 px-4 py-2')}>
           {isElectronRuntime && (
             <button
               type="button"
               onClick={handleGoBack}
               disabled={!canGoBack}
-              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
+              className={cn(barButton, 'disabled:pointer-events-none disabled:opacity-30')}
               title="Go back"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className={barIcon} />
             </button>
           )}
           <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{displayUrl}</span>
+          <span className={cn('min-w-0 flex-1 truncate text-muted-foreground', roomy ? 'mx-2 text-body' : 'text-xs')}>{displayUrl}</span>
           <button
             type="button"
             onClick={handleReload}
-            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            className={barButton}
             title="Reload"
           >
-            <RotateCw className="h-3.5 w-3.5" />
+            <RotateCw className={barIcon} />
           </button>
           <button
             type="button"
             onClick={() => { void copyLink() }}
-            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            className={barButton}
             title={linkCopied ? 'Copied' : 'Copy link'}
             aria-label="Copy link"
           >
-            {linkCopied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
+            {linkCopied ? <Check className={cn(barIcon, 'text-success')} /> : <Link2 className={barIcon} />}
           </button>
           <button
             type="button"
             onClick={openExternal}
-            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            className={barButton}
             title="Open in external browser"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className={barIcon} />
           </button>
           {showCloseButton && onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+              className={barButton}
               title="Close"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className={barIcon} />
             </button>
           )}
         </div>
       )}
 
       {/* Content area */}
-      <div ref={contentAreaRef} className="relative min-h-0 flex-1 overflow-hidden">
+      <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'mx-3 mb-3 rounded-xl')}>
         {/* The site would not load: say so here, with the ways out */}
         {pageLoadError && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">
@@ -544,7 +553,7 @@ function UrlDocumentBlock({
             key={reloadKey}
             title={displayTitle}
             src={resolvedUrl!}
-            className="absolute inset-0 bg-background"
+            className="absolute inset-0 h-full w-full bg-background"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
           />
         )}

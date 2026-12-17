@@ -706,8 +706,6 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
   const { openFile } = useMarkdownViewer()
   const phone = layout.mode === 'phone'
   const [view, setView] = useState<FeedViewBlock>('overview')
-  // Desktop: the slot left of the list's card where Reading puts its sources as notebook tabs
-  const [sourceTabsHost, setSourceTabsHost] = useState<HTMLDivElement | null>(null)
   const [article, setArticle] = useState<OpenArticleBlock | null>(null)
   const [nav, setNav] = useState<RssArticleNavStateBlock | null>(null)
   const { feeds, preferences } = useRssFeedsBlock()
@@ -848,7 +846,7 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
       presetTags={article.presetTags}
       tagColors={article.tagColors}
       nav={nav}
-      appearance="native"
+      appearance={phone ? 'native' : 'reading'}
       sourceLabel={feeds.find((f) => f.feedId === article.item.feedId)?.feedTitle.replace(/\s*\(.*\)$/, '')}
       belowSummary={<FeedNoteCaptureBlock item={article.item} feedTitle={feeds.find((f) => f.feedId === article.item.feedId)?.feedTitle ?? ''} />}
     />
@@ -861,8 +859,7 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
 
   const panel = (
     <RssFeedPanelBlock
-      sourceTabsHost={phone ? null : sourceTabsHost}
-      appearance="native"
+      appearance={phone ? 'native' : 'reading'}
       onOpenArticle={openArticle}
       onNavStateChange={setNav}
       articleOpen={article !== null}
@@ -930,21 +927,15 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
       ) : phone ? (
         <div ref={readingSurfaceRef} className="-mx-7 min-h-0 flex-1">{panel}</div>
       ) : (
-        // Desktop: the list beside the article. The pair is pinned to the window's
-        // height so the list and the article each scroll on their own, not the page.
-        <div ref={readingSurfaceRef} className="grid h-[calc(100dvh-10rem)] min-h-[420px] grid-cols-[minmax(350px,430px)_minmax(0,1fr)] gap-3">
-          <div className="flex min-h-0">
-            {/* The sources as notebook tabs: their own narrow column, flush against the card's left edge */}
-            <div ref={setSourceTabsHost} className="relative z-10 w-[30px] shrink-0 pt-14" />
-            <WorkspacePanelBlock className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><div className="h-full min-h-0 flex-1">{panel}</div></WorkspacePanelBlock>
-          </div>
-          <WorkspacePanelBlock className="flex min-h-0 flex-col overflow-hidden">
-            {reader
-              // The reader fills its pane, as it does in the Explorer
-              ? <div className="h-full min-h-0 flex-1">{reader}</div>
-              : digestView
-                ? <div className="h-full min-h-0 flex-1">{digestView}</div>
-                : <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
+        // Desktop: the sources, the stories and the article on one sheet. It is pinned to
+        // the window's height, so each scrolls on its own, not the page. With no room for
+        // three, the column of sources goes first: the Sources menu makes the same choice.
+        <div ref={readingSurfaceRef} className="h-[calc(100dvh-10rem)] min-h-[420px] [container-type:inline-size]">
+          <WorkspacePanelBlock className="grid h-full grid-cols-[clamp(452px,50%,550px)_minmax(0,1fr)] overflow-hidden [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
+            {panel}
+            <div className="min-h-0 min-w-0 border-l border-border">
+              {reader || digestView || <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
+            </div>
           </WorkspacePanelBlock>
         </div>
       )}

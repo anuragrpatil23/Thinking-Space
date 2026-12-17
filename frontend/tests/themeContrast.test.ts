@@ -111,6 +111,14 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         const quiet = contrast(over(rgb(vars, '--foreground'), 0.75, fill), fill)
         if (quiet < 4.5) low.push(`quiet text on ${name}: ${quiet.toFixed(2)}`)
       }
+      // The Feed's list: a row under the pointer, the AI mark on a picked row, a filter that is on.
+      const card = rgb(vars, '--card')
+      const pale = (tone: string, ground: Rgb): [string, number] => [tone, contrast(rgb(vars, `--${tone}-strong`), over(rgb(vars, `--${tone}-vivid`), 0.15, ground))]
+      const hovered = over(rgb(vars, '--muted'), 0.6, card)
+      for (const [name, ratio] of [
+        ['a hovered row', contrast(rgb(vars, '--muted-foreground'), hovered)] as [string, number],
+        pale('info', card), pale('tone-violet', card), pale('tone-violet', rgb(vars, '--selected-quiet')),
+      ]) if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
