@@ -8,7 +8,7 @@
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell, net } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
 import { printSecFilingPdfBlock } from './secFilingPdfBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';

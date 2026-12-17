@@ -13,7 +13,8 @@ import { endMarkdownTablesBlock } from '@/services/lego_blocks/units/markdownTab
 const COMPONENTS: Components = {
   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
   ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">{children}</ul>,
-  ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
+  // Text can pick a list up again at 2, after a paragraph between.
+  ol: ({ children, start }) => <ol start={start} className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
   h1: ({ children }) => <p className="mb-1 mt-3 font-semibold first:mt-0">{children}</p>,
   h2: ({ children }) => <p className="mb-1 mt-3 font-semibold first:mt-0">{children}</p>,
   h3: ({ children }) => <p className="mb-1 mt-3 font-semibold first:mt-0">{children}</p>,
