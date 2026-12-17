@@ -5,7 +5,7 @@
 //
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -15,6 +15,9 @@ import { cn } from '@/lib/utils'
 
 /** Narrower than this, the list and what is read take turns. */
 const BOTH_NEED_PX = 720
+
+/** Whether the row being picked was reached with an arrow key, perhaps on the way to another. */
+const PassingContext = createContext<{ current: boolean }>({ current: false })
 
 export function ListAndReadingBlock({ title, action, list, isReading, onBack, bar, children }: {
   title: string
@@ -68,6 +71,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
 
 function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: string; action?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
   const pane = useRef<HTMLElement | null>(null)
+  const isPassing = useRef(false)
 
   // The arrow keys start from what is picked, unless the keyboard is in use somewhere else.
   useEffect(() => {
@@ -86,7 +90,11 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     if (!next) return
     next.focus()
     // Beside what is read, going to a row shows it; a row that folds waits for Enter, and so does one that would take the list away.
-    if (!isNarrow && next.dataset.readingRow === 'opens') next.click()
+    if (!isNarrow && next.dataset.readingRow === 'opens') {
+      isPassing.current = true
+      next.click()
+      isPassing.current = false
+    }
   }
 
   return (
@@ -105,7 +113,7 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
         <h1 className="min-w-0 truncate text-page font-bold leading-8 tracking-tight text-foreground" title={title}>{title}</h1>
         {action}
       </div>
-      {children}
+      <PassingContext.Provider value={isPassing}>{children}</PassingContext.Provider>
     </section>
   )
 }
@@ -145,8 +153,10 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
   isStrong?: boolean
   inset?: boolean
   expanded?: boolean
-  onClick: () => void
+  /** `isPassing`: reached with an arrow key, so it may be on the way to another; a click and Enter are meant. */
+  onClick: (isPassing: boolean) => void
 }) {
+  const passing = useContext(PassingContext)
   return (
     <div className={cn('flex items-start rounded-xl transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
       <button
@@ -155,7 +165,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
         aria-current={isPicked || undefined}
         aria-expanded={expanded}
         title={hint}
-        onClick={onClick}
+        onClick={() => onClick(passing.current)}
         className={cn('flex min-w-0 flex-1 rounded-xl text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
       >
         {expanded === undefined
