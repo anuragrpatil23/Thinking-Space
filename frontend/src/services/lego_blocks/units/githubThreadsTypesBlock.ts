@@ -16,6 +16,19 @@ export interface GithubThreadIssueBlock {
   comments: Array<{ id: string; body: string; createdAt: string }>
 }
 
-/** No token saved, the token cannot see the repository, or it may only read it. */
-export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'failed'
+/** No token saved, the token cannot see the repository or may only read it, or the repository is public. */
+export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'public' | 'failed'
+/** The issues, and which state of them it is; `issues` is null when the caller has that state already. */
+export interface GithubThreadsStateBlock { revision: number; issues: GithubThreadIssueBlock[] | null }
 export type GithubThreadsAnswerBlock<T> = { ok: true; value: T } | { ok: false; problem: GithubThreadsProblemBlock; message: string }
+
+/** The doors to it on `window.electronAPI`; absent outside the desktop app. */
+export interface GithubThreadsApiBlock {
+  githubThreadsKnown?(): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock | null>>
+  githubThreadsLook?(has: number, isWhole: boolean): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock>>
+  githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>
+  githubThreadsOpen?(parent: number, title: string, body: string): Promise<GithubThreadsAnswerBlock<number>>
+  githubThreadsMove?(number: number, to: number): Promise<GithubThreadsAnswerBlock<void>>
+  githubThreadsClose?(number: number): Promise<GithubThreadsAnswerBlock<void>>
+  githubThreadsRemoveLabel?(number: number, label: string): Promise<GithubThreadsAnswerBlock<void>>
+}

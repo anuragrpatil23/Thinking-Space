@@ -76,7 +76,7 @@ import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlo
 import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchClusterSyncBlock';
 import { createMinervaGpuHistoryBlock } from './lego_blocks/minervaGpuHistoryBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
-import { createGithubThreadsBlock } from './lego_blocks/githubThreadsBlock';
+import { registerGithubThreadsIpcBlock } from './lego_blocks/githubThreadsIpcBlock';
 import { createClaudeSessionTabsBlock } from './lego_blocks/claudeSessionTabsBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
@@ -1676,17 +1676,11 @@ ipcMain.handle('minervaGpu:sync', async (_event, user: unknown) => minervaGpu.sy
 ipcMain.handle('minervaGpu:read', async (_event, user: unknown, days: unknown) => minervaGpu.read(user, days));
 // -- Linked GitHub repos: main holds the token, makes every request and applies the code-folder rules --
 ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlock.tokenStatus());
-ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => githubLinkedSourceMainBlock.tokenSave(token));
-ipcMain.handle('githubSource:tokenClear', async () => githubLinkedSourceMainBlock.tokenClear());
+ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => { const hint = await githubLinkedSourceMainBlock.tokenSave(token); await githubThreads.forget(); return hint; });
+ipcMain.handle('githubSource:tokenClear', async () => { const hint = await githubLinkedSourceMainBlock.tokenClear(); await githubThreads.forget(); return hint; });
 
-// -- The person's own `threads` repository: six fixed actions on its issues, with the saved GitHub token --
-const githubThreads = createGithubThreadsBlock({ fetch: (url, init) => net.fetch(url, init) as unknown as Promise<Response>, token: readGithubTokenBlock });
-ipcMain.handle('githubThreads:list', async () => githubThreads.list());
-ipcMain.handle('githubThreads:comment', async (_event, number: unknown, body: unknown) => githubThreads.comment(number, body));
-ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unknown, body: unknown) => githubThreads.open(parent, title, body));
-ipcMain.handle('githubThreads:move', async (_event, number: unknown, to: unknown) => githubThreads.move(number, to));
-ipcMain.handle('githubThreads:close', async (_event, number: unknown) => githubThreads.close(number));
-ipcMain.handle('githubThreads:removeLabel', async (_event, number: unknown, label: unknown) => githubThreads.removeLabel(number, label));
+// -- The person's own `threads` repository: a few fixed actions on its issues, with the saved GitHub token --
+const githubThreads = registerGithubThreadsIpcBlock(readGithubTokenBlock);
 
 // -- Claude Code sessions open on this Mac: list them, and bring one on screen in iTerm by its id alone --
 const claudeSessionTabs = createClaudeSessionTabsBlock({

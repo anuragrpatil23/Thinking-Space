@@ -509,7 +509,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   githubSourceTokenSave: (token: string) => ipcRenderer.invoke('githubSource:tokenSave', token),
   githubSourceTokenClear: () => ipcRenderer.invoke('githubSource:tokenClear'),
   // The person's own `threads` repository: numbers and words only, main picks the repository (githubThreadsBlock.ts)
-  githubThreadsList: () => ipcRenderer.invoke('githubThreads:list'),
+  githubThreadsKnown: () => ipcRenderer.invoke('githubThreads:known'),
+  githubThreadsLook: (has: number, isWhole: boolean) => ipcRenderer.invoke('githubThreads:look', has, isWhole),
   githubThreadsComment: (number: number, body: string) => ipcRenderer.invoke('githubThreads:comment', number, body),
   githubThreadsOpen: (parent: number, title: string, body: string) => ipcRenderer.invoke('githubThreads:open', parent, title, body),
   githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),

@@ -1,7 +1,7 @@
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock, GithubThreadsProblemBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+import type { GithubThreadsAnswerBlock, GithubThreadsProblemBlock, GithubThreadsStateBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 
 // What a personal tab can ask the app to do besides keep its data
 // (tabDataOrch): ask the AI, read a web page, use a saved secret, search the
@@ -148,8 +148,11 @@ async function threadsAnswer<T>(ask: ((api: NonNullable<typeof window.electronAP
  * GithubThreadsErrorBlock whose `problem` says what is missing.
  */
 export const githubThreadsOrch = {
-  available: (): boolean => isElectron() && Boolean(window.electronAPI?.githubThreadsList),
-  list: (): Promise<GithubThreadIssueBlock[]> => threadsAnswer(api => api.githubThreadsList?.()),
+  available: (): boolean => isElectron() && Boolean(window.electronAPI?.githubThreadsLook),
+  /** What the app read last, without asking GitHub; null when there is nothing yet. */
+  known: (): Promise<GithubThreadsStateBlock | null> => threadsAnswer(api => api.githubThreadsKnown?.()),
+  /** Ask GitHub what is new, or for everything. `has` is the revision on screen: when that is still right, `issues` is null. */
+  look: (has: number, isWhole: boolean): Promise<GithubThreadsStateBlock> => threadsAnswer(api => api.githubThreadsLook?.(has, isWhole)),
   comment: (number: number, body: string): Promise<void> => threadsAnswer(api => api.githubThreadsComment?.(number, body)),
   /** Open an issue nested inside another; gives its number. */
   open: (parent: number, title: string, body: string): Promise<number> => threadsAnswer(api => api.githubThreadsOpen?.(parent, title, body)),

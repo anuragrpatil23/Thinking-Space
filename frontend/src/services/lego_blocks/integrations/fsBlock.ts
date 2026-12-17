@@ -11,7 +11,7 @@ import {
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
-import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
@@ -164,7 +164,7 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 /** A linked GitHub repo as the desktop's main process is told of it: names only, never an address. */
 interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string }
 
-interface ElectronAPI {
+interface ElectronAPI extends GithubThreadsApiBlock {
   isElectron: true
   windowGetContext?(): {
     browserWindowId: number | null
@@ -217,12 +217,6 @@ interface ElectronAPI {
   selectVaultFolder(): Promise<string | null>
   openExternal?(url: string): Promise<void>
   fetchText?(url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }>
-  githubThreadsList?(): Promise<GithubThreadsAnswerBlock<GithubThreadIssueBlock[]>>
-  githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>
-  githubThreadsOpen?(parent: number, title: string, body: string): Promise<GithubThreadsAnswerBlock<number>>
-  githubThreadsMove?(number: number, to: number): Promise<GithubThreadsAnswerBlock<void>>
-  githubThreadsClose?(number: number): Promise<GithubThreadsAnswerBlock<void>>
-  githubThreadsRemoveLabel?(number: number, label: string): Promise<GithubThreadsAnswerBlock<void>>
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
