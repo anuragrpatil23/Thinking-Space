@@ -60,7 +60,12 @@ export type ChangedPathsSyncOutcome =
   /** Not done, or not all of it: the caller runs `smartSync`. */
   | { status: 'needs-vault-sync'; reason: string }
 
-/** More files than this and one walk costs less than asking about each. */
+/**
+ * Above this, one whole-vault sync instead. A walk costs the same for any number
+ * of changes, this costs about three calls to the main process per file. Measured
+ * on 23,500 files in 3,700 folders: 200 changed files take 71 ms here and 287 ms
+ * with a walk, 600 take 812 ms here and 544 ms with one (2026-12-17).
+ */
 export const MAX_CHANGED_PATHS = 200
 
 const needsVaultSync = (reason: string): ChangedPathsSyncOutcome => ({ status: 'needs-vault-sync', reason })
