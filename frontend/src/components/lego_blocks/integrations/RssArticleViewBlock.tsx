@@ -278,7 +278,7 @@ export default function RssArticleViewBlock({
     nextKeep: boolean,
     nextImportant: boolean,
   ) => {
-    void updateRssItemMetaOrch(item.id, { tags: nextTags, keep: nextKeep, important: nextImportant })
+    void updateRssItemMetaOrch(item, { tags: nextTags, keep: nextKeep, important: nextImportant })
     onItemUpdate({ ...item, tags: nextTags, keep: nextKeep, important: nextImportant })
   }, [item, onItemUpdate])
 

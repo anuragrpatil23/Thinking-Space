@@ -29,7 +29,7 @@
  "src/services/orchestrators/aiActivityUndertakingOrch.ts": 1622,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1531,
  "src/services/orchestrators/fileSystemOrch.ts": 1176,
- "src/services/orchestrators/rssFeedOrch.ts": 1053,
+ "src/services/orchestrators/rssFeedOrch.ts": 1045,
  "electron/src/index.ts": 2639,
  "electron/src/setup.ts": 1198
 }

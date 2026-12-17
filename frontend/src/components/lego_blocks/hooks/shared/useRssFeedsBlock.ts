@@ -369,13 +369,13 @@ export function toggleRssItemTagBlock(item: RssFeedItemBlock, tag: string): void
     ? current.filter(existing => normalizeTagBlock(existing).toLowerCase() !== normalizeTagBlock(tag).toLowerCase())
     : normalizeTagListBlock([...current, tag])
   patchItemsBlock([item.id], { tags })
-  void updateRssItemMetaOrch(item.id, { tags })
+  void updateRssItemMetaOrch(item, { tags })
 }
 
 export function toggleRssItemSavedBlock(item: RssFeedItemBlock): void {
   const keep = !item.keep
   patchItemsBlock([item.id], { keep })
-  void updateRssItemMetaOrch(item.id, { keep })
+  void updateRssItemMetaOrch(item, { keep })
 }
 
 /** Replaces an article wholesale — the reader owns tags/keep/important while
