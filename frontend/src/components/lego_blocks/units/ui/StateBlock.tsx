@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, Inbox, RotateCw, XCircle } from 'luc
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
-import MoonVignetteBlock from '@/components/lego_blocks/units/MoonVignetteBlock'
+import ClawdMomentBlock from '@/components/lego_blocks/units/ClawdMomentBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -46,8 +46,8 @@ export function EmptyStateBlock({
         <div className="flex h-9 w-9 items-center justify-center rounded-control border border-border/60 bg-card text-muted-foreground">
           <Icon className="h-4 w-4" />
         </div>
-      ) : <MoonVignetteBlock kind={done ? 'done' : 'thinking'} icon={Icon} />)}
-      <div>
+      ) : <ClawdMomentBlock kind={done ? 'done' : 'thinking'} icon={Icon} />)}
+      <div className={cn(!compact && !picture && '-mt-1')}>
         <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-sm font-medium text-foreground'}>{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
@@ -72,7 +72,7 @@ export function LoadingStateBlock({ rows = 4, label = 'Loading' }: { rows?: numb
           <div className="ml-auto h-3 w-12 rounded-full bg-muted" />
         </div>
       ))}
-      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><MoonVignetteBlock kind="waiting" /></div>}
+      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><div className="bg-card px-6 py-2"><ClawdMomentBlock kind="waiting" /></div></div>}
     </div>
   )
 }

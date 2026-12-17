@@ -140,7 +140,7 @@ Only errors (`popsUpBlock`). A `console.warn` goes to the debug panel, counted o
 
 ## Moments: one small picture
 
-A page with nothing else to show gets a small still scene of Home's moon (`MoonVignetteBlock`), and gets it from `StateBlock.tsx`, never by hand: nothing yet (Clawd thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
+A page with nothing else to show gets Home's Clawd, small and still, standing on the page itself with no scene or box around him (`ClawdMomentBlock`), and gets him from `StateBlock.tsx`, never by hand: nothing yet (he thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). All three take the same room. His bubble has the page's colours, so it is never a white block in the dark. Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
 
 ## Motion
 

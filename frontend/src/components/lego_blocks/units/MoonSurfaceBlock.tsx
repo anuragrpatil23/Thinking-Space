@@ -3,8 +3,6 @@
 
 export const MOON_SURFACE_WIDTH_BLOCK = 520
 export const MOON_SURFACE_HEIGHT_BLOCK = 110
-/** The sky of the still pictures, the same in every theme. */
-export const MOON_NIGHT_SKY_BLOCK = '#141c3d'
 
 export default function MoonSurfaceBlock() {
   return (
