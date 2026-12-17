@@ -111,7 +111,7 @@ export default function ReadingMarkSelectionBarBlock({
       role="toolbar"
       aria-label="Selection"
       aria-orientation="vertical"
-      className="fixed z-[95] flex flex-col items-center rounded-full border border-border/80 bg-background/95 py-1 shadow-lg backdrop-blur-xl"
+      className="ltm-popover fixed z-[95] flex flex-col items-center rounded-full py-1"
       style={{ top, left, width }}
       /* Keep the selection alive where that is possible (a mouse), and tell
          the owner where it is not (iOS collapses it on touch regardless). */

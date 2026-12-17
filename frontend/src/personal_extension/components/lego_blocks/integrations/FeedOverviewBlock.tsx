@@ -209,7 +209,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
       {at && createPortal(
         // On the page, not in the panel (which clips its edges): to the right of the counts, or left when the window has no room
         <span
-          className="pointer-events-none fixed z-50 w-max rounded-lg border-[0.5px] border-border bg-card px-3 py-2 text-left text-label text-muted-foreground shadow-md"
+          className="ltm-popover pointer-events-none fixed z-50 w-max rounded-lg px-3 py-2 text-left text-label text-muted-foreground"
           style={window.innerWidth - at.right > SPLIT_CARD_WIDTH_BLOCK + 24
             ? { left: at.right + 12, top: at.top }
             : { right: window.innerWidth - at.left + 12, top: at.top }}

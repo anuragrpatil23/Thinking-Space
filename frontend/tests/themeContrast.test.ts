@@ -200,6 +200,30 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a menu stands out from the page in the dark, and its text reads', () => {
+    if (!dark) return
+    const low: string[] = []
+    for (const vars of grounds) {
+      const menu = rgb(vars, '--popover')
+      // The hairline around it: white at 14% (--shadow-menu).
+      expect(vars.get('--shadow-menu')).toContain('0 0 0 1px rgba(255, 255, 255, 0.14)')
+      for (const page of ['--background', '--card']) {
+        const under = rgb(vars, page)
+        const surface = contrast(menu, under)
+        const edge = contrast(over([1, 1, 1], 0.14, under), under)
+        if (surface < 1.15) low.push(`menu on ${page}: ${surface.toFixed(2)}`)
+        if (edge < 1.3) low.push(`edge on ${page}: ${edge.toFixed(2)}`)
+      }
+      // In a menu the destructive text is its stronger step (themes/popover.css).
+      for (const text of ['--foreground', '--muted-foreground', '--destructive-strong']) {
+        const ratio = contrast(rgb(vars, text), menu)
+        if (ratio < 4.5) low.push(`${text} in a menu: ${ratio.toFixed(2)}`)
+      }
+      if (contrast(rgb(vars, '--raised'), menu) < 1.2) low.push('a hovered row in a menu')
+    }
+    expect(low).toEqual([])
+  })
+
   it('a number in the explorer reads on its pale disc', () => {
     const low: string[] = []
     for (const vars of grounds) {

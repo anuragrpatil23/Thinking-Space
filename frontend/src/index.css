@@ -2,6 +2,7 @@
 @import "./themes/moon.css";
 @import "./themes/kraft.css";
 @import "./themes/selection.css";
+@import "./themes/popover.css";
 
 @tailwind base;
 @tailwind components;
@@ -90,6 +91,7 @@
     --shadow-swatch: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
     --shadow-inset-top: inset 0 1px 0 rgba(0, 0, 0, 0.06);
     --shadow-inset-both: inset 0 1px 0 rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+    --popover: var(--ltm-theme-card-hsl, 0 0% 100%);
     --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
     --shadow-halo: 0 0 0 5px hsl(var(--destructive-vivid) / 0.12);
     --shadow-book: 0 1px 1px rgba(0, 0, 0, 0.25), 0 10px 18px -6px rgba(0, 0, 0, 0.42);
@@ -153,7 +155,8 @@
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
     --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --shadow-inset-both: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-    --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.5);
+    --popover: 240 4% 19%;
+    --shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -2708,46 +2711,6 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   .ltm-row-return > td {
     animation: none !important;
   }
-}
-
-/* ── macOS-style context menu ── */
-
-.context-menu-surface {
-  animation: ltm-menu-in 140ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: top left;
-  box-shadow:
-    0 18px 46px hsl(222 45% 8% / 0.28),
-    0 3px 14px hsl(222 45% 8% / 0.16);
-}
-
-.context-menu-divider {
-  opacity: 0.75;
-}
-
-.context-menu-item {
-  transition:
-    background-color 90ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 90ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 90ms cubic-bezier(0.22, 1, 0.36, 1);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.context-menu-item:not(:disabled):hover,
-.context-menu-item:not(:disabled):focus-visible {
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-}
-
-.context-menu-item:not(:disabled).text-destructive:hover,
-.context-menu-item:not(:disabled).text-destructive:focus-visible {
-  background-color: hsl(0 72% 51%);
-  color: #fff;
-}
-
-.context-menu-item:not(:disabled):active {
-  transform: scale(0.985);
-  opacity: 0.92;
 }
 
 /* Phone Home: one pinned stage, driven by the scroll (2026-10-08).

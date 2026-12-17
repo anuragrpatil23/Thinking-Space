@@ -34,7 +34,7 @@ export default function LinkPreviewCardBlock({ anchorRect, title, summary, excer
   return createPortal(
     <div
       role="tooltip"
-      className="pointer-events-none fixed z-[130] rounded-xl border border-border/70 bg-popover px-3.5 py-3 text-popover-foreground shadow-lg ltm-motion-fast animate-in fade-in-0"
+      className="ltm-popover pointer-events-none fixed z-[130] rounded-xl px-3.5 py-3 text-foreground ltm-motion-fast animate-in fade-in-0"
       style={style}
     >
       <div className="truncate text-body font-semibold leading-snug">{title}</div>

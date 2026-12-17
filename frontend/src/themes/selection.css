@@ -35,6 +35,7 @@ html[data-ltm-theme='kraft']:not(.dark) {
 html.dark[data-ltm-theme='ink'],
 body.dark[data-ltm-theme='ink'] {
   --raised: 221 25% 35%;
+  --popover: 221 25% 26%;
 }
 
 /* The open file's colour, made by lightness and chroma where the browser can.

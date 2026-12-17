@@ -23,6 +23,7 @@ html.dark[data-ltm-theme='kraft'],
 body.dark[data-ltm-theme='kraft'] {
   --ltm-theme-muted-fg-hsl: 38 12% 66%;
   --raised: 37 14% 29%;
+  --popover: 37 12% 20%;
   --selected-quiet: 37 10% 22%;
 }
 

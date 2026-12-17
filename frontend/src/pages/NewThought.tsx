@@ -277,7 +277,7 @@ function CreateTab() {
         <div
           ref={moodPopoverRef}
           className={cn(
-            'ltm-animate-fade-in overflow-hidden rounded-xl border border-border/70 bg-background shadow-2xl',
+            'ltm-popover ltm-animate-fade-in overflow-hidden rounded-xl',
             popoverPositionClass,
           )}
         >
@@ -329,7 +329,7 @@ function CreateTab() {
         <div
           ref={tagsPopoverRef}
           className={cn(
-            'ltm-animate-fade-in rounded-xl border border-border/70 bg-background shadow-2xl',
+            'ltm-popover ltm-animate-fade-in rounded-xl',
             popoverPositionClass,
           )}
         >
@@ -367,7 +367,7 @@ function CreateTab() {
         <div
           ref={metaPanelRef}
           className={cn(
-            'ltm-animate-fade-in w-[min(24rem,calc(100vw-2rem))] space-y-2 rounded-xl border border-border/70 bg-background p-3 shadow-2xl',
+            'ltm-popover ltm-animate-fade-in w-[min(24rem,calc(100vw-2rem))] space-y-2 rounded-xl p-3',
             popoverPositionClass,
           )}
         >
@@ -406,7 +406,7 @@ function CreateTab() {
     <div
       ref={overflowMenuRef}
       className={cn(
-        'absolute right-2 top-full z-50 mt-1.5 w-[min(15rem,calc(100vw-2rem))] rounded-xl border border-border/70 bg-background p-1 shadow-2xl',
+        'ltm-popover absolute right-2 top-full z-50 mt-1.5 w-[min(15rem,calc(100vw-2rem))] rounded-xl p-1',
         !overflowMenuOpen && 'hidden',
       )}
     >
@@ -790,7 +790,7 @@ function CreateTab() {
           // slid around as the folder name changed length.
           <div
             ref={projectMenuRef}
-            className="absolute left-1/2 top-full z-50 mt-1.5 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border/70 bg-background p-2 shadow-2xl"
+            className="ltm-popover absolute left-1/2 top-full z-50 mt-1.5 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl p-2"
           >
             <ProjectDestinationListBlock
               destinations={composer.projectDestinations}
@@ -821,7 +821,7 @@ function CreateTab() {
               // slides rather than resizes. Scales with the window — a fixed
               // 34rem read as a chip in a full-screen app — inside a floor and
               // a ceiling, and never wider than the window allows.
-              'absolute left-1/2 top-full z-50 mt-2 w-[min(clamp(24rem,40vw,46rem),calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border/60 bg-background shadow-modal',
+              'ltm-popover absolute left-1/2 top-full z-50 mt-2 w-[min(clamp(24rem,40vw,46rem),calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl',
             )}
           >
             {noteConfigBlock}

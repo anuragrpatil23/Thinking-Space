@@ -392,7 +392,7 @@ export default function MarkdownMiniNavBlock({
         )}
 
         {peeking && (
-          <div className="absolute right-full top-0 mr-2 flex max-h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xl">
+          <div className="ltm-popover absolute right-full top-0 mr-2 flex max-h-full flex-col overflow-hidden rounded-lg">
             {aiTouch && (
               <div
                 className={cn(

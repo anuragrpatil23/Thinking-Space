@@ -59,7 +59,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
           {menuOpen && (
             <>
               <button type="button" aria-label="Close tags" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
-              <div className="absolute left-0 top-full z-50 mt-1 max-h-72 w-52 overflow-y-auto rounded-lg bg-card p-1 shadow-menu">
+              <div className="ltm-popover absolute left-0 top-full z-50 mt-1 max-h-72 w-52 overflow-y-auto rounded-lg p-1">
                 {presetTags.map(tag => {
                   const on = hasTagBlock(tags, tag)
                   return (

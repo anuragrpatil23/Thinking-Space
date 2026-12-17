@@ -322,7 +322,7 @@ export default function AiActivityTimeOfDayChartBlock({
       )}
       {hover && (
         <div
-          className="pointer-events-none absolute z-20 w-64 rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-xs shadow-lg backdrop-blur"
+          className="ltm-popover pointer-events-none absolute z-20 w-64 rounded-lg px-3 py-2 text-xs"
           style={{
             top: hover.y + 14,
             // Flip to the left of the cursor in the right third, so it never runs off the card.

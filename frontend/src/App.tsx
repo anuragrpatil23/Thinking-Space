@@ -2792,7 +2792,7 @@ function App() {
                       <div
                         role="menu"
                         style={{ left: railMenu.x, top: railMenu.y }}
-                        className="fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+                        className="ltm-popover fixed z-50 min-w-[180px] rounded-md p-1 text-sm text-foreground"
                         onPointerDown={(event) => event.stopPropagation()}
                       >
                         <button
@@ -3114,7 +3114,7 @@ function App() {
       {syncPanelOpen && createPortal(
         <div
           ref={syncPanelRef}
-          className="fixed z-[80] w-[380px] rounded-xl border border-border bg-card p-3 text-sm text-card-foreground shadow-lg [-webkit-app-region:no-drag]"
+          className="ltm-popover fixed z-[80] w-[380px] rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
           style={{
             top: `${syncPanelAnchor.top}px`,
             right: `${syncPanelAnchor.right}px`,

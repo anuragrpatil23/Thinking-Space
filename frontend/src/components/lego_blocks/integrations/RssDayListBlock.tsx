@@ -60,7 +60,7 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
         {chip ? <><span className="min-w-0 truncate">{label}</span><ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" /></> : label}
       </button>
       {open && (
-        <div className={cn('absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-menu', chip ? '-left-16' : 'right-0')}>
+        <div className={cn('ltm-popover absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg text-label', chip ? '-left-16' : 'right-0')}>
           <div className="flex items-center justify-between border-b-[0.5px] border-border/60 px-3 py-2">
             <span className="font-semibold text-foreground/80">Show sources</span>
             <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-link hover:!text-info-strong disabled:!text-muted-foreground/45">All</button>

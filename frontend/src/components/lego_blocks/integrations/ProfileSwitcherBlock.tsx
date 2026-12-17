@@ -119,7 +119,7 @@ export function ProfileSwitcherBlock() {
       {open && createPortal(
         <div
           ref={menuRef}
-          className="fixed z-[80] w-[240px] rounded-xl border border-border bg-background p-1.5 text-sm shadow-lg [-webkit-app-region:no-drag]"
+          className="ltm-popover fixed z-[80] w-[240px] rounded-xl p-1.5 text-sm [-webkit-app-region:no-drag]"
           style={{ left: `${menuPosition.left}px`, bottom: `${menuPosition.bottom}px` }}
           role="menu"
         >

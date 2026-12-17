@@ -108,7 +108,7 @@ export default function ReadingMarkActionBarBlock({
       ref={rootRef}
       role="dialog"
       aria-label="Mark"
-      className="fixed z-[95] rounded-2xl border border-border/80 bg-background/95 shadow-lg backdrop-blur-xl"
+      className="ltm-popover fixed z-[95] rounded-2xl"
       style={{
         top: box?.top ?? anchor.y,
         left: box?.left ?? anchor.x,

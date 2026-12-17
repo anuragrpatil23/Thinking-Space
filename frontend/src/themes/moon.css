@@ -48,6 +48,7 @@ body.dark[data-ltm-theme='moon'] {
   --ltm-theme-warning-hsl: 43 96% 56%;
   --band: 226 42% 20%;
   --raised: 226 36% 32%;
+  --popover: 226 38% 24%;
   --glass: 226 42% 21%;
   --ink: 227 39% 28%;
   --info: 200 100% 68%;

@@ -353,7 +353,7 @@ function PeerRow({
           ref={cardRef}
           role="dialog"
           aria-label={`Message from ${item.from}`}
-          className="fixed z-[120] overflow-y-auto rounded-lg border border-border/60 bg-background/95 p-3 font-mono text-body leading-[1.7] text-foreground/85 shadow-xl backdrop-blur"
+          className="ltm-popover fixed z-[120] overflow-y-auto rounded-lg p-3 font-mono text-body leading-[1.7] text-foreground/85"
           style={{ top: pos.top, right: pos.right, width: pos.width, maxHeight: pos.maxHeight, boxShadow: `inset 2px 0 0 hsl(${hue} 55% 50% / 0.6)` }}
         >
           <div className="mb-2 flex items-baseline justify-between gap-2 text-caption">

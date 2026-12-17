@@ -843,7 +843,7 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
 const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
 const FILTER_TRIGGER_CLASS = `inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
 const FILTER_MENU_CLASS =
-  'absolute left-0 top-full z-50 mt-1 rounded-lg border border-border/60 bg-card/95 p-1 text-xs shadow-xl backdrop-blur-xl sm:left-auto sm:right-0'
+  'ltm-popover absolute left-0 top-full z-50 mt-1 rounded-lg p-1 text-xs sm:left-auto sm:right-0'
 const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors'
 const FILTER_ITEM_ACTIVE_CLASS = 'bg-foreground/10 font-medium text-foreground'
 const FILTER_ITEM_IDLE_CLASS = 'text-foreground/85 hover:bg-muted/50'

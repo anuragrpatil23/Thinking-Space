@@ -205,11 +205,11 @@ export default function MarkdownSectionContentsBlock({
         // of reach; there is no cap on rows otherwise.
         <div
           className={cn(
-            'absolute z-30 max-h-[75vh] overflow-y-auto bg-card',
+            'absolute z-30 max-h-[75vh] overflow-y-auto',
             floating
-              ? '-left-px top-[calc(100%+6px)] w-max min-w-full max-w-[min(420px,calc(100cqw-16px))] rounded-lg border border-border p-1.5 shadow-float'
+              ? 'ltm-popover -left-px top-[calc(100%+6px)] w-max min-w-full max-w-[min(420px,calc(100cqw-16px))] rounded-lg p-1.5'
               // The rows start where the bar's own buttons do.
-              : 'left-0 right-0 top-full border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
+              : 'left-0 right-0 top-full bg-card border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
           )}
         >
           {stackRows.map((row) => {

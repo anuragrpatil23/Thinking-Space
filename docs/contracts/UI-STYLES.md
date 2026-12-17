@@ -136,6 +136,12 @@ diff after it: a class split over two strings keeps its dark partner, and a
 pale fill on something that floats must become opaque by hand. Pass a folder to
 run it on the private repository, `--skip=<regex>` to leave files alone.
 
+**A menu, a list that opens, a card under the pointer** is `ltm-popover`
+(`themes/popover.css`) plus its radius and padding, never its own fill, border
+and shadow. In the dark a shadow does not show, so the surface is lighter than
+the page and has a hairline, and what is hovered or picked in it is lighter
+again. A new dark theme sets `--popover`; `tests/themeContrast.test.ts` checks it.
+
 A line that is cut off at the right (`truncate`, `line-clamp-*`) never has
 `leading-none`, its own or a parent's: the box hides the bottoms of g, y and p
 too. Our named sizes set no line height, so `leading-tight` or more goes with

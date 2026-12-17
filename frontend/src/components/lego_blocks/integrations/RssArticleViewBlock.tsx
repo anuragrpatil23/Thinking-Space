@@ -374,7 +374,7 @@ export default function RssArticleViewBlock({
             {tagMenuOpen && (
               <>
                 <button type="button" aria-label="Close tags" className="fixed inset-0 z-40 cursor-default" onClick={() => setTagMenuOpen(false)} />
-                <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg bg-card p-1 shadow-menu">
+                <div className="ltm-popover absolute left-0 top-full z-50 mt-1 w-52 rounded-lg p-1">
                   {presetTags.map(tag => {
                     const selected = hasTagBlock(tags, tag)
                     return (

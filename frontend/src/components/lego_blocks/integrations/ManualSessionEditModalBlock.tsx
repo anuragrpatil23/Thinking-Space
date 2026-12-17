@@ -83,7 +83,7 @@ function ProjectCombobox({
         className="w-full rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
       />
       {open && (matches.length > 0 || (trimmed && !exactExists)) && (
-        <div className="absolute z-10 mt-1 max-h-52 w-full overflow-auto rounded-md border border-border/50 bg-card py-1 shadow-lg">
+        <div className="ltm-popover absolute z-10 mt-1 max-h-52 w-full overflow-auto rounded-md py-1">
           {matches.map(p => (
             <button
               key={p}

@@ -170,7 +170,7 @@ export default function UniversalSearchBlock<T>({
       </div>
 
       {showDropdown && !disabled && isOpen && (filteredItems.length > 0 || showEmptyStateWhenOpen) && (
-        <div className={cn('absolute z-50 mt-1 w-full overflow-hidden rounded-lg border bg-background shadow-lg', dropdownClassName)}>
+        <div className={cn('ltm-popover absolute z-50 mt-1 w-full overflow-hidden rounded-lg', dropdownClassName)}>
           {filteredItems.length > 0 ? (
             <div className={cn('max-h-64 overflow-auto', listClassName)}>
               {filteredItems.map((item, index) => {
