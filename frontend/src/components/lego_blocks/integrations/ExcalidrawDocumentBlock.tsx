@@ -1321,7 +1321,7 @@ export default function ExcalidrawDocumentBlock({
   if (!initialData) {
     debugLog('initial_data_missing')
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+      <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-4 py-3 text-sm text-destructive-strong">
         Could not parse Excalidraw scene from this file. Keep editing in markdown or open it in Obsidian.
       </div>
     )

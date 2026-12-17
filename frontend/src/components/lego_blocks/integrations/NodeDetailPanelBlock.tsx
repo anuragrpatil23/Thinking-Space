@@ -657,7 +657,7 @@ export default function NodeDetailPanelBlock({
               variant="outline"
               onClick={handleManualSaveClick}
               disabled={notesSaving}
-              className={manualSaveFeedbackVisible && !notesSaving ? 'border-success/40 bg-success/10 text-success hover:bg-success/15' : undefined}
+              className={manualSaveFeedbackVisible && !notesSaving ? 'border-success-vivid/40 bg-success-vivid/10 text-success-strong hover:bg-success-vivid/15' : undefined}
             >
               {notesSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : manualSaveFeedbackVisible ? 'Saved' : 'Save'}
             </Button>
@@ -668,7 +668,7 @@ export default function NodeDetailPanelBlock({
               <Button
                 size="sm"
                 variant="outline"
-                className="text-destructive hover:bg-destructive/10"
+                className="text-destructive-strong hover:bg-destructive-vivid/10"
                 onClick={() => { void handleDelete() }}
                 disabled={busy}
               >

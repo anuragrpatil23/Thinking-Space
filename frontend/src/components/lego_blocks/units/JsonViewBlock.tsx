@@ -25,7 +25,7 @@ function isColourWordBlock(text: string): boolean {
 function PlainValueBlock({ value }: { value: JsonValue }) {
   if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">none</span>
   if (typeof value === 'boolean') {
-    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success/15 text-success-strong' : 'bg-muted-foreground/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
+    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success-vivid/15 text-success-strong' : 'bg-muted-foreground/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
   }
   if (typeof value === 'number') return <span className="font-medium tabular-nums text-link">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>
   const text = String(value)

@@ -91,7 +91,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
-            {option.label}{option.count !== undefined && <span className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning/20 px-1.5 text-micro font-medium text-warning' : 'opacity-60')}>{option.count}</span>}
+            {option.label}{option.count !== undefined && <span className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning-vivid/20 px-1.5 text-micro font-medium text-warning-strong' : 'opacity-60')}>{option.count}</span>}
           </button>
         )
       })}

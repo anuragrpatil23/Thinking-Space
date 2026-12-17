@@ -258,8 +258,8 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
             <span
               className={cn(
                 'rounded-full px-2 py-0.5 text-micro font-medium uppercase tracking-wider',
-                pill.tone === 'good' && 'bg-success/15 text-success',
-                pill.tone === 'warn' && 'bg-warning/15 text-warning',
+                pill.tone === 'good' && 'bg-success-vivid/15 text-success-strong',
+                pill.tone === 'warn' && 'bg-warning-vivid/15 text-warning-strong',
                 pill.tone === 'info' && 'bg-info-vivid/15 text-link',
                 pill.tone === 'muted' && 'bg-muted text-muted-foreground',
               )}

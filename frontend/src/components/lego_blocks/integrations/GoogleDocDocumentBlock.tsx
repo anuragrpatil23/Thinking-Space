@@ -499,7 +499,7 @@ function GoogleDocDocumentBlock({
             )}
 
             {pickerError && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">
+              <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-2 text-xs text-destructive-strong">
                 {pickerError}
               </div>
             )}
@@ -596,13 +596,13 @@ function GoogleDocDocumentBlock({
       )}
 
       {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
           {openInSystemError}
         </div>
       )}
 
       {saveError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
           {saveError}
         </div>
       )}

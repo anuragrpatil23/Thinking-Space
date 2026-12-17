@@ -29,9 +29,9 @@ const dayWord = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-
 type StatusBlock = StatementRowBlock['status'] | 'unsorted'
 const STATUS_TONE: Record<StatusBlock, { label: string; dot: string; tint: string }> = {
   unsorted: { label: 'Not read yet', dot: 'bg-tone-violet-vivid', tint: 'bg-tone-violet-vivid/10' },
-  read: { label: 'Read', dot: 'bg-success-vivid', tint: 'bg-success/10' },
+  read: { label: 'Read', dot: 'bg-success-vivid', tint: 'bg-success-vivid/10' },
   waiting: { label: 'Not read yet', dot: 'bg-info-vivid', tint: 'bg-info-vivid/10' },
-  missing: { label: 'Missing', dot: 'bg-warning-vivid', tint: 'bg-warning/10' },
+  missing: { label: 'Missing', dot: 'bg-warning-vivid', tint: 'bg-warning-vivid/10' },
   filed: { label: 'Filed', dot: 'bg-muted-foreground/70', tint: 'bg-muted' },
 }
 

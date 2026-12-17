@@ -95,13 +95,13 @@ function bandToneBlock(confidence: number): BandTone {
       return {
         text: 'text-success',
         bar: 'bg-success-vivid',
-        soft: 'bg-success/15',
+        soft: 'bg-success-vivid/15',
       }
     case 'medium':
       return {
         text: 'text-warning',
         bar: 'bg-warning-vivid',
-        soft: 'bg-warning/15',
+        soft: 'bg-warning-vivid/15',
       }
     default:
       return {
@@ -517,7 +517,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
       {(error || orphaned.length > 0 || unreadableTotal > 0) && (
         <div className="shrink-0 space-y-2 border-b border-border px-5 py-2.5">
           {error && (
-            <p className="rounded-md border border-destructive-vivid/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
+            <p className="rounded-md border border-destructive-vivid/50 bg-destructive-vivid/10 px-3 py-1.5 text-xs text-destructive-strong">
               {error}
             </p>
           )}
@@ -525,7 +525,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               queue and no reason for it. Loud, not silent — this is a proposing
               pass with a bug, and it must not read as "nothing to do". */}
           {orphaned.length > 0 && (
-            <p className="rounded-md border border-warning-vivid/50 bg-warning/10 px-3 py-1.5 text-xs text-warning">
+            <p className="rounded-md border border-warning-vivid/50 bg-warning-vivid/10 px-3 py-1.5 text-xs text-warning-strong">
               {orphaned.length} proposal{orphaned.length === 1 ? '' : 's'} name a session that does not
               exist — a proposing pass sent bad session ids (
               {[...new Set(orphaned.map(p => p.proposedBy))].join(', ')}).
@@ -537,7 +537,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               over it. Red rather than amber — an orphan is one bad pass, this is
               data on disk the app cannot read. */}
           {unreadableTotal > 0 && (
-            <div className="rounded-md border border-destructive-vivid/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
+            <div className="rounded-md border border-destructive-vivid/50 bg-destructive-vivid/10 px-3 py-1.5 text-xs text-destructive-strong">
               <p>
                 {unreadableTotal} line{unreadableTotal === 1 ? '' : 's'} on disk could not be read
                 {unreadable.proposals > 0 && ` (${unreadable.proposals} proposal${unreadable.proposals === 1 ? '' : 's'})`}
@@ -915,7 +915,7 @@ function CardBlock({
             </button>
           )}
           {renamed && (
-            <span className="mt-2 shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide text-warning">
+            <span className="mt-2 shrink-0 rounded bg-warning-vivid/15 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide text-warning-strong">
               renamed
             </span>
           )}
@@ -935,7 +935,7 @@ function CardBlock({
           would be telling the human after they had already decided. Advisory:
           a new strand may legitimately resemble its neighbours. */}
       {item.group.target.kind === 'new' && (item.group.proposals[0]?.similar?.length ?? 0) > 0 && (
-        <div className="mt-3 rounded-md border border-warning-vivid/35 bg-warning/10 px-3 py-2 text-xs text-warning">
+        <div className="mt-3 rounded-md border border-warning-vivid/35 bg-warning-vivid/10 px-3 py-2 text-xs text-warning-strong">
           <p className="font-medium">This resembles an undertaking you already have:</p>
           <ul className="mt-1 space-y-0.5">
             {item.group.proposals[0].similar?.map(entry => (

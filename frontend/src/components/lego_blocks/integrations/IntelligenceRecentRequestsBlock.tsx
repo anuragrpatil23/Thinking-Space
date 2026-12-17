@@ -23,9 +23,9 @@ function formatLatency(ms: number): string {
 }
 
 function statusPill(status: TelemetryEntry['status']): string {
-  if (status === 'ok') return 'bg-success/10 text-success-vivid'
+  if (status === 'ok') return 'bg-success-vivid/10 text-success-vivid'
   if (status === 'cache-hit') return 'bg-tone-blue-vivid/10 text-tone-blue-vivid'
-  return 'bg-destructive/10 text-destructive'
+  return 'bg-destructive-vivid/10 text-destructive-strong'
 }
 
 export default function IntelligenceRecentRequestsBlock() {
@@ -64,7 +64,7 @@ export default function IntelligenceRecentRequestsBlock() {
                     <span
                       className={cn(
                         'rounded-full px-1.5 py-0.5 text-micro',
-                        entry.reasoning === 'on' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground',
+                        entry.reasoning === 'on' ? 'bg-warning-vivid/10 text-warning-strong' : 'bg-muted text-muted-foreground',
                       )}
                       title={entry.reasoning === 'on' ? 'Hidden reasoning ran: it shares this request’s token budget' : 'Hidden reasoning off: a single-shot answer'}
                     >

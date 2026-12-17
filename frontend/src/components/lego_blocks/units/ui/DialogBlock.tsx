@@ -103,7 +103,7 @@ export function ConfirmDialogBlock({
             size="sm"
             autoFocus
             onClick={onConfirm}
-            className={cn(destructive && 'bg-destructive text-destructive-foreground hover:bg-destructive/90')}
+            className={cn(destructive && 'bg-destructive text-destructive-foreground hover:bg-destructive-vivid/90')}
           >
             {confirmLabel}
           </Button>

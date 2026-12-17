@@ -125,7 +125,7 @@ export default function DashboardChartsBlock({
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <div className="rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-4 text-sm text-destructive-strong">
           {error}
         </div>
       ) : (

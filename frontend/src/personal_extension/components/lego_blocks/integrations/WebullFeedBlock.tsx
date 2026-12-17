@@ -431,7 +431,7 @@ function ReadableMeterBlock({ share, title }: { share: number | null; title: str
   return (
     <span className="flex items-center gap-2" title={title}>
       <span className="h-1 w-14 overflow-hidden rounded-full bg-border">
-        <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-success' : share >= 0.3 ? 'bg-muted-foreground/60' : 'bg-warning')} style={{ width: `${Math.max(pct, 3)}%` }} />
+        <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-success-solid' : share >= 0.3 ? 'bg-muted-foreground/60' : 'bg-warning-solid')} style={{ width: `${Math.max(pct, 3)}%` }} />
       </span>
       <span className="w-9 text-right text-label tabular-nums text-muted-foreground">{pct}%</span>
     </span>

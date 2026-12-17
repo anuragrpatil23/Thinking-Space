@@ -4,9 +4,9 @@ import { buildWordDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBloc
 
 function diffRowClass(kind: 'unchanged' | 'changed' | 'added' | 'removed'): string {
   if (kind === 'unchanged') return ''
-  if (kind === 'added') return 'bg-success/10'
-  if (kind === 'removed') return 'bg-destructive/10'
-  return 'bg-warning/10'
+  if (kind === 'added') return 'bg-success-vivid/10'
+  if (kind === 'removed') return 'bg-destructive-vivid/10'
+  return 'bg-warning-vivid/10'
 }
 
 function renderChangedLine(before: string, after: string, side: 'before' | 'after') {
@@ -25,14 +25,14 @@ function renderChangedLine(before: string, after: string, side: 'before' | 'afte
     }
     if (side === 'before' && op.kind === 'removed') {
       return (
-        <span key={`${index}-rm`} className="rounded bg-destructive/25 px-0.5 line-through">
+        <span key={`${index}-rm`} className="rounded bg-destructive-vivid/25 px-0.5 line-through">
           {op.text}
         </span>
       )
     }
     if (side === 'after' && op.kind === 'added') {
       return (
-        <span key={`${index}-ad`} className="rounded bg-success/25 px-0.5">
+        <span key={`${index}-ad`} className="rounded bg-success-vivid/25 px-0.5">
           {op.text}
         </span>
       )

@@ -67,14 +67,14 @@ const LEVEL_CONFIG: Record<DebugLogLevel, {
 }> = {
   error: {
     icon: AlertCircle,
-    badge: 'bg-destructive/15 text-destructive border-destructive/30',
+    badge: 'bg-destructive-vivid/15 text-destructive-strong border-destructive-vivid/30',
     text: 'text-destructive',
     rail: 'bg-destructive-vivid',
     bg: 'hover:bg-destructive-vivid/[0.04]',
   },
   warn: {
     icon: AlertTriangle,
-    badge: 'bg-warning/15 text-warning border-warning/30',
+    badge: 'bg-warning-vivid/15 text-warning-strong border-warning-vivid/30',
     text: 'text-warning',
     rail: 'bg-warning-vivid',
     bg: 'hover:bg-warning-vivid/[0.04]',
@@ -185,7 +185,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
                 </pre>
               )}
               {entry.stack && (
-                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-destructive-vivid/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
+                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive-vivid/20 bg-destructive-vivid/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
                   {entry.stack}
                 </pre>
               )}
@@ -406,7 +406,7 @@ function FrameRecorderSection() {
           onClick={recording ? stop : start}
           className={`shrink-0 rounded px-2.5 py-1 text-caption font-medium ${
             recording
-              ? 'bg-destructive/15 text-destructive'
+              ? 'bg-destructive-vivid/15 text-destructive-strong'
               : 'bg-primary text-primary-foreground'
           }`}
         >
@@ -762,7 +762,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 {count > 0 && (
                   <span className={`rounded px-1 py-px text-micro tabular-nums font-semibold ${
                     hasErrors
-                      ? 'bg-destructive/20 text-destructive-vivid'
+                      ? 'bg-destructive-vivid/20 text-destructive-vivid'
                       : isActive
                         ? 'bg-muted text-muted-foreground'
                         : 'bg-muted/50 text-muted-foreground'

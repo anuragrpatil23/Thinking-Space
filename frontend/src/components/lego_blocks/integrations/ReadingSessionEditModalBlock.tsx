@@ -205,7 +205,7 @@ export default function ReadingSessionEditModalBlock({
       </div>
 
       {absorbCount > 0 && isValid && (
-        <div className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-caption text-warning">
+        <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/10 px-2.5 py-1.5 text-caption text-warning-strong">
           Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
         </div>
       )}
@@ -217,7 +217,7 @@ export default function ReadingSessionEditModalBlock({
       )}
 
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-caption text-destructive">
+        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-1.5 text-caption text-destructive-strong">
           {error}
         </div>
       )}

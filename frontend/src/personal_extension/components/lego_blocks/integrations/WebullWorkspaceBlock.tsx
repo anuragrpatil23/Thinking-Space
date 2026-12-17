@@ -2474,7 +2474,7 @@ export default function WebullWorkspaceBlock({
                 ]
                 if (notices.length === 0) return null
                 return (
-                  <ul className="space-y-1.5 rounded-lg bg-warning/10 px-3 py-2.5 text-label text-warning-strong">
+                  <ul className="space-y-1.5 rounded-lg bg-warning-vivid/10 px-3 py-2.5 text-label text-warning-strong">
                     {notices.map(notice => (
                       <li key={notice} className="flex gap-2">
                         <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning-vivid" />
@@ -2563,7 +2563,7 @@ export default function WebullWorkspaceBlock({
   const nativeFooter = (
     <p className="flex flex-wrap items-center justify-end gap-1.5 text-right text-caption leading-relaxed text-muted-foreground">
       {nativeSnapshotNotice ? (
-        <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-warning/10 px-2 font-medium text-warning" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
+        <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-warning-vivid/10 px-2 font-medium text-warning-strong" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
           <span className="h-1.5 w-1.5 rounded-full bg-warning-vivid" />
           {nativeSnapshotNotice}
         </span>
@@ -2573,7 +2573,7 @@ export default function WebullWorkspaceBlock({
           type="button"
           onClick={() => openF9SyncPanelBlock('account')}
           title="Open the Webull account's sync details"
-          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-warning ring-1 ring-inset ring-warning-vivid/45 transition-colors hover:bg-warning/10"
+          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-warning-strong ring-1 ring-inset ring-warning-vivid/45 transition-colors hover:bg-warning-vivid/10"
         >
           {allWarnings.length} {allWarnings.length === 1 ? 'warning' : 'warnings'}
         </button>
@@ -2892,19 +2892,19 @@ export default function WebullWorkspaceBlock({
           )}
 
           {error && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
               {error}
             </div>
           )}
 
           {executionSyncError && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
               {executionSyncError}
             </div>
           )}
 
           {allWarnings.length > 0 && !privateViewActive && !nativeView && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+            <div className="rounded-lg border border-warning-vivid/40 bg-warning-vivid/10 p-3 text-sm text-warning-strong">
               {allWarnings.map((warning) => (
                 <p key={warning}>{warning}</p>
               ))}
@@ -2912,7 +2912,7 @@ export default function WebullWorkspaceBlock({
           )}
 
           {workspaceMessage && (
-            <div className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm text-success">
+            <div className="rounded-lg border border-success-vivid/40 bg-success-vivid/10 p-3 text-sm text-success-strong">
               {workspaceMessage}
             </div>
           )}

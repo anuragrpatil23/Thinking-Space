@@ -1671,8 +1671,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             {assistResultPill && (
               <span className={cn(
                 'inline-flex h-8 items-center rounded-md border px-2 text-xs',
-                assistResultPill.tone === 'success' && 'border-success/40 bg-success/10 text-success',
-                assistResultPill.tone === 'error' && 'border-destructive/40 bg-destructive/10 text-destructive',
+                assistResultPill.tone === 'success' && 'border-success-vivid/40 bg-success-vivid/10 text-success-strong',
+                assistResultPill.tone === 'error' && 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
                 assistResultPill.tone === 'neutral' && 'border-border/60 bg-background text-muted-foreground',
               )}>
                 {assistResultPill.text}
@@ -1761,14 +1761,14 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   <button
                     type="button"
                     onClick={acceptAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-success/50 bg-success/10 px-3 text-xs text-success"
+                    className="inline-flex h-8 items-center rounded-md border border-success-vivid/50 bg-success-vivid/10 px-3 text-xs text-success-strong"
                   >
                     Accept all
                   </button>
                   <button
                     type="button"
                     onClick={rejectAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-destructive/50 bg-destructive/10 px-3 text-xs text-destructive"
+                    className="inline-flex h-8 items-center rounded-md border border-destructive-vivid/50 bg-destructive-vivid/10 px-3 text-xs text-destructive-strong"
                   >
                     Reject all
                   </button>
@@ -1812,7 +1812,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           )}
 
           {assistError && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
               {assistError}
             </div>
           )}

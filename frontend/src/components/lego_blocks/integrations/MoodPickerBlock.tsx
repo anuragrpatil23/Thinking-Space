@@ -27,14 +27,14 @@ const QUADRANTS_BLOCK: {
     energy: 'High energy',
     pleasantness: 'Unpleasant',
     dot: 'bg-destructive-vivid',
-    row: 'bg-destructive/15',
+    row: 'bg-destructive-vivid/15',
   },
   {
     color: 'Yellow',
     energy: 'High energy',
     pleasantness: 'Pleasant',
     dot: 'bg-warning-vivid',
-    row: 'bg-warning/15',
+    row: 'bg-warning-vivid/15',
   },
   {
     color: 'Blue',
@@ -48,7 +48,7 @@ const QUADRANTS_BLOCK: {
     energy: 'Low energy',
     pleasantness: 'Pleasant',
     dot: 'bg-success-vivid',
-    row: 'bg-success/15',
+    row: 'bg-success-vivid/15',
   },
 ]
 

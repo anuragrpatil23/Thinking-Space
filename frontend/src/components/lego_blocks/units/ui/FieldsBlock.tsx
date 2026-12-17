@@ -80,7 +80,7 @@ export function TextFieldBlock({
       <div
         ref={frameRef}
         onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className={cn(TEXT_CONTROL_CLASS, 'flex h-9 items-center', disabled && 'opacity-50', chrome.error && 'border-destructive/60')}
+        className={cn(TEXT_CONTROL_CLASS, 'flex h-9 items-center', disabled && 'opacity-50', chrome.error && 'border-destructive-vivid/60')}
       >
         <InlineEditorBlock
           ref={editorRef}
@@ -133,7 +133,7 @@ export function TextAreaFieldBlock({
         ref={frameRef}
         onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
         style={{ minHeight: `calc(${rows} * 1.625em + 1rem)`, maxHeight: `calc(${maxRows} * 1.625em + 1rem)` }}
-        className={cn(TEXT_CONTROL_CLASS, 'overflow-y-auto py-2 leading-relaxed', disabled && 'opacity-50', chrome.error && 'border-destructive/60')}
+        className={cn(TEXT_CONTROL_CLASS, 'overflow-y-auto py-2 leading-relaxed', disabled && 'opacity-50', chrome.error && 'border-destructive-vivid/60')}
       >
         <InlineEditorBlock
           ref={editorRef}
@@ -209,7 +209,7 @@ export function NumberFieldBlock({
             const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))
             if (clamped !== value) onChange(clamped)
           }}
-          className={cn(CONTROL_CLASS, 'h-9 tabular-nums', unit && 'pr-12', chrome.error && 'border-destructive/60')}
+          className={cn(CONTROL_CLASS, 'h-9 tabular-nums', unit && 'pr-12', chrome.error && 'border-destructive-vivid/60')}
         />
         {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-muted-foreground">{unit}</span>}
       </div>
@@ -244,7 +244,7 @@ export function DateFieldBlock({
         disabled={disabled}
         aria-invalid={Boolean(chrome.error)}
         onChange={event => onChange(event.target.value || null)}
-        className={cn(CONTROL_CLASS, 'h-9', !value && 'text-muted-foreground', chrome.error && 'border-destructive/60')}
+        className={cn(CONTROL_CLASS, 'h-9', !value && 'text-muted-foreground', chrome.error && 'border-destructive-vivid/60')}
       />
     </FieldBlock>
   )
@@ -276,7 +276,7 @@ export function SelectFieldBlock<V extends string>({
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <Select value={value ?? undefined} onValueChange={next => onChange(next as V)} disabled={disabled}>
-        <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-destructive/60')}>
+        <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-destructive-vivid/60')}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         {/* Above a side panel (z-121) and a dialog (z-131), where a field usually lives. */}

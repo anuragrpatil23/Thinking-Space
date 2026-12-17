@@ -255,7 +255,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
               behind it is still on screen and still correct — the file simply
               wasn't changed. */}
           {saveError && (
-            <p className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-body text-destructive">
+            <p className="rounded-lg border border-destructive-vivid/25 bg-destructive-vivid/[0.06] px-3 py-2 text-body text-destructive-strong">
               {saveError}
             </p>
           )}

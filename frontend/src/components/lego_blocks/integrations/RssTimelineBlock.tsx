@@ -420,10 +420,10 @@ export default function RssTimelineBlock({
       <div className="mx-auto max-w-2xl">
         {/* A feed that fails used to just vanish. Say so instead. */}
         {failedFeeds.length > 0 && (
-          <div className="flex items-start gap-2.5 border-b border-border/60 bg-destructive/5 px-4 py-3">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <div className="flex items-start gap-2.5 border-b border-border/60 bg-destructive-vivid/5 px-4 py-3">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive-strong" />
             <div className="min-w-0 text-body leading-5">
-              <div className="font-medium text-destructive">
+              <div className="font-medium text-destructive-strong">
                 {failedFeeds.length === 1
                   ? `${failedFeeds[0].feedTitle} didn't load`
                   : `${failedFeeds.length} feeds didn't load`}
@@ -764,7 +764,7 @@ function TimelineCard({
               title={isMarkedRead ? 'Marked read — tap to put back to unread' : 'Mark read'}
               className={cn(
                 'ltm-touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-body transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95',
-                isMarkedRead && 'bg-success/10 text-success',
+                isMarkedRead && 'bg-success-vivid/10 text-success-strong',
               )}
             >
               {isMarkedRead

@@ -35,7 +35,7 @@ export function FeedNoteLineBlock({ note, className }: { note: FeedNoteBlock; cl
             type="button"
             onClick={(event) => { event.stopPropagation(); void setFeedNoteDoneOrch(note.id, !note.done) }}
             title={note.done ? 'Open again' : 'Understood'}
-            className="inline-flex items-center gap-0.5 rounded px-1 text-caption text-muted-foreground hover:bg-success/10 hover:text-success"
+            className="inline-flex items-center gap-0.5 rounded px-1 text-caption text-muted-foreground hover:bg-success-vivid/10 hover:text-success-strong"
           >
             <Check className="h-3 w-3" /> {note.done ? 'Reopen' : 'Understood'}
           </button>

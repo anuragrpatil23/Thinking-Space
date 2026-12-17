@@ -362,7 +362,7 @@ export default function NotebookViewOrch({
           )}
 
           {!loading && error && (
-            <div className="m-6 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+            <div className="m-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-4 text-sm text-destructive-strong">
               {error}
             </div>
           )}

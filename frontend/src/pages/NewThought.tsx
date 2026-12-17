@@ -944,7 +944,7 @@ function CreateTab() {
       {composer.recoverableDrafts.map(draft => (
         <div
           key={draft.id}
-          className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning"
+          className="rounded-md border border-warning-vivid/30 bg-warning-vivid/10 px-3 py-2 text-sm text-warning-strong"
         >
           <div className="font-medium">Unsaved note recovered</div>
           <div className="mt-0.5 text-xs opacity-80">
@@ -963,7 +963,7 @@ function CreateTab() {
             <button
               type="button"
               onClick={() => { void composer.discardDraft(draft.id) }}
-              className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning/20"
+              className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning-vivid/20"
             >
               Discard
             </button>
@@ -1002,7 +1002,7 @@ function CreateTab() {
         </div>
       )}
       {composer.error && (
-        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-body text-destructive">
+        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/5 px-3 py-1.5 text-body text-destructive-strong">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0">{composer.error}</span>
         </div>

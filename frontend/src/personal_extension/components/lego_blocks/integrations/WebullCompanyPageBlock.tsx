@@ -182,7 +182,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                     {fetching
                       ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                       : row.path
-                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-label="Saved" />
+                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-solid" aria-label="Saved" />
                         : <Download className="h-3 w-3 shrink-0 opacity-60" aria-label="Download" />}
                   </button>
                 </li>
@@ -700,7 +700,7 @@ export default function WebullCompanyPageBlock({
         </div>
       </header>
 
-      {error && <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p className="rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">{error}</p>}
       {loading && !dossier && <div className="h-1 w-full animate-pulse rounded-full bg-gradient-to-r from-transparent via-primary/40 to-transparent" />}
 
       <WorkspacePanelBlock className="flex flex-1 flex-col p-4">
@@ -820,7 +820,7 @@ export default function WebullCompanyPageBlock({
               {study.statusRaw && <p className="mt-1 text-muted-foreground">“{study.statusRaw}”</p>}
               {range && rangePosition !== null && (
                 <>
-                  <div className="relative mt-3.5 h-1.5 rounded-full bg-success/15">
+                  <div className="relative mt-3.5 h-1.5 rounded-full bg-success-vivid/15">
                     <span
                       className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-knob"
                       style={{ left: `${rangePosition * 100}%` }}

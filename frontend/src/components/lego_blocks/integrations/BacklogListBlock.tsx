@@ -1403,7 +1403,7 @@ function BacklogListBlockImpl({
       )}
 
       {localError && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-xs text-destructive-strong">
           {localError}
         </div>
       )}

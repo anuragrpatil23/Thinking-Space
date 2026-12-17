@@ -84,7 +84,7 @@ export default function SchedulesOrch({ active = true }: SchedulesOrchProps) {
                   title: `${spec.description ?? spec.title} · ${standing}`,
                   leading: (
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                      <span className={cn('h-2 w-2 rounded-full', !spec.enabled ? 'bg-muted-foreground/40' : status.loaded ? 'bg-success' : 'bg-warning')} />
+                      <span className={cn('h-2 w-2 rounded-full', !spec.enabled ? 'bg-muted-foreground/40' : status.loaded ? 'bg-success-solid' : 'bg-warning-solid')} />
                     </span>
                   ),
                   trailing: !spec.enabled ? 'Off' : status.loaded ? undefined : '!',

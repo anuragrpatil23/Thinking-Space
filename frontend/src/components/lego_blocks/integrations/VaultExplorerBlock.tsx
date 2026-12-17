@@ -1503,7 +1503,7 @@ function VaultExplorerBlockInner({
                   <span
                     aria-hidden="true"
                     title="Contains files touched by a recent AI session"
-                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success/70"
+                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
                   />
                 )}
                 {folderNode.loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}

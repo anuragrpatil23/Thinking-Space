@@ -207,9 +207,9 @@ const QUEUE_VISIBLE = 3
 const BANNER_TONE: Record<EngineToneBlock, string> = {
   ok: '',
   unknown: 'border-border/50 bg-muted/30 text-muted-foreground',
-  waiting: 'border-warning/30 bg-warning/10 text-warning',
+  waiting: 'border-warning-vivid/30 bg-warning-vivid/10 text-warning-strong',
   paused: 'border-border/60 bg-muted/40 text-muted-foreground',
-  down: 'border-destructive/30 bg-destructive/10 text-destructive',
+  down: 'border-destructive-vivid/30 bg-destructive-vivid/10 text-destructive-strong',
 }
 
 /** Shown only while the engine is not taking work, so its presence alone says
@@ -468,7 +468,7 @@ export default function IntelligenceRunsTabBlock() {
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
-                        <div className="rounded border border-destructive/30 bg-destructive/5 p-2 text-micro text-destructive">
+                        <div className="rounded border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
                           <span className="font-mono uppercase">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
@@ -570,7 +570,7 @@ export default function IntelligenceRunsTabBlock() {
                       // The bar is the "it's alive" signal: it breathes while
                       // generating and holds still, amber, while the job waits
                       // for the engine to come back.
-                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-warning/70' : 'animate-pulse bg-info-vivid/80')} />,
+                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-warning-vivid/70' : 'animate-pulse bg-info-vivid/80')} />,
                       <span className="font-medium text-foreground">{subjectBlock(job)}</span>,
                       job.attempt != null
                         ? <span className="inline-flex items-center gap-1 text-warning">{job.waitingForEngine && <RotateCw className="h-2.5 w-2.5 shrink-0" />}retry {job.attempt}/2</span>

@@ -555,7 +555,7 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
             <p className="mb-1.5 font-semibold">Worth a look</p>
             {warnings.map((w, i) => (
               <div key={w} className={cn('flex items-start gap-2.5 py-2 text-muted-foreground', i > 0 && 'border-t border-border/80')}>
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning/80" aria-hidden />
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning-vivid/80" aria-hidden />
                 {w}
               </div>
             ))}

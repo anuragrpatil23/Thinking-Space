@@ -87,12 +87,12 @@ const STATUS_META: Record<
   },
   reconstructed: {
     label: 'prompts only',
-    tone: 'border-warning/40 bg-warning/10 text-warning',
+    tone: 'border-warning-vivid/40 bg-warning-vivid/10 text-warning-strong',
     icon: History,
   },
   unavailable: {
     label: 'unavailable',
-    tone: 'border-destructive/40 bg-destructive/10 text-destructive',
+    tone: 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
     icon: AlertTriangle,
   },
 }
@@ -353,7 +353,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
               {/* The count that would have made a deleted session obvious on
                   the day it happened, rather than ten days later. */}
               {missing > 0 && (
-                <span className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-micro font-medium text-destructive">
+                <span className="shrink-0 rounded-full border border-destructive-vivid/40 bg-destructive-vivid/10 px-1.5 py-0.5 text-micro font-medium text-destructive-strong">
                   {missing} unreadable
                 </span>
               )}
@@ -489,7 +489,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                 </div>
               )}
               {error && !loading && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/5 p-3 text-sm text-destructive-strong">
                   {error}
                 </div>
               )}

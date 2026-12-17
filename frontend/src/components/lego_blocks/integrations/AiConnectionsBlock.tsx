@@ -30,8 +30,8 @@ function StatusPillBlock({ status }: { status: StatusBlock }) {
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption',
-        status === 'ready' || status === 'saved' ? 'bg-success/10 text-success' : '',
-        status === 'unreachable' ? 'bg-destructive/10 text-destructive' : '',
+        status === 'ready' || status === 'saved' ? 'bg-success-vivid/10 text-success-strong' : '',
+        status === 'unreachable' ? 'bg-destructive-vivid/10 text-destructive-strong' : '',
         status === 'not set' ? 'bg-muted text-muted-foreground' : '',
       )}
     >

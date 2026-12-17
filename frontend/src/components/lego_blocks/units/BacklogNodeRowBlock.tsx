@@ -185,7 +185,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
         dragOver && 'ring-2 ring-primary/40 bg-primary/5',
         dragOver && dragOverEdge === 'before' && 'shadow-drop-before',
         dragOver && dragOverEdge === 'after' && 'shadow-drop-after',
-        newlyCreated && 'bg-success/80 ring-2 ring-success-vivid/70',
+        newlyCreated && 'bg-success-vivid/80 ring-2 ring-success-vivid/70',
       )}
       style={{ paddingLeft: `${native ? 16 : 12 + (depth * 16)}px` }}
     >

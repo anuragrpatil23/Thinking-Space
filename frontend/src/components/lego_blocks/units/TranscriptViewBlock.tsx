@@ -186,8 +186,8 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
             key={i}
             className={cn(
               'whitespace-pre px-2',
-              sign === '+' && 'bg-success/10 text-success',
-              sign === '-' && 'bg-destructive/10 text-destructive/85',
+              sign === '+' && 'bg-success-vivid/10 text-success-strong',
+              sign === '-' && 'bg-destructive-vivid/10 text-destructive/85',
               sign !== '+' && sign !== '-' && 'text-muted-foreground/70',
             )}
           >
@@ -367,7 +367,7 @@ function PeerRow({
     </div>
   )
 }
-const flashBg = 'bg-warning/20'
+const flashBg = 'bg-warning-vivid/20'
 
 function OpenButton({ rel, opener }: { rel: string; opener: TranscriptFileOpenerBlock }) {
   return (

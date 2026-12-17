@@ -146,7 +146,7 @@ export function NumberGridBlock({
           tiles ? 'rounded' : rule(at),
           row.kind === 'under' && 'pt-0 text-label italic text-muted-foreground',
           row.strong && 'font-medium',
-          column.active && !tiles && 'bg-info/5',
+          column.active && !tiles && 'bg-info-vivid/5',
           onClick && 'cursor-pointer',
           column.className,
           cell.className,

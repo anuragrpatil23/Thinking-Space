@@ -1626,12 +1626,12 @@ export default function BacklogOrch({
   const bannersBlock = (message || error) ? (
     <div className="space-y-2">
       {message && (
-        <div className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+        <div className="rounded-md border border-success-vivid/30 bg-success-vivid/10 px-3 py-2 text-sm text-success-strong">
           {message}
         </div>
       )}
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
           {error}
         </div>
       )}

@@ -745,7 +745,7 @@ export default function RuledNotebookDocumentBlock({
   if (error) {
     return (
       <div className={cn('flex h-full items-center justify-center p-6', className)}>
-        <div className="max-w-md rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <div className="max-w-md rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-4 text-sm text-destructive-strong">
           {error}
         </div>
       </div>

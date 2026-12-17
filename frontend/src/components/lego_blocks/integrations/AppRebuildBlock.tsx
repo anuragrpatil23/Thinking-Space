@@ -143,7 +143,7 @@ export default function AppRebuildBlock() {
       )}
 
       {isDone && builtAppPath && (
-        <div className="space-y-2 rounded-md border border-success/30 bg-success/5 p-3">
+        <div className="space-y-2 rounded-md border border-success-vivid/30 bg-success-vivid/5 p-3">
           <p className="text-sm font-medium text-success">
             Build succeeded
           </p>

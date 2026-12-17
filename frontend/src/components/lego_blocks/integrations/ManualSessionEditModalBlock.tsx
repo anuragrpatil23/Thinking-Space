@@ -195,7 +195,7 @@ export default function ManualSessionEditModalBlock({
       footer={(
         <>
           {isEdit && (
-            <Button type="button" size="sm" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
+            <Button type="button" size="sm" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive-strong hover:bg-destructive-vivid/10 hover:text-destructive-strong">
               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
               Delete
             </Button>
@@ -297,7 +297,7 @@ export default function ManualSessionEditModalBlock({
         </div>
       )}
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-caption text-destructive">
+        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-1.5 text-caption text-destructive-strong">
           {error}
         </div>
       )}

@@ -341,7 +341,7 @@ function MarkdownWikilinkImageBlock({
 
   if (error) {
     return (
-      <span className="inline-flex rounded border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">
+      <span className="inline-flex rounded border border-destructive-vivid/40 bg-destructive-vivid/10 px-2 py-1 text-xs text-destructive-strong">
         {error}
       </span>
     )
@@ -1565,7 +1565,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
 
   const annotationRecoveryBlock = recoverableAnnotations ? (
-    <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+    <div className="rounded-lg border border-warning-vivid/30 bg-warning-vivid/10 px-3 py-2 text-sm text-warning-strong">
       <div className="font-medium">Unsaved annotations recovered</div>
       <div className="mt-0.5 text-xs opacity-80">
         {recoverableAnnotations.delta.changed.length} element
@@ -1583,7 +1583,7 @@ function MarkdownTextDocumentRuntimeBlock({
         <button
           type="button"
           onClick={discardAnnotations}
-          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning/20"
+          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning-vivid/20"
         >
           Discard
         </button>
@@ -2298,7 +2298,7 @@ function MarkdownTextDocumentRuntimeBlock({
                   )}
                   {isExternalDocument && (
                     <span
-                      className="shrink-0 rounded-full border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-micro font-medium text-warning"
+                      className="shrink-0 rounded-full border border-warning-vivid/40 bg-warning-vivid/10 px-1.5 py-0.5 text-micro font-medium text-warning-strong"
                       title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search."
                     >
                       Outside vault
@@ -2509,7 +2509,7 @@ function MarkdownTextDocumentRuntimeBlock({
                           />
                         </div>
                         {frontmatterMeta.parseError ? (
-                          <div className="text-caption text-destructive">
+                          <div className="text-caption text-destructive-strong">
                             YAML parse error: {frontmatterMeta.parseError}
                           </div>
                         ) : !frontmatterMeta.hasFrontmatter && (
@@ -2519,7 +2519,7 @@ function MarkdownTextDocumentRuntimeBlock({
                     ) : (
                       <div className="space-y-1">
                         {frontmatterMeta.parseError && (
-                          <div className="text-caption text-destructive">
+                          <div className="text-caption text-destructive-strong">
                             YAML parse error: {frontmatterMeta.parseError}
                           </div>
                         )}
@@ -2553,14 +2553,14 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
 
           {error && (
-            <div className={cn('text-sm text-destructive', shouldPadViewerContent && 'px-6 py-5')}>{error}</div>
+            <div className={cn('text-sm text-destructive-strong', shouldPadViewerContent && 'px-6 py-5')}>{error}</div>
           )}
 
           {linkPreview.card}
 
           {!loading && !error && navigationError && (
             <div className={cn(isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4')}>
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
                 {navigationError}
               </div>
             </div>
@@ -2714,7 +2714,7 @@ function MarkdownTextDocumentRuntimeBlock({
             />
             {annotationRecoveryBlock}
             {saveError && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
                 {saveError}
               </div>
             )}
@@ -2859,7 +2859,7 @@ function MarkdownTextDocumentRuntimeBlock({
             )}
 
             {saveError && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
                 {saveError}
               </div>
             )}
@@ -3078,7 +3078,7 @@ function ReaderDocumentRuntimeBlock({
           />
         )}
         {openInSystemError && (
-          <div className="pointer-events-auto mx-6 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div className="pointer-events-auto mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
             {openInSystemError}
           </div>
         )}
@@ -3179,7 +3179,7 @@ function ImageDocumentRuntimeBlock({
         </div>
       </div>
       {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
           {openInSystemError}
         </div>
       )}
@@ -3248,7 +3248,7 @@ function UnsupportedFileDocumentRuntimeBlock({
       </div>
 
       {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
           {openInSystemError}
         </div>
       )}

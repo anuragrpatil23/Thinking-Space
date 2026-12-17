@@ -34,8 +34,8 @@ export function iconColorForNodeType(type: NodeType): string {
 
 export const TASK_STATUS_COLORS = {
   ready: 'bg-tone-indigo-vivid/15 text-tone-indigo',
-  in_progress: 'bg-success/15 text-success',
-  blocked: 'bg-warning/15 text-warning',
+  in_progress: 'bg-success-vivid/15 text-success-strong',
+  blocked: 'bg-warning-vivid/15 text-warning-strong',
   done: 'bg-tone-blue-vivid/15 text-tone-blue',
   cancelled: 'bg-muted-foreground/15 text-muted-foreground',
 } as const

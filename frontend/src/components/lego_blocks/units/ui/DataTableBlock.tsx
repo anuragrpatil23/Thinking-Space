@@ -82,9 +82,9 @@ export interface DataTableGroupBlock {
 export type DataTableRowToneBlock = 'info' | 'good' | 'warn' | 'quiet'
 
 const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> = {
-  emerald: 'bg-success',
-  amber: 'bg-warning',
-  sky: 'bg-info',
+  emerald: 'bg-success-solid',
+  amber: 'bg-warning-solid',
+  sky: 'bg-info-solid',
   red: 'bg-destructive',
   zinc: 'bg-muted-foreground/60',
 }
@@ -526,7 +526,7 @@ export function DataTableBlock<T>({
                   type="button"
                   onClick={() => setSort(current => nextTableSortBlock(current, column.key, column.sortFirst))}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info/40',
+                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
                     active && 'text-foreground',
                   )}
                 >

@@ -138,7 +138,7 @@ function DatasetRowBlock({ v, scope, canSync, onRun }: { v: F9SyncDatasetViewBlo
       </div>
       {scope === 'yours' ? v.cells.length > 0 && <CellsBlock cells={v.cells} /> : tally.total > 1 && <ShareBarBlock t={tally} />}
       {open && failures.length > 0 && (
-        <ul className="mt-2 space-y-1 border-l border-destructive/40 pl-2.5">
+        <ul className="mt-2 space-y-1 border-l border-destructive-vivid/40 pl-2.5">
           {failures.map(f => (
             <li key={f.ticker} className="flex gap-2 text-caption leading-snug">
               <span className="w-12 shrink-0 font-medium text-foreground/90">{f.ticker || 'Job'}</span>
@@ -261,7 +261,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
             {rows.map(v => (
               <DatasetRowBlock key={v.id} v={v} scope={scope} canSync={snap.canSync} onRun={() => { void engine.sync({ scope, mode: 'force', datasets: [v.id] }) }} />
             ))}
-            {snap.notices.map(n => <p key={n} className="mt-2 rounded-lg bg-warning/10 px-2.5 py-1.5 text-caption leading-snug text-warning">{n}</p>)}
+            {snap.notices.map(n => <p key={n} className="mt-2 rounded-lg bg-warning-vivid/10 px-2.5 py-1.5 text-caption leading-snug text-warning-strong">{n}</p>)}
           </div>
           <div className="min-h-0 shrink-0 overflow-y-auto border-t border-border px-5 py-3 md:w-[340px] md:border-l md:border-t-0">
             <p className="mb-1.5 text-label font-medium text-foreground/80">{snap.run ? 'Coming in' : 'Last came in'}</p>

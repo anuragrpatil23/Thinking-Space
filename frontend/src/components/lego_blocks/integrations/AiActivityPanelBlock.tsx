@@ -668,7 +668,7 @@ export default function AiActivityPanelBlock({
       )}
 
       {activity.error && (
-        <div className="mt-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+        <div className="mt-3 rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-3 text-xs text-destructive-strong">
           {activity.error}
         </div>
       )}

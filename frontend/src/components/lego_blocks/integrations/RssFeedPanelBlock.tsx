@@ -756,7 +756,7 @@ export default function RssFeedPanelBlock({
 
       {/* Delete-mode hint */}
       {deleteMode && (
-        <div className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-3 py-1.5 text-caption text-destructive">
+        <div className="shrink-0 border-b border-destructive-vivid/20 bg-destructive-vivid/5 px-3 py-1.5 text-caption text-destructive-strong">
           {pendingDeleteIds.size === 0
             ? 'Nothing selected — tap trash to cancel.'
             : `${pendingDeleteIds.size} article${pendingDeleteIds.size === 1 ? '' : 's'} selected. Tap any to deselect, then tap trash to delete.`}
@@ -951,7 +951,7 @@ function PanelHeader({
   return (
     <div className={cn(
       'flex shrink-0 items-center gap-1 border-b px-2 py-1.5 transition-colors duration-200',
-      deleteMode ? 'border-destructive/30 bg-destructive/5' : native ? 'border-border/60' : 'border-border/50',
+      deleteMode ? 'border-destructive-vivid/30 bg-destructive-vivid/5' : native ? 'border-border/60' : 'border-border/50',
       native && '[&_button]:text-muted-foreground/70 [&_button:hover]:text-foreground',
     )}>
       {focusedFeedId && onClearFocus && !deleteMode && (
@@ -1054,7 +1054,7 @@ function PanelHeader({
             type="button"
             onClick={onConfirmDelete}
             disabled={pendingDeleteCount === 0}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-caption font-medium text-destructive hover:bg-destructive/10 disabled:opacity-40"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-caption font-medium text-destructive-strong hover:bg-destructive-vivid/10 disabled:opacity-40"
             title="Confirm deletion"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1065,7 +1065,7 @@ function PanelHeader({
         <button
           type="button"
           onClick={onEnterDeleteMode}
-          className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-destructive-vivid/10 hover:text-destructive-strong"
           title="Remove read articles"
         >
           <Trash2 className="h-4 w-4" />
@@ -1349,7 +1349,7 @@ function FeedSection({
         )}
       </button>
       {feed.error && !native && (
-        <div className="border-b border-border/30 bg-destructive/5 px-3 py-1.5 text-micro text-destructive">
+        <div className="border-b border-border/30 bg-destructive-vivid/5 px-3 py-1.5 text-micro text-destructive-strong">
           {feed.error}
         </div>
       )}
@@ -1741,7 +1741,7 @@ function FeedItemRowImpl({
         // No focus ring: the selection colour already marks the row, and keyboard reading is the main way through
         // No colour transition: the selection must land the moment a key is pressed
         'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-xs outline-none focus-visible:outline-none focus-visible:ring-0',
-        deleteMode && isPendingDelete && 'border-destructive/30 bg-destructive/10 hover:bg-destructive/15',
+        deleteMode && isPendingDelete && 'border-destructive-vivid/30 bg-destructive-vivid/10 hover:bg-destructive-vivid/15',
         deleteMode && !isPendingDelete && 'opacity-40',
         !deleteMode && isSelected && 'border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
         !deleteMode && !isSelected && 'hover:bg-muted/40',

@@ -72,7 +72,7 @@ function GoogleWorkspaceViewerBlock({
 
   if (!trustedUrl) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+      <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-4 py-3 text-sm text-destructive-strong">
         Only Google Docs/Sheets URLs are supported for in-app workspace view.
       </div>
     )
@@ -82,7 +82,7 @@ function GoogleWorkspaceViewerBlock({
     if (loadError) {
       return (
         <div className={cn('flex h-full min-h-0 items-center justify-center bg-background p-6', className)}>
-          <div className="w-full max-w-lg rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center">
+          <div className="w-full max-w-lg rounded-2xl border border-destructive-vivid/20 bg-destructive-vivid/5 p-6 text-center">
             <div className="text-sm font-medium text-foreground">Google Workspace page could not be shown here</div>
             <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
             <button

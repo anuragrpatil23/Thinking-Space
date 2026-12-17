@@ -275,13 +275,13 @@ export default function AiStewardPanelBlock({
       </div>
 
       {message && (
-        <div className="inline-flex h-8 items-center rounded-md border border-success/30 bg-success/10 px-2.5 text-xs text-success">
+        <div className="inline-flex h-8 items-center rounded-md border border-success-vivid/30 bg-success-vivid/10 px-2.5 text-xs text-success-strong">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-xs text-destructive-strong">
           {error}
         </div>
       )}

@@ -169,19 +169,19 @@ export default function DeveloperSetupBlock() {
 
             {editModeOn ? (
               liveChangesWorking ? (
-                <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-xs text-success space-y-1">
+                <div className="rounded-md border border-success-vivid/30 bg-success-vivid/5 px-3 py-2 text-xs text-success-strong space-y-1">
                   <p className="font-medium">No restart needed</p>
                   <p>Edit Mode is active right now. Screen changes should show up live.</p>
                 </div>
               ) : (
-                <div className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning space-y-1">
+                <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/5 px-3 py-2 text-xs text-warning-strong space-y-1">
                   <p className="font-medium">Restart needed</p>
                   <p>Edit Mode is turned on, but this window is still using the old app.</p>
                   <p>Close and open the app again before testing your change.</p>
                 </div>
               )
             ) : restartNeeded ? (
-              <div className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning space-y-1">
+              <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/5 px-3 py-2 text-xs text-warning-strong space-y-1">
                 <p className="font-medium">Restart needed</p>
                 <p>Close and open the app again to finish applying this change.</p>
               </div>
@@ -204,7 +204,7 @@ export default function DeveloperSetupBlock() {
               Open your terminal and ask Claude to make changes
             </p>
             {fullyReady && (
-              <div className="mt-2 rounded-md border border-success/30 bg-success/5 px-3 py-3 space-y-2.5">
+              <div className="mt-2 rounded-md border border-success-vivid/30 bg-success-vivid/5 px-3 py-3 space-y-2.5">
                 <p className="text-sm font-medium text-success">
                   Ready — Edit Mode is on
                 </p>
@@ -218,7 +218,7 @@ export default function DeveloperSetupBlock() {
                       Tell Claude what you want to change. If the change is on an app screen, you should
                       usually see it live in this window.
                     </p>
-                <div className="rounded-md border border-success/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground space-y-1.5">
+                <div className="rounded-md border border-success-vivid/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground space-y-1.5">
                   <p className="font-medium text-foreground">If you do not see your change</p>
                   <p>1. Make sure you restarted the app after turning on Edit Mode.</p>
                   <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>

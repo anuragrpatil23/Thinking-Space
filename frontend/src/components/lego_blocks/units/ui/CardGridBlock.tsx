@@ -73,9 +73,9 @@ export function InfoCardBlock({
 
 const MARK_TINTS = [
   'bg-info-vivid/15 text-link',
-  'bg-success/10 text-success',
-  'bg-warning/10 text-warning',
-  'bg-destructive/10 text-destructive',
+  'bg-success-vivid/10 text-success-strong',
+  'bg-warning-vivid/10 text-warning-strong',
+  'bg-destructive-vivid/10 text-destructive-strong',
   'bg-tone-violet-vivid/15 text-tone-violet',
   'bg-tone-teal-vivid/15 text-tone-teal',
 ]
