@@ -63,9 +63,9 @@ Key consequences:
 3. **Dexie is a disposable cache.** It can be dropped and rebuilt from the vault at any time.
    Never treat it as a source of truth; never write data to Dexie that isn't derivable from
    vault files.
-4. **Live updates:** the main process watches the vault (`vaultWatcherBlock.ts`; falls back to
-   polling for iCloud paths, which don't emit reliable FSEvents) and pushes `vault:watch:event`
-   to all windows; `vaultLiveRefreshOrch.ts` re-syncs the touched files.
+4. **Live updates:** the main process watches the vault (`vaultWatcherBlock.ts`; never by
+   polling, see [ENERGY.md](contracts/ENERGY.md)) and pushes `vault:watch:event`
+   to all windows; `vaultLiveRefreshOrch.ts` re-syncs the touched files, and the whole vault on focus.
 
 Special vault directories the app owns (all optional/opt-in):
 
