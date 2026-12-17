@@ -528,6 +528,19 @@ export async function upsertVaultFileIndexEntry(record: VaultFileRecord): Promis
   await db.files.put(record)
 }
 
+/**
+ * The size recorded for a file that is in the vault but that sync has not been
+ * through (it could not be read, or its key belongs to another note). No file
+ * has this size, so the next sync never takes it for one it already processed.
+ */
+export const UNPROCESSED_FILE_SIZE = -1
+
+/** Mark indexed files as not processed; see `UNPROCESSED_FILE_SIZE`. */
+export async function forgetVaultFileFingerprints(paths: string[]): Promise<void> {
+  if (paths.length === 0) return
+  await getDb().files.where('path').anyOf(paths).modify({ size: UNPROCESSED_FILE_SIZE })
+}
+
 /** Key-only read — fastest way to get every known vault file path. */
 export async function getVaultFileIndexPaths(): Promise<string[]> {
   const db = getDb()

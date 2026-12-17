@@ -2,7 +2,7 @@
 // and populates IndexedDB cache. Handles full and incremental syncs.
 
 import { getPlatformName, getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import type { VaultFS, VaultEntry, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import { getCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import {
   parseNote,
@@ -32,7 +32,9 @@ import {
   replaceVaultFileIndex,
   replaceVaultAssetIndex,
   upsertVaultFileIndexEntry,
+  UNPROCESSED_FILE_SIZE,
   getVaultFileRecordsByPaths,
+  forgetVaultFileFingerprints,
   type NodeRecord,
   type NodeKeyConflictBlock,
   type LinkRecord,
@@ -242,15 +244,16 @@ export async function fullSync(fs?: VaultFS, options?: VaultSyncOptions): Promis
     const parentKeyToPath = autoHealEnabled
       ? await buildParentKeyToPathIndex(vaultFs, entries, resolveMaxSyncFileSizeBytes(options))
       : undefined
-    const result = await syncEntries(
-      vaultFs,
+    const result = await syncEntries({
+      fs: vaultFs,
       entries,
       options,
       candidatePaths,
+      linksStartEmpty: true,
       parentKeyToPath,
       autoHealEnabled,
-      (completed) => activity.update({ completed }),
-    )
+      onProgress: (completed) => activity.update({ completed }),
+    })
 
     result.durationMs = Date.now() - start
     // Scoped full sync writes the FULL walk's fingerprints but only parses
@@ -398,21 +401,24 @@ export async function incrementalSync(
   // Incremental sync: skip the full-vault prepass and rely on getNodeByKey lookups
   // against IndexedDB for parent path resolution. Scanning every file here would
   // defeat the purpose of incremental sync.
-  const result = await syncEntries(
-    vaultFs,
-    updatedEntriesIncludingMoves,
+  const result = await syncEntries({
+    fs: vaultFs,
+    entries: updatedEntriesIncludingMoves,
     options,
     candidatePaths,
-    undefined,
+    linksStartEmpty: false,
     autoHealEnabled,
-    (completed) => activity.update({ completed }),
-    cachedUpdatedAtByPath,
-  )
+    onProgress: (completed) => activity.update({ completed }),
+    skipIfUpdatedAtMatches: cachedUpdatedAtByPath,
+  })
+  // The index above was written before these files failed. Left as it is, the
+  // next sync would take them for files it has already been through.
+  await forgetVaultFileFingerprints(result.errors.map(e => e.path))
   result.deletedNodes = deletedCount
   result.totalFiles = allEntries.length
   result.durationMs = Date.now() - start
 
-  // Clean finish: the index written above now matches the processed state,
+  // Finished: the index now matches the processed state, failures aside,
   // so the NEXT incremental sync may use its fingerprints for skip-decisions.
   setVaultIndexTrustMarker()
   return result
@@ -437,26 +443,22 @@ export async function syncSingleFile(
 
   const vaultFs = fs ?? getVaultFS()
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
+  let stat: VaultStat | null = null
+  let processed = false
 
   try {
-    const stat = await vaultFs.stat(filePath)
-    if (stat.size > maxFileSizeBytes) return false
-
-    // Keep the file index current even for files the node cache will skip
-    // (no frontmatter) — the command palette must still find them.
-    if (filePath.toLowerCase().endsWith('.md')) {
-      void upsertVaultFileIndexEntry({
-        path: filePath,
-        mtime: normalizeEpochSeconds(stat.mtime),
-        size: stat.size,
-      }).catch(() => {})
+    stat = await vaultFs.stat(filePath)
+    if (stat.size > maxFileSizeBytes) {
+      stat = null
+      return false
     }
 
     let content = await vaultFs.read(filePath)
-    if (!hasFrontmatter(content)) return false
-
-    const note = parseNote(content)
-    if (!note) return false
+    const note = hasFrontmatter(content) ? parseNote(content) : null
+    if (!note) {
+      processed = true
+      return false
+    }
 
     if (getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
       const healed = await healWikiLinksForNote(vaultFs, filePath, note)
@@ -477,10 +479,21 @@ export async function syncSingleFile(
     }))
     await replaceLinksForFile(filePath, linkRecords)
 
+    processed = true
     return true
   } catch {
     return false
   } finally {
+    // Keep the file index current even for files the node cache will skip
+    // (no frontmatter) — the command palette must still find them. A file that
+    // failed is listed too, but not as one a later sync may skip.
+    if (stat && filePath.toLowerCase().endsWith('.md')) {
+      await upsertVaultFileIndexEntry({
+        path: filePath,
+        mtime: normalizeEpochSeconds(stat.mtime),
+        size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
+      }).catch(() => {})
+    }
     notifyVaultIndexChangedBlock()
   }
 }
@@ -519,6 +532,9 @@ export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promi
   const lastSync = getLastSyncTimestamp()
   const nodeCount = await getNodeCount()
   const usedFullSync = lastSync === 0 || nodeCount === 0
+  // The time recorded is when the walk began, not when the sync ended: a file
+  // that changes in between is newer than this, so the next sync looks at it.
+  const startedAt = Date.now()
 
   let result: SyncResult
   if (usedFullSync) {
@@ -540,7 +556,7 @@ export async function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promi
     return result
   }
 
-  setLastSyncTimestamp()
+  setLastSyncTimestamp(Math.floor(startedAt / 1000))
 
   // Fire-and-forget cross-device Home snapshot refresh. No-ops on
   // non-Electron platforms, where the snapshot is read-only.
@@ -578,17 +594,26 @@ async function regenerateHomeSnapshotAfterSync(): Promise<void> {
 
 const LINK_BATCH_SIZE = 500
 
-async function syncEntries(
-  fs: VaultFS,
-  entries: VaultEntry[],
-  options?: VaultSyncOptions,
-  candidatePaths?: string[],
-  parentKeyToPath?: Map<string, string>,
-  autoHealEnabled?: boolean,
-  onProgress?: (completed: number) => void,
-  skipIfUpdatedAtMatches?: Map<string, string>,
-): Promise<SyncResult> {
-  const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
+interface SyncEntriesParams {
+  fs: VaultFS
+  entries: VaultEntry[]
+  options?: VaultSyncOptions
+  /** Every markdown path a link may point at. */
+  candidatePaths: string[]
+  /** True when the link table holds nothing for these files yet (a full sync). */
+  linksStartEmpty: boolean
+  autoHealEnabled: boolean
+  parentKeyToPath?: Map<string, string>
+  onProgress?: (completed: number) => void
+  skipIfUpdatedAtMatches?: Map<string, string>
+}
+
+async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
+  const {
+    fs, entries, candidatePaths, linksStartEmpty, autoHealEnabled,
+    parentKeyToPath, onProgress, skipIfUpdatedAtMatches,
+  } = params
+  const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
   const result: SyncResult = {
     totalFiles: entries.length,
     parsedNodes: 0,
@@ -598,10 +623,9 @@ async function syncEntries(
     durationMs: 0,
   }
 
-  const allCandidatePaths = candidatePaths ?? entries.map(e => e.path)
   const pendingLinks: Omit<LinkRecord, 'id'>[] = []
+  const pendingLinkSources: string[] = []
   const pendingNodes: Omit<NodeRecord, 'id'>[] = []
-  const isFullSync = candidatePaths !== undefined
 
   const NODE_BATCH_SIZE = 200
 
@@ -621,21 +645,12 @@ async function syncEntries(
   }
 
   async function flushLinks() {
-    if (pendingLinks.length === 0) return
-    if (isFullSync) {
-      await bulkUpsertLinks(pendingLinks.splice(0))
-    } else {
-      // For incremental sync, replace per-file
-      const bySource = new Map<string, Omit<LinkRecord, 'id'>[]>()
-      for (const link of pendingLinks.splice(0)) {
-        const existing = bySource.get(link.sourceFilePath)
-        if (existing) existing.push(link)
-        else bySource.set(link.sourceFilePath, [link])
-      }
-      for (const [source, links] of bySource) {
-        await replaceLinksForFile(source, links)
-      }
-    }
+    const links = pendingLinks.splice(0)
+    const sources = pendingLinkSources.splice(0)
+    // Drop what each file linked to before, a file that now links to nothing
+    // included; otherwise its old links stay beside the new ones.
+    if (!linksStartEmpty) await bulkDeleteLinksForFiles(sources)
+    await bulkUpsertLinks(links)
   }
 
   // Process entries in small batches: parallelize the per-file fs.read
@@ -721,7 +736,8 @@ async function syncEntries(
       result.parsedNodes++
 
       // Extract links for the index
-      const extracted = extractLinksFromContentBlock(content, entry.path, allCandidatePaths)
+      const extracted = extractLinksFromContentBlock(content, entry.path, candidatePaths)
+      pendingLinkSources.push(entry.path)
       for (const link of extracted) {
         pendingLinks.push({
           sourceFilePath: entry.path,

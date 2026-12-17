@@ -1602,6 +1602,7 @@ function App() {
   ) => {
     if (needsVaultSetup || syncActionRunning) return
     setSyncActionRunning(mode)
+    const startedAt = Date.now()
 
     let syncSucceeded = false
     try {
@@ -1611,7 +1612,7 @@ function App() {
 
       if (mode === 'rebuild') {
         if (result.errors.length === 0) {
-          setLastSyncTimestamp()
+          setLastSyncTimestamp(Math.floor(startedAt / 1000))
         } else {
           setLastSyncTimestamp(0)
         }
