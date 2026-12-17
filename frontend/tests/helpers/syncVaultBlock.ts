@@ -45,7 +45,11 @@ export function noteText(note: { uuid: string; key?: string; title?: string; bod
 export function createDiskVaultBlock(initial: Record<string, string> = {}) {
   const { fs: base, files } = createMemoryVaultFsBlock(initial)
   const times = new Map<string, number>()
-  let clock = Math.floor(Date.now() / 1000)
+  // In seconds, and never behind Date.now(): a sync that starts late, on a busy
+  // machine, must not find that a change made after it looks older than it.
+  const realSecond = () => Math.floor(Date.now() / 1000)
+  let clock = realSecond()
+  const now = () => (clock = Math.max(clock, realSecond()))
   for (const path of files.keys()) times.set(path, clock - 1000)
   const failReads = new Set<string>()
   const calls = { walk: 0, read: [] as string[], write: [] as string[] }
@@ -55,12 +59,12 @@ export function createDiskVaultBlock(initial: Record<string, string> = {}) {
     files,
     failReads,
     calls,
-    now: () => clock,
+    now,
     /** Runs when a walk has its list but has not returned it. */
     afterWalk: null as null | (() => void | Promise<void>),
     /** A change made outside the app. */
     put(path: string, text: string, mtime?: number) {
-      clock += 1
+      clock = now() + 1
       files.set(path, text)
       times.set(path, mtime ?? clock)
     },
