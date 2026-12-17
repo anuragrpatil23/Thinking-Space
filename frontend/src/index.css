@@ -5,6 +5,7 @@
 @import "./themes/selection.css";
 @import "./themes/popover.css";
 @import "./themes/motion.css";
+@import "./themes/controls.css";
 
 @tailwind base;
 @tailwind components;
@@ -171,7 +172,6 @@
 
   body {
     @apply bg-background text-foreground;
-    margin: 0;
     position: fixed;
     inset: 0;
     width: 100%;

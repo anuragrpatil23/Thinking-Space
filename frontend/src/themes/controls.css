@@ -1,0 +1,22 @@
+/* The system's own controls, drawn like the rest (docs/contracts/UI-STYLES.md,
+   "States and edges"). A native dropdown still opens the system's menu; only the
+   closed control is ours, so each one in the app looks the same without a class.
+   Outside @layer, so that a call site's px-2 does not slide its words under the
+   arrow. */
+
+:root { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23666b75' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E"); }
+.dark { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23a3a8b4' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E"); }
+
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 1.625rem;
+  background-image: var(--select-arrow);
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+select:hover:not(:disabled):not(:focus) { border-color: hsl(var(--muted-foreground) / 0.55); }
+select:focus-visible { box-shadow: 0 0 0 2px hsl(var(--ring) / 0.35); }
+select:disabled { cursor: not-allowed; opacity: 0.5; }
