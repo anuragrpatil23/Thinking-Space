@@ -125,6 +125,15 @@ corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a bu
 had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
 checkbox or a badge.
 
+## States and edges
+
+- A native `<select>` needs no class for its arrow, hover, focus or disabled look: `src/themes/controls.css` draws them for all, and it still opens the system's menu. Never set a background image or `appearance` on one.
+- A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
+- Controls that share a row share a height.
+- A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
+- Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
+- A strip that is wider than its place opens where something is, not at its empty start.
+
 ## Moments: one small picture
 
 A page with nothing else to show gets a small still scene of Home's moon (`MoonVignetteBlock`), and gets it from `StateBlock.tsx`, never by hand: nothing yet (Clawd thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.

@@ -25,7 +25,7 @@ export function TimelineBlock({ items, className }: { items: TimelineItemBlock[]
     <div className={cn('flex flex-col gap-5', className)}>
       {days.map(day => (
         <section key={day}>
-          <h3 className="mb-2 px-1 text-body font-semibold text-foreground">
+          <h3 className="mb-2 text-body font-semibold text-foreground">
             {formatTabDayFromNowBlock(day)}
           </h3>
           <ol className="relative ml-2.5 border-l border-border/70">

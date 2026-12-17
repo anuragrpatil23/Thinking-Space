@@ -103,7 +103,7 @@ export default function KitGalleryTabOrch() {
 function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <TabSectionBlock title={title}>
-      <p className="mx-1 -mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
+      <p className="-mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
       {children}
     </TabSectionBlock>
   )

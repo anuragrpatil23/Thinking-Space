@@ -48,18 +48,18 @@ export function SettingsGroupBlock({
   return (
     <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)}>
       {heading && (
-        <h2 className="mb-1.5 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <h2 className="mb-1.5 text-body font-semibold text-foreground">
           {heading}
         </h2>
       )}
       {description && (
-        <p className="mb-2 px-1 text-label leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mb-2 text-label leading-relaxed text-muted-foreground">{description}</p>
       )}
-      <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-card">
+      <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60 bg-card">
         {children}
       </div>
       {footnote && (
-        <p className="mt-1.5 px-1 text-label leading-relaxed text-muted-foreground">{footnote}</p>
+        <p className="mt-1.5 text-label leading-relaxed text-muted-foreground">{footnote}</p>
       )}
     </section>
   )
@@ -119,4 +119,4 @@ export function SettingsRowBlock({
 
 /** Shared control sizing so selects/inputs in a row line up across panes. */
 export const SETTINGS_CONTROL_CLASS_BLOCK =
-  'h-8 rounded-md border border-input bg-background px-2 text-body text-foreground outline-none focus:border-ring'
+  'h-8 rounded-control border border-input bg-background px-2 text-body text-foreground outline-none focus:border-ring'

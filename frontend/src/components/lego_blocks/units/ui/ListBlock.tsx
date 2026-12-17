@@ -22,10 +22,10 @@ export function ListGroupBlock({
   return (
     <section className={className}>
       {heading && (
-        <h2 className="mb-1.5 px-1 text-body font-semibold text-foreground">{heading}</h2>
+        <h2 className="mb-1.5 text-body font-semibold text-foreground">{heading}</h2>
       )}
       <div className={cn('divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>{children}</div>
-      {footnote && <p className="mt-1.5 px-1 text-label leading-relaxed text-muted-foreground">{footnote}</p>}
+      {footnote && <p className="mt-1.5 text-label leading-relaxed text-muted-foreground">{footnote}</p>}
     </section>
   )
 }

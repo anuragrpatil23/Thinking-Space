@@ -138,9 +138,6 @@
  "components/lego_blocks/units/PhoneListBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/units/SettingsGroupBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/units/TranscriptViewBlock.tsx": {
   "capitals": 1
  },

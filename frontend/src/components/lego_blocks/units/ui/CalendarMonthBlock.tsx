@@ -76,7 +76,7 @@ export function CalendarMonthBlock<T>({
           {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
         </h3>
         <div className="flex items-center gap-0.5">
-          <button type="button" onClick={() => onMonthChange(monthOfTabDayBlock())} className="mr-1 rounded-control px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button type="button" onClick={() => onMonthChange(monthOfTabDayBlock())} className="mr-1 min-h-9 rounded-control px-2.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
             Today
           </button>
           <IconButtonBlock icon={ChevronLeft} label="Previous month" onClick={() => onMonthChange(shiftMonth(month, -1))} />

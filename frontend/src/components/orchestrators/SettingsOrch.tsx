@@ -1083,7 +1083,7 @@ export default function SettingsOrch({
           </SettingsGroupBlock>
 
           <SettingsGroupBlock
-            heading="Markdown Editor"
+            heading="Markdown editor"
             description="How markdown is drawn while you read and write. None of these change the file on disk."
           >
             <SettingsRowBlock

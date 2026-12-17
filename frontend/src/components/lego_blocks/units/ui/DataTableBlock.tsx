@@ -108,7 +108,7 @@ export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNod
   return (
     <span className="block">
       <span className={cn('block', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive', tone === 'warn' && 'text-warning')}>{primary}</span>
-      {secondary && <span className="block text-caption text-muted-foreground">{secondary}</span>}
+      {secondary && secondary !== primary && <span className="block text-caption text-muted-foreground">{secondary}</span>}
     </span>
   )
 }
