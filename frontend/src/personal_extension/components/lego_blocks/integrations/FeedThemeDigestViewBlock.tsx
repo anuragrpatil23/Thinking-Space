@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Layers, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
+import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
 import { rssOutletNameBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { rssItemReadableBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
