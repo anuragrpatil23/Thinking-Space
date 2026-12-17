@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { DataTableBlock, markdownTableComponentsBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableTreeCellBlock, type DataTableColumnBlock } from '@/components/kit'
+
+vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
+
+afterEach(cleanup)
+
+interface GapRow { id: string; year: string; cost: number; kids?: GapRow[] }
+const ROWS: GapRow[] = [
+  { id: 'theme', year: '2026', cost: 5, kids: [{ id: 'child-b', year: '2025', cost: 1 }, { id: 'child-a', year: '2026', cost: 9 }] },
+  { id: 'plain', year: '2026', cost: 7 },
+  { id: 'old', year: '2025', cost: 3 },
+]
+const COLUMNS: Array<DataTableColumnBlock<GapRow>> = [
+  { key: 'id', header: 'Gap', cell: (row, place) => <TableTreeCellBlock place={place}>{row.id}</TableTreeCellBlock> },
+  { key: 'year', header: 'Year' },
+  { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc' },
+]
+const names = () => [...document.querySelectorAll('tbody tr')].map(row => row.querySelector('td')?.textContent)
+
+describe('DataTableBlock: groups that fold', () => {
+  const groups = [{ id: '2026', label: '2026', count: '2 gaps', totals: { cost: '$12' } }, { id: '2025', label: '2025', totals: { cost: '$3' } }]
+  const table = (extra = {}) => (
+    <DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} groups={groups} groupOf={row => row.year} foldGroups groupStartsOpen={id => id === '2026'} {...extra} />
+  )
+
+  it('starts folded where told, shows totals under their column, and unfolds on a click', () => {
+    render(table())
+    expect(screen.queryByText('old')).toBeNull()
+    const line = screen.getByText('2025').closest('tr')!
+    expect(line.getAttribute('aria-expanded')).toBe('false')
+    // The label runs up to the first total, so the total sits under Cost.
+    expect(within(line).getAllByRole('cell')).toHaveLength(2)
+    expect(line.querySelector('td')!.colSpan).toBe(2)
+    expect(line.textContent).toContain('$3')
+    fireEvent.click(line)
+    expect(screen.getByText('old')).toBeTruthy()
+    fireEvent.click(screen.getByText('2 gaps'))
+    expect(screen.queryByText('plain')).toBeNull()
+  })
+
+  it('becomes one flat list when sorted by a column the groups do not go by', () => {
+    render(table({ groupSorts: ['year'] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cost' }))
+    expect(names()).toEqual(['plain', 'theme', 'old'])
+    fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+    // Sorted by year ascending, the groups follow the rows.
+    expect(names()).toEqual(['2025', '20262 gaps', 'theme', 'plain'].map(text => (text === '2025' ? '20251' : text)))
+  })
+})
+
+describe('DataTableBlock: rows under rows', () => {
+  it('keeps what is under a row with it, in its own order, when sorted', () => {
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} childrenOf={row => row.kids ?? []} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cost' }))
+    expect(names()).toEqual(['plain', 'theme', 'child-b', 'child-a', 'old'])
+  })
+
+  it('folds a row on a click in place of opening it', () => {
+    const open = vi.fn()
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} childrenOf={(row, isOpen) => (isOpen ? row.kids ?? [] : [])} rowFolds={row => Boolean(row.kids)} onRowClick={open} />)
+    expect(names()).toEqual(['theme', 'plain', 'old'])
+    fireEvent.click(screen.getByText('theme'))
+    expect(names()).toEqual(['theme', 'child-b', 'child-a', 'plain', 'old'])
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('plain'))
+    expect(open).toHaveBeenCalledWith(ROWS[1])
+  })
+})
+
+describe('DataTableBlock: the rest', () => {
+  it('limits the rows behind a "Show more"', () => {
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} limit={1} />)
+    expect(screen.queryByText('old')).toBeNull()
+    fireEvent.click(screen.getByText('Show 2 more'))
+    expect(screen.getByText('old')).toBeTruthy()
+  })
+
+  it('runs a cell across others, notes a row, and does a cell its own click', () => {
+    const onCell = vi.fn()
+    const onRow = vi.fn()
+    render(
+      <DataTableBlock
+        rows={ROWS}
+        rowKey={row => row.id}
+        onRowClick={onRow}
+        sortable={false}
+        rowNote={row => (row.id === 'old' ? 'Redid an earlier one' : null)}
+        columns={[COLUMNS[0], { key: 'year', header: 'Year', span: row => (row.id === 'old' ? 2 : 1), onCellClick: row => (row.id === 'plain' ? onCell : undefined) }, COLUMNS[2]]}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Cost' })).toBeNull()
+    expect(screen.getByText('old').closest('tr')!.querySelectorAll('td')).toHaveLength(2)
+    expect(screen.getByText('Redid an earlier one').closest('td')!.colSpan).toBe(3)
+    fireEvent.click(screen.getByText('plain').closest('tr')!.querySelectorAll('td')[1])
+    expect(onCell).toHaveBeenCalledTimes(1)
+    expect(onRow).not.toHaveBeenCalled()
+  })
+
+  it('pins its left columns, each on its row\'s own solid colour', () => {
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} pinColumns={2} maxHeight={200} rowTone={row => (row.id === 'old' ? 'info' : null)} />)
+    const cells = screen.getByText('plain').closest('tr')!.querySelectorAll('td')
+    expect([...cells].map(cell => cell.className.includes('sticky'))).toEqual([true, true, false])
+    expect(cells[0].className).toContain('bg-inherit')
+    expect(screen.getByText('old').closest('tr')!.className).toContain('color-mix')
+    expect(screen.getByText('Cost').closest('th')!.className).toContain('sticky top-0')
+  })
+
+  it('draws a header that sticks to the page as its own table, and scrolls it with the rows', () => {
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} headerSticksToPage tableWidth="900px" pinFirstColumn />)
+    const [head, body] = screen.getAllByRole('table')
+    expect(head.querySelector('tbody')).toBeNull()
+    expect(body.querySelector('thead')).toBeNull()
+    body.parentElement!.scrollLeft = 40
+    fireEvent.scroll(body.parentElement!)
+    expect(head.parentElement!.scrollLeft).toBe(40)
+  })
+})
+
+describe('NumberGridBlock', () => {
+  it('joins headings, dashes what is missing, and sets a line under its row', () => {
+    const pick = vi.fn()
+    render(
+      <NumberGridBlock
+        corner="Measure"
+        columns={[{ key: 'a', label: 'share', over: ['Model A'] }, { key: 'b', label: 'count', over: ['Model A'] }, { key: 'c', label: 'share', over: ['Model B'], onPick: pick }]}
+        rows={[
+          { key: 'h', label: 'Business', kind: 'heading' },
+          { key: 'r', label: 'Revenue', cells: ['$1B', null, { value: '$2B', title: 'estimate' }], strong: true },
+          { key: 'u', label: 'Expected', kind: 'under', cells: ['$3B', null, null] },
+        ]}
+      />,
+    )
+    expect((screen.getByText('Model A').closest('th') as HTMLTableCellElement).colSpan).toBe(2)
+    expect(screen.getByText('Revenue').closest('tr')!.textContent).toBe('Revenue$1B–$2B')
+    expect(screen.getByText('Expected').closest('tr')!.className).not.toContain('border-t')
+    fireEvent.click(screen.getByTitle('estimate'))
+    expect(pick).toHaveBeenCalled()
+  })
+
+  it('has no heading row when nothing is written in it', () => {
+    render(<NumberGridBlock columns={[{ key: 'v', label: null }]} rows={[{ key: 'r', label: 'Price', cells: ['$4'] }]} />)
+    expect(document.querySelector('thead')).toBeNull()
+  })
+})
+
+describe('figures in a strip, and tables written in a note', () => {
+  it('draws each part with its number, words and line under', () => {
+    render(<StatStripBlock footer="Could not read"><StatCellBlock label="S&P 500" value="4%" beside="below its high" sub="close Dec 10" tone="down" /></StatStripBlock>)
+    expect(screen.getByText('4%').className).toContain('text-destructive')
+    expect(screen.getByText('Could not read')).toBeTruthy()
+  })
+
+  it('gives a markdown table the kit\'s look and keeps its alignment', () => {
+    render(<ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownTableComponentsBlock({ look: 'panel' })}>{'| A | B |\n|---|--:|\n| x | 2 |'}</ReactMarkdown>)
+    expect(screen.getByText('A').className).toContain('font-semibold')
+    expect((screen.getByText('2') as HTMLTableCellElement).style.textAlign).toBe('right')
+    expect(document.querySelector('table')!.parentElement!.className).toContain('shadow-hairline')
+  })
+})

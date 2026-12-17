@@ -148,7 +148,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                 ? (
                   <>
                     <span className="text-destructive">{valueLine.issueError}</span>
-                    <button type="button" onClick={() => valueLine.loadIssues()} className="ml-2 text-link hover:text-info-strong">Try again</button>
+                    <button type="button" onClick={() => valueLine.loadIssues()} className="ml-2 text-info hover:text-info/80">Try again</button>
                   </>
                 )
                 : valueLine.issues === null
@@ -182,7 +182,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                     {fetching
                       ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                       : row.path
-                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid" aria-label="Saved" />
+                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-label="Saved" />
                         : <Download className="h-3 w-3 shrink-0 opacity-60" aria-label="Download" />}
                   </button>
                 </li>
@@ -543,7 +543,7 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
         )}
       </div>
       {reportPath && (
-        <button type="button" onClick={() => onOpenFile(reportPath)} className="mt-1.5 text-xs text-link hover:text-info-strong">
+        <button type="button" onClick={() => onOpenFile(reportPath)} className="mt-1.5 text-xs text-info hover:text-info/80">
           Full history ›
         </button>
       )}
@@ -724,7 +724,7 @@ export default function WebullCompanyPageBlock({
             className="flex min-h-[260px] flex-1"
             onContextMenu={(event) => { if (executionRoot && ticker) openFileCopyMenuBlock(event, { kind: 'file', path: `${executionRoot.replace(/\/+$/, '')}/${ticker}/prices.csv` }) }}
           >
-            <F9PriceChartBlock points={chartPoints} range={range} bands={dossier?.bands?.bands ?? []} timedBands={privateChartBands} idKey={ticker || 'company'} />
+            <F9PriceChartBlock points={chartPoints} range={range} bands={dossier?.bands?.bands ?? []} timedBands={privateChartBands} />
           </div>
         ) : (
           <p className="py-10 text-center text-sm text-muted-foreground">{dossier ? 'No prices yet: they fill in with the next daily pass (Feed → Sources → Prices).' : 'Loading…'}</p>
@@ -813,7 +813,7 @@ export default function WebullCompanyPageBlock({
         <WorkspacePanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-body">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Study</span>
-            {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-link hover:text-info-strong">Open</button>}
+            {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-info hover:text-info/80">Open</button>}
           </div>
           {study ? (
             <>
@@ -846,7 +846,7 @@ export default function WebullCompanyPageBlock({
                   <PrivateCompanyPanelsBlock slot="study" ticker={ticker} executionRoot={executionRoot} prices={prices} livePrice={null} studyFrontmatter={study.rawFrontmatter} onOpenFile={onOpenFile} />
                 </Suspense>
               )}
-              <button type="button" onClick={() => onOpenFile(study.filePath)} className="mt-2.5 text-xs text-link hover:text-info-strong">Read full study ›</button>
+              <button type="button" onClick={() => onOpenFile(study.filePath)} className="mt-2.5 text-xs text-info hover:text-info/80">Read full study ›</button>
             </>
           ) : (
             <p className="mt-1 text-muted-foreground">{dossier ? `No study record for ${ticker} yet.` : 'Loading…'}</p>

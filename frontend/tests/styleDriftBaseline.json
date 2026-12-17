@@ -1,9 +1,5 @@
 {
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
   "pixelFontSize": 1
- },
- "components/lego_blocks/units/ui/DataTableBlock.tsx": {
-  "grey": 1,
-  "statusColour": 5
  }
 }

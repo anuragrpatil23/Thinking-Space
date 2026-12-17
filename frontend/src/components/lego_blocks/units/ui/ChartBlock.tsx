@@ -1,73 +1,269 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 const ChartCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/ChartCanvasBlock'))
+const DonutCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/DonutCanvasBlock'))
 
-export interface ChartSeriesBlock {
+/** A colour, or one for each mode. Leave a series' colour out and it takes the next of the kit's six. */
+export type ChartColorBlock = string | { light: string; dark: string }
+
+export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   /** The property of each data row this series reads. */
   key: string
   /** Its name in the legend and the tooltip. */
   label: string
+  /**
+   * How this one is drawn, when the chart mixes them (bars against a line of
+   * the usual). Leave out for the chart's `kind`. `points`: marks with no line
+   * between them.
+   */
+  draw?: 'line' | 'bar' | 'area' | 'points'
+  color?: ChartColorBlock
+  /** `step`: holds its value until the next point, for something that changes on a day. `straight`: point to point. */
+  shape?: 'smooth' | 'straight' | 'step'
+  /** A broken line: what is expected, assumed or compared against. */
+  dash?: 'dashed' | 'dotted'
+  /** Line thickness; 2 unless it should sit back. */
+  width?: number
+  opacity?: number
+  /** Small dots on a line: how big, or `false` for none. Left out, a short line has them and a long one does not. */
+  dots?: number | false
+  /** The mark of a `points` series. */
+  mark?: 'circle' | 'square' | 'diamond'
+  /** An area that fades out downward instead of one flat tint. */
+  fade?: boolean
+  /** Series with the same name here are piled on one another as one bar. */
+  stack?: string
+  /** Which corners of a bar are round. In a stack, only its top and bottom parts need any. */
+  round?: 'top' | 'bottom' | 'all' | 'none'
+  /** A bar's own colour or strength: gain against loss, the day shown against the rest. */
+  colorOf?: (row: T) => ChartColorBlock
+  opacityOf?: (row: T) => number
+  /** Writes each bar's amount just past its end. */
+  valueLabel?: (value: number) => string
+  /** Leave a missing point as a break in this line; overrides the chart's `gaps`. */
+  gaps?: boolean
 }
 
-export interface ChartBlockProps {
+export type ChartRowBlock = Record<string, string | number | null>
+
+interface ChartMarkLookBlock {
+  key?: string
+  color?: ChartColorBlock
+  /** Its words, in a corner of it. */
+  label?: string
+  labelAt?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+  dash?: 'dashed' | 'dotted'
+  opacity?: number
+}
+
+/**
+ * Something drawn on the chart that is not data: a line at a day or an amount
+ * ("today", "avg 40"), a shaded stretch between two days and/or two amounts (a
+ * target range), or a dot where something was done.
+ */
+export type ChartMarkBlock =
+  | ChartMarkLookBlock & { kind: 'line'; x?: string | number; y?: number }
+  | ChartMarkLookBlock & { kind: 'area'; x?: [string | number, string | number]; y?: [number, number]; /** Draws its edge too. */ edge?: boolean; edgeOpacity?: number; /** Off the scale: stretch the scale to show it, or cut it off there. */ overflow?: 'extend' | 'hide' }
+  | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number }
+
+export interface ChartXAxisBlock {
+  /** `names`: one place per row, evenly spaced (days in a row, tickers). `number` / `time`: placed by value, so gaps in time show as gaps. */
+  scale?: 'names' | 'number' | 'time'
+  domain?: [number, number]
+  ticks?: number[]
+  /** With `names`: write every label (0), every second one (1), and so on. Left out, as many as fit. */
+  skip?: number
+  /** The least room between two labels. */
+  minGap?: number
+  /** Room between the chart and its labels, when a bar's amount is written below zero. */
+  labelGap?: number
+}
+
+export interface ChartYAxisBlock {
+  /** How an amount is written on the axis, when shorter than in the tooltip ("$50K"). */
+  format?: (value: number) => string
+  width?: number
+  ticks?: number[]
+  tickCount?: number
+  /** Counts of things: never writes 2.5. */
+  whole?: boolean
+  /** The scale's ends: an amount, `auto` for a round number past the data, or worked out from it. */
+  domain?: [number | 'auto' | ((low: number) => number), number | 'auto' | ((high: number) => number)]
+}
+
+export interface ChartBlockProps<T extends object = ChartRowBlock> {
   /**
    * `line`: how something changes over time. `bar`: amounts compared across a
    * few named things, or per day/week/month. `area`: one total over time where
-   * the size of the amount matters.
+   * the size of the amount matters. A series' own `draw` overrides it.
    */
   kind: 'line' | 'bar' | 'area'
   /** One object per point along the bottom: `{ day: '2026-12-01', kg: 70.5 }`. */
-  data: Array<Record<string, string | number | null>>
+  data: T[]
   /** The property that runs along the bottom. */
   xKey: string
   /**
-   * What is drawn, at most six. Their order is their colour, so keep it the
-   * same everywhere a series appears. All series share ONE scale: two things
-   * measured in different units need two charts, never two axes.
+   * What is drawn. Their order is their colour, so keep it the same everywhere
+   * a series appears; past six, give each a `color`. All series share ONE
+   * scale: two things measured in different units need two charts, never two axes.
    */
-  series: ChartSeriesBlock[]
-  height?: number
+  series: Array<ChartSeriesBlock<T>>
+  /** Pixels, or `fill` for the height of what it sits in. */
+  height?: number | 'fill'
   /** How an amount is written on the axis and in the tooltip. */
   formatValue?: (value: number) => string
   /** How a bottom label is written (a day as "Dec 10"). */
   formatX?: (value: string | number) => string
+  /** The tooltip's heading, when it says more than the axis label ("Week 12 · Mar 2024"). */
+  formatXTitle?: (value: string | number) => string
   /**
    * A shaded strip across the chart between two amounts on the scale, with
-   * its words in the corner: a range to stay out of ("under 80%"). One only.
+   * its words in the corner: a range to stay out of ("under 80%"). One only;
+   * for more, or a line or a dot, `marks`.
    */
   band?: { from: number; to: number; label: string }
+  marks?: ChartMarkBlock[]
   /** A fixed scale (a percentage from 0 to 100) instead of one fitted to the data. */
   yDomain?: [number, number]
+  x?: ChartXAxisBlock
+  y?: ChartYAxisBlock
   /**
    * Leave a missing point (`null`) as a break in the line instead of joining
    * across it: for times when there was nothing to measure.
    */
   gaps?: boolean
+  /** Your own tooltip body for a point, in the kit's tooltip card. `null` shows none. */
+  tooltip?: (row: T) => ReactNode
+  /** Clicking a point or its column: for a page that goes to that day or thing. */
+  onPick?: (row: T) => void
+  /** How bars sit: pixels between two in a group, the widest one may be, the share of each place left empty. */
+  bars?: { gap?: number; maxWidth?: number; spacing?: string }
+  /**
+   * Draws only the chart, for a panel of your own that already has a title and
+   * a legend (a ChartLegendBlock): no frame, no legend, no line under it.
+   */
+  bare?: boolean
+  /** The faint lines across. On unless `bare`. */
+  grid?: boolean
+  /** Axis words a step smaller, for a chart in a narrow column. */
+  small?: boolean
   className?: string
 }
 
 /**
- * A line, bar or area chart with the app's look built in: quiet grid, one
- * axis, a legend when there is more than one series, and a tooltip on hover.
- * The same numbers should also be reachable as a table (a DataTableBlock in
- * another view or below), for anyone who cannot read them off a picture.
+ * A chart with the app's look built in: quiet grid, one axis, a legend when
+ * there is more than one series, and a tooltip on hover. The same numbers
+ * should also be reachable as a table (a DataTableBlock in another view or
+ * below), for anyone who cannot read them off a picture.
  *
  * For one number, use a StatBlock; for a small trend beside a number, a
- * SparklineBlock. Neither needs this.
+ * SparklineBlock; for shares of one whole, a DonutChartBlock.
  */
-export function ChartBlock({ className, ...props }: ChartBlockProps) {
-  const height = props.height ?? 220
+export function ChartBlock<T extends object = ChartRowBlock>({ className, ...props }: ChartBlockProps<T>) {
+  const { height = 220, bare = false } = props
+  const fill = height === 'fill'
+  const box = { className: cn(fill && 'min-h-0 flex-1'), style: fill ? undefined : { height } }
+  // `lazy` forgets the row type; the canvas only ever hands rows back to the functions they came with.
+  const Canvas = ChartCanvasBlock as unknown as ComponentType<ChartBlockProps<T>>
   return (
-    <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'p-4', className)}>
+    <div className={cn(!bare && [WORKSPACE_PANEL_CLASS_BLOCK, 'p-4'], fill && 'flex h-full flex-col', className)}>
       {props.data.length === 0 ? (
-        <div className="flex items-center justify-center text-body text-muted-foreground" style={{ height }}>Nothing to chart yet</div>
+        <div {...box} className={cn('flex items-center justify-center text-body text-muted-foreground', box.className)}>Nothing to chart yet</div>
       ) : (
-        <Suspense fallback={<div className="animate-pulse rounded-lg bg-muted/60" style={{ height }} />}>
-          <ChartCanvasBlock {...props} />
+        <Suspense fallback={<div {...box} className={cn('animate-pulse rounded-lg bg-muted/60', box.className)} />}>
+          <Canvas {...props} />
         </Suspense>
       )}
+    </div>
+  )
+}
+
+export interface ChartLegendItemBlock {
+  label: ReactNode
+  color: string
+  /** What the chart draws for it, so the key and the picture match. */
+  mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted'
+  /** A line with a small hollow circle at each point. */
+  dots?: boolean
+}
+
+/**
+ * The key to a chart, when it sits in a heading of your own (with a `bare`
+ * ChartBlock) or names marks the chart's own legend cannot. Items wrap between
+ * each other, never inside.
+ */
+export function ChartLegendBlock({ items, className }: { items: ChartLegendItemBlock[]; className?: string }) {
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground', className)}>
+      {items.map((item, index) => {
+        const mark = item.mark ?? 'dot'
+        const isLine = mark === 'line' || mark === 'dashed' || mark === 'dotted'
+        return (
+          <span key={index} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            {isLine ? (
+              <span className="relative inline-flex w-4 items-center justify-center">
+                <span
+                  className={cn('inline-block w-4', mark === 'line' ? 'border-t-2 border-solid' : mark === 'dashed' ? 'border-t-[1.5px] border-dashed' : 'border-t-[1.5px] border-dotted')}
+                  style={{ borderColor: item.color }}
+                />
+                {item.dots && <span className="absolute h-[7px] w-[7px] rounded-full border-[1.5px] bg-card" style={{ borderColor: item.color }} />}
+              </span>
+            ) : (
+              <span
+                className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', mark === 'square' && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
+                style={{ background: item.color }}
+              />
+            )}
+            {item.label}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+export interface DonutSliceBlock {
+  key: string
+  label: string
+  value: number
+  color: string
+  /** A lighter part of the same thing: its options beside its shares. */
+  opacity?: number
+}
+
+export interface DonutChartBlockProps<S extends DonutSliceBlock = DonutSliceBlock> {
+  slices: S[]
+  /** The ring's inner and outer radius, in pixels. */
+  inner?: number
+  outer?: number
+  /** Words beside a slice, in its colour with a quieter second line. `null` for a slice too thin to name. */
+  labelOf?: (slice: S) => { primary: string; secondary?: string } | null
+  formatValue?: (value: number) => string
+  /** The tooltip's words for a slice. Left out: its label, amount and share. */
+  tooltip?: (slice: S) => ReactNode
+  onPick?: (slice: S) => void
+  /** What the hole says: the one figure the ring is about. */
+  children?: ReactNode
+  /** Sets the box it is drawn in: `h-[260px] w-[320px]`. */
+  className?: string
+}
+
+/**
+ * Shares of one whole as a ring, with the point of it written in the hole.
+ * For up to about eight parts, or many with only the large ones named, beside
+ * a list that gives every figure. Not for change over time, or for parts of
+ * nearly equal size: those are bars (ChartBlock).
+ */
+export function DonutChartBlock<S extends DonutSliceBlock = DonutSliceBlock>({ className, children, ...props }: DonutChartBlockProps<S>) {
+  const Canvas = DonutCanvasBlock as unknown as ComponentType<Omit<DonutChartBlockProps<S>, 'className' | 'children'>>
+  return (
+    <div className={cn('relative', className ?? 'h-[240px] w-[300px]')}>
+      <Suspense fallback={<div className="h-full w-full animate-pulse rounded-full bg-muted/60" />}>
+        <Canvas {...props} />
+      </Suspense>
+      {children && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>}
     </div>
   )
 }

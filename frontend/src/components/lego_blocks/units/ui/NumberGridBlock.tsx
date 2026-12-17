@@ -1,0 +1,235 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
+import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import { cn } from '@/lib/utils'
+
+/** A heading over others, when it is more than words (struck through, with a badge). */
+export interface NumberGridOverBlock { key: string; label: ReactNode }
+
+export interface NumberGridColumnBlock {
+  key: string
+  label: ReactNode
+  /** Hover text on the heading. */
+  title?: string
+  /** Headings over this one, outermost first; neighbours with the same one share it ("Model A" over its three columns). */
+  over?: Array<string | NumberGridOverBlock>
+  /** The column being looked at (this year, the day picked): its heading and cells are tinted. */
+  active?: boolean
+  align?: 'left' | 'right' | 'center'
+  headerClassName?: string
+  /** Extra classes for every cell under it. */
+  className?: string
+  /** Clicking the heading or any cell under it picks the column. */
+  onPick?: () => void
+}
+
+export interface NumberGridCellBlock {
+  value: ReactNode
+  title?: string
+  /** A hover card, when the figure is made of others. */
+  tip?: ReactNode
+  className?: string
+  /** A cell's own tint, for `look="tiles"`: worked out from its amount. */
+  style?: CSSProperties
+  onClick?: () => void
+}
+
+export interface NumberGridRowBlock {
+  key: string
+  label: ReactNode
+  title?: string
+  /**
+   * `heading`: names the rows after it and has no cells. `under`: says more
+   * about the row above it (what was expected of it), set in, with no line between.
+   */
+  kind?: 'row' | 'heading' | 'under'
+  /** One per column, in order. `null` for nothing there. */
+  cells?: Array<NumberGridCellBlock | string | number | null>
+  /** The row that carries the grid: a little heavier. */
+  strong?: boolean
+  className?: string
+  labelClassName?: string
+}
+
+const overLabel = (over: string | NumberGridOverBlock | undefined): ReactNode => (typeof over === 'object' ? over.label : over)
+
+const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const
+
+/**
+ * A small grid of figures read by its two headings: measures down and years
+ * across, prices down and dates across, settings against settings. Nothing in
+ * it sorts and no row opens; that is a DataTableBlock. It has no panel of its
+ * own: put it in yours.
+ *
+ * `look="tiles"` gives each cell its own small tile to tint by its amount, for
+ * seeing at once where a grid turns from loss to gain.
+ */
+export function NumberGridBlock({
+  columns,
+  rows,
+  corner,
+  look = 'lines',
+  size = 'md',
+  headings = 'strong',
+  fit = 'full',
+  minWidth,
+  pinLabels = false,
+  maxHeight,
+  centerRow,
+  footer,
+  className,
+}: {
+  columns: NumberGridColumnBlock[]
+  rows: NumberGridRowBlock[]
+  /** The words over the row labels. */
+  corner?: ReactNode
+  /** `plain`: no lines, for a few rows in a hover card. */
+  look?: 'lines' | 'tiles' | 'plain'
+  /** `sm` inside a hover card, a board card or a narrow column. */
+  size?: 'sm' | 'md'
+  /** `quiet`: small grey headings, where the row labels matter more. */
+  headings?: 'strong' | 'quiet'
+  /** `content`: only as wide as its figures. */
+  fit?: 'full' | 'content'
+  /** Pixels below which it scrolls sideways instead of squeezing. */
+  minWidth?: number
+  /** The row labels stay put while the figures scroll sideways under them. */
+  pinLabels?: boolean
+  /** Scrolls down inside this height, the headings staying in view. */
+  maxHeight?: number
+  /** With `maxHeight`: opens scrolled so this row (its key) is in the middle. */
+  centerRow?: string
+  /** A quiet line under the grid. */
+  footer?: ReactNode
+  className?: string
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const centerRef = useRef<HTMLTableRowElement>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const rowKeys = rows.map(row => row.key).join('|')
+  useLayoutEffect(() => {
+    const box = scrollRef.current
+    const row = centerRef.current
+    if (!maxHeight || !centerRow || !box || !row) return
+    // Measured on screen: a table row's offsetTop is from its table, not from this box.
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
+  }, [maxHeight, centerRow, rowKeys])
+
+  const tiles = look === 'tiles'
+  const sticks = Boolean(maxHeight)
+  const pad = size === 'sm' ? 'px-2 py-1' : 'px-2.5 py-1.5'
+  const paths = columns.map(column => (column.over ?? []).map(over => (typeof over === 'string' ? over : over.key)))
+  const levels = Math.max(0, ...paths.map(path => path.length))
+  const hasHead = levels > 0 || Boolean(corner) || columns.some(column => column.label !== null && column.label !== undefined && column.label !== '')
+  // A line where one outer heading ends and the next begins.
+  const rule = (at: number) => levels > 0 && startsColumnBlock(paths, at) && 'border-l border-border'
+  // The first column sits against the panel's own padding.
+  const labelCell = cn(pad, 'text-left', pinLabels && ['sticky left-0 z-[1] bg-card transition-shadow', scrolled && 'shadow-edge'])
+  const headCell = cn(pad, 'align-bottom leading-tight', headings === 'strong' ? 'text-label font-semibold' : 'text-caption font-normal text-muted-foreground')
+  const line = look !== 'lines' ? '' : 'border-t border-border/60'
+
+  const drawCell = (row: NumberGridRowBlock, column: NumberGridColumnBlock, at: number) => {
+    const given = row.cells?.[at]
+    const cell: NumberGridCellBlock = given !== null && typeof given === 'object' ? given : { value: given }
+    const empty = cell.value === null || cell.value === undefined || cell.value === ''
+    const onClick = cell.onClick ?? column.onPick
+    const drawn = (
+      <td
+        key={column.key}
+        title={cell.title}
+        style={cell.style}
+        onClick={onClick}
+        className={cn(
+          pad,
+          'align-top',
+          ALIGN[column.align ?? 'right'],
+          tiles ? 'rounded' : rule(at),
+          row.kind === 'under' && 'pt-0 text-label italic text-muted-foreground',
+          row.strong && 'font-medium',
+          column.active && !tiles && 'bg-info/5',
+          onClick && 'cursor-pointer',
+          column.className,
+          cell.className,
+        )}
+      >
+        {empty ? (tiles ? null : <span className="text-muted-foreground/50">–</span>) : cell.value}
+      </td>
+    )
+    return cell.tip ? <CursorTooltipBlock key={column.key} instant className="max-w-none border-border bg-card/95 text-foreground dark:border-border" content={cell.tip}>{drawn}</CursorTooltipBlock> : drawn
+  }
+
+  return (
+    <div className={className}>
+      <div
+        ref={scrollRef}
+        onScroll={pinLabels ? (event) => {
+          const next = event.currentTarget.scrollLeft > 0
+          if (next !== scrolled) setScrolled(next)
+        } : undefined}
+        style={maxHeight ? { maxHeight } : undefined}
+        className={sticks ? 'overflow-auto' : 'overflow-x-auto'}
+      >
+        <table
+          style={minWidth ? { minWidth } : undefined}
+          className={cn('tabular-nums', tiles ? 'border-separate border-spacing-[2px]' : 'border-collapse', fit === 'full' && 'w-full', size === 'sm' ? 'text-label' : 'text-body')}
+        >
+          {hasHead && (
+            <thead className={cn(sticks && 'sticky top-0 z-[2] bg-card')}>
+              {Array.from({ length: levels }, (_, level) => (
+                <tr key={level}>
+                  <td className={cn(labelCell, sticks && 'bg-card')} />
+                  {headerSpansBlock(paths, level).map(cell => (
+                    <th key={cell.at} scope={cell.span > 1 ? 'colgroup' : 'col'} colSpan={cell.span} className={cn(headCell, cell.span > 1 ? 'border-b border-border text-center' : ALIGN[columns[cell.at].align ?? 'right'], cell.startsBlock && 'border-l border-border')}>
+                      <span className="inline-block first-letter:uppercase">{overLabel(columns[cell.at].over?.[level])}</span>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <th scope="col" className={cn(labelCell, 'align-bottom text-caption font-normal text-muted-foreground')}>{corner}</th>
+                {columns.map((column, at) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    title={column.title}
+                    onClick={column.onPick}
+                    className={cn(headCell, ALIGN[column.align ?? 'right'], rule(at), column.active && 'text-info', column.onPick && 'cursor-pointer hover:text-info', column.headerClassName)}
+                  >
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {rows.map((row, index) => {
+              if (row.kind === 'heading') {
+                return (
+                  <tr key={row.key} className={row.className}>
+                    {/* Its own cell, then one across the rest, so a pinned label stays a label's width. */}
+                    <th scope="rowgroup" title={row.title} colSpan={pinLabels ? undefined : columns.length + 1} className={cn(labelCell, 'whitespace-nowrap pb-1 text-caption font-semibold text-muted-foreground', index > 0 ? 'pt-3' : 'pt-1', row.labelClassName)}>{row.label}</th>
+                    {pinLabels && <td colSpan={columns.length} />}
+                  </tr>
+                )
+              }
+              const under = row.kind === 'under'
+              return (
+                <tr key={row.key} ref={row.key === centerRow ? centerRef : undefined} className={cn(!under && (index > 0 || hasHead) && line, row.strong && 'text-foreground', row.className)}>
+                  <th
+                    scope="row"
+                    title={row.title}
+                    className={cn(labelCell, 'align-top font-normal text-muted-foreground', under && 'pl-6 pt-0 text-caption italic', row.strong && 'font-medium text-foreground/90', row.labelClassName)}
+                  >
+                    {row.label}
+                  </th>
+                  {columns.map((column, at) => drawCell(row, column, at))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {footer && <p className="mt-2 text-caption text-muted-foreground">{footer}</p>}
+    </div>
+  )
+}

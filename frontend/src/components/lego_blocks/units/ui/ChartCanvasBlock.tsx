@@ -1,19 +1,26 @@
+import { useId, type ReactNode } from 'react'
 import {
   Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  ComposedChart,
+  LabelList,
   Line,
-  LineChart,
   ReferenceArea,
+  ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
+  Scatter,
   Tooltip,
   XAxis,
   YAxis,
+  type LabelProps,
 } from 'recharts'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
-import type { ChartBlockProps } from '@/components/lego_blocks/units/ui/ChartBlock'
+import { ChartLegendBlock, type ChartBlockProps, type ChartColorBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
+import { cn } from '@/lib/utils'
 
 // The drawing half of ChartBlock, in its own file so the charting library is
 // only fetched when a chart is first shown (docs/contracts/STARTUP-PERFORMANCE.md).
@@ -32,6 +39,40 @@ export const CHART_SERIES_COLORS_BLOCK = {
 
 export const CHART_MAX_SERIES_BLOCK = CHART_SERIES_COLORS_BLOCK.light.length
 
+const INK = 'hsl(var(--muted-foreground))'
+const CARD = 'hsl(var(--card))'
+const DASH = { dashed: '4 3', dotted: '2 3' } as const
+const CURVE = { smooth: 'monotone', straight: 'linear', step: 'stepAfter' } as const
+const LABEL_AT = { 'top-left': 'insideTopLeft', 'top-right': 'insideTopRight', 'bottom-left': 'insideBottomLeft', 'bottom-right': 'insideBottomRight' } as const
+const ROUND: Record<NonNullable<ChartSeriesBlock['round']>, [number, number, number, number]> = {
+  top: [4, 4, 0, 0],
+  bottom: [0, 0, 3, 3],
+  all: [3, 3, 3, 3],
+  none: [0, 0, 0, 0],
+}
+
+/** The series that are drawn: every one with a colour of its own, and as many of the rest as there are kit colours. */
+export function chartShownSeriesBlock<S extends { color?: ChartColorBlock }>(series: S[], isDark: boolean): Array<{ item: S; color: string }> {
+  const palette = isDark ? CHART_SERIES_COLORS_BLOCK.dark : CHART_SERIES_COLORS_BLOCK.light
+  return series.flatMap((item, index) => {
+    const color = item.color ? chartColorBlock(item.color, isDark) : palette[index]
+    return color ? [{ item, color }] : []
+  })
+}
+
+export function chartColorBlock(color: ChartColorBlock, isDark: boolean): string {
+  return typeof color === 'string' ? color : isDark ? color.dark : color.light
+}
+
+/**
+ * Where a bar's amount is written: above a gain's top, below a loss's bottom.
+ * The charting library gives a bar below zero a negative height measured from
+ * its far end in one place and a positive one in another; both read right here.
+ */
+export function chartBarLabelYBlock(value: number, y: number, height: number): number {
+  return value < 0 ? Math.max(y, y + height) + 12 : Math.min(y, y + height) - 5
+}
+
 export default function ChartCanvasBlock({
   kind,
   data,
@@ -40,113 +81,196 @@ export default function ChartCanvasBlock({
   height = 220,
   formatValue = value => value.toLocaleString(),
   formatX = value => String(value),
+  formatXTitle = formatX,
   band,
+  marks = [],
   yDomain,
+  x = {},
+  y = {},
   gaps = false,
+  tooltip,
+  onPick,
+  bars = {},
+  bare = false,
+  grid = !bare,
+  small = false,
 }: ChartBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
-  const palette = isDark ? CHART_SERIES_COLORS_BLOCK.dark : CHART_SERIES_COLORS_BLOCK.light
-  const shown = series.slice(0, CHART_MAX_SERIES_BLOCK)
-  const ink = isDark ? '#9c9c9c' : '#666666'
-  const grid = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
+  const gradientId = useId().replace(/:/g, '')
+  const shown = chartShownSeriesBlock(series, isDark)
+  const drawOf = (item: ChartSeriesBlock) => item.draw ?? kind
+  const allBars = shown.every(({ item }) => drawOf(item) === 'bar')
+  const anyBars = shown.some(({ item }) => drawOf(item) !== 'line' && drawOf(item) !== 'points')
+  const faint = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
+  const tick = { fontSize: small ? 10 : 11, fill: INK }
+  const scale = x.scale ?? 'names'
+  const tint = isDark ? 'rgba(242,166,0,0.10)' : 'rgba(242,166,0,0.12)'
 
-  const axes = (
+  const drawMark = (mark: ChartMarkBlock, index: number): ReactNode => {
+    const key = mark.key ?? `mark-${index}`
+    const color = mark.color ? chartColorBlock(mark.color, isDark) : INK
+    const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
+    const label = mark.label ? { value: mark.label, position: LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
+    if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
+    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={1.5} />
+    return (
+      <ReferenceArea
+        key={key}
+        x1={mark.x?.[0]}
+        x2={mark.x?.[1]}
+        y1={mark.y?.[0]}
+        y2={mark.y?.[1]}
+        fill={color}
+        fillOpacity={mark.opacity ?? 0.1}
+        stroke={mark.edge ? color : 'none'}
+        strokeOpacity={mark.edgeOpacity ?? 0.25}
+        strokeDasharray={strokeDasharray}
+        ifOverflow={mark.overflow === 'hide' ? 'hidden' : 'extendDomain'}
+        label={label}
+      />
+    )
+  }
+
+  const drawSeries = ({ item, color }: { item: ChartSeriesBlock; color: string }): ReactNode => {
+    const draw = drawOf(item)
+    const join = !(item.gaps ?? gaps)
+    const activeDot = { r: 4, strokeWidth: 2, stroke: CARD }
+    if (draw === 'points') return <Scatter key={item.key} dataKey={item.key} fill={color} shape={item.mark ?? 'circle'} isAnimationActive={false} />
+    if (draw === 'bar') {
+      return (
+        <Bar key={item.key} dataKey={item.key} stackId={item.stack} fill={color} fillOpacity={item.opacity} radius={ROUND[item.round ?? 'top']} maxBarSize={bars.maxWidth ?? 36} isAnimationActive={false}>
+          {(item.colorOf || item.opacityOf) && data.map((row, index) => (
+            <Cell key={index} fill={item.colorOf ? chartColorBlock(item.colorOf(row), isDark) : color} fillOpacity={item.opacityOf?.(row) ?? item.opacity} />
+          ))}
+          {item.valueLabel && (
+            <LabelList
+              dataKey={item.key}
+              content={(props: LabelProps) => {
+                const value = Number(props.value ?? 0)
+                if (!value) return null
+                return (
+                  <text x={Number(props.x ?? 0) + Number(props.width ?? 0) / 2} y={chartBarLabelYBlock(value, Number(props.y ?? 0), Number(props.height ?? 0))} textAnchor="middle" fontSize={10} fill={INK}>
+                    {item.valueLabel!(value)}
+                  </text>
+                )
+              }}
+            />
+          )}
+        </Bar>
+      )
+    }
+    const line = {
+      dataKey: item.key,
+      type: CURVE[item.shape ?? 'smooth'],
+      stroke: color,
+      strokeWidth: item.width ?? 2,
+      strokeOpacity: item.opacity,
+      strokeDasharray: item.dash ? DASH[item.dash] : undefined,
+      connectNulls: join,
+      isAnimationActive: false,
+    } as const
+    if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.fade ? 1 : 0.12} dot={false} activeDot={activeDot} />
+    const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
+    return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
+  }
+
+  const body = (
     <>
-      <CartesianGrid vertical={false} stroke={grid} />
+      {shown.some(({ item }) => item.fade) && (
+        <defs>
+          {shown.filter(({ item }) => item.fade).map(({ item, color }) => (
+            <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+      )}
+      {grid && <CartesianGrid vertical={false} stroke={faint} />}
       <XAxis
         dataKey={xKey}
         tickFormatter={formatX}
-        tick={{ fontSize: 11, fill: ink }}
+        tick={tick}
         tickLine={false}
-        axisLine={{ stroke: grid }}
-        minTickGap={24}
+        axisLine={bare ? false : { stroke: faint }}
+        minTickGap={x.minGap ?? 24}
+        interval={x.skip}
+        ticks={x.ticks}
+        {...(x.labelGap ? { tickMargin: x.labelGap, height: x.labelGap + 18 } : {})}
+        {...(scale === 'names' ? {} : { type: 'number' as const, scale: scale === 'time' ? ('time' as const) : ('auto' as const), domain: x.domain ?? ['dataMin', 'dataMax'] })}
       />
       <YAxis
-        tickFormatter={(value: number) => formatValue(value)}
-        tick={{ fontSize: 11, fill: ink }}
+        tickFormatter={(value: number) => (y.format ?? formatValue)(value)}
+        tick={tick}
         tickLine={false}
         axisLine={false}
-        width={44}
+        width={y.width ?? 44}
+        ticks={y.ticks}
+        tickCount={y.tickCount}
         // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
         // change by its position, so it is fitted to the data: from zero, a weight moving
         // between 70 and 74 is a flat line that says nothing.
-        domain={yDomain ?? (kind === 'line' ? [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))] : [0, 'auto'])}
-        allowDecimals
+        domain={y.domain ?? yDomain ?? (anyBars ? [0, 'auto'] : [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))])}
+        allowDecimals={!y.whole}
       />
-      {band && (
-        <ReferenceArea
-          y1={band.from}
-          y2={band.to}
-          fill={isDark ? 'rgba(242,166,0,0.10)' : 'rgba(242,166,0,0.12)'}
-          stroke="none"
-          ifOverflow="extendDomain"
-          label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: ink }}
-        />
-      )}
+      {band && <ReferenceArea y1={band.from} y2={band.to} fill={tint} stroke="none" ifOverflow="extendDomain" label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: INK }} />}
+      {marks.map(drawMark)}
       <Tooltip
-        cursor={kind === 'bar' ? { fill: grid } : { stroke: ink, strokeWidth: 1, strokeDasharray: '3 3' }}
+        cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
         isAnimationActive={false}
         content={({ active, payload, label }) => {
           if (!active || !payload?.length) return null
+          const own = tooltip?.(payload[0].payload as ChartRowBlock)
+          if (tooltip && !own) return null
           return (
-            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label shadow-lg">
-              <div className="mb-1 font-medium text-foreground">{formatX(label as string | number)}</div>
-              {payload.map((entry) => {
-                const index = shown.findIndex(item => item.key === entry.dataKey)
-                return (
-                  <div key={String(entry.dataKey)} className="flex items-center gap-2 text-muted-foreground">
-                    <span className="h-2 w-2 rounded-full" style={{ background: palette[index] ?? ink }} />
-                    <span>{shown[index]?.label ?? String(entry.dataKey)}</span>
-                    <span className="ml-auto pl-3 tabular-nums text-foreground">
-                      {typeof entry.value === 'number' ? formatValue(entry.value) : '—'}
-                    </span>
-                  </div>
-                )
-              })}
+            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+              {own ?? (
+                <>
+                  <div className="mb-1 font-medium">{formatXTitle(label as string | number)}</div>
+                  {payload.map((entry) => {
+                    const found = shown.find(({ item }) => item.key === entry.dataKey)
+                    const color = found?.item.colorOf ? chartColorBlock(found.item.colorOf(entry.payload as ChartRowBlock), isDark) : found?.color
+                    return (
+                      <div key={String(entry.dataKey)} className="flex items-center gap-2 text-muted-foreground">
+                        <span className="h-2 w-2 rounded-full" style={{ background: color ?? INK }} />
+                        <span>{found?.item.label ?? String(entry.dataKey)}</span>
+                        <span className="ml-auto pl-3 tabular-nums text-foreground">
+                          {typeof entry.value === 'number' ? formatValue(entry.value) : '—'}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </>
+              )}
             </div>
           )
         }}
       />
+      {shown.map(drawSeries)}
     </>
   )
-  const margin = { top: 8, right: 8, bottom: 0, left: 0 }
 
+  const labelled = shown.some(({ item }) => item.valueLabel)
+  const common = {
+    data,
+    margin: { top: labelled ? 18 : 8, right: 8, bottom: 0, left: 0 },
+    barCategoryGap: bars.spacing ?? '28%',
+    barGap: bars.gap ?? 2,
+    className: onPick && 'cursor-pointer',
+    onClick: onPick && ((state: { activeTooltipIndex?: unknown } | undefined) => {
+      const row = data[Number(state?.activeTooltipIndex ?? NaN)]
+      if (row) onPick(row)
+    }),
+  }
+  const fill = height === 'fill'
   return (
-    <div ref={hostRef}>
-      {shown.length > 1 && (
-        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
-          {shown.map((item, index) => (
-            <span key={item.key} className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: palette[index] }} />
-              {item.label}
-            </span>
-          ))}
-        </div>
-      )}
-      <div style={{ height }}>
+    <div ref={hostRef} className={cn(fill && 'flex min-h-0 flex-1 flex-col')}>
+      {!bare && shown.length > 1 && <ChartLegendBlock className="mb-2" items={shown.map(({ item, color }) => ({ label: item.label, color }))} />}
+      {/* Filling: placed by its edges, since a height in percent is nothing inside a box sized by its neighbours. */}
+      <div className={cn(fill && 'relative min-h-0 flex-1 [&>*]:!absolute [&>*]:inset-0')} style={fill ? undefined : { height }}>
         <ResponsiveContainer width="100%" height="100%">
-          {kind === 'bar' ? (
-            <BarChart data={data} margin={margin} barCategoryGap="28%" barGap={2}>
-              {axes}
-              {shown.map((item, index) => (
-                <Bar key={item.key} dataKey={item.key} fill={palette[index]} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
-              ))}
-            </BarChart>
-          ) : kind === 'area' ? (
-            <AreaChart data={data} margin={margin}>
-              {axes}
-              {shown.map((item, index) => (
-                <Area key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} fill={palette[index]} fillOpacity={0.12} connectNulls={!gaps} isAnimationActive={false} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
-              ))}
-            </AreaChart>
-          ) : (
-            <LineChart data={data} margin={margin}>
-              {axes}
-              {shown.map((item, index) => (
-                <Line key={item.key} type="monotone" dataKey={item.key} stroke={palette[index]} strokeWidth={2} connectNulls={!gaps} isAnimationActive={false} dot={data.length <= 31 ? { r: 2.5, strokeWidth: 0, fill: palette[index] } : false} activeDot={{ r: 4, strokeWidth: 2, stroke: isDark ? '#1f1f1f' : '#ffffff' }} />
-              ))}
-            </LineChart>
-          )}
+          {/* Bars alone get the column tint under the pointer; anything with a line gets a hairline. */}
+          {allBars ? <BarChart {...common}>{body}</BarChart> : <ComposedChart {...common}>{body}</ComposedChart>}
         </ResponsiveContainer>
       </div>
     </div>
