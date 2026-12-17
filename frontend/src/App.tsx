@@ -110,11 +110,9 @@ import { useAppFrontTriggerBlock } from './personal_extension/components/lego_bl
 import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { PrivateSiResearchBlock, PrivateTextbooksBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
+import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
-import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync } from './services/orchestrators/vaultSyncOrch'
-import type { SyncResult } from './services/lego_blocks/integrations/vaultNoteIndexerBlock'
-import { startVaultLiveRefresh } from './services/orchestrators/vaultLiveRefreshOrch'
 import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirrorOrch'
 import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -282,13 +280,6 @@ interface NavItem {
 }
 
 const RAIL_ICON_CLASS = 'h-[17px] w-[17px]'
-
-interface SyncRunSummary {
-  mode: 'sync' | 'rebuild'
-  finishedAt: number
-  result?: SyncResult
-  error?: string
-}
 
 interface GitActionSummary {
   mode: 'commit' | 'push'
@@ -612,7 +603,6 @@ function App() {
     label: 'Settings',
   })
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
-  const [syncActionRunning, setSyncActionRunning] = useState<'sync' | 'rebuild' | null>(null)
   const [gitActionRunning, setGitActionRunning] = useState<'commit' | 'push' | null>(null)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -622,9 +612,6 @@ function App() {
   const [topChromeLeftContentWidth, setTopChromeLeftContentWidth] = useState(0)
   const topChromeLeftContentRef = useRef<HTMLDivElement | null>(null)
   const [syncPanelAnchor, setSyncPanelAnchor] = useState<SyncPanelAnchor>({ top: 52, right: 12 })
-  const [lastSyncedAt, setLastSyncedAt] = useState(() => getLastSyncTimestamp())
-  const [lastSyncAttemptAt, setLastSyncAttemptAt] = useState<number | null>(null)
-  const [lastSyncSummary, setLastSyncSummary] = useState<SyncRunSummary | null>(null)
   const [lastGitCommitAt, setLastGitCommitAt] = useState<number | null>(null)
   const [lastGitPushAt, setLastGitPushAt] = useState<number | null>(null)
   const [lastGitActionSummary, setLastGitActionSummary] = useState<GitActionSummary | null>(null)
@@ -1597,69 +1584,12 @@ function App() {
     return () => window.removeEventListener('resize', updateMenuWidth)
   }, [showCapacitorTopChromeMenu])
 
-  const runSyncAction = useCallback(async (
-    mode: 'sync' | 'rebuild',
-    options?: { source?: 'topbar' | 'background' },
-  ) => {
-    if (needsVaultSetup || syncActionRunning) return
-    setSyncActionRunning(mode)
-    const startedAt = Date.now()
-
-    let syncSucceeded = false
-    try {
-      const result = mode === 'sync'
-        ? await smartSync()
-        : await fullSync()
-
-      if (mode === 'rebuild') {
-        if (result.errors.length === 0) {
-          setLastSyncTimestamp(Math.floor(startedAt / 1000))
-        } else {
-          setLastSyncTimestamp(0)
-        }
-      }
-
-      setLastSyncedAt(getLastSyncTimestamp())
-      setLastSyncAttemptAt(Date.now())
-      setLastSyncSummary({
-        mode,
-        finishedAt: Date.now(),
-        result,
-      })
-      syncSucceeded = result.errors.length === 0
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Sync failed.'
-      setLastSyncSummary({
-        mode,
-        finishedAt: Date.now(),
-        error: message,
-      })
-      setLastSyncAttemptAt(Date.now())
-      console.error('Vault sync action failed', error)
-    } finally {
-      dispatchGlobalSyncRefreshBlock({
-        source: options?.source ?? 'topbar',
-        requestedAt: Date.now(),
-        vaultSyncAttempted: true,
-        vaultSyncSucceeded: syncSucceeded,
-      })
-      setSyncActionRunning(null)
-    }
-  }, [needsVaultSetup, syncActionRunning])
-
   const handleSchedulerSettingsChange = useCallback((nextSettings: SchedulerSettingsBlock) => {
     const saved = writeSchedulerSettingsBlock(nextSettings)
     setSchedulerSettings(saved)
     // Persist to vault for cross-device sync
     void setSchedulerTasksPreferenceOrch(saved.tasks)
   }, [])
-
-  const runScheduledTask = useCallback((task: ScheduledTaskBlock) => {
-    writeScheduledTaskLastAttemptAtBlock(task.id, Date.now())
-    if (task.action === 'vault_sync') {
-      void runSyncAction('sync', { source: 'background' })
-    }
-  }, [runSyncAction])
 
   const openGitCommitDialog = useCallback(() => {
     if (needsVaultSetup || gitActionRunning || !gitSyncToolsSupported) return
@@ -1735,14 +1665,6 @@ function App() {
       setGitActionRunning(null)
     }
   }, [gitActionRunning, gitSyncToolsSupported, needsVaultSetup])
-
-  const handleNativeSync = useCallback(() => {
-    void runSyncAction('sync')
-  }, [runSyncAction])
-
-  const handleNativeRebuild = useCallback(() => {
-    void runSyncAction('rebuild')
-  }, [runSyncAction])
 
   const handleNativeGitPush = useCallback(() => {
     void runGitAction('push')
@@ -1911,6 +1833,26 @@ function App() {
     if (needsVaultSetup) return
     void initAiActivityPrefsRoamingOrch()
   }, [needsVaultSetup])
+
+  // After the bookmark effect above: effects run in order, and on iOS the first
+  // sync can only read the vault once access to its folder is restored.
+  const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction } =
+    useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority: windowContext.isBackgroundAuthority })
+
+  const runScheduledTask = useCallback((task: ScheduledTaskBlock) => {
+    writeScheduledTaskLastAttemptAtBlock(task.id, Date.now())
+    if (task.action === 'vault_sync') {
+      void runSyncAction('sync', { source: 'background' })
+    }
+  }, [runSyncAction])
+
+  const handleNativeSync = useCallback(() => {
+    void runSyncAction('sync')
+  }, [runSyncAction])
+
+  const handleNativeRebuild = useCallback(() => {
+    void runSyncAction('rebuild')
+  }, [runSyncAction])
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -2182,39 +2124,6 @@ function App() {
   useEffect(() => {
     if (needsVaultSetup || !windowContext.isBackgroundAuthority) return
     return startProjectsMirrorOrch()
-  }, [needsVaultSetup, windowContext.isBackgroundAuthority])
-
-  useEffect(() => {
-    if (needsVaultSetup || !windowContext.isBackgroundAuthority) return
-    return startVaultLiveRefresh(() => getStoredVaultRoot(), {
-      onSynced: () => {
-        setLastSyncedAt(getLastSyncTimestamp())
-        setLastSyncAttemptAt(Date.now())
-      },
-    })
-  }, [needsVaultSetup, windowContext.isBackgroundAuthority])
-
-  useEffect(() => {
-    if (needsVaultSetup || !windowContext.isBackgroundAuthority) return
-    smartSync()
-      .then((result) => {
-        setLastSyncedAt(getLastSyncTimestamp())
-        setLastSyncAttemptAt(Date.now())
-        setLastSyncSummary({
-          mode: 'sync',
-          finishedAt: Date.now(),
-          result,
-        })
-      })
-      .catch((err) => {
-        setLastSyncAttemptAt(Date.now())
-        setLastSyncSummary({
-          mode: 'sync',
-          finishedAt: Date.now(),
-          error: err instanceof Error ? err.message : 'Sync failed.',
-        })
-        console.error('Failed to sync vault to IndexedDB cache', err)
-      })
   }, [needsVaultSetup, windowContext.isBackgroundAuthority])
 
   useEffect(() => {
