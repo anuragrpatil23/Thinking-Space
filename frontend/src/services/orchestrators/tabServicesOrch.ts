@@ -1,5 +1,6 @@
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import type { GithubThreadIssueBlock, GithubThreadsAnswerBlock, GithubThreadsProblemBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 
 // What a personal tab can ask the app to do besides keep its data
 // (tabDataOrch): ask the AI, read a web page, use a saved secret, search the
@@ -120,6 +121,39 @@ export async function requestWithTabSecretOrch(
   if (!canKeepTabSecretsOrch()) throw new Error('Secrets can be used in the desktop app only.')
   const { status, body } = await window.electronAPI!.tabSecretRequest!({ tab, name, ...request })
   return { status, body, ok: status >= 200 && status < 300 }
+}
+
+// ── conversations kept on GitHub ──
+
+/** Why the threads could not be reached, so a page can say what to do about it. */
+export class GithubThreadsErrorBlock extends Error {
+  constructor(readonly problem: GithubThreadsProblemBlock, message: string) {
+    super(message)
+    this.name = 'GithubThreadsErrorBlock'
+  }
+}
+
+async function threadsAnswer<T>(ask: ((api: NonNullable<typeof window.electronAPI>) => Promise<GithubThreadsAnswerBlock<T>> | undefined)): Promise<T> {
+  const answer = isElectron() && window.electronAPI ? await ask(window.electronAPI) : undefined
+  if (!answer) throw new GithubThreadsErrorBlock('failed', 'Threads can be reached from the desktop app only.')
+  if (!answer.ok) throw new GithubThreadsErrorBlock(answer.problem, answer.message)
+  return answer.value
+}
+
+/**
+ * The issues of the person's own GitHub repository called `threads`, read and
+ * written by the desktop app with the GitHub token saved in Settings. The page
+ * never has the token and cannot name another repository. Each call throws a
+ * GithubThreadsErrorBlock whose `problem` says what is missing.
+ */
+export const githubThreadsOrch = {
+  available: (): boolean => isElectron() && Boolean(window.electronAPI?.githubThreadsList),
+  list: (): Promise<GithubThreadIssueBlock[]> => threadsAnswer(api => api.githubThreadsList?.()),
+  comment: (number: number, body: string): Promise<void> => threadsAnswer(api => api.githubThreadsComment?.(number, body)),
+  /** Open an issue nested inside another; gives its number. */
+  open: (parent: number, title: string, body: string): Promise<number> => threadsAnswer(api => api.githubThreadsOpen?.(parent, title, body)),
+  close: (number: number): Promise<void> => threadsAnswer(api => api.githubThreadsClose?.(number)),
+  removeLabel: (number: number, label: string): Promise<void> => threadsAnswer(api => api.githubThreadsRemoveLabel?.(number, label)),
 }
 
 // ── the vault ──

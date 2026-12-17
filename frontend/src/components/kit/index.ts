@@ -141,6 +141,8 @@ export {
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
   requestWithTabSecretOrch,
+  githubThreadsOrch,
+  GithubThreadsErrorBlock,
   searchTabVaultOrch,
   toTabCsvOrch,
   downloadTabTextFileOrch,
@@ -148,6 +150,8 @@ export {
   type TabVaultHitBlock,
   type TabWebAnswerBlock,
 } from '@/services/orchestrators/tabServicesOrch'
+export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 
 // ── Writing numbers and days for people ──
 export {

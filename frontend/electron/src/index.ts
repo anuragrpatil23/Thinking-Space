@@ -8,7 +8,7 @@
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell, net } from 'electron';
 import { printSecFilingPdfBlock } from './secFilingPdfBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
@@ -75,6 +75,7 @@ import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlo
 import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchClusterSyncBlock';
 import { createMinervaGpuHistoryBlock } from './lego_blocks/minervaGpuHistoryBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
+import { createGithubThreadsBlock } from './lego_blocks/githubThreadsBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
   readAiPlanUsageBlock,
@@ -1678,6 +1679,13 @@ ipcMain.handle('githubSource:tokenClear', async () => githubLinkedSourceMainBloc
 
 // Secrets a personal tab saves (docs/contracts/SECURITY.md): each is bound to one host,
 // main alone uses it, and the renderer never reads a value back.
+// -- The person's own `threads` repository: five fixed actions on its issues, with the saved GitHub token --
+const githubThreads = createGithubThreadsBlock({ fetch: (url, init) => net.fetch(url, init) as unknown as Promise<Response>, token: readGithubTokenBlock });
+ipcMain.handle('githubThreads:list', async () => githubThreads.list());
+ipcMain.handle('githubThreads:comment', async (_event, number: unknown, body: unknown) => githubThreads.comment(number, body));
+ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unknown, body: unknown) => githubThreads.open(parent, title, body));
+ipcMain.handle('githubThreads:close', async (_event, number: unknown) => githubThreads.close(number));
+ipcMain.handle('githubThreads:removeLabel', async (_event, number: unknown, label: unknown) => githubThreads.removeLabel(number, label));
 ipcMain.handle('tabSecrets:status', async (_event, tab: unknown, name: unknown) => readTabSecretStatusBlock(tab, name));
 ipcMain.handle('tabSecrets:save', async (_event, tab: unknown, name: unknown, value: unknown, host: unknown) => saveTabSecretBlock(tab, name, value, host));
 ipcMain.handle('tabSecrets:clear', async (_event, tab: unknown, name: unknown) => clearTabSecretBlock(tab, name));
