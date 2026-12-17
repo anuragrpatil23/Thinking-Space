@@ -2,14 +2,9 @@
 // never moves (back, what the board is, the things that change its state) and
 // the board under it, filling the rest. Actions go in the bar; content goes on
 // the board.
-//
-// The page lays itself over the workspace's pane (`data-workspace-pane`, set by
-// WorkspaceShellBlock), edge to edge, through a portal: the pane's padding
-// and its own scrolling stay out of the way, and nothing between the pane and
-// this block (a card, a slide-in wrapper) can change where it sits.
-import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode, Ref } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { cn } from '@/lib/utils'
 
 export default function BoardPageBlock({
@@ -39,23 +34,8 @@ export default function BoardPageBlock({
   notice?: ReactNode
   children: ReactNode
 }) {
-  const anchorRef = useRef<HTMLSpanElement | null>(null)
-  const [pane, setPane] = useState<HTMLElement | null>(null)
-  const [looked, setLooked] = useState(false)
-  useLayoutEffect(() => {
-    setPane(anchorRef.current?.closest<HTMLElement>('[data-workspace-pane]') ?? null)
-    setLooked(true)
-  }, [])
-
-  const page = (
-    <div
-      ref={shellRef}
-      className={cn(
-        'ltm-page-push-in flex flex-col bg-sheet',
-        // Outside a workspace pane it is a tall panel in the page.
-        pane ? 'absolute inset-0 z-10' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-xl',
-      )}
-    >
+  return (
+    <WorkspacePaneFillBlock fillRef={shellRef} className="ltm-page-push-in flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10">
 {onBack && (
         <button
@@ -74,13 +54,6 @@ export default function BoardPageBlock({
       </div>
       {notice && <div className="shrink-0 border-b-[0.5px] border-black/10 px-4 py-1.5 text-label dark:border-white/10">{notice}</div>}
       <div className={cn('min-h-0 flex-1', !canvas && 'overflow-auto px-5 py-5')}>{children}</div>
-    </div>
-  )
-
-  return (
-    <>
-      <span ref={anchorRef} hidden />
-      {looked && (pane ? createPortal(page, pane) : page)}
-    </>
+    </WorkspacePaneFillBlock>
   )
 }

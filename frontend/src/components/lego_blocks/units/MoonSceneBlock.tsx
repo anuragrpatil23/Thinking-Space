@@ -40,6 +40,7 @@ import PixelSprite from '@/components/lego_blocks/units/MoonPixelSpriteBlock'
 import SpeechBubbleBlock from '@/components/lego_blocks/units/MoonSpeechBubbleBlock'
 import MoonClawdBlock from '@/components/lego_blocks/units/MoonClawdBlock'
 import MoonMessageOverlaysBlock from '@/components/lego_blocks/units/MoonMessageOverlaysBlock'
+import MoonSurfaceBlock, { MOON_SURFACE_HEIGHT_BLOCK, MOON_SURFACE_WIDTH_BLOCK } from '@/components/lego_blocks/units/MoonSurfaceBlock'
 import MoonSceneKeyframesBlock from '@/components/lego_blocks/units/MoonSceneKeyframesBlock'
 import { MSG_BODY_ANIMATION, MSG_OUTER_ANIMATION } from '@/services/lego_blocks/units/moonSceneMotionBlock'
 
@@ -66,9 +67,6 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
   const astroBodyMsgAnimation = MSG_BODY_ANIMATION[astroAnim]
   const astroOuterMsgAnimation = MSG_OUTER_ANIMATION[astroAnim]
 
-  const surfaceW = 520
-  const surfaceH = 110
-
   return (
     <div
       aria-hidden
@@ -76,8 +74,8 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
         position: 'absolute',
         left: x,
         top: y,
-        width: surfaceW,
-        height: surfaceH + 130,
+        width: MOON_SURFACE_WIDTH_BLOCK,
+        height: MOON_SURFACE_HEIGHT_BLOCK + 130,
         pointerEvents: 'none',
         zIndex: 1,
         // Own compositing layer. Without this the scene's ~18 infinite
@@ -95,23 +93,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
     >
       <MoonSceneKeyframesBlock />
 
-      {/* moon surface */}
-      <svg
-        width={surfaceW}
-        height={surfaceH}
-        viewBox={`0 0 ${surfaceW} ${surfaceH}`}
-        style={{ position: 'absolute', left: 0, bottom: 0 }}
-      >
-        <ellipse cx={surfaceW / 2} cy={surfaceH + 60} rx={surfaceW / 2} ry={surfaceH} fill="#3f4459" />
-        <ellipse cx={surfaceW / 2} cy={surfaceH + 64} rx={surfaceW / 2 - 14} ry={surfaceH - 6} fill="#4a4f66" />
-        {/* craters */}
-        <ellipse cx={110} cy={70} rx={26} ry={9} fill="#3a3f54" />
-        <ellipse cx={110} cy={68} rx={26} ry={9} fill="#343950" />
-        <ellipse cx={300} cy={92} rx={18} ry={6} fill="#3a3f54" />
-        <ellipse cx={300} cy={90} rx={18} ry={6} fill="#343950" />
-        <ellipse cx={420} cy={66} rx={22} ry={8} fill="#3a3f54" />
-        <ellipse cx={420} cy={64} rx={22} ry={8} fill="#343950" />
-      </svg>
+      <MoonSurfaceBlock />
 
       {dj ? (
         <>
