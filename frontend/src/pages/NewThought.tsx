@@ -11,6 +11,7 @@ import { NoteSettingsPanelBlock } from '@/components/lego_blocks/integrations/No
 import ProjectDestinationListBlock from '@/components/lego_blocks/units/ProjectDestinationListBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import DestinationPickerSheetBlock from '@/components/lego_blocks/integrations/DestinationPickerSheetBlock'
+import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraftBannerBlock'
 import MoodPickerBlock, { moodDotClassForLabelBlock } from '@/components/lego_blocks/integrations/MoodPickerBlock'
 import NoteTagsPopoverBlock from '@/components/lego_blocks/integrations/NoteTagsPopoverBlock'
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
@@ -935,44 +936,6 @@ function CreateTab() {
     />
   ) : null
 
-  // Recovered text from a session that ended badly. Deliberately rendered with
-  // the status messages rather than as a modal: it must not block the person
-  // from writing, and nothing is lost by leaving it on screen — the draft stays
-  // on disk until they choose. See docs/contracts/DURABILITY.md.
-  const draftRecoveryBlock = composer.recoverableDrafts.length > 0 ? (
-    <div className="space-y-2">
-      {composer.recoverableDrafts.map(draft => (
-        <div
-          key={draft.id}
-          className="rounded-md border border-warning-vivid/30 bg-warning-vivid/10 px-3 py-2 text-sm text-warning-strong"
-        >
-          <div className="font-medium">Unsaved note recovered</div>
-          <div className="mt-0.5 text-xs opacity-80">
-            {draft.targetPath ? `Was headed for ${draft.targetPath}` : 'No destination was chosen'}
-            {' · '}
-            {draftWordCountBlock(draft.content)} words
-          </div>
-          <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => composer.recoverDraft(draft)}
-              className="rounded-md bg-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:bg-warning-solid/90"
-            >
-              Restore it
-            </button>
-            <button
-              type="button"
-              onClick={() => { void composer.discardDraft(draft.id) }}
-              className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning-vivid/20"
-            >
-              Discard
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  ) : null
-
   useEffect(() => {
     if (!composer.message) return
     const timer = window.setTimeout(() => composer.setMessage(null), 6000)
@@ -980,9 +943,8 @@ function CreateTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composer.message])
 
-  const statusMessagesBlock = (composer.message || composer.error || draftRecoveryBlock) ? (
+  const statusMessagesBlock = (composer.message || composer.error) ? (
     <div className="space-y-2">
-      {draftRecoveryBlock}
       {/* Notices, not alarms (2026-10-29): a slim line centred under the bar,
           sized to its words. Note *save* failures never come here — the
           status line owns those. Information fades on its own; an error
@@ -1029,10 +991,16 @@ function CreateTab() {
           )}
         >
           {statusMessagesBlock && (
-            <div className="shrink-0 px-4 pb-2">{statusMessagesBlock}</div>
+            <div className="shrink-0 bg-card px-4 pb-2 dark:bg-background">{statusMessagesBlock}</div>
           )}
-          <div className="min-h-0 flex-1">
-            {editorSurfaceBlock}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <NoteDraftBannerBlock
+              drafts={composer.recoverableDrafts} phone={isPhoneSurface}
+              onRestore={composer.recoverDraft} onDiscard={(id) => { void composer.discardDraft(id) }}
+            />
+            <div className="min-h-0 flex-1">
+              {editorSurfaceBlock}
+            </div>
           </div>
           {composerSheetBlock}
           {destinationSheetBlock}
@@ -1044,13 +1012,6 @@ function CreateTab() {
 }
 
 // memo: persistent surface — skip re-renders caused by unrelated App shell state.
-/** Word count for the recovery banner. The one number that tells someone
- *  whether the draft is worth restoring. */
-function draftWordCountBlock(content: string): number {
-  const trimmed = content.trim()
-  return trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0
-}
-
 export default memo(function NewThought() {
   return (
     <div className="ltm-page h-full">

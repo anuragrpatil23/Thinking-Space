@@ -171,6 +171,11 @@ text calls Restore off; the draft stays on the list.
 3. The old journal entry is adopted by the journal of the document it went into,
    and deleted with it: when a save has been read back with this text in it.
 
+The offer is one line on the page (`NoteDraftBannerBlock`). It stays until the
+person chooses, however short the draft is. **Discard deletes late:** the line says
+"Discarded" with Undo, and the draft goes after ten seconds or when the person leaves
+the page (`useDelayedDiscardBlock`). An app that closes in between deletes nothing.
+
 A drawing's draft (`excalidraw-delta`) is JSON and never goes into a note: the
 drawing offers it when opened. Tests: `tests/noteComposerRestore.test.tsx` (the
 composer itself, on a vault in memory), `tests/noteDraftRestoreBlock.test.ts`.
