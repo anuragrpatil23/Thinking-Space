@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+// Restoring an unsaved note must not cost any other text: not what is in the
+// editor, not what the note's file holds. See docs/contracts/DURABILITY.md.
+
+import 'fake-indexeddb/auto'
+
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+import {
+  DRAFT_JOURNAL_HOT_KEY_BLOCK,
+  draftFilePathBlock,
+  serializeNoteDraftBlock,
+  type NoteDraftEntryBlock,
+} from '@/services/lego_blocks/units/noteDraftJournalBlock'
+
+let vault = createMemoryVaultFsBlock()
+
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
+  ...await original<typeof import('@/services/lego_blocks/integrations/fsBlock')>(),
+  getVaultFS: () => vault.fs,
+}))
+
+const { useNoteComposerOrch } = await import('@/components/orchestrators/useNoteComposerOrch')
+
+const TODAY = '2026-12-17'
+const OLD_NOTE = 'thoughts/2026-12-10.md'
+
+function fileText(body: string): string {
+  return `---\ntitle: "A day"\nuuid: "u-1"\n---\n${body}`
+}
+
+function draft(over: Partial<NoteDraftEntryBlock> = {}): NoteDraftEntryBlock {
+  return {
+    id: 'old-session',
+    targetPath: OLD_NOTE,
+    content: 'the recovered words',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+    createdTarget: false,
+    ...over,
+  }
+}
+
+/** The composer, opened on a vault that holds `files` and one or more drafts. */
+async function openComposer(files: Record<string, string>, drafts: NoteDraftEntryBlock[]) {
+  vault = createMemoryVaultFsBlock(files)
+  // As the real vault does: a note that exists is never created again.
+  vault.fs.create = async (path, data) => {
+    if (vault.files.has(path)) throw new Error(`File already exists: ${path}`)
+    await vault.fs.write(path, data)
+  }
+  for (const entry of drafts) await vault.fs.write(draftFilePathBlock(entry.id), serializeNoteDraftBlock(entry))
+  const view = renderHook(() => useNoteComposerOrch())
+  await waitFor(() => expect(view.result.current.recoverableDrafts).toHaveLength(drafts.length))
+  await waitFor(() => expect(view.result.current.loadingTargetContent).toBe(false))
+  return view
+}
+
+const notes = () => [...vault.files].filter(([path]) => !path.startsWith('.thinking-space/'))
+const onDisk = () => notes().map(([, text]) => text).join('\n')
+const times = (text: string, part: string) => text.split(part).length - 1
+
+/** Long enough for Restore's steps, and for the auto-save after them, to land. */
+async function settle() {
+  for (let step = 0; step < 12; step += 1) {
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+  }
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(`${TODAY}T12:00:00`) })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('Restore with something already typed', () => {
+  it('keeps both texts', async () => {
+    const { result } = await openComposer({}, [draft()])
+    act(() => result.current.setEditorBody('typed just now'))
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toContain('the recovered words')
+    expect(vault.files.get(`thoughts/${TODAY}.md`)).toContain('typed just now')
+    expect(vault.files.get(OLD_NOTE)).toContain('the recovered words')
+    expect(vault.files.get(OLD_NOTE)).not.toContain('typed just now')
+  })
+
+  it('keeps both when they are for the same note', async () => {
+    const path = `thoughts/${TODAY}.md`
+    const { result } = await openComposer(
+      { [path]: fileText('first line\n') },
+      [draft({ targetPath: path, content: fileText('first line\nlost in the crash\n') })],
+    )
+    act(() => result.current.setEditorBody('first line\ntyped just now\n'))
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    const text = vault.files.get(path)!
+    expect(text).toContain('typed just now')
+    expect(text).toContain('lost in the crash')
+    expect(times(text, 'first line')).toBe(1)
+    expect(notes()).toHaveLength(1)
+  })
+
+  it('changes nothing when what is typed cannot be saved', async () => {
+    const { result } = await openComposer({}, [draft()])
+    const write = vault.fs.write
+    vault.fs.write = async (path, data) => {
+      if (path.startsWith('thoughts/')) throw new Error('disk full')
+      return write(path, data)
+    }
+    act(() => result.current.setEditorBody('typed just now'))
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toBe('typed just now')
+    expect(result.current.recoverableDrafts).toHaveLength(1)
+    expect(result.current.error).toMatch(/not restored/i)
+  })
+
+  it('leaves the tasks of To Do mode where they were', async () => {
+    const { result } = await openComposer({}, [draft()])
+    act(() => result.current.setNoteKind('todo'))
+    await settle()
+    act(() => result.current.setEditorBody('buy milk'))
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toContain('the recovered words')
+    expect(vault.files.get(OLD_NOTE)).toContain('the recovered words')
+    act(() => result.current.setNoteKind('todo'))
+    await settle()
+    expect(result.current.editorBody).toBe('buy milk')
+    expect(onDisk()).not.toContain('buy milk')
+  })
+})
+
+describe('Restore when the note has text on disk', () => {
+  it('never replaces that text', async () => {
+    const { result } = await openComposer(
+      { [OLD_NOTE]: fileText('written elsewhere since\n') },
+      [draft()],
+    )
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    const text = vault.files.get(OLD_NOTE)!
+    expect(text).toContain('written elsewhere since')
+    expect(text).toContain('the recovered words')
+    expect(text).toContain('uuid: "u-1"')
+    expect(notes()).toHaveLength(1)
+  })
+
+  it('goes on with the note when the draft is its next version', async () => {
+    const { result } = await openComposer(
+      { [OLD_NOTE]: fileText('one\n') },
+      [draft({ content: fileText('one\ntwo\n') })],
+    )
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toBe('one\ntwo\n')
+    expect(times(vault.files.get(OLD_NOTE)!, 'one')).toBe(1)
+    expect(notes()).toHaveLength(1)
+  })
+
+  it('changes nothing when the file cannot be read', async () => {
+    const { result } = await openComposer({ [OLD_NOTE]: fileText('on disk\n') }, [draft()])
+    const read = vault.fs.read
+    vault.fs.read = async (path) => {
+      if (path === OLD_NOTE) throw new Error('not downloaded')
+      return read(path)
+    }
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toBe('')
+    expect(result.current.recoverableDrafts).toHaveLength(1)
+    expect(vault.files.get(OLD_NOTE)).toBe(fileText('on disk\n'))
+  })
+
+  it('gives the draft its own note when both hold a different drawing', async () => {
+    const drawing = (id: string) => `\`\`\`thinkspace-canvas v1\n{"elements":[{"id":"${id}"}]}\n\`\`\`\n`
+    const { result } = await openComposer(
+      { [OLD_NOTE]: fileText(`on disk\n\n${drawing('a')}`) },
+      [draft({ content: fileText(`recovered\n\n${drawing('b')}`) })],
+    )
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(vault.files.get(OLD_NOTE)).toBe(fileText(`on disk\n\n${drawing('a')}`))
+    expect(vault.files.get('thoughts/2026-12-10-2.md')).toContain('"id":"b"')
+  })
+})
+
+describe('the draft itself', () => {
+  it('is forgotten only when its text is in a note', async () => {
+    const { result } = await openComposer({ [OLD_NOTE]: fileText('elsewhere\n') }, [draft()])
+    const id = result.current.recoverableDrafts[0].id
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await act(async () => { await vi.advanceTimersByTimeAsync(300) })
+    expect(result.current.recoverableDrafts).toHaveLength(0)
+    expect(vault.files.has(draftFilePathBlock(id))).toBe(true)
+    await settle()
+    expect(vault.files.has(draftFilePathBlock(id))).toBe(false)
+    expect(localStorage.getItem(DRAFT_JOURNAL_HOT_KEY_BLOCK)).toBeNull()
+  })
+
+  it('of a drawing is never put in a note', async () => {
+    const { result } = await openComposer(
+      { 'sketch.excalidraw.md': 'a drawing' },
+      [draft({ kind: 'excalidraw-delta', targetPath: 'sketch.excalidraw.md', content: '{"added":[]}' })],
+    )
+    act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+    await settle()
+    expect(result.current.editorBody).toBe('')
+    expect(result.current.recoverableDrafts).toHaveLength(1)
+    expect(result.current.message).toContain('sketch.excalidraw.md')
+    expect(vault.files.get('sketch.excalidraw.md')).toBe('a drawing')
+  })
+})

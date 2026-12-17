@@ -1,0 +1,122 @@
+// Puts an unsaved draft back in the composer, one safe step at a time.
+// See docs/contracts/DURABILITY.md, "Restoring a draft".
+//
+// Restore replaces what is in the editor and points it at another file, so two
+// other texts are at stake: the one on screen and the one in that file. Each
+// step below waits for the render the step before it caused, so that none acts
+// on a note the composer is still loading or saving. Any step that cannot keep
+// a text calls Restore off; the draft stays on the list.
+
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
+
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
+import { bufferHasUnsavedTextBlock, splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { joinDraftOntoNoteBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
+import { isNoteEmptyBlock } from '@/services/lego_blocks/units/noteHuskBlock'
+import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
+
+export interface RestoredNoteBlock {
+  content: string
+  targetPath: string | null
+  /** The file as it is now; null when there is none. */
+  onDisk: { content: string; mtime: number; hash: string } | null
+  message: string
+}
+
+export interface NoteDraftRestoreOptionsBlock {
+  content: string
+  contentRef: MutableRefObject<string>
+  baseRef: MutableRefObject<string>
+  /** A save or a load is running, or one is due because the destination moved. */
+  busy: boolean
+  canSave: boolean
+  saveFailed: boolean
+  makeThisTodo: boolean
+  /** Back to the note behind the to-dos; both are kept. */
+  leaveTodo: () => void
+  save: () => Promise<void>
+  /** Put the note in the editor. Runs in one go, right after the last check. */
+  adopt: (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => void
+  onStopped: (reason: string) => void
+  onDrawing: (message: string) => void
+}
+
+async function noteWithDraftBlock(entry: NoteDraftEntryBlock): Promise<RestoredNoteBlock> {
+  const message = 'Recovered unsaved note.'
+  const path = entry.targetPath
+  if (!path || !(await getVaultFS().exists(path))) {
+    return { content: entry.content, targetPath: path, onDisk: null, message }
+  }
+  const file = await getThoughtForEdit(path)
+  const joined = joinDraftOntoNoteBlock(entry.content, file.content)
+  if (joined !== null) return { content: joined, targetPath: path, onDisk: file, message }
+
+  const folder = path.split('/').slice(0, -1).join('/')
+  const name = path.split('/').pop() ?? ''
+  const free = await findFreeNoteFilenameBlock(folder, name)
+  if (!free) throw new Error(`no free file name in ${folder}`)
+  return {
+    content: splitNoteContentExactBlock(entry.content).body,
+    targetPath: folder ? `${folder}/${free}` : free,
+    onDisk: null,
+    message: `${name} has another drawing now, so this note is ${free}.`,
+  }
+}
+
+export function useNoteDraftRestoreBlock(options: NoteDraftRestoreOptionsBlock): (entry: NoteDraftEntryBlock) => void {
+  const [pending, setPending] = useState<NoteDraftEntryBlock | null>(null)
+  const triedSaveRef = useRef(false)
+  const optionsRef = useRef(options)
+  optionsRef.current = options
+  const { content, contentRef, baseRef, busy, canSave, saveFailed, makeThisTodo } = options
+
+  useEffect(() => {
+    if (!pending || busy) return
+    const now = optionsRef.current
+    const stop = (reason: string) => {
+      setPending(null)
+      now.onStopped(`${reason} The unsaved note was not restored, and nothing was changed.`)
+    }
+    if (makeThisTodo) { now.leaveTodo(); return }
+    // The text of another render is on its way; this runs again when it is here.
+    if (content !== contentRef.current) return
+
+    if (bufferHasUnsavedTextBlock(content, baseRef.current) && !isNoteEmptyBlock(content)) {
+      if (!canSave || (triedSaveRef.current && saveFailed)) {
+        stop('What you have typed could not be saved first.')
+        return
+      }
+      triedSaveRef.current = true
+      void now.save()
+      return
+    }
+
+    let cancelled = false
+    void noteWithDraftBlock(pending).then(
+      (note) => {
+        if (cancelled) return
+        setPending(null)
+        now.adopt(pending, note)
+      },
+      (error: unknown) => {
+        if (cancelled) return
+        stop(`Could not read ${pending.targetPath} (${error instanceof Error ? error.message : 'unknown error'}).`)
+      },
+    )
+    // Typing, or anything else that moves the note, ends this attempt and the
+    // effect starts over with the new text.
+    return () => { cancelled = true }
+  }, [baseRef, busy, canSave, content, contentRef, makeThisTodo, pending, saveFailed])
+
+  return useCallback((entry: NoteDraftEntryBlock) => {
+    if (entry.kind === 'excalidraw-delta') {
+      // Strokes, not text: only the drawing itself can take them back.
+      optionsRef.current.onDrawing(`These are strokes for a drawing. Open ${entry.targetPath} to restore them.`)
+      return
+    }
+    triedSaveRef.current = false
+    setPending(entry)
+  }, [])
+}

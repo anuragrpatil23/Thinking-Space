@@ -6,7 +6,7 @@
 // a false offer teaches people to dismiss the banner, which is the one outcome
 // that would make the whole journal worthless on the day it matters.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
@@ -25,8 +25,13 @@ export interface NoteDraftRecoveryBlock {
   /** Drop a draft the user has declined. The only path that deletes journal
    *  text, and it is always a person's explicit choice. */
   discardDraft: (id: string) => Promise<void>
-  /** Forget a draft locally once its text has been adopted into the buffer. */
-  forgetDraft: (id: string) => void
+  /** Take a draft off the list once its text is in the editor. It stays in the
+   *  journal until `settleRestored`. */
+  markRestored: (id: string) => void
+  /** The restored drafts' text is in a note now, read back from disk: forget
+   *  them. Joined with other text, a draft is no longer found whole in its note,
+   *  so the sweep alone would offer it again. */
+  settleRestored: () => void
   refresh: () => Promise<void>
 }
 
@@ -72,9 +77,18 @@ export function useNoteDraftRecoveryBlock(currentDraftId: string): NoteDraftReco
     await resolveDraftBlock(id)
   }, [])
 
-  const forgetDraft = useCallback((id: string) => {
+  const restoredIdsRef = useRef<string[]>([])
+  const markRestored = useCallback((id: string) => {
+    restoredIdsRef.current.push(id)
     setRecoverableDrafts(current => current.filter(entry => entry.id !== id))
   }, [])
 
-  return { recoverableDrafts, discardDraft, forgetDraft, refresh }
+  const settleRestored = useCallback(() => {
+    for (const id of restoredIdsRef.current.splice(0)) void resolveDraftBlock(id)
+  }, [])
+
+  return useMemo(
+    () => ({ recoverableDrafts, discardDraft, markRestored, settleRestored, refresh }),
+    [discardDraft, markRestored, recoverableDrafts, refresh, settleRestored],
+  )
 }

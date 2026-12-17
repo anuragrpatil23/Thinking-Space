@@ -146,6 +146,28 @@ disjoint, and keeps the user's text when they overlap. The journal is resolved
 only when the buffer equals the disk. Rule: **never assign a read-back to the
 buffer — rebase onto it.** Tests: `tests/noteComposerRebaseOnWriteBlock.test.ts`.
 
+**FIXED 2026-12-17 — Restore replaced what was in the editor.** It also took the
+draft for the whole of its file without reading that file.
+
+### Restoring a draft
+
+Two other texts are at stake: the one on screen and the one in the draft's file.
+`useNoteDraftRestoreBlock` goes step by step, and any step that cannot keep a
+text calls Restore off; the draft stays on the list.
+
+1. What is typed is saved in its own note first. If that fails, nothing changes.
+   To Do mode is left the usual way, so the tasks are there on return.
+2. The draft's file is read, and the two are joined (`joinDraftOntoNoteBlock`):
+   if one holds all of the other, that one; otherwise the file with the draft's
+   own lines below it. No line of either is dropped. If each has its own
+   drawing, the draft gets the next free file name instead.
+3. The old journal entry is deleted only when a save has been read back with
+   this text in it.
+
+A drawing's draft (`excalidraw-delta`) is JSON and never goes into a note: the
+drawing offers it when opened. Tests: `tests/noteComposerRestore.test.tsx` (the
+composer itself, on a vault in memory), `tests/noteDraftRestoreBlock.test.ts`.
+
 The decision rules live in `noteComposerBlock` (`bufferHasUnsavedTextBlock`,
 `saveRetryDelayBlock`, `shouldFlushOnTeardownBlock`) rather than inline, because
 they are the part worth testing — see `tests/noteComposerDurabilityBlock.test.ts`.
@@ -238,11 +260,10 @@ each failed independently and the invariant re-asserted. Both failing at once is
 the single case the chokepoint refuses to transition on.
 
 **Still open:** a fault-injection seam across the *React* transition paths.
-There is no hook-test infrastructure in this repo — all 145 test files are
-node-environment pure-block tests — so the transition matrix is covered at the
-level of its extracted decision blocks rather than end to end. Closing it means
-adding jsdom + `@testing-library/react`, which is a dependency decision, not a
-technical blocker.
+`tests/noteComposerRestore.test.tsx` runs the composer hook itself (jsdom,
+`renderHook`, a vault in memory) and covers Restore with a failing write and a
+failing read. The other transitions are still covered only at the level of their
+extracted decision blocks; that file is the pattern to follow for them.
 
 Also required, because they are the silent eaters:
 
