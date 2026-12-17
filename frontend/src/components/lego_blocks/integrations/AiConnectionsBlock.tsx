@@ -35,7 +35,7 @@ function StatusPillBlock({ status }: { status: StatusBlock }) {
         status === 'not set' ? 'bg-muted text-muted-foreground' : '',
       )}
     >
-      <span className={cn('h-1.5 w-1.5 rounded-full', status === 'ready' || status === 'saved' ? 'bg-emerald-500' : status === 'unreachable' ? 'bg-red-500' : 'bg-zinc-400')} />
+      <span className={cn('h-1.5 w-1.5 rounded-full', status === 'ready' || status === 'saved' ? 'bg-success-vivid' : status === 'unreachable' ? 'bg-destructive-vivid' : 'bg-muted-foreground/70')} />
       {status}
     </span>
   )

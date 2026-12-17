@@ -54,7 +54,7 @@ export const HOME_TILE_SHADOW_BLOCK = '0 1px 2px rgba(20,20,24,0.04), 0 10px 28p
 export function HomeTileFigureBlock({ figure, line }: { figure: ReactNode; line: ReactNode }) {
   return (
     <>
-      <span className="mt-4 block text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
+      <span className="mt-4 block text-display font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
         {figure}
       </span>
       <span className="mt-2.5 block truncate text-body text-muted-foreground">{line}</span>

@@ -174,8 +174,8 @@ export default function AppTabsBlock({
                       className={cn(
                         'ltm-tab-item ltm-tab-fade group inline-flex h-8 w-[156px] items-center gap-1 rounded-full px-2.5 transition-colors sm:w-[168px]',
                         active
-                          ? 'ltm-tab-active border border-white/85 bg-white text-black shadow-[0_1px_0_rgba(255,255,255,0.5)]'
-                          : 'border border-transparent bg-transparent text-muted-foreground hover:bg-zinc-300/12 hover:text-foreground',
+                          ? 'ltm-tab-active border border-white/85 bg-white text-black'
+                          : 'border border-transparent bg-transparent text-muted-foreground hover:bg-muted-foreground/5 hover:text-foreground',
                       )}
                     >
                       <button

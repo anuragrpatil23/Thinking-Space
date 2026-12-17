@@ -12,15 +12,15 @@ interface TickerLogoBlockProps {
 }
 
 const FALLBACK_PALETTE_BLOCK = [
-  'bg-slate-500',
-  'bg-zinc-500',
-  'bg-stone-500',
-  'bg-emerald-600',
-  'bg-sky-600',
-  'bg-indigo-600',
-  'bg-rose-600',
-  'bg-amber-600',
-  'bg-violet-600',
+  'bg-tone-slate-solid',
+  'bg-tone-slate-solid',
+  'bg-tone-slate-solid',
+  'bg-success-solid',
+  'bg-info-solid',
+  'bg-tone-indigo-solid',
+  'bg-tone-rose-solid',
+  'bg-warning-solid',
+  'bg-tone-violet-solid',
 ]
 
 function fallbackColorBlock(ticker: string): string {

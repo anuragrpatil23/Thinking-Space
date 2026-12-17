@@ -156,7 +156,7 @@ function Dot({ tone = 'text' }: { tone?: 'text' | 'ok' | 'error' | 'muted' | 'ag
         tone === 'ok' && 'text-success/80',
         tone === 'error' && 'text-destructive/80',
         tone === 'muted' && 'text-muted-foreground/50',
-        tone === 'agent' && 'text-violet-500/80 dark:text-violet-400/80',
+        tone === 'agent' && 'text-tone-violet-vivid/80',
       )}
     >
       ⏺
@@ -200,7 +200,7 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
   )
 }
 
-const hitRing = 'ring-1 ring-amber-400/50 bg-amber-400/[0.07]'
+const hitRing = 'ring-1 ring-warning-vivid/50 bg-warning-vivid/[0.07]'
 
 /** One stable colour per sender, so a thread between several agents reads as
  *  several voices. Hashed from the name: the same agent is the same colour in
@@ -475,7 +475,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
         <div className="pl-10 text-caption text-destructive/75">Couldn’t read this agent’s transcript — {agent.message}</div>
       )}
       {agent.state === 'open' && (
-        <div className="mb-1 ml-2 mt-1.5 border-l border-violet-500/30 pl-3">
+        <div className="mb-1 ml-2 mt-1.5 border-l border-tone-violet-vivid/30 pl-3">
           {agent.parsed.items.length ? (
             <TranscriptViewBlock
               items={agent.parsed.items}

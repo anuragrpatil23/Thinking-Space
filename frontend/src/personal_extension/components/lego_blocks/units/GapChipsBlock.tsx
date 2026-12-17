@@ -12,7 +12,7 @@ export function GapChipsBlock({ gaps, onOpen }: { gaps: GapOfPositionBlock[]; on
           key={g.gapId}
           type="button"
           onClick={(e) => { e.stopPropagation(); onOpen?.(g.filePath) }}
-          className="max-w-[9rem] truncate rounded-full bg-violet-50 px-2 py-0.5 text-caption font-medium text-violet-700 hover:bg-violet-100 dark:bg-violet-500/10 dark:text-violet-300"
+          className="max-w-[9rem] truncate rounded-full bg-tone-violet-vivid/10 px-2 py-0.5 text-caption font-medium text-tone-violet hover:bg-tone-violet-vivid/15"
         >
           {g.gapId}
         </button>

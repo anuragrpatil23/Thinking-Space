@@ -59,7 +59,7 @@ export function SidePanelBlock({
       <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border/60 px-5 pb-3.5 pt-4">
         <div className="min-w-0">
           {eyebrow && <p className="text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</p>}
-          <h2 className="mt-0.5 break-words text-[17px] font-semibold leading-snug tracking-tight text-foreground">{title}</h2>
+          <h2 className="mt-0.5 break-words text-section font-semibold leading-snug tracking-tight text-foreground">{title}</h2>
           {description && <div className="mt-0.5 text-body text-muted-foreground">{description}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-1">

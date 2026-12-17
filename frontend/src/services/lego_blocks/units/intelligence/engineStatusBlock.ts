@@ -273,11 +273,11 @@ export type EngineToneBlock = 'ok' | 'waiting' | 'paused' | 'down' | 'unknown'
 
 /** Status-dot colour per tone, shared by the menu card and the ⋯ dot. */
 export const ENGINE_DOT_CLASS: Record<EngineToneBlock, string> = {
-  ok: 'bg-emerald-500',
+  ok: 'bg-success-vivid',
   unknown: 'bg-muted-foreground/50',
-  waiting: 'bg-amber-500',
+  waiting: 'bg-warning-vivid',
   paused: 'bg-muted-foreground',
-  down: 'bg-red-500',
+  down: 'bg-destructive-vivid',
 }
 
 /** The one line a person reads about the engine, shared by the AI Runs banner,

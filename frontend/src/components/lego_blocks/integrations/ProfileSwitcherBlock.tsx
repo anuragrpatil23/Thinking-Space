@@ -32,7 +32,7 @@ function ProfileAvatarFaceBlock({
 }) {
   return (
     <span
-      className={`inline-flex ${sizeClassName} shrink-0 items-center justify-center rounded-full border-2 bg-background text-[13px] font-semibold leading-none`}
+      className={`inline-flex ${sizeClassName} shrink-0 items-center justify-center rounded-full border-2 bg-background text-body font-semibold leading-none`}
       style={{
         borderColor: profile.accentColor ?? AVATAR_FALLBACK_RING_BLOCK,
         color: profile.accentColor ?? 'inherit',

@@ -16,17 +16,17 @@ export function syncWhenBlock(iso: string): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-export const SYNC_INK = 'text-[#3b6fb6] dark:text-sky-400'
+export const SYNC_INK = 'text-tone-blue'
 // Blue while usable; grey when not, in both themes (dark: alone would win over disabled:)
-export const SYNC_ACTION = cn(SYNC_INK, 'rounded-md hover:bg-sky-500/10 disabled:text-muted-foreground/70 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50')
+export const SYNC_ACTION = cn(SYNC_INK, 'rounded-md hover:bg-info-vivid/10 disabled:text-muted-foreground/70 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50')
 
 export type SyncToneBlock = 'busy' | 'bad' | 'due' | 'good' | 'idle'
 export const SYNC_TONE_DOT: Record<SyncToneBlock, string> = {
-  busy: 'bg-[#3b6fb6] dark:bg-sky-400 animate-pulse motion-reduce:animate-none',
-  bad: 'bg-red-500',
-  due: 'bg-amber-500',
-  good: 'bg-emerald-500',
-  idle: 'bg-zinc-300 dark:bg-zinc-600',
+  busy: 'bg-tone-blue animate-pulse motion-reduce:animate-none',
+  bad: 'bg-destructive-vivid',
+  due: 'bg-warning-vivid',
+  good: 'bg-success-vivid',
+  idle: 'bg-muted-foreground/40',
 }
 
 /** The sheet: a dialog above the line it opened from, closed by Escape or a click outside. */
@@ -50,7 +50,7 @@ export function SyncSheetFrameBlock({ anchor, label, onClose, className, childre
       ref={ref}
       role="dialog"
       aria-label={label}
-      className={cn('fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)] dark:border-white/10', className)}
+      className={cn('fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-modal dark:border-white/10', className)}
       style={{ left: Math.max(16, Math.min(anchor.left + 8, window.innerWidth - 956)), bottom: window.innerHeight - anchor.top + 6 }}
     >
       {children}
@@ -80,7 +80,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
     <div ref={lineRef} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-caption">
       {share !== null && (
         <div className="absolute inset-x-0 top-[-1px] h-px">
-          <div className="h-full bg-[#3b6fb6] transition-[width] duration-300 dark:bg-sky-400" style={{ width: `${Math.round(share * 100)}%` }} />
+          <div className="h-full bg-tone-blue transition-[width] duration-300" style={{ width: `${Math.round(share * 100)}%` }} />
         </div>
       )}
       <button
@@ -90,7 +90,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
         onMouseDown={e => e.stopPropagation()}
         aria-expanded={open}
         title={title}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-zinc-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50"
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-muted-foreground/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"
       >
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', SYNC_TONE_DOT[tone])} />
         <span className="truncate">{text}</span>

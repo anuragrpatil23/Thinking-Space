@@ -26,7 +26,7 @@ export function ProgramGroupHeaderBlock({
           'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition-colors',
           allowEdit
             ? 'border border-border/60 bg-muted/25 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
-            : 'bg-zinc-800/90 text-sm font-semibold text-white hover:bg-zinc-700',
+            : 'bg-ink/90 text-sm font-semibold text-white hover:bg-ink/80',
         )}
         onClick={onToggle}
         title={collapsed ? 'Expand group' : 'Collapse group'}

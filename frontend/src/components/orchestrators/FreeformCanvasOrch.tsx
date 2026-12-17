@@ -504,7 +504,7 @@ export default function FreeformCanvasOrch({
       }}
       className={cn(
         'cursor-grab touch-none overflow-hidden active:cursor-grabbing',
-        bare && !expanded ? 'bg-transparent' : 'bg-white dark:bg-zinc-950',
+        bare && !expanded ? 'bg-transparent' : 'bg-sheet',
         // By hand a drag moves the board; it must not also start selecting
         // text or raise the long-press menu.
         byHandScreen && 'select-none [-webkit-touch-callout:none]',
@@ -552,7 +552,7 @@ export default function FreeformCanvasOrch({
           >
             {mapBoxEls}
             <div
-              className="absolute rounded-[2px] border border-zinc-800/70 bg-zinc-900/5 dark:border-zinc-200/70"
+              className="absolute rounded-[2px] border border-foreground/65 bg-foreground/5"
               style={{
                 left: mapView.left,
                 top: mapView.top,

@@ -50,7 +50,7 @@ export function TabPageBlock({
     <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-body text-foreground', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h1 className="text-[24px] font-bold leading-tight tracking-tight">{title}</h1>
+          <h1 className="text-page font-bold leading-tight tracking-tight">{title}</h1>
           {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
@@ -107,14 +107,14 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
     <div
       role={notice.tone === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-body shadow-[0_8px_30px_rgba(20,20,24,0.16)] ltm-animate-fade-in',
+        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
         NOTICE_TONE_CLASS[notice.tone],
       )}
     >
       <span
         className={cn(
           'h-1.5 w-1.5 shrink-0 rounded-full',
-          notice.tone === 'good' ? 'bg-emerald-500' : notice.tone === 'bad' ? 'bg-red-500' : 'bg-muted-foreground/50',
+          notice.tone === 'good' ? 'bg-success-vivid' : notice.tone === 'bad' ? 'bg-destructive-vivid' : 'bg-muted-foreground/50',
         )}
       />
       <span className="min-w-0 flex-1 leading-snug">{notice.text}</span>

@@ -1034,7 +1034,7 @@ function ChainTopicCellBlock({
         )}
         {isReconstructed && (
           <span
-            className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
+            className="shrink-0 rounded bg-warning/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >
             rebuilt
@@ -1042,7 +1042,7 @@ function ChainTopicCellBlock({
         )}
         <span className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
-          <span className="shrink-0 text-[9px] uppercase tracking-[0.08em] text-muted-foreground/60">
+          <span className="shrink-0 text-nano uppercase tracking-[0.08em] text-muted-foreground/60">
             …
           </span>
         )}
@@ -1091,7 +1091,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             deciding. Without the label the rule-based title just looks like a
             bad summary. */}
         {blocked && !loading && (
-          <span className="text-[9px] uppercase tracking-[0.08em] text-muted-foreground/70">
+          <span className="text-nano uppercase tracking-[0.08em] text-muted-foreground/70">
             {heavyWorkBlockedLabelBlock(blocked)}
           </span>
         )}
@@ -1107,7 +1107,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
           <span
-            className="shrink-0 rounded bg-warning/15 px-1 py-px text-[9px] uppercase tracking-[0.08em] text-amber-500/90"
+            className="shrink-0 rounded bg-warning/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >
             stale
@@ -1120,7 +1120,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             refresh()
           }}
           disabled={loading}
-          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
+          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-nano uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
           title={
             blocked
               ? 'Generate this title now — overrides the battery / Low Power Mode pause'

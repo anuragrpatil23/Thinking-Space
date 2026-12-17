@@ -84,7 +84,7 @@ export default function ChainFilesSummaryBlock({
   return (
     <div className="mb-6 rounded-md border border-border/40 bg-muted/20 px-3 py-2.5 font-mono text-body leading-[1.7]">
       <div className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground">
-        <span className="select-none text-violet-500/80 dark:text-violet-400/80">✻</span>
+        <span className="select-none text-tone-violet-vivid/80">✻</span>
         <span>
           Whole chain · {parts.length} sessions
           {files.length ? ` · ${files.length} file${files.length === 1 ? '' : 's'} changed` : ''}

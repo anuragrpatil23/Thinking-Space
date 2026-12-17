@@ -714,7 +714,7 @@ function TimelineCard({
           <div className="mt-1 flex gap-3">
             <div className="min-w-0 flex-1">
               <h3 className={cn(
-                'text-[16px] font-semibold leading-[1.35] tracking-[-0.01em]',
+                'text-lead font-semibold leading-[1.35] tracking-[-0.01em]',
                 !expanded && 'line-clamp-3',
               )}>
                 {item.title || '(Untitled)'}
@@ -730,7 +730,7 @@ function TimelineCard({
                 // descriptions run to full length and made cards enormous.
                 // Normal whitespace handling also collapses the ragged newlines
                 // that come out of stripped feed HTML.
-                <p className="mt-1 line-clamp-2 text-[14px] leading-[1.45] text-muted-foreground">
+                <p className="mt-1 line-clamp-2 text-reading leading-[1.45] text-muted-foreground">
                   {item.description}
                 </p>
               )}
@@ -739,7 +739,7 @@ function TimelineCard({
           </div>
 
           {item.description && expanded && (
-            <p className="mt-2 text-[14px] leading-[1.5] text-muted-foreground">
+            <p className="mt-2 text-reading leading-[1.5] text-muted-foreground">
               {item.description}
             </p>
           )}
@@ -749,7 +749,7 @@ function TimelineCard({
           <button
             type="button"
             onClick={() => setExpanded(current => !current)}
-            className="mt-1 text-[14px] font-medium text-primary"
+            className="mt-1 text-reading font-medium text-primary"
           >
             {expanded ? 'Show less' : 'Show more'}
           </button>

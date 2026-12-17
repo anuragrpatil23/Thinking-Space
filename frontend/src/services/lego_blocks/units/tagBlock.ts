@@ -1,3 +1,4 @@
+// style-drift: palette (many colours on purpose, docs/contracts/UI-STYLES.md)
 export function normalizeTagBlock(value: string): string {
   return value.trim().replace(/\s+/g, ' ')
 }

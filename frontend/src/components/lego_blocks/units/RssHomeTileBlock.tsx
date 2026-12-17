@@ -20,7 +20,7 @@ export default function RssHomeTileBlock({ theme, onOpen }: { theme: CanvasTheme
       <HomeTileBlock
         label="Feeds"
         onOpen={onOpen}
-        accessory={<Rss aria-hidden className="h-3.5 w-3.5 shrink-0 text-orange-400" />}
+        accessory={<Rss aria-hidden className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
       >
         <HomeTileFigureBlock figure="Read" line="Today's articles" />
       </HomeTileBlock>

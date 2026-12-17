@@ -28,11 +28,11 @@ const dayWord = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-
 
 type StatusBlock = StatementRowBlock['status'] | 'unsorted'
 const STATUS_TONE: Record<StatusBlock, { label: string; dot: string; tint: string }> = {
-  unsorted: { label: 'Not read yet', dot: 'bg-violet-500', tint: 'bg-violet-50 dark:bg-violet-500/10' },
-  read: { label: 'Read', dot: 'bg-emerald-500', tint: 'bg-success/10' },
-  waiting: { label: 'Not read yet', dot: 'bg-sky-500', tint: 'bg-sky-50 dark:bg-sky-500/10' },
-  missing: { label: 'Missing', dot: 'bg-amber-500', tint: 'bg-warning/10' },
-  filed: { label: 'Filed', dot: 'bg-zinc-400', tint: 'bg-muted' },
+  unsorted: { label: 'Not read yet', dot: 'bg-tone-violet-vivid', tint: 'bg-tone-violet-vivid/10' },
+  read: { label: 'Read', dot: 'bg-success-vivid', tint: 'bg-success/10' },
+  waiting: { label: 'Not read yet', dot: 'bg-info-vivid', tint: 'bg-info-vivid/10' },
+  missing: { label: 'Missing', dot: 'bg-warning-vivid', tint: 'bg-warning/10' },
+  filed: { label: 'Filed', dot: 'bg-muted-foreground/70', tint: 'bg-muted' },
 }
 
 function StatusChipBlock({ status }: { status: StatusBlock }) {
@@ -221,11 +221,11 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
               </div>
             )}
         {toDo > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-sky-50/70 px-3 py-2.5 dark:bg-sky-500/10">
+          <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-info-vivid/5 px-3 py-2.5">
             <span className="min-w-0 flex-1 text-foreground/80">
               {toDo} {toDo === 1 ? 'statement' : 'statements'} waiting for an agent to read.
             </span>
-            <button type="button" onClick={() => { void copyPrompt() }} className="rounded-[8px] bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:bg-zinc-700">
+            <button type="button" onClick={() => { void copyPrompt() }} className="rounded-[8px] bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:bg-foreground/80">
               {copied ? 'Copied' : 'Copy the prompt for an agent'}
             </button>
           </div>
@@ -247,7 +247,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
             'flex h-full min-h-[140px] w-full cursor-pointer flex-col gap-3 rounded-[12px] border border-dashed p-4 transition-colors',
             inbox.length ? 'justify-between' : 'items-center justify-center text-center',
             saving && 'cursor-wait opacity-60',
-            dragging ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-500/10' : 'border-border hover:bg-muted/60',
+            dragging ? 'border-info-vivid bg-info-vivid/5' : 'border-border hover:bg-muted/60',
           )}
         >
           {inbox.length > 0 ? (
@@ -258,7 +258,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
               </div>
               {inbox.map(name => (
                 <div key={name} className="flex min-w-0 items-center gap-2">
-                  <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-violet-500" />
+                  <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-tone-violet-vivid" />
                   <button type="button" onClick={e => { e.stopPropagation(); onOpenFile(`${root}/inbox/${name}`) }} className="min-w-0 truncate text-left font-medium hover:underline" title={name}>{name}</button>
                   <span className="ml-auto shrink-0 text-label text-muted-foreground/70">waiting for an agent</span>
                   <button type="button" aria-label={`Remove ${name}`} title="Take it out of the inbox (the download stays where it was)" onClick={e => { e.stopPropagation(); void remove([name]) }} className="shrink-0 rounded p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-foreground/80">
@@ -277,7 +277,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
                   <p key={i}>
                     {m.text}
                     {m.dupOf && (
-                      <> <button type="button" onClick={() => onOpenFile(m.dupOf!.path)} className="text-sky-600 hover:underline dark:text-sky-400">{m.dupOf.label}</button></>
+                      <> <button type="button" onClick={() => onOpenFile(m.dupOf!.path)} className="text-link hover:underline">{m.dupOf.label}</button></>
                     )}
                   </p>
                 ))}

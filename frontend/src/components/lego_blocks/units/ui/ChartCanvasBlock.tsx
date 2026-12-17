@@ -89,7 +89,7 @@ export default function ChartCanvasBlock({
         content={({ active, payload, label }) => {
           if (!active || !payload?.length) return null
           return (
-            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-[12px] shadow-lg">
+            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label shadow-lg">
               <div className="mb-1 font-medium text-foreground">{formatX(label as string | number)}</div>
               {payload.map((entry) => {
                 const index = shown.findIndex(item => item.key === entry.dataKey)
@@ -114,7 +114,7 @@ export default function ChartCanvasBlock({
   return (
     <div ref={hostRef}>
       {shown.length > 1 && (
-        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
+        <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
           {shown.map((item, index) => (
             <span key={item.key} className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full" style={{ background: palette[index] }} />

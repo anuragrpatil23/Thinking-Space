@@ -46,7 +46,7 @@ function providerBadgeFor(provider: AiActivityRangeSummaryProvider): { label: st
   // the compact styling used everywhere else the provider is surfaced.
   switch (provider) {
     case 'claude-cli':
-      return { label: 'claude', className: 'text-orange-600 dark:text-orange-300' }
+      return { label: 'claude', className: 'text-tone-orange' }
     case 'local':
       return { label: 'local', className: 'text-success' }
     case 'off':
@@ -347,7 +347,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           )}
           {providerBadge && (
             <span
-              className={cn('block text-[9px] uppercase tracking-[0.08em]', providerBadge.className)}
+              className={cn('block text-nano uppercase tracking-[0.08em]', providerBadge.className)}
               title={`Range summaries in this card use "${provider}" (Settings → AI Activity → Range summary provider)`}
             >
               {providerBadge.label}

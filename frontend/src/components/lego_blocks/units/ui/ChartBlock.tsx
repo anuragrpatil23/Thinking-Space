@@ -62,7 +62,7 @@ export function ChartBlock({ className, ...props }: ChartBlockProps) {
   return (
     <div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'p-4', className)}>
       {props.data.length === 0 ? (
-        <div className="flex items-center justify-center text-[13px] text-muted-foreground" style={{ height }}>Nothing to chart yet</div>
+        <div className="flex items-center justify-center text-body text-muted-foreground" style={{ height }}>Nothing to chart yet</div>
       ) : (
         <Suspense fallback={<div className="animate-pulse rounded-lg bg-muted/60" style={{ height }} />}>
           <ChartCanvasBlock {...props} />

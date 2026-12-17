@@ -493,7 +493,7 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
           {summary.map(item => (
             <div key={item.label}>
               <dt className="flex items-center gap-1.5 text-muted-foreground">
-                <span className="h-2 w-3 rounded-sm bg-zinc-600 dark:bg-zinc-300" style={{ opacity: item.opacity }} />
+                <span className="h-2 w-3 rounded-sm bg-foreground/70" style={{ opacity: item.opacity }} />
                 {item.label}
               </dt>
               <dd className="mt-0.5 flex items-baseline justify-between tabular-nums">
@@ -501,7 +501,7 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
                 <span className="text-muted-foreground">{total > 0 ? `${((item.value / total) * 100).toFixed(1)}%` : '—'}</span>
               </dd>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-zinc-600 dark:bg-zinc-300" style={{ width: `${total > 0 ? (item.value / total) * 100 : 0}%`, opacity: item.opacity }} />
+                <div className="h-full rounded-full bg-foreground/70" style={{ width: `${total > 0 ? (item.value / total) * 100 : 0}%`, opacity: item.opacity }} />
               </div>
             </div>
           ))}
@@ -618,7 +618,7 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
           <span className="flex items-center gap-3 text-xs">
             <span className="text-muted-foreground/70" title="From the Webull statements; add newer ones under Statements">through {through}</span>
             {reportPath && (
-              <button type="button" onClick={() => onOpenFile(reportPath)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">Full history ›</button>
+              <button type="button" onClick={() => onOpenFile(reportPath)} className="text-link hover:text-info-strong">Full history ›</button>
             )}
             {tabs}
           </span>
@@ -654,7 +654,7 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
           )}
         </div>
         {/* A hairline and room between the figures and the chart; the chart fills the column's height. */}
-        <div className="flex min-w-0 flex-col lg:ml-8 lg:border-l-[0.5px] lg:border-[#E5E5EA] lg:pl-8 dark:lg:border-zinc-800">
+        <div className="flex min-w-0 flex-col lg:ml-8 lg:border-l-[0.5px] lg:border-border lg:pl-8">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">Net by year bought</span>
             <span className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -718,11 +718,11 @@ export default function WebullOverallPageBlock({
   // Chart strokes are drawn for the white panel; in dark mode the slice gaps take
   // the dark panel's colour, the zero line dims, and the hover band lightens.
   return (
-    <div className="grid gap-5 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)] dark:[&_.recharts-sector]:stroke-zinc-900 dark:[&_.recharts-reference-line_line]:stroke-zinc-700 dark:[&_.recharts-tooltip-cursor]:fill-white/[0.04]">
+    <div className="grid gap-5 pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)] dark:[&_.recharts-sector]:stroke-card dark:[&_.recharts-reference-line_line]:stroke-border dark:[&_.recharts-tooltip-cursor]:fill-white/[0.04]">
       <div className="flex min-w-0 flex-col gap-5">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight">Overall Positions</h1>
+            <h1 className="text-display font-bold leading-tight tracking-tight">Overall Positions</h1>
             <p className="mt-0.5 text-body text-muted-foreground">{subline}</p>
           </div>
           {footer}

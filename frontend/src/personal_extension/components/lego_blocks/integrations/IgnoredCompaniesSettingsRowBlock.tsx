@@ -26,7 +26,7 @@ export function IgnoredCompaniesSettingsRowBlock({ executionFolderPath }: { exec
         label={ignored === null ? 'Ignored companies' : `${count} ignored ${count === 1 ? 'company' : 'companies'}`}
         description={count === 0 && ignored !== null ? 'None yet.' : undefined}
         control={count > 0 ? (
-          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-sm text-sky-600 hover:text-sky-700 dark:text-sky-400">
+          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-sm text-link hover:text-info-strong">
             {open ? 'Hide' : 'Show'} <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-90' : ''}`} />
           </button>
         ) : undefined}
@@ -36,7 +36,7 @@ export function IgnoredCompaniesSettingsRowBlock({ executionFolderPath }: { exec
           key={t}
           label={t}
           control={(
-            <button type="button" onClick={() => { void setCompanyIgnoredBlock(root, t, false) }} className="text-sm text-sky-600 hover:text-sky-700 dark:text-sky-400" title={`List and fetch ${t} again`}>
+            <button type="button" onClick={() => { void setCompanyIgnoredBlock(root, t, false) }} className="text-sm text-link hover:text-info-strong" title={`List and fetch ${t} again`}>
               Bring back
             </button>
           )}

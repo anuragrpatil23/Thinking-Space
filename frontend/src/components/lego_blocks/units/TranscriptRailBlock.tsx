@@ -105,7 +105,7 @@ export default function TranscriptRailBlock({ scrollRef, version }: TranscriptRa
             m.kind === 'prompt' && 'left-0 h-px w-3 bg-foreground/35',
             m.kind === 'edit' && 'left-[3px] h-1.5 w-1.5 rounded-full bg-success/70',
             m.kind === 'error' && 'left-[3px] h-1.5 w-1.5 rounded-full bg-destructive/70',
-            m.kind === 'hit' && 'left-0 h-0.5 w-3 bg-amber-400',
+            m.kind === 'hit' && 'left-0 h-0.5 w-3 bg-warning-vivid',
           )}
           style={{ top: `${m.y * 100}%` }}
         />

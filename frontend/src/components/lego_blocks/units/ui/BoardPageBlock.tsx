@@ -51,12 +51,12 @@ export default function BoardPageBlock({
     <div
       ref={shellRef}
       className={cn(
-        'ltm-page-push-in flex flex-col bg-white dark:bg-zinc-950',
+        'ltm-page-push-in flex flex-col bg-sheet',
         // Outside a workspace pane it is a tall panel in the page.
         pane ? 'absolute inset-0 z-10' : 'h-[calc(100vh-7rem)] min-h-[640px] overflow-hidden rounded-xl',
       )}
     >
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white px-3 dark:border-white/10 dark:bg-zinc-950">
+      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10">
 {onBack && (
         <button
           type="button"
@@ -69,7 +69,7 @@ export default function BoardPageBlock({
         </button>
         )}
         {mark}
-        <div className="min-w-0 flex-1 truncate text-[14px] font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>
+        <div className="min-w-0 flex-1 truncate text-reading font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
       {notice && <div className="shrink-0 border-b-[0.5px] border-black/10 px-4 py-1.5 text-label dark:border-white/10">{notice}</div>}

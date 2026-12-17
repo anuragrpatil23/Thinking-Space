@@ -235,10 +235,10 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
                           key={i}
                           className={
                             entry.type === 'success'
-                              ? 'text-emerald-400'
+                              ? 'text-success-vivid'
                               : entry.type === 'error'
-                              ? 'text-red-400'
-                              : 'text-zinc-300'
+                              ? 'text-destructive-vivid'
+                              : 'text-ink-foreground/80'
                           }
                         >
                           {entry.message}

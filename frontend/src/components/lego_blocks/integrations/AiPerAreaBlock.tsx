@@ -138,7 +138,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                 <span
                   className={cn(
                     'max-w-[22rem] truncate text-label',
-                    overridden ? 'rounded-full bg-sky-500/10 px-2 py-0.5 text-sky-700 dark:text-sky-300' : 'text-muted-foreground',
+                    overridden ? 'rounded-full bg-info-vivid/10 px-2 py-0.5 text-link' : 'text-muted-foreground',
                   )}
                   title={summary}
                 >

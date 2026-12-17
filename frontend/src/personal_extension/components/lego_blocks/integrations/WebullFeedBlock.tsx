@@ -81,7 +81,7 @@ function TrustMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => onChange(event.target.value as 'high' | 'normal' | 'low')}
       className={cn(
-        'w-[76px] cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
+        'w-[76px] cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-muted-foreground/40 disabled:opacity-50',
         value === 'high' ? 'font-medium text-success' : value === 'low' ? 'text-warning' : isDefault ? 'text-muted-foreground/70' : 'text-foreground/80',
       )}
     >
@@ -171,7 +171,7 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
             ].join(' · ')
             : 'Not run yet'}
         {last?.error && !progress && <span className="ml-2 text-destructive">{last.error}</span>}
-        {!progress && <button type="button" onClick={() => { void run() }} className="ml-2 text-[#3b6fb6] hover:underline dark:text-sky-400">Check now</button>}
+        {!progress && <button type="button" onClick={() => { void run() }} className="ml-2 text-tone-blue hover:underline">Check now</button>}
       </span>
       <button
         type="button"
@@ -181,7 +181,7 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
           void reader.runNow()
         }}
         title="Fill in article text from the library and run the AI reader, now"
-        className="text-body text-sky-600 hover:text-sky-700 dark:text-sky-400"
+        className="text-body text-link hover:text-info-strong"
       >
         Check feeds
       </button>
@@ -228,7 +228,7 @@ function AiReadsStatusBlock({ reader }: { reader: ReturnType<typeof useFeedAiRea
           ].filter(Boolean).join(' · ')}
       {!progress && settings.on && last?.error && <span className="ml-2 text-destructive">{last.error}</span>}
       {!progress && settings.on && (
-        <button type="button" onClick={() => { void runNow() }} className="ml-2 text-[#3b6fb6] hover:underline dark:text-sky-400">Check now</button>
+        <button type="button" onClick={() => { void runNow() }} className="ml-2 text-tone-blue hover:underline">Check now</button>
       )}
       {open && <PassQueueListBlock items={progress?.items ?? last?.items ?? []} />}
     </span>
@@ -427,7 +427,7 @@ function ModeMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => onChange(event.target.value as RssMergedViewsModeBlock)}
       className={cn(
-        'cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
+        'cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-muted-foreground/40 disabled:opacity-50',
         isDefault ? 'text-muted-foreground/70' : 'text-foreground/80',
       )}
     >
@@ -450,7 +450,7 @@ function ReadableMeterBlock({ share, title }: { share: number | null; title: str
   return (
     <span className="flex items-center gap-2" title={title}>
       <span className="h-1 w-14 overflow-hidden rounded-full bg-border">
-        <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-emerald-500' : share >= 0.3 ? 'bg-zinc-400' : 'bg-amber-500')} style={{ width: `${Math.max(pct, 3)}%` }} />
+        <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-success-vivid' : share >= 0.3 ? 'bg-muted-foreground/70' : 'bg-warning-vivid')} style={{ width: `${Math.max(pct, 3)}%` }} />
       </span>
       <span className="w-9 text-right text-label tabular-nums text-muted-foreground">{pct}%</span>
     </span>
@@ -546,7 +546,7 @@ function SourcesBlock() {
       ? `${health.readable} of ${health.total} readable in full${health.recent > 0 ? ` · ${health.recentReadable} of ${health.recent} this week` : ''}`
       : 'No items yet'
     return (
-      <div key={feed.id} className={cn('flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pr-4 dark:border-zinc-800', indent ? 'pl-10' : 'pl-5')}>
+      <div key={feed.id} className={cn('flex items-center gap-4 border-t-[0.5px] border-border/60 py-2 pr-4', indent ? 'pl-10' : 'pl-5')}>
         <span className="min-w-0 flex-1 truncate">{feed.title}</span>
         {error && !health?.total
           ? <span className="text-label text-destructive" title={error}>Not loading</span>
@@ -575,7 +575,7 @@ function SourcesBlock() {
         <WorkspacePanelBlock className="overflow-hidden text-body">
           <div className="px-5 pb-1.5 pt-3 text-caption font-semibold uppercase tracking-wide text-muted-foreground">Needs attention</div>
           {attention.map(({ feed, reason, detail, tone }) => (
-            <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pl-5 pr-4 dark:border-zinc-800">
+            <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-border/60 py-2 pl-5 pr-4">
               <span className="min-w-0 flex-1 truncate">{feed.title}</span>
               <span className={cn('text-label', tone === 'red' ? 'text-destructive' : 'text-warning')} title={detail}>{reason}</span>
               <ModeMenuBlock
@@ -613,7 +613,7 @@ function SourcesBlock() {
                 aria-expanded={open}
                 onClick={() => toggleGroup(group.id)}
                 onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGroup(group.id) } }}
-                className="flex cursor-pointer items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-muted/70 py-2 pl-5 pr-4 transition-colors hover:bg-muted/80 dark:border-zinc-800"
+                className="flex cursor-pointer items-center gap-4 border-t-[0.5px] border-border/60 bg-muted/70 py-2 pl-5 pr-4 transition-colors hover:bg-muted/80"
               >
                 <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
                 <span className="min-w-0 flex-1 truncate font-medium">
@@ -688,7 +688,7 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
               type="button"
               aria-expanded={expanded}
               onClick={() => toggle(group.id)}
-              className="flex w-full items-center gap-4 border-t-[0.5px] border-[#EFEFF2] bg-muted/70 py-2 pl-5 pr-4 text-left transition-colors hover:bg-muted/80 dark:border-zinc-800"
+              className="flex w-full items-center gap-4 border-t-[0.5px] border-border/60 bg-muted/70 py-2 pl-5 pr-4 text-left transition-colors hover:bg-muted/80"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', expanded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate font-medium">
@@ -702,7 +702,7 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
               const health = healthById.get(feed.id)
               const error = errorById.get(feed.id)
               return (
-                <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pl-10 pr-4 dark:border-zinc-800">
+                <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-border/60 py-2 pl-10 pr-4">
                   <span className="min-w-0 flex-1 truncate">{feed.title}</span>
                   {error && !health?.total
                     ? <span className="text-label text-destructive" title={error}>Not loading</span>
@@ -899,7 +899,7 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
       <header className={cn('flex flex-wrap justify-between gap-4', compactHeader ? 'items-center' : 'items-start')}>
         <div className="min-w-0">
           {/* "Feed" and the day it shows, as one title */}
-          <h1 className={cn('font-bold leading-tight tracking-tight', compactHeader ? 'text-heading' : 'text-[26px]')}>
+          <h1 className={cn('font-bold leading-tight tracking-tight', compactHeader ? 'text-heading' : 'text-display')}>
             Feed{view !== 'sources' && view !== 'calendar' && <FeedDayTitleBlock day={feedDay} today={todayKey} onPick={pickDay} />}
           </h1>
           {!compactHeader && <p className="mt-0.5 text-body text-muted-foreground">Where things are first seen. Write down what you notice.</p>}

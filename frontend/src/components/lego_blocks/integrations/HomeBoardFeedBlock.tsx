@@ -452,7 +452,7 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
         />
         {/* 16px: anything smaller and iOS zooms the page in on focus. Grows
             with its content, up to 40vh, then scrolls. */}
-        <div className="min-h-[24px] min-w-0 flex-1 overflow-y-auto pb-1 text-[16px] leading-6" style={{ maxHeight: '40vh' }}>
+        <div className="min-h-[24px] min-w-0 flex-1 overflow-y-auto pb-1 text-lead leading-6" style={{ maxHeight: '40vh' }}>
           <InlineEditorBlock
             value={text}
             onChange={setText}

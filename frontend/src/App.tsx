@@ -413,7 +413,7 @@ function WebullNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
 
 function WebullTextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {
   return (
-    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center text-[12px] font-medium leading-none tracking-tight`}>
+    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center text-label font-medium leading-none tracking-tight`}>
       {text}
     </span>
   )
@@ -2558,7 +2558,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(true)}
-                    className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold uppercase tracking-[0.13em] text-foreground shadow-sm ${
+                    className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-micro font-semibold uppercase tracking-[0.13em] text-foreground shadow-sm ${
                       phoneMode ? 'w-8 px-0' : 'min-w-[5.5rem] gap-1.5 px-3'
                     }`}
                     aria-label="Open navigation"
@@ -2709,7 +2709,7 @@ function App() {
                 >
                   <MoreHorizontal className="h-3.5 w-3.5" />
                   {debugUnreadCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500" />
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
                   )}
                   {aiEngineNeedsAttention && (
                     <span
@@ -2782,7 +2782,7 @@ function App() {
                                       event.stopPropagation()
                                       hideNavRailItemBlock(item.to)
                                     }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
+                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-ink/80 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
                                   >
                                     ×
                                   </button>
@@ -2833,7 +2833,7 @@ function App() {
                                       event.stopPropagation()
                                       hideNavRailItemBlock(item.to)
                                     }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
+                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-ink/80 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
                                   >
                                     ×
                                   </button>
@@ -3382,7 +3382,7 @@ function App() {
                 <Bug className="mr-1.5 h-3.5 w-3.5" />
                 Debug Console
                 {debugUnreadCount > 0 && (
-                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive-vivid px-1 text-nano font-bold text-white">
                     {debugUnreadCount > 99 ? '99+' : debugUnreadCount}
                   </span>
                 )}
@@ -3481,7 +3481,7 @@ function App() {
             onChange={(event) => setGitCommitMessageDraft(event.target.value)}
             disabled={gitActionRunning === 'commit'}
             placeholder="Commit message"
-            className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-300/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-muted-foreground/70 focus:ring-2 focus:ring-muted-foreground/25 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </DialogBlock>
       )}

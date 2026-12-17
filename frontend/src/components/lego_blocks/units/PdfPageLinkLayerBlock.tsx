@@ -78,7 +78,7 @@ export default function PdfPageLinkLayerBlock({
             'pointer-events-auto absolute cursor-pointer',
             /* A found reference looks like plain text, so it gets a faint
                dotted underline; a real link is already blue on the page. */
-            link.kind === 'internal' && link.detected && 'border-b border-dotted border-sky-600/50 dark:border-sky-400/50',
+            link.kind === 'internal' && link.detected && 'border-b border-dotted border-info-vivid/50',
           )}
           style={{
             left: `${(link.rect.left - crop.left) * displayedScale}px`,

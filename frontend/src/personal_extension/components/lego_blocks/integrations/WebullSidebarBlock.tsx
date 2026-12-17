@@ -33,11 +33,11 @@ function StudyMarkerBlock({ state, onDark }: { state: WebullStudyStateBlock; onD
       aria-label={STUDY_LABEL_BLOCK[state]}
       className={cn(
         'h-[7px] w-[7px] shrink-0 rounded-full',
-        state === 'current' && (onDark ? 'bg-card' : 'bg-emerald-500'),
+        state === 'current' && (onDark ? 'bg-card' : 'bg-success-vivid'),
         state === 'due' && (onDark
-          ? 'bg-[linear-gradient(90deg,#fff_50%,transparent_50%)] ring-1 ring-white dark:bg-[linear-gradient(90deg,#18181b_50%,transparent_50%)] dark:ring-zinc-900'
-          : 'bg-[linear-gradient(90deg,#f59e0b_50%,transparent_50%)] ring-1 ring-amber-500'),
-        state === 'none' && (onDark ? 'ring-1 ring-white/70 dark:ring-zinc-900/70' : 'ring-1 ring-zinc-400/70 dark:ring-zinc-500'),
+          ? 'bg-[linear-gradient(90deg,#fff_50%,transparent_50%)] ring-1 ring-card dark:bg-[linear-gradient(90deg,#18181b_50%,transparent_50%)]'
+          : 'bg-[linear-gradient(90deg,#f59e0b_50%,transparent_50%)] ring-1 ring-warning-vivid'),
+        state === 'none' && (onDark ? 'ring-1 ring-card/70' : 'ring-1 ring-muted-foreground/50'),
       )}
     />
   )
@@ -49,7 +49,7 @@ function CompanyAvatarBlock({ company, executionRoot, className }: { company: We
   }
   const initial = (company.name ?? company.ticker ?? '?').charAt(0).toUpperCase()
   return (
-    <span className={cn(className, 'flex items-center justify-center rounded-full bg-border text-[9px] font-semibold text-muted-foreground')}>
+    <span className={cn(className, 'flex items-center justify-center rounded-full bg-border text-nano font-semibold text-muted-foreground')}>
       {initial}
     </span>
   )

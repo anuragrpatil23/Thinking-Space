@@ -73,7 +73,7 @@ function StatusPillBlock({ ok, label, title }: { ok: boolean; label: string; tit
         ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive',
       )}
     >
-      <span className={cn('h-1.5 w-1.5 rounded-full', ok ? 'bg-emerald-500' : 'bg-red-500')} />
+      <span className={cn('h-1.5 w-1.5 rounded-full', ok ? 'bg-success-vivid' : 'bg-destructive-vivid')} />
       {label}
     </span>
   )
@@ -291,7 +291,7 @@ export default function AiSettingsOrch() {
 
       {message && (
         <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex items-center gap-1.5 text-label text-success')}>
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{message}
+          <span className="h-1.5 w-1.5 rounded-full bg-success-vivid" />{message}
         </p>
       )}
       {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
@@ -340,7 +340,7 @@ export default function AiSettingsOrch() {
                     list="ai-default-models"
                     aria-label="Chat and writing model"
                     placeholder={selectedProvider === 'opensource-ai' ? 'Model id' : 'Model'}
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-64', modelDirty && 'border-sky-500/70')}
+                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-64', modelDirty && 'border-info-vivid/70')}
                   />
                   <datalist id="ai-default-models">{knownModels.map(m => <option key={m} value={m} />)}</datalist>
                 </span>

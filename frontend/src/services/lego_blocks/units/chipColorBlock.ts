@@ -1,3 +1,4 @@
+// style-drift: palette (many colours on purpose, docs/contracts/UI-STYLES.md)
 // Single source of truth for the app's chip/badge color recipe, so every filled
 // pill (status pills, semantic badges, future chips) reads the same in both
 // themes.

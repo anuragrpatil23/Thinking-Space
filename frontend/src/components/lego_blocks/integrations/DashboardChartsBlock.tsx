@@ -56,22 +56,22 @@ const ACCENTS: Record<AccentKey, { stroke: string; gradFrom: string; gradTo: str
     stroke: 'rgb(56,189,248)',
     gradFrom: 'rgba(56,189,248,0.55)',
     gradTo: 'rgba(56,189,248,0)',
-    chip: 'text-sky-300',
-    chipActive: 'bg-sky-500/15 dark:bg-sky-500/25 text-sky-200 ring-sky-400/30',
+    chip: 'text-info-vivid',
+    chipActive: 'bg-info-vivid/15 text-info-vivid ring-info-vivid/30',
   },
   amber: {
     stroke: 'rgb(251,191,36)',
     gradFrom: 'rgba(251,191,36,0.55)',
     gradTo: 'rgba(251,191,36,0)',
-    chip: 'text-amber-300',
-    chipActive: 'bg-amber-500/15 dark:bg-amber-500/25 text-amber-200 ring-amber-400/30',
+    chip: 'text-warning-vivid',
+    chipActive: 'bg-warning-vivid/15 text-warning-vivid ring-warning-vivid/30',
   },
   violet: {
     stroke: 'rgb(167,139,250)',
     gradFrom: 'rgba(167,139,250,0.55)',
     gradTo: 'rgba(167,139,250,0)',
-    chip: 'text-violet-300',
-    chipActive: 'bg-violet-500/15 dark:bg-violet-500/25 text-violet-200 ring-violet-400/30',
+    chip: 'text-tone-violet-vivid',
+    chipActive: 'bg-tone-violet-vivid/15 text-tone-violet-vivid ring-tone-violet-vivid/30',
   },
 }
 
@@ -210,13 +210,13 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
               {spec.label}
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground/80">{spec.description}</p>
+          <p className="mt-1 text-caption text-muted-foreground/80">{spec.description}</p>
         </div>
         <div className="text-right">
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-muted/40" /> : total.toLocaleString()}
           </div>
-          <div className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">total</div>
+          <div className="text-micro uppercase tracking-[0.12em] text-muted-foreground">total</div>
         </div>
       </div>
 
@@ -268,7 +268,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
                         <span className="text-base font-semibold tabular-nums" style={{ color: accent.stroke }}>
                           {point.value}
                         </span>
-                        <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                        <span className="text-micro uppercase tracking-[0.12em] text-muted-foreground">
                           {spec.label}
                         </span>
                       </div>

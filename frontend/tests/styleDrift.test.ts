@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ES module script, no type declarations
-import { BASELINE, KINDS, countStyleDrift } from '../scripts/style-drift.mjs'
+import { BASELINE, KINDS, countStyleDrift, paletteFiles } from '../scripts/style-drift.mjs'
 
 // Styling that bypasses the app's named styles (fixed greys, pixel font sizes,
 // palette status colours, hex values, one-off shadows) may only go down. The
@@ -40,6 +40,12 @@ describe('style drift', () => {
       rose,
       `Use the named styles instead (docs/contracts/UI-STYLES.md):\n${kinds.map(k => `  ${k}: ${hint[k].instead}`).join('\n')}`,
     ).toEqual([])
+  })
+
+  it('names every palette file in the contract', () => {
+    const contract = readFileSync(new URL('../../docs/contracts/UI-STYLES.md', import.meta.url), 'utf-8')
+    const unnamed = (paletteFiles() as string[]).filter(file => !contract.includes(file.split('/').pop()!))
+    expect(unnamed, 'A palette file is an exception: list it in docs/contracts/UI-STYLES.md with its reason.').toEqual([])
   })
 
   it('keeps the baseline tight', () => {

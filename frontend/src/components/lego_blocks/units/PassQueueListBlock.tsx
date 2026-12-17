@@ -6,7 +6,7 @@ import { PASS_ITEM_LABELS_BLOCK, type PassItemBlock, type PassItemStateBlock } f
 const ORDER_BLOCK: PassItemStateBlock[] = ['working', 'failed', 'retrying', 'fetched', 'waiting', 'no-new', 'not-covered', 'skipped']
 
 const TONE_BLOCK: Record<PassItemStateBlock, string> = {
-  working: 'text-sky-600 dark:text-sky-400',
+  working: 'text-link',
   failed: 'text-destructive',
   retrying: 'text-warning',
   fetched: 'text-success',

@@ -31,15 +31,15 @@ const UTILITY = String.raw`(?:text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|di
 export const KINDS = {
   grey: {
     pattern: new RegExp(String.raw`\b${UTILITY}-(?:zinc|gray|slate|neutral|stone)-\d{2,3}\b`, 'g'),
-    instead: 'foreground, muted-foreground, muted, card, accent, border',
+    instead: 'foreground, muted-foreground, muted, card, sheet, ground, band, raised, ink, border',
   },
   statusColour: {
     pattern: new RegExp(String.raw`\b${UTILITY}-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b`, 'g'),
-    instead: 'destructive, success, warning, primary (with /10 or /30 for soft backgrounds and borders)',
+    instead: 'text-link, info, success, warning, destructive, or a category tone-violet / tone-teal / …; -vivid for dots, rings and soft fills, -solid under white text, -strong on a pale fill',
   },
   pixelFontSize: {
     pattern: /\btext-\[\d+(?:\.\d+)?px\]/g,
-    instead: 'text-micro, text-caption, text-label, text-body, text-title, text-heading',
+    instead: 'text-nano, micro, caption, label, body, reading, title, lead, section, heading, page, display, hero',
   },
   hex: {
     pattern: /-\[#[0-9a-fA-F]{3,8}\]/g,
@@ -47,8 +47,25 @@ export const KINDS = {
   },
   oneOffShadow: {
     pattern: /\bshadow-\[[^\]\s'"`]+\]/g,
-    instead: 'shadow-hairline, shadow-edge, shadow-float, shadow-modal (or shadow-sm / md / lg)',
+    instead: 'shadow-hairline, edge, lift, float, menu, modal (or shadow-sm / md / lg)',
   },
+}
+
+const COLOUR_KINDS = ['grey', 'statusColour', 'hex']
+
+/**
+ * A palette file: many colours on purpose, so its colours are not drift. It
+ * must be plain data (.ts, so no screen can claim this), say so on its first
+ * line, and be named in docs/contracts/UI-STYLES.md (styleDrift.test.ts checks).
+ * Its font sizes and shadows still count.
+ */
+export function isPaletteFile(file, text) {
+  return file.endsWith('.ts') && text.startsWith('// style-drift: palette')
+}
+
+/** Every palette file under `root`, as paths from it. */
+export function paletteFiles(root = SRC) {
+  return sourceFiles(root, root).filter(file => isPaletteFile(file, readFileSync(file, 'utf-8'))).map(file => relative(root, file).split('\\').join('/'))
 }
 
 function sourceFiles(dir, root) {
@@ -73,7 +90,9 @@ export function countStyleDrift(root = SRC) {
   for (const file of sourceFiles(root, root).sort()) {
     const text = readFileSync(file, 'utf-8')
     const entry = {}
+    const palette = isPaletteFile(file, text)
     for (const [kind, { pattern }] of Object.entries(KINDS)) {
+      if (palette && COLOUR_KINDS.includes(kind)) continue
       const found = text.match(pattern)?.length ?? 0
       if (found) entry[kind] = found
     }

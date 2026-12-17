@@ -23,8 +23,8 @@ function formatLatency(ms: number): string {
 }
 
 function statusPill(status: TelemetryEntry['status']): string {
-  if (status === 'ok') return 'bg-success/10 text-emerald-500'
-  if (status === 'cache-hit') return 'bg-blue-500/10 dark:bg-blue-500/20 text-blue-500'
+  if (status === 'ok') return 'bg-success/10 text-success-vivid'
+  if (status === 'cache-hit') return 'bg-tone-blue-vivid/10 text-tone-blue-vivid'
   return 'bg-destructive/10 text-destructive'
 }
 

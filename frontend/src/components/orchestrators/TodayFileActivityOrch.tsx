@@ -157,7 +157,7 @@ export default function TodayFileActivityOrch({
       <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
         <FlatMetric label="Total files" value={total} />
         <FlatMetric label="Created" value={data?.created_count ?? 0} valueClassName="text-success" />
-        <FlatMetric label="Modified" value={data?.modified_count ?? 0} valueClassName="text-blue-600 dark:text-blue-400" />
+        <FlatMetric label="Modified" value={data?.modified_count ?? 0} valueClassName="text-tone-blue" />
         <FlatMetric label="Active sections" value={sections.length} />
         {showDailyHighlights && (
           <>
@@ -169,7 +169,7 @@ export default function TodayFileActivityOrch({
             <FlatMetric
               label="Memorized today"
               value={highlights?.todayMemorizedCount ?? 0}
-              valueClassName="text-violet-600 dark:text-violet-400"
+              valueClassName="text-tone-violet"
             />
           </>
         )}
@@ -183,7 +183,7 @@ export default function TodayFileActivityOrch({
         (highlights?.mostRecentInsight || highlights?.mostRecentMemorized || highlightsLoading) && (
           <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
             <HighlightRow
-              icon={<Lightbulb className="h-4 w-4 text-amber-500" />}
+              icon={<Lightbulb className="h-4 w-4 text-warning-vivid" />}
               label="Most recent insight"
               loading={!!highlightsLoading && !highlights}
               primary={highlights?.mostRecentInsight?.text}
@@ -196,7 +196,7 @@ export default function TodayFileActivityOrch({
               emptyText="No insights logged yet"
             />
             <HighlightRow
-              icon={<Brain className="h-4 w-4 text-violet-500" />}
+              icon={<Brain className="h-4 w-4 text-tone-violet-vivid" />}
               label="Most recent memorized"
               loading={!!highlightsLoading && !highlights}
               primary={highlights?.mostRecentMemorized?.title}
@@ -237,7 +237,7 @@ export default function TodayFileActivityOrch({
                         {section.created.map(f => (
                           <div key={`c:${f.path}`} className="flex min-w-0 items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-success-vivid shrink-0" />
                               <ClickablePath path={f.path} className="block min-w-0 flex-1 truncate text-foreground/80">
                                 {fileName(f.path)}
                               </ClickablePath>
@@ -257,7 +257,7 @@ export default function TodayFileActivityOrch({
                         {section.modified.map(f => (
                           <div key={`m:${f.path}`} className="flex min-w-0 items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500 shrink-0" />
+                              <span className="inline-block h-1.5 w-1.5 rounded-full bg-tone-blue-vivid shrink-0" />
                               <ClickablePath path={f.path} className="block min-w-0 flex-1 truncate text-foreground/80">
                                 {fileName(f.path)}
                               </ClickablePath>

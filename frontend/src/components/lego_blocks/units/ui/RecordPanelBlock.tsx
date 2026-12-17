@@ -18,7 +18,7 @@ function fillClass(fill: string): string {
 }
 
 /** Reading text: lines stay readable, and a table takes the whole column. */
-const TEXT = 'text-[14.5px] leading-[1.65] [&_table]:text-[13px] [&_td]:py-1.5'
+const TEXT = 'text-title leading-[1.65] [&_table]:text-body [&_td]:py-1.5'
 
 export function RecordPanelTextBlock({ text }: { text: string }) {
   return <div className={TEXT}><MarkdownTextBlock text={text} /></div>
@@ -77,11 +77,11 @@ function RecordPanelPathBlock({ path, levelWords }: { path: RecordPanelOutlineRo
             )}
             <span className="min-w-0 flex-1 text-left">
               <span className="block text-micro uppercase tracking-wide text-foreground/55">{kicker}</span>
-              <span className="mt-0.5 block break-words text-[14.5px] font-semibold leading-snug underline-offset-2 first-letter:uppercase group-hover:underline">{row.label.replace(/^\d+\.\s*/, '')}</span>
+              <span className="mt-0.5 block break-words text-title font-semibold leading-snug underline-offset-2 first-letter:uppercase group-hover:underline">{row.label.replace(/^\d+\.\s*/, '')}</span>
             </span>
           </div>
         )
-        const look = 'block w-full overflow-hidden rounded-xl bg-white shadow-sm dark:bg-zinc-950'
+        const look = 'block w-full overflow-hidden rounded-xl bg-sheet shadow-sm'
         return row.current
           ? <div key={row.key} className={cn(look, 'ring-2 ring-foreground/40')}><div className={fillClass(row.fill)}>{box}</div></div>
           : <button key={row.key} type="button" onClick={row.onOpen} title={`Open ${row.label}`} className={cn(look, 'group transition-shadow hover:shadow-md')}><div className={fillClass(row.fill)}>{box}</div></button>
@@ -150,7 +150,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
           {/* The folded title: the box's colour and its name, on one line. */}
           <div aria-hidden={!folded} className={cn('flex min-w-0 flex-1 items-center gap-2 px-1.5 transition-opacity duration-200', folded ? 'opacity-100' : 'pointer-events-none opacity-0')}>
             <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-foreground/15', fillClass(fill))} />
-            <span className="truncate text-[14px] font-semibold tracking-tight first-letter:uppercase">{title}</span>
+            <span className="truncate text-reading font-semibold tracking-tight first-letter:uppercase">{title}</span>
             {subtitle && <span className="hidden shrink-0 text-label text-muted-foreground sm:inline">{subtitle}</span>}
           </div>
           <SheetCloseButtonBlock onClose={onClose} className="shrink-0 hover:bg-muted" />
@@ -165,7 +165,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
               {date && <span className="ml-auto">{date}</span>}
             </div>
             <h2 className="mt-1 max-w-[60ch] text-balance break-words text-2xl font-semibold leading-tight tracking-tight first-letter:uppercase">{title}</h2>
-            {subtitle && <p className="mt-1 max-w-[70ch] text-[14px] text-muted-foreground">{subtitle}</p>}
+            {subtitle && <p className="mt-1 max-w-[70ch] text-reading text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
         {tabs && <div className={cn('mt-5', folded ? '-mb-3' : '-mb-5')}>{tabs}</div>}

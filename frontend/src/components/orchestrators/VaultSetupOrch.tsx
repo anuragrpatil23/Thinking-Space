@@ -350,36 +350,36 @@ export default function VaultSetup({ onComplete }: Props) {
               </p>
 
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>Works alongside Obsidian — no conflicts</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>All data stays on your machine — nothing is uploaded</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>You can change the Thinking Space folder later in settings</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>Changing folders does not delete notes from your previous folder</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>When you switch folders, Thinking Space reloads and rebuilds local cache from the selected folder</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>Clear Cache removes local app cache and local API/OAuth credentials, but does not delete your notes</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                 <span>Electron Webull secure credentials are kept unless you clear them from Webull settings</span>
               </div>
               {hasBrowserFS && (
                 <div className="flex items-start gap-2">
-                  <Check className="mt-1 h-3 w-3 shrink-0 text-green-500" />
+                  <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
                   <span>Select Thinking Space Folder works without any server — your browser reads files directly</span>
                 </div>
               )}

@@ -76,7 +76,7 @@ export function ErrorStateBlock({
   onRetry?: () => void
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 bg-red-500/[0.04] px-6 py-10 text-center">
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
       <XCircle className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
@@ -96,9 +96,9 @@ export type BannerToneBlock = 'info' | 'good' | 'warn' | 'bad'
 
 const BANNER_TONE: Record<BannerToneBlock, { box: string; icon: ComponentType<{ className?: string }>; iconClass: string }> = {
   info: { box: 'border-border/70 bg-muted/40', icon: Info, iconClass: 'text-muted-foreground' },
-  good: { box: 'border-success/30 bg-emerald-500/[0.06]', icon: CheckCircle2, iconClass: 'text-success' },
-  warn: { box: 'border-warning/40 bg-amber-500/[0.07]', icon: AlertTriangle, iconClass: 'text-warning' },
-  bad: { box: 'border-destructive/40 bg-red-500/[0.06]', icon: XCircle, iconClass: 'text-destructive' },
+  good: { box: 'border-success/30 bg-success-vivid/[0.06]', icon: CheckCircle2, iconClass: 'text-success' },
+  warn: { box: 'border-warning/40 bg-warning-vivid/[0.07]', icon: AlertTriangle, iconClass: 'text-warning' },
+  bad: { box: 'border-destructive/40 bg-destructive-vivid/[0.06]', icon: XCircle, iconClass: 'text-destructive' },
 }
 
 /** A message that stays on the page until its cause is gone (a notice is for one that passes). */
@@ -218,7 +218,7 @@ export function ProgressBarBlock({
   tone?: 'plain' | 'good' | 'warn' | 'bad'
 }) {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
-  const fill = tone === 'good' ? 'bg-emerald-500' : tone === 'warn' ? 'bg-amber-500' : tone === 'bad' ? 'bg-red-500' : 'bg-foreground'
+  const fill = tone === 'good' ? 'bg-success-vivid' : tone === 'warn' ? 'bg-warning-vivid' : tone === 'bad' ? 'bg-destructive-vivid' : 'bg-foreground'
   return (
     <div>
       {(label || detail) && (

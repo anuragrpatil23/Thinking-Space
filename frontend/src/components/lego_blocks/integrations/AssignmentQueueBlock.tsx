@@ -94,13 +94,13 @@ function bandToneBlock(confidence: number): BandTone {
     case 'high':
       return {
         text: 'text-success',
-        bar: 'bg-emerald-500',
+        bar: 'bg-success-vivid',
         soft: 'bg-success/15',
       }
     case 'medium':
       return {
         text: 'text-warning',
-        bar: 'bg-amber-500',
+        bar: 'bg-warning-vivid',
         soft: 'bg-warning/15',
       }
     default:
@@ -517,7 +517,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
       {(error || orphaned.length > 0 || unreadableTotal > 0) && (
         <div className="shrink-0 space-y-2 border-b border-border px-5 py-2.5">
           {error && (
-            <p className="rounded-md border border-red-300 bg-destructive/10 px-3 py-1.5 text-xs text-destructive dark:border-red-900">
+            <p className="rounded-md border border-destructive-vivid/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
               {error}
             </p>
           )}
@@ -525,7 +525,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               queue and no reason for it. Loud, not silent — this is a proposing
               pass with a bug, and it must not read as "nothing to do". */}
           {orphaned.length > 0 && (
-            <p className="rounded-md border border-amber-300 bg-warning/10 px-3 py-1.5 text-xs text-warning dark:border-amber-900">
+            <p className="rounded-md border border-warning-vivid/50 bg-warning/10 px-3 py-1.5 text-xs text-warning">
               {orphaned.length} proposal{orphaned.length === 1 ? '' : 's'} name a session that does not
               exist — a proposing pass sent bad session ids (
               {[...new Set(orphaned.map(p => p.proposedBy))].join(', ')}).
@@ -537,7 +537,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
               over it. Red rather than amber — an orphan is one bad pass, this is
               data on disk the app cannot read. */}
           {unreadableTotal > 0 && (
-            <div className="rounded-md border border-red-300 bg-destructive/10 px-3 py-1.5 text-xs text-destructive dark:border-red-900">
+            <div className="rounded-md border border-destructive-vivid/50 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
               <p>
                 {unreadableTotal} line{unreadableTotal === 1 ? '' : 's'} on disk could not be read
                 {unreadable.proposals > 0 && ` (${unreadable.proposals} proposal${unreadable.proposals === 1 ? '' : 's'})`}
@@ -664,7 +664,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
                           onClick={() =>
                             void dispose({ kind: 'new', title: retargetQuery.trim() }, 'created')
                           }
-                          className="flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-sm font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950"
+                          className="flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-sm font-medium text-link hover:bg-info-vivid/10"
                         >
                           <Sparkles className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">Create “{retargetQuery.trim()}”</span>
@@ -844,7 +844,7 @@ function CardBlock({
       <div className="flex flex-wrap items-center gap-2 text-caption uppercase tracking-wide text-muted-foreground">
         <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{item.group.projectId}</span>
         {item.group.target.kind === 'new' && (
-          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-400">
+          <span className="rounded bg-info-vivid/15 px-1.5 py-0.5 font-medium text-link">
             would mint
           </span>
         )}
@@ -935,7 +935,7 @@ function CardBlock({
           would be telling the human after they had already decided. Advisory:
           a new strand may legitimately resemble its neighbours. */}
       {item.group.target.kind === 'new' && (item.group.proposals[0]?.similar?.length ?? 0) > 0 && (
-        <div className="mt-3 rounded-md border border-amber-300/70 bg-warning/10 px-3 py-2 text-xs text-warning dark:border-amber-900">
+        <div className="mt-3 rounded-md border border-warning-vivid/35 bg-warning/10 px-3 py-2 text-xs text-warning">
           <p className="font-medium">This resembles an undertaking you already have:</p>
           <ul className="mt-1 space-y-0.5">
             {item.group.proposals[0].similar?.map(entry => (
@@ -1011,7 +1011,7 @@ function CardBlock({
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
                   title="Open the transcript"
                 >
-                  <Plus className="h-3 w-3 shrink-0 translate-y-0.5 text-sky-600 dark:text-sky-400" />
+                  <Plus className="h-3 w-3 shrink-0 translate-y-0.5 text-link" />
                   <span className="min-w-0 flex-1 truncate">{session.title}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {session.date} · {session.activeMinutes}m

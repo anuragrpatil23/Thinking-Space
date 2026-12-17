@@ -139,7 +139,7 @@ export default function PdfMarkSettingsBlock({
         )}
       >
         <span
-          className="h-[15px] w-[15px] rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14)] ring-[1.5px] ring-background outline outline-1 outline-offset-[1.5px] outline-foreground/15 transition-colors duration-150"
+          className="h-[15px] w-[15px] rounded-full shadow-swatch ring-[1.5px] ring-background outline outline-1 outline-offset-[1.5px] outline-foreground/15 transition-colors duration-150"
           style={{ background: rgbOf(activeKey) }}
         />
       </button>
@@ -149,7 +149,7 @@ export default function PdfMarkSettingsBlock({
           ref={capsuleRef}
           role="dialog"
           aria-label={highlighting ? 'Highlight colour' : 'Pen colour and width'}
-          className="fixed z-[90] flex items-center rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150 dark:bg-[#2a2a2d]/85"
+          className="fixed z-[90] flex items-center rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150"
           style={{ left: open.x, top: open.y }}
         >
           {(highlighting ? HIGHLIGHT_COLOURS : PDF_MARK_PALETTE_BLOCK).map((color) => {
@@ -171,7 +171,7 @@ export default function PdfMarkSettingsBlock({
                     a tick or a blue ring on top would fight the colour. */}
                 <span
                   className={cn(
-                    'h-[20px] w-[20px] rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)] transition-transform duration-150',
+                    'h-[20px] w-[20px] rounded-full shadow-swatch transition-transform duration-150',
                     chosen ? 'scale-100 ring-[1.5px] ring-offset-2 ring-offset-background' : 'scale-90 hover:scale-100',
                   )}
                   style={{ background: rgbOf(color.key), '--tw-ring-color': rgbOf(color.key) } as CSSProperties}

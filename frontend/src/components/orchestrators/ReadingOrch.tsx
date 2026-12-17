@@ -147,7 +147,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden md:flex-row">
       <ReadingSidebarBlock items={items} activeId={view} onSelect={selectViewOrch} collapsed={sidebarCollapsed} />
       {/* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */}
-      <main className={cn('relative flex min-w-0 flex-1 flex-col overflow-y-auto dark:bg-zinc-950', view === 'textbooks' ? 'bg-white [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-[#F5F5F7]')}>
+      <main className={cn('relative flex min-w-0 flex-1 flex-col overflow-y-auto', view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground')}>
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
@@ -191,7 +191,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <button
                     type="button"
                     onClick={() => gradeOrch('keep')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-zinc-700 dark:hover:bg-zinc-200"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-foreground/80"
                   >
                     Keep
                   </button>

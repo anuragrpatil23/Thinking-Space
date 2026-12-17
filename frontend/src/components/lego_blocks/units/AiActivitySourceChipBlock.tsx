@@ -11,7 +11,7 @@ function descriptor(
 ): { label: string; className: string } | null {
   switch (generator) {
     case 'claude':
-      return { label: 'claude', className: 'text-orange-600 dark:text-orange-300' }
+      return { label: 'claude', className: 'text-tone-orange' }
     case 'local':
       return { label: 'local', className: 'text-success' }
     case 'rule-based':
@@ -34,7 +34,7 @@ export default function AiActivitySourceChipBlock({ generator, className }: Prop
   if (!d) return null
   return (
     <span
-      className={cn('text-[9px] uppercase tracking-[0.08em]', d.className, className)}
+      className={cn('text-nano uppercase tracking-[0.08em]', d.className, className)}
       title={`Generated via ${d.label}`}
     >
       {d.label}

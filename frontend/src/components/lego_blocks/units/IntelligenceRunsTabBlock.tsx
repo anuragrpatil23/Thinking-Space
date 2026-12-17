@@ -570,7 +570,7 @@ export default function IntelligenceRunsTabBlock() {
                       // The bar is the "it's alive" signal: it breathes while
                       // generating and holds still, amber, while the job waits
                       // for the engine to come back.
-                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-warning/70' : 'animate-pulse bg-sky-500/80')} />,
+                      <span className={cn('h-3.5 w-0.5 rounded-full', job.waitingForEngine ? 'bg-warning/70' : 'animate-pulse bg-info-vivid/80')} />,
                       <span className="font-medium text-foreground">{subjectBlock(job)}</span>,
                       job.attempt != null
                         ? <span className="inline-flex items-center gap-1 text-warning">{job.waitingForEngine && <RotateCw className="h-2.5 w-2.5 shrink-0" />}retry {job.attempt}/2</span>
@@ -618,7 +618,7 @@ export default function IntelligenceRunsTabBlock() {
                       <span className="text-micro text-muted-foreground/60">{i + 1}</span>,
                       <span className="text-foreground/80">{subjectBlock(job)}</span>,
                       job.priority === 'interactive'
-                        ? <span className="text-sky-600 dark:text-sky-400">runs next</span>
+                        ? <span className="text-link">runs next</span>
                         : taskLabelBlock(job.taskId),
                       fmtAgo(job.queuedAt, now),
                     ]}

@@ -89,7 +89,7 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
   const inner = (
     <div className="flex items-start gap-2.5 px-3.5 py-3 pl-4">
       <span
-        className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse"
+        className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-success-vivid animate-pulse"
         aria-hidden
       />
       <div className="min-w-0 flex-1">
@@ -111,7 +111,7 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted/60">
           {pct !== null ? (
             <div
-              className="h-full rounded-full bg-emerald-500 transition-[width] duration-200"
+              className="h-full rounded-full bg-success-vivid transition-[width] duration-200"
               style={{ width: `${pct}%` }}
             />
           ) : (

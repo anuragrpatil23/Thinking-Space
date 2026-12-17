@@ -10,7 +10,7 @@ export function FeedNoteKindBadgeBlock({ kind, className }: { kind: 'question' |
       title={kind === 'question' ? 'Question' : 'Comment'}
       className={cn(
         'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-micro font-bold leading-none',
-        kind === 'question' ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+        kind === 'question' ? 'bg-tone-violet-vivid/15 text-tone-violet' : 'bg-info-vivid/15 text-link',
         className,
       )}
     >

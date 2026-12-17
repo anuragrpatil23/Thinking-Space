@@ -25,12 +25,12 @@ function isColourWordBlock(text: string): boolean {
 function PlainValueBlock({ value }: { value: JsonValue }) {
   if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">none</span>
   if (typeof value === 'boolean') {
-    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success/15 text-emerald-800 dark:text-emerald-300' : 'bg-zinc-500/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
+    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success/15 text-success-strong' : 'bg-muted-foreground/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
   }
-  if (typeof value === 'number') return <span className="font-medium tabular-nums text-sky-700 dark:text-sky-300">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>
+  if (typeof value === 'number') return <span className="font-medium tabular-nums text-link">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>
   const text = String(value)
   return (
-    <span className="whitespace-pre-wrap break-words text-emerald-800 dark:text-emerald-300">
+    <span className="whitespace-pre-wrap break-words text-success-strong">
       {isColourWordBlock(text) && <span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-black/15 align-[-1px]" style={{ backgroundColor: text }} />}
       {text}
     </span>

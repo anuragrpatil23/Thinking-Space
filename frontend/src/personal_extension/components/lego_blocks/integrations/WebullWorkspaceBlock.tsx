@@ -2187,7 +2187,7 @@ export default function WebullWorkspaceBlock({
                 <p key={`${node.uuid}-related-${path}`} className="break-words">
                   <button
                     type="button"
-                    className="text-blue-700 dark:text-blue-300 hover:underline"
+                    className="text-tone-blue hover:underline"
                     onClick={(event) => {
                       event.preventDefault()
                       event.stopPropagation()
@@ -2474,10 +2474,10 @@ export default function WebullWorkspaceBlock({
                 ]
                 if (notices.length === 0) return null
                 return (
-                  <ul className="space-y-1.5 rounded-lg bg-warning/10 px-3 py-2.5 text-label text-amber-900 dark:text-amber-200">
+                  <ul className="space-y-1.5 rounded-lg bg-warning/10 px-3 py-2.5 text-label text-warning-strong">
                     {notices.map(notice => (
                       <li key={notice} className="flex gap-2">
-                        <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                        <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning-vivid" />
                         <span>{notice}</span>
                       </li>
                     ))}
@@ -2547,7 +2547,7 @@ export default function WebullWorkspaceBlock({
                 </div>
               )}
               <details className="group/raw">
-                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label text-sky-600 hover:text-sky-700 dark:text-sky-400 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label text-link hover:text-info-strong [&::-webkit-details-marker]:hidden">
                   <ChevronRight className="h-3 w-3 transition-transform group-open/raw:rotate-90" />
                   Raw account positions payloads
                 </summary>
@@ -2564,7 +2564,7 @@ export default function WebullWorkspaceBlock({
     <p className="flex flex-wrap items-center justify-end gap-1.5 text-right text-caption leading-relaxed text-muted-foreground">
       {nativeSnapshotNotice ? (
         <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-warning/10 px-2 font-medium text-warning" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="h-1.5 w-1.5 rounded-full bg-warning-vivid" />
           {nativeSnapshotNotice}
         </span>
       ) : (fetchedAt ? `Updated ${new Date(fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Not synced yet')}
@@ -2573,7 +2573,7 @@ export default function WebullWorkspaceBlock({
           type="button"
           onClick={() => openF9SyncPanelBlock('account')}
           title="Open the Webull account's sync details"
-          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-warning shadow-[inset_0_0_0_1px_rgba(245,158,11,0.45)] transition-colors hover:bg-warning/10"
+          className="inline-flex h-[22px] items-center rounded-full px-2 font-medium text-warning ring-1 ring-inset ring-warning-vivid/45 transition-colors hover:bg-warning/10"
         >
           {allWarnings.length} {allWarnings.length === 1 ? 'warning' : 'warnings'}
         </button>
@@ -2581,7 +2581,7 @@ export default function WebullWorkspaceBlock({
       {/* Rarely needed: tucked behind the overflow menu. */}
       <OverflowMenuButtonBlock
         title="More"
-        className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-border/70 p-0 text-muted-foreground hover:bg-zinc-300/80 hover:text-foreground dark:hover:bg-zinc-700 [&>svg]:h-3.5 [&>svg]:w-3.5"
+        className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full bg-border/70 p-0 text-muted-foreground hover:bg-muted-foreground/25 hover:text-foreground [&>svg]:h-3.5 [&>svg]:w-3.5"
         entries={[
           {
             key: 'project-tags',
@@ -2605,10 +2605,10 @@ export default function WebullWorkspaceBlock({
   )
   const nativePositionsActions = (
     <div className="flex items-center gap-4 text-xs">
-      <button type="button" onPointerEnter={preloadInlineEditorBlock} onClick={() => setCreatePositionOpen(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
+      <button type="button" onPointerEnter={preloadInlineEditorBlock} onClick={() => setCreatePositionOpen(prev => !prev)} className="text-link hover:text-info-strong">
         {createPositionOpen ? 'Cancel' : 'Add position…'}
       </button>
-      <button type="button" onClick={() => setBacklogLayoutEditMode(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
+      <button type="button" onClick={() => setBacklogLayoutEditMode(prev => !prev)} className="text-link hover:text-info-strong">
         {backlogLayoutEditMode ? 'Done' : 'Edit layout'}
       </button>
       <span ref={setPositionsZoomHost} className="flex items-center" />
@@ -2616,7 +2616,7 @@ export default function WebullWorkspaceBlock({
   )
   const overallPositionsActions = (
     <div className="flex items-center gap-4 text-xs">
-      <button type="button" onClick={() => setBacklogLayoutEditMode(prev => !prev)} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">
+      <button type="button" onClick={() => setBacklogLayoutEditMode(prev => !prev)} className="text-link hover:text-info-strong">
         {backlogLayoutEditMode ? 'Done' : 'Edit layout'}
       </button>
       <span ref={setPositionsZoomHost} className="flex items-center" />
@@ -2758,7 +2758,7 @@ export default function WebullWorkspaceBlock({
         </ScrollableZoomSurfaceBlock>
       </div>
       {closedTableModel.total > closedTableModel.nodes.length && (
-        <button type="button" onClick={() => setClosedShown(n => n + CLOSED_PAGE_SIZE_BLOCK)} className="text-sm text-sky-600 hover:text-sky-700 dark:text-sky-400">
+        <button type="button" onClick={() => setClosedShown(n => n + CLOSED_PAGE_SIZE_BLOCK)} className="text-sm text-link hover:text-info-strong">
           Show {Math.min(CLOSED_PAGE_SIZE_BLOCK, closedTableModel.total - closedTableModel.nodes.length)} more <span className="text-muted-foreground">({closedTableModel.total - closedTableModel.nodes.length} older)</span>
         </button>
       )}
@@ -2824,7 +2824,7 @@ export default function WebullWorkspaceBlock({
       <Card className={cn(
         nativeView
           ? 'border-0 bg-transparent shadow-none hover:shadow-none'
-          : 'border-foreground/[0.06] bg-white shadow-[0_2px_10px_-4px_rgba(20,20,24,0.08)] hover:shadow-[0_2px_10px_-4px_rgba(20,20,24,0.08)] dark:bg-background',
+          : 'border-foreground/[0.06] bg-white shadow-sm hover:shadow-sm dark:bg-background',
       )}>
         {!nativeView && (
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">

@@ -643,7 +643,7 @@ export default function AiActivityAggregateBlock({
                   <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
                     {r.label}
                     {r.key === currentPeriodKey && (
-                      <span className="ml-1.5 text-[9px] uppercase tracking-[0.1em] text-foreground/60">now</span>
+                      <span className="ml-1.5 text-nano uppercase tracking-[0.1em] text-foreground/60">now</span>
                     )}
                   </td>
                   <td className="px-2 py-1.5">
@@ -677,7 +677,7 @@ export default function AiActivityAggregateBlock({
                   >
                     {fmtDurationMsBlock(r.durationMs)}
                     {r.chainsWithDuration < r.chains && (
-                      <span className="ml-0.5 text-amber-500/80">*</span>
+                      <span className="ml-0.5 text-warning-vivid/80">*</span>
                     )}
                   </td>
                   {anyTokens && (
@@ -817,7 +817,7 @@ export default function AiActivityAggregateBlock({
           : 'Bars show relative time per period · click a row for a summary of what was worked on'}
         {display === 'table' && anyPartial && (
           <>
-            {' '}· <span className="text-amber-500/80">*</span> partial data — some chains
+            {' '}· <span className="text-warning-vivid/80">*</span> partial data — some chains
             in that period exist only as vault markdown (no time/token data), so
             Time, Tok and At list undercount
           </>

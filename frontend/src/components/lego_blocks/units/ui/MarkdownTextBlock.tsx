@@ -25,7 +25,7 @@ const COMPONENTS: Components = {
   code: ({ children }) => <code className="bg-white/50 px-1 font-mono text-caption dark:bg-black/30">{children}</code>,
   img: ({ alt }) => <span className="italic text-foreground/60">{alt || 'image'}</span>,
   a: ({ href, children }) => (href && /^https?:\/\//i.test(href)
-    ? <a href={href} target="_blank" rel="noreferrer" className="text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">{children}</a>
+    ? <a href={href} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">{children}</a>
     : <span>{children}</span>),
 }
 
@@ -38,9 +38,9 @@ export default function MarkdownTextBlock({ text, openLink = null }: {
     ? {
         ...COMPONENTS,
         a: ({ href, children }) => (href && /^https?:\/\//i.test(href)
-          ? <a href={href} target="_blank" rel="noreferrer" className="text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">{children}</a>
+          ? <a href={href} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">{children}</a>
           : href && /\.md(?:#.*)?$/i.test(href) && !/^[a-z]+:/i.test(href)
-            ? <button type="button" onClick={() => openLink(decodeURI(href.replace(/#.*$/, '')))} className="text-left text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">{children}</button>
+            ? <button type="button" onClick={() => openLink(decodeURI(href.replace(/#.*$/, '')))} className="text-left text-link underline-offset-2 hover:underline">{children}</button>
             : <span>{children}</span>),
       }
     : COMPONENTS

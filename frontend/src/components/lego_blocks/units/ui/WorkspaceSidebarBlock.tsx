@@ -118,7 +118,7 @@ function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'vie
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         item.detail && 'h-auto py-1.5',
         // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
-        'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+        'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
         item.active ? ROW_ACTIVE : ROW_IDLE,
       )}
     >
@@ -131,7 +131,7 @@ function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'vie
         <span className={cn(
           'text-caption tabular-nums',
           place === 'group' && 'flex items-center gap-2',
-          item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70',
+          item.active ? 'text-background/80' : 'text-muted-foreground/70',
         )}>{trailingOf(item, item.active)}</span>
       )}
     </button>
@@ -266,7 +266,7 @@ export function WorkspaceSidebarBlock({
                         title={group.hint}
                         className={cn(
                           'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
-                          group.heading?.current && 'text-orange-600 dark:text-orange-400',
+                          group.heading?.current && 'text-tone-orange',
                         )}
                       >
                         <span className="truncate">{group.label}</span>

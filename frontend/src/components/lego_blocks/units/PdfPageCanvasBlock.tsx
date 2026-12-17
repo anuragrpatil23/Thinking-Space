@@ -394,8 +394,8 @@ export default function PdfPageCanvasBlock({
            reads as a card rather than as paper.
          - A soft, low shadow spread around the sheet rather than a tight drop. */
       className={cn(
-        'relative overflow-hidden shadow-[0_1px_6px_rgba(0,0,0,0.20)]',
-        'dark:shadow-[0_1px_6px_rgba(0,0,0,0.6)]',
+        'relative overflow-hidden shadow-page',
+        '',
         /* Only the text layer opts back in. Without this a drag that starts on
            the page rather than on a word selects the page box and the bitmap
            inside it — the blue block over the whole sheet. */
