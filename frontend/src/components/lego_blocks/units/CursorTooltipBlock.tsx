@@ -13,13 +13,9 @@ import { cn } from '@/lib/utils'
 import { deviceCanHoverBlock } from '@/services/lego_blocks/units/hoverCapabilityBlock'
 
 // The app's hover tooltip: a dark card anchored to the *cursor*, not to the
-// trigger's box. That distinction is the whole reason this exists — the explorer
-// row it was built for is full-width, so a box-anchored tooltip would fling
-// itself far from where you are actually pointing. It opens on a delay, follows
+// trigger's box: on a full-width row or strip a box-anchored tooltip would
+// fling itself far from where you are actually pointing. It opens on a delay, follows
 // the cursor position at open time, and clamps into the viewport before paint.
-//
-// Extracted from VaultExplorerBlock so other hover surfaces (the density strip)
-// speak the same language instead of inventing a second tooltip.
 
 const SHOW_DELAY_MS = 400
 const CURSOR_OFFSET = { x: 18, y: 32 }
@@ -32,8 +28,6 @@ interface Props {
   /** The hover target. Cloned to attach the mouse handlers, so it must be a
    *  single element that forwards DOM props. */
   children: ReactElement
-  /** Fired once when the tooltip is about to open — for lazy-loading content. */
-  onOpen?: () => void
   /** Opens immediately instead of after the delay. For surfaces where the
    *  tooltip *is* the readout (the density strip) rather than extra detail. */
   instant?: boolean
@@ -46,7 +40,6 @@ interface Props {
 export default function CursorTooltipBlock({
   content,
   children,
-  onOpen,
   instant = false,
   onMove,
   className,
@@ -72,7 +65,6 @@ export default function CursorTooltipBlock({
     cursorRef.current = { x: event.clientX, y: event.clientY }
     clearShowTimer()
     const open = () => {
-      onOpen?.()
       setPos(cursorRef.current)
       setVisible(true)
     }

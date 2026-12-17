@@ -39,7 +39,7 @@ Paths are under `frontend/src/`.
 - **Rename, move, recursive delete and copy have two roads only:** Electron's API, or the Python backend. There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
 - **A new file never takes an existing name.** Create and duplicate add " (2)", " (3)" and so on, compared without regard to capitals, because a Mac disk treats `Note.md` and `note.md` as one file. A rename or a move onto an existing name is refused instead.
 - **To list the notes, call `listMarkdownPaths` or `listMarkdownFileIndexEntries`.** They answer from the IndexedDB cache and walk the disk only if it is empty. `listMarkdownEntries` always walks.
-- `readFileTooltipMeta` reads a file's summary and dates when the pointer rests on its row. Do not move it into the listing: that would read every file in a folder to draw its names.
+- **Resting on a file shows nothing.** A card with the file's summary, its map reason and its dates used to open there; it covered the note being read and was removed (2026-12-17). `readFileSummaryOrch` stays for the graph's detail card, one file at a time.
 
 ## The folder map, `_map.md`
 
@@ -54,7 +54,7 @@ A person can give a folder an order and a reason for each file, by writing a not
 - [[Third file]]
 ```
 
-- A bullet with a wikilink is an entry. The **first** link names the file, by its name without folder or `.md`. The text after it is the reason, shown as "Why here" in the row's tooltip. A `##` heading starts a section. Nested bullets are flattened. Frontmatter, the title and plain prose are ignored, so a map can also be read as a note.
+- A bullet with a wikilink is an entry. The **first** link names the file, by its name without folder or `.md`. The text after it is the reason, for whoever reads the map; the explorer does not show it. A `##` heading starts a section. Nested bullets are flattened. Frontmatter, the title and plain prose are ignored, so a map can also be read as a note.
 - **The folder is the truth, the map only arranges it.** A file the map does not name still shows, after the rest, under "Unmapped". A name with no file behind it draws no row. Named twice, the first wins. No map, an unreadable one, or a bad line means the ordinary alphabetical list. Keep it so: a typing mistake in a map must never hide a file.
 - Matching is by exact name, capitals included, and ignores the extension.
 - `_map.md` is pinned at the top, and numbers start again in each section. Without a map, only the folder the person is in is numbered, folders first (`numberedFolderBlock`); a map outranks that.

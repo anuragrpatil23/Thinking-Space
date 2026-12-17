@@ -17,7 +17,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
-import { readFileTooltipMeta } from '@/services/orchestrators/fileSystemOrch'
+import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */
 export type VaultGraphEmphasis =
@@ -1083,8 +1083,7 @@ export default function VaultGraphCanvasBlock({
     }
     setHoverSummary(null)
     const timer = setTimeout(() => {
-      void readFileTooltipMeta(path).then(meta => {
-        const summary = meta?.summary ?? null
+      void readFileSummaryOrch(path).then(summary => {
         if (cache.size > 500) cache.clear()
         cache.set(path, summary)
         // Only surface if the card still points at the same note.

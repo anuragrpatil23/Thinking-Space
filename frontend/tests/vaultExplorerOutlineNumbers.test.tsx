@@ -7,7 +7,7 @@ import { cleanup, render, waitFor } from '@testing-library/react'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 import { EXPLORER_PERSISTENCE_PREFIX } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 
-const entry = (file: string) => ({ file, description: '' })
+const entry = (file: string) => ({ file })
 const LISTINGS = {
   '': { folders: ['mapped', 'plain'], files: ['root.md'] },
   plain: { folders: [], files: ['a.md', 'b.md'] },
@@ -20,7 +20,6 @@ const LISTINGS = {
         { title: 'Second', entries: [entry('three.md')] },
       ],
       unmapped: ['loose.md'],
-      descriptions: {},
     },
   },
 }

@@ -1,4 +1,4 @@
-import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactElement, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
@@ -82,7 +82,6 @@ import {
   SelectValue,
 } from '@/components/lego_blocks/units/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
-import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
@@ -117,7 +116,6 @@ function setPathDragDataBlock(event: ReactDragEvent, path: string, kind: 'file' 
 
 interface FolderMapEntryInfo {
   file: string
-  description: string
   missing?: boolean
   duplicate?: boolean
 }
@@ -130,7 +128,6 @@ interface FolderMapSectionInfo {
 interface FolderMapInfo {
   sections: FolderMapSectionInfo[]
   unmapped: string[]
-  descriptions: Record<string, string>
 }
 
 interface FolderEntries {
@@ -148,109 +145,6 @@ interface NodeState extends FolderEntries {
 const FOLDER_MAP_FILENAME = '_map.md'
 
 const PINNED_MAP_TOOLTIP = 'Reading map for this folder — controls the display order below.'
-
-/** Frontmatter facts shown in a row's hover tooltip (structurally matches the
- *  service's `FileTooltipMetaBlock`). */
-interface FileTooltipMeta {
-  summary?: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-/** Compact date for the tooltip, e.g. "Jul 6, 2026". Returns null on unparseable. */
-function formatTooltipDate(value?: string): string | null {
-  if (!value) return null
-  const ms = Date.parse(value)
-  if (Number.isNaN(ms)) return null
-  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-/**
- * Hover tooltip for an explorer file row. Combines several facts, all optional:
- *  - `Summary:` — the file's own frontmatter `summary:` (what the page is about),
- *    resolved lazily on first hover.
- *  - `Why here:` — the `_map.md` line's ` — ` text (why the page sits at this
- *    position in the sequence), passed in synchronously via `mapDescription`.
- *  - A tiny footer with the frontmatter created/updated dates for recency context.
- * A fixed `staticText` (the pinned `_map.md` row) overrides all. Renders nothing
- * when there's nothing to show, so files with none of these get no tooltip.
- *
- * The card, its cursor anchoring, and its viewport clamping live in
- * CursorTooltipBlock — this only decides what goes inside.
- */
-function ExplorerRowTooltip({
-  filePath,
-  staticText,
-  mapDescription,
-  resolveMeta,
-  children,
-}: {
-  filePath: string
-  staticText?: string
-  mapDescription?: string
-  resolveMeta?: (path: string) => Promise<FileTooltipMeta | null>
-  children: ReactElement
-}) {
-  const [meta, setMeta] = useState<FileTooltipMeta | null>(null)
-  // staticText rows and rows with no resolver never need a fetch.
-  const loadedRef = useRef<boolean>(staticText != null || !resolveMeta)
-
-  const load = useCallback(() => {
-    if (loadedRef.current || !resolveMeta) return
-    loadedRef.current = true
-    resolveMeta(filePath)
-      .then(setMeta)
-      .catch(() => setMeta(null))
-  }, [filePath, resolveMeta])
-
-  const summary = meta?.summary
-  const createdLabel = formatTooltipDate(meta?.createdAt)
-  const updatedLabel = formatTooltipDate(meta?.updatedAt)
-  // Only surface "Updated" when it's a real, distinct date from creation.
-  const showUpdated = !!updatedLabel && updatedLabel !== createdLabel
-  const hasDates = !!createdLabel || showUpdated
-  const hasContent = staticText != null || !!summary || !!mapDescription || hasDates
-
-  return (
-    <CursorTooltipBlock
-      onOpen={load}
-      className="space-y-2"
-      content={
-        !hasContent ? null : staticText != null ? (
-          <div className="text-ink-foreground/80">{staticText}</div>
-        ) : (
-          <>
-            {summary ? (
-              <div>
-                <span className="font-semibold uppercase tracking-wide text-micro text-success-vivid">
-                  Summary
-                </span>
-                <div className="mt-0.5 text-ink-foreground">{summary}</div>
-              </div>
-            ) : null}
-            {summary && mapDescription ? <div className="border-t border-white/10" /> : null}
-            {mapDescription ? (
-              <div>
-                <span className="font-semibold uppercase tracking-wide text-micro text-warning-vivid">
-                  Why here
-                </span>
-                <div className="mt-0.5 text-ink-foreground/80">{mapDescription}</div>
-              </div>
-            ) : null}
-            {hasDates ? (
-              <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 text-micro text-muted-foreground">
-                {createdLabel ? <span>Created {createdLabel}</span> : null}
-                {showUpdated ? <span>Updated {updatedLabel}</span> : null}
-              </div>
-            ) : null}
-          </>
-        )
-      }
-    >
-      {children}
-    </CursorTooltipBlock>
-  )
-}
 
 type ExplorerPathKind = 'file' | 'folder'
 type ExplorerActionResult = void | boolean | string | Promise<void | boolean | string>
@@ -294,13 +188,6 @@ interface VaultExplorerBlockProps {
   onDeleteFolder?: (path: string) => ExplorerActionResult
   onOpenInFinder?: (path: string) => ExplorerActionResult
   loadFileTags?: (path: string) => Promise<string[]>
-  /**
-   * Resolve a file's frontmatter facts (summary + created/updated) for its hover
-   * tooltip. Called lazily on hover (per the map-files spec, tooltips show the page's
-   * own summary, not the map line). Return null → no tooltip. When omitted, file rows
-   * have no frontmatter tooltip.
-   */
-  loadFileMeta?: (path: string) => Promise<FileTooltipMeta | null>
   selectedPath?: string | null
   onSelectFile?: (path: string) => void
   onDropNode?: (nodeUuid: string, targetPath: string) => Promise<void>
@@ -434,7 +321,6 @@ function VaultExplorerBlockInner({
   onDeleteFolder,
   onOpenInFinder,
   loadFileTags,
-  loadFileMeta,
   selectedPath = null,
   onSelectFile,
   onDropNode,
@@ -456,22 +342,6 @@ function VaultExplorerBlockInner({
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
   const storageKey = `${EXPLORER_PERSISTENCE_PREFIX}:${persistenceKey}`
 
-  // Per-session cache of file → frontmatter tooltip facts. Populated lazily on first
-  // hover; null means "loaded, nothing to show" so we don't refetch.
-  const tooltipMetaCacheRef = useRef<Map<string, FileTooltipMeta | null>>(new Map())
-  const resolveFileMeta = useCallback(async (path: string): Promise<FileTooltipMeta | null> => {
-    if (!loadFileMeta) return null
-    const cache = tooltipMetaCacheRef.current
-    if (cache.has(path)) return cache.get(path) ?? null
-    let value: FileTooltipMeta | null = null
-    try {
-      value = await loadFileMeta(path)
-    } catch {
-      value = null
-    }
-    cache.set(path, value)
-    return value
-  }, [loadFileMeta])
   const initialPersistedState = useMemo(
     () => readPersistedExplorerState(storageKey),
     [storageKey],
@@ -1557,7 +1427,6 @@ function VaultExplorerBlockInner({
         | {
             kind: 'file'
             name: string
-            description?: string
             missing?: boolean
             unmapped?: boolean
             pinned?: boolean
@@ -1584,7 +1453,6 @@ function VaultExplorerBlockInner({
             plan.push({
               kind: 'file',
               name: entry.file,
-              description: entry.description || undefined,
               index: idx + 1,
             })
           })
@@ -1651,14 +1519,9 @@ function VaultExplorerBlockInner({
           )
         } else {
           rows.push(
-            <ExplorerRowTooltip
-              key={`file-${filePath}`}
-              filePath={filePath}
-              staticText={row.pinned ? PINNED_MAP_TOOLTIP : undefined}
-              mapDescription={row.pinned ? undefined : (row.description ?? node.map?.descriptions[fileName])}
-              resolveMeta={row.pinned ? undefined : resolveFileMeta}
-            >
             <button
+              key={`file-${filePath}`}
+              title={row.pinned ? PINNED_MAP_TOOLTIP : undefined}
               type="button"
               draggable={canDragFiles}
               onDragStart={event => {
@@ -1741,8 +1604,7 @@ function VaultExplorerBlockInner({
                   />
                 )
               })()}
-            </button>
-            </ExplorerRowTooltip>,
+            </button>,
           )
         }
       })
@@ -1775,7 +1637,6 @@ function VaultExplorerBlockInner({
       searchListing,
       searchTokens,
       pendingRename,
-      resolveFileMeta,
       selectedFilePath,
       selectedFolderPath,
       pickingFolder,

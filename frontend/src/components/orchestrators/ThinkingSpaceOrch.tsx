@@ -22,7 +22,6 @@ import {
   duplicateFileOrch,
   getAbsolutePathForClipboardOrch,
   listFolderEntries,
-  readFileTooltipMeta,
   moveVaultPathOrch,
   openFileInNewTabOrch,
   openFileInNewWindowOrch,
@@ -1044,7 +1043,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             onDeleteFolder={handleExplorerDeleteFolder}
             onOpenInFinder={handleExplorerOpenInFinder}
             loadFileTags={handleExplorerLoadFileTags}
-            loadFileMeta={readFileTooltipMeta}
             onMovePath={handleExplorerMovePath}
             onOpenFolderAsNotebook={openNotebookView}
             onShowInGraph={handleExplorerShowInGraph}
@@ -1295,7 +1293,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                 <VaultExplorerBlock
                   ref={explorerHandleRef}
                   loadEntries={listFolderEntries}
-                  loadFileMeta={readFileTooltipMeta}
                   selectedPath={inlinePath}
                   sessionTelemetry={sessionTelemetry}
                   listenToGlobalSyncRefresh
