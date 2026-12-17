@@ -80,6 +80,61 @@ export function StatRowBlock({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
 }
 
+/**
+ * One figure in a strip of them: a small name, the number with a few words
+ * beside it, a line under. Quieter than a StatBlock and with no panel of its
+ * own: several sit in a StatStripBlock, or in a grid beside the thing they are
+ * about. `tone` colours the number only where good and bad are meant.
+ */
+export function StatCellBlock({ label, value, beside, sub, tone, children, className }: {
+  label: string
+  value?: ReactNode
+  /** A few words after the number: "below its high". */
+  beside?: ReactNode
+  sub?: ReactNode
+  tone?: 'up' | 'down' | 'warn' | 'none' | null
+  /** In place of the number, when the cell says something else (a status, a control). */
+  children?: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <p className="text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground">{label}</p>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+        {children ?? (
+          <span
+            className={cn(
+              'text-2xl font-semibold leading-none tracking-tight tabular-nums text-foreground',
+              tone === 'up' && 'text-success',
+              tone === 'down' && 'text-destructive',
+              tone === 'warn' && 'text-warning',
+              tone === 'none' && 'text-muted-foreground/50',
+            )}
+          >
+            {value}
+          </span>
+        )}
+        {beside && <span className="text-body text-muted-foreground">{beside}</span>}
+      </div>
+      {sub && <div className="mt-1.5 text-label leading-snug text-muted-foreground">{sub}</div>}
+    </div>
+  )
+}
+
+/**
+ * Where things stand, across the top of a page: one panel with a StatCellBlock
+ * in each part, a hairline between them, stacked where it is narrow. Two to
+ * four. Anything it is given is a part, so a status with a button can be one.
+ */
+export function StatStripBlock({ children, footer }: { children: ReactNode; /** A line under the strip, such as a failure to load. */ footer?: ReactNode }) {
+  return (
+    <WorkspacePanelBlock className="overflow-hidden">
+      <div className="flex flex-col divide-y divide-border md:flex-row md:divide-x md:divide-y-0 [&>*]:flex-1 [&>*]:px-4 [&>*]:py-3">{children}</div>
+      {footer && <div className="border-t border-border px-4 py-2 text-label">{footer}</div>}
+    </WorkspacePanelBlock>
+  )
+}
+
 export interface SummaryRowBlock {
   label: ReactNode
   value: ReactNode

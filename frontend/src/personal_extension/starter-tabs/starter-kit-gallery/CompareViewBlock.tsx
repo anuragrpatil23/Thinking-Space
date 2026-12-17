@@ -1,0 +1,140 @@
+import type { ReactNode } from 'react'
+import {
+  ChartBlock,
+  DataTableBlock,
+  DonutChartBlock,
+  NumberGridBlock,
+  StatCellBlock,
+  StatStripBlock,
+  TabSectionBlock,
+  TableTreeCellBlock,
+  WorkspacePanelBlock,
+  formatTabMoneyBlock,
+} from '@/components/kit'
+
+// The gallery's numbers: charts that mix and mark, a table whose years fold and
+// whose rows sit under one another, a grid of figures, shares of a whole.
+
+interface Bed { id: string; name: string; year: string; cost: number; harvest: number; plants?: Bed[] }
+
+const BEDS: Bed[] = [
+  { id: 'south', name: 'South bed', year: '2026', cost: 64, harvest: 41, plants: [
+    { id: 'tomato', name: 'Tomatoes', year: '2026', cost: 38, harvest: 30 },
+    { id: 'pepper', name: 'Peppers', year: '2026', cost: 26, harvest: 11 },
+  ] },
+  { id: 'pots', name: 'Pots by the door', year: '2026', cost: 22, harvest: 9 },
+  { id: 'north', name: 'North bed', year: '2025', cost: 51, harvest: 18 },
+]
+
+const sum = (beds: Bed[], of: 'cost' | 'harvest') => beds.reduce((total, bed) => total + bed[of], 0)
+const totals = (year: string) => {
+  const own = BEDS.filter(bed => bed.year === year)
+  return { cost: formatTabMoneyBlock(sum(own, 'cost')), harvest: `${sum(own, 'harvest')} lb` }
+}
+
+const WEEKS = [2, 4, 7, 6, 9, 12, 8, 5].map((picked, index) => ({ week: index + 1, picked, usual: [3, 4, 5, 6, 8, 9, 8, 6][index] }))
+const NET = [{ year: '2023', net: -40 }, { year: '2024', net: -12 }, { year: '2025', net: 18 }, { year: '2026', net: 31 }]
+
+function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <TabSectionBlock title={title}>
+      <p className="mx-1 -mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
+      {children}
+    </TabSectionBlock>
+  )
+}
+
+export default function CompareViewBlock() {
+  return (
+    <>
+      <Part title="Where things stand" note="StatStripBlock, StatCellBlock. Two to four figures in one quiet strip.">
+        <StatStripBlock>
+          <StatCellBlock label="Picked" value="53 lb" beside="this year" sub="Last year: 18 lb by now" tone="up" />
+          <StatCellBlock label="Spent" value="$86" beside="on seed and soil" sub="South bed: $64" />
+          <StatCellBlock label="Waiting" value="–" tone="none" sub="Nothing to water until Friday" />
+        </StatStripBlock>
+      </Part>
+
+      <Part title="A chart that mixes and marks" note="ChartBlock with a series drawn as a dashed line, a target range and a line at one week (marks).">
+        <ChartBlock
+          kind="bar"
+          data={WEEKS}
+          xKey="week"
+          formatX={week => `Week ${week}`}
+          formatValue={pounds => `${pounds} lb`}
+          series={[{ key: 'picked', label: 'Picked' }, { key: 'usual', label: 'A usual year', draw: 'line', dash: 'dashed', dots: false }]}
+          marks={[{ kind: 'area', y: [8, 10], label: 'what we eat', color: 'hsl(var(--success))' }, { kind: 'line', x: 6, label: 'heat wave', dash: 'dotted' }]}
+        />
+      </Part>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Part title="A colour and an amount per bar" note="ChartBlock: colorOf, valueLabel.">
+          <ChartBlock
+            kind="bar"
+            data={NET}
+            xKey="year"
+            y={{ domain: [-55, 45], format: value => `$${Math.round(value)}` }}
+            formatValue={value => formatTabMoneyBlock(value)}
+            series={[{ key: 'net', label: 'Saved against the shop', round: 'all', colorOf: row => (Number(row.net) >= 0 ? 'hsl(var(--success))' : 'hsl(var(--destructive))'), valueLabel: value => `$${value}` }]}
+            marks={[{ kind: 'line', y: 0 }]}
+          />
+        </Part>
+        <Part title="Shares of one whole" note="DonutChartBlock. The point of it goes in the hole.">
+          <WorkspacePanelBlock className="flex justify-center p-4">
+            <DonutChartBlock
+              className="h-[220px] w-[300px]"
+              inner={56}
+              outer={82}
+              formatValue={pounds => `${pounds} lb`}
+              labelOf={slice => ({ primary: slice.label, secondary: `${slice.value} lb` })}
+              slices={[
+                { key: 'tomato', label: 'Tomatoes', value: 30, color: 'hsl(var(--destructive))' },
+                { key: 'pepper', label: 'Peppers', value: 11, color: 'hsl(var(--warning))' },
+                { key: 'pots', label: 'Herbs', value: 9, color: 'hsl(var(--success))' },
+              ]}
+            >
+              <span className="text-title font-semibold tabular-nums">50 lb</span>
+              <span className="text-caption text-muted-foreground">picked</span>
+            </DonutChartBlock>
+          </WorkspacePanelBlock>
+        </Part>
+      </div>
+
+      <Part title="A table that folds" note="DataTableBlock: groups with totals and foldGroups, childrenOf for rows under rows, TableTreeCellBlock for their first cell.">
+        <DataTableBlock
+          rows={BEDS}
+          rowKey={bed => bed.id}
+          childrenOf={bed => bed.plants ?? []}
+          groups={['2026', '2025'].map(year => ({ id: year, label: year, totals: totals(year) }))}
+          groupOf={bed => bed.year}
+          foldGroups
+          groupStartsOpen={year => year === '2026'}
+          columns={[
+            { key: 'name', header: 'Bed', cell: (bed, place) => <TableTreeCellBlock place={place}>{bed.name}</TableTreeCellBlock> },
+            { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc', cell: bed => formatTabMoneyBlock(bed.cost) },
+            { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', cell: bed => `${bed.harvest} lb` },
+          ]}
+        />
+      </Part>
+
+      <Part title="A grid of figures" note="NumberGridBlock. Read by its two headings; nothing in it sorts or opens.">
+        <WorkspacePanelBlock className="p-4">
+          <NumberGridBlock
+            corner="Pounds picked"
+            columns={[
+              { key: 's25', label: 'South', over: ['2025'] },
+              { key: 'n25', label: 'North', over: ['2025'] },
+              { key: 's26', label: 'South', over: ['2026'], active: true },
+              { key: 'n26', label: 'North', over: ['2026'] },
+            ]}
+            rows={[
+              { key: 'tomato', label: 'Tomatoes', strong: true, cells: [12, 4, 30, null] },
+              { key: 'expected', label: 'We expected', kind: 'under', cells: [15, 5, 24, null] },
+              { key: 'pepper', label: 'Peppers', cells: [null, 6, 11, null] },
+            ]}
+          />
+        </WorkspacePanelBlock>
+      </Part>
+    </>
+  )
+}

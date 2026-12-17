@@ -26,6 +26,7 @@ change to one file.
 | surfaces | `bg-background`, `bg-card`, `bg-muted`, `bg-accent` | `bg-zinc-100`, `bg-[#f5f5f5]` |
 | lines | `border-border` (the default), `divide-border` | `border-gray-200` |
 | error, success, warning | `text-destructive`, `text-success`, `text-warning`; soft fills `bg-success/10`, borders `border-warning/30` | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
+| current, live, or the one picked | `text-info`, `bg-info/10`, `border-info/30` | `text-sky-700 dark:text-sky-400`, `bg-sky-50` |
 | font size | `text-micro` 10px, `text-caption` 11px, `text-label` 12px, `text-body` 13px, `text-title` 15px, `text-heading` 20px; Tailwind's `text-lg` and up for larger | `text-[11.5px]` |
 | shadow | `shadow-hairline` (a 0.5px edge), `shadow-edge` (a sidebar's side), `shadow-float` (a popover), `shadow-modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 

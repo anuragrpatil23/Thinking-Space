@@ -45,6 +45,8 @@
     --success-foreground: 0 0% 100%;
     --warning: var(--ltm-theme-warning-hsl, 26 90% 37%);
     --warning-foreground: 0 0% 100%;
+    --info: var(--ltm-theme-info-hsl, 201 96% 32%);
+    --info-foreground: 0 0% 100%;
     --shadow-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.09);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.18);
     --shadow-float: 0 6px 24px -8px rgba(0, 0, 0, 0.18);
@@ -82,6 +84,8 @@
     --success-foreground: 0 0% 9%;
     --warning: var(--ltm-theme-warning-hsl, 43 96% 56%);
     --warning-foreground: 0 0% 9%;
+    --info: var(--ltm-theme-info-hsl, 198 93% 60%);
+    --info-foreground: 0 0% 9%;
     --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
   }

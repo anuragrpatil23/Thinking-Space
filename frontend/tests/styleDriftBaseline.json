@@ -325,12 +325,6 @@
   "statusColour": 12,
   "pixelFontSize": 1
  },
- "components/lego_blocks/units/ui/ChartBlock.tsx": {
-  "pixelFontSize": 1
- },
- "components/lego_blocks/units/ui/ChartCanvasBlock.tsx": {
-  "pixelFontSize": 2
- },
  "components/lego_blocks/units/ui/DataTableBlock.tsx": {
   "grey": 1,
   "statusColour": 5

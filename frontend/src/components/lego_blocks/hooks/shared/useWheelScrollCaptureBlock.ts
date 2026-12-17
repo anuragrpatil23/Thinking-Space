@@ -22,6 +22,9 @@ import { useEffect } from 'react'
  * never starts moving the board; to move the board, move the pointer off it. A
  * container that doesn't overflow at all, and a pinch, still go to the canvas.
  *
+ * `'sideways'` is for a wide table on a page that scrolls down (which itself sits
+ * over a board): a sideways swipe is the table's, an up-and-down one the page's.
+ *
  * The listener is attached natively (non-passive) so preventDefault can stop the
  * canvas from also handling the wheel. Re-attaches when `ready` changes so it
  * still binds if the scroll container mounts after the first render (e.g. behind
@@ -29,13 +32,21 @@ import { useEffect } from 'react'
  */
 export function useWheelScrollCaptureBlock(
   ref: React.RefObject<HTMLElement | null>,
-  axis: 'x' | 'y' | 'both',
+  axis: 'x' | 'y' | 'both' | 'sideways',
   ready = true,
 ): void {
   useEffect(() => {
     const el = ref.current
     if (!el || !ready) return
     const onWheel = (e: WheelEvent) => {
+      if (axis === 'sideways') {
+        if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+        if (el.scrollWidth - el.clientWidth <= 1) return
+        e.preventDefault()
+        e.stopPropagation()
+        el.scrollLeft += e.deltaX
+        return
+      }
       if (axis === 'both') {
         if (e.ctrlKey || e.metaKey) return // a pinch zooms the canvas
         const overflowX = el.scrollWidth - el.clientWidth > 1

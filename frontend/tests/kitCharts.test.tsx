@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { cloneElement, type ReactElement } from 'react'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ChartLegendBlock } from '@/components/kit'
+import ChartCanvasBlock, { CHART_SERIES_COLORS_BLOCK, chartBarLabelYBlock, chartShownSeriesBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
+import DonutCanvasBlock, { donutLabelPlaceBlock } from '@/components/lego_blocks/units/ui/DonutCanvasBlock'
+
+// jsdom measures every box as zero, and a chart in a box of no size draws nothing.
+vi.mock('recharts', async (original) => ({
+  ...(await original<typeof import('recharts')>()),
+  ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children as ReactElement<{ width: number; height: number }>, { width: 400, height: 200 }),
+}))
+
+afterEach(cleanup)
+
+const DATA = [{ day: 1, a: 4, b: 2 }, { day: 2, a: -3, b: 3 }, { day: 3, a: 6, b: null }]
+const x = { scale: 'number' as const }
+
+describe('ChartCanvasBlock', () => {
+  it('draws bars against a dashed line, and points of their own shape, on one scale', () => {
+    const { container } = render(
+      <ChartCanvasBlock kind="bar" data={DATA} xKey="day" series={[{ key: 'a', label: 'Today' }, { key: 'b', label: 'Usual', draw: 'line', shape: 'step', dash: 'dashed', color: '#123456' }]} />,
+    )
+    expect(container.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(3)
+    const line = container.querySelector('.recharts-line-curve')!
+    expect(line.getAttribute('stroke')).toBe('#123456')
+    expect(line.getAttribute('stroke-dasharray')).toBe('4 3')
+    expect(container.textContent).toContain('Usual')
+  })
+
+  it('colours and labels each bar by its row', () => {
+    const { container } = render(
+      <ChartCanvasBlock kind="bar" bare data={DATA} xKey="day" y={{ domain: [-5, 8] }} series={[{ key: 'a', label: 'Net', round: 'all', colorOf: row => (Number(row.a) >= 0 ? 'green' : 'red'), opacityOf: row => (row.day === 1 ? 1 : 0.5), valueLabel: value => `$${value}` }]} />,
+    )
+    const bars = [...container.querySelectorAll('.recharts-bar-rectangle path')]
+    expect(bars.map(bar => bar.getAttribute('fill'))).toEqual(['green', 'red', 'green'])
+    expect(bars.map(bar => bar.getAttribute('fill-opacity'))).toEqual(['1', '0.5', '0.5'])
+    expect(container.textContent).toContain('$-3')
+  })
+
+  it('draws lines, stretches and dots that are not data', () => {
+    const { container } = render(
+      <ChartCanvasBlock
+        kind="line" bare grid data={DATA} xKey="day" x={x} series={[{ key: 'a', label: 'Price', dots: false }, { key: 'b', label: 'Guess', draw: 'points', mark: 'diamond' }]}
+        marks={[{ kind: 'line', x: 2, label: 'today', dash: 'dotted' }, { kind: 'area', y: [1, 3], color: 'green', label: 'Your value', edge: true }, { kind: 'dot', x: 1, y: 4 }]}
+      />,
+    )
+    expect(container.querySelector('.recharts-reference-line-line')!.getAttribute('stroke-dasharray')).toBe('2 3')
+    expect(container.querySelector('.recharts-reference-area-rect')!.getAttribute('fill')).toBe('green')
+    expect(container.querySelector('.recharts-reference-dot')).toBeTruthy()
+    expect(container.textContent).toContain('Your value')
+    expect(container.querySelectorAll('.recharts-scatter-symbol').length).toBeGreaterThan(0)
+  })
+
+  it('keeps the six kit colours by place, and shows more only with a colour of their own', () => {
+    const series = Array.from({ length: 8 }, (_, at) => ({ key: String(at), color: at === 7 ? { light: 'pink', dark: 'red' } : undefined }))
+    const shown = chartShownSeriesBlock(series, true)
+    expect(shown.map(entry => entry.color)).toEqual([...CHART_SERIES_COLORS_BLOCK.dark, 'red'])
+  })
+
+  it('writes a bar\'s amount past its end, whichever way its height is given', () => {
+    expect(chartBarLabelYBlock(5, 40, 60)).toBe(35)
+    expect(chartBarLabelYBlock(-5, 100, 30)).toBe(142)
+    expect(chartBarLabelYBlock(-5, 130, -30)).toBe(142)
+  })
+})
+
+describe('DonutCanvasBlock and the legend', () => {
+  it('draws a slice each, names only those told to, and reads away from the ring', () => {
+    const { container } = render(<DonutCanvasBlock slices={[{ key: 'a', label: 'NVDA', value: 90, color: 'teal' }, { key: 'b', label: 'MU', value: 10, color: 'tan', opacity: 0.5 }]} labelOf={slice => (slice.value > 50 ? { primary: slice.label, secondary: '90%' } : null)} />)
+    expect([...container.querySelectorAll('.recharts-pie-sector path')].map(path => path.getAttribute('fill'))).toEqual(['teal', 'tan'])
+    expect(container.textContent).toContain('NVDA')
+    expect(container.textContent).not.toContain('MU')
+    expect(donutLabelPlaceBlock(0, 0, 0, 86)).toMatchObject({ x: 100, anchor: 'start' })
+    expect(donutLabelPlaceBlock(0, 0, 180, 86).anchor).toBe('end')
+  })
+
+  it('draws the key as the chart draws the thing', () => {
+    const { container } = render(<ChartLegendBlock items={[{ label: 'Path', color: 'green', mark: 'dotted' }, { label: 'Quarter', color: 'grey', mark: 'square' }]} />)
+    expect(container.querySelector('.border-dotted')).toBeTruthy()
+    expect(container.textContent).toBe('PathQuarter')
+  })
+})

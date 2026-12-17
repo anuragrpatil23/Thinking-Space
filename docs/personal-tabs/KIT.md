@@ -25,6 +25,9 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show when things happened, month by month | `MonthStripBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show things to compare across columns | `DataTableBlock` |
+| show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
+| show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell in a `TableTreeCellBlock` |
+| fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
 | show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
 | show things moving through stages | `BoardBlock` |
@@ -36,6 +39,10 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show what happened, in order | `TimelineBlock` |
 | show one important number | `StatBlock` in a `StatRowBlock` |
 | show a number changing over time | `ChartBlock` (`kind="line"`) |
+| show bars against a line, a target range, "today", a bar per gain or loss | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks` |
+| show shares of one whole | `DonutChartBlock` |
+| name what a chart draws, in a heading of your own | `ChartLegendBlock` |
+| show where things stand, two to four figures in one quiet strip | `StatCellBlock` in a `StatStripBlock` |
 | show a small trend beside a number | `SparklineBlock` |
 | show progress toward something | `ProgressBarBlock` |
 | show the facts about one thing | `SummaryPanelBlock` (rows of label and value; `WorkspaceFactRowBlock` for one row) |
@@ -115,6 +122,92 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `InspectorPanelBlock` | Something is selected on a board (or a row) and the person wants to see how it connects while still using the board. Goes in `TabWorkspaceBlock`'s `inspector`. Props `meta`, `title`, `action` (one button, usually "Read it"), `onClose`; inside it `InspectorSectionBlock`s ("Led here by", "Led to") holding `InspectorLinksBlock` (`InspectorLinkBlock[]`: `key, kind, label, note, onOpen`). | Reading at length, or a form. |
 | `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
 | `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. | Editing. |
+| `markdownTableComponentsBlock` | You render markdown yourself (a page with its own headings or links) and its tables should look like the app's: spread it into react-markdown's `components`. `look` is `lines` (in running text) or `panel` (in a hairline frame); `size`; `className` for margins. `MarkdownTableBlock` is the box and table alone, for drawing one kind of table another way. | Rows you hold as data: `DataTableBlock`. |
+
+## Showing things
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `DataTableBlock` | More than three things to compare across rows. Sorts on header click. Props `rows`, `columns` (`DataTableColumnBlock[]`), `rowKey`, `onRowClick`, `rowActions`, `groups` with `groupOf`, `initialSort`, `empty`, `footer`, `dense`. Mark columns `hideOnPhone` until two or three remain. Numbers get `align: 'right'`. Everything else it can do is in [What the table can do](#what-the-table-can-do). | Things with one name and one detail. A fixed grid of figures: `NumberGridBlock`. |
+| `TableTreeCellBlock` | The first cell of a table whose rows sit under one another: set in by depth, joined by a line, with the fold arrow. Give it the `place` (a `DataTableRowPlaceBlock`) that a column's `cell` receives. | A table with no rows under rows. |
+| `NumberGridBlock` | Figures read by two headings: years across and measures down, prices against dates. `columns` (`NumberGridColumnBlock[]`: `label`, `over` for headings above it that neighbours share, `active` for the one looked at, `onPick`), `rows` (`NumberGridRowBlock[]`: `label`, `cells`, `strong`, `kind` `heading` or `under`). A cell is a value or a `NumberGridCellBlock` (`value`, `title`, `tip`, `className`, `style`, `onClick`); `null` shows a dash. `look="tiles"` tints each cell by its amount; `pinLabels`, `maxHeight` with `centerRow`, `minWidth`, `size="sm"`, `fit="content"`, `headings="quiet"`. No panel of its own. | Rows to sort, open or act on: `DataTableBlock`. |
+| `TableCellBlock` |
+| group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
+| show a state or a label on a thing | `ChipBadgeBlock` |
+| show a line or two the AI wrote (bold and headings only) | `LightMarkdownTextBlock` |
+| open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
+| add or edit one thing in a form | `SidePanelBlock` |
+| look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
+| ask a short question before going on | `DialogBlock` |
+| confirm something that cannot be undone | `ConfirmDialogBlock` |
+| offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
+| offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
+| offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
+| switch between the tab's views | sidebar items (`sections`) |
+| switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
+| handle loading, empty and failed | `DataStateBlock` (wraps all three) |
+| say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
+| say something that stays | `BannerBlock` |
+| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … |
+| keep a set of things, one note each | `defineTabCollectionOrch` + `useTabRecordsBlock` |
+| keep things that each gather their own files | `defineTabThingsOrch` + `useTabThingsBlock` |
+| keep a running log of entries | `defineTabLogOrch` + `useTabLogBlock` |
+| keep one row a day | `defineTabLogOrch` with `key: 'day'` |
+| keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
+| keep the tab's own choices | `useTabSettingsBlock` |
+| remember something for this visit only | `useSessionStateBlock` |
+| do something slow from a button | `useTabTaskBlock` |
+| ask the AI | `askTabAiOrch` |
+| read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
+| call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
+| find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
+| let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
+| write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
+
+## Declaring a tab
+
+| Piece | What it is |
+|---|---|
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. |
+| `personalTabRouteBlock` | The address of a tab, from its id (`/tools/tab/<id>`). Rarely needed. |
+| `PersonalTabManifestBlock` | The type of that object. |
+
+## The tab's frame and its pages
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`, `inspector` (a column at the right for what is selected on the page). With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
+| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, trailing, active, onSelect`). `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds, and with `heading` its name is itself a link: for a few projects, each with its own views (si-research's sidebar). | — |
+| `TabPageBlock` | Each view and each thing's page. Props `title`, `description` (one line under it), `meta` (small text on the right), `actions`, `toolbar`, `aside` (the summary column). | Setting margins or the ground: the frame does that. |
+| `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
+| `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
+| `WorkspaceSectionLabelBlock` | The small grey label alone, when `TabSectionBlock` does not fit. | — |
+| `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count?, icon?, title? }`; `size` is `sm` (toolbar), `md` (form row) or `lg` (touch). The app's only segmented control. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
+| `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group. | A whole set of facts: `SummaryPanelBlock`. |
+| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
+| `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
+| `DialogBlock` | A short question or a one- to three-field form that must be answered first. `onSubmit` makes it a form (Enter submits); `busy` holds it open while work runs. | Anything long. |
+| `ConfirmDialogBlock` | Something that cannot be put back: clearing a whole list, sending. `confirmLabel` is the verb ("Clear history"), never "OK". | Removing one item. The data hooks already offer Undo, which is better than asking. |
+| `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
+| `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
+| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
+| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
+
+## A board on a canvas, and what is selected on it
+
+These are si-research's and F9's boards, made general. A board answers "how do these connect, and in what order did they happen"; a table cannot.
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `LinkedBoardBlock` | Things grew out of one another and that is what the person wants to see: pale boxes joined by arrows, time running down, the day in handwriting at the left. Props `title`, `layout`, `boxOf` (id → a `LinkedBoardBoxBlock`: `kind, title, fill, parked, note, branches`), `isDashedLink`, `selected`, `onSelect`, `onToggleBranch`. `fill` is a `BoardFillBlock` name (`mint`, `cyan`, `lavender`, `pink`, `amber`, `idea`, …): one fill per kind of thing, the same everywhere. | Things with no links between them: that is a table or a `BoardBlock`. |
+| `layoutLinkedBoardBlock` | Works out where each box goes, from `LinkedBoardNodeBlock`s (`id, day, parents`). Returns a `LinkedBoardLayoutBlock`. Wrap in `useMemo`. Places are never stored: they follow the links. | — |
+| `BoardSheetBlock` | The canvas a board sits on: drag to move, pinch or ctrl-scroll to zoom, a small map in the corner, dots that can be turned off. Pass `canvas`, `fill`, and `dots` / `onDotsChange` from `useBoardDotsBlock()`. | Anything that is not a board. |
+| `useBoardDotsBlock` | The person's dots setting, the same on every board: `const [dots, setDots] = useBoardDotsBlock()`. | — |
+| `BoardPageBlock` | A view whose board is the whole page: one slim bar that never moves (title, actions) and the canvas under it, edge to edge. Pass `canvas`, `onBack={null}`, `backLabel=""`, `title`, `actions`. Use it in place of `TabPageBlock` for that view. | A page with other content than the board. |
+| `InspectorPanelBlock` | Something is selected on a board (or a row) and the person wants to see how it connects while still using the board. Goes in `TabWorkspaceBlock`'s `inspector`. Props `meta`, `title`, `action` (one button, usually "Read it"), `onClose`; inside it `InspectorSectionBlock`s ("Led here by", "Led to") holding `InspectorLinksBlock` (`InspectorLinkBlock[]`: `key, kind, label, note, onOpen`). | Reading at length, or a form. |
+| `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
+| `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. | Editing. |
+| `markdownTableComponentsBlock` | You render markdown yourself (a page with its own headings or links) and its tables should look like the app's: spread it into react-markdown's `components`. `look` is `lines` (in running text) or `panel` (in a hairline frame); `size`; `className` for margins. `MarkdownTableBlock` is the box and table alone, for drawing one kind of table another way. | Rows you hold as data: `DataTableBlock`. |
 
 ## Showing things
 
@@ -131,10 +224,55 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `CalendarMonthBlock` | The date is the point: appointments, due dates. Hold the month with `useState(monthOfTabDayBlock())`. | A history: that is `TimelineBlock`. |
 | `TimelineBlock` | What happened, day by day, read as a story. Takes `TimelineItemBlock[]`. | Numbers to compare. |
 | `StatBlock` in `StatRowBlock` | Two to four headline numbers across the top of a page, when there is no summary column. `trend` (`StatTrendBlock`) needs `good` set when up is not obviously good. `unit` sets a unit small beside the number ("30 mi"). | More than four: then none reads as important. |
-| `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). At most six series (`ChartSeriesBlock[]`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. | One number, or two measures in different units (two charts). |
+| `StatStripBlock` + `StatCellBlock` | Where things stand, across the top of a working page: one panel, two to four parts. A cell takes `label`, `value`, `beside` ("below its high"), `sub`, `tone`, or `children` in place of the number. A `StatCellBlock` also stands alone beside the thing it is about. | Headline numbers of an overview: `StatBlock`. |
+| `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). Up to six series (`ChartSeriesBlock[]`; more if each has its own `color`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. Everything else is in [What the chart can do](#what-the-chart-can-do). | One number, or two measures in different units (two charts). |
+| `ChartLegendBlock` | The key to a `bare` chart, in your own heading. `items` (`ChartLegendItemBlock[]`: `label`, `color`, `mark`: `dot`, `square`, `diamond`, `line`, `dashed`, `dotted`). | A chart with its own legend. |
+| `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones, `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
 | `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
 | `LightMarkdownTextBlock` | A line or two from the AI: bold, `code` and headings only, everything else as typed. | A note's text: `MarkdownTextBlock`. |
+
+### What the table can do
+
+All on `DataTableBlock`; each is off until asked for.
+
+| To… | Use |
+|---|---|
+| fold groups, with their totals on their line | `foldGroups`, `groupStartsOpen`; on a `DataTableGroupBlock`, `totals` (by column key), `totalTips`, `count`, `note` |
+| keep the groups only for the sorts they mean something in | `groupSorts={['written']}`: any other sort gives one flat list |
+| put rows under rows | `childrenOf` (only top rows sort); `rowFolds` for ones that fold on a click |
+| keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
+| keep the header in view | `maxHeight` (the table scrolls), or `headerSticksToPage` (the page scrolls; set `tableWidth` and widths) |
+| set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
+| say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it), `rowTitle`, `rowClassName` |
+| say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
+| change what a cell does | on the column: `onCellClick`, `span` (runs across the next ones), `blank` (in place of "—"), `sortFirst: 'desc'` |
+| show only the first few | `limit`, with a "Show 12 more" line |
+| set it inside a panel or sheet of your own | `bare` |
+| put runs of rows under day strips | `groupStyle="band"` |
+| open your own menu on right-click | `onRowContextMenu` |
+| use it on a board or a zoom surface | `captureWheel`, `scrollsInParent` |
+
+### What the chart can do
+
+On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
+
+| To… | Use |
+|---|---|
+| mix bars, lines and points | `draw` on a series |
+| show what is expected or compared against | `dash` (`dashed`, `dotted`), a thinner `width`, `opacity` |
+| show something that holds until it changes | `shape: 'step'` |
+| colour each bar by what it is, or light the one picked | `colorOf`, `opacityOf` |
+| write the amounts on the bars | `valueLabel` |
+| pile parts into one bar | the same `stack` name on each, `round` on the top and bottom ones |
+| mark a day, an average, a target range or an act | `marks` (`ChartMarkBlock[]`: `kind` `line`, `area` or `dot`) |
+| place points by value, so a gap in time looks like one | `x={{ scale: 'time' }}` (or `'number'`) |
+| shorten the axis words | `y={{ format }}`, `formatXTitle` for the tooltip |
+| say more in the tooltip | `tooltip` |
+| go somewhere on a click | `onPick` |
+| draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |
+
+A colour is one value or a `ChartColorBlock` with one for each mode.
 
 ## Nothing to show, still loading, something broke
 

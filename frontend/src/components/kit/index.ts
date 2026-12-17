@@ -40,17 +40,29 @@ export {
   type RecordPanelOutlineRowBlock,
 } from '@/components/lego_blocks/units/ui/RecordPanelBlock'
 export { default as MarkdownTextBlock } from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
+export { MarkdownTableBlock, markdownTableComponentsBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 
 // ── Showing things ──
-export { DataTableBlock, TableCellBlock, type DataTableColumnBlock, type DataTableGroupBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+export { DataTableBlock, TableCellBlock, TableTreeCellBlock, type DataTableColumnBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
 export { BoardBlock, type BoardColumnBlock } from '@/components/lego_blocks/units/ui/BoardBlock'
 export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
 export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
-export { SummaryPanelBlock, StatBlock, StatRowBlock, type SummaryRowBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
-export { ChartBlock, SparklineBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
+export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, StatCellBlock, type SummaryRowBlock, type StatTrendBlock } from '@/components/lego_blocks/units/ui/StatBlock'
+export {
+  ChartBlock,
+  ChartLegendBlock,
+  DonutChartBlock,
+  SparklineBlock,
+  type ChartSeriesBlock,
+  type ChartMarkBlock,
+  type ChartColorBlock,
+  type ChartLegendItemBlock,
+  type DonutSliceBlock,
+} from '@/components/lego_blocks/units/ui/ChartBlock'
 export { default as ChipBadgeBlock, type ChipColorBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 

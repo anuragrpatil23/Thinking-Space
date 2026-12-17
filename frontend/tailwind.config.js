@@ -64,6 +64,10 @@ export default {
           DEFAULT: "hsl(var(--warning) / <alpha-value>)",
           foreground: "hsl(var(--warning-foreground))",
         },
+        info: {
+          DEFAULT: "hsl(var(--info) / <alpha-value>)",
+          foreground: "hsl(var(--info-foreground))",
+        },
       },
       /* The type scale (docs/contracts/UI-STYLES.md). Steps are the pixel
          sizes the app used most, so moving text-[11px] to text-caption keeps
