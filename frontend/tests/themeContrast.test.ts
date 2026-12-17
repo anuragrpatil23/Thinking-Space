@@ -230,12 +230,24 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         if (surface < 1.15) low.push(`menu on ${page}: ${surface.toFixed(2)}`)
         if (edge < 1.3) low.push(`edge on ${page}: ${edge.toFixed(2)}`)
       }
-      // In a menu the destructive text is its stronger step (themes/popover.css).
-      for (const text of ['--foreground', '--muted-foreground', '--destructive-strong']) {
+      for (const text of ['--foreground', '--muted-foreground']) {
         const ratio = contrast(rgb(vars, text), menu)
         if (ratio < 4.5) low.push(`${text} in a menu: ${ratio.toFixed(2)}`)
       }
       if (contrast(rgb(vars, '--raised'), menu) < 1.2) low.push('a hovered row in a menu')
+    }
+    expect(low).toEqual([])
+  })
+
+  it('a row under the pointer or the keyboard reads in a menu, a red one too', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      const row = rgb(vars, dark ? '--raised' : '--muted')
+      for (const [name, ratio] of [
+        ['text', contrast(rgb(vars, '--foreground'), row)],
+        ['quiet text', contrast(over(rgb(vars, '--foreground'), 0.75, row), row)],
+        ['red', contrast(rgb(new Map(dark ? declared(['.dark .ltm-popover']) : vars), '--destructive'), row)],
+      ] as Array<[string, number]>) if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
