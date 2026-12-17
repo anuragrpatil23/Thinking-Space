@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { ChevronDown, ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import {
   parseMarkdownTableOfContentsBlock,
   type MarkdownTableOfContentsItemBlock,
@@ -15,13 +16,37 @@ interface MarkdownSectionContentsBlockProps {
   content: string
   /** The note's scroll container; headings are read from it as it scrolls. */
   container: HTMLElement | null
-  /** The pinned strip this button sits in: a heading counts as "being read"
-   *  once it has scrolled up to the strip, and the section rows hang off it. */
+  /** The pinned strip this button sits in, which the section rows hang off. */
   stripRef: RefObject<HTMLElement | null>
+  /** The strip is a small pill over the note, not a bar across it. The rows are
+   *  then a sheet as wide as their titles, up to the strip's own width. */
+  floating?: boolean
   onSelectHeading: (heading: MarkdownTableOfContentsItemBlock) => void
 }
 
 type StackScope = 'all' | 'section'
+
+/** The line that decides which heading is being read, from the top of the
+ *  note's window. A third of the way down, where a click on a heading puts it
+ *  (`scrollViewToHeading`): higher up, the heading just clicked was never the
+ *  one marked. The end of a note cannot scroll that far, so over the last
+ *  stretch the line moves down to meet it. */
+export function markdownReadingLineBlock({ scrollTop, scrollHeight, clientHeight }: {
+  scrollTop: number
+  scrollHeight: number
+  clientHeight: number
+}): number {
+  const left = Math.max(0, scrollHeight - clientHeight - scrollTop)
+  // Nothing to scroll, so nothing is further on than the rest.
+  if (scrollHeight <= clientHeight) return clientHeight / 3
+  return Math.max(clientHeight / 3, clientHeight - left)
+}
+
+/** The whole title as a tooltip, only where the row has cut it. */
+function showCutTitle(event: PointerEvent<HTMLButtonElement>) {
+  const text = event.currentTarget.lastElementChild
+  if (text) event.currentTarget.title = text.scrollWidth > text.clientWidth ? text.textContent ?? '' : ''
+}
 
 function readPreference(key: string): string | null {
   try {
@@ -65,6 +90,7 @@ export default function MarkdownSectionContentsBlock({
   content,
   container,
   stripRef,
+  floating = false,
   onSelectHeading,
 }: MarkdownSectionContentsBlockProps) {
   const rows = useMemo(() => buildMarkdownSectionRowsBlock(parseMarkdownTableOfContentsBlock(content)), [content])
@@ -74,36 +100,43 @@ export default function MarkdownSectionContentsBlock({
   // Opened above the first section while narrowed: there is no section to
   // show yet, so the whole note stands in until the stack is closed.
   const [widened, setWidened] = useState(false)
+  // The heading just clicked is the one being read until the person scrolls,
+  // also where the note ends before it could reach the line.
+  const chosenRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!container) return
     let frame = 0
     const compute = () => {
       frame = 0
-      const strip = stripRef.current
-      // A fixed line just under the strip — deliberately not under the pinned
-      // rows, whose height changes with the section and would move the line
-      // that decides the section.
-      const line = (strip?.getBoundingClientRect().bottom ?? container.getBoundingClientRect().top) + 12
+      const box = container.getBoundingClientRect()
+      const line = Math.max(box.top + markdownReadingLineBlock(container), stripRef.current?.getBoundingClientRect().bottom ?? 0) + 12
       let next: string | null = null
       for (const heading of Array.from(container.querySelectorAll<HTMLElement>('[data-markdown-heading-id]'))) {
         if (heading.getBoundingClientRect().top > line) break
         next = heading.dataset.markdownHeadingId ?? null
       }
-      setActiveId((previous) => (previous === next ? previous : next))
+      setActiveId(chosenRef.current ?? next)
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(compute)
     }
+    const letGo = () => { chosenRef.current = null }
+    const byHand = ['wheel', 'touchmove', 'pointerdown'] as const
+    for (const name of byHand) container.addEventListener(name, letGo, { passive: true })
+    window.addEventListener('keydown', letGo)
     container.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     schedule()
     return () => {
+      for (const name of byHand) container.removeEventListener(name, letGo)
+      window.removeEventListener('keydown', letGo)
       container.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [container, rows, stripRef])
+    // Opening looks again: the note's headings get their ids after this first runs.
+  }, [container, rows, stackOpen, stripRef])
 
   const location = useMemo(() => resolveMarkdownSectionLocationBlock(rows, activeId), [rows, activeId])
   const hasSection = location.section.length > 0
@@ -170,22 +203,34 @@ export default function MarkdownSectionContentsBlock({
       {showStack && (
         // Scrolls only if it would outgrow the window, so no row is ever out
         // of reach; there is no cap on rows otherwise.
-        <div className="absolute left-0 right-0 top-full z-30 max-h-[75vh] overflow-y-auto border-b border-border/50 bg-card px-2 pb-1 pt-0.5 shadow-sm">
+        <div
+          className={cn(
+            'absolute z-30 max-h-[75vh] overflow-y-auto bg-card',
+            floating
+              ? '-left-px top-[calc(100%+6px)] w-max min-w-full max-w-[min(420px,calc(100cqw-16px))] rounded-lg border border-border p-1.5 shadow-float'
+              // The rows start where the bar's own buttons do.
+              : 'left-0 right-0 top-full border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
+          )}
+        >
           {stackRows.map((row) => {
             const active = row.id === activeId
             return (
               <button
                 key={row.id}
                 type="button"
-                onClick={() => onSelectHeading(row.item)}
+                onClick={() => {
+                  chosenRef.current = row.id
+                  setActiveId(row.id)
+                  onSelectHeading(row.item)
+                }}
+                onPointerEnter={showCutTitle}
+                aria-current={active ? 'location' : undefined}
                 className={cn(
-                  'flex h-[22px] w-full items-center gap-1.5 rounded px-1.5 text-left text-caption leading-none',
-                  active
-                    ? 'bg-muted font-medium text-foreground'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  'flex h-[22px] w-full items-center gap-1.5 rounded-md pr-2 text-left text-label leading-4',
+                  active ? SELECTED_ON_PANEL_CLASS_BLOCK : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                   row.isTitle && 'font-semibold text-foreground',
                 )}
-                style={{ paddingLeft: 6 + (row.isTitle ? 0 : Math.max(0, Math.min(row.level - baseLevel, 4)) * 12) }}
+                style={{ paddingLeft: 8 + (row.isTitle ? 0 : Math.max(0, Math.min(row.level - baseLevel, 4)) * 12) }}
               >
                 {row.label && (
                   <span className={cn('min-w-[1.1em] shrink-0 text-right font-mono text-micro', active ? 'text-primary' : 'text-muted-foreground/70')}>
@@ -200,7 +245,7 @@ export default function MarkdownSectionContentsBlock({
             <button
               type="button"
               onClick={toggleScope}
-              className="mt-0.5 flex h-[22px] w-full items-center gap-1.5 rounded border-t border-border/40 px-1.5 text-left text-caption leading-none text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              className="mt-0.5 flex h-[22px] w-full items-center gap-1.5 rounded-md border-t border-border/40 px-2 text-left text-label leading-4 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
               <ListTree className="h-3 w-3 shrink-0" />
               {showAll ? 'This section only' : 'All sections'}

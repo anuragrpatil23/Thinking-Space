@@ -136,6 +136,11 @@ diff after it: a class split over two strings keeps its dark partner, and a
 pale fill on something that floats must become opaque by hand. Pass a folder to
 run it on the private repository, `--skip=<regex>` to leave files alone.
 
+A line that is cut off at the right (`truncate`, `line-clamp-*`) never has
+`leading-none`, its own or a parent's: the box hides the bottoms of g, y and p
+too. Our named sizes set no line height, so `leading-tight` or more goes with
+them (`tests/clippedText.test.ts`).
+
 `cn()` (`frontend/src/lib/utils.ts`) must know every named font size and
 shadow, or tailwind-merge reads `text-body` as a colour and drops it beside
 `text-muted-foreground`. A new name goes in `tailwind.config.js` and in `cn()`;

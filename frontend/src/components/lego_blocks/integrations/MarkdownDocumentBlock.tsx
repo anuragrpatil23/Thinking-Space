@@ -2598,11 +2598,10 @@ function MarkdownTextDocumentRuntimeBlock({
                 // away; when the header is hidden from the nav toggle the strip
                 // becomes the floating pill in place — the
                 // strip's surface and rule fade out, the controls take on the
-                // pill's. The strip stays the positioned box, so the pinned
-                // contents still drop full-width beneath it.
+                // pill's, and the contents hang under it as a sheet of their own.
                 ref={viewerStripRef}
                 className={cn(
-                  'sticky z-30 flex border-b px-2 py-2',
+                  'sticky z-30 flex border-b px-2 py-2 [container-type:inline-size]',
                   'transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
                   '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
                   '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
@@ -2636,6 +2635,7 @@ function MarkdownTextDocumentRuntimeBlock({
                     content={displayContent}
                     container={contentScrollRef.current}
                     stripRef={viewerStripRef}
+                    floating={hideTopBarInView || isHeaderHidden}
                     onSelectHeading={scrollViewToHeading}
                   />
                 </div>

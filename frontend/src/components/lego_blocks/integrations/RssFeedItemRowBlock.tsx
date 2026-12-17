@@ -114,7 +114,7 @@ function FeedItemRowImpl({
         )}
         {(item.pubDate || sourceLabel) && !isPendingDelete && (
           <div className={cn(
-            'mt-1 flex items-center gap-1 text-micro leading-none',
+            'mt-0.5 flex items-center gap-1 text-micro leading-tight',
             isSelected ? 'text-white/60' : 'text-muted-foreground/70',
           )}>
             {/* The merged inbox mixes feeds, so each row has to name its source. */}

@@ -52,7 +52,7 @@ export function StatBlock({
         <span className="truncate">{label}</span>
       </div>
       <div className="mt-1.5 flex items-end justify-between gap-3">
-        <div className="truncate text-page font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}{unit && <span className="ml-1 text-body font-medium tracking-normal text-muted-foreground">{unit}</span>}</div>
+        <div className="-my-[3px] truncate text-page font-semibold leading-tight tracking-tight tabular-nums text-foreground">{value}{unit && <span className="ml-1 text-body font-medium tracking-normal text-muted-foreground">{unit}</span>}</div>
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
       {trend ? (

@@ -323,7 +323,7 @@ export default function EpicTimelineStripBlock({
                         >
                           {showInPillLabel && (
                             <span
-                              className="block w-full truncate text-micro font-medium leading-none"
+                              className="block w-full truncate text-micro font-medium leading-tight"
                               style={{ color: color.fillText }}
                             >
                               {prep.epic.title}
