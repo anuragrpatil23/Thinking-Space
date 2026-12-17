@@ -20,12 +20,14 @@ export function useSessionStateBlock<T>(
     return typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue
   })
 
+  // Written down here and not inside setState, which React skips once the
+  // component is gone: a message that failed to send after its box closed was lost.
+  const latest = useRef(state)
   const setAndPersist = useCallback((value: T | ((prev: T) => T)) => {
-    setState((prev) => {
-      const next = typeof value === 'function' ? (value as (prev: T) => T)(prev) : value
-      try { sessionStorage.setItem(keyRef.current, JSON.stringify(next)) } catch { /* quota */ }
-      return next
-    })
+    const next = typeof value === 'function' ? (value as (prev: T) => T)(latest.current) : value
+    latest.current = next
+    try { sessionStorage.setItem(keyRef.current, JSON.stringify(next)) } catch { /* quota */ }
+    setState(() => next)
   }, [])
 
   return [state, setAndPersist]

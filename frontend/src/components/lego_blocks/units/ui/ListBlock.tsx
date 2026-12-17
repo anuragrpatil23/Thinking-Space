@@ -33,7 +33,9 @@ export function ListGroupBlock({
 /**
  * One thing in a list: a name, optionally a second line, something small on
  * the right. Give `onClick` to make the whole row open the thing; a chevron
- * appears by itself. `leading` is for a checkbox, an icon or an avatar.
+ * appears by itself. `leading` is for a checkbox, an icon or an avatar. Give
+ * `expanded` as well when a click unfolds rows under this one: the chevron then
+ * stands in front and turns.
  */
 export function ListRowBlock({
   leading,
@@ -42,6 +44,7 @@ export function ListRowBlock({
   meta,
   trailing,
   onClick,
+  expanded,
   selected,
   done,
   className,
@@ -54,6 +57,8 @@ export function ListRowBlock({
   /** A control on the right (a chip, a menu). Clicking it does not click the row. */
   trailing?: ReactNode
   onClick?: () => void
+  /** Whether the rows this one unfolds are shown; leave it out when a click opens the thing itself. */
+  expanded?: boolean
   selected?: boolean
   /** Struck through and dimmed, for a finished item. */
   done?: boolean
@@ -77,10 +82,12 @@ export function ListRowBlock({
         <button
           type="button"
           onClick={onClick}
+          aria-expanded={expanded}
           className="-my-2.5 flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
+          {expanded !== undefined && <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} />}
           {body}
-          {!trailing && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />}
+          {!trailing && expanded === undefined && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />}
         </button>
       ) : body}
       {trailing && <div className="flex shrink-0 items-center gap-1.5">{trailing}</div>}
