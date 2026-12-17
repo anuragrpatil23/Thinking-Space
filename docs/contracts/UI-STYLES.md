@@ -70,14 +70,24 @@ solid block of the text colour: that is the main action button's, and only its.
 
 | Where | Class | Look |
 |---|---|---|
-| on a darker ground: the top tab, a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
-| a rail icon, a sidebar row | `SELECTED_ROW_CLASS_BLOCK` (`bg-raised` with `shadow-picked-row`) | the same raised tile in every theme; on Classic's and Kraft's near-white ground by day its edge and shadow are a little firmer |
+| a rail icon, a sidebar row, the explorer's open file, the top tab | `SELECTED_ROW_CLASS_BLOCK`, `SELECTED_FILE_CLASS_BLOCK`, `SELECTED_TAB_CLASS_BLOCK` | **a white tile with dark text, by day and at night** (`bg-tile`; Kraft's own cream). By day a hairline and a soft shadow show it, a little firmer in Classic and Kraft; at night the fill does, with no shadow |
+| a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
 | on a white panel: a list, a tree in a dialog | `SELECTED_ON_PANEL_CLASS_BLOCK` (a fill alone: `bg-selected-quiet`) | a quiet tint |
 | a filter that is on, among others ("Unread", "By theme") | `filterChipClassBlock(on)` | a pale `info` chip; a grey one when off |
-| the explorer's open file | `SELECTED_FILE_CLASS_BLOCK` | a tint of the colour picked in Settings, else the Mac's accent |
+
+A tile carries `ltm-tile`: inside it every colour name has its light value, at night
+too (`themes/selection.css`, `themes/tones.css`), so a count, a dot or an icon in a
+selected row reads without a rule of its own. Do not put a `dark:` colour in one.
+
+The only colour on the open file's tile is its number's disc, or its icon: the colour
+picked in Settings, else the Mac's accent, brought down just far enough for a white
+digit (`--selected-accent-solid`). Yellow stays bright and takes a dark digit, since a
+dark yellow is mud.
 
 Anurag chose the tile for every theme on 2026-12-17, after seeing a grey fill, flat
-tints and solid black and white in its place. If it hardly shows somewhere, firm up
+tints and solid black and white in its place, and the white one for the dark after
+seeing it beside a lighter grey. A tint of the accent under the whole file row was
+tried the same day and turned down. If it hardly shows somewhere, firm up
 its edge (`--shadow-picked-row`), not the ground under it.
 
 The label is semibold and the icon takes the text colour, so it never rests on

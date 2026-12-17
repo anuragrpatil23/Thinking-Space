@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 export interface AppWorkspaceTabBlockModel {
   id: string
@@ -175,7 +175,7 @@ export default function AppTabsBlock({
                       className={cn(
                         'ltm-tab-item ltm-tab-fade group inline-flex h-8 w-[156px] items-center gap-1 rounded-full px-2.5 transition-colors sm:w-[168px]',
                         active
-                          ? cn('ltm-tab-active', SELECTED_CLASS_BLOCK)
+                          ? cn('ltm-tab-active', SELECTED_TAB_CLASS_BLOCK)
                           : 'border border-transparent bg-transparent text-muted-foreground hover:bg-muted-foreground/5 hover:text-foreground',
                       )}
                     >

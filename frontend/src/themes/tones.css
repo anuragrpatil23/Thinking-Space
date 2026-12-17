@@ -1,0 +1,24 @@
+/* Tones: a status or a category, each with four steps (docs/contracts/UI-STYLES.md).
+   plain = text; strong = text on its own pale fill; vivid = a dot, bar, ring or
+   soft fill (/10, /15); solid = a fill under white text. vivid and solid are the
+   same in dark mode. Values are the shades the app already used: 700, 800-900,
+   500 and 600 in light, 300-400 and 200-300 in dark (`.dark` in index.css).
+   A selected tile is white at night too, so in it they keep their light values. */
+:root,
+.dark .ltm-tile {
+  --info: 201 96% 32%; --info-strong: 201 90% 27%; --info-vivid: 199 89% 48%; --info-solid: 200 98% 39%;
+  --tone-blue: 215 51% 47%; --tone-blue-strong: 224 64% 33%; --tone-blue-vivid: 217 91% 60%; --tone-blue-solid: 215 51% 47%;
+  --tone-indigo: 245 45% 50%; --tone-indigo-strong: 242 47% 34%; --tone-indigo-vivid: 239 84% 67%; --tone-indigo-solid: 243 75% 59%;
+  --tone-violet: 263 70% 50%; --tone-violet-strong: 264 67% 35%; --tone-violet-vivid: 258 90% 66%; --tone-violet-solid: 262 83% 58%;
+  --tone-fuchsia: 295 72% 40%; --tone-fuchsia-strong: 297 64% 28%; --tone-fuchsia-vivid: 292 84% 61%; --tone-fuchsia-solid: 293 69% 49%;
+  --tone-rose: 350 54% 46%; --tone-rose-strong: 342 75% 30%; --tone-rose-vivid: 350 89% 60%; --tone-rose-solid: 350 54% 46%;
+  --tone-orange: 17 88% 40%; --tone-orange-strong: 15 75% 28%; --tone-orange-vivid: 25 95% 53%; --tone-orange-solid: 21 90% 48%;
+  --tone-lime: 85 85% 35%; --tone-lime-strong: 88 61% 20%; --tone-lime-vivid: 84 81% 44%; --tone-lime-solid: 85 85% 35%;
+  --tone-teal: 175 77% 26%; --tone-teal-strong: 176 61% 19%; --tone-teal-vivid: 173 80% 40%; --tone-teal-solid: 175 84% 32%;
+  --tone-cyan: 193 82% 31%; --tone-cyan-strong: 196 64% 24%; --tone-cyan-vivid: 189 94% 43%; --tone-cyan-solid: 192 91% 36%;
+  --tone-brown: 30 53% 35%; --tone-brown-strong: 30 53% 22%; --tone-brown-vivid: 29 42% 46%; --tone-brown-solid: 30 53% 35%;
+  --tone-slate: 215 19% 35%; --tone-slate-strong: 217 33% 17%; --tone-slate-vivid: 215 16% 47%; --tone-slate-solid: 215 16% 47%;
+  --success-strong: 163 88% 20%; --success-vivid: 160 84% 39%; --success-solid: 161 94% 30%;
+  --warning-strong: 22 78% 26%; --warning-vivid: 38 92% 50%; --warning-solid: 32 95% 44%;
+  --destructive-strong: 0 70% 35%; --destructive-vivid: 0 84% 60%; --destructive-solid: 0 72% 51%;
+}

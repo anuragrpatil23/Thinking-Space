@@ -40,6 +40,14 @@ function varsFor(theme: string, dark: boolean): Vars {
   return vars
 }
 
+/** Inside a selected tile it is day, also at night: `.dark .ltm-tile` gives the names their light values back. */
+function tileVars(page: Vars, theme: string, dark: boolean): Vars {
+  if (!dark) return page
+  const vars = new Map(page)
+  for (const selector of ['.dark .ltm-tile', `html.dark[data-ltm-theme='${theme}'] .ltm-tile`]) declared([selector]).forEach(([name, value]) => vars.set(name, value))
+  return vars
+}
+
 /** Ink repaints its rail, sidebar and page in place. */
 function inkShell(vars: Vars): Vars {
   const shell = new Map(vars)
@@ -181,13 +189,21 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
-  // By day the tile is white on near white, so its hairline is what shows it: it has to
-  // stand out from the ground at least as much as Moon's does (1.2, worked out below).
-  it('the selected tile of the rail and the sidebars has an edge that shows, and its quiet text reads', () => {
+  // One rule, by day and at night: a white tile. On a dark ground the fill shows it; on near
+  // white its hairline does, at least as much as Moon's (1.2, worked out below).
+  it('the selected tile is white, stands out from its ground, and all in it reads', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const tile = rgb(vars, '--raised')
-      const quiet = contrast(over(rgb(vars, '--foreground'), 0.75, tile), tile)
+      const inside = tileVars(vars, theme, dark)
+      const tile = rgb(vars, '--tile')
+      if (luminance(tile) < 0.88) low.push(`the tile is not white: ${luminance(tile).toFixed(2)}`)
+      const tones = [...inside.keys()].filter(name => /^--(info|tone-\w+|success|warning|destructive)(-strong)?$/.test(name) && name !== '--tone-lime') // nothing writes in plain lime
+      expect(tones.length).toBeGreaterThan(25)
+      for (const name of ['--foreground', '--muted-foreground', ...tones]) {
+        const ratio = contrast(rgb(inside, name), tile)
+        if (ratio < 4.5) low.push(`${name} on the tile: ${ratio.toFixed(2)}`)
+      }
+      const quiet = contrast(over(rgb(inside, '--foreground'), 0.75, tile), tile)
       if (quiet < 4.5) low.push(`quiet text: ${quiet.toFixed(2)}`)
       const shadow = vars.get('--shadow-picked-row') === 'var(--shadow-picked)' ? vars.get('--shadow-picked')! : vars.get('--shadow-picked-row')!
       const edge = /^0 0 0 0\.5px rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(shadow)
@@ -195,7 +211,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       const shows = edge && !dark
         ? contrast(over([1, 2, 3].map(i => Number(edge[i]) / 255) as Rgb, Number(edge[4]), ground), ground)
         : contrast(tile, ground)
-      if (shows < 1.2) low.push(`tile on its ground: ${shows.toFixed(2)}`)
+      if (shows < (dark ? 7 : 1.2)) low.push(`tile on its ground: ${shows.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
@@ -236,44 +252,47 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
-  it("the explorer's open file reads in any colour picked for it", () => {
+  it("the open file's number and icon read in any accent, and keep its colour", () => {
     const low: string[] = []
-    const number = (name: string) => {
-      const value = Number(page.get(name))
-      expect(value, name).toBeGreaterThan(0)
-      return value
+    const tile = rgb(page, '--tile')
+    const bump = (name: string, h: number, c: number) => {
+      const [, at, power] = /cos\(\(h - (\d+)\) \* 1deg\)\), (\d+)\)/.exec(page.get(`--accent-${name}`)!)!
+      return Math.min(1, c * 12) * Math.max(0, Math.cos((h - Number(at)) * Math.PI / 180)) ** Number(power)
     }
-    expect(page.get('--selected-accent')).toContain('oklch(from')
-    const limit = (name: string) => /(min|max)\(l, ([\d.]+)\)/.exec(page.get(name)!)
-    const clampL = (l: number, rule: RegExpExecArray | null) => (rule ? Math[rule[1] as 'min' | 'max'](l, Number(rule[2])) : l)
+    const made = (token: string, [l, c, h]: [number, number, number]) => {
+      const rule = /min\(l, ([\d.]+) \+ ([\d.]+) \* var\(--accent-yellow\) \+ ([\d.]+) \* var\(--accent-orange\) - ([\d.]+) \* var\(--accent-green\)\) c calc\(h - (\d+) \*/.exec(page.get(token)!)!
+      const [base, yellow, orange, green, turn] = rule.slice(1).map(Number)
+      const o = bump('orange', h, c)
+      return fromOklch([Math.min(l, base + yellow * bump('yellow', h, c) + orange * o - green * bump('green', h, c)), c, h - turn * o])
+    }
+    const equal = Number(/clamp\(0, \(([\d.]+) -/.exec(page.get('--selected-accent-white')!)![1])
     for (const [name, hue] of Object.entries({ ...MAC_ACCENTS[dark ? 'dark' : 'light'], ...OWN_PICKS })) {
-      const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
-      const [l, c, h] = toOklch(picked)
-      const leaning = h + 16 * Math.max(0, Math.cos((h - 52) * Math.PI / 180)) ** 24
-      const row = fromOklch([number('--selected-accent-l'), Math.min(c, number('--selected-accent-c')), leaning])
-      const disc = fromOklch([clampL(l, limit('--selected-accent-solid')), c, h])
-      const digit: Rgb = luminance(disc) < 0.179 ? [1, 1, 1] : [0, 0, 0]
-      const icon = fromOklch([clampL(l, limit('--selected-accent-icon')), c, h])
-      for (const [what, ratio, least] of [
-        ['name', contrast(rgb(page, '--foreground'), row), 4.5],
-        ['number', contrast(digit, disc), 4.5],
-        ['icon', contrast(icon, row), 3],
-      ] as Array<[string, number, number]>) if (ratio < least) low.push(`${what} on ${name}: ${ratio.toFixed(2)}`)
-      // Never a solid bar, and a grey stays grey.
-      if (dark ? luminance(row) > 0.12 : luminance(row) < 0.6) low.push(`${name} is too strong: ${luminance(row).toFixed(2)}`)
-      if (c < 0.01 && Math.max(...row) - Math.min(...row) > 0.02) low.push(`${name} is not grey`)
+      const picked = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+      const disc = made('--selected-accent-solid', picked)
+      const white = luminance(disc) < equal
+      const onDisc = contrast(white ? [1, 1, 1] : [0, 0, 0], disc)
+      const icon = contrast(made('--selected-accent-icon', picked), tile)
+      if (onDisc < 4.5) low.push(`number on ${name}: ${onDisc.toFixed(2)}`)
+      if (icon < 3) low.push(`icon in ${name}: ${icon.toFixed(2)}`)
+      if (white === name.includes('yellow')) low.push(`${name} has the wrong digit`)
+      // Clear, not muddy: as strong as the accent itself, and no darker than the digit asks for.
+      const [l, c] = toOklch(disc)
+      if (c < picked[1] * 0.9) low.push(`${name} is dull: ${c.toFixed(3)} of ${picked[1].toFixed(3)}`)
+      if (l < Math.min(picked[0], 0.535) - 0.01) low.push(`${name} is too dark: ${l.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
 
   it('the open file reads where the browser cannot make that colour', () => {
     const low: string[] = []
+    const plain = declared([':root']).filter(([name]) => name.startsWith('--selected-accent')).slice(0, 3)
+    expect(plain.map(([, value]) => value.startsWith('color-mix') || value.startsWith('hsl'))).toEqual([true, true, true])
     for (const [name, hue] of Object.entries(MAC_ACCENTS[dark ? 'dark' : 'light'])) {
       const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
-      const fill = dark ? 0.34 : 0.16
-      const row = over(picked, fill, rgb(page, '--background'))
-      const ratio = contrast(rgb(page, '--foreground'), over(picked, fill, row))
-      if (ratio < 4.5) low.push(`number on ${name}: ${ratio.toFixed(2)}`)
+      const digit = contrast([0.09, 0.09, 0.09], over(picked, 0.2, [1, 1, 1]))
+      const icon = contrast(over(picked, 0.75, [0, 0, 0]), rgb(page, '--tile'))
+      if (digit < 4.5) low.push(`number on ${name}: ${digit.toFixed(2)}`)
+      if (icon < 3) low.push(`icon in ${name}: ${icon.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })

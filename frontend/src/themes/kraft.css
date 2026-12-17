@@ -6,6 +6,7 @@ html[data-ltm-theme='kraft'],
 body[data-ltm-theme='kraft'] {
   --ltm-theme-muted-fg-hsl: 36 14% 34%;
   --raised: 45 70% 97%;
+  --tile: 45 70% 97%;
   --selected-quiet: 42 34% 90%;
 }
 

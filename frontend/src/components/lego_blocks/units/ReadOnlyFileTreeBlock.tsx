@@ -113,6 +113,7 @@ export default function ReadOnlyFileTreeBlock({ root, reveal = null, load, selec
           type="button"
           aria-current={isSelected ? 'true' : undefined}
           data-tree-path={filePath}
+          data-selected={isSelected ? 'true' : undefined}
           onClick={() => onSelect(filePath)}
           className={cn(
             'ltm-explorer-row ltm-explorer-file-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',

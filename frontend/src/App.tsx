@@ -2679,7 +2679,7 @@ function App() {
                                 if (dragged && dragged !== '/') reorderNavRailItemBlock(primaryNavItems.map(entry => entry.to), dragged, item.to)
                               }}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <span className="relative inline-flex">
@@ -2730,7 +2730,7 @@ function App() {
                                 if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
                               }}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <span className="relative inline-flex">
@@ -2774,7 +2774,7 @@ function App() {
                             <Link
                               to={item.to}
                               className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'bg-raised text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                               }`}
                             >
                               <Icon className={item.railIconClassName ?? RAIL_ICON_CLASS} />
@@ -3014,7 +3014,7 @@ function App() {
                         to={resolveWorkspaceNavigationRoute(item.to)}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3033,7 +3033,7 @@ function App() {
                         to={TOOLS_NAV_ITEM.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3049,7 +3049,7 @@ function App() {
                         to={VAULT_GRAPH_NAV_ITEM.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -3072,7 +3072,7 @@ function App() {
                         to={item.to}
                         onClick={() => setDrawerOpen(false)}
                         className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'bg-raised font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
