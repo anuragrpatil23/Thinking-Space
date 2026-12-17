@@ -1,0 +1,38 @@
+# Drawings: the kit, the commands, the checker
+
+Part of the [key blocks reference](README.md). **Open when:** touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it.
+
+A drawing is a free-form 3D HTML page, made by an agent working in a vault. This repo holds only what serves it. The author's guide is the skill `frontend/src/skills/drawings/SKILL.md` (`thinkspc skill get --name drawings`); change it with the code. Short names ending in `Block` are in `frontend/src/services/lego_blocks/units/` unless a folder is given.
+
+**The rule everything is tested against: do not limit the author.** Any page is accepted, every kit part is optional, and the checker reports without blocking.
+
+| Part | Where |
+|---|---|
+| the kit: steps, frames, taps, size, handshake | `drawingKitBlock` |
+| its parts | `drawingKitCameraBlock`, `drawingKitLabelsBlock`, `drawingKitShapesBlock`, `drawingKitStageBlock` |
+| the kit as one script, `window.kit` | `integrations/drawingKitEntryBlock.ts`, bundled by `scripts/bundle-cli.mjs` into the CLI |
+| packing a page into one file | `drawingPackBlock` (pure) |
+| npm files, fetched, checked and kept | `integrations/npmPackageCacheBlock.ts` |
+| what counts as a fault, and the report | `drawingCheckBlock` (pure, plus the scripts that run in the page) |
+| a headless Chrome | `integrations/headlessChromeBlock.ts` |
+| the three commands | `integrations/drawingToolsBlock.ts`, through `drawingCapabilityBlock` |
+
+## Decisions
+
+- **The kit holds no three.js and the bundler refuses one.** The page passes its own in. The kit is checked on 0.128, 0.160 and the newest, so it uses only what all of them have. `drawingLocalBoxBlock` exists because old versions measure only the first instance of an InstancedMesh.
+- **A copy of the kit sits beside each page** and is not minified. A rebuild then keeps the page as it was, and the author may change their copy. `build --kit latest` replaces it.
+- **The kit's styles are in a CSS layer**, so any rule of the page wins without a fight over specificity.
+- **Label placement is the model engine's** (`modelDiagramLabelsBlock`), one copy. The kit adds the stage's edges and its own bar as walls, and eases a label to a new place.
+- **Modules are packed without a bundler.** The installed `thinkspc` has no `node_modules`. Each module travels as plain text in the page, and a small script gives each a `blob:` address and adds one import map. So a module runs exactly as npm published it. Classic scripts are put where they stood; a page written for the vault's old `build.py` comes out byte for byte the same.
+- **A library's version is in the page's source**, as an ordinary import map of jsDelivr links. `build` reads the same files from npm's package, checks its sha512 and keeps it in `~/.thinking-space/cache/npm`. The request carries a name and a version.
+- **`window.drawing = { moments, now, go, setTheme }`**, all optional. A step is one kind of moment, because some pages have views or a timeline instead. Moments count from 1.
+- **The tools live only in the command line.** `capabilityRunner.ts` registers them in a port; in the app, and so for an extension, the port is empty and the call is refused.
+- **20 MB is the most a drawing may put in the vault** (Anurag, 2026-12-18), because the vault syncs to every device. `build` writes a larger page to Downloads and says why. It never drops anything by itself.
+
+## The checker
+
+- It opens the page with the network off, so what it sees is what an offline reader sees. A page given by address keeps its network, and requests to its own server are reported as a fact.
+- Pictures are taken with reduced motion, then speed is measured once with motion allowed. Light and dark run side by side in two Chromes.
+- **Words on each other** are found line by line, and so are words hidden under another label's box: the gene page's overlaps were of the second kind, where no letters meet.
+- **An empty stage** means almost every pixel is one colour with the words hidden. A dark picture with faint lights passes; constant motion is not a fault.
+- **A Mac that falls asleep during a check** (a closed lid does it every minute or so) is not a page that hangs: time limits count only time awake. After 12 waking seconds without a picture, which a sleeping display can cause, the check starts again in software and says so.

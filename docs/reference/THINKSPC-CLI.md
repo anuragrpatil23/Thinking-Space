@@ -76,6 +76,17 @@ Some jobs (parsing broker statements, say) are too brittle for the app to own. T
 - **Thinking Space never edits a user's agent configuration** (CLAUDE.md, AGENTS.md, `.claude/`). Agents find skills through `skill.list` or a README in the folder the skill is about.
 - A failed validation comes back as `ok: false` listing each failing check; the exit code stays 0, like every other capability.
 
+## Drawings: 3D pages
+
+```bash
+thinkspc skill get --name drawings                      # the author's guide; read it first
+thinkspc drawing new jet-engine --to "<subject folder>" # a nearly blank page
+thinkspc drawing check jet-engine                       # pictures of every step, light and dark, and what went wrong
+thinkspc drawing build jet-engine                       # one offline HTML file
+```
+
+These are the capabilities `drawing.new`, `drawing.check` and `drawing.build`. The spaced form works for every capability (`skill list` is `skill.list`). `drawing.*` and `skill.*` do not read the vault's index, so they start at once. How they work: [blocks/drawings.md](blocks/drawings.md).
+
 ## Browser URLs are not agent targets
 
 Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&projectRoot=...` are human navigation links. Translate them first, then run capability commands:

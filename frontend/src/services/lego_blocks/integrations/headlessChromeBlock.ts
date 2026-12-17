@@ -30,15 +30,24 @@ export interface HeadlessChromeBlock {
   close: () => Promise<void>
 }
 
-const CALL_LIMIT = 40000
+const CALL_LIMIT = 40000, PICTURE_LIMIT = 12000
+/** Chrome stopped giving pictures, as a sleeping display can make it. */
+export class ChromePictureStalledError extends Error {}
+/** A time limit that counts only while the computer is awake: one that sleeps half way through a check is not a page that hangs. */
+const awakeLimit = (ms: number, late: () => void): (() => void) => {
+  let left = Math.ceil(ms / 500)
+  const t = setInterval(() => { if (--left <= 0) { clearInterval(t); late() } }, 500)
+  t.unref()
+  return () => clearInterval(t)
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export async function openHeadlessChromeBlock(o: { width: number; height: number; scale?: number; chrome?: string; args?: string[] }): Promise<HeadlessChromeBlock> {
+export async function openHeadlessChromeBlock(o: { width: number; height: number; scale?: number; chrome?: string; args?: string[]; /** Draw without the graphics chip: slower, but it works while the display sleeps. */ software?: boolean }): Promise<HeadlessChromeBlock> {
   const profile = mkdtempSync(join(tmpdir(), 'thinking-space-chrome-'))
   // a chosen --chrome may be a small script that adds its own flags, so it is run as it is
   const chrome = spawn(findChromeBlock(o.chrome), [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${o.width},${o.height}`, `--force-device-scale-factor=${o.scale ?? 2}`,
-    '--hide-scrollbars', '--no-first-run', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc', ...(o.args ?? []), 'about:blank',
+    '--hide-scrollbars', '--no-first-run', ...(o.software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader'] : process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc', ...(o.args ?? []), 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'], cwd: profile })
   // stopped half way (Ctrl+C, a time limit), it takes its Chrome with it
   const drop = () => { chrome.kill('SIGKILL') }
@@ -80,16 +89,18 @@ export async function openHeadlessChromeBlock(o: { width: number; height: number
     const cdp = <T>(method: string, params: CdpParams = {}) => new Promise<T>((ok, bad) => {
       const id = ++seq
       // a page can keep Chrome from ever answering: say which call, instead of waiting for good
-      const late = setTimeout(() => { waiting.delete(id); bad(new Error(`Chrome did not answer ${method} in ${CALL_LIMIT / 1000} s.`)) }, CALL_LIMIT)
-      waiting.set(id, [(v) => { clearTimeout(late); ok(v) }, (e) => { clearTimeout(late); bad(e) }])
+      const picture = method === 'Page.captureScreenshot', limit = picture && !o.software ? PICTURE_LIMIT : CALL_LIMIT
+      const done = awakeLimit(limit, () => { waiting.delete(id); bad(new (picture ? ChromePictureStalledError : Error)(`Chrome did not answer ${method} in ${limit / 1000} s.`)) })
+      waiting.set(id, [(v) => { done(); ok(v) }, (e) => { done(); bad(e) }])
       ws.send(JSON.stringify({ id, method, params }))
     })
     return {
       cdp,
       on(method, f) { told.set(method, [...(told.get(method) ?? []), f]) },
       async js<T>(expression: string, ms = 20000) {
-        const late = new Promise<never>((_, bad) => { setTimeout(() => bad(new Error(`The page did not answer in ${Math.round(ms / 1000)} s.`)), ms).unref() })
-        const r = await Promise.race([cdp<{ result: { value: T }; exceptionDetails?: { text: string; exception?: { description?: string } } }>('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }), late])
+        let done = () => {}
+        const late = new Promise<never>((_, bad) => { done = awakeLimit(ms, () => bad(new Error(`The page did not answer in ${Math.round(ms / 1000)} s.`))) })
+        const r = await Promise.race([cdp<{ result: { value: T }; exceptionDetails?: { text: string; exception?: { description?: string } } }>('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }), late]).finally(() => done())
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
         return r.result.value
       },

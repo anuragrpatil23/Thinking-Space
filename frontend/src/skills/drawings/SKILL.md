@@ -1,0 +1,123 @@
+---
+name: drawings
+description: Make a 3D drawing of anything as one HTML page that opens offline. Use when asked for a 3D drawing, model or interactive picture, or to change one. Covers starting, checking and building a page, and the optional kit for labels, camera, steps, light and dark.
+---
+
+# Drawings
+
+A drawing is an HTML page. Write it any way you like: any scene, any light, any shader, any interaction, any library. Nothing here limits that. What follows saves you the chores that come back every time, so your thought goes into the picture.
+
+## The three commands
+
+```
+thinkspc drawing new jet-engine --to "<...>/Reference/Concepts/<Subject>"
+thinkspc drawing check jet-engine
+thinkspc drawing build jet-engine
+```
+
+**new** writes a nearly blank page with the latest three.js. It is all yours to change or delete.
+
+**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4). It takes any page: a path, or an address like `http://127.0.0.1:8130`.
+
+**build** packs the page, its three.js, the kit and its data into one file that opens by double-click, offline. It says how large it is and what takes the room. A file over 20 MB is not put in the vault, because the vault syncs to every device.
+
+## Where files go
+
+```
+<...>/Concepts/
+  .html-parts/jet-engine/       the source, kept
+    jet-engine.html             the page you edit
+    drawing-kit.js              this page's own copy of the kit; you may change it
+    data.json, parts.js, ...    anything else it uses
+    cover.jpg                   its picture on the shelf
+  <Subject>/jet-engine.html     the finished page: never edit it, build it
+  <Subject>/_map.md             list it here: - [[jet-engine.html]] — one line on what it shows
+```
+
+- **Libraries** go in the import map as jsDelivr npm links with a whole version. `build` puts the same files inside. Any npm package works, not only three.js. Old pages with `<script src="three.min.js">` still build.
+- **A rebuild keeps the versions** written in the page. Change one on purpose, then check every step: light and colour differ between three.js versions. For a new kit: `build --kit latest`.
+- **Data**: `data.json` beside the page arrives as `window.__DATA__`. Any other file named in quotes (`'rotor.glb'`, `'sky.jpg'`, `'./parts.js'`) goes inside too.
+- **Fonts**: link the npm package, as in `https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css`, and the font travels with the page. A Google Fonts link stays outside.
+
+## The kit
+
+One script, `kit`. Use all of it, one part, or none (delete its line; check and build work the same). It never touches your scene, materials, lights, colours or render passes.
+
+```js
+const d = kit.drawing({ THREE, scene, camera, renderer, controls })
+```
+
+**Steps.** Adds previous, next, a list, arrow keys and links (`#step=3`). Counted from 1.
+```js
+d.step('Squeeze the air', {
+  look: compressor,            // an object, a list, a box, a point, or { position, target }
+  from: [1, .3, 1], fill: .7,  // which side, and how much of the stage it takes
+  text: '<p>Each row of blades...</p>',
+  enter(quick) { show(compressor); d.animate(1.5, k => shaft.rotation.z = k * 6) },
+  leave() { },
+})
+d.go(3); d.go('Squeeze the air')
+```
+A step can be reached from any other, so `enter` sets the whole state it needs, not a change from the step before.
+
+**Labels** keep off each other and off the controls. Put one on an object, a point, or a function returning a point.
+```js
+d.label(fan, 'Fan')
+d.label([0, 2, 0], 'Air in', { steps: [1, 2], side: 'left' })   // top, bottom, left, right, middle
+d.label(rpm, '3,000 a minute', { crowded: 'hide', className: 'small' })   // move (default), stay, hide
+```
+It hides when its object is hidden. Style `.kit-label`, or pass your own element instead of text.
+
+**Camera.** `d.look(thing, { from, fill, seconds })`. A hand on the drawing stops the flight.
+
+**Motion.** Frames are drawn only while something moves, which saves battery. Say what moves:
+```js
+d.onFrame((t, dt) => { blades.rotation.z += dt * speed; return speed > 0 })   // true: still moving
+d.play(); d.pause()      // always moving, until told
+d.draw()                 // one frame, after changing something yourself
+```
+
+**Light and dark.** `d.onTheme(dark => { skin.color.set(dark ? '#8ab' : '#357') })`. Runs now and on every change. In CSS use `:root[data-theme=dark]` with `prefers-color-scheme`, as the new page does.
+
+**The rest.** `d.onTap(thing, hit => ...)` (a tap, not a drag). `d.onResize((w, h) => ...)`. `d.fullScreen()`. `d.setCamera(camera, controls)`. `d.still` is true when the person asked for less motion. Resize, pixel ratio and touch need nothing from you.
+
+**Many things at once**, each returning one ordinary three.js object. You bring the material.
+```js
+scene.add(kit.beads(THREE, { at: points, size: i => r[i], color: i => c[i], material }))   // tens of thousands
+scene.add(kit.rods(THREE, { between: [[a, b], [b, c]], size: .05, material }))
+scene.add(kit.tube(THREE, { through: points, size: t => .1 + t, material }))
+kit.setBeads(THREE, beads, { at: newPoints })
+```
+
+**Turning parts off, or using your own.** `kit.drawing({ ..., bar: false })` no controls, or an element to hold them. `render: () => composer.render()` for your own passes. `loop: false` with your own loop: call `d.update(dt)`, then render. `resize: false`, `keys: false`, `links: false`. The kit's styles sit in a CSS layer, so any rule you write wins.
+
+**One part alone**, with no `kit.drawing`: `kit.fullScreen(el).toggle()`, `kit.theme().on(dark => ...)`, `kit.frames(draw)`, `kit.labels({ THREE, camera, el })` then `.add(...)` and `.layout()` each frame, `kit.camera({ THREE, camera, controls, stage })`, `kit.placeLabels(boxes, walls, stage)` for labels you draw yourself.
+
+## Telling others what is in it
+
+The app and `check` ask the page for its moments: the places worth going to. Steps, views, and points in a timeline are all moments. The kit fills this in from your steps. Without the kit, or with no steps, write it by hand; every field is optional, and a page without it works in full.
+```js
+window.drawing = {
+  moments: [{ name: 'Structure' }, { name: 'Function' }, { name: 'The tour' }],
+  now: 1,                          // the one on now, 0 for none
+  go(moment) { },                  // a number from 1, or a name
+  setTheme(theme) { },             // 'light' or 'dark'
+}
+```
+
+## What made the good pages good
+
+- They show one real thing, followed all the way, and the order of the steps is the explanation.
+- The shapes come from real data where it exists (a solved structure, a measured curve, a model's weights), and the page says what is measured and what is drawn by hand.
+- You can see where you are: a way back to the whole, and sizes written beside things.
+- Something can be changed (a gene, a speed, a load), and the change can be followed to its end.
+- Someone looked at every step, in both themes, and fixed what was ugly.
+
+## If it goes wrong
+
+- Blank under its buttons in a person's Chrome: 3D graphics are switched off there after a crash. Quitting Chrome fully and opening it again is the cure.
+- `check` says it drew in software: the computer's display was probably asleep. They are right, only slower, and speed is not measured.
+
+## Send back what you solved
+
+If you solved a chore that the next drawing will have too (not a look, a chore), it can join the kit. Create an organizer task with `thinkspc organizer.node.create --type task --projectRoot lifeblood_systems/thinkingspace.ai --parentKey development-agent-operations --title "Kit: <the chore>" --description "<what it does, and the path of the page that has it>"`.

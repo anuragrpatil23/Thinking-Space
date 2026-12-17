@@ -14,7 +14,7 @@ import {
   drawingReportBlock, drawnShareBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
-import { openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
+import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
 
 declare const __THINKSPC_DRAWING_KIT__: string | undefined
 
@@ -170,8 +170,15 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
   }
 
   const check = async (input: DrawingCheckInput): Promise<DrawingToolResult> => {
+    try { return await inspect(input, false) } catch (e) {
+      if (!(e instanceof ChromePictureStalledError)) throw e
+      return inspect(input, true)
+    }
+  }
+
+  const inspect = async (input: DrawingCheckInput, software: boolean): Promise<DrawingToolResult> => {
     // ---- what to look at: a drawing by name, a page by path, or an address
-    const given = input.name, notes: string[] = []
+    const given = input.name, notes: string[] = software ? ['Chrome gave no pictures with the graphics chip (a sleeping display can do that), so this was drawn in software; speed was not measured'] : []
     const asFile = [path.resolve(given), path.join(vaultRoot, given)].find((p) => /\.html?$/i.test(given) && isFile(p))
     let url: string, name: string, coverTo: string
     const folderFor = (n: string) => path.resolve(input.out ?? path.join(os.tmpdir(), 'thinking-space-drawings', n))
@@ -197,7 +204,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     const f: DrawingCheckFindings = { name, size: `${W} x ${H}`, folder, sheet: path.join(folder, 'sheet.png'), moments: 0, handshake: false, shots: [], errors: [], network: [], slow: [], speed: null, notes, gpu: '' }
     /** One Chrome, and how to look at the page with it. Light and dark are looked at side by side, each in its own. */
     const look = async (work: (s: Awaited<ReturnType<typeof session>>) => Promise<void>) => {
-      const chrome = await openHeadlessChromeBlock({ width: W, height: H, chrome: input.chrome, args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] })
+      const chrome = await openHeadlessChromeBlock({ width: W, height: H, chrome: input.chrome, software, args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] })
       try { await work(await session(chrome)) } finally { await chrome.close() }
     }
     const session = async (chrome: HeadlessChromeBlock) => {
@@ -236,7 +243,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       type Clip = { x: number; y: number; width: number; height: number }
       const shoot = async (clip: Clip | null, scale: number, format = 'png') => {
         const box = clip ?? { x: 0, y: await js<number>('scrollY'), width: W, height: H }
-        // only for a stage larger than the window: it makes the page lay itself out again, and one that never stops moving may then never answer
+        // only for a stage larger than the window, because it makes the page lay itself out again
         const y = await js<number>('scrollY'), beyond = box.width > W || box.height > H || box.y < y - 1 || box.y + box.height > y + H + 1
         const r = await cdp<{ data: string }>('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality: 86 } : {}), clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale }, captureBeyondViewport: beyond })
         return Buffer.from(r.data, 'base64')
@@ -308,7 +315,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       })))
       await look(async ({ cdp, js, media, open, stageOf, settle, shoot, speedOf, say }) => {
       // ---- speed, with motion allowed, once
-      if (!input.quick) {
+      if (!input.quick && !software) {
         await media(themes[0] ?? 'light', false)
         await open(`theme=${themes[0] ?? 'light'}`)
         if (f.handshake) for (const n of wanted ?? Array.from({ length: f.moments }, (_, i) => i + 1)) await speedOf(`step ${n}`, `try { drawing.go(${n}) } catch {}`)
