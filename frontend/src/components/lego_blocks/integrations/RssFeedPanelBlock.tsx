@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  FolderOpen,
   Loader2,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -27,8 +26,8 @@ import RssTimelineBlock from './RssTimelineBlock'
 import RssReelsBlock from './RssReelsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import { RssDayListBlock, RssSourceFilterBlock, RssSourceTabsBlock, type RssThemeDigestEntryBlock } from './RssDayListBlock'
+import { RssFeedSectionBlock, RssFeedTreeBlock } from './RssFeedTreeBlock'
 import { useExpandedSetBlock } from '@/components/lego_blocks/hooks/shared/useExpandedSetBlock'
-import SidebarGroupHeaderBlock from '@/components/lego_blocks/units/ui/SidebarGroupHeaderBlock'
 import {
   forgetRssItemBlock,
   markAllRssItemsReadBlock,
@@ -56,7 +55,6 @@ import {
   type RssFeedGroupTreeNodeBlock,
   nextRssViewModeBlock,
   type RssFeedItemBlock,
-  type RssFeedResultBlock,
   type RssViewModeBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
@@ -788,7 +786,7 @@ export default function RssFeedPanelBlock({
         )}
         {/* Group tree rendering */}
         {!dayMode && preferences && preferences.groups.length > 0 && !focusedFeedId && (
-          <GroupTreeRenderer
+          <RssFeedTreeBlock
             tree={groupTree}
             feedResults={feeds}
             loadingFeedIds={loadingFeedIds}
@@ -809,7 +807,7 @@ export default function RssFeedPanelBlock({
         )}
         {/* Flat rendering (no groups or focused on single feed) */}
         {!dayMode && (!preferences || preferences.groups.length === 0 || focusedFeedId) && visibleFeeds.map(feed => (
-          <FeedSection
+          <RssFeedSectionBlock
             key={feed.feedId}
             feed={feed}
             loading={loadingFeedIds.has(feed.feedId)}
@@ -1033,283 +1031,6 @@ function PanelHeader({
             </button>
           )}
         </>
-      )}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Group tree renderer — recursive component for nested feed groups
-// ---------------------------------------------------------------------------
-
-function GroupTreeRenderer({
-  tree,
-  feedResults,
-  loadingFeedIds,
-  expandedFeedIds,
-  expandedGroupIds,
-  toggleFeedCollapsed,
-  toggleGroupCollapsed,
-  setFocusedFeedId,
-  deleteMode,
-  selectedItemId,
-  pendingDeleteIds,
-  handleItemClick,
-  onItemKeyDown,
-  registerItemButton,
-  tagColors,
-  depth,
-}: {
-  tree: RssFeedGroupTreeNodeBlock[]
-  feedResults: RssFeedResultBlock[]
-  loadingFeedIds: Set<string>
-  expandedFeedIds: Set<string>
-  expandedGroupIds: Set<string>
-  toggleFeedCollapsed: (feedId: string) => void
-  toggleGroupCollapsed: (groupId: string) => void
-  setFocusedFeedId: (id: string | null) => void
-  deleteMode: boolean
-  selectedItemId: string | null
-  pendingDeleteIds: Set<string>
-  handleItemClick: (item: RssFeedItemBlock, rowId: string) => void
-  onItemKeyDown: (rowId: string, event: KeyboardEvent<HTMLButtonElement>) => void
-  registerItemButton: (rowId: string, node: HTMLButtonElement | null) => void
-  tagColors: Record<string, string>
-  depth: number
-}) {
-  const native = useContext(NativeListContextBlock)
-  const feedResultMap = useMemo(() => {
-    const map = new Map<string, RssFeedResultBlock>()
-    for (const f of feedResults) map.set(f.feedId, f)
-    return map
-  }, [feedResults])
-
-  return (
-    <>
-      {tree.map(node => {
-        // Root node (group === null) — just render its feeds and children
-        if (!node.group) {
-          return (
-            <div key="__root__">
-              {node.feeds.map(feedConfig => {
-                const feed = feedResultMap.get(feedConfig.id)
-                if (!feed) return null
-                return (
-                  <FeedSection
-                    key={feed.feedId}
-                    feed={feed}
-                    loading={loadingFeedIds.has(feed.feedId)}
-                    collapsed={!expandedFeedIds.has(feed.feedId)}
-                    toggleCollapsed={toggleFeedCollapsed}
-                    setFocusedFeedId={setFocusedFeedId}
-                    deleteMode={deleteMode}
-                    selectedItemId={selectedItemId}
-                    pendingDeleteIds={pendingDeleteIds}
-                    handleItemClick={handleItemClick}
-                    onItemKeyDown={onItemKeyDown}
-                    registerItemButton={registerItemButton}
-                    tagColors={tagColors}
-                    depth={depth}
-                  />
-                )
-              })}
-              {node.children.length > 0 && (
-                <GroupTreeRenderer
-                  tree={node.children}
-                  feedResults={feedResults}
-                  loadingFeedIds={loadingFeedIds}
-                  expandedFeedIds={expandedFeedIds}
-                  expandedGroupIds={expandedGroupIds}
-                  toggleFeedCollapsed={toggleFeedCollapsed}
-                  toggleGroupCollapsed={toggleGroupCollapsed}
-                  setFocusedFeedId={setFocusedFeedId}
-                  deleteMode={deleteMode}
-                  selectedItemId={selectedItemId}
-                  pendingDeleteIds={pendingDeleteIds}
-                  handleItemClick={handleItemClick}
-                  onItemKeyDown={onItemKeyDown}
-                  registerItemButton={registerItemButton}
-                  tagColors={tagColors}
-                  depth={depth}
-                />
-              )}
-            </div>
-          )
-        }
-
-        const groupCollapsed = !expandedGroupIds.has(node.group.id)
-        const groupFeedIds = new Set<string>()
-        function collectFeedIds(n: RssFeedGroupTreeNodeBlock) {
-          for (const fc of n.feeds) groupFeedIds.add(fc.id)
-          for (const child of n.children) collectFeedIds(child)
-        }
-        collectFeedIds(node)
-        const totalUnread = feedResults
-          .filter(f => groupFeedIds.has(f.feedId))
-          .reduce((acc, f) => acc + f.items.filter(i => !i.read).length, 0)
-
-        return (
-          <div key={node.group.id}>
-            <SidebarGroupHeaderBlock
-              name={node.group.name}
-              expanded={!groupCollapsed}
-              onToggle={() => toggleGroupCollapsed(node.group!.id)}
-              icon={native ? undefined : <FolderOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-              badge={totalUnread > 0 ? totalUnread : undefined}
-              quietBadge={native}
-              // Native: folder rows carry a soft tint (deeper for top-level folders) so the groups read apart from their sources
-              className={native
-                ? cn(
-                  'border-border py-2.5 [&>span:nth-of-type(1)]:text-foreground/90',
-                  depth === 0 ? 'bg-border/60 hover:bg-border' : 'bg-muted/70 hover:bg-border/60',
-                )
-                : undefined}
-              depth={depth}
-            />
-            {/* Group content */}
-            {!groupCollapsed && (
-              <>
-                {node.feeds.map(feedConfig => {
-                  const feed = feedResultMap.get(feedConfig.id)
-                  if (!feed) return null
-                  return (
-                    <FeedSection
-                      key={feed.feedId}
-                      feed={feed}
-                      loading={loadingFeedIds.has(feed.feedId)}
-                      collapsed={!expandedFeedIds.has(feed.feedId)}
-                      toggleCollapsed={toggleFeedCollapsed}
-                      setFocusedFeedId={setFocusedFeedId}
-                      deleteMode={deleteMode}
-                      selectedItemId={selectedItemId}
-                      pendingDeleteIds={pendingDeleteIds}
-                      handleItemClick={handleItemClick}
-                      onItemKeyDown={onItemKeyDown}
-                      registerItemButton={registerItemButton}
-                      tagColors={tagColors}
-                      depth={depth + 1}
-                    />
-                  )
-                })}
-                {node.children.length > 0 && (
-                  <GroupTreeRenderer
-                    tree={node.children}
-                    feedResults={feedResults}
-                    loadingFeedIds={loadingFeedIds}
-                    expandedFeedIds={expandedFeedIds}
-                    expandedGroupIds={expandedGroupIds}
-                    toggleFeedCollapsed={toggleFeedCollapsed}
-                    toggleGroupCollapsed={toggleGroupCollapsed}
-                    setFocusedFeedId={setFocusedFeedId}
-                    deleteMode={deleteMode}
-                    selectedItemId={selectedItemId}
-                    pendingDeleteIds={pendingDeleteIds}
-                    handleItemClick={handleItemClick}
-                    onItemKeyDown={onItemKeyDown}
-                    registerItemButton={registerItemButton}
-                    tagColors={tagColors}
-                    depth={depth + 1}
-                  />
-                )}
-              </>
-            )}
-          </div>
-        )
-      })}
-    </>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Feed section — renders a single feed header + items (used in both flat and grouped modes)
-// ---------------------------------------------------------------------------
-
-function FeedSection({
-  feed,
-  loading,
-  collapsed,
-  toggleCollapsed,
-  setFocusedFeedId,
-  deleteMode,
-  selectedItemId,
-  pendingDeleteIds,
-  handleItemClick,
-  onItemKeyDown,
-  registerItemButton,
-  tagColors,
-  depth,
-}: {
-  feed: RssFeedResultBlock
-  loading: boolean
-  collapsed: boolean
-  toggleCollapsed: (feedId: string) => void
-  setFocusedFeedId: (id: string | null) => void
-  deleteMode: boolean
-  selectedItemId: string | null
-  pendingDeleteIds: Set<string>
-  handleItemClick: (item: RssFeedItemBlock, rowId: string) => void
-  onItemKeyDown: (rowId: string, event: KeyboardEvent<HTMLButtonElement>) => void
-  registerItemButton: (rowId: string, node: HTMLButtonElement | null) => void
-  tagColors: Record<string, string>
-  depth: number
-}) {
-  const native = useContext(NativeListContextBlock)
-  const unread = feed.items.filter(i => !i.read).length
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => !deleteMode && toggleCollapsed(feed.feedId)}
-        onDoubleClick={() => !deleteMode && setFocusedFeedId(feed.feedId)}
-        className={cn(
-          'flex w-full items-center gap-1.5 border-b px-3 py-3 text-left text-xs hover:bg-muted/50',
-          native ? 'border-border/60 py-2.5 text-body' : 'border-border/30',
-        )}
-        style={depth > 0 ? { paddingLeft: `${12 + depth * 12}px` } : undefined}
-        title={native && feed.error ? `Not loading: ${feed.error}` : undefined}
-      >
-        {collapsed
-          ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-        {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
-        <span className={cn('min-w-0 flex-1 truncate', native ? '' : 'font-medium')}>{feed.feedTitle}</span>
-        {/* Native: a failing source is a red dot; Feed → Sources has the detail */}
-        {native && feed.error && <span aria-label="Not loading" className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive-vivid" />}
-        {loading && (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-        )}
-        {unread > 0 && (
-          <span className={native
-            ? 'shrink-0 text-caption tabular-nums text-muted-foreground'
-            : 'shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary'}>
-            {unread}
-          </span>
-        )}
-      </button>
-      {feed.error && !native && (
-        <div className="border-b border-border/30 bg-destructive-vivid/5 px-3 py-1.5 text-micro text-destructive-strong">
-          {feed.error}
-        </div>
-      )}
-      {!collapsed && feed.items.map((item, idx) => (
-        <RssFeedItemRowBlock
-          key={item.id}
-          item={item}
-          rowId={rssRowIdBlock(feed.feedId, item.id)}
-          idx={idx}
-          isSelected={selectedItemId === item.id}
-          isPendingDelete={pendingDeleteIds.has(item.id)}
-          deleteMode={deleteMode}
-          handleItemClick={handleItemClick}
-          onItemKeyDown={onItemKeyDown}
-          registerItemButton={registerItemButton}
-          tagColors={tagColors}
-        />
-      ))}
-      {!collapsed && feed.items.length === 0 && !feed.error && (
-        <div className="border-b border-border/40 px-3 py-3 text-center text-caption text-muted-foreground">
-          {loading ? 'Loading feed...' : 'No items.'}
-        </div>
       )}
     </div>
   )
