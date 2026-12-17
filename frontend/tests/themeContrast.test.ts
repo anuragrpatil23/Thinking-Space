@@ -150,16 +150,23 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
-  // White on Classic's near-white ground hardly showed (2026-12-17), so by day it has a grey of its own.
-  it.runIf(theme === 'classic' && !dark)('a selected row of the rail or a sidebar shows on the near-white ground', () => {
-    expect(page.get('--selected-row')).toBe('hsl(var(--border) / 0.6)')
-    for (const surface of ['--background', '--card']) {
-      const ground = rgb(page, surface)
-      const row = over(rgb(page, '--border'), 0.6, ground)
-      // The grey he chose is this strong: the same as the explorer's open folder.
-      expect(contrast(row, ground)).toBeGreaterThan(1.09)
-      expect(contrast(over(rgb(page, '--foreground'), 0.75, row), row)).toBeGreaterThan(4.5)
+  // By day the tile is white on near white, so its hairline is what shows it: it has to
+  // stand out from the ground at least as much as Moon's does (1.2, worked out below).
+  it('the selected tile of the rail and the sidebars has an edge that shows, and its quiet text reads', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      const tile = rgb(vars, '--raised')
+      const quiet = contrast(over(rgb(vars, '--foreground'), 0.75, tile), tile)
+      if (quiet < 4.5) low.push(`quiet text: ${quiet.toFixed(2)}`)
+      const shadow = vars.get('--shadow-picked-row') === 'var(--shadow-picked)' ? vars.get('--shadow-picked')! : vars.get('--shadow-picked-row')!
+      const edge = /^0 0 0 0\.5px rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(shadow)
+      const ground = rgb(vars, '--background')
+      const shows = edge && !dark
+        ? contrast(over([1, 2, 3].map(i => Number(edge[i]) / 255) as Rgb, Number(edge[4]), ground), ground)
+        : contrast(tile, ground)
+      if (shows < 1.2) low.push(`tile on its ground: ${shows.toFixed(2)}`)
     }
+    expect(low).toEqual([])
   })
 
   it('a number in the explorer reads on its pale disc', () => {

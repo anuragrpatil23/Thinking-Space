@@ -1,13 +1,11 @@
-/* What is selected (units/ui/selectedStyleBlock.ts): on a darker ground, the
-   `raised` surface with one small shadow; in the rail and the sidebars,
-   `selected-row`, which is the same but for Classic and Kraft by day; on a white panel,
-   `selected-quiet`; the explorer's open file, `selected-accent`. In the dark a
-   lighter fill does the work and there is no shadow. Kraft and Moon set their
-   own fills in their files; tests/themeContrast.test.ts checks that each shows. */
+/* What is selected (units/ui/selectedStyleBlock.ts): the `raised` surface with one
+   small shadow, in every theme; on a white panel, `selected-quiet`; the explorer's
+   open file, `selected-accent`. In the dark a lighter fill does the work and there
+   is no shadow. Kraft and Moon set their own fills in their files;
+   tests/themeContrast.test.ts checks that each shows. */
 
 :root {
   --shadow-picked: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
-  --selected-row: hsl(var(--raised));
   --shadow-picked-row: var(--shadow-picked);
   --selected-quiet: 240 8% 92%;
   /* The colour picked in Settings, else the Mac's accent (useSelectionColorBlock). */
@@ -15,11 +13,14 @@
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 85%, black);
 }
 
-/* White hardly shows on Classic's near-white ground (Anurag, 2026-12-17): the
-   grey of the explorer's open folder instead. */
+/* Their ground is near white, so the tile's own edge and shadow are a little
+   firmer there; next to Moon's they feel the same. */
 html[data-ltm-theme='classic']:not(.dark) {
-  --selected-row: hsl(var(--border) / 0.6);
-  --shadow-picked-row: 0 0 0 0 transparent;
+  --shadow-picked-row: 0 0 0 0.5px rgba(20, 24, 44, 0.14), 0 1px 3px rgba(20, 24, 44, 0.2), 0 2px 6px rgba(20, 24, 44, 0.1);
+}
+
+html[data-ltm-theme='kraft']:not(.dark) {
+  --shadow-picked-row: 0 0 0 0.5px rgba(74, 58, 28, 0.14), 0 1px 3px rgba(74, 58, 28, 0.2), 0 2px 6px rgba(74, 58, 28, 0.1);
 }
 
 .dark {

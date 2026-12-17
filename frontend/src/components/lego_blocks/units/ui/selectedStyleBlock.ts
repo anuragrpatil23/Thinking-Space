@@ -6,11 +6,10 @@
  *  does not rest on colour alone. */
 export const SELECTED_CLASS_BLOCK = 'bg-raised font-semibold text-foreground shadow-picked'
 
-/** A rail icon or a sidebar row. The same raised surface where the theme's ground
- *  is dark enough to show it; on a near-white one (Classic and Kraft by day) a soft
- *  fill with no shadow, in Classic the grey of the explorer's open folder. A list that scrolls needs a few px
+/** A rail icon or a sidebar row: the same raised tile, its edge a little firmer where the theme's ground is
+ *  near white (Classic and Kraft by day). A list that scrolls needs a few px
  *  inside its edges, or the shadow is sliced flat. */
-export const SELECTED_ROW_CLASS_BLOCK = 'bg-selected-row font-semibold text-foreground shadow-picked-row'
+export const SELECTED_ROW_CLASS_BLOCK = 'bg-raised font-semibold text-foreground shadow-picked-row'
 
 /** On a white panel, where raised white would not show: a quiet tint. */
 export const SELECTED_ON_PANEL_CLASS_BLOCK = 'bg-selected-quiet font-semibold text-foreground'

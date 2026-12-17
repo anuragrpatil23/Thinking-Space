@@ -91,7 +91,7 @@ export default {
           slate: tone('tone-slate'),
         },
         /* What is selected: units/ui/selectedStyleBlock.ts. */
-        selected: { row: 'var(--selected-row)', quiet: colour('selected-quiet'), accent: 'var(--selected-accent)', 'accent-icon': 'var(--selected-accent-icon)' },
+        selected: { quiet: colour('selected-quiet'), accent: 'var(--selected-accent)', 'accent-icon': 'var(--selected-accent-icon)' },
         sheet: colour('sheet'),
         ground: colour('ground'),
         band: colour('band'),

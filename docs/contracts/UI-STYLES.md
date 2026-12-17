@@ -71,10 +71,14 @@ solid block of the text colour: that is the main action button's, and only its.
 | Where | Class | Look |
 |---|---|---|
 | on a darker ground: the top tab, a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
-| a rail icon, a sidebar row | `SELECTED_ROW_CLASS_BLOCK` (`bg-selected-row` with `shadow-picked-row`) | the same raised surface, but for Classic and Kraft by day: their ground is near white and the tile hardly showed, so it is a soft fill with no shadow, in Classic the grey of the explorer's open folder (2026-12-17) |
+| a rail icon, a sidebar row | `SELECTED_ROW_CLASS_BLOCK` (`bg-raised` with `shadow-picked-row`) | the same raised tile in every theme; on Classic's and Kraft's near-white ground by day its edge and shadow are a little firmer |
 | on a white panel: a list, a tree in a dialog | `SELECTED_ON_PANEL_CLASS_BLOCK` (a fill alone: `bg-selected-quiet`) | a quiet tint |
 | a filter that is on, among others ("Unread", "By theme") | `filterChipClassBlock(on)` | a pale `info` chip; a grey one when off |
 | the explorer's open file | `SELECTED_FILE_CLASS_BLOCK` | a tint of the colour picked in Settings, else the Mac's accent |
+
+Anurag chose the tile for every theme on 2026-12-17, after seeing a grey fill, flat
+tints and solid black and white in its place. If it hardly shows somewhere, firm up
+its edge (`--shadow-picked-row`), not the ground under it.
 
 The label is semibold and the icon takes the text colour, so it never rests on
 colour alone. No mark or line on the edge: four of them on one screen read as
