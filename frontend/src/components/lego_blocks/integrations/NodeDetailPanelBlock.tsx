@@ -15,6 +15,7 @@ import {
   markdownMathRehypePluginsBlock,
   markdownMathRemarkPluginsBlock,
 } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
@@ -953,23 +954,17 @@ export default function NodeDetailPanelBlock({
               </button>
             </div>
 
-            <div className="inline-flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-xs">
-              {[
-                { key: 'all', label: 'All' },
-                { key: 'comments', label: 'Comments' },
-                { key: 'history', label: 'History' },
-                { key: 'worklog', label: 'Work log' },
-              ].map(tab => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`rounded px-2 py-1 ${activityTab === tab.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                  onClick={() => setActivityTab(tab.key as typeof activityTab)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <WorkspaceSegmentedBlock
+              ariaLabel="Activity"
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'comments', label: 'Comments' },
+                { value: 'history', label: 'History' },
+                { value: 'worklog', label: 'Work log' },
+              ]}
+              value={activityTab}
+              onChange={setActivityTab}
+            />
 
             <div className="rounded-md border border-border/70 bg-card p-2.5">
               <div className="flex items-start gap-2">

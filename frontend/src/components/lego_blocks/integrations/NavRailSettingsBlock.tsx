@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_PANE_WIDTH_BLOCK,
@@ -115,26 +116,12 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
         <SettingsRowBlock
           label="Home position"
           control={(
-            <>
-              <Button
-                type="button"
-                variant={prefs.homePosition !== 'bottom' ? 'default' : 'ghost'}
-                size="sm"
-                aria-pressed={prefs.homePosition !== 'bottom'}
-                onClick={() => setNavRailHomePositionBlock('top')}
-              >
-                Top
-              </Button>
-              <Button
-                type="button"
-                variant={prefs.homePosition === 'bottom' ? 'default' : 'ghost'}
-                size="sm"
-                aria-pressed={prefs.homePosition === 'bottom'}
-                onClick={() => setNavRailHomePositionBlock('bottom')}
-              >
-                Bottom
-              </Button>
-            </>
+            <WorkspaceSegmentedBlock
+              ariaLabel="Home position"
+              options={[{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }]}
+              value={prefs.homePosition === 'bottom' ? 'bottom' : 'top'}
+              onChange={setNavRailHomePositionBlock}
+            />
           )}
         />
       </SettingsGroupBlock>

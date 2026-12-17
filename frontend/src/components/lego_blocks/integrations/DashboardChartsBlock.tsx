@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Files, Lightbulb, Brain } from 'lucide-react'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { DashboardDay, DashboardSeries } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import {
   DASHBOARD_RANGE_PRESETS,
@@ -152,32 +153,12 @@ function RangePills({
   onChange: (p: DashboardRangePreset) => void
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label="Range"
-      className="flex shrink-0 items-center gap-1 rounded-full border border-border/40 bg-muted/30 p-1"
-    >
-      {DASHBOARD_RANGE_PRESETS.map((opt) => {
-        const active = opt.id === preset
-        return (
-          <button
-            key={opt.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(opt.id)}
-            className={cn(
-              'rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-all',
-              active
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            )}
-          >
-            {opt.label}
-          </button>
-        )
-      })}
-    </div>
+    <WorkspaceSegmentedBlock
+      ariaLabel="Range"
+      options={DASHBOARD_RANGE_PRESETS.map(option => ({ value: option.id, label: option.label }))}
+      value={preset}
+      onChange={onChange}
+    />
   )
 }
 

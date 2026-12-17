@@ -4,6 +4,7 @@ import {
   readReadingTraceBlock,
   readReadingLiveStateBlock,
 } from '@/services/lego_blocks/units/readingTraceBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { DebugLogEntryBlock, DebugLogLevel } from '@/services/lego_blocks/units/debugLogBlock'
 import { useVisibleIntervalBlock } from '../hooks/shared/useVisibleIntervalBlock'
 import {
@@ -789,10 +790,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
               className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto"
             >
               {filtered.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-                  <Bug className="h-8 w-8 text-muted-foreground/30" />
-                  <p className="text-sm text-muted-foreground/60">No {activeTab === 'all' ? '' : activeTab + ' '}entries yet</p>
-                </div>
+                <EmptyStateBlock fill icon={Bug} title={`No ${activeTab === 'all' ? '' : `${activeTab} `}entries yet`} />
               ) : (
                 <div>
                   {filtered.map(entry => <LogEntry key={entry.id} entry={entry} />)}

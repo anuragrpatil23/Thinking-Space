@@ -1,5 +1,5 @@
 import { Suspense, lazy, useMemo } from 'react'
-import { cn } from '@/lib/utils'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import AiLimitsStripBlock from '@/components/lego_blocks/integrations/AiLimitsStripBlock'
 import type { useAiPlanUsageBlock } from '@/components/lego_blocks/hooks/shared/useAiPlanUsageBlock'
 import {
@@ -23,18 +23,6 @@ const PROVIDER_LABEL_BLOCK: Record<AiLimitsProviderIdBlock, string> = {
   codex: 'Codex',
 }
 
-// The Totals section's segmented control, restated here rather than imported:
-// those constants live in a lazy chart chunk, and a static import of it would
-// pull recharts into this block.
-const TOGGLE_ROW_CLASS =
-  'inline-grid w-fit auto-cols-fr grid-flow-col rounded-lg bg-foreground/[0.06] p-0.5'
-const TOGGLE_CLASS =
-  'rounded-md px-3 py-1 text-center text-caption font-medium leading-none transition-colors ' +
-  'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
-const TOGGLE_ACTIVE_CLASS =
-  'bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] dark:bg-foreground/15 dark:ring-0'
-const TOGGLE_IDLE_CLASS = 'text-muted-foreground hover:text-foreground'
-
 /**
  * The section's one control, for the heading row: which provider the meters
  * and the graph are about. Renders nothing when there is only one to choose.
@@ -50,19 +38,13 @@ export function AiPlanUsageProviderToggleBlock({
 }) {
   if (ids.length < 2) return null
   return (
-    <div className={TOGGLE_ROW_CLASS}>
-      {ids.map(id => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => onChange(id)}
-          aria-pressed={id === value}
-          className={cn(TOGGLE_CLASS, id === value ? TOGGLE_ACTIVE_CLASS : TOGGLE_IDLE_CLASS)}
-        >
-          {PROVIDER_LABEL_BLOCK[id]}
-        </button>
-      ))}
-    </div>
+    <WorkspaceSegmentedBlock
+      ariaLabel="Provider"
+      equalWidths
+      options={ids.map(id => ({ value: id, label: PROVIDER_LABEL_BLOCK[id] }))}
+      value={value}
+      onChange={onChange}
+    />
   )
 }
 

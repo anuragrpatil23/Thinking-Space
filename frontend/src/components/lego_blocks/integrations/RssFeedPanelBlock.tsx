@@ -20,6 +20,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
@@ -670,13 +672,7 @@ export default function RssFeedPanelBlock({
           viewMode={viewMode}
           onToggleViewMode={cycleViewMode}
         />
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <Rss className="h-8 w-8 text-muted-foreground/40" />
-          <div className="text-sm text-muted-foreground">No feeds configured.</div>
-          <div className="text-xs text-muted-foreground/70">
-            Add RSS feeds in Settings &rarr; RSS Feeds.
-          </div>
-        </div>
+        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Add RSS feeds in Settings → RSS Feeds." />
       </div>
     )
   }
@@ -972,25 +968,17 @@ function PanelHeader({
       {/* Native: the page already says Feed, so the bar leads with the Readable / Other tabs;
           a single source still shows its name */}
       {!deleteMode && onChooseReadableTab && (
-        <div role="group" aria-label="Readable or other" className="ml-1 inline-flex shrink-0 gap-0.5 rounded-[7px] bg-border/70 p-0.5">
-          {(['readable', 'other'] as const).map(tab => (
-            <button
-              key={tab}
-              type="button"
-              aria-pressed={readableTab === tab}
-              onClick={() => onChooseReadableTab(tab)}
-              title={tab === 'readable' ? 'Articles the app can show in full' : 'Teasers behind a paywall, and links that do not load'}
-              className={cn(
-                'rounded-[5px] px-2 py-0.5 text-caption font-medium transition-colors',
-                readableTab === tab
-                  ? '!bg-white !text-zinc-900 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.08)] dark:!bg-zinc-600 dark:!text-white'
-                  : '',
-              )}
-            >
-              {tab === 'readable' ? 'Readable' : 'Other'}
-            </button>
-          ))}
-        </div>
+        <WorkspaceSegmentedBlock
+          ariaLabel="Readable or other"
+          // This bar greys every button in it; the chosen one keeps its full-strength word.
+          className="ml-1 [&_button[aria-pressed=true]]:!text-foreground"
+          options={[
+            { value: 'readable', label: 'Readable', title: 'Articles the app can show in full' },
+            { value: 'other', label: 'Other', title: 'Teasers behind a paywall, and links that do not load' },
+          ]}
+          value={readableTab ?? 'readable'}
+          onChange={onChooseReadableTab}
+        />
       )}
       {(!native || focusedFeedId) && (
         <span className={cn('min-w-0 truncate', native ? 'pl-1.5 text-body font-semibold' : 'flex-1 text-xs font-medium')}>{title}</span>

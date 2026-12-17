@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PanelLeftClose, FileText } from 'lucide-react'
@@ -679,8 +681,9 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     return nextPath
   }, [inlinePath, replaceMountedInlinePath, setInlinePathAndSyncUrl])
 
+  const { confirm, confirmDialog } = useConfirmDialogBlock()
   const handleExplorerDeleteFile = useCallback(async (path: string): Promise<boolean> => {
-    const confirmed = window.confirm(`Delete file "${leafNameOf(path)}"?`)
+    const confirmed = await confirm({ title: `Delete file "${leafNameOf(path)}"?`, confirmLabel: 'Delete file', destructive: true })
     if (!confirmed) return false
     await deleteVaultPathOrch(path)
     removeMountedInlinePath(path)
@@ -689,10 +692,10 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     }
     dispatchFileOpRefresh()
     return true
-  }, [inlinePath, removeMountedInlinePath, setInlinePathAndSyncUrl])
+  }, [confirm, inlinePath, removeMountedInlinePath, setInlinePathAndSyncUrl])
 
   const handleExplorerDeleteFolder = useCallback(async (path: string): Promise<boolean> => {
-    const confirmed = window.confirm(`Delete folder "${leafNameOf(path)}" and all its contents?`)
+    const confirmed = await confirm({ title: `Delete folder "${leafNameOf(path)}" and all its contents?`, confirmLabel: 'Delete folder', destructive: true })
     if (!confirmed) return false
     await deleteVaultPathOrch(path)
     dispatchFileOpRefresh()
@@ -713,7 +716,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       setInlinePathAndSyncUrl(null)
     }
     return true
-  }, [inlinePath, setInlinePathAndSyncUrl])
+  }, [confirm, inlinePath, setInlinePathAndSyncUrl])
 
   const handleExplorerOpenInFinder = useCallback(async (path: string): Promise<boolean> => {
     await revealVaultPathOrch(path)
@@ -1243,15 +1246,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               {inlineDocumentContent}
             </div>
           ) : (
-            <div className="flex h-full flex-col items-center justify-center px-5 py-10 text-center md:px-8">
-              <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-border/70 bg-background">
-                <FileText className="h-7 w-7 text-muted-foreground" />
-              </div>
-              <h2 className="text-lg font-semibold tracking-tight">Open a File to Start</h2>
-              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-                Pick a file from the explorer.
-              </p>
-            </div>
+            <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick a file from the explorer." />
           )}
         </section>
       </div>
@@ -1334,6 +1329,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           </aside>
         </>
       )}
+      {confirmDialog}
       {linkPromptOpen && (
         <LinkUrlPromptOverlay
           onSubmit={(url) => { linkPromptResolveRef.current?.(url); linkPromptResolveRef.current = null }}

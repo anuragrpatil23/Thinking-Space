@@ -8,6 +8,7 @@
 // evidence needed to pick a value.
 
 import { useCallback, useEffect, useState } from 'react'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -170,10 +171,11 @@ export default function IntelligenceTuningBlock() {
           )}
         </div>
         {jobs.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border/50 p-3 text-xs text-muted-foreground">
-            Nothing running. Requests appear here while in flight — a model may think for as long as
-            it wants, so this is how you stop one that has gone too long.
-          </div>
+          <EmptyStateBlock
+            compact
+            title="Nothing running"
+            description="Requests appear here while in flight. A model may think for as long as it wants, so this is how you stop one that has gone too long."
+          />
         ) : (
           <div className="space-y-1">
             {jobs.map(job => (

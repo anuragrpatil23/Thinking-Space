@@ -10,6 +10,7 @@ import {
   type RssFeedResultBlock,
   type RssTimelineDayGroupBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
@@ -439,18 +440,15 @@ export default function RssTimelineBlock({
         {showSkeleton && Array.from({ length: 5 }, (_, index) => <TimelineCardSkeleton key={index} />)}
 
         {!showSkeleton && filteredEntries.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-2 px-8 py-20 text-center">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-muted/40">
-              <Rss className="h-5 w-5 text-muted-foreground" />
-            </div>
-            <div className="mt-1 text-title font-medium">
-              {selectedSourceId === '__all__' ? "You're all caught up" : 'Nothing here yet'}
-            </div>
-            <div className="max-w-xs text-body leading-5 text-muted-foreground">
-              {selectedSourceId === '__all__'
+          <div className="py-20">
+            <EmptyStateBlock
+              fill
+              icon={Rss}
+              title={selectedSourceId === '__all__' ? "You're all caught up" : 'Nothing here yet'}
+              description={selectedSourceId === '__all__'
                 ? 'Read articles drop out of this view. Pick a source above to browse everything.'
                 : 'This source has no articles in the current retention window.'}
-            </div>
+            />
           </div>
         )}
 

@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_PANE_WIDTH_BLOCK,
@@ -204,6 +205,7 @@ export default function ProjectsSettingsBlock() {
   const [drafts, setDrafts] = useState<Record<string, ProjectDraft>>({})
   const [openId, setOpenId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const { confirm, confirmDialog } = useConfirmDialogBlock()
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -273,9 +275,12 @@ export default function ProjectsSettingsBlock() {
   }
 
   const onRemove = async (project: ProjectBlock) => {
-    const confirmed = typeof window !== 'undefined'
-      ? window.confirm(`Delete project "${project.name}"? Canvases bound to it will fall back to the first project.`)
-      : true
+    const confirmed = await confirm({
+      title: `Delete project "${project.name}"?`,
+      description: 'Canvases bound to it will fall back to the first project.',
+      confirmLabel: 'Delete project',
+      destructive: true,
+    })
     if (!confirmed) return
     setBusy(true)
     setError(null)
@@ -493,6 +498,7 @@ export default function ProjectsSettingsBlock() {
 
   return (
     <>
+      {confirmDialog}
       <SettingsSectionHeaderBlock
         title="Projects"
         description="What you're working on, defined once. A project's folders are how a session's working directory finds it, so the activity views, the organizer and the canvas surfaces all read the same definition instead of three different ones."

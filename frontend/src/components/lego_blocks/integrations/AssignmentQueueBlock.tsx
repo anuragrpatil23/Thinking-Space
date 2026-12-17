@@ -8,6 +8,7 @@ import {
   type QueueSessionBlock,
   type QueueItem,
 } from '@/services/orchestrators/assignmentQueueOrch'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
 import AssignmentManualPaneBlock from '@/components/lego_blocks/integrations/AssignmentManualPaneBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -1044,30 +1045,17 @@ function CardBlock({
 
 function EmptyBlock({ unproposed, onShowUnsorted }: { unproposed: number; onShowUnsorted: () => void }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="rounded-full bg-muted p-3">
-        <Inbox className="h-6 w-6 text-muted-foreground" />
-      </div>
-      <p className="mt-4 text-sm font-medium">
-        {unproposed > 0 ? 'Nothing suggested right now.' : 'All sorted.'}
-      </p>
-      {/* An AI pass is an accelerator here, never a gate. "Ask Kai to take a
-          pass" used to be the only thing this said, which left the larger half
-          of the backlog unreachable until a model had had an opinion about it. */}
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {unproposed > 0
-          ? `${unproposed} sessions still need an answer. Sort them yourself, or ask Kai to take a pass first.`
-          : 'Every session has an answer.'}
-      </p>
-      {unproposed > 0 && (
-        <button
-          onClick={onShowUnsorted}
-          className="mt-4 rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90"
-        >
-          Sort them
-        </button>
-      )}
-    </div>
+    // An AI pass is an accelerator here, never a gate. "Ask Kai to take a
+    // pass" used to be the only thing this said, which left the larger half
+    // of the backlog unreachable until a model had had an opinion about it.
+    <EmptyStateBlock
+      fill
+      title={unproposed > 0 ? 'Nothing suggested right now' : 'All sorted'}
+      description={unproposed > 0
+        ? `${unproposed} sessions still need an answer. Sort them yourself, or ask Kai to take a pass first.`
+        : 'Every session has an answer.'}
+      action={unproposed > 0 ? { label: 'Sort them', onClick: onShowUnsorted } : undefined}
+    />
   )
 }
 

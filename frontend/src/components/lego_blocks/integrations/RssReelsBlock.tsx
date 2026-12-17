@@ -17,6 +17,8 @@ import {
   type RssDeckFilterBlock,
   type RssFeedResultBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import {
   hasTagBlock,
@@ -486,24 +488,20 @@ export default function RssReelsBlock({
   }, [entries, activeIndex])
 
   if (entries.length === 0) {
+    if (!loading) {
+      return (
+        <EmptyStateBlock
+          fill
+          icon={Check}
+          title="Inbox clear"
+          description="Nothing unread. Pull a refresh from the timeline view to fetch more."
+        />
+      )
+    }
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-        {loading ? (
-          <>
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Loading your feeds…</p>
-          </>
-        ) : (
-          <>
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-muted/60">
-              <Check className="h-6 w-6 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">Inbox clear</p>
-            <p className="text-xs text-muted-foreground">
-              Nothing unread. Pull a refresh from the timeline view to fetch more.
-            </p>
-          </>
-        )}
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Loading your feeds…</p>
       </div>
     )
   }
@@ -570,22 +568,12 @@ export default function RssReelsBlock({
         {datePickerOpen && (
           <div className="flex items-center gap-1 border-t border-border/40 px-4 py-2">
             <span className="mr-1 text-caption text-muted-foreground">Stack</span>
-            {(['all', 'unread'] as const).map(option => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => changeFilter(option)}
-                aria-pressed={filter === option}
-                className={cn(
-                  'rounded-full border px-2.5 py-1 text-label font-medium',
-                  filter === option
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:bg-muted',
-                )}
-              >
-                {option === 'all' ? 'Everything' : 'Unread only'}
-              </button>
-            ))}
+            <WorkspaceSegmentedBlock
+              ariaLabel="Stack"
+              options={[{ value: 'all', label: 'Everything' }, { value: 'unread', label: 'Unread only' }]}
+              value={filter}
+              onChange={changeFilter}
+            />
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
@@ -367,10 +368,7 @@ export default function NotebookViewOrch({
           )}
 
           {!loading && !error && fileEntries.length === 0 && (
-            <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
-              <BookOpen className="mb-3 h-10 w-10 opacity-40" />
-              <p className="text-sm">This folder is empty.</p>
-            </div>
+            <EmptyStateBlock fill icon={BookOpen} title="This folder is empty" />
           )}
 
           {/* Single-page mode */}

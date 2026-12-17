@@ -11,6 +11,7 @@
 // companies, never as a count of fetches.
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, RefreshCw, Square, X } from 'lucide-react'
+import { WorkspaceSegmentedBlock, type WorkspaceSegmentedOptionBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 import { SYNC_ACTION as ACTION, SYNC_INK as INK, SYNC_TONE_DOT as DOT, SyncLineBlock, SyncSheetFrameBlock, syncWhenBlock as whenBlock } from './SyncSheetPartsBlock'
 import { useF9SyncBlock } from '../hooks/useF9AppSyncBlock'
@@ -183,10 +184,14 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
     e.state === 'failed' ? e.detail ?? 'Failed' : e.state === 'retrying' ? `Will try again${e.detail ? `: ${e.detail}` : ''}`
       : e.detail ?? (e.state === 'not-covered' ? 'Not covered' : e.state === 'no-new' ? 'Nothing new' : 'Saved')
   const share = snap.run && snap.run.total > 0 ? snap.run.done / snap.run.total : 0
-  const tabs: Array<[SheetTabBlock, string]> = [
-    ['yours', `My businesses ${snap.companies.yours}`],
-    ['everyone', `Whole market ${snap.companies.everyone}`],
-    ...(account ? [['account', 'Webull account'] as [SheetTabBlock, string]] : []),
+  const tabs: Array<WorkspaceSegmentedOptionBlock<SheetTabBlock>> = [
+    { value: 'yours', label: 'My businesses', count: snap.companies.yours },
+    { value: 'everyone', label: 'Whole market', count: snap.companies.everyone },
+    ...(account ? [{
+      value: 'account' as const,
+      label: 'Webull account',
+      ...(account.warnings > 0 ? { count: account.warnings, countTone: 'warn' as const } : {}),
+    }] : []),
   ]
   return (
     <SyncSheetFrameBlock anchor={anchor} label="Sync" onClose={onClose}>
@@ -208,22 +213,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
-          <div className="inline-flex rounded-lg bg-zinc-500/10 p-0.5 text-label" role="tablist">
-            {tabs.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => onTab(id)}
-                className={cn('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 tabular-nums focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50',
-                  tab === id ? 'bg-white font-medium text-foreground shadow-sm dark:bg-zinc-700' : 'text-muted-foreground hover:text-foreground/90')}
-              >
-                {label}
-                {id === 'account' && account && account.warnings > 0 && <span className="rounded-full bg-warning/20 px-1.5 text-micro font-medium text-warning">{account.warnings}</span>}
-              </button>
-            ))}
-          </div>
+          <WorkspaceSegmentedBlock ariaLabel="What to sync" options={tabs} value={tab} onChange={onTab} />
           {tab !== 'account' && (
             <button
               type="button"

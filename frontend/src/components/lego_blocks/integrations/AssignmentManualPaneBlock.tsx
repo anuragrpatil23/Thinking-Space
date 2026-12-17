@@ -9,6 +9,7 @@ import {
   mintFromSelectionOrch,
   type QueueSessionBlock,
 } from '@/services/orchestrators/assignmentQueueOrch'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { listUndertakingTitlesOrch, listUnfedTasksOrch } from '@/services/orchestrators/aiActivityUndertakingOrch'
 import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import ActionBlock from '@/components/lego_blocks/units/AssignmentActionBlock'
@@ -310,11 +311,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
 
   if (sessions.length === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center px-6 py-12 text-center">
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Every session here has either a suggestion waiting for you or an answer already.
-        </p>
-      </div>
+      <EmptyStateBlock fill title="Nothing left to sort" description="Every session here has either a suggestion waiting for you or an answer already." />
     )
   }
 

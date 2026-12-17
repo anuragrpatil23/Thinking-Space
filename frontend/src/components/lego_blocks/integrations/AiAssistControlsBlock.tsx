@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { AiAssistAction } from '@/services/orchestrators/aiAssistOrch'
 import type { AiAssistPromptHistoryEntryBlock } from '@/services/orchestrators/aiAssistPromptHistoryOrch'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
@@ -131,24 +132,13 @@ export default function AiAssistControlsBlock({
       <div className="space-y-2">
         <label className="text-xs font-medium text-muted-foreground">Presets</label>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-8 items-center rounded-md border border-border/60 bg-background p-0.5">
-            {AI_ASSIST_ACTIONS.map((item) => (
-              <button
-                key={item.action}
-                type="button"
-                onClick={() => setSelectedPreset(item.action)}
-                disabled={actionDisabled}
-                className={cn(
-                  'rounded px-2 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                  selectedPreset === item.action
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <WorkspaceSegmentedBlock
+            ariaLabel="Preset"
+            options={AI_ASSIST_ACTIONS.map(item => ({ value: item.action, label: item.label }))}
+            value={selectedPreset}
+            onChange={setSelectedPreset}
+            disabled={actionDisabled}
+          />
           <button
             type="button"
             onClick={() => onRun(selectedPreset)}

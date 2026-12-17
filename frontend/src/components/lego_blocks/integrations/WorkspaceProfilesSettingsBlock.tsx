@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
@@ -92,6 +93,7 @@ function AccentSwatchPickerBlock({
 }
 
 export function WorkspaceProfilesSettingsBlock() {
+  const { confirm, confirmDialog } = useConfirmDialogBlock()
   const supported = isWorkspaceProfilesSupportedBlock()
   const currentProfile = getCurrentWorkspaceProfileBlock()
   const [profiles, setProfiles] = useState<WorkspaceProfileBlock[]>([])
@@ -189,9 +191,12 @@ export function WorkspaceProfilesSettingsBlock() {
   const remove = useCallback(async (profile: WorkspaceProfileBlock) => {
     setError(null)
     setNotice(null)
-    const confirmed = window.confirm(
-      `Delete the "${profile.name}" profile? Its notes stay on disk — only the profile entry and this app's cached index for it are removed.`,
-    )
+    const confirmed = await confirm({
+      title: `Delete the "${profile.name}" profile?`,
+      description: "Its notes stay on disk. Only the profile entry and this app's cached index for it are removed.",
+      confirmLabel: 'Delete profile',
+      destructive: true,
+    })
     if (!confirmed) return
     try {
       await deleteWorkspaceProfileBlock(profile.id)
@@ -200,7 +205,7 @@ export function WorkspaceProfilesSettingsBlock() {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     }
-  }, [refresh])
+  }, [confirm, refresh])
 
   if (!supported) {
     return (
@@ -215,6 +220,7 @@ export function WorkspaceProfilesSettingsBlock() {
 
   return (
     <>
+      {confirmDialog}
       <SettingsSectionHeaderBlock
         title="Thinking Space Profiles"
         description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart."

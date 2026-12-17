@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SETTINGS_CONTROL_CLASS_BLOCK } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
@@ -45,6 +46,15 @@ const SCOPE_DESCRIPTIONS: Record<AiSettingsScope, string> = {
   ai_activity: 'Session titles, digests and undertaking suggestions.',
   feed: 'Article points, story cards, companies of kept articles.',
 }
+
+type ThinkingChoiceBlock = 'default' | 'on' | 'off'
+const THINKING_OPTIONS_BLOCK: Array<{ value: ThinkingChoiceBlock; label: string }> = [
+  { value: 'default', label: 'Default' },
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+const THINKING_VALUE_BLOCK: Record<ThinkingChoiceBlock, boolean | null> = { default: null, on: true, off: false }
+const thinkingChoiceBlock = (override: boolean | null): ThinkingChoiceBlock => (override === null ? 'default' : override ? 'on' : 'off')
 
 export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mode = 'chat', localBackground = false }: {
   providers: AiProviderStatus[]
@@ -96,23 +106,15 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                   <span className="text-label text-muted-foreground">
                     Thinking {resolveContractThinkingBlock(scope, 'opensource-ai') ? 'on' : 'off'}
                   </span>
-                  <span className="inline-flex rounded-md border border-border/70 p-0.5" role="radiogroup" aria-label={`${AI_SCOPE_LABELS_BLOCK[scope]} thinking`}>
-                    {([['default', null], ['on', true], ['off', false]] as const).map(([key, value]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        role="radio"
-                        aria-checked={override === value}
-                        onClick={() => {
-                          setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', value)
-                          changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${key === 'default' ? 'follows Background tasks' : key}.`)
-                        }}
-                        className={cn('rounded px-2.5 py-1 text-label', override === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}
-                      >
-                        {key === 'default' ? 'Default' : key === 'on' ? 'On' : 'Off'}
-                      </button>
-                    ))}
-                  </span>
+                  <WorkspaceSegmentedBlock
+                    ariaLabel={`${AI_SCOPE_LABELS_BLOCK[scope]} thinking`}
+                    options={THINKING_OPTIONS_BLOCK}
+                    value={thinkingChoiceBlock(override)}
+                    onChange={(choice) => {
+                      setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', THINKING_VALUE_BLOCK[choice])
+                      changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${choice === 'default' ? 'follows Background tasks' : choice}.`)
+                    }}
+                  />
                 </span>
               ) : (
                 <span className="shrink-0 text-label text-muted-foreground">Runs on the background provider</span>
@@ -212,24 +214,15 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                 {provider === 'opensource-ai' && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="w-16 shrink-0 text-muted-foreground">Thinking</span>
-                    <span className="inline-flex rounded-md border border-border/70 p-0.5">
-                      {([['default', null], ['on', true], ['off', false]] as const).map(([key, value]) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', value)
-                            changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${key}.`)
-                          }}
-                          className={cn(
-                            'rounded px-2.5 py-1 text-label',
-                            thinkingOverride === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {key === 'default' ? 'Default' : key === 'on' ? 'On' : 'Off'}
-                        </button>
-                      ))}
-                    </span>
+                    <WorkspaceSegmentedBlock
+                      ariaLabel={`${AI_SCOPE_LABELS_BLOCK[scope]} thinking`}
+                      options={THINKING_OPTIONS_BLOCK}
+                      value={thinkingChoiceBlock(thinkingOverride)}
+                      onChange={(choice) => {
+                        setSelectedAiThinkingForScopeBlock(scope, 'opensource-ai', THINKING_VALUE_BLOCK[choice])
+                        changed(`${AI_SCOPE_LABELS_BLOCK[scope]} thinking: ${choice}.`)
+                      }}
+                    />
                     <span className="text-muted-foreground">
                       Background tasks here think: {resolveContractThinkingBlock(scope, 'opensource-ai') ? 'on' : 'off'}
                     </span>

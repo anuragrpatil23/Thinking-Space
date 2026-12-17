@@ -106,11 +106,11 @@
   "oneOffShadow": 2
  },
  "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
-  "grey": 28,
+  "grey": 26,
   "statusColour": 18,
   "pixelFontSize": 2,
   "hex": 10,
-  "oneOffShadow": 3
+  "oneOffShadow": 2
  },
  "components/lego_blocks/integrations/RssReelsBlock.tsx": {
   "grey": 1,
@@ -121,9 +121,6 @@
  },
  "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
   "statusColour": 5
- },
- "components/lego_blocks/integrations/ScheduleListBlock.tsx": {
-  "pixelFontSize": 1
  },
  "components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx": {
   "grey": 5,
@@ -375,8 +372,8 @@
   "oneOffShadow": 1
  },
  "components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx": {
-  "grey": 2,
-  "statusColour": 4
+  "grey": 1,
+  "statusColour": 3
  },
  "components/lego_blocks/units/ui/WorkspaceWidePanelBlock.tsx": {
   "grey": 2,
@@ -399,9 +396,6 @@
  "components/orchestrators/ReadingOrch.tsx": {
   "grey": 3,
   "hex": 1
- },
- "components/orchestrators/SchedulesOrch.tsx": {
-  "statusColour": 2
  },
  "components/orchestrators/TodayFileActivityOrch.tsx": {
   "statusColour": 8
@@ -468,8 +462,8 @@
   "statusColour": 1
  },
  "personal_extension/components/lego_blocks/units/F9SyncLineBlock.tsx": {
-  "grey": 10,
-  "statusColour": 8,
+  "grey": 8,
+  "statusColour": 7,
   "pixelFontSize": 1,
   "hex": 2
  },

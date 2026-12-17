@@ -3,6 +3,7 @@
 // Five at first, all twenty on request; a row opens to its error or preview.
 
 import { useEffect, useState } from 'react'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   clearTelemetryBlock,
@@ -39,9 +40,11 @@ export default function IntelligenceRecentRequestsBlock() {
   return (
     <div className="space-y-2">
       {telemetry.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border/50 p-3 text-xs text-muted-foreground">
-          No background tasks yet. Session titles, digests and the Feed&apos;s AI reader appear here as they run.
-        </div>
+        <EmptyStateBlock
+          compact
+          title="No background tasks yet"
+          description="Session titles, digests and the Feed's AI reader appear here as they run."
+        />
       ) : (
         <div className="space-y-1">
           {shown.map(entry => (
