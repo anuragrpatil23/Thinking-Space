@@ -8,6 +8,8 @@ export interface OpenClaudeSessionBlock {
   /** False when Claude Code made the name up from the folder; it says nothing then. */
   isNamed: boolean
   folder: string
+  /** The repository this folder is a git worktree of; absent or null when it is none. */
+  worktreeOf?: string | null
   /** Null when Claude Code does not say. */
   state: 'busy' | 'waiting' | 'quiet' | null
   /** What it is stuck on, in Claude Code's words ("permission prompt"). */

@@ -47,8 +47,8 @@ describe('open sessions', () => {
     record(10, { status: 'waiting', waitingFor: 'permission prompt' })
     record(11, { sessionId: B, kind: 'bg', status: 'newer word', nameSource: 'derived', jobId: 'bbbbbbbb' })
     expect(await setUp().tabs.list()).toEqual({ ok: true, value: [
-      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', isBackground: false },
-      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', isBackground: true },
+      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), worktreeOf: null, state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', isBackground: false },
+      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), worktreeOf: null, state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', isBackground: true },
     ] })
   })
 
@@ -63,6 +63,22 @@ describe('open sessions', () => {
     mkdirSync(join(root, 'sessions', '17.json'))
     writeFileSync(join(root, 'sessions', '18.key'), 'secret')
     expect(await setUp({ dead: [10] }).tabs.list()).toEqual({ ok: true, value: [] })
+  })
+
+  it('says which repository a worktree is of, from its own file and without git', async () => {
+    const tree = join(root, 'tree')
+    mkdirSync(join(tree, 'src'), { recursive: true })
+    writeFileSync(join(tree, '.git'), 'gitdir: /code/garden/.git/worktrees/tree\n')
+    mkdirSync(join(root, 'work', '.git'))
+    mkdirSync(join(root, 'module'))
+    writeFileSync(join(root, 'module', '.git'), 'gitdir: ../.git/modules/module\n')
+    record(10, { cwd: join(tree, 'src') })
+    record(11)
+    record(12, { cwd: join(root, 'module') })
+    const { tabs, run } = setUp()
+    const answer = await tabs.list()
+    expect(answer.ok && answer.value.map(session => session.worktreeOf)).toEqual(['/code/garden', null, null])
+    expect(run).not.toHaveBeenCalled()
   })
 
   it('is empty where Claude Code was never used', async () => {

@@ -9,12 +9,14 @@ const sessions = [
   sitting(`-x/${A}.jsonl#w1`, 'later words about scaling', '2026-12-12T10:00:00Z', { sessionName: 'tutor' }),
   sitting(`-x/${B}.jsonl`, 'why scaling works', '2026-12-13T10:00:00Z'),
   sitting(`-x/${B}/subagents/${C}.jsonl`, 'scaling helper', '2026-12-14T10:00:00Z'),
+  sitting(`-y/${B.replace('b', 'e')}.jsonl`, 'in a tree', '2026-12-15T10:00:00Z', { project: 'w-ui', cwd: '/code/Thinking-Space/.claude/worktrees/w-ui' }),
   sitting(`-x/${C}.jsonl`, 'scaling, transcript gone', '2026-12-14T10:00:00Z', { reconstructed: true }),
 ]
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ getVaultFS: () => ({}) }))
 vi.mock('@/services/lego_blocks/integrations/aiActivityCacheBlock', () => ({ getCachedSnapshot: () => ({ sessions }), loadAiActivity: async () => ({ sessions }) }))
 vi.mock('@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock', () => ({ getProjectSessionDigestBlock: async () => null }))
 
+import { setCachedProjectNamesBlock, setCachedProjectRegistryBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { loadOpenSessionsOrch, searchClosedSessionsOrch, showSessionOrch } from '@/services/orchestrators/openSessionsOrch'
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -31,6 +33,26 @@ describe('sessions open and closed', () => {
     const open = (id: string, folder: string) => ({ id, name: 'n', isNamed: true, folder, state: 'quiet', waitingFor: null, since: null, isBackground: false })
     vi.stubGlobal('window', { electronAPI: { claudeSessionsList: async () => ({ ok: true, value: [open(A, '/x'), open(C.replace('c', 'd'), '/work/garden')] }) } })
     expect((await loadOpenSessionsOrch()).map(({ projectLabel, about }) => [projectLabel, about])).toEqual([['learn-ai', 'later words about scaling'], ['garden', null]])
+  })
+
+  it('counts a worktree as its repository\'s project', async () => {
+    setCachedProjectRegistryBlock([{ project: 'thinking-space', paths: ['/code/Thinking-Space'] }])
+    setCachedProjectNamesBlock({ 'thinking-space': 'Thinking Space' })
+    const open = (folder: string, worktreeOf: string | null = null, id = A.replace('a', 'f')) => ({ id, name: 'n', isNamed: true, folder, worktreeOf, state: 'quiet', waitingFor: null, since: null, isBackground: false })
+    vi.stubGlobal('window', { electronAPI: { claudeSessionsList: async () => ({ ok: true, value: [
+      open('/code/Thinking-Space/.claude/worktrees/w-ui', null, B.replace('b', 'e')),
+      open('/elsewhere/tree', '/code/Thinking-Space'),
+      open('/code/garden/.claude/worktrees/roses/src'),
+      open('/elsewhere/tree', '/code/garden'),
+      open('/code/garden'),
+    ] }) } })
+    try {
+      expect((await loadOpenSessionsOrch()).map(session => session.projectLabel)).toEqual(['Thinking Space', 'Thinking Space', 'garden', 'garden', 'garden'])
+      expect((await searchClosedSessionsOrch('thinking tree', new Set())).map(session => session.projectLabel)).toEqual(['Thinking Space'])
+    } finally {
+      setCachedProjectRegistryBlock([])
+      setCachedProjectNamesBlock({})
+    }
   })
 
   it('passes on the app\'s own plain words when one cannot be shown', async () => {

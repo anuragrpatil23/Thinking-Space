@@ -4,7 +4,8 @@ import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integration
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
-import { projectLabelBlock, readCachedProjectRegistryBlock, resolveProjectByCwdBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { explainCanonicalProjectBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
+import { projectLabelBlock, repositoryOfWorktreeBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 
 // The Claude Code sessions open on this Mac, each with its project and what it
 // is about, as far as the AI-activity layer knows. The app's main process finds
@@ -61,8 +62,17 @@ async function aboutOf(sitting: ParsedSession | undefined): Promise<string | nul
   return title ?? (sitting.topic || null)
 }
 
-const projectOf = (folder: string, sitting: ParsedSession | undefined): string =>
-  projectLabelBlock(sitting?.project ?? resolveProjectByCwdBlock(folder, readCachedProjectRegistryBlock()) ?? folder.split('/').pop() ?? folder)
+const nameOf = (folder: string): string => folder.split('/').filter(Boolean).pop() ?? folder
+
+/** By the same rules as the rest of the AI activity. What is parsed of a
+ *  session has only the name of its folder, and in a worktree that is the
+ *  worktree's: one no rule claims counts as its repository. */
+function projectOf(folder: string, sitting: ParsedSession | undefined, worktreeOf: string | null = null): string {
+  const found = explainCanonicalProjectBlock(sitting?.project ?? nameOf(folder), sitting?.path ?? null, folder)
+  const repository = worktreeOf ?? repositoryOfWorktreeBlock(folder)
+  if (found.source !== 'detected' || !repository) return projectLabelBlock(found.canonical)
+  return projectLabelBlock(explainCanonicalProjectBlock(nameOf(repository), null, repository).canonical)
+}
 
 async function ask<T>(question: ((api: NonNullable<typeof window.electronAPI>) => Promise<ClaudeSessionTabsAnswerBlock<T>> | undefined)): Promise<T> {
   const answer = window.electronAPI ? await question(window.electronAPI) : undefined
@@ -77,7 +87,7 @@ export async function loadOpenSessionsOrch(): Promise<OpenSessionBlock[]> {
   const sittings = newestSittings(getCachedSnapshot()?.sessions ?? [])
   return Promise.all(open.map(async session => ({
     ...session,
-    projectLabel: projectOf(session.folder, sittings.get(session.id)),
+    projectLabel: projectOf(session.folder, sittings.get(session.id), session.worktreeOf),
     about: await aboutOf(sittings.get(session.id)),
   })))
 }
@@ -89,7 +99,7 @@ export async function searchClosedSessionsOrch(query: string, open: ReadonlySet<
   const { sessions } = await loadAiActivity(getVaultFS())
   return [...newestSittings(sessions)]
     .filter(([id, sitting]) => !open.has(id) && !sitting.reconstructed)
-    .map(([id, sitting]) => ({ id, title: sitting.sessionName ?? sitting.topic, topic: sitting.topic, projectLabel: projectLabelBlock(sitting.project), lastActiveAt: endOf(sitting) }))
+    .map(([id, sitting]) => ({ id, title: sitting.sessionName ?? sitting.topic, topic: sitting.topic, projectLabel: projectOf(sitting.cwd ?? '', sitting), lastActiveAt: endOf(sitting) }))
     .filter(({ title, topic, projectLabel }) => { const text = `${title} ${topic} ${projectLabel}`.toLowerCase(); return title !== '' && words.every(word => text.includes(word)) })
     .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
     .slice(0, FOUND_AT_MOST)

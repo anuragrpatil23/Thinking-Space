@@ -133,6 +133,12 @@ export function matchProjectRootBlock(
   return best
 }
 
+/** The repository a folder under `<repo>/.claude/worktrees/<name>` belongs to,
+ *  also when the worktree is long gone; null for any other folder. */
+export function repositoryOfWorktreeBlock(cwd: string): string | null {
+  return /^(\/.+?)\/\.claude\/worktrees\/[^/]+(?:\/|$)/.exec(cwd)?.[1] ?? null
+}
+
 /** Canonical project for a cwd by longest-prefix match, or null when no
  *  registered path contains it (caller falls back to basename inference). */
 export function resolveProjectByCwdBlock(

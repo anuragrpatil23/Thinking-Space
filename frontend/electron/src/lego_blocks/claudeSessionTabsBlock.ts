@@ -21,6 +21,8 @@ export interface OpenClaudeSessionBlock {
   /** False when Claude Code made the name up from the folder; it says nothing then. */
   isNamed: boolean;
   folder: string;
+  /** The repository this folder is a git worktree of; null when it is none. */
+  worktreeOf: string | null;
   /** Null when Claude Code does not say, or says something this does not know. */
   state: 'busy' | 'waiting' | 'quiet' | null;
   /** What it is stuck on, in Claude Code's words ("permission prompt"). */
@@ -68,7 +70,7 @@ const OPENING_MS = 30_000;
 const isLine = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
 
-interface OpenRecord extends OpenClaudeSessionBlock {
+interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf'> {
   pid: number;
   jobId: string | null;
   /** This terminal was turned over to background sessions: it shows one of those, not its own. */
@@ -216,6 +218,28 @@ interface ClosedSession { folder: string; name: string | null; model: string | n
 export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   const now = deps.now ?? Date.now;
   const opening = new Map<string, number>();
+  /** By folder. What a folder is a worktree of does not change while a session runs in it. */
+  const worktrees = new Map<string, Promise<string | null>>();
+
+  /** In a worktree `.git` is a file that says where the repository is, so git need not be run. */
+  async function findWorktreeOf(folder: string): Promise<string | null> {
+    for (let at = folder; ; at = path.dirname(at)) {
+      const git = path.join(at, '.git');
+      const stat = await fs.lstat(git).catch(() => null);
+      if (stat) {
+        if (!stat.isFile() || stat.size > 8192) return null;
+        const repository = /^gitdir: (\/.+)\/\.git\/worktrees\/[^/\n]+\n?$/.exec(await fs.readFile(git, 'utf8').catch(() => ''))?.[1];
+        return isLine(repository, 4096) ? repository : null;
+      }
+      if (path.dirname(at) === at) return null;
+    }
+  }
+
+  function worktreeOf(folder: string): Promise<string | null> {
+    const known = worktrees.get(folder) ?? findWorktreeOf(folder);
+    worktrees.set(folder, known);
+    return known;
+  }
 
   async function openRecords(): Promise<OpenRecord[]> {
     // By name: a `.key` file sits beside each record, and those are never read.
@@ -362,9 +386,11 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
 
   return {
     /** The sessions open on this Mac, without their terminals or processes. */
-    list: () => answer(async (): Promise<OpenClaudeSessionBlock[]> => (await openRecords())
+    list: () => answer(async (): Promise<OpenClaudeSessionBlock[]> => Promise.all((await openRecords())
       .filter(record => !record.isHost)
-      .map(({ id, name, isNamed, folder, state, waitingFor, since, isBackground }) => ({ id, name, isNamed, folder, state, waitingFor, since, isBackground }))),
+      .map(async ({ id, name, isNamed, folder, state, waitingFor, since, isBackground }) => ({
+        id, name, isNamed, folder, worktreeOf: await worktreeOf(folder), state, waitingFor, since, isBackground,
+      })))),
 
     /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
     show: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {
