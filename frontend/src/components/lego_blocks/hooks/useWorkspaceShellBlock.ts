@@ -37,6 +37,7 @@ export function useWorkspaceShellBlock({
   chrome,
   label,
   collapsedStorageKey,
+  collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
   hasSidebar = true,
 }: {
@@ -48,6 +49,8 @@ export function useWorkspaceShellBlock({
   label: string
   /** Where "the sidebar is folded" is remembered on this device. */
   collapsedStorageKey: string
+  /** `device` keeps it across launches; `session` forgets it when the app quits. */
+  collapsedStorage?: 'device' | 'session'
   /** A tab that stays mounted while hidden keeps its button state; every other tab gives the button back when it leaves. */
   releaseChromeOnUnmount?: boolean
   /** False for a tab with nothing to put in a sidebar: no top-bar button, and the iPhone goes straight to the page. */
@@ -84,18 +87,18 @@ export function useWorkspaceShellBlock({
     })()
   }, [isIPhoneIosSurface, route])
 
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false
-    return window.localStorage.getItem(collapsedStorageKey) === '1'
-  })
+  const [collapsed, setCollapsed] = useState(() => readCollapsedBlock(collapsedStorage, collapsedStorageKey))
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(collapsedStorageKey, collapsed ? '1' : '0')
-  }, [collapsed, collapsedStorageKey])
+    writeCollapsedBlock(collapsedStorage, collapsedStorageKey, collapsed)
+  }, [collapsed, collapsedStorage, collapsedStorageKey])
 
+  // On the iPhone the sidebar is a page of its own, so the top bar's button
+  // would fold a pane that is not there: it is not offered
+  // (docs/contracts/IOS-NATIVE-CHROME.md).
+  const buttonEnabled = hasSidebar && !isIPhoneIosSurface
   useEffect(() => {
-    chrome.dispatchState({ enabled: hasSidebar, collapsed: hasSidebar && collapsed, label })
-  }, [chrome, collapsed, hasSidebar, label])
+    chrome.dispatchState({ enabled: buttonEnabled, collapsed: buttonEnabled && collapsed, label })
+  }, [buttonEnabled, chrome, collapsed, label])
   useEffect(() => {
     if (!releaseChromeOnUnmount) return
     return () => chrome.dispatchState({ enabled: false, collapsed: false, label })
@@ -116,4 +119,25 @@ export function useWorkspaceShellBlock({
   })
 
   return { phoneListMode, phoneDetailMode, collapsed: collapsed || !hasSidebar, toggleCollapsed, select }
+}
+
+// `device` is the form every tab used first ('1' / '0' in localStorage);
+// `session` is the form useSessionStateBlock writes (JSON in sessionStorage),
+// so a tab that moved here keeps what it remembered.
+function readCollapsedBlock(storage: 'device' | 'session', key: string): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    if (storage === 'device') return window.localStorage.getItem(key) === '1'
+    return window.sessionStorage.getItem(key) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function writeCollapsedBlock(storage: 'device' | 'session', key: string, collapsed: boolean): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (storage === 'device') window.localStorage.setItem(key, collapsed ? '1' : '0')
+    else window.sessionStorage.setItem(key, JSON.stringify(collapsed))
+  } catch { /* storage full or blocked: the fold is simply not remembered */ }
 }

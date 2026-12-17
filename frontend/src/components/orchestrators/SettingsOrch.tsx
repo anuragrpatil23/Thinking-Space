@@ -8,10 +8,8 @@ import { isSettingsTabHiddenInStaticWebBuildBlock } from '@/services/lego_blocks
 import { cn } from '@/lib/utils'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import {
-  dispatchSettingsSidebarChromeStateBlock,
-  SETTINGS_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK,
-} from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
+import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import {
   SETTINGS_CONTROL_CLASS_BLOCK,
   SETTINGS_PANE_WIDTH_BLOCK,
@@ -30,12 +28,6 @@ import {
   SidebarNavRowBlock,
   SidebarNavSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SidebarNavListBlock'
-import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
-import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
-import {
-  pushNativeWithForwardBlock,
-  setNativeNavigationStackBlock,
-} from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 import { WorkspaceProfilesSettingsBlock } from '@/components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock'
 import { NavRailSettingsBlock } from '@/components/lego_blocks/integrations/NavRailSettingsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -421,69 +413,20 @@ export default function SettingsOrch({
   const [consoleWarningsVisible, setConsoleWarningsVisibleState] = useState(
     () => isConsoleWarningsVisible(),
   )
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    return window.localStorage.getItem('settings_sidebar_collapsed') === '1'
+  // The page's frame (the folded sidebar, the top bar's button, the iPad's
+  // edge swipe, and the iPhone's list-then-section push) is the shared one.
+  // The section list is the page on an iPhone; tapping a section pushes into it.
+  const shell = useWorkspaceShellBlock({
+    route: '/settings',
+    chrome: settingsSidebarChromeBlock,
+    label: 'Settings',
+    collapsedStorageKey: 'settings_sidebar_collapsed',
   })
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem('settings_sidebar_collapsed', sidebarCollapsed ? '1' : '0')
-  }, [sidebarCollapsed])
-
-  // iPhone list/detail (mirrors WebullWorkspaceBlock): the settings nav IS the
-  // page, and tapping a section pushes into it. Side by side, the detail pane
-  // got ~40% of a phone screen and wrapped its prose one word per line.
-  const { layout } = useUILayoutBlock()
-  const isIPhoneIosSurface = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
-  const [phonePickedTab, setPhonePickedTab] = useState(false)
-  const phoneListMode = isIPhoneIosSurface && !phonePickedTab
-  const phoneDetailMode = isIPhoneIosSurface && phonePickedTab
-  useNativeBackHandlerBlock({
-    active: phoneDetailMode,
-    onBack: () => setPhonePickedTab(false),
-  })
+  const { phoneListMode, phoneDetailMode } = shell
+  const sidebarCollapsed = shell.collapsed
   const selectTab = useCallback((tabId: SettingsTabWithProfileId) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
-      setActiveTab(tabId)
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock(['/settings'])
-        await pushNativeWithForwardBlock('/settings', () => {
-          setActiveTab(tabId)
-          setPhonePickedTab(true)
-        })
-      } catch (err) {
-        console.warn('[Settings] phone push failed, falling back', err)
-        setActiveTab(tabId)
-        setPhonePickedTab(true)
-      }
-    })()
-  }, [isIPhoneIosSurface])
-
-  useEffect(() => {
-    dispatchSettingsSidebarChromeStateBlock({
-      // The native sidebar toggle collapses a pane that no longer exists in
-      // list/detail mode — back is the only way out of a section there.
-      enabled: !isIPhoneIosSurface,
-      collapsed: sidebarCollapsed,
-      label: 'Settings',
-    })
-    return () => {
-      dispatchSettingsSidebarChromeStateBlock({
-        enabled: false,
-        collapsed: false,
-        label: 'Settings',
-      })
-    }
-  }, [sidebarCollapsed, isIPhoneIosSurface])
-
-  useEffect(() => {
-    const handler = () => setSidebarCollapsed(prev => !prev)
-    window.addEventListener(SETTINGS_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-    return () => window.removeEventListener(SETTINGS_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-  }, [])
+    shell.select(() => setActiveTab(tabId))
+  }, [shell])
 
   const handleActivityAddPath = useCallback(() => {
     const trimmed = activityNewPathInput.trim()

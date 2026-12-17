@@ -527,10 +527,6 @@
  "components/lego_blocks/units/ReadingMarkCardBlock.tsx": {
   "pixelFontSize": 2
  },
- "components/lego_blocks/units/ReadingSidebarBlock.tsx": {
-  "grey": 12,
-  "pixelFontSize": 3
- },
  "components/lego_blocks/units/RssHomeTileBlock.tsx": {
   "statusColour": 1
  },

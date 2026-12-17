@@ -5,8 +5,8 @@ import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
-import { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
-import { dispatchReadingSidebarChromeStateBlock, READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
@@ -80,16 +80,13 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
     : params.get(VIEW_PARAM_ORCH) === 'highlights' ? 'highlights' : 'review'
 
   /* The side menu can be put away with the top bar's button (or Cmd/Ctrl + \), as in the other tabs. */
-  const [sidebarCollapsed, setSidebarCollapsed] = useSessionStateBlock('reading-sidebar-collapsed', false)
-  useEffect(() => {
-    dispatchReadingSidebarChromeStateBlock({ enabled: true, collapsed: sidebarCollapsed, label: 'Reading' })
-    return () => dispatchReadingSidebarChromeStateBlock({ enabled: false, collapsed: false, label: 'Reading' })
-  }, [sidebarCollapsed])
-  useEffect(() => {
-    const handleToggleOrch = () => setSidebarCollapsed((was) => !was)
-    window.addEventListener(READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handleToggleOrch)
-    return () => window.removeEventListener(READING_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handleToggleOrch)
-  }, [setSidebarCollapsed])
+  const { collapsed: sidebarCollapsed } = useWorkspaceShellBlock({
+    route: '/reading',
+    chrome: readingSidebarChromeBlock,
+    label: 'Reading',
+    collapsedStorageKey: 'reading-sidebar-collapsed',
+    collapsedStorage: 'session',
+  })
 
   const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
   const [review, setReview] = useState<ReadingReviewOrch | null>(null)
