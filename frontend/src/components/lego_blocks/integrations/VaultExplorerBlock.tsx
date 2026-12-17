@@ -1475,7 +1475,7 @@ function VaultExplorerBlockInner({
           rows.push(
             <div
               key={`hdr-${path}-${row.key}`}
-              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-caption font-medium uppercase tracking-wide text-muted-foreground/80"
+              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-label font-semibold text-muted-foreground"
               style={{ paddingLeft: `${26 + depth * 14}px` }}
             >
               {renderPickingGuides(`${path}/`)}
