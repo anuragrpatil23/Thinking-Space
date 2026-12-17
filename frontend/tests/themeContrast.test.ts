@@ -154,6 +154,18 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     }
   })
 
+  it('a number in the explorer reads on its pale disc', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--ltm-shell-surface-bg', '--ltm-shell-surface-muted-bg'])]) {
+        const disc = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
+        const ratio = contrast(over(rgb(vars, '--foreground'), 0.8, disc), disc)
+        if (ratio < 4.5) low.push(`number on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it("the explorer's open file reads in any colour picked for it", () => {
     const low: string[] = []
     const [fill, icon] = dark ? [0.34, 0.6] : [0.16, 0.85]
@@ -165,6 +177,9 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       if (text < 4.5) low.push(`text on ${hue}: ${text.toFixed(2)}`)
       // A very pale or very dark pick cannot give a 3:1 icon on its own ground.
       if (['#ffd60a', '#000000', '#ffffff'].includes(hue)) continue
+      // Its number lies on one more coat of the same tint.
+      const digit = contrast(rgb(page, '--foreground'), over(picked, fill, row))
+      if (digit < 4.5) low.push(`number on ${hue}: ${digit.toFixed(2)}`)
       const edge = contrast(over(picked, icon, toward), row)
       if (edge < 3) low.push(`icon for ${hue}: ${edge.toFixed(2)}`)
     }

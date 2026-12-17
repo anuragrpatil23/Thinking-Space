@@ -1586,7 +1586,7 @@ function VaultExplorerBlockInner({
               ) : (
                 <Icon className={cn(
                   'ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0',
-                  row.pinned && !isSelected ? 'text-warning-vivid' : explorerFileIconColorBlock(fileName, isSelected),
+                  row.pinned && !isSelected ? 'text-warning-vivid/70' : explorerFileIconColorBlock(fileName, isSelected),
                 )} />
               )}
               <HighlightedNameBlock className="truncate" text={fileName} tokens={filterActive ? searchTokens : []} />

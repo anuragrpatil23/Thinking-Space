@@ -57,7 +57,7 @@ A person can give a folder an order and a reason for each file, by writing a not
 - A bullet with a wikilink is an entry. The **first** link names the file, by its name without folder or `.md`. The text after it is the reason, for whoever reads the map; the explorer does not show it. A `##` heading starts a section. Nested bullets are flattened. Frontmatter, the title and plain prose are ignored, so a map can also be read as a note.
 - **The folder is the truth, the map only arranges it.** A file the map does not name still shows, after the rest, under "Unmapped". A name with no file behind it draws no row. Named twice, the first wins. No map, an unreadable one, or a bad line means the ordinary alphabetical list. Keep it so: a typing mistake in a map must never hide a file.
 - Matching is by exact name, capitals included, and ignores the extension.
-- `_map.md` is pinned at the top, and numbers start again in each section. Without a map, only the folder the person is in is numbered, folders first (`numberedFolderBlock`); a map outranks that.
+- `_map.md` is pinned at the top, and numbers start again in each section. Without a map, only the folder the person is in is numbered, folders first (`numberedFolderBlock`); a map outranks that. A file's number is a pale disc with a darker digit, so the names stand out first (Anurag, 2026-12-17); a numbered folder stays a solid folder.
 - The file name is written in two places, `fileSystemOrch.ts` and `VaultExplorerBlock.tsx`. Change both. `tests/folderMapBlock.test.ts` holds the parsing rules.
 
 ## The tree
