@@ -196,7 +196,7 @@ export default function UniversalSearchBlock<T>({
                       <div className="min-w-0">
                         <div className="truncate">{getItemLabel(item)}</div>
                         {getItemDescription && getItemDescription(item) && (
-                          <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          <div className="mt-0.5 truncate text-caption text-muted-foreground">
                             {getItemDescription(item)}
                           </div>
                         )}

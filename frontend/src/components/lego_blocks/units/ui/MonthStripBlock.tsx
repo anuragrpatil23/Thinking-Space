@@ -64,7 +64,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{title}</p>
         <div className="flex items-center gap-3">
-          {note && <p className="text-xs text-zinc-500 dark:text-zinc-400">{note}</p>}
+          {note && <p className="text-xs text-muted-foreground">{note}</p>}
           {years.length > 1 && (
             <WorkspaceSegmentedBlock ariaLabel="Year" value={year} onChange={setPickedYear} options={years.map((y) => ({ value: y, label: y }))} />
           )}
@@ -76,7 +76,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
             <div key={month.key} className={index > 0 ? 'flex flex-1 flex-col border-l-[0.5px] border-[#F4F4F6] dark:border-zinc-800/60' : 'flex flex-1 flex-col'}>
               <div className="flex flex-1 flex-col items-center justify-end gap-1 px-2 pb-2 pt-1">
                 {month.items.length > 0 && (
-                  <span className="mb-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-zinc-100 px-1.5 text-[11px] font-semibold tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  <span className="mb-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
                     {month.items.length}
                   </span>
                 )}
@@ -96,7 +96,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
                 </div>
               </div>
               <div className="border-t-[0.5px] border-[#E5E5EA] py-1.5 text-center dark:border-zinc-800">
-                <span className={month.items.length > 0 ? 'text-[11px] text-zinc-700 dark:text-zinc-200' : month.future ? 'text-[11px] text-zinc-200 dark:text-zinc-700' : 'text-[11px] text-zinc-300 dark:text-zinc-600'}>{month.label}</span>
+                <span className={month.items.length > 0 ? 'text-caption text-zinc-700 dark:text-zinc-200' : month.future ? 'text-caption text-zinc-200 dark:text-zinc-700' : 'text-caption text-zinc-300 dark:text-zinc-600'}>{month.label}</span>
               </div>
             </div>
           ))}

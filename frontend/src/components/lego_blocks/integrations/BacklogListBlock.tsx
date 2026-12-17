@@ -729,7 +729,7 @@ function BacklogListBlockImpl({
                 ? 'justify-start'
                 : 'justify-end',
           )}
-          chipClassName="max-w-[12rem] px-1.5 py-0.5 text-[10px] leading-none"
+          chipClassName="max-w-[12rem] px-1.5 py-0.5 text-micro leading-none"
           labelClassName="max-w-[12rem]"
           onOpenItem={(path, event) => {
             event.preventDefault()
@@ -806,7 +806,7 @@ function BacklogListBlockImpl({
     if (!ticket) return null
 
     return (
-      <span className="hidden shrink-0 items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide text-muted-foreground sm:inline-flex">
+      <span className="hidden shrink-0 items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-1.5 py-0.5 text-micro font-mono uppercase tracking-wide text-muted-foreground sm:inline-flex">
         {ticket}
       </span>
     )
@@ -1023,7 +1023,7 @@ function BacklogListBlockImpl({
           onNodeStatusChange={(nextStatus) => { void handleInlineNodeStatusChange(node, nextStatus) }}
         />
         {canShowGroupingInfo && groupingInfoOpen && (
-          <div className="border-t border-border/60 bg-muted/25 px-3 py-1.5 text-[11px] text-muted-foreground" style={{ paddingLeft: `${36 + (depth * 16)}px` }}>
+          <div className="border-t border-border/60 bg-muted/25 px-3 py-1.5 text-caption text-muted-foreground" style={{ paddingLeft: `${36 + (depth * 16)}px` }}>
             Grouped under epic: <span className="text-foreground">{nodeDisplayTitle(effectiveEpicContext!)}</span>
             {' · '}
             Parent: <span className="text-foreground">{nodeDisplayTitle(parentNode!)}</span>
@@ -1195,8 +1195,8 @@ function BacklogListBlockImpl({
   }, [nativeGridTemplate, appearance, actionsRightEdge, allowInlineNotesInReadOnly, allowProgramLayoutEditing, canOpenNodeDetails, childrenByNode, copiedRowNodeId, copyRowLabelForNode, dragOverEdge, dragOverNodeId, ensureProgramLoaded, expandedNodes, handleDragEnd, handleDragLeave, handleDragOver, handleDrop, handleInlineNodeStatusChange, inlineNotesNode?.uuid, inlineNotesSaving, linksBeforeTags, lookupTagColor, makeDragStart, moveProgramByOffset, moveProgramToIndex, newlyCreatedNodeIds, onAssignProgramToGroup, onOpenNodeDetails, onReorderSiblings, onSelectNode, onSetProgramOrdinal, onUpdateNodeNotes, onUpdateNodeStatus, programGroups, programs.length, projectPresetTagsByRoot, readOnly, renderInlineCreate, renderInlineDetailsPanel, renderInlineNotesEditor, renderNodeBranch, renderProgramTitlePrefix, renderRelatedNodeLinksSlot, renderTicketBadge, reserveTagsSlotWhenEmpty, resolvedProgramGroupIdByProgram, resolveProgramOrdinal, rowColumns, rowDetailsNodeId, rowDetailsRenderer, rowPresetTagLimit, rowPresetTagsClassName, selectedNodeId, showProgramCopyButton, showProgramStatus, showRowColumnsOnCompact, statusBusyByNode, statusRightAligned, titleColumnClassName, toggleNode, toggleRowDetails, wrapTitleText])
 
   const headerLabelClassName = appearance === 'native'
-    ? 'text-[11px] font-medium text-zinc-500 dark:text-zinc-400'
-    : 'text-[10px] font-semibold uppercase tracking-wide text-muted-foreground'
+    ? 'text-caption font-medium text-muted-foreground'
+    : 'text-micro font-semibold uppercase tracking-wide text-muted-foreground'
 
   return (
     // With a native grid, the list is at least as wide as its column minimums:
@@ -1223,7 +1223,7 @@ function BacklogListBlockImpl({
           className="grid w-full items-center gap-x-2 border-b-[0.5px] border-[#E5E5EA] px-4 pb-2 pt-1 dark:border-zinc-800"
           style={{ gridTemplateColumns: nativeGridTemplate }}
         >
-          <span className={cn('sticky left-0 z-[1] -ml-4 min-w-0 truncate bg-white pl-4 transition-shadow dark:bg-zinc-900 group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.18)] dark:group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.6)]', headerLabelClassName)}>Title</span>
+          <span className={cn('sticky left-0 z-[1] -ml-4 min-w-0 truncate bg-card pl-4 transition-shadow group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.18)] dark:group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.6)]', headerLabelClassName)}>Title</span>
           {rowColumns.map(column => (
             <span
               key={`column-header-${column.id}`}
@@ -1293,7 +1293,7 @@ function BacklogListBlockImpl({
           ? 'flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-[0.5px] border-[#E5E5EA] px-4 py-2.5 dark:border-zinc-800'
           : 'flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5'}>
           {appearance === 'native' && (
-            <p className="w-full text-[12px] text-zinc-500 dark:text-zinc-400">
+            <p className="w-full text-label text-muted-foreground">
               {`Groups put ${programNounPlural.toLowerCase()} under a shared heading, like a year or a theme. Make one here, then pick each ${programNounSingular.toLowerCase()}'s group from its row.`}
             </p>
           )}
@@ -1308,7 +1308,7 @@ function BacklogListBlockImpl({
               ? `New ${programGroupNounSingular.toLowerCase()}, e.g. 2025 or Core holdings`
               : `Add ${programNounSingular} ${programGroupNounSingular} (e.g. 2025)`}
             className={appearance === 'native'
-              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-zinc-100 px-2.5 text-[12px] focus-within:ring-2 focus-within:ring-sky-500/40 dark:bg-zinc-800'
+              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-sky-500/40'
               : 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring'}
           />
           {appearance === 'native' ? (
@@ -1316,7 +1316,7 @@ function BacklogListBlockImpl({
               type="button"
               onClick={createProgramGroupFromDraft}
               disabled={!programGroupDraft.trim()}
-              className="text-[12px] text-sky-600 hover:text-sky-700 disabled:text-zinc-400 dark:text-sky-400 dark:disabled:text-zinc-600"
+              className="text-label text-sky-600 hover:text-sky-700 disabled:text-zinc-400 dark:text-sky-400 dark:disabled:text-zinc-600"
             >
               Add group
             </button>
@@ -1385,7 +1385,7 @@ function BacklogListBlockImpl({
       {groupedProgramsByGroupId.ungrouped.length > 0 && (
         <div className={appearance === 'native' ? undefined : 'space-y-2'}>
           {programGroups.length > 0 && (
-            <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="px-1 text-caption font-medium uppercase tracking-wide text-muted-foreground">
               {`Ungrouped ${programNounPluralTitle}`}
             </p>
           )}

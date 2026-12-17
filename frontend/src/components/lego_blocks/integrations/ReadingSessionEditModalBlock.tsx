@@ -168,7 +168,7 @@ export default function ReadingSessionEditModalBlock({
     <div className="space-y-3 text-xs">
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
           <input
             type="datetime-local"
             value={startStr}
@@ -177,7 +177,7 @@ export default function ReadingSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">End</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">End</span>
           <input
             type="datetime-local"
             value={endStr}
@@ -188,7 +188,7 @@ export default function ReadingSessionEditModalBlock({
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
+        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
         <input
           type="number"
           min={1}
@@ -199,7 +199,7 @@ export default function ReadingSessionEditModalBlock({
         />
       </label>
 
-      <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-[11px]">
+      <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-caption">
         <span className="text-muted-foreground">Duration</span>
         <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
       </div>

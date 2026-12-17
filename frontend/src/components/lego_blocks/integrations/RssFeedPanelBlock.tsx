@@ -748,7 +748,7 @@ export default function RssFeedPanelBlock({
                 onClick={toggleGroupBy}
                 aria-pressed={groupBy === 'themes'}
                 title={groupBy === 'themes' ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}
-                className={cn('shrink-0 rounded-md px-2 py-1 text-[11px] font-medium', groupBy === 'themes' && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+                className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', groupBy === 'themes' && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
               >
                 By theme
               </button>
@@ -760,7 +760,7 @@ export default function RssFeedPanelBlock({
 
       {/* Delete-mode hint */}
       {deleteMode && (
-        <div className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-3 py-1.5 text-[11px] text-destructive">
+        <div className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-3 py-1.5 text-caption text-destructive">
           {pendingDeleteIds.size === 0
             ? 'Nothing selected — tap trash to cancel.'
             : `${pendingDeleteIds.size} article${pendingDeleteIds.size === 1 ? '' : 's'} selected. Tap any to deselect, then tap trash to delete.`}
@@ -808,7 +808,7 @@ export default function RssFeedPanelBlock({
                 : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="min-w-0 flex-1 truncate font-medium">All Unread</span>
-              <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary">
                 {unreadInboxEntries.filter(entry => !entry.item.read).length}
               </span>
             </button>
@@ -981,7 +981,7 @@ function PanelHeader({
               onClick={() => onChooseReadableTab(tab)}
               title={tab === 'readable' ? 'Articles the app can show in full' : 'Teasers behind a paywall, and links that do not load'}
               className={cn(
-                'rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-colors',
+                'rounded-[5px] px-2 py-0.5 text-caption font-medium transition-colors',
                 readableTab === tab
                   ? '!bg-white !text-zinc-900 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.08)] dark:!bg-zinc-600 dark:!text-white'
                   : '',
@@ -993,7 +993,7 @@ function PanelHeader({
         </div>
       )}
       {(!native || focusedFeedId) && (
-        <span className={cn('min-w-0 truncate', native ? 'pl-1.5 text-[13px] font-semibold' : 'flex-1 text-xs font-medium')}>{title}</span>
+        <span className={cn('min-w-0 truncate', native ? 'pl-1.5 text-body font-semibold' : 'flex-1 text-xs font-medium')}>{title}</span>
       )}
       {native && <span className="flex-1" />}
       {!deleteMode && onToggleUnreadOnly && (
@@ -1002,7 +1002,7 @@ function PanelHeader({
           onClick={onToggleUnreadOnly}
           aria-pressed={Boolean(unreadOnly)}
           title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}
-          className={cn('shrink-0 rounded-md px-2 py-1 text-[11px] font-medium', unreadOnly && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+          className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', unreadOnly && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
         >
           Unread
         </button>
@@ -1038,7 +1038,7 @@ function PanelHeader({
       )}
 
       {!deleteMode && !native && typeof totalUnread === 'number' && totalUnread > 0 && (
-        <span className="shrink-0 text-[10px] text-muted-foreground">{totalUnread} unread</span>
+        <span className="shrink-0 text-micro text-muted-foreground">{totalUnread} unread</span>
       )}
       {!deleteMode && onMarkAllRead && (
         <button
@@ -1066,7 +1066,7 @@ function PanelHeader({
             type="button"
             onClick={onConfirmDelete}
             disabled={pendingDeleteCount === 0}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-destructive hover:bg-destructive/10 disabled:opacity-40"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-caption font-medium text-destructive hover:bg-destructive/10 disabled:opacity-40"
             title="Confirm deletion"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1337,7 +1337,7 @@ function FeedSection({
         onDoubleClick={() => !deleteMode && setFocusedFeedId(feed.feedId)}
         className={cn(
           'flex w-full items-center gap-1.5 border-b px-3 py-3 text-left text-xs hover:bg-muted/50',
-          native ? 'border-[#EFEFF2] py-2.5 text-[13px] dark:border-zinc-800' : 'border-border/30',
+          native ? 'border-[#EFEFF2] py-2.5 text-body dark:border-zinc-800' : 'border-border/30',
         )}
         style={depth > 0 ? { paddingLeft: `${12 + depth * 12}px` } : undefined}
         title={native && feed.error ? `Not loading: ${feed.error}` : undefined}
@@ -1354,14 +1354,14 @@ function FeedSection({
         )}
         {unread > 0 && (
           <span className={native
-            ? 'shrink-0 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400'
-            : 'shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary'}>
+            ? 'shrink-0 text-caption tabular-nums text-muted-foreground'
+            : 'shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary'}>
             {unread}
           </span>
         )}
       </button>
       {feed.error && !native && (
-        <div className="border-b border-border/30 bg-destructive/5 px-3 py-1.5 text-[10px] text-destructive">
+        <div className="border-b border-border/30 bg-destructive/5 px-3 py-1.5 text-micro text-destructive">
           {feed.error}
         </div>
       )}
@@ -1381,7 +1381,7 @@ function FeedSection({
         />
       ))}
       {!collapsed && feed.items.length === 0 && !feed.error && (
-        <div className="border-b border-border/40 px-3 py-3 text-center text-[11px] text-muted-foreground">
+        <div className="border-b border-border/40 px-3 py-3 text-center text-caption text-muted-foreground">
           {loading ? 'Loading feed...' : 'No items.'}
         </div>
       )}
@@ -1426,7 +1426,7 @@ function SourceTabsBlock({ feeds, chosen, onChange }: {
             title={`${t.title}${t.unread ? ` · ${t.unread} unread` : ''}`}
             onClick={() => onChange(t.id === null || active ? [] : [t.id])}
             className={cn(
-              'flex shrink-0 items-center gap-1.5 rounded-r-lg py-2.5 pl-1 pr-1.5 text-[11px] font-medium transition-colors [writing-mode:vertical-rl] rotate-180',
+              'flex shrink-0 items-center gap-1.5 rounded-r-lg py-2.5 pl-1 pr-1.5 text-caption font-medium transition-colors [writing-mode:vertical-rl] rotate-180',
               active
                 // The open tab: the list's own selection colour, so it reads as chosen in light and dark alike
                 ? 'relative z-10 w-[30px] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white focus:outline-none'
@@ -1477,19 +1477,19 @@ function SourceFilterBlock({ options, chosen, onChange }: {
         aria-haspopup="true"
         onClick={() => setOpen(prev => !prev)}
         title={active.length > 0 ? active.map(option => option.title).join(', ') : 'Show only some sources'}
-        className={cn('max-w-[120px] truncate rounded-md px-2 py-1 text-[11px] font-medium', active.length > 0 && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+        className={cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
       >
         {label}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-white text-[12px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.12)] dark:bg-zinc-900 dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.5)]">
+        <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.5)]">
           <div className="flex items-center justify-between border-b-[0.5px] border-[#EFEFF2] px-3 py-2 dark:border-zinc-800">
             <span className="font-semibold text-zinc-700 dark:text-zinc-200">Show sources</span>
             <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-sky-600 hover:!text-sky-700 disabled:!text-zinc-300 dark:!text-sky-400 dark:disabled:!text-zinc-600">All</button>
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             {sorted.map(option => (
-              <label key={option.feedId} className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <label key={option.feedId} className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-muted">
                 <input type="checkbox" checked={chosenSet.has(option.feedId)} onChange={() => toggle(option.feedId)} className="h-3.5 w-3.5 accent-[var(--ltm-explorer-selected-color,#c73773)]" />
                 <span className="truncate text-zinc-700 dark:text-zinc-200">{option.title}</span>
               </label>
@@ -1541,7 +1541,7 @@ function DayInboxRenderer({
 }) {
   const now = new Date()
   if (days.length === 0) {
-    return <div className="px-4 py-8 text-center text-[13px] text-zinc-500 dark:text-zinc-400">Nothing here.</div>
+    return <div className="px-4 py-8 text-center text-body text-muted-foreground">Nothing here.</div>
   }
   return (
     <>
@@ -1557,8 +1557,8 @@ function DayInboxRenderer({
               className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-[#EFEFF2] bg-[#F6F6F8]/95 px-3 text-left backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', !folded && 'rotate-90')} />
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{rssDayLabelBlock(day.day, now)}</span>
-              <span className="shrink-0 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+              <span className="min-w-0 flex-1 truncate text-body font-semibold">{rssDayLabelBlock(day.day, now)}</span>
+              <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
                 {(() => {
                   const total = dayTotals?.get(day.day)
                   const stories = total?.stories ?? day.storyCount
@@ -1576,12 +1576,12 @@ function DayInboxRenderer({
               <div key={source.feedId}>
                 {/* Stays under the day's header while its stories scroll, until the
                     next source (or theme) takes its place: it is sticky inside its own block */}
-                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-white/95 px-3 pb-1 pt-2.5 backdrop-blur dark:bg-zinc-900/95">
+                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-card/95 px-3 pb-1 pt-2.5 backdrop-blur">
                   <button
                     type="button"
                     aria-expanded={!sourceFolded}
                     onClick={() => toggleSourceFolded(key)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200"
                   >
                     <ChevronRight className={cn('h-3 w-3 shrink-0 transition-transform', !sourceFolded && 'rotate-90')} />
                     <span className="truncate">{source.feedTitle}</span>
@@ -1595,7 +1595,7 @@ function DayInboxRenderer({
                   {!source.feedId.startsWith('theme:') && <button
                     type="button"
                     onClick={() => onSourceFilter([source.feedId])}
-                    className="shrink-0 text-[11px] text-sky-600 opacity-0 transition-opacity hover:text-sky-700 group-hover:opacity-100 dark:text-sky-400"
+                    className="shrink-0 text-caption text-sky-600 opacity-0 transition-opacity hover:text-sky-700 group-hover:opacity-100 dark:text-sky-400"
                     title="Show only this source, on every day"
                   >
                     only this
@@ -1649,7 +1649,7 @@ function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
   if (!digest.note && digest.cited.length === 0) return null
   return (
     <div className="mx-3 mb-3 mt-1 rounded-lg bg-zinc-50 px-3 py-2.5 text-[12.5px] leading-snug dark:bg-zinc-800/50">
-      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+      <p className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
         From other sources · {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'}
       </p>
       {digest.cited.length > 0 && (
@@ -1657,7 +1657,7 @@ function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
           {digest.cited.map(c => (
             <li key={c.topic} className="flex gap-2">
               <span className="min-w-0 flex-1 text-zinc-800 dark:text-zinc-200">{c.topic}</span>
-              <span className="max-w-[55%] shrink-0 truncate text-right text-zinc-500 dark:text-zinc-400" title={c.sources.map(rssOutletNameBlock).join(', ')}>
+              <span className="max-w-[55%] shrink-0 truncate text-right text-muted-foreground" title={c.sources.map(rssOutletNameBlock).join(', ')}>
                 also {c.sources.map(rssOutletNameBlock).join(', ')}
               </span>
             </li>
@@ -1690,8 +1690,8 @@ function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssT
       <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', active ? 'text-white/80' : 'text-violet-500 dark:text-violet-400')} />
       <div className="min-w-0 flex-1">
         <div className="font-medium leading-snug">From other sources</div>
-        <div className={cn('mt-0.5 line-clamp-3 text-[11px] leading-snug', active ? 'text-white/85' : 'text-zinc-600 dark:text-zinc-300')}>{lead}</div>
-        <div className={cn('mt-1 truncate text-[10px] leading-none', active ? 'text-white/60' : 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
+        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', active ? 'text-white/85' : 'text-zinc-600 dark:text-zinc-300')}>{lead}</div>
+        <div className={cn('mt-1 truncate text-micro leading-none', active ? 'text-white/60' : 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
           {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} · {digest.sources.map(rssOutletNameBlock).join(', ')}
         </div>
       </div>
@@ -1792,7 +1792,7 @@ function FeedItemRowImpl({
         {/* The AI's summary when it has read the article; otherwise the feed's own teaser */}
         {item.aiSummary && !isPendingDelete ? (
           <div className={cn(
-            'mt-0.5 line-clamp-3 text-[11px] leading-snug',
+            'mt-0.5 line-clamp-3 text-caption leading-snug',
             isSelected ? 'text-white/85' : 'text-zinc-600 dark:text-zinc-300',
           )}>
             <span className={cn('mr-1 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide', isSelected ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
@@ -1800,7 +1800,7 @@ function FeedItemRowImpl({
           </div>
         ) : item.description && !isPendingDelete && (
           <div className={cn(
-            'mt-0.5 line-clamp-2 text-[11px] leading-snug',
+            'mt-0.5 line-clamp-2 text-caption leading-snug',
             isSelected ? 'text-white/75' : 'text-muted-foreground',
           )}>
             {item.description}
@@ -1808,7 +1808,7 @@ function FeedItemRowImpl({
         )}
         {(item.pubDate || sourceLabel) && !isPendingDelete && (
           <div className={cn(
-            'mt-1 flex items-center gap-1 text-[10px] leading-none',
+            'mt-1 flex items-center gap-1 text-micro leading-none',
             isSelected ? 'text-white/60' : 'text-muted-foreground/70',
           )}>
             {/* The merged inbox mixes feeds, so each row has to name its source. */}
@@ -1851,7 +1851,7 @@ function FeedItemRowImpl({
               <span
                 key={tag}
                 className={cn(
-                  'inline-flex items-center rounded-full border px-1.5 py-px text-[10px] font-medium',
+                  'inline-flex items-center rounded-full border px-1.5 py-px text-micro font-medium',
                   isSelected ? 'border-white/20 bg-white/20 text-white' : tagColorClassBlock(tag, 'solid'),
                 )}
                 style={isSelected ? undefined : tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
@@ -1863,7 +1863,7 @@ function FeedItemRowImpl({
         )}
       </div>
       <span className={cn(
-        'shrink-0 whitespace-nowrap text-[10px]',
+        'shrink-0 whitespace-nowrap text-micro',
         deleteMode && isPendingDelete ? 'text-destructive/50' : '',
         !deleteMode && isSelected ? 'text-white/70' : 'text-muted-foreground',
       )}>

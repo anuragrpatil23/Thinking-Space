@@ -44,7 +44,7 @@ export default function StagesPageBlock({
           renderCard={book => (
             <>
               <span className="block font-medium">{book.title}</span>
-              {book.author && <span className="mt-0.5 block text-[12px] text-zinc-500 dark:text-zinc-400">{book.author}</span>}
+              {book.author && <span className="mt-0.5 block text-label text-muted-foreground">{book.author}</span>}
             </>
           )}
         />

@@ -80,7 +80,7 @@ export default function TrainingRunPictureBlock({ data, loadSnapshot, loadTable,
     content: <TrainingInputDetailBlock run={run} focus={focus} step={snapshot ? snapshot.step : null} onPosition={onPosition} onChosen={onChosen} />,
   }), [run, focus, snapshot, onPosition, onChosen])
 
-  if (!spec) return <p className="font-sans text-[13px] text-muted-foreground">The run&rsquo;s model file does not connect, so its picture cannot be drawn.</p>
+  if (!spec) return <p className="font-sans text-body text-muted-foreground">The run&rsquo;s model file does not connect, so its picture cannot be drawn.</p>
   return (
     <ModelDiagramBlock spec={spec} inputs={NO_INPUTS} loadValues={noValues} training={training} detail={detail} choice={choice} onSelection={onSelection} step={step} part={part} onStep={onStep} />
   )

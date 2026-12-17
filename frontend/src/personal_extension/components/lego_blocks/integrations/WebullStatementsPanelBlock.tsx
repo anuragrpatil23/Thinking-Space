@@ -31,13 +31,13 @@ const STATUS_TONE: Record<StatusBlock, { label: string; dot: string; tint: strin
   read: { label: 'Read', dot: 'bg-emerald-500', tint: 'bg-emerald-50 dark:bg-emerald-500/10' },
   waiting: { label: 'Not read yet', dot: 'bg-sky-500', tint: 'bg-sky-50 dark:bg-sky-500/10' },
   missing: { label: 'Missing', dot: 'bg-amber-500', tint: 'bg-amber-50 dark:bg-amber-500/10' },
-  filed: { label: 'Filed', dot: 'bg-zinc-400', tint: 'bg-zinc-100 dark:bg-zinc-800' },
+  filed: { label: 'Filed', dot: 'bg-zinc-400', tint: 'bg-muted' },
 }
 
 function StatusChipBlock({ status }: { status: StatusBlock }) {
   const t = STATUS_TONE[status]
   return (
-    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium text-zinc-700 dark:text-zinc-200', t.tint)}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-label font-medium text-zinc-700 dark:text-zinc-200', t.tint)}>
       <span className={cn('h-[7px] w-[7px] rounded-full', t.dot)} />{t.label}
     </span>
   )
@@ -161,13 +161,13 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
   }
 
   return (
-    <WorkspacePanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <WorkspacePanelBlock className="grid gap-6 p-5 text-body lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0 space-y-4">
         {accounts === null ? <p className="text-zinc-500">Reading the statements folder…</p>
           : rows.length + inbox.length === 0 ? <p className="text-zinc-500">No statements in {root} yet.</p>
             : (
               <div className="max-h-[320px] overflow-y-auto rounded-[10px] ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-                <table className="w-full border-collapse text-[13px]">
+                <table className="w-full border-collapse text-body">
                   <thead className="sticky top-0 z-[1] bg-card [&_th]:border-b-[0.5px] [&_th]:border-[#E5E5EA] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-medium [&_th]:text-zinc-500 dark:[&_th]:border-zinc-800">
                     <tr><th className="!pl-4">Statement</th><th>Account</th><th>Covers</th><th className="!text-right">Trades</th><th className="!pr-4">Status</th></tr>
                   </thead>
@@ -187,7 +187,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
                       >
                         <td className="!pl-4 whitespace-nowrap font-medium tabular-nums">{monthWord(r.period)}</td>
                         <td className="whitespace-nowrap text-zinc-600 dark:text-zinc-300">{r.account}</td>
-                        <td className="whitespace-nowrap tabular-nums text-zinc-500 dark:text-zinc-400">{r.start && r.end ? `${dayWord(r.start).replace(/, \d{4}$/, '')} – ${dayWord(r.end)}` : ''}</td>
+                        <td className="whitespace-nowrap tabular-nums text-muted-foreground">{r.start && r.end ? `${dayWord(r.start).replace(/, \d{4}$/, '')} – ${dayWord(r.end)}` : ''}</td>
                         <td className="text-right tabular-nums text-zinc-600 dark:text-zinc-300">{r.status === 'read' ? r.trades : ''}</td>
                         <td className="!pr-4"><StatusChipBlock status={r.status} /></td>
                       </tr>
@@ -229,26 +229,26 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
           {inbox.length > 0 ? (
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400">In the inbox · {inbox.length}</p>
-                <button type="button" onClick={e => { e.stopPropagation(); void remove(inbox) }} className="text-[12px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">Remove all</button>
+                <p className="text-label font-medium text-muted-foreground">In the inbox · {inbox.length}</p>
+                <button type="button" onClick={e => { e.stopPropagation(); void remove(inbox) }} className="text-label text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">Remove all</button>
               </div>
               {inbox.map(name => (
                 <div key={name} className="flex min-w-0 items-center gap-2">
                   <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-violet-500" />
                   <button type="button" onClick={e => { e.stopPropagation(); onOpenFile(`${root}/inbox/${name}`) }} className="min-w-0 truncate text-left font-medium hover:underline" title={name}>{name}</button>
-                  <span className="ml-auto shrink-0 text-[12px] text-zinc-400">waiting for an agent</span>
-                  <button type="button" aria-label={`Remove ${name}`} title="Take it out of the inbox (the download stays where it was)" onClick={e => { e.stopPropagation(); void remove([name]) }} className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800">
+                  <span className="ml-auto shrink-0 text-label text-zinc-400">waiting for an agent</span>
+                  <button type="button" aria-label={`Remove ${name}`} title="Take it out of the inbox (the download stays where it was)" onClick={e => { e.stopPropagation(); void remove([name]) }} className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-muted hover:text-zinc-700">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
             </div>
           ) : null}
-          <div className={cn(inbox.length > 0 && 'border-t border-dashed border-zinc-200 pt-3 dark:border-zinc-800')}>
+          <div className={cn(inbox.length > 0 && 'border-t border-dashed border-border pt-3')}>
             <p className="font-medium">{saving ? 'Adding…' : inbox.length ? 'Drop more statements' : 'Drop Webull statements here'}</p>
-            <p className="text-[12px] text-zinc-500 dark:text-zinc-400">as many as you downloaded, or click to choose</p>
+            <p className="text-label text-muted-foreground">as many as you downloaded, or click to choose</p>
             {notes.length > 0 && (
-              <div className="mt-2 space-y-0.5 text-[12px] text-zinc-500 dark:text-zinc-400" onClick={e => e.stopPropagation()}>
+              <div className="mt-2 space-y-0.5 text-label text-muted-foreground" onClick={e => e.stopPropagation()}>
                 {notes.map((m, i) => (
                   <p key={i}>
                     {m.text}
@@ -262,7 +262,7 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
           </div>
         </div>
         <input ref={input} type="file" multiple accept="application/pdf,.pdf" className="hidden" onChange={e => { const files = e.target.files; void take(files).finally(() => { e.target.value = '' }) }} />
-        {error && <p className="mt-2 text-[12px] text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="mt-2 text-label text-destructive">{error}</p>}
       </div>
     </WorkspacePanelBlock>
   )

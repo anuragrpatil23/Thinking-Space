@@ -235,7 +235,7 @@ export default function EpicTimelineStripBlock({
 
   if (prepared.length === 0) {
     return (
-      <div className="text-[11px] text-muted-foreground/70">
+      <div className="text-caption text-muted-foreground/70">
         No completed epics yet.
       </div>
     )
@@ -262,7 +262,7 @@ export default function EpicTimelineStripBlock({
                       strip scrolls horizontally. Solid background so pills
                       behind it don't bleed through. */}
                   <div
-                    className="sticky left-0 z-20 flex shrink-0 items-center gap-1.5 bg-card pl-1 pr-2 text-[10px] font-medium leading-tight"
+                    className="sticky left-0 z-20 flex shrink-0 items-center gap-1.5 bg-card pl-1 pr-2 text-micro font-medium leading-tight"
                     style={{ width: LEFT_LABEL_WIDTH, color: color.stroke }}
                     title={programTitle}
                   >
@@ -323,7 +323,7 @@ export default function EpicTimelineStripBlock({
                         >
                           {showInPillLabel && (
                             <span
-                              className="block w-full truncate text-[10px] font-medium leading-none"
+                              className="block w-full truncate text-micro font-medium leading-none"
                               style={{ color: color.fillText }}
                             >
                               {prep.epic.title}

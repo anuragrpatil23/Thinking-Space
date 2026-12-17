@@ -96,7 +96,7 @@ export default function DensitySparklineBlock({
         buckets.length === 0 ? null : hoveredBucket ? (
           <div className="whitespace-nowrap">
             <div className="font-medium">{bucketRange(hoveredBucket)}</div>
-            <div className="mt-0.5 text-[11px] text-zinc-400">
+            <div className="mt-0.5 text-caption text-zinc-400">
               {hoveredBucket.activeDurationMs > 0 ? (
                 <>
                   {humanMinutes(hoveredBucket.activeDurationMs)} active

@@ -365,8 +365,8 @@ export function WorkspaceProfilesSettingsBlock() {
           {creating ? 'Creating…' : 'Create Profile'}
         </Button>
       </div>
-      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-destructive')}>{error}</p>}
-      {notice && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-muted-foreground')}>{notice}</p>}
+      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
+      {notice && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{notice}</p>}
     </>
   )
 }

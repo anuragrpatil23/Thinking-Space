@@ -47,7 +47,7 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
         <select
           value={selectedType}
           onChange={event => onTypeChange(event.target.value as NodeType)}
-          className="ltm-backlog-inline-create-field h-7 shrink-0 rounded-md border border-input bg-background px-2 text-[11px] text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="ltm-backlog-inline-create-field h-7 shrink-0 rounded-md border border-input bg-background px-2 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           {allowedTypes.map(type => (
             <option key={`inline-create-${type}`} value={type}>

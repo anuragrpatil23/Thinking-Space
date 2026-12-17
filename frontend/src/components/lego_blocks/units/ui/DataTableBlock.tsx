@@ -46,8 +46,8 @@ const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> =
 export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNode; secondary?: ReactNode; tone?: 'up' | 'down' | 'warn' | null }) {
   return (
     <span className="block">
-      <span className={cn('block', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-red-600 dark:text-red-400', tone === 'warn' && 'text-amber-600 dark:text-amber-400')}>{primary}</span>
-      {secondary && <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{secondary}</span>}
+      <span className={cn('block', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-destructive', tone === 'warn' && 'text-amber-600 dark:text-amber-400')}>{primary}</span>
+      {secondary && <span className="block text-caption text-muted-foreground">{secondary}</span>}
     </span>
   )
 }
@@ -185,7 +185,7 @@ export function DataTableBlock<T>({
   return (
     <div className={cn('overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK, className)}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
+        <table className="w-full border-collapse text-body">
           <thead>
             <tr>
               {shown.map((column) => {
@@ -198,7 +198,7 @@ export function DataTableBlock<T>({
                     style={column.width ? { width: column.width } : undefined}
                     aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                     className={cn(
-                      'whitespace-nowrap px-3.5 py-2.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400',
+                      'whitespace-nowrap px-3.5 py-2.5 text-label font-medium text-muted-foreground',
                       column.align === 'right' ? 'text-right' : 'text-left',
                     )}
                   >
@@ -207,8 +207,8 @@ export function DataTableBlock<T>({
                         type="button"
                         onClick={() => cycle(column.key)}
                         className={cn(
-                          'inline-flex items-center gap-1 rounded hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 dark:hover:text-zinc-100',
-                          active && 'text-zinc-900 dark:text-zinc-100',
+                          'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+                          active && 'text-foreground',
                         )}
                       >
                         {column.header}
@@ -231,7 +231,7 @@ export function DataTableBlock<T>({
                   return (
                     <Fragment key={group.id}>
                       <tr>
-                        <td colSpan={shown.length + (rowActions ? 1 : 0)} className="px-3.5 pb-1 pt-4 text-[12px] font-medium text-zinc-900 dark:text-zinc-100">
+                        <td colSpan={shown.length + (rowActions ? 1 : 0)} className="px-3.5 pb-1 pt-4 text-label font-medium text-foreground">
                           <span className="inline-flex items-center gap-2">
                             {group.dot && <span className={cn('h-1.5 w-1.5 rounded-full', GROUP_DOT_CLASS[group.dot])} />}
                             {group.label}
@@ -248,7 +248,7 @@ export function DataTableBlock<T>({
         </table>
       </div>
       {footer && (
-        <div className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-[12px] text-muted-foreground">{footer}</div>
+        <div className="border-t border-border/60 bg-muted/30 px-3.5 py-2 text-label text-muted-foreground">{footer}</div>
       )}
     </div>
   )

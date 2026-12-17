@@ -544,7 +544,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
                 . This queue is incomplete, not empty.
               </p>
               {unreadable.samples.length > 0 && (
-                <p className="mt-1 truncate font-mono text-[11px] opacity-80" title={unreadable.samples[0]}>
+                <p className="mt-1 truncate font-mono text-caption opacity-80" title={unreadable.samples[0]}>
                   {unreadable.samples[0]}
                 </p>
               )}
@@ -671,7 +671,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
                       </li>
                     )}
                   </ul>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-caption text-muted-foreground">
                     <KbdBlock>esc</KbdBlock> to back out
                   </p>
                 </div>
@@ -716,7 +716,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
                       </li>
                     )}
                   </ul>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-caption text-muted-foreground">
                     <KbdBlock>esc</KbdBlock> to back out
                   </p>
                 </div>
@@ -840,7 +840,7 @@ function CardBlock({
 
   return (
     <article className="mx-auto max-w-2xl">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-caption uppercase tracking-wide text-muted-foreground">
         <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{item.group.projectId}</span>
         {item.group.target.kind === 'new' && (
           <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-400">
@@ -858,7 +858,7 @@ function CardBlock({
             <select
               value={sectionKey ?? ''}
               onChange={event => onSection(event.target.value)}
-              className="rounded border border-transparent bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground outline-none hover:border-border focus:border-ring"
+              className="rounded border border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium text-foreground outline-none hover:border-border focus:border-ring"
             >
               {!sectionKey && <option value="">Pick a section…</option>}
               {sections.map(entry => (
@@ -914,7 +914,7 @@ function CardBlock({
             </button>
           )}
           {renamed && (
-            <span className="mt-2 shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <span className="mt-2 shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-micro font-medium uppercase tracking-wide text-warning">
               renamed
             </span>
           )}
@@ -999,7 +999,7 @@ function CardBlock({
       </ul>
       {added.length > 0 && (
         <>
-          <p className="mt-4 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <p className="mt-4 px-2 text-caption font-medium uppercase tracking-wide text-muted-foreground">
             Added by you
           </p>
           <ul className="mt-1 space-y-0.5">

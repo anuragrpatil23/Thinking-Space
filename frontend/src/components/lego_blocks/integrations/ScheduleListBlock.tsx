@@ -125,13 +125,13 @@ export default function ScheduleListBlock({ onRefresh }: ScheduleListBlockProps)
                 )}
                 title={spec.description ?? spec.title}
               >
-                <span className={cn('inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-semibold', pill.cls)}>
+                <span className={cn('inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-micro font-semibold', pill.cls)}>
                   {pill.text}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{spec.title}</span>
                   <span className={cn(
-                    'block truncate text-[10px]',
+                    'block truncate text-micro',
                     isActive ? 'text-primary-foreground/70' : 'text-muted-foreground',
                   )}>
                     {summarizeSchedule(spec.schedule)}
@@ -147,7 +147,7 @@ export default function ScheduleListBlock({ onRefresh }: ScheduleListBlockProps)
             <button
               type="button"
               onClick={() => setExternalExpanded((v) => !v)}
-              className="flex w-full items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent/60"
+              className="flex w-full items-center gap-1 rounded px-2 py-1 text-micro font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent/60"
               aria-expanded={externalExpanded}
             >
               {externalExpanded
@@ -163,7 +163,7 @@ export default function ScheduleListBlock({ onRefresh }: ScheduleListBlockProps)
                 {external.map((agent) => (
                   <div
                     key={agent.label}
-                    className="truncate rounded px-2 py-1 font-mono text-[10px] text-muted-foreground"
+                    className="truncate rounded px-2 py-1 font-mono text-micro text-muted-foreground"
                     title={agent.label}
                   >
                     {agent.label}

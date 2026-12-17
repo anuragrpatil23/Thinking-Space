@@ -143,7 +143,7 @@ export default function ToolsShellBlock() {
           </>
         ) : (
           <>
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="mb-2 px-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Tools
             </p>
             <nav className="space-y-1">

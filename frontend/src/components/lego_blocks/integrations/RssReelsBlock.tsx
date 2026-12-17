@@ -547,14 +547,14 @@ export default function RssReelsBlock({
           className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2 text-left"
         >
           <CalendarDays className={cn('h-4 w-4 shrink-0', floatBar ? 'text-white/80' : datePickerOpen ? 'text-foreground' : 'text-muted-foreground')} />
-          <span className="min-w-0 truncate text-[13px] font-semibold">
+          <span className="min-w-0 truncate text-body font-semibold">
             {rssDayDateLabelBlock(activeDayKey)}
           </span>
           {/* Spelled out rather than "1/30 unread": a bare fraction reads as
               "one thirtieth of them are unread", which is the opposite of what
               it means. The two numbers describe different things — one moves,
               one does not — so they get their own labels. */}
-          <span className={cn('ml-auto shrink-0 text-[11px] tabular-nums', floatBar ? 'text-white/70' : 'text-muted-foreground')}>
+          <span className={cn('ml-auto shrink-0 text-caption tabular-nums', floatBar ? 'text-white/70' : 'text-muted-foreground')}>
             <span className={cn('font-semibold', floatBar ? 'text-white' : 'text-foreground')}>{activeCounts.unread}</span> unread
             <span aria-hidden className="mx-1 opacity-50">·</span>
             {activeCounts.total} total
@@ -569,7 +569,7 @@ export default function RssReelsBlock({
 
         {datePickerOpen && (
           <div className="flex items-center gap-1 border-t border-border/40 px-4 py-2">
-            <span className="mr-1 text-[11px] text-muted-foreground">Stack</span>
+            <span className="mr-1 text-caption text-muted-foreground">Stack</span>
             {(['all', 'unread'] as const).map(option => (
               <button
                 key={option}
@@ -577,7 +577,7 @@ export default function RssReelsBlock({
                 onClick={() => changeFilter(option)}
                 aria-pressed={filter === option}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-[12px] font-medium',
+                  'rounded-full border px-2.5 py-1 text-label font-medium',
                   filter === option
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border text-muted-foreground hover:bg-muted',
@@ -600,7 +600,7 @@ export default function RssReelsBlock({
                   onClick={() => toggleSource(null)}
                   aria-pressed={selectedSources.size === 0}
                   className={cn(
-                    'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-medium',
+                    'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-label font-medium',
                     selectedSources.size === 0
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border text-muted-foreground hover:bg-muted',
@@ -615,7 +615,7 @@ export default function RssReelsBlock({
                     onClick={() => toggleSource(source.id)}
                     aria-pressed={selectedSources.has(source.id)}
                     className={cn(
-                      'shrink-0 max-w-[9rem] truncate rounded-full border px-2.5 py-1 text-[12px] font-medium',
+                      'shrink-0 max-w-[9rem] truncate rounded-full border px-2.5 py-1 text-label font-medium',
                       selectedSources.has(source.id)
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-border text-muted-foreground hover:bg-muted',
@@ -639,7 +639,7 @@ export default function RssReelsBlock({
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-0 flex-1 text-center text-[13px] font-semibold">
+              <span className="min-w-0 flex-1 text-center text-body font-semibold">
                 {rssMonthLabelBlock(calendarMonth.year, calendarMonth.monthIndex)}
               </span>
               <button
@@ -654,7 +654,7 @@ export default function RssReelsBlock({
 
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAY_LABELS.map(label => (
-                <div key={label} className="pb-1 text-[10px] font-medium uppercase text-muted-foreground/70">
+                <div key={label} className="pb-1 text-micro font-medium uppercase text-muted-foreground/70">
                   {label}
                 </div>
               ))}
@@ -670,7 +670,7 @@ export default function RssReelsBlock({
                     onClick={() => jumpToDayKey(cell.key)}
                     aria-label={`${cell.day}: ${cell.unread} unread of ${cell.total}`}
                     className={cn(
-                      'flex flex-col items-center rounded-lg py-1 text-[13px] tabular-nums transition-colors',
+                      'flex flex-col items-center rounded-lg py-1 text-body tabular-nums transition-colors',
                       // A day with nothing in it is not a destination. Dimming
                       // rather than hiding keeps the grid readable as a month.
                       !hasArticles && 'text-muted-foreground/30',
@@ -816,11 +816,11 @@ function ReelCard({
 
       {/* Content */}
       <div className="relative flex min-h-0 flex-1 flex-col justify-start overflow-hidden pl-5 pr-20 pt-[var(--ltm-reels-top,1.5rem)] text-white pb-[calc(env(safe-area-inset-bottom,0px)+5rem)]">
-        <div className="flex items-center gap-2 text-[13px]">
+        <div className="flex items-center gap-2 text-body">
           <RssSourceAvatarBlock
             link={item.link}
             feedTitle={feedTitle}
-            className="h-7 w-7 border-white/25 text-[11px]"
+            className="h-7 w-7 border-white/25 text-caption"
             imgClassName="h-4 w-4"
           />
           <span className="min-w-0 truncate font-semibold">{feedTitle}</span>
@@ -832,7 +832,7 @@ function ReelCard({
           )}
         </div>
         {alsoInLabel && (
-          <div className="mt-1 truncate pl-9 text-[12px] text-white/60">{alsoInLabel}</div>
+          <div className="mt-1 truncate pl-9 text-label text-white/60">{alsoInLabel}</div>
         )}
 
         <button type="button" onClick={onOpen} className="mt-3 flex min-h-0 flex-1 flex-col text-left">
@@ -840,7 +840,7 @@ function ReelCard({
             'shrink-0 font-semibold leading-[1.15] tracking-[-0.01em]',
             // Short headlines get to be posters; long ones step down so they
             // still fit without truncation doing the design's job.
-            item.title.length < 70 ? 'text-[30px]' : item.title.length < 130 ? 'text-[24px]' : 'text-[20px]',
+            item.title.length < 70 ? 'text-[30px]' : item.title.length < 130 ? 'text-[24px]' : 'text-heading',
           )}>
             {item.title}
           </h2>
@@ -850,7 +850,7 @@ function ReelCard({
             // summary. A fixed line clamp threw that away, so the body claims
             // whatever height the card has left and fades out where it runs
             // over, which is as much as fits without a second scroll axis.
-            <p className="ltm-reels-body mt-3 min-h-0 flex-1 overflow-hidden text-[15px] leading-relaxed text-white/80">
+            <p className="ltm-reels-body mt-3 min-h-0 flex-1 overflow-hidden text-title leading-relaxed text-white/80">
               {item.description}
             </p>
           )}
@@ -882,7 +882,7 @@ function ReelCard({
                   aria-pressed={selected}
                   title={selected ? `Remove ${tag}` : `Add ${tag}`}
                   className={cn(
-                    'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors',
+                    'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-label font-medium transition-colors',
                     tagColorClassBlock(tag, selected ? 'selected' : 'unselected'),
                     // The unselected chip is an outline over photography, which
                     // the palette never had to survive — lift it so it reads on
@@ -904,13 +904,13 @@ function ReelCard({
           the action rail, on the same right-hand axis. */}
       <div className="absolute right-3 top-[calc(var(--ltm-reels-top,1.5rem)-0.5rem)] flex flex-col items-end gap-1.5">
         {position > 0 && (
-          <span className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white/80 backdrop-blur-sm">
+          <span className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-caption font-medium tabular-nums text-white/80 backdrop-blur-sm">
             {position}/{total}
           </span>
         )}
         <span
           className={cn(
-            'rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+            'rounded-full px-2 py-0.5 text-micro font-semibold uppercase tracking-wide',
             read ? 'bg-emerald-500/90 text-white' : 'bg-white/90 text-black',
           )}
         >
@@ -984,7 +984,7 @@ function RailButton({
       )}>
         {children}
       </span>
-      <span className="text-[10px] text-white/70">{label}</span>
+      <span className="text-micro text-white/70">{label}</span>
     </button>
   )
 }

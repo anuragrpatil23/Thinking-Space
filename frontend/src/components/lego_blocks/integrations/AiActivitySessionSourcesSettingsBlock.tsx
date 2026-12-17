@@ -156,7 +156,7 @@ export default function AiActivitySessionSourcesSettingsBlock() {
         >
           <SettingsRowBlock
             as="label"
-            label={<>Write raw activity signals to <span className="font-mono text-[12px]">ai-activity/raw-sessions/</span></>}
+            label={<>Write raw activity signals to <span className="font-mono text-label">ai-activity/raw-sessions/</span></>}
             description="Mirrors macOS Screen Time streams into per-day JSONLs under your vault, so activity history survives the macOS 28-day cliff. Requires Full Disk Access. Off by default for new vaults."
             control={(
               <Switch
@@ -169,7 +169,7 @@ export default function AiActivitySessionSourcesSettingsBlock() {
           />
           <SettingsRowBlock
             as="label"
-            label={<>Mirror AI-derived digests to <span className="font-mono text-[12px]">ai-activity/</span></>}
+            label={<>Mirror AI-derived digests to <span className="font-mono text-label">ai-activity/</span></>}
             description="AI Activity works without this — it reads your AI tools' own session logs and caches digests on this Mac. Turning it on also writes per-day project digests as browsable markdown, which buys a durable record (most harnesses delete session logs after ~30 days) and cross-device history (the vault syncs; the local cache doesn't). Off by default."
             control={(
               <Switch
@@ -203,7 +203,7 @@ function NativeRootRow({ label, value, defaultValue, onSave }: NativeRootRowProp
     return (
       <SettingsRowBlock stacked className="gap-2">
         <div className="flex items-center gap-2">
-          <span className="shrink-0 text-[13px] font-medium text-foreground">{label}</span>
+          <span className="shrink-0 text-body font-medium text-foreground">{label}</span>
           <div className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-input bg-background px-2 font-mono text-xs focus-within:border-ring">
             <InlineEditorBlock
               className="min-w-0 flex-1 overflow-hidden"
@@ -233,9 +233,9 @@ function NativeRootRow({ label, value, defaultValue, onSave }: NativeRootRowProp
       label={label}
       description={(
         <>
-          <span className="block truncate font-mono text-[11px]" title={value}>{value}</span>
+          <span className="block truncate font-mono text-caption" title={value}>{value}</span>
           {!isDefault && (
-            <span className="block truncate font-mono text-[11px] text-muted-foreground/50" title={defaultValue}>
+            <span className="block truncate font-mono text-caption text-muted-foreground/50" title={defaultValue}>
               default: {defaultValue}
             </span>
           )}

@@ -98,7 +98,7 @@ export default function UndertakingIndexRowBlock({
           {row.fedTasks.length > 0 && !expanded && (
             <ul className="mb-0.5 ml-6 mt-px space-y-px">
               {row.fedTasks.map(task => (
-                <li key={task.key} className="flex items-baseline gap-1.5 text-[11px] text-muted-foreground/60">
+                <li key={task.key} className="flex items-baseline gap-1.5 text-caption text-muted-foreground/60">
                   <span className="shrink-0 text-muted-foreground/50" aria-hidden>◆→</span>
                   <span className="truncate" title={`${task.key} — ${task.title}`}>{task.title}</span>
                 </li>
@@ -125,11 +125,11 @@ const DOT = <span className="text-muted-foreground/30" aria-hidden>·</span>
 // from one of them. It previously ran eight sizes between 10px and 13px, which
 // is too fine a gradient to read as hierarchy: it just looked imprecise.
 /** Eyebrow — the label column. */
-const PEEK_EYEBROW = 'text-[10px] font-medium uppercase tracking-[0.12em]'
+const PEEK_EYEBROW = 'text-micro font-medium uppercase tracking-[0.12em]'
 /** Body — anything you actually read: the head, link titles, session titles. */
-const PEEK_BODY = 'text-[13px]'
+const PEEK_BODY = 'text-body'
 /** Meta — counts, dates, durations, empty states. */
-const PEEK_META = 'text-[11px]'
+const PEEK_META = 'text-caption'
 
 function PeekPanel({
   row,

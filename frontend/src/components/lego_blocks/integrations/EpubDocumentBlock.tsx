@@ -700,7 +700,7 @@ export default function EpubDocumentBlock({
           and how far through it. Opens the table of contents. */}
       <PdfToolbarMenuBlock
         title="Contents"
-        className="px-2.5 text-[13px] font-medium"
+        className="px-2.5 text-body font-medium"
         label={(
           <span className="flex min-w-0 items-center gap-2">
             {/* Never cut short: "Chapter 3", or a section's own short name;
@@ -728,7 +728,7 @@ export default function EpubDocumentBlock({
 
       <PdfToolbarMenuBlock
         title="Text"
-        className="px-2.5 text-[13px] font-medium"
+        className="px-2.5 text-body font-medium"
         label={<ALargeSmall className="h-[18px] w-[18px]" strokeWidth={1.75} />}
         entries={typeEntries}
       />
@@ -768,7 +768,7 @@ export default function EpubDocumentBlock({
       ) : (
         <div
           className={cn(
-            'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl [scrollbar-width:none]',
+            'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
             'dark:bg-[#2a2a2d]/85 [&_button]:h-8 [&_button]:rounded-full',
             electronRuntime && '[-webkit-app-region:no-drag]',
           )}

@@ -9,7 +9,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 export default function SearchResultSummaryBlock({ ranking }: { ranking: VaultSearchRanking | null }) {
   if (!ranking) {
     return (
-      <div className="flex items-center gap-1.5 px-2 pt-1.5 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 px-2 pt-1.5 text-caption text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
         Searching…
       </div>
@@ -17,7 +17,7 @@ export default function SearchResultSummaryBlock({ ranking }: { ranking: VaultSe
   }
   const { hits, total } = ranking
   if (total === 0) {
-    return <div className="px-2 pt-1.5 text-[11px] text-muted-foreground">No matches</div>
+    return <div className="px-2 pt-1.5 text-caption text-muted-foreground">No matches</div>
   }
   let notes = 0
   let folders = 0
@@ -31,7 +31,7 @@ export default function SearchResultSummaryBlock({ ranking }: { ranking: VaultSe
   }
   const capped = total > hits.length
   return (
-    <div className="flex items-center justify-between gap-2 px-2 pt-1.5 text-[11px] tabular-nums text-muted-foreground">
+    <div className="flex items-center justify-between gap-2 px-2 pt-1.5 text-caption tabular-nums text-muted-foreground">
       <span className="truncate">
         {capped
           ? `Best ${hits.length.toLocaleString()} of ${total.toLocaleString()}`

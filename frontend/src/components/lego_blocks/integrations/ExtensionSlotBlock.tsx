@@ -60,7 +60,7 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
   return (
     <div className={className}>
       <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <div className="mb-2 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           <PlugZap className="h-3.5 w-3.5" />
           Extensions
         </div>

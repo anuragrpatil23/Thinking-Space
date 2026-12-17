@@ -146,7 +146,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
           {props.folder ? (
             <span className={cn('flex min-w-0 items-baseline gap-2', textSize)}>
               <span className="shrink-0 text-foreground">{leaf}</span>
-              {parent && <span className="truncate text-[13px] text-muted-foreground/60">{parent}</span>}
+              {parent && <span className="truncate text-body text-muted-foreground/60">{parent}</span>}
             </span>
           ) : (
             <span className={cn('text-muted-foreground', textSize)}>Choose a folder…</span>
@@ -168,7 +168,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
       </RowBlock>
 
       {(props.isTodo || props.loadingTarget) && (
-        <p className="px-3 pb-2 pt-1 text-[13px] leading-relaxed text-muted-foreground">
+        <p className="px-3 pb-2 pt-1 text-body leading-relaxed text-muted-foreground">
           {props.loadingTarget
             ? 'Opening the note already in this folder…'
             : `Each line becomes a task — ${props.todoItemCount} so far.`}
@@ -254,7 +254,7 @@ function FolderPickerViewBlock({
                 >
                   <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-blue-500" />
                   <span className="shrink-0">{leaf}</span>
-                  {parent && <span className="min-w-0 truncate text-[13px] text-muted-foreground/60">{parent}</span>}
+                  {parent && <span className="min-w-0 truncate text-body text-muted-foreground/60">{parent}</span>}
                   {current && <Check className="ml-auto h-4 w-4 shrink-0 text-foreground/80" />}
                 </button>
               )

@@ -675,7 +675,7 @@ export default function NodeDetailPanelBlock({
                 Delete
               </Button>
             ) : null}
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-caption text-muted-foreground">
               {notesAutoSaving ? 'Auto-saving...' : (notesDirty ? 'Unsaved changes' : 'Auto-save on')}
             </span>
           </div>
@@ -683,7 +683,7 @@ export default function NodeDetailPanelBlock({
           <div className="grid gap-3 rounded-md border border-border/60 bg-muted/20 p-3 md:grid-cols-3">
             {taskLikeNode ? (
               <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Task State</label>
+                <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Task State</label>
                 <Select
                   value={currentTaskStatus}
                   onValueChange={val => { void onUpdateTaskStatus(val) }}
@@ -700,7 +700,7 @@ export default function NodeDetailPanelBlock({
               </div>
             ) : (
               <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Status</label>
+                <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Status</label>
                 <NodeStatusSelectBlock
                   status={node.status}
                   onChange={val => { if (statusEditable) void onUpdateStatus(val) }}
@@ -710,7 +710,7 @@ export default function NodeDetailPanelBlock({
             )}
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Priority</label>
+              <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Priority</label>
               <Select
                 value={node.priority ?? 'medium'}
                 // The host shows why it failed; the select still reads node.priority, so it stays on the old value.
@@ -729,7 +729,7 @@ export default function NodeDetailPanelBlock({
 
             {node.type === 'epic' && onUpdateEpicCompletedAt ? (
               <div className="space-y-1">
-                <label className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Completion Date</label>
+                <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Completion Date</label>
                 <input
                   type="date"
                   value={epicCompletionDateDraft}
@@ -738,7 +738,7 @@ export default function NodeDetailPanelBlock({
                   className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                   disabled={busy}
                 />
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-micro text-muted-foreground">
                   {epicCompletionSaving ? 'Saving...' : 'Auto-set on completion. Cleared when marked incomplete.'}
                 </p>
               </div>
@@ -765,7 +765,7 @@ export default function NodeDetailPanelBlock({
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-foreground">{noteBodyLabel}</label>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     {noteBodyDirty ? 'Unsaved note changes' : 'Saved'}
                   </span>
                   <Button
@@ -848,7 +848,7 @@ export default function NodeDetailPanelBlock({
           <div className="space-y-3 rounded-md border border-border/60 bg-card p-3">
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-foreground">Tags</label>
-              <span className="text-[11px] text-muted-foreground">Shown in detail panel only</span>
+              <span className="text-caption text-muted-foreground">Shown in detail panel only</span>
             </div>
 
             <TagListEditorBlock
@@ -901,7 +901,7 @@ export default function NodeDetailPanelBlock({
           <div className="space-y-3 rounded-md border border-border/60 bg-card p-3">
             <div className="flex items-center justify-between">
               <label className="text-sm font-semibold text-foreground">Linked items</label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {relatedNodesSaving ? 'Saving...' : `${sourceRelatedNodes.length} linked`}
               </span>
             </div>
@@ -926,7 +926,7 @@ export default function NodeDetailPanelBlock({
                   inputClassName="h-8 text-xs"
                   disabled={busy || relatedNodesSaving || selectableRelatedNodeOptions.length === 0}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Select a result to link it.
                 </p>
               </div>
@@ -973,7 +973,7 @@ export default function NodeDetailPanelBlock({
 
             <div className="rounded-md border border-border/70 bg-card p-2.5">
               <div className="flex items-start gap-2">
-                <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-semibold text-white">
+                <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-micro font-semibold text-white">
                   {initialsForAuthor(getUserCommentAuthorBlock())}
                 </div>
                 <div className="flex-1 space-y-2">
@@ -997,7 +997,7 @@ export default function NodeDetailPanelBlock({
                       <button
                         key={template}
                         type="button"
-                        className="rounded-md border border-border/70 bg-background px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                        className="rounded-md border border-border/70 bg-background px-2 py-1 text-caption text-muted-foreground hover:text-foreground"
                         onClick={() => setNewCommentDraft(prev => (prev.trim() ? `${prev}\n\n${template}` : template))}
                       >
                         {template}
@@ -1005,7 +1005,7 @@ export default function NodeDetailPanelBlock({
                     ))}
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted-foreground">Pro tip: press M to comment</span>
+                    <span className="text-caption text-muted-foreground">Pro tip: press M to comment</span>
                     <Button size="sm" variant="outline" onClick={addComment} disabled={busy || !newCommentDraft.trim()}>
                       Add Comment
                     </Button>
@@ -1020,12 +1020,12 @@ export default function NodeDetailPanelBlock({
                   {orderedComments.map(({ comment, index }) => (
                     <div key={`${comment.text}-${comment.added_at ?? index}`} className="space-y-1.5">
                       <div className="flex items-start gap-2">
-                        <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[10px] font-semibold text-white">
+                        <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-micro font-semibold text-white">
                           {initialsForAuthor(comment.added_by)}
                         </div>
                         <div className="flex-1 space-y-1">
                           <p className="text-sm font-semibold text-foreground">{comment.added_by ?? 'Unknown'}</p>
-                          <p className="text-[11px] text-muted-foreground">{formatTimestamp(comment.added_at)}</p>
+                          <p className="text-caption text-muted-foreground">{formatTimestamp(comment.added_at)}</p>
                           <div className="prose prose-sm max-w-none leading-relaxed">
                             <ReactMarkdown remarkPlugins={[remarkGfm, ...markdownMathRemarkPluginsBlock]} rehypePlugins={markdownMathRehypePluginsBlock as any}>
                               {comment.text}

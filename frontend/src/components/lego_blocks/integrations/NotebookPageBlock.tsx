@@ -86,7 +86,7 @@ function NotebookPageBlock({
     <div className="notebook-page group" ref={lazyRef}>
       {topBarHidden && (
         <div className="mb-2 flex items-center gap-2">
-          <span className="text-[11px] font-medium text-muted-foreground/70">
+          <span className="text-caption font-medium text-muted-foreground/70">
             {pageNumber}
           </span>
           <span className="truncate text-xs font-medium text-muted-foreground">

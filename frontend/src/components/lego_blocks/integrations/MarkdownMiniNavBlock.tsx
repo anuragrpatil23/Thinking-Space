@@ -396,7 +396,7 @@ export default function MarkdownMiniNavBlock({
             {aiTouch && (
               <div
                 className={cn(
-                  'flex shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5 py-1.5 text-[10px] font-medium',
+                  'flex shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5 py-1.5 text-micro font-medium',
                   aiTouch.kind === 'created' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400',
                 )}
               >

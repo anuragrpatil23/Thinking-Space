@@ -300,7 +300,7 @@ function PeerRow({
   }, [asPrompt, open, onToggle])
 
   const time = item.ts !== null && (
-    <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
+    <span className="shrink-0 tabular-nums text-caption text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
       {fmtTime(item.ts)}
     </span>
   )
@@ -472,7 +472,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
       )}
       {showDiff && tool.diff && <div className="pl-4"><DiffBlock lines={tool.diff} more={tool.diffMore} /></div>}
       {agent.state === 'error' && (
-        <div className="pl-10 text-[11px] text-destructive/75">Couldn’t read this agent’s transcript — {agent.message}</div>
+        <div className="pl-10 text-caption text-destructive/75">Couldn’t read this agent’s transcript — {agent.message}</div>
       )}
       {agent.state === 'open' && (
         <div className="mb-1 ml-2 mt-1.5 border-l border-violet-500/30 pl-3">
@@ -615,7 +615,7 @@ function FilesSummary({
         <div className="mt-2">
           {/* With one file the row already says all of this. */}
           {changed.length > 1 && (
-            <div className="mb-1 flex items-baseline gap-2 text-[11px] text-muted-foreground/80">
+            <div className="mb-1 flex items-baseline gap-2 text-caption text-muted-foreground/80">
               <span>
                 {created ? `${created} created` : ''}
                 {created && changed.length - created ? ' · ' : ''}
@@ -734,7 +734,7 @@ export default function TranscriptViewBlock({
         {rows.map(row => {
           if (row.kind === 'gap') {
             return (
-              <div key={row.key} className="flex items-center gap-2 py-1 text-[11px] text-muted-foreground/60">
+              <div key={row.key} className="flex items-center gap-2 py-1 text-caption text-muted-foreground/60">
                 <span className="h-px flex-1 bg-border/40" />
                 <span>{fmtGap(row.ms)}</span>
                 <span className="h-px flex-1 bg-border/40" />
@@ -764,7 +764,7 @@ export default function TranscriptViewBlock({
                     <button
                       type="button"
                       onClick={() => setOpen(prev => { const n = new Set(prev); n.delete(row.start); return n })}
-                      className="text-[11px] text-muted-foreground/60 hover:text-foreground"
+                      className="text-caption text-muted-foreground/60 hover:text-foreground"
                     >
                       ▾ collapse
                     </button>
@@ -835,7 +835,7 @@ export default function TranscriptViewBlock({
                       ),
                   )}
                 </div>
-                <span className="flex shrink-0 items-baseline gap-2 text-[11px]">
+                <span className="flex shrink-0 items-baseline gap-2 text-caption">
                   {!nested && <UsageLabel usage={item.usage} />}
                   {item.ts !== null && (
                     <span className="tabular-nums text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
@@ -857,7 +857,7 @@ export default function TranscriptViewBlock({
                 {item.ts !== null && (
                   // Replies stream for minutes; the time is there when you look for it.
                   <span
-                    className="pointer-events-none absolute right-1 top-0 text-[11px] tabular-nums text-muted-foreground/50 opacity-0 transition-opacity group-hover/reply:opacity-100"
+                    className="pointer-events-none absolute right-1 top-0 text-caption tabular-nums text-muted-foreground/50 opacity-0 transition-opacity group-hover/reply:opacity-100"
                   >
                     {fmtTime(item.ts)}
                   </span>

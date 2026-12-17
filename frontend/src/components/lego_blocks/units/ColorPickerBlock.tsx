@@ -73,7 +73,7 @@ export default function ColorPickerBlock({
       {open && !disabled && (
         <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border border-border/70 bg-background/95 p-2 shadow-sm backdrop-blur">
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="truncate text-[11px] font-medium text-foreground">{title}</span>
+            <span className="truncate text-caption font-medium text-foreground">{title}</span>
             {onReset && normalized && (
               <button
                 type="button"

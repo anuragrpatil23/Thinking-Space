@@ -94,17 +94,17 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-[13px] font-medium text-foreground/90">
+          <span className="truncate text-body font-medium text-foreground/90">
             {activity.label}
           </span>
           {extraCount > 0 && (
-            <span className="rounded-md bg-muted/60 px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+            <span className="rounded-md bg-muted/60 px-1.5 py-px text-micro font-medium text-muted-foreground">
               +{extraCount} more
             </span>
           )}
         </div>
         {activity.detail && (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-caption text-muted-foreground">
             {activity.detail}
           </p>
         )}

@@ -394,7 +394,7 @@ export default function FolderTreePickerBlock({
             New folder{value ? ` in ${value.split('/').pop()}` : ''}
           </button>
         )}
-        {createError && <p className="text-[11px] text-destructive">{createError}</p>}
+        {createError && <p className="text-caption text-destructive">{createError}</p>}
       </div>
     </div>
   )

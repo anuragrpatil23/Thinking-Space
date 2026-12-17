@@ -52,19 +52,19 @@ function RuntimeErrorDetailsBlock({
       <div className="flex items-start gap-3 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-400">
+            <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
               {report.title}
             </span>
-            <span className="font-mono text-[10px] tabular-nums text-muted-foreground/70">
+            <span className="font-mono text-micro tabular-nums text-muted-foreground/70">
               {formatCapturedAt(report.capturedAt)}
             </span>
             {report.location && (
-              <span className="truncate font-mono text-[10px] text-muted-foreground/70">
+              <span className="truncate font-mono text-micro text-muted-foreground/70">
                 · {report.location}
               </span>
             )}
           </div>
-          <p className="mt-1 break-words text-[13px] leading-snug text-foreground/90">{message}</p>
+          <p className="mt-1 break-words text-body leading-snug text-foreground/90">{message}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <button
@@ -93,13 +93,13 @@ function RuntimeErrorDetailsBlock({
           <button
             type="button"
             onClick={() => setShowStack(v => !v)}
-            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronDown className={`h-3 w-3 transition-transform ${showStack ? 'rotate-180' : '-rotate-90'}`} />
             {showStack ? 'Hide details' : 'Show details'}
           </button>
           {showStack && (
-            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/40 bg-muted/30 px-2.5 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground">
+            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/40 bg-muted/30 px-2.5 py-2 font-mono text-caption leading-relaxed text-muted-foreground">
               {detail}
               {report.stack ? `\n\n${report.stack}` : ''}
               {report.componentStack ? `\n\n${report.componentStack}` : ''}
@@ -135,7 +135,7 @@ export default function RuntimeErrorSurfaceBlock({
           <div className="flex items-start gap-3 border-b border-border/50 px-5 py-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-400">
+              <p className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
                 Runtime failure
               </p>
               <h2 className="mt-0.5 text-base font-semibold text-foreground">
@@ -154,7 +154,7 @@ export default function RuntimeErrorSurfaceBlock({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 bg-muted/20 px-5 py-3">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {reports.length} error{reports.length === 1 ? '' : 's'} captured this session
             </p>
             <div className="flex flex-wrap gap-2">
@@ -189,14 +189,14 @@ export default function RuntimeErrorSurfaceBlock({
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-400">
+            <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
               Runtime error
             </span>
-            <span className="rounded-md bg-muted/60 px-1.5 py-px font-mono text-[10px] text-muted-foreground">
+            <span className="rounded-md bg-muted/60 px-1.5 py-px font-mono text-micro text-muted-foreground">
               {reports.length}
             </span>
           </div>
-          <p className="mt-0.5 line-clamp-2 break-words text-[13px] leading-snug text-foreground/90">
+          <p className="mt-0.5 line-clamp-2 break-words text-body leading-snug text-foreground/90">
             {latestMessage}
           </p>
         </div>
@@ -230,7 +230,7 @@ export default function RuntimeErrorSurfaceBlock({
             <button
               type="button"
               onClick={onCopyAll}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               {copiedToken === 'all' ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
               {copiedToken === 'all' ? 'Copied all' : 'Copy all'}
@@ -238,7 +238,7 @@ export default function RuntimeErrorSurfaceBlock({
             <button
               type="button"
               onClick={onClearReports}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               <Trash2 className="h-3 w-3" />
               Clear all

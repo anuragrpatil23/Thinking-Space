@@ -132,7 +132,7 @@ export default function IntelligenceTuningBlock() {
             <summary className="cursor-pointer text-muted-foreground">
               Measured prefill cost on this machine
             </summary>
-            <table className="mt-2 w-full text-[11px] text-muted-foreground">
+            <table className="mt-2 w-full text-caption text-muted-foreground">
               <thead>
                 <tr className="text-left">
                   <th className="font-medium">Prompt</th>
@@ -150,7 +150,7 @@ export default function IntelligenceTuningBlock() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-caption text-muted-foreground">
               Throughput <em>falls</em> as the prompt grows, so cost rises faster than length.
               Apple M5 Max, Qwen3.8-27B 4bit.
             </p>

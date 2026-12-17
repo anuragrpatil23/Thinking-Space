@@ -152,7 +152,7 @@ function readStoredDisplay(): AggregateDisplay | null {
 const TOGGLE_ROW_CLASS =
   'inline-grid w-fit auto-cols-fr grid-flow-col rounded-lg bg-foreground/[0.06] p-0.5'
 const TOGGLE_CLASS =
-  'rounded-md px-3 py-1 text-center text-[11px] font-medium capitalize leading-none transition-colors ' +
+  'rounded-md px-3 py-1 text-center text-caption font-medium capitalize leading-none transition-colors ' +
   'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
 const TOGGLE_ACTIVE_CLASS =
   'bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] dark:bg-foreground/15 dark:ring-0'
@@ -415,7 +415,7 @@ export default function AiActivityAggregateBlock({
             since a clipboard write that says nothing looks like one that
             failed. */}
         {copied && (
-          <span className="ml-auto mr-1 inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-[10px] text-foreground">
+          <span className="ml-auto mr-1 inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-micro text-foreground">
             Copied
           </span>
         )}
@@ -604,7 +604,7 @@ export default function AiActivityAggregateBlock({
               return (
                 <span
                   key={s.project}
-                  className="inline-flex items-center gap-1.5 text-[10px] text-foreground/70"
+                  className="inline-flex items-center gap-1.5 text-micro text-foreground/70"
                 >
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: color.stroke }} />
                   {projectLabelBlock(s.project)}
@@ -615,7 +615,7 @@ export default function AiActivityAggregateBlock({
               )
             })}
             {graph.hiddenCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
+              <span className="inline-flex items-center gap-1.5 text-micro text-muted-foreground/60">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: OTHER_COLOR }} />
                 other · {graph.hiddenCount} more project{graph.hiddenCount === 1 ? '' : 's'}
               </span>
@@ -640,7 +640,7 @@ export default function AiActivityAggregateBlock({
               {anyTokens && <col style={{ width: '70px' }} />}
             </colgroup>
             <thead>
-              <tr className="border-b border-border/30 text-left text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border/30 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground">
                 <th className="px-3 py-1.5 font-medium">Period</th>
                 <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
                 <th className="px-2 py-1.5 text-right font-medium">Chains</th>
@@ -754,7 +754,7 @@ export default function AiActivityAggregateBlock({
                       style={{ width: 0, maxWidth: 0 }}
                     >
                       {expandedDigest.length === 0 ? (
-                        <span className="text-[11px] text-muted-foreground/70">
+                        <span className="text-caption text-muted-foreground/70">
                           No project activity in this period.
                         </span>
                       ) : (
@@ -763,7 +763,7 @@ export default function AiActivityAggregateBlock({
                             const color = getProjectColor(d.project, isDark)
                             return (
                               <div key={d.project} className="space-y-0.5">
-                                <div className="flex items-baseline gap-2 text-[11px]">
+                                <div className="flex items-baseline gap-2 text-caption">
                                   <span
                                     className="inline-flex items-center gap-1.5 font-medium"
                                     style={{ color: color.stroke }}
@@ -783,7 +783,7 @@ export default function AiActivityAggregateBlock({
                                   </span>
                                 </div>
                                 {d.topics.length > 0 && (
-                                  <ul className="space-y-0.5 pl-3.5 text-[11px] text-muted-foreground">
+                                  <ul className="space-y-0.5 pl-3.5 text-caption text-muted-foreground">
                                     {d.topics.map((t, i) => (
                                       <li key={i} className="truncate" title={t}>
                                         · {t}
@@ -801,7 +801,7 @@ export default function AiActivityAggregateBlock({
                                 e.stopPropagation()
                                 onSelectRange({ startIso: r.startIso, endIso: r.endIso })
                               }}
-                              className="rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-[11px] text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                              className="rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             >
                               Drill into this period →
                             </button>
@@ -816,7 +816,7 @@ export default function AiActivityAggregateBlock({
             </tbody>
             <tfoot>
               <tr className="border-t border-border/40 bg-muted/20 font-medium">
-                <td className="whitespace-nowrap px-3 py-1.5 text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                <td className="whitespace-nowrap px-3 py-1.5 text-micro uppercase tracking-[0.1em] text-muted-foreground">
                   Total
                 </td>
                 <td className="px-2 py-1.5" />
@@ -858,7 +858,7 @@ export default function AiActivityAggregateBlock({
           </table>
         </div>
       )}
-      <p className="text-[10px] text-muted-foreground/60">
+      <p className="text-micro text-muted-foreground/60">
         {display === 'graph'
           ? `Bars stack ${metric === 'time' ? 'time' : metric === 'cost' ? '~cost' : metric} per period by project · click a bar to drill in`
           : 'Bars show relative time per period · click a row for a summary of what was worked on'}

@@ -47,14 +47,14 @@ export function TabPageBlock({
 }) {
   const { isPhone } = useTabLayoutBlock()
   return (
-    <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-[13px] text-zinc-900 dark:text-zinc-100', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
+    <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-body text-foreground', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h1 className="text-[24px] font-bold leading-tight tracking-tight">{title}</h1>
-          {description && <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">{description}</p>}
+          {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
-          {meta && <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{meta}</div>}
+          {meta && <div className="text-caption text-muted-foreground">{meta}</div>}
           <ActionBarBlock actions={actions} />
         </div>
       </header>
@@ -107,7 +107,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
     <div
       role={notice.tone === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_8px_30px_rgba(20,20,24,0.16)] ltm-animate-fade-in',
+        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-body shadow-[0_8px_30px_rgba(20,20,24,0.16)] ltm-animate-fade-in',
         NOTICE_TONE_CLASS[notice.tone],
       )}
     >
@@ -121,7 +121,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       {notice.action && (
         <button
           type="button"
-          className="shrink-0 rounded-md px-2 py-1 text-[13px] font-semibold text-foreground underline-offset-2 hover:underline"
+          className="shrink-0 rounded-md px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
           onClick={() => {
             void notice.action?.run()
             dismissTabNoticeBlock(notice.id)

@@ -53,3 +53,16 @@ add a file to it by hand either. The private folder
 not counted here.
 
 `npm run style:drift` prints the totals and the files with the most.
+
+`npm run style:migrate -- --write` does the swaps that keep the look by
+itself: the six named pixel sizes, and a fixed grey, status colour or shadow
+that comes with its own dark partner in the same class string
+(`text-zinc-500 dark:text-zinc-400` becomes `text-muted-foreground`). What it
+leaves (a lone grey, an odd size such as `text-[10.5px]`) changes how dark mode
+or a theme looks, so a person picks the name. Pass a folder to run it on the
+private repository.
+
+`cn()` (`frontend/src/lib/utils.ts`) must know every named font size and
+shadow, or tailwind-merge reads `text-body` as a colour and drops it beside
+`text-muted-foreground`. A new name goes in `tailwind.config.js` and in `cn()`;
+`frontend/tests/cnNamedStyles.test.ts` fails until both have it.

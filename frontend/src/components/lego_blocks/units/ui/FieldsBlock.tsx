@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 // writes with the New Note caret and selection; the other controls stay native.
 
 const CONTROL_CLASS =
-  'w-full rounded-lg border border-input bg-background px-3 text-[13px] text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
+  'w-full rounded-lg border border-input bg-background px-3 text-body text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
 
 interface FieldChromeProps {
   label?: string
@@ -31,7 +31,7 @@ interface FieldChromeProps {
 /** The control's frame for a text field: the same box as CONTROL_CLASS, lit
  *  while anything inside it has focus (the editor is not an <input>). */
 const TEXT_CONTROL_CLASS =
-  'w-full cursor-text rounded-lg border border-input bg-background px-3 text-[13px] text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
+  'w-full cursor-text rounded-lg border border-input bg-background px-3 text-body text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
 
 /** The label-control-hint wrapper. Use it directly only around a control the kit does not have. */
 export function FieldBlock({ label, hint, error, htmlFor, labelId, onLabelClick, className, children }: FieldChromeProps & {
@@ -44,10 +44,10 @@ export function FieldBlock({ label, hint, error, htmlFor, labelId, onLabelClick,
 }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <label id={labelId} htmlFor={htmlFor} onClick={onLabelClick} className="text-[12px] font-medium text-foreground">{label}</label>}
+      {label && <label id={labelId} htmlFor={htmlFor} onClick={onLabelClick} className="text-label font-medium text-foreground">{label}</label>}
       {children}
-      {error ? <p className="text-[12px] leading-snug text-red-600 dark:text-red-400">{error}</p>
-        : hint ? <p className="text-[12px] leading-snug text-muted-foreground">{hint}</p> : null}
+      {error ? <p className="text-label leading-snug text-destructive">{error}</p>
+        : hint ? <p className="text-label leading-snug text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -208,7 +208,7 @@ export function NumberFieldBlock({
           }}
           className={cn(CONTROL_CLASS, 'h-9 tabular-nums', unit && 'pr-12', chrome.error && 'border-red-500/60')}
         />
-        {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-muted-foreground">{unit}</span>}
+        {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-muted-foreground">{unit}</span>}
       </div>
     </FieldBlock>
   )
@@ -273,7 +273,7 @@ export function SelectFieldBlock<V extends string>({
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <Select value={value ?? undefined} onValueChange={next => onChange(next as V)} disabled={disabled}>
-        <SelectTrigger id={id} className={cn('h-9 text-[13px] max-sm:text-base', chrome.error && 'border-red-500/60')}>
+        <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-red-500/60')}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         {/* Above a side panel (z-121) and a dialog (z-131), where a field usually lives. */}
@@ -305,8 +305,8 @@ export function SwitchFieldBlock({
   return (
     <label htmlFor={id} className={cn('flex cursor-pointer items-center justify-between gap-4', disabled && 'cursor-default opacity-60', className)}>
       <span className="min-w-0">
-        <span className="block text-[13px] font-medium leading-tight text-foreground">{label}</span>
-        {description && <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">{description}</span>}
+        <span className="block text-body font-medium leading-tight text-foreground">{label}</span>
+        {description && <span className="mt-0.5 block text-label leading-snug text-muted-foreground">{description}</span>}
       </span>
       <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} />
     </label>
@@ -350,7 +350,7 @@ export function CheckboxBlock({
   )
   if (!label) return <span className={className}>{box}</span>
   return (
-    <span className={cn('inline-flex items-center gap-2.5 text-[13px] text-foreground', className)}>
+    <span className={cn('inline-flex items-center gap-2.5 text-body text-foreground', className)}>
       {box}
       <span className="cursor-pointer" onClick={() => !disabled && onChange(!checked)}>{label}</span>
     </span>
@@ -432,7 +432,7 @@ export function TagsFieldBlock({
         onClick={() => inputRef.current?.focus()}
       >
         {value.map(tag => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[12px] text-foreground">
+          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-label text-foreground">
             {tag}
             <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="rounded-full text-muted-foreground hover:text-foreground">
               <X className="h-3 w-3" />
@@ -458,13 +458,13 @@ export function TagsFieldBlock({
             }
           }}
           onBlur={() => add(draft)}
-          className="min-w-[80px] flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70 max-sm:text-base"
+          className="min-w-[80px] flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/70 max-sm:text-base"
         />
       </div>
       {offered.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {offered.map(tag => (
-            <button key={tag} type="button" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)} className="rounded-full border border-border/70 px-2 py-0.5 text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button key={tag} type="button" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)} className="rounded-full border border-border/70 px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
               {tag}
             </button>
           ))}

@@ -1027,7 +1027,7 @@ export default function SettingsOrch({
           // The uppercase micro-label this used to be is now the group
           // headers' style; the pane title has to outrank them, so it reads as
           // a title (the phone's large title, scaled down).
-          <p className="mb-0.5 mt-3 px-8 text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+          <p className="mb-0.5 mt-3 px-8 text-title font-semibold tracking-[-0.01em] text-foreground">
             Settings
           </p>
         )}
@@ -1226,7 +1226,7 @@ export default function SettingsOrch({
                     className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-16')}
                     aria-label="Document font size in pixels"
                   />
-                  <span className="text-[12px] text-muted-foreground">px</span>
+                  <span className="text-label text-muted-foreground">px</span>
                 </>
               )}
             />
@@ -1292,7 +1292,7 @@ export default function SettingsOrch({
                     type="button"
                     onClick={() => onExplorerSelectedColorChange(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)}
                     disabled={explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
-                    className="rounded-md border border-input px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-md border border-input px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Reset
                   </button>
@@ -1328,7 +1328,7 @@ export default function SettingsOrch({
                     className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
                     aria-label={`Color for ${rule.folderPath || 'new rule'}`}
                   />
-                  <label className="inline-flex h-8 items-center gap-2 text-[12px] text-muted-foreground">
+                  <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
                     <input
                       type="checkbox"
                       checked={rule.includeDescendants}
@@ -1469,7 +1469,7 @@ export default function SettingsOrch({
                       <option key={id} value={id}>{MOON_SCENE_ANIMATION_LABELS[id] ?? id}</option>
                     ))}
                   </select>
-                  <label className="inline-flex h-8 items-center gap-2 text-[12px] text-muted-foreground">
+                  <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
                     <Switch
                       checked={entry.enabled}
                       onCheckedChange={checked => onUpdateMoonSceneMessage(entry.id, { enabled: checked })}
@@ -1545,12 +1545,12 @@ export default function SettingsOrch({
             {activityIgnoredPaths.map(path => (
               <SettingsRowBlock
                 key={path}
-                label={<code className="font-mono text-[12px] font-normal text-muted-foreground">{path}</code>}
+                label={<code className="font-mono text-label font-normal text-muted-foreground">{path}</code>}
                 control={(
                   <button
                     type="button"
                     onClick={() => handleActivityRemovePath(path)}
-                    className="text-[12px] text-muted-foreground/60 transition-colors hover:text-destructive"
+                    className="text-label text-muted-foreground/60 transition-colors hover:text-destructive"
                     title="Remove"
                   >
                     Remove
@@ -1632,7 +1632,7 @@ export default function SettingsOrch({
                       {task.timesOfDay.map(time => (
                         <span
                           key={time}
-                          className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 text-[12px]"
+                          className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 text-label"
                         >
                           <span className="font-mono">{time}</span>
                           {task.timesOfDay.length > 1 && (
@@ -1752,7 +1752,7 @@ export default function SettingsOrch({
                     ariaLabel="Profile symbol"
                     className="w-[180px]"
                   />
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-[13px] font-semibold text-foreground">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-body font-semibold text-foreground">
                     {profileSymbolInput.trim() || deriveUserProfileSymbolBlock(profileNameInput)}
                   </span>
                 </>
@@ -1767,7 +1767,7 @@ export default function SettingsOrch({
             <SettingsRowBlock stacked>
               <div
                 onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileMemoriesEditorRef.current?.focus() } }}
-                className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] text-foreground focus-within:border-ring"
+                className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-body text-foreground focus-within:border-ring"
               >
                 <InlineEditorBlock
                   ref={profileMemoriesEditorRef}
@@ -2198,8 +2198,8 @@ export default function SettingsOrch({
         </>
       )}
 
-      {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-muted-foreground')}>{message}</p>}
-      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-destructive')}>{error}</p>}
+      {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{message}</p>}
+      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
       </div>
     </div>
   )
@@ -2226,7 +2226,7 @@ function AboutSection() {
           <SettingsRowBlock
             key={label}
             label={label}
-            control={<span className="font-mono text-[13px] text-muted-foreground">{value}</span>}
+            control={<span className="font-mono text-body text-muted-foreground">{value}</span>}
           />
         ))}
       </SettingsGroupBlock>
@@ -2345,7 +2345,7 @@ function RssFeedSettingsSection() {
                 bare
                 value={feed.title}
                 onBlur={(next) => { void handleUpdateFeedTitle(feed.id, next) }}
-                className="w-full text-[13px] font-medium"
+                className="w-full text-body font-medium"
                 placeholder="Feed title"
                 ariaLabel="Feed title"
               />
@@ -2411,7 +2411,7 @@ function RssFeedSettingsSection() {
                 bare
                 value={g.name}
                 onBlur={(next) => { void handleRenameGroup(g.id, next) }}
-                className="w-full text-[13px] font-medium"
+                className="w-full text-body font-medium"
                 placeholder="Group name"
                 ariaLabel="Group name"
               />
@@ -2472,7 +2472,7 @@ function RssFeedSettingsSection() {
                 <span
                   key={tag}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-medium',
                     tagColorClassBlock(tag, 'solid'),
                   )}
                   style={tagColorStyleBlock(tag, 'solid', presetTagColors[tagLookupKeyBlock(tag)])}

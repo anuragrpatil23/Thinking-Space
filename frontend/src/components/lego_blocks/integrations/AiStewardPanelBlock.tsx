@@ -34,7 +34,7 @@ function ProposalTextField({ label, value, onChange, disabled }: {
   const editorRef = useRef<InlineEditorBlockHandle | null>(null)
   return (
     <div className="space-y-1">
-      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-caption font-medium uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </label>
       <div
@@ -67,7 +67,7 @@ function ProposalLineField({ label, value, onChange, disabled }: {
   const editorRef = useRef<InlineEditorBlockHandle | null>(null)
   return (
     <>
-      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-caption font-medium uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </label>
       <div
@@ -293,14 +293,14 @@ export default function AiStewardPanelBlock({
               Purpose Proposal
             </div>
             <div className="flex items-center gap-2">
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 {new Date(proposal.generatedAt).toLocaleString()}
               </div>
               <button
                 type="button"
                 onClick={() => setProposalEditMode(prev => !prev)}
                 onPointerEnter={preloadInlineEditorBlock}
-                className="rounded-md border border-border/70 px-2 py-1 text-[11px] text-foreground hover:bg-muted disabled:opacity-60"
+                className="rounded-md border border-border/70 px-2 py-1 text-caption text-foreground hover:bg-muted disabled:opacity-60"
                 disabled={disabled}
               >
                 {proposalEditMode ? 'Done' : 'Edit'}
@@ -359,18 +359,18 @@ export default function AiStewardPanelBlock({
               {(proposal.suggestion.tags?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {proposal.suggestion.tags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-border/60 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                    <span key={tag} className="rounded-full border border-border/60 px-1.5 py-0.5 text-caption text-muted-foreground">
                       {tag}
                     </span>
                   ))}
                 </div>
               )}
 
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 Suggested epic: {proposal.suggestion.suggestedEpicKey || 'none'} | Suggested idea: {proposal.suggestion.suggestedIdeaKey || 'none'}
               </div>
 
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 {proposal.suggestion.rationale}
               </div>
             </>
@@ -378,7 +378,7 @@ export default function AiStewardPanelBlock({
 
           {proposalEditMode && (
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 Edit before applying.
               </div>
               <button
@@ -397,7 +397,7 @@ export default function AiStewardPanelBlock({
                     }
                   })
                 }}
-                className="rounded-md border border-border/70 px-2 py-1 text-[11px] text-foreground hover:bg-muted"
+                className="rounded-md border border-border/70 px-2 py-1 text-caption text-foreground hover:bg-muted"
                 disabled={disabled}
               >
                 Normalize Fields

@@ -27,7 +27,7 @@ const kindWords = (kind: string) => kind.replace(/__/g, ': ').replace(/_/g, ' ')
 function SectionBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h3 className="mb-2 text-[15px] font-semibold">{title}</h3>
+      <h3 className="mb-2 text-title font-semibold">{title}</h3>
       {children}
     </section>
   )

@@ -240,7 +240,7 @@ export default memo(function CommandPaletteOrch({
               }}
             />
           </div>
-          <div className="ltm-shell-segment-footer px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="ltm-shell-segment-footer px-3 py-2 text-caption text-muted-foreground">
             Enter to open first result · Esc to close · Cmd/Ctrl+K to reopen
           </div>
         </div>

@@ -35,7 +35,7 @@ export function ProgramGroupHeaderBlock({
         <span>{name}</span>
         <span
           className={cn(
-            'rounded-full px-1.5 py-0 text-[10px] leading-none',
+            'rounded-full px-1.5 py-0 text-micro leading-none',
             allowEdit
               ? 'border border-border/70 text-muted-foreground'
               : 'bg-white/20 text-white',

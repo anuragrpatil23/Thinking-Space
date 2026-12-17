@@ -77,7 +77,7 @@ export const EPIC_ICON_COLOR_BY_BORDER: Record<string, string> = {
   'border-l-lime-500': 'text-lime-600 dark:text-lime-400',
   'border-l-sky-500': 'text-sky-600 dark:text-sky-400',
   'border-l-purple-500': 'text-purple-600 dark:text-purple-400',
-  'border-l-red-500': 'text-red-600 dark:text-red-400',
+  'border-l-red-500': 'text-destructive',
   'border-l-teal-500': 'text-teal-600 dark:text-teal-400',
   'border-l-indigo-500': 'text-indigo-600 dark:text-indigo-400',
   'border-l-pink-500': 'text-pink-600 dark:text-pink-400',
@@ -140,7 +140,7 @@ export function compactTagList(tags: string[], limit = Infinity): { visible: str
 
 export function TaskStatusBadge({ taskStatus }: { taskStatus: TaskStatusOption }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium', TASK_STATUS_COLORS[taskStatus])}>
+    <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium', TASK_STATUS_COLORS[taskStatus])}>
       {taskStatus}
     </span>
   )

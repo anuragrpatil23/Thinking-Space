@@ -29,7 +29,7 @@ const PROVIDER_LABEL_BLOCK: Record<AiLimitsProviderIdBlock, string> = {
 const TOGGLE_ROW_CLASS =
   'inline-grid w-fit auto-cols-fr grid-flow-col rounded-lg bg-foreground/[0.06] p-0.5'
 const TOGGLE_CLASS =
-  'rounded-md px-3 py-1 text-center text-[11px] font-medium leading-none transition-colors ' +
+  'rounded-md px-3 py-1 text-center text-caption font-medium leading-none transition-colors ' +
   'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
 const TOGGLE_ACTIVE_CLASS =
   'bg-card text-foreground shadow-sm ring-1 ring-black/[0.04] dark:bg-foreground/15 dark:ring-0'

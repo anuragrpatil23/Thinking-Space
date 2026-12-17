@@ -49,7 +49,7 @@ export default function WakeListBlock({ theme }: Props) {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">Open questions</h3>
         {questions.length > 0 && (
-          <span className="text-[11px] tabular-nums text-muted-foreground/70">{questions.length}</span>
+          <span className="text-caption tabular-nums text-muted-foreground/70">{questions.length}</span>
         )}
       </div>
 
@@ -61,7 +61,7 @@ export default function WakeListBlock({ theme }: Props) {
               type="button"
               onClick={() => select(p.projectId)}
               className={cn(
-                'rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+                'rounded-full border px-2 py-0.5 text-caption transition-colors',
                 p.projectId === selected
                   ? 'border-border/60 bg-card/70 text-foreground'
                   : 'border-transparent text-muted-foreground hover:border-border/40 hover:bg-card/40',
@@ -83,7 +83,7 @@ export default function WakeListBlock({ theme }: Props) {
               <span className="min-w-0 flex-1 truncate text-foreground/85" title={q.title}>
                 {q.title}
               </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/60">
+              <span className="shrink-0 text-caption tabular-nums text-muted-foreground/60">
                 {noteAgeLabelBlock(q.openedDate)}
               </span>
             </li>

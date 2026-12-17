@@ -37,9 +37,9 @@ export default function LinkPreviewCardBlock({ anchorRect, title, summary, excer
       className="pointer-events-none fixed z-[130] rounded-xl border border-border/70 bg-popover px-3.5 py-3 text-popover-foreground shadow-lg ltm-motion-fast animate-in fade-in-0"
       style={style}
     >
-      <div className="truncate text-[13px] font-semibold leading-snug">{title}</div>
-      {folder && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{folder}</div>}
-      {summary && <div className="mt-2 text-[12px] italic leading-relaxed text-muted-foreground line-clamp-2">{summary}</div>}
+      <div className="truncate text-body font-semibold leading-snug">{title}</div>
+      {folder && <div className="mt-0.5 truncate text-caption text-muted-foreground">{folder}</div>}
+      {summary && <div className="mt-2 text-label italic leading-relaxed text-muted-foreground line-clamp-2">{summary}</div>}
       {loading
         ? <div className="mt-2 h-10 animate-pulse rounded bg-muted/60" />
         : excerpt && <div className="mt-2 text-[12.5px] leading-relaxed line-clamp-6">{excerpt}</div>}

@@ -97,7 +97,7 @@ export function LibrarySettingsGroupBlock() {
         description={(
           <>
             {supported ? statusLineBlock(status) : 'Not available here'}
-            {note && <span className={cn('ml-2', note.error ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400')}>{note.text}</span>}
+            {note && <span className={cn('ml-2', note.error ? 'text-destructive' : 'text-success')}>{note.text}</span>}
           </>
         )}
         control={(

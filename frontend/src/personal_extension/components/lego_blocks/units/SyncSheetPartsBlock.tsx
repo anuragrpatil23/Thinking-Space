@@ -50,7 +50,7 @@ export function SyncSheetFrameBlock({ anchor, label, onClose, className, childre
       ref={ref}
       role="dialog"
       aria-label={label}
-      className={cn('fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-zinc-900', className)}
+      className={cn('fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)] dark:border-white/10', className)}
       style={{ left: Math.max(16, Math.min(anchor.left + 8, window.innerWidth - 956)), bottom: window.innerHeight - anchor.top + 6 }}
     >
       {children}

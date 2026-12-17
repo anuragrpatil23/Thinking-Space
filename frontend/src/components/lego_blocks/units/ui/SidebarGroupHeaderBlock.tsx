@@ -47,8 +47,8 @@ export default function SidebarGroupHeaderBlock({
       <span className="min-w-0 flex-1 truncate font-semibold text-muted-foreground">{name}</span>
       {badge != null && (
         <span className={quietBadge
-          ? 'shrink-0 text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400'
-          : 'shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary'}>
+          ? 'shrink-0 text-caption tabular-nums text-muted-foreground'
+          : 'shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary'}>
           {badge}
         </span>
       )}

@@ -147,7 +147,7 @@ export default function PdfLinkPeekBlock({
         className="mx-auto overflow-hidden rounded-md ring-1 ring-inset ring-black/5 dark:ring-white/10"
         style={{ width: imageW, height: imageH, background: PDF_PAPER_THEME_BACKGROUNDS_BLOCK[paperTheme] }}
       />
-      <div className="flex items-center justify-between px-1 pt-2 text-[11px] text-muted-foreground" style={{ height: FOOTER_PX_BLOCK }}>
+      <div className="flex items-center justify-between px-1 pt-2 text-caption text-muted-foreground" style={{ height: FOOTER_PX_BLOCK }}>
         <span>
           <span className="font-medium text-foreground/80">{KIND_LABELS_BLOCK[target.linkKind]}</span>
           {' · '}page {target.pageNumber}

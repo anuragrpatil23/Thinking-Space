@@ -1608,7 +1608,7 @@ export default function PdfDocumentBlock({
         </Button>
         <PdfToolbarMenuBlock
           title="Zoom"
-          className="min-w-[4.5rem] px-2 text-[13px] font-medium tabular-nums"
+          className="min-w-[4.5rem] px-2 text-body font-medium tabular-nums"
           label={`${(displayedScale * 100).toFixed(0)}%`}
           entries={[
             {
@@ -1663,7 +1663,7 @@ export default function PdfDocumentBlock({
             saying out loud: until it lands, other devices cannot see the mark. */}
         {markSaveState === 'failed' && (
           <span
-            className="shrink-0 px-1 text-[11px] text-destructive"
+            className="shrink-0 px-1 text-caption text-destructive"
             title="Your marks are kept on this device and will be written to the vault when it can be reached."
           >
             Marks not synced
@@ -1829,7 +1829,7 @@ export default function PdfDocumentBlock({
       ) : (
       <div
         className={cn(
-          'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl [scrollbar-width:none]',
+          'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
           'dark:bg-[#2a2a2d]/85 dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.6)]',
           electronRuntime && '[-webkit-app-region:no-drag]',
           '[&_button]:h-8 [&_button]:rounded-full',
@@ -1987,7 +1987,7 @@ export default function PdfDocumentBlock({
           </div>
         )}
         {!loading && !error && electronRuntime && fileSizeBytes !== null && fileSizeBytes >= LARGE_PDF_BYTES_THRESHOLD_BLOCK && (
-          <p className="mx-auto mt-2 max-w-[40rem] text-center text-[11px] text-muted-foreground">
+          <p className="mx-auto mt-2 max-w-[40rem] text-center text-caption text-muted-foreground">
             Large PDF safety mode is active for Electron to reduce crash risk.
           </p>
         )}
@@ -2060,7 +2060,7 @@ export default function PdfDocumentBlock({
       {backTarget && (
         <div
           className={cn(
-            'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-background/90 p-1 text-xs shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl',
+            'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-background/90 p-1 text-xs shadow-float backdrop-blur-xl',
             'dark:bg-[#2a2a2d]/90',
             focusMode ? 'bottom-20' : 'bottom-5',
           )}

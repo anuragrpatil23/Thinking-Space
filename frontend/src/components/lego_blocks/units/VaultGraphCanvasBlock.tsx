@@ -1123,7 +1123,7 @@ export default function VaultGraphCanvasBlock({
       {detailNode && (
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-xs rounded-lg border border-border bg-background/90 px-3 py-2 shadow-sm backdrop-blur">
           <p className="text-sm font-medium leading-snug">{detailNode.title}</p>
-          <p className="mt-0.5 break-all font-mono text-[10px] leading-tight text-muted-foreground/70">
+          <p className="mt-0.5 break-all font-mono text-micro leading-tight text-muted-foreground/70">
             {detailNode.id}
           </p>
           {hoverSummary && (
@@ -1158,7 +1158,7 @@ export default function VaultGraphCanvasBlock({
           </div>
           {/* Shortcut affordance for the selected note. */}
           {selectedNode?.id === detailNode.id && (
-            <p className="mt-1.5 border-t border-border/60 pt-1.5 font-mono text-[10px] leading-tight text-muted-foreground/70">
+            <p className="mt-1.5 border-t border-border/60 pt-1.5 font-mono text-micro leading-tight text-muted-foreground/70">
               ⌘ click → side panel · ⌥ click → explorer
             </p>
           )}

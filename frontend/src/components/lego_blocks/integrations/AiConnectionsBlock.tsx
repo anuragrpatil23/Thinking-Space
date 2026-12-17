@@ -29,9 +29,9 @@ function StatusPillBlock({ status }: { status: StatusBlock }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption',
         status === 'ready' || status === 'saved' ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : '',
-        status === 'unreachable' ? 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400' : '',
+        status === 'unreachable' ? 'bg-red-500/10 text-destructive dark:bg-red-500/20' : '',
         status === 'not set' ? 'bg-muted text-muted-foreground' : '',
       )}
     >
@@ -123,7 +123,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
   const saveRow = (onSave: () => void, onRemove: (() => void) | null) => (
     <div className="flex flex-wrap gap-2">
       {dirty && <Button size="sm" onClick={onSave}>Save</Button>}
-      {onRemove && <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700 dark:text-red-400" onClick={onRemove}>Remove</Button>}
+      {onRemove && <Button size="sm" variant="ghost" className="text-destructive hover:text-red-700" onClick={onRemove}>Remove</Button>}
     </div>
   )
   // The header keeps its status and buttons; an open connection's fields sit underneath
@@ -143,7 +143,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
         'local',
         'Local model server',
         login.openSourceAiBaseUrl
-          ? <>{hostOfBlock(login.openSourceAiBaseUrl)}{localModel ? ` · ${localModel}` : ''}{local?.reason && !local.available ? <span className="block text-red-600 dark:text-red-400">{local.reason}</span> : null}</>
+          ? <>{hostOfBlock(login.openSourceAiBaseUrl)}{localModel ? ` · ${localModel}` : ''}{local?.reason && !local.available ? <span className="block text-destructive">{local.reason}</span> : null}</>
           : 'LM Studio, MLX or any OpenAI-compatible server on this Mac.',
         <span className="flex items-center gap-2">
           <StatusPillBlock status={localStatus} />
@@ -199,7 +199,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           {local && Object.keys(local.details).length > 0 && (
             <details className="text-xs">
               <summary className="cursor-pointer text-muted-foreground">Detected capabilities</summary>
-              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[10px] text-muted-foreground">{JSON.stringify(local.details, null, 2)}</pre>
+              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-micro text-muted-foreground">{JSON.stringify(local.details, null, 2)}</pre>
             </details>
           )}
           {saveRow(

@@ -114,7 +114,7 @@ export default function UndertakingDagBlock({ projectId, onOpenUndertaking }: Pr
                   x={10}
                   y={NODE_H / 2}
                   dominantBaseline="middle"
-                  className="fill-foreground text-[12px]"
+                  className="fill-foreground text-label"
                 >
                   {n.title.length > 26 ? `${n.title.slice(0, 25)}…` : n.title}
                 </text>

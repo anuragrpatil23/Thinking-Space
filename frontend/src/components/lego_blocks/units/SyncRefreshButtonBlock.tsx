@@ -104,7 +104,7 @@ export default function SyncRefreshButtonBlock({
         style={active ? { color: 'var(--ltm-profile-accent, #10b981)' } : undefined}
       />
       {showCount && (
-        <span className="animate-[ltm-syncbtn-count-in_0.25s_ease-out] text-[10px] font-medium tabular-nums text-muted-foreground">
+        <span className="animate-[ltm-syncbtn-count-in_0.25s_ease-out] text-micro font-medium tabular-nums text-muted-foreground">
           {completedCount.toLocaleString()}/{totalCount.toLocaleString()}
         </span>
       )}

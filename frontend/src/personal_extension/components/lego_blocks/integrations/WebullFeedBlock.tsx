@@ -81,8 +81,8 @@ function TrustMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => onChange(event.target.value as 'high' | 'normal' | 'low')}
       className={cn(
-        'w-[76px] cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-[12px] outline-none transition-colors hover:bg-zinc-100 focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50 dark:hover:bg-zinc-800',
-        value === 'high' ? 'font-medium text-emerald-700 dark:text-emerald-400' : value === 'low' ? 'text-amber-700 dark:text-amber-400' : isDefault ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200',
+        'w-[76px] cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
+        value === 'high' ? 'font-medium text-success' : value === 'low' ? 'text-warning' : isDefault ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200',
       )}
     >
       {value === 'mixed' && <option value="mixed" disabled>Mixed</option>}
@@ -154,14 +154,14 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
   const { available, last, progress, run } = library
   const [open, setOpen] = useState(false)
   if (!available) {
-    return <p className="mx-1 text-[12px] text-zinc-500 dark:text-zinc-400">Library full text is filled in from the desktop app.</p>
+    return <p className="mx-1 text-label text-muted-foreground">Library full text is filled in from the desktop app.</p>
   }
   return (
-    <WorkspacePanelBlock className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[13px]">
+    <WorkspacePanelBlock className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-body">
       <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Show each article in the pass" className="inline-flex items-center gap-1 font-semibold hover:underline">
         <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />Library
       </button>
-      <span className="min-w-0 flex-1 text-[12px] text-zinc-500 dark:text-zinc-400">
+      <span className="min-w-0 flex-1 text-label text-muted-foreground">
         {progress
           ? `Filling from the library${progress.total ? ` · ${progress.done} of ${progress.total}` : '…'}`
           : last
@@ -170,7 +170,7 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
               ...last.sources.filter((src) => src.tried > 0).map((src) => `${src.name} ${src.filled} of ${src.tried}${src.citationOnly ? ` (${src.citationOnly} citation only)` : ''}`),
             ].join(' · ')
             : 'Not run yet'}
-        {last?.error && !progress && <span className="ml-2 text-red-600 dark:text-red-400">{last.error}</span>}
+        {last?.error && !progress && <span className="ml-2 text-destructive">{last.error}</span>}
         {!progress && <button type="button" onClick={() => { void run() }} className="ml-2 text-[#3b6fb6] hover:underline dark:text-sky-400">Check now</button>}
       </span>
       <button
@@ -181,19 +181,19 @@ function LibraryStatusBlock({ library, reader }: { library: ReturnType<typeof us
           void reader.runNow()
         }}
         title="Fill in article text from the library and run the AI reader, now"
-        className="text-[13px] text-sky-600 hover:text-sky-700 dark:text-sky-400"
+        className="text-body text-sky-600 hover:text-sky-700 dark:text-sky-400"
       >
         Check feeds
       </button>
       {open && <div className="basis-full"><PassQueueListBlock items={progress?.items ?? last?.items ?? []} /></div>}
       <AiReadsStatusBlock reader={reader} />
       {PrivateValueLineBackfillBlock && valueLineAvailableOrch() && (
-        <span className="basis-full text-[12px] text-zinc-500 dark:text-zinc-400">
-          <span className="mr-2 font-semibold text-zinc-900 dark:text-zinc-100">Value Line back issues</span>
+        <span className="basis-full text-label text-muted-foreground">
+          <span className="mr-2 font-semibold text-foreground">Value Line back issues</span>
           <Suspense fallback={null}><PrivateValueLineBackfillBlock /></Suspense>
         </span>
       )}
-      <span className="basis-full text-[12px] text-zinc-500 dark:text-zinc-400">
+      <span className="basis-full text-label text-muted-foreground">
         Prices, Value Line, earnings calls and the rest of the market data: the sync line at the bottom of the F9 sidebar.
       </span>
     </WorkspacePanelBlock>
@@ -208,8 +208,8 @@ function AiReadsStatusBlock({ reader }: { reader: ReturnType<typeof useFeedAiRea
   const { available, settings, progress, waiting, last, runNow } = reader
   if (!available) return null
   return (
-    <span className="basis-full text-[12px] text-zinc-500 dark:text-zinc-400">
-      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Show each article and story card in the job" className="mr-2 inline-flex items-center gap-1 font-semibold text-zinc-900 hover:underline dark:text-zinc-100">
+    <span className="basis-full text-label text-muted-foreground">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Show each article and story card in the job" className="mr-2 inline-flex items-center gap-1 font-semibold text-foreground hover:underline">
         <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />AI reads
       </button>
       {!settings.on
@@ -226,7 +226,7 @@ function AiReadsStatusBlock({ reader }: { reader: ReturnType<typeof useFeedAiRea
             last?.model || null,
             last ? minutesAgoBlock(last.at) : null,
           ].filter(Boolean).join(' · ')}
-      {!progress && settings.on && last?.error && <span className="ml-2 text-red-600 dark:text-red-400">{last.error}</span>}
+      {!progress && settings.on && last?.error && <span className="ml-2 text-destructive">{last.error}</span>}
       {!progress && settings.on && (
         <button type="button" onClick={() => { void runNow() }} className="ml-2 text-[#3b6fb6] hover:underline dark:text-sky-400">Check now</button>
       )}
@@ -258,15 +258,15 @@ function VolumeTooltipBlock({ active, payload, colors }: {
   const row = (color: string, name: string, value: number) => (
     <div className="flex items-center gap-2">
       <span className="h-2 w-2 rounded-[2px]" style={{ background: color }} />
-      <span className="text-zinc-500 dark:text-zinc-400">{name}</span>
-      <span className="ml-auto pl-4 font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{value.toLocaleString()}</span>
+      <span className="text-muted-foreground">{name}</span>
+      <span className="ml-auto pl-4 font-medium tabular-nums text-foreground">{value.toLocaleString()}</span>
     </div>
   )
   return (
     <div style={WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK} className="min-w-[150px] space-y-1 px-3 py-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-zinc-500 dark:text-zinc-400">{d.label}{d.today ? ', so far' : ''}</span>
-        <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{d.all.toLocaleString()}</span>
+        <span className="text-muted-foreground">{d.label}{d.today ? ', so far' : ''}</span>
+        <span className="font-semibold tabular-nums text-foreground">{d.all.toLocaleString()}</span>
       </div>
       {row(colors.list, 'In your reading list', d.inList)}
       {row(colors.full, 'In full, other sources', d.otherFull)}
@@ -309,13 +309,13 @@ function VolumeChartBlock({ day, onPickDay }: { day: string; onPickDay: (day: st
   )
   const tick = { fontSize: 10, fill: isDark ? '#71717a' : '#8E8E93' }
   return (
-    <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+    <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-body">
       <div ref={hostRef} className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex items-baseline gap-2">
           <p className="font-semibold">Articles per day</p>
-          <span className="text-[12px] text-zinc-500 dark:text-zinc-400">{total.toLocaleString()} in 30 days · {total > 0 ? Math.round((readable / total) * 100) : 0}% in full</span>
+          <span className="text-label text-muted-foreground">{total.toLocaleString()} in 30 days · {total > 0 ? Math.round((readable / total) * 100) : 0}% in full</span>
         </div>
-        <span className="flex items-center gap-3 text-[12px] text-zinc-500 dark:text-zinc-400">
+        <span className="flex items-center gap-3 text-label text-muted-foreground">
           {swatch(colors.list, 'Your reading list')}
           {swatch(colors.full, 'In full')}
           {swatch(colors.teaser, 'Headline only')}
@@ -427,7 +427,7 @@ function ModeMenuBlock({ value, isDefault, label, onChange, disabled }: {
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => onChange(event.target.value as RssMergedViewsModeBlock)}
       className={cn(
-        'cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-[12px] outline-none transition-colors hover:bg-zinc-100 focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50 dark:hover:bg-zinc-800',
+        'cursor-pointer appearance-none rounded-md bg-transparent py-0.5 pl-2 pr-1 text-right text-label outline-none transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-zinc-300 disabled:opacity-50',
         isDefault ? 'text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200',
       )}
     >
@@ -445,14 +445,14 @@ function readableShareBlock(health: ReturnType<typeof rssFeedHealthBlock> | unde
 }
 
 function ReadableMeterBlock({ share, title }: { share: number | null; title: string }) {
-  if (share === null) return <span className="text-[12px] text-zinc-400">No items</span>
+  if (share === null) return <span className="text-label text-zinc-400">No items</span>
   const pct = Math.round(share * 100)
   return (
     <span className="flex items-center gap-2" title={title}>
       <span className="h-1 w-14 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
         <span className={cn('block h-full rounded-full', share >= 0.8 ? 'bg-emerald-500' : share >= 0.3 ? 'bg-zinc-400' : 'bg-amber-500')} style={{ width: `${Math.max(pct, 3)}%` }} />
       </span>
-      <span className="w-9 text-right text-[12px] tabular-nums text-zinc-500 dark:text-zinc-400">{pct}%</span>
+      <span className="w-9 text-right text-label tabular-nums text-muted-foreground">{pct}%</span>
     </span>
   )
 }
@@ -535,7 +535,7 @@ function SourcesBlock() {
   })
 
   if (groups.length === 0 && aiGroups.length === 0) {
-    return <WorkspacePanelBlock className="px-5 py-6 text-[13px] text-zinc-500 dark:text-zinc-400">No sources yet. Add feeds in Settings → RSS.</WorkspacePanelBlock>
+    return <WorkspacePanelBlock className="px-5 py-6 text-body text-muted-foreground">No sources yet. Add feeds in Settings → RSS.</WorkspacePanelBlock>
   }
 
   const sourceRow = (feed: (typeof groups)[number]['feeds'][number], indent: boolean) => {
@@ -549,7 +549,7 @@ function SourcesBlock() {
       <div key={feed.id} className={cn('flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pr-4 dark:border-zinc-800', indent ? 'pl-10' : 'pl-5')}>
         <span className="min-w-0 flex-1 truncate">{feed.title}</span>
         {error && !health?.total
-          ? <span className="text-[12px] text-red-600 dark:text-red-400" title={error}>Not loading</span>
+          ? <span className="text-label text-destructive" title={error}>Not loading</span>
           : <ReadableMeterBlock share={share} title={meterTitle} />}
         <TrustMenuBlock
           label={`How far ${feed.title} is trusted`}
@@ -572,12 +572,12 @@ function SourcesBlock() {
   return (
     <div className="flex flex-col gap-4">
       {attention.length > 0 && (
-        <WorkspacePanelBlock className="overflow-hidden text-[13px]">
-          <div className="px-5 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Needs attention</div>
+        <WorkspacePanelBlock className="overflow-hidden text-body">
+          <div className="px-5 pb-1.5 pt-3 text-caption font-semibold uppercase tracking-wide text-muted-foreground">Needs attention</div>
           {attention.map(({ feed, reason, detail, tone }) => (
             <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pl-5 pr-4 dark:border-zinc-800">
               <span className="min-w-0 flex-1 truncate">{feed.title}</span>
-              <span className={cn('text-[12px]', tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-400')} title={detail}>{reason}</span>
+              <span className={cn('text-label', tone === 'red' ? 'text-destructive' : 'text-warning')} title={detail}>{reason}</span>
               <ModeMenuBlock
                 label={`${feed.title} in All Unread and reels`}
                 value={rssMergedViewsModeBlock(feed)}
@@ -590,8 +590,8 @@ function SourcesBlock() {
         </WorkspacePanelBlock>
       )}
 
-      <WorkspacePanelBlock className="overflow-hidden text-[13px]">
-        <div className="flex items-center gap-4 px-5 pb-1.5 pt-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+      <WorkspacePanelBlock className="overflow-hidden text-body">
+        <div className="flex items-center gap-4 px-5 pb-1.5 pt-3 text-caption text-muted-foreground">
           <span className="flex-1 font-semibold uppercase tracking-wide">Sources</span>
           <span>Readable this week</span>
           <span className="w-[76px] text-right">Trust</span>
@@ -619,7 +619,7 @@ function SourcesBlock() {
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {group.name}
                   <span className="ml-2 font-normal text-zinc-400">{group.feeds.length}</span>
-                  {failing > 0 && <span className="ml-2 text-[12px] font-normal text-red-600 dark:text-red-400">{failing} not loading</span>}
+                  {failing > 0 && <span className="ml-2 text-label font-normal text-destructive">{failing} not loading</span>}
                 </span>
                 <ReadableMeterBlock share={recent > 0 ? readable / recent : null} title={`${readable} of ${recent} readable in full`} />
                 <TrustMenuBlock
@@ -671,10 +671,10 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
   })
   const silent = (id: string) => (errorById.get(id) && !healthById.get(id)?.total) || Date.now() - (lastItemById.get(id) ?? 0) > 14 * 86_400_000
   return (
-    <WorkspacePanelBlock className="overflow-hidden text-[13px]">
+    <WorkspacePanelBlock className="overflow-hidden text-body">
       <div className="px-5 pb-2 pt-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">AI reads</div>
-        <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
+        <div className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">AI reads</div>
+        <p className="mt-0.5 text-label text-muted-foreground">
           Crowd headlines and filings for the companies you track. The AI reads them for the briefs and the digest; they stay out of All Unread and the reels.
         </p>
       </div>
@@ -695,8 +695,8 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
                 {group.name.replace(/\s*\((?:Kai|AI) reads\)\s*$/i, '')}
                 <span className="ml-2 font-normal text-zinc-400">{group.feeds.length}</span>
               </span>
-              {quiet.length > 0 && <span className="text-[12px] text-amber-700 dark:text-amber-400" title={quiet.map((f) => f.title).join(', ')}>{quiet.length} silent</span>}
-              <span className="w-[120px] text-right text-[12px] tabular-nums text-zinc-500 dark:text-zinc-400">{thisWeek} this week</span>
+              {quiet.length > 0 && <span className="text-label text-warning" title={quiet.map((f) => f.title).join(', ')}>{quiet.length} silent</span>}
+              <span className="w-[120px] text-right text-label tabular-nums text-muted-foreground">{thisWeek} this week</span>
             </button>
             {expanded && group.feeds.map((feed) => {
               const health = healthById.get(feed.id)
@@ -705,9 +705,9 @@ function AiReadsPanelBlock({ groups, healthById, errorById, lastItemById }: {
                 <div key={feed.id} className="flex items-center gap-4 border-t-[0.5px] border-[#EFEFF2] py-2 pl-10 pr-4 dark:border-zinc-800">
                   <span className="min-w-0 flex-1 truncate">{feed.title}</span>
                   {error && !health?.total
-                    ? <span className="text-[12px] text-red-600 dark:text-red-400" title={error}>Not loading</span>
-                    : <span className={cn('text-[12px]', silent(feed.id) ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400')}>Last item {daysAgoBlock(lastItemById.get(feed.id) ?? 0)}</span>}
-                  <span className="w-[120px] text-right text-[12px] tabular-nums text-zinc-500 dark:text-zinc-400">{health?.recent ?? 0} this week</span>
+                    ? <span className="text-label text-destructive" title={error}>Not loading</span>
+                    : <span className={cn('text-label', silent(feed.id) ? 'text-warning' : 'text-muted-foreground')}>Last item {daysAgoBlock(lastItemById.get(feed.id) ?? 0)}</span>}
+                  <span className="w-[120px] text-right text-label tabular-nums text-muted-foreground">{health?.recent ?? 0} this week</span>
                 </div>
               )
             })}
@@ -899,10 +899,10 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
       <header className={cn('flex flex-wrap justify-between gap-4', compactHeader ? 'items-center' : 'items-start')}>
         <div className="min-w-0">
           {/* "Feed" and the day it shows, as one title */}
-          <h1 className={cn('font-bold leading-tight tracking-tight', compactHeader ? 'text-[20px]' : 'text-[26px]')}>
+          <h1 className={cn('font-bold leading-tight tracking-tight', compactHeader ? 'text-heading' : 'text-[26px]')}>
             Feed{view !== 'sources' && view !== 'calendar' && <FeedDayTitleBlock day={feedDay} today={todayKey} onPick={pickDay} />}
           </h1>
-          {!compactHeader && <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">Where things are first seen. Write down what you notice.</p>}
+          {!compactHeader && <p className="mt-0.5 text-body text-muted-foreground">Where things are first seen. Write down what you notice.</p>}
         </div>
         <WorkspaceSegmentedBlock ariaLabel="Feed view" value={view} onChange={setView} options={[
           { value: 'overview', label: 'Overview' },
@@ -962,7 +962,7 @@ export default function WebullFeedBlock({ companies = [] }: { companies?: Webull
               ? <div className="h-full min-h-0 flex-1">{reader}</div>
               : digestView
                 ? <div className="h-full min-h-0 flex-1">{digestView}</div>
-                : <p className="flex h-full items-center justify-center p-8 text-[13px] text-zinc-500 dark:text-zinc-400">Pick an article on the left.</p>}
+                : <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
           </WorkspacePanelBlock>
         </div>
       )}

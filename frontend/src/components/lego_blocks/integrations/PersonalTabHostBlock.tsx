@@ -37,7 +37,7 @@ class PersonalTabBoundary extends Component<{ label: string; children: ReactNode
           description={(
             <>
               The rest of the app is fine. Tell your agent this tab is broken and give it this message:
-              <span className="mt-2 block break-words font-mono text-[12px] text-foreground">{this.state.error.message}</span>
+              <span className="mt-2 block break-words font-mono text-label text-foreground">{this.state.error.message}</span>
             </>
           )}
           onRetry={() => this.setState({ error: null })}

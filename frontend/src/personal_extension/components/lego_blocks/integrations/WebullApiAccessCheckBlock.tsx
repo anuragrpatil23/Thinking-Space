@@ -17,15 +17,15 @@ export function WebullApiAccessCheckBlock() {
   }
   const report = () => (rows ?? []).map(r => `${r.ok ? 'OK ' : 'NO '} ${r.area} | ${r.status ?? '-'} ${r.path} | ${r.note}`).join('\n')
   return (
-    <div className="mt-4 border-t border-zinc-200 pt-3 text-[12px] dark:border-zinc-800">
+    <div className="mt-4 border-t border-border pt-3 text-label">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-zinc-500 dark:text-zinc-400">What this account can read from Webull's API: one read-only call to each part (takes about 15 seconds).</p>
+        <p className="text-muted-foreground">What this account can read from Webull's API: one read-only call to each part (takes about 15 seconds).</p>
         <span className="flex shrink-0 gap-3">
           {rows && <button type="button" onClick={() => { void navigator.clipboard.writeText(report()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">{copied ? 'Copied' : 'Copy report'}</button>}
           <button type="button" disabled={busy} onClick={() => { void run() }} className="text-sky-600 hover:text-sky-700 disabled:opacity-50 dark:text-sky-400">{busy ? 'Checking…' : 'Check API access'}</button>
         </span>
       </div>
-      {error && <p className="mt-1 text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-destructive">{error}</p>}
       {rows && (
         <ul className="mt-2 space-y-1">
           {rows.map(r => (

@@ -405,14 +405,14 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                     <span className="text-xs font-semibold uppercase tracking-[0.08em] text-foreground/80">
                       {section.heading}
                     </span>
-                    <span className="text-[10px] text-muted-foreground/70">{section.label}</span>
+                    <span className="text-micro text-muted-foreground/70">{section.label}</span>
                   </div>
                   {section.summary.chains > 0 && (
                     // Same columns as the project rows (time · % · chevron), so
                     // the set total sits right above the project times.
                     <span className="flex items-baseline gap-3">
                       <span
-                        className="w-14 text-right text-[12px] tabular-nums text-foreground/70"
+                        className="w-14 text-right text-label tabular-nums text-foreground/70"
                         title={`${section.summary.chains} chains · ${section.summary.msgs.toLocaleString()} msgs`}
                       >
                         {section.summary.durLabel}
@@ -430,7 +430,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                         const pct = Math.round((section.totalMs / usableMs) * 100)
                         return (
                           <span
-                            className="w-10 text-right text-[11px] tabular-nums text-muted-foreground/70"
+                            className="w-10 text-right text-caption tabular-nums text-muted-foreground/70"
                             title={`${section.summary.durLabel} of ${fmtDurationMsBlock(usableMs)} usable (${daysSoFar} day${daysSoFar === 1 ? '' : 's'} × ${usableHours}h · Settings ▸ AI Activity)`}
                           >
                             {pct}%
@@ -442,7 +442,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                   )}
                 </div>
                 {section.digest.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground/60">Nothing this window.</p>
+                  <p className="text-caption text-muted-foreground/60">Nothing this window.</p>
                 ) : (
                   <div className="space-y-1">
                     {section.digest.map(d => (

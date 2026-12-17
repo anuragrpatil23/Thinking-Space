@@ -67,7 +67,7 @@ export default function GithubReposSettingsBlock() {
         stacked
         label="Access token"
         description={error && errorAt === 'token'
-          ? <span className="text-red-600 dark:text-red-400">{error}</span>
+          ? <span className="text-destructive">{error}</span>
           : saved ? `A token is saved${state?.token.hint ? ` (${state.token.hint})` : ''}. Removing it also deletes what was downloaded.` : 'Paste a GitHub token that can read the repos.'}
       >
         <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export default function GithubReposSettingsBlock() {
           description={(
             <>
               {`${repo.branch} · ${repo.auto ? 'from a linked folder on your Mac' : 'added by hand'} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
-              {error && errorAt === repo.id && <span className="block text-red-600 dark:text-red-400">{error}</span>}
+              {error && errorAt === repo.id && <span className="block text-destructive">{error}</span>}
             </>
           )}
           control={(
@@ -108,7 +108,7 @@ export default function GithubReposSettingsBlock() {
       <SettingsRowBlock
         stacked
         label="Add another repo"
-        description={error && errorAt === null ? <span className="text-red-600 dark:text-red-400">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
+        description={error && errorAt === null ? <span className="text-destructive">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
       >
         <div className="flex flex-wrap items-center gap-2">
           <RepoTextFieldBlock ariaLabel="Repo, as owner/name" placeholder="owner/name" value={name} onChange={setName} className="min-w-0 flex-1" />

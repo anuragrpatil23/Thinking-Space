@@ -18,11 +18,11 @@ export function PositionBoughtCellBlock({ view }: { view: PositionBoughtViewBloc
       {lots.slice(0, SHOWN).map(l => (
         <span key={l.on} className="block whitespace-nowrap">
           {dayWords(l.on)}
-          {several && <span className="ml-1 text-[11px] text-zinc-500 dark:text-zinc-400">× {qtyWords(l.qty)}</span>}
+          {several && <span className="ml-1 text-caption text-muted-foreground">× {qtyWords(l.qty)}</span>}
         </span>
       ))}
-      {lots.length > SHOWN && <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">+{lots.length - SHOWN} more</span>}
-      {kind === 'latest' && <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">latest buy</span>}
+      {lots.length > SHOWN && <span className="block text-caption text-muted-foreground">+{lots.length - SHOWN} more</span>}
+      {kind === 'latest' && <span className="block text-caption text-muted-foreground">latest buy</span>}
     </span>
   )
 }

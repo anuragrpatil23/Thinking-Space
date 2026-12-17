@@ -112,13 +112,13 @@ export default function DestinationPickerSheetBlock({
           className="ltm-motion-fast flex min-w-0 flex-1 items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-colors hover:bg-muted"
         >
           <div className="min-w-0 flex-1">
-            <div className={cn('truncate text-[15px]', active ? 'font-medium text-foreground' : 'text-foreground/90')}>
+            <div className={cn('truncate text-title', active ? 'font-medium text-foreground' : 'text-foreground/90')}>
               {options.label ?? folderLeafBlock(path)}
             </div>
             {/* The full path is the point of a row over a chip — a chip could
                 only ever show the leaf, and leaves collide constantly
                 ("thoughts" lives under four different parents here). */}
-            <div className="truncate font-mono text-[11px] text-muted-foreground">
+            <div className="truncate font-mono text-caption text-muted-foreground">
               {path || 'Vault root'}
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function DestinationPickerSheetBlock({
   }
 
   const sectionLabelBlock = (label: string) => (
-    <div className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="px-4 pb-1 pt-4 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
       {label}
     </div>
   )
@@ -163,11 +163,11 @@ export default function DestinationPickerSheetBlock({
           <button
             type="button"
             onClick={onClose}
-            className="ltm-motion-fast inline-flex h-11 items-center rounded-lg px-3 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="ltm-motion-fast inline-flex h-11 items-center rounded-lg px-3 text-title text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Cancel
           </button>
-          <div className="flex-1 text-center text-[15px] font-semibold">Destination</div>
+          <div className="flex-1 text-center text-title font-semibold">Destination</div>
           {/* Balances the Cancel button so the title stays centred. There used
               to be a "save this folder as a chip" action here; chips are gone. */}
           <span className="h-11 w-11 shrink-0" aria-hidden />
@@ -220,7 +220,7 @@ export default function DestinationPickerSheetBlock({
                   {mostUsedDestinations.map(entry => rowBlock(entry.path, {
                     key: `used:${entry.path}`,
                     trailing: (
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-caption text-muted-foreground">
                         {entry.count}
                       </span>
                     ),
@@ -239,7 +239,7 @@ export default function DestinationPickerSheetBlock({
                   search is built from folders that already contain notes, so a
                   freshly created empty folder is reachable only through here. */}
               <div className="px-4 pb-1 pt-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
                   <FolderTree className="h-3 w-3" />
                   All folders
                 </div>
@@ -277,7 +277,7 @@ export default function DestinationPickerSheetBlock({
               }}
               placeholder="Search folders"
               aria-label="Search folders"
-              className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-9 text-[15px] outline-none transition-colors focus:border-foreground/30"
+              className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-9 text-title outline-none transition-colors focus:border-foreground/30"
             />
             {query && (
               <button

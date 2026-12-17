@@ -107,7 +107,7 @@ function fmtClock(ts: number): string {
 function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="mb-1 flex items-center gap-2 px-1">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</span>
+      <span className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</span>
       {right}
     </div>
   )
@@ -138,7 +138,7 @@ function RunTableBlock({
   return (
     <section>
       <SectionLabel right={right}>{title}</SectionLabel>
-      <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-[10px] text-muted-foreground/80')}>
+      <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-micro text-muted-foreground/80')}>
         {head.map((label, i) => (
           <span key={i} className={cn('truncate', i >= 3 && 'text-right')}>{label}</span>
         ))}
@@ -177,7 +177,7 @@ function RunRowBlock({
           className={cn(
             'min-w-0 truncate',
             i === 0 && 'flex justify-center',
-            i === 2 && 'text-[10px] text-muted-foreground',
+            i === 2 && 'text-micro text-muted-foreground',
             i >= 3 && 'text-right text-muted-foreground',
           )}
         >
@@ -207,9 +207,9 @@ const QUEUE_VISIBLE = 3
 const BANNER_TONE: Record<EngineToneBlock, string> = {
   ok: '',
   unknown: 'border-border/50 bg-muted/30 text-muted-foreground',
-  waiting: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  waiting: 'border-amber-500/30 bg-amber-500/10 text-warning',
   paused: 'border-border/60 bg-muted/40 text-muted-foreground',
-  down: 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
+  down: 'border-red-500/30 bg-red-500/10 text-destructive',
 }
 
 /** Shown only while the engine is not taking work, so its presence alone says
@@ -229,19 +229,19 @@ function EngineBannerBlock({ engine, now, waiting }: { engine: EngineStateBlock;
           <button
             type="button"
             onClick={() => setOpen(o => !o)}
-            className="ml-auto shrink-0 text-[10px] underline-offset-2 opacity-80 hover:underline"
+            className="ml-auto shrink-0 text-micro underline-offset-2 opacity-80 hover:underline"
           >
             {open ? 'hide' : 'why'}
           </button>
         )}
       </div>
       {waiting > 0 && (
-        <div className="mt-0.5 text-[10px] opacity-80">
+        <div className="mt-0.5 text-micro opacity-80">
           {waiting} {waiting === 1 ? 'job' : 'jobs'} paused, none lost. They resume when the engine is back.
         </div>
       )}
       {open && failure && (
-        <div className="mt-1.5 space-y-0.5 border-t border-current/20 pt-1.5 text-[10px] opacity-90">
+        <div className="mt-1.5 space-y-0.5 border-t border-current/20 pt-1.5 text-micro opacity-90">
           <div>
             Last failure{failure.at ? ` at ${new Date(failure.at).toLocaleTimeString()}` : ''}: {failure.reason ?? 'unknown'}
           </div>
@@ -364,14 +364,14 @@ function PayloadSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center gap-1.5 text-left text-[10px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
+        className="flex w-full items-center gap-1.5 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="tabular-nums opacity-60">{open ? '▾' : '▸'}</span>
         {label}
         <span className="ml-auto tabular-nums opacity-60">{text.length.toLocaleString()} ch</span>
       </button>
       {open && (
-        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[10px] leading-relaxed text-foreground/80">
+        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-micro leading-relaxed text-foreground/80">
           {text}
         </pre>
       )}
@@ -424,12 +424,12 @@ export default function IntelligenceRunsTabBlock() {
                         null,
                         null,
                         null,
-                        <span className="text-[10px]">{fmtClock(first.ts)}</span>,
+                        <span className="text-micro">{fmtClock(first.ts)}</span>,
                       ]}
                       onToggle={() => setExpandedCache(groupOpen ? null : first.id)}
                     />
                     {groupOpen && (
-                      <div className="space-y-0.5 px-1 pb-2 pl-7 pr-[5.75rem] text-[10px] text-muted-foreground">
+                      <div className="space-y-0.5 px-1 pb-2 pl-7 pr-[5.75rem] text-micro text-muted-foreground">
                         {row.entries.map(e => (
                           <div key={e.id} className="flex gap-2">
                             <span className="min-w-0 truncate">{subjectBlock(e)}</span>
@@ -453,38 +453,38 @@ export default function IntelligenceRunsTabBlock() {
                     cells={[
                       failed
                         ? <span className="text-red-500">✕</span>
-                        : entry.reasoning === 'on' ? <span className="text-[10px] text-amber-600 dark:text-amber-500" title="Thinking on">✦</span> : null,
-                      <span className={failed ? 'text-red-600 dark:text-red-400' : 'text-foreground/90'}>{subjectBlock(entry)}</span>,
+                        : entry.reasoning === 'on' ? <span className="text-micro text-amber-600 dark:text-amber-500" title="Thinking on">✦</span> : null,
+                      <span className={failed ? 'text-destructive' : 'text-foreground/90'}>{subjectBlock(entry)}</span>,
                       failed
-                        ? <span className="text-red-600/80 dark:text-red-400/80">{entry.error?.kind ?? 'error'}</span>
+                        ? <span className="text-destructive/80">{entry.error?.kind ?? 'error'}</span>
                         : taskLabelBlock(entry.taskId),
                       entry.usage?.completionTokens ? fmtTokens(entry.usage.completionTokens) : null,
                       tps != null ? fmtTps(tps) : null,
                       <span className="text-foreground/80">{entry.latencyMs > 0 ? fmtMs(entry.latencyMs) : ''}</span>,
-                      <span className="text-[10px]">{fmtClock(entry.ts)}</span>,
+                      <span className="text-micro">{fmtClock(entry.ts)}</span>,
                     ]}
                     onToggle={() => setExpandedId(open ? null : entry.id)}
                   />
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
-                        <div className="rounded border border-red-500/30 bg-red-500/5 p-2 text-[10px] text-red-600 dark:text-red-400">
+                        <div className="rounded border border-red-500/30 bg-red-500/5 p-2 text-micro text-destructive">
                           <span className="font-mono uppercase">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
-                            <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[10px] opacity-80">
+                            <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-micro opacity-80">
                               {JSON.stringify(entry.error.details, null, 2)}
                             </pre>
                           )}
                         </div>
                       )}
                       {entry.status === 'cache-hit' && (
-                        <div className="text-[10px] text-muted-foreground/70">
+                        <div className="text-micro text-muted-foreground/70">
                           Served from cache — no prompt was sent, so there is nothing to show.
                         </div>
                       )}
                       {entry.payload?.truncated && (
-                        <div className="text-[10px] text-amber-600 dark:text-amber-500">
+                        <div className="text-micro text-amber-600 dark:text-amber-500">
                           Some fields were truncated for display.
                         </div>
                       )}
@@ -492,7 +492,7 @@ export default function IntelligenceRunsTabBlock() {
                           reads as "nothing was recorded" rather than "this run
                           is old". */}
                       {!entry.payload && entry.status !== 'cache-hit' && (
-                        <div className="text-[10px] text-muted-foreground/70">
+                        <div className="text-micro text-muted-foreground/70">
                           Prompt and output aged out — only the most recent runs keep theirs.
                         </div>
                       )}
@@ -521,7 +521,7 @@ export default function IntelligenceRunsTabBlock() {
                               ].filter(Boolean).join('\n'),
                             )
                           }}
-                          className="rounded border border-border/40 px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground"
+                          className="rounded border border-border/40 px-1.5 py-0.5 text-micro text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground"
                         >
                           Copy run
                         </button>
@@ -540,7 +540,7 @@ export default function IntelligenceRunsTabBlock() {
       <EngineBannerBlock engine={engine} now={now} waiting={queued.length + running.filter(j => j.waitingForEngine).length} />
 
       {/* One quiet status line: which engine, how fast lately, how busy. */}
-      <div className="flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-2 px-1 text-caption text-muted-foreground">
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ENGINE_DOT_CLASS[engineView.tone])} />
         <span className="min-w-0 truncate text-foreground/80">{mainModel ? shortModelBlock(mainModel) : 'No runs yet'}</span>
         <span className="ml-auto shrink-0 tabular-nums">
@@ -553,7 +553,7 @@ export default function IntelligenceRunsTabBlock() {
       </div>
 
       {!busy && (
-        <div className="px-1 text-[11px] text-muted-foreground/70">
+        <div className="px-1 text-caption text-muted-foreground/70">
           Nothing running. Up to four small jobs run at once, two when a big one is involved; the rest wait in line.
         </div>
       )}
@@ -576,7 +576,7 @@ export default function IntelligenceRunsTabBlock() {
                         ? <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-500">{job.waitingForEngine && <RotateCw className="h-2.5 w-2.5 shrink-0" />}retry {job.attempt}/2</span>
                         : taskLabelBlock(job.taskId),
                       <span className="text-foreground/80">{fmtAgo(job.startedAt, now)}</span>,
-                      <span className="text-[10px]">{fmtClock(job.startedAt)}</span>,
+                      <span className="text-micro">{fmtClock(job.startedAt)}</span>,
                     ]}
                     onToggle={() => setExpandedKey(open ? null : `run-${job.id}`)}
                     onCancel={() => cancelRunningJobBlock(job.id)}
@@ -589,7 +589,7 @@ export default function IntelligenceRunsTabBlock() {
                           request that hangs during construction is still
                           cancellable. */}
                       {!job.request ? (
-                        <div className="text-[10px] text-muted-foreground/70">
+                        <div className="text-micro text-muted-foreground/70">
                           Building the prompt…
                         </div>
                       ) : (
@@ -615,7 +615,7 @@ export default function IntelligenceRunsTabBlock() {
                   <RunRowBlock
                     grid={QUEUE_GRID}
                     cells={[
-                      <span className="text-[10px] text-muted-foreground/60">{i + 1}</span>,
+                      <span className="text-micro text-muted-foreground/60">{i + 1}</span>,
                       <span className="text-foreground/80">{subjectBlock(job)}</span>,
                       job.priority === 'interactive'
                         ? <span className="text-sky-600 dark:text-sky-400">runs next</span>
@@ -628,10 +628,10 @@ export default function IntelligenceRunsTabBlock() {
                   />
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-6">
-                      <div className="text-[10px] text-muted-foreground/70">
+                      <div className="text-micro text-muted-foreground/70">
                         {job.providerId ?? 'provider unknown'} · queued {fmtClock(job.queuedAt)}
                       </div>
-                      <div className="break-all font-mono text-[10px] text-muted-foreground/60">
+                      <div className="break-all font-mono text-micro text-muted-foreground/60">
                         {job.key}
                       </div>
                       {/* Deliberately labelled input, not prompt: a queued job
@@ -647,7 +647,7 @@ export default function IntelligenceRunsTabBlock() {
               <button
                 type="button"
                 onClick={() => setQueueOpen(true)}
-                className="block w-full truncate px-1 py-1.5 pl-7 text-left text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                className="block w-full truncate px-1 py-1.5 pl-7 text-left text-micro text-muted-foreground transition-colors hover:text-foreground"
               >
                 +{foldedQueue.length} more · {foldedQueue.map(j => subjectBlock(j)).join(' · ')}
               </button>
@@ -658,7 +658,7 @@ export default function IntelligenceRunsTabBlock() {
       {entries.length === 0 ? (
         <section>
           <SectionLabel>Finished</SectionLabel>
-          <div className="px-1 text-[11px] text-muted-foreground/70">
+          <div className="px-1 text-caption text-muted-foreground/70">
             No runs yet. Session digests, titles and summaries land here as they run.
           </div>
         </section>
@@ -669,7 +669,7 @@ export default function IntelligenceRunsTabBlock() {
               <button
                 type="button"
                 onClick={() => { clearTelemetryBlock(); setEntries([]) }}
-                className="ml-auto text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                className="ml-auto text-micro text-muted-foreground transition-colors hover:text-foreground"
               >
                 Clear
               </button>
@@ -688,7 +688,7 @@ export default function IntelligenceRunsTabBlock() {
                 grid={FINISHED_GRID}
                 head={['', 'Subject', 'Job', 'Out', 'e2e/s', 'Took', 'At']}
                 right={group.summary && (
-                  <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">{group.summary}</span>
+                  <span className="ml-auto text-micro tabular-nums text-muted-foreground">{group.summary}</span>
                 )}
               >
                 {visible.map(renderFinishedRow)}
@@ -696,7 +696,7 @@ export default function IntelligenceRunsTabBlock() {
                   <button
                     type="button"
                     onClick={() => setOpenGroups(prev => new Set(prev).add(group.origin.id))}
-                    className="block w-full px-1 py-1.5 pl-7 text-left text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                    className="block w-full px-1 py-1.5 pl-7 text-left text-micro text-muted-foreground transition-colors hover:text-foreground"
                   >
                     +{rows.length - visible.length} more
                   </button>

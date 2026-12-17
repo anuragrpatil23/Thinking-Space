@@ -42,7 +42,7 @@ export default function TagChipListBlock({
         <span
           key={`${keyPrefix}-${tag}`}
           className={cn(
-            'rounded-full border px-1.5 py-0.5 text-[10px] leading-none',
+            'rounded-full border px-1.5 py-0.5 text-micro leading-none',
             tagColorClassBlock(tag, variant),
             chipClassName,
           )}
@@ -54,7 +54,7 @@ export default function TagChipListBlock({
       {overflowCount > 0 && (
         <span
           className={cn(
-            'rounded-full border border-border/70 bg-muted/20 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground',
+            'rounded-full border border-border/70 bg-muted/20 px-1.5 py-0.5 text-micro leading-none text-muted-foreground',
             overflowChipClassName,
           )}
         >

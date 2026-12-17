@@ -56,19 +56,19 @@ export function BacklogInlineNotesEditorBlock({
     >
       <div className="space-y-2">
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-muted-foreground">Tags</label>
+          <label className="text-caption font-medium text-muted-foreground">Tags</label>
           <TagChipListBlock
             tags={inlineTags}
             variant="solid"
             getTagColor={(tag) => lookupTagColor(node, tag)}
             emptyMessage="No tags yet."
-            emptyClassName="text-[11px]"
+            emptyClassName="text-caption"
             keyPrefix={`${node.uuid}-inline-tag`}
           />
         </div>
 
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-muted-foreground">Description</label>
+          <label className="text-caption font-medium text-muted-foreground">Description</label>
           <div
             onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); descriptionRef.current?.focus() } }}
             className="min-h-[72px] w-full cursor-text rounded-md border border-input bg-background px-2 py-1.5 text-xs focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
@@ -86,21 +86,21 @@ export function BacklogInlineNotesEditorBlock({
         </div>
 
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-muted-foreground">Comments</div>
+          <div className="text-caption font-medium text-muted-foreground">Comments</div>
           {commentsDraft.length > 0 ? (
             <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
               {commentsDraft.map((comment, index) => (
                 <div key={`${comment.text}-${comment.added_at ?? index}`} className="flex items-start justify-between gap-2 rounded-md border border-border/60 bg-background/70 px-2 py-1 text-xs">
                   <div className="min-w-0 flex-1">
                     <div className="break-words text-foreground">{comment.text}</div>
-                    <div className="text-[10px] text-muted-foreground">
+                    <div className="text-micro text-muted-foreground">
                       {comment.added_by ?? 'unknown'} · {comment.added_at ? new Date(comment.added_at).toLocaleString() : 'time unknown'}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => onRemoveComment(index)}
-                    className="rounded px-1 py-0.5 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="rounded px-1 py-0.5 text-micro text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     remove
                   </button>
@@ -108,7 +108,7 @@ export function BacklogInlineNotesEditorBlock({
               ))}
             </div>
           ) : (
-            <div className="text-[11px] text-muted-foreground">No comments yet.</div>
+            <div className="text-caption text-muted-foreground">No comments yet.</div>
           )}
 
           <div className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export function BacklogInlineNotesEditorBlock({
             </Button>
           </div>
 
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-caption text-muted-foreground">
             {saving ? 'Auto-saving...' : (dirty ? 'Unsaved changes' : 'Auto-save on')}
           </div>
         </div>

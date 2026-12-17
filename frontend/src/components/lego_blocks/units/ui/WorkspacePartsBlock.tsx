@@ -19,7 +19,7 @@ export const WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK = {
 export const WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK = { color: 'hsl(var(--muted-foreground))' }
 
 
-export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-xl bg-white shadow-hairline dark:bg-zinc-900'
+export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-xl bg-card shadow-hairline'
 
 export function WorkspacePanelBlock({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return <div id={id} className={cn(WORKSPACE_PANEL_CLASS_BLOCK, className)}>{children}</div>
@@ -28,7 +28,7 @@ export function WorkspacePanelBlock({ children, className, id }: { children: Rea
 export function WorkspaceSectionLabelBlock({ children, trailing, className }: { children: ReactNode; trailing?: ReactNode; className?: string }) {
   return (
     <div className={cn('mx-1 mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.02em] text-zinc-500 dark:text-zinc-400">{children}</p>
+      <p className="text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{children}</p>
       {trailing}
     </div>
   )
@@ -102,10 +102,10 @@ export function WorkspaceFactRowBlock({ label, value, sub, tone, divided }: {
 }) {
   return (
     <div className={cn('flex items-baseline justify-between gap-4 py-2 tabular-nums', divided && 'mt-2 border-t border-zinc-200/80 dark:border-zinc-800')}>
-      <span className="text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span className="text-muted-foreground">{label}</span>
       <span className="text-right">
-        <span className={cn('font-medium', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-red-600 dark:text-red-400')}>{value}</span>
-        {sub && <span className="block text-xs text-zinc-500 dark:text-zinc-400">{sub}</span>}
+        <span className={cn('font-medium', tone === 'up' && 'text-emerald-600 dark:text-emerald-400', tone === 'down' && 'text-destructive')}>{value}</span>
+        {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
       </span>
     </div>
   )

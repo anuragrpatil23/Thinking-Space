@@ -33,7 +33,7 @@ function StudyMarkerBlock({ state, onDark }: { state: WebullStudyStateBlock; onD
       aria-label={STUDY_LABEL_BLOCK[state]}
       className={cn(
         'h-[7px] w-[7px] shrink-0 rounded-full',
-        state === 'current' && (onDark ? 'bg-white dark:bg-zinc-900' : 'bg-emerald-500'),
+        state === 'current' && (onDark ? 'bg-card' : 'bg-emerald-500'),
         state === 'due' && (onDark
           ? 'bg-[linear-gradient(90deg,#fff_50%,transparent_50%)] ring-1 ring-white dark:bg-[linear-gradient(90deg,#18181b_50%,transparent_50%)] dark:ring-zinc-900'
           : 'bg-[linear-gradient(90deg,#f59e0b_50%,transparent_50%)] ring-1 ring-amber-500'),

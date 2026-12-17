@@ -94,7 +94,7 @@ export function LinkedBoardBlock({
 
       {title && (
         <h2
-          className={cn('absolute top-8 whitespace-nowrap px-8 py-3 text-center text-[24px] font-semibold leading-snug text-zinc-900 dark:text-zinc-50', BOARD_FILL_BLOCK.idea)}
+          className={cn('absolute top-8 whitespace-nowrap px-8 py-3 text-center text-[24px] font-semibold leading-snug text-foreground', BOARD_FILL_BLOCK.idea)}
           style={{ left: LINKED_BOARD_LEFT_BLOCK, minWidth: LINKED_BOARD_BOX_WIDTH_BLOCK }}
         >
           {title}
@@ -127,12 +127,12 @@ export function LinkedBoardBlock({
           <div key={id} className="absolute bg-white dark:bg-zinc-950" style={{ left: x, top: y, width: LINKED_BOARD_BOX_WIDTH_BLOCK, height: LINKED_BOARD_BOX_HEIGHT_BLOCK }}>
             <div
               className={cn(
-                'flex h-full flex-col px-3 py-2 text-zinc-900 dark:text-zinc-100',
-                box.parked ? 'border border-dashed border-zinc-400 bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400' : BOARD_FILL_BLOCK[box.fill],
+                'flex h-full flex-col px-3 py-2 text-foreground',
+                box.parked ? 'border border-dashed border-zinc-400 bg-zinc-100 text-muted-foreground dark:bg-zinc-900' : BOARD_FILL_BLOCK[box.fill],
                 selected === id && 'outline outline-2 outline-offset-2 outline-zinc-800 dark:outline-zinc-200',
               )}
             >
-              <div className="flex items-baseline justify-between gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+              <div className="flex items-baseline justify-between gap-2 text-caption text-zinc-600 dark:text-zinc-400">
                 <span>{box.kind}</span>
                 {box.note && <span>{box.note}</span>}
               </div>
@@ -151,7 +151,7 @@ export function LinkedBoardBlock({
                 aria-expanded={open}
                 onClick={() => onToggleBranch(id)}
                 title={open ? 'Fold the side branches' : `Show ${branches} more`}
-                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-zinc-200 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-100"
+                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-zinc-200 px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-100"
               >
                 {open ? '−' : `+${branches}`}
               </button>

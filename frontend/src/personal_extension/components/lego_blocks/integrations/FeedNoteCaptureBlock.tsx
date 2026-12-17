@@ -84,10 +84,10 @@ export function FeedNoteCaptureBlock({ item, feedTitle }: { item: RssFeedItemBlo
               className="min-w-0 flex-1 overflow-hidden"
             />
           </div>
-          <span className="shrink-0 text-[11px] text-zinc-400">Enter saves · Tab switches · Esc</span>
+          <span className="shrink-0 text-caption text-zinc-400">Enter saves · Tab switches · Esc</span>
         </div>
       )}
-      {error && <p className="text-[11px] text-red-600">{error}</p>}
+      {error && <p className="text-caption text-red-600">{error}</p>}
     </div>
   )
 }

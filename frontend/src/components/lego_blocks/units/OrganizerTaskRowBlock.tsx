@@ -91,7 +91,7 @@ export default function OrganizerTaskRowBlock({
               on every row, so a column that says the same thing each time read
               as noise. Reserved even when empty — an arrow that shifts by row
               is worse than a gap that doesn't. */}
-          <span className="hidden w-56 shrink-0 text-[11px] sm:block">
+          <span className="hidden w-56 shrink-0 text-caption sm:block">
             {link &&
               (onOpenUndertaking ? (
                 <button

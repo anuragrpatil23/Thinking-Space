@@ -133,10 +133,10 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
             <div className="truncate text-sm font-semibold text-foreground">
               {projectLabelBlock(chain.project)} · in graph
             </div>
-            <div className="truncate text-[11px] text-muted-foreground">
+            <div className="truncate text-caption text-muted-foreground">
               {chain.topic || '(no topic)'}
             </div>
-            <div className="truncate text-[11px] text-muted-foreground/80">
+            <div className="truncate text-caption text-muted-foreground/80">
               {fmtWhen(chain.startedIso, chain.endedIso)} · {filesLabel}
             </div>
           </div>

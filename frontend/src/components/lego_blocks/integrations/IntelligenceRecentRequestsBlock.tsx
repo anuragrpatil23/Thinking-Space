@@ -52,7 +52,7 @@ export default function IntelligenceRecentRequestsBlock() {
                 onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px]', statusPill(entry.status))}>{entry.status}</span>
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-micro', statusPill(entry.status))}>{entry.status}</span>
                   <span className="font-medium">{entry.taskId}</span>
                   <span className="truncate text-muted-foreground">· {entry.model || entry.providerId}</span>
                 </div>
@@ -60,7 +60,7 @@ export default function IntelligenceRecentRequestsBlock() {
                   {entry.reasoning && (
                     <span
                       className={cn(
-                        'rounded-full px-1.5 py-0.5 text-[10px]',
+                        'rounded-full px-1.5 py-0.5 text-micro',
                         entry.reasoning === 'on' ? 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-500' : 'bg-muted text-muted-foreground',
                       )}
                       title={entry.reasoning === 'on' ? 'Hidden reasoning ran: it shares this request’s token budget' : 'Hidden reasoning off: a single-shot answer'}
@@ -77,14 +77,14 @@ export default function IntelligenceRecentRequestsBlock() {
                 <div className="mt-2 space-y-1 border-t border-border/40 pt-2">
                   {entry.error && (
                     <div className="text-red-500">
-                      <span className="font-mono text-[10px] uppercase">{entry.error.kind}</span>
+                      <span className="font-mono text-micro uppercase">{entry.error.kind}</span>
                       <span> · {entry.error.message}</span>
                     </div>
                   )}
                   {entry.responsePreview && (
                     <div>
-                      <div className="text-[10px] uppercase text-muted-foreground">Response preview</div>
-                      <pre className="whitespace-pre-wrap text-[10px]">{entry.responsePreview}</pre>
+                      <div className="text-micro uppercase text-muted-foreground">Response preview</div>
+                      <pre className="whitespace-pre-wrap text-micro">{entry.responsePreview}</pre>
                     </div>
                   )}
                 </div>

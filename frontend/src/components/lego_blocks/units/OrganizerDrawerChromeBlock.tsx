@@ -79,7 +79,7 @@ export function DrawerShellBlock({
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="flex flex-col gap-5 p-5 sm:px-8 sm:py-7">
           <div className="flex items-start justify-between gap-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {eyebrow}
             </span>
             <div className="flex items-center gap-1">
@@ -167,7 +167,7 @@ export function SelectShell({ className, children }: { className?: string; child
  *  the rail is reference, and it must not compete with the head or the notes. */
 export function RailLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground/60">
+    <h3 className="text-micro font-semibold uppercase tracking-[0.13em] text-muted-foreground/60">
       {children}
     </h3>
   )
@@ -200,7 +200,7 @@ export function Field({
 export function FieldHeading({ label, action }: { label: string; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-foreground/70">{label}</h2>
+      <h2 className="text-body font-semibold uppercase tracking-[0.08em] text-foreground/70">{label}</h2>
       {action}
     </div>
   )
@@ -227,7 +227,7 @@ export function NoteAvatar({ author, size = 'md' }: { author: string | null; siz
       aria-hidden
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white',
-        size === 'sm' ? 'h-5 w-5 text-[8px]' : 'mt-0.5 h-7 w-7 text-[10px]',
+        size === 'sm' ? 'h-5 w-5 text-[8px]' : 'mt-0.5 h-7 w-7 text-micro',
         slot,
       )}
     >
@@ -293,7 +293,7 @@ export function ReverseLinks({
       <RailLabel>{label}</RailLabel>
       <ul className="mt-2 space-y-1.5">
         {refs.map(ref => (
-          <li key={ref.key} className="flex items-start gap-1.5 text-[13px]">
+          <li key={ref.key} className="flex items-start gap-1.5 text-body">
             <LinkTitle title={ref.title} linkKey={ref.key} onOpen={onOpen} muted={muted} />
           </li>
         ))}

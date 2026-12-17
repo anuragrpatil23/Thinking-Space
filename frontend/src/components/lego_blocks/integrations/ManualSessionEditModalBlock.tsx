@@ -209,12 +209,12 @@ export default function ManualSessionEditModalBlock({
     >
     <div className="space-y-3 text-xs">
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Project / activity</span>
+        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Project / activity</span>
         <ProjectCombobox value={project} onChange={setProject} projects={knownProjects} />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">What did you do?</span>
+        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">What did you do?</span>
         <InlineEditorBlock
           value={topic}
           placeholder="e.g. Studio session — landscape"
@@ -227,7 +227,7 @@ export default function ManualSessionEditModalBlock({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Date</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Date</span>
           <input
             type="date"
             value={date}
@@ -236,7 +236,7 @@ export default function ManualSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
           <input
             type="time"
             value={startTime}
@@ -248,7 +248,7 @@ export default function ManualSessionEditModalBlock({
 
       <div className="flex items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Hours</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Hours</span>
           <input
             type="number" min={0} step={1} value={hours}
             onChange={e => setHours(e.target.value)}
@@ -256,14 +256,14 @@ export default function ManualSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Minutes</span>
+          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Minutes</span>
           <input
             type="number" min={0} max={59} step={5} value={minutes}
             onChange={e => setMinutes(e.target.value)}
             className="w-20 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs tabular-nums text-foreground focus:border-border focus:outline-none"
           />
         </label>
-        <div className="ml-auto flex items-baseline gap-1.5 pb-1.5 text-[11px]">
+        <div className="ml-auto flex items-baseline gap-1.5 pb-1.5 text-caption">
           <span className="text-muted-foreground">Duration</span>
           <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
         </div>
@@ -271,7 +271,7 @@ export default function ManualSessionEditModalBlock({
 
       <div className="flex flex-col gap-1">
         <span
-          className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+          className="text-micro uppercase tracking-[0.1em] text-muted-foreground"
           onMouseDown={(e) => { e.preventDefault(); noteRef.current?.focus() }}
         >Note (optional)</span>
         <div

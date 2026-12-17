@@ -66,9 +66,9 @@ export default function VaultPageListBlock({ files, groups, className }: Props) 
           className="block w-full rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
           title={path}
         >
-          <span className="block truncate text-[13px] leading-snug text-foreground/85">{name}</span>
+          <span className="block truncate text-body leading-snug text-foreground/85">{name}</span>
           {folder && (
-            <span className="block truncate text-[11px] leading-snug text-muted-foreground/50">
+            <span className="block truncate text-caption leading-snug text-muted-foreground/50">
               {folder}
             </span>
           )}
@@ -90,7 +90,7 @@ export default function VaultPageListBlock({ files, groups, className }: Props) 
       {filled.map(group => (
         <div key={group.id}>
           <p
-            className="truncate px-2 text-[11px] leading-snug text-muted-foreground/45"
+            className="truncate px-2 text-caption leading-snug text-muted-foreground/45"
             title={group.label}
           >
             {group.label}

@@ -90,7 +90,7 @@ export default function AiLimitsMeterBlock({
         {name}
         <div className="flex items-center gap-x-2.5 leading-none">
           <span className={`${BAR_CLASS_BLOCK} rounded-full`} style={{ background: trackColor }} />
-          <span className="text-[11px] tabular-nums" style={{ color: mutedColor }}>
+          <span className="text-caption tabular-nums" style={{ color: mutedColor }}>
             —
           </span>
         </div>
@@ -112,7 +112,7 @@ export default function AiLimitsMeterBlock({
       {name}
       <div className="flex items-center gap-x-2.5 leading-none">
         {remaining && (
-          <span className="text-[11px] tabular-nums whitespace-nowrap" style={{ color: mutedColor }}>
+          <span className="text-caption tabular-nums whitespace-nowrap" style={{ color: mutedColor }}>
             {remaining}
           </span>
         )}
@@ -137,13 +137,13 @@ export default function AiLimitsMeterBlock({
           />
         </span>
 
-        <span className="text-[11px] tabular-nums" style={{ color: textColor }}>
+        <span className="text-caption tabular-nums" style={{ color: textColor }}>
           {Math.round(window.usedPercent)}%
         </span>
 
         {resetAt && (
           <span
-            className="ml-1 text-[11px] tabular-nums whitespace-nowrap"
+            className="ml-1 text-caption tabular-nums whitespace-nowrap"
             style={{ color: mutedColor }}
           >
             {resetAt}

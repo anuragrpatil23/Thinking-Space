@@ -214,7 +214,7 @@ export default function ReadingListTabOrch() {
             {reading.body.trim()
               ? <div className="text-[14.5px] leading-[1.65]"><MarkdownTextBlock text={reading.body} /></div>
               // A gap in the data shows as a gap, in words.
-              : <p className="text-zinc-500 dark:text-zinc-400">No notes written yet.</p>}
+              : <p className="text-muted-foreground">No notes written yet.</p>}
           </RecordPanelSectionBlock>
         </RecordPanelBlock>
       )}

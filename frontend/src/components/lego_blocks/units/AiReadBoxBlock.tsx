@@ -27,7 +27,7 @@ export default function AiReadBoxBlock({ lead, points = [], model, label = 'AI r
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setOpen(v => !v)}
-            className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[11px] leading-none text-violet-700 outline-none hover:bg-violet-100 focus-visible:ring-1 focus-visible:ring-violet-400 dark:text-violet-300 dark:hover:bg-violet-500/15"
+            className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-caption leading-none text-violet-700 outline-none hover:bg-violet-100 focus-visible:ring-1 focus-visible:ring-violet-400 dark:text-violet-300 dark:hover:bg-violet-500/15"
           >
             {open ? 'Hide' : `+${points.length} more`}
           </button>

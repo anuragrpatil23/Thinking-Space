@@ -1733,7 +1733,7 @@ export default function BacklogOrch({
         <Button
           size="sm"
           variant="outline"
-          className="h-7 shrink-0 px-2 text-[11px]"
+          className="h-7 shrink-0 px-2 text-caption"
           onClick={() => {
             if (!showRootProgramCreate) {
               setFocusRootCreateRequestNonce(prev => prev + 1)
@@ -1749,7 +1749,7 @@ export default function BacklogOrch({
           <Button
             size="sm"
             variant={programLayoutEditMode ? 'default' : 'outline'}
-            className="h-7 px-2 text-[11px]"
+            className="h-7 px-2 text-caption"
             onClick={toggleProgramLayoutEditMode}
             disabled={loading}
           >
@@ -1761,13 +1761,13 @@ export default function BacklogOrch({
               expanded={projectTagsExpanded}
               onToggle={() => setProjectTagsExpanded(prev => !prev)}
               count={activeProjectPresetTags.length}
-              className="h-7 px-2 text-[11px]"
+              className="h-7 px-2 text-caption"
             />
           )}
           <Button
             size="sm"
             variant="outline"
-            className="h-7 px-2 text-[11px]"
+            className="h-7 px-2 text-caption"
             onClick={() => { void exportToExcalidraw() }}
             disabled={working}
           >

@@ -106,8 +106,8 @@ const AREA_CLASS =
   'w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground focus-within:border-ring'
 const MONO_AREA_CLASS =
   'w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs text-foreground focus-within:border-ring'
-const HINT_CLASS = 'text-[11px] text-muted-foreground'
-const LABEL_CLASS = 'text-[11px] font-medium text-muted-foreground'
+const HINT_CLASS = 'text-caption text-muted-foreground'
+const LABEL_CLASS = 'text-caption font-medium text-muted-foreground'
 
 /** A one-line box on this page, with its label when it has one. */
 function ProjectTextFieldBlock({ label, value, onChange, placeholder, mono, ariaLabel }: {
@@ -454,7 +454,7 @@ export default function ProjectsSettingsBlock() {
               : 'Set once, then fixed — it names the folders that will hold this project’s records.'}
           </p>
           {!project.key && draft.key.trim() !== '' && !isValidProjectKeyBlock(draft.key.trim()) && (
-            <p className="text-[11px] text-destructive">No slashes, and no leading or trailing spaces.</p>
+            <p className="text-caption text-destructive">No slashes, and no leading or trailing spaces.</p>
           )}
         </div>
       </div>
@@ -529,14 +529,14 @@ export default function ProjectsSettingsBlock() {
                     className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/60"
                     style={project.color ? { backgroundColor: project.color } : undefined}
                   />
-                  <span className="truncate text-[13px] font-medium text-foreground">{project.name}</span>
+                  <span className="truncate text-body font-medium text-foreground">{project.name}</span>
                   {dirty && (
-                    <span className="shrink-0 text-[11px] text-muted-foreground">unsaved</span>
+                    <span className="shrink-0 text-caption text-muted-foreground">unsaved</span>
                   )}
                   <span className="flex-1" />
                   {/* The count, not the paths: a project with none matches
                       no session, and that is the thing worth spotting. */}
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 text-caption text-muted-foreground">
                     {project.roots.length === 0
                       ? 'no folders'
                       : `${project.roots.length} folder${project.roots.length === 1 ? '' : 's'}`}
@@ -583,8 +583,8 @@ export default function ProjectsSettingsBlock() {
         </div>
       )}
 
-      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-destructive')}>{error}</p>}
-      {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-[13px] text-muted-foreground')}>{message}</p>}
+      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
+      {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{message}</p>}
     </>
   )
 }

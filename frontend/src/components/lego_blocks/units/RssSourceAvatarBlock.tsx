@@ -29,7 +29,7 @@ export default function RssSourceAvatarBlock({
     <span
       title={feedTitle}
       className={cn(
-        'grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-border/60 text-[13px] font-semibold',
+        'grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-border/60 text-body font-semibold',
         className,
       )}
       style={failed ? { backgroundColor: `hsl(${hue} 55% 92%)`, color: `hsl(${hue} 55% 28%)` } : undefined}

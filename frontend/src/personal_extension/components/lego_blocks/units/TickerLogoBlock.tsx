@@ -73,7 +73,7 @@ export default function TickerLogoBlock({
       <span
         className={cn(
           sizeClasses,
-          'flex items-center justify-center text-[10px] font-semibold text-white',
+          'flex items-center justify-center text-micro font-semibold text-white',
           fallbackColorBlock(ticker),
         )}
         aria-hidden="true"

@@ -48,7 +48,7 @@ function NodeBlock({ value, depth, foldAt }: { value: JsonValue; depth: number; 
       <ol className="space-y-1.5">
         {value.map((item, index) => (
           <li key={index} className="flex gap-2">
-            <span className="w-5 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">{index + 1}</span>
+            <span className="w-5 shrink-0 text-right text-caption tabular-nums text-muted-foreground">{index + 1}</span>
             <div className="min-w-0 flex-1"><NodeBlock value={item} depth={depth + 1} foldAt={foldAt} /></div>
           </li>
         ))}
@@ -77,7 +77,7 @@ function FieldBlock({ name, value, depth, foldAt }: { name: string; value: JsonV
       <button type="button" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex items-center gap-1 text-left text-muted-foreground hover:text-foreground" title={name}>
         <Chevron className="h-3.5 w-3.5" />
         <span className="first-letter:uppercase">{jsonKeyWordsBlock(name)}</span>
-        {!open && <span className="text-[11px]">· {size}</span>}
+        {!open && <span className="text-caption">· {size}</span>}
       </button>
       {open && <div className="ml-[7px] mt-1 border-l border-border pl-3"><NodeBlock value={value} depth={depth + 1} foldAt={foldAt} /></div>}
     </div>

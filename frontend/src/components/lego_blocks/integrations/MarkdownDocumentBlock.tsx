@@ -2292,13 +2292,13 @@ function MarkdownTextDocumentRuntimeBlock({
                     <span className="truncate font-medium">{filename}</span>
                   )}
                   {isLinkedDocument && (
-                    <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground" title="From a linked folder. It can be read here and is never changed.">
+                    <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-micro font-medium text-muted-foreground" title="From a linked folder. It can be read here and is never changed.">
                       Read only
                     </span>
                   )}
                   {isExternalDocument && (
                     <span
-                      className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
+                      className="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-micro font-medium text-warning"
                       title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search."
                     >
                       Outside vault
@@ -2391,7 +2391,7 @@ function MarkdownTextDocumentRuntimeBlock({
                       title="Back to reading (Esc)"
                       className={cn(
                         'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                        isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                        isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
                       )}
                     >
                       Done
@@ -2408,7 +2408,7 @@ function MarkdownTextDocumentRuntimeBlock({
                       title="Back to reading (Esc)"
                       className={cn(
                         'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                        isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                        isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
                       )}
                     >
                       Done
@@ -2468,7 +2468,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
                 {memorizedSessions.length > 0 && (
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <span className="text-caption font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       Memorized
                     </span>
                     <span className="flex flex-wrap gap-x-2 gap-y-1">
@@ -2489,7 +2489,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
                 {!isExcalidrawDoc && (
                   <div className="space-y-1.5 border-t border-border/30 pt-2">
-                    <div className="text-[11px] font-medium text-muted-foreground">Properties</div>
+                    <div className="text-caption font-medium text-muted-foreground">Properties</div>
 
                     {isEditing ? (
                       <div className="space-y-1">
@@ -2509,28 +2509,28 @@ function MarkdownTextDocumentRuntimeBlock({
                           />
                         </div>
                         {frontmatterMeta.parseError ? (
-                          <div className="text-[11px] text-destructive">
+                          <div className="text-caption text-destructive">
                             YAML parse error: {frontmatterMeta.parseError}
                           </div>
                         ) : !frontmatterMeta.hasFrontmatter && (
-                          <div className="text-[11px] text-muted-foreground">Add YAML above to create properties.</div>
+                          <div className="text-caption text-muted-foreground">Add YAML above to create properties.</div>
                         )}
                       </div>
                     ) : (
                       <div className="space-y-1">
                         {frontmatterMeta.parseError && (
-                          <div className="text-[11px] text-destructive">
+                          <div className="text-caption text-destructive">
                             YAML parse error: {frontmatterMeta.parseError}
                           </div>
                         )}
                         {!frontmatterMeta.hasFrontmatter && (
-                          <div className="text-[11px] text-muted-foreground">No YAML frontmatter.</div>
+                          <div className="text-caption text-muted-foreground">No YAML frontmatter.</div>
                         )}
                         {frontmatterMeta.hasFrontmatter && !frontmatterMeta.parseError && frontmatterMeta.entries.length === 0 && (
-                          <div className="text-[11px] text-muted-foreground">YAML frontmatter is empty.</div>
+                          <div className="text-caption text-muted-foreground">YAML frontmatter is empty.</div>
                         )}
                         {frontmatterMeta.entries.length > 0 && (
-                          <dl className="grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 text-[12px]">
+                          <dl className="grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 text-label">
                             {frontmatterMeta.entries.map((entry) => (
                               <div key={entry.key} className="contents [&>*]:border-b-[0.5px] [&>*]:border-border/40 [&>*]:py-1 last:[&>*]:border-b-0">
                                 <dt className="text-muted-foreground">{entry.key}</dt>

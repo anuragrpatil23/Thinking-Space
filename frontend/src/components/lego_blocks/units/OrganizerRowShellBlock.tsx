@@ -129,7 +129,7 @@ export default function OrganizerRowShellBlock({
           {ordinal}
         </span>
 
-        {leadGlyph && <span className="shrink-0 text-[11px] leading-none">{leadGlyph}</span>}
+        {leadGlyph && <span className="shrink-0 text-caption leading-none">{leadGlyph}</span>}
 
         <span className="min-w-0 flex-1 truncate text-sm font-medium leading-tight text-foreground" title={title}>
           {title}

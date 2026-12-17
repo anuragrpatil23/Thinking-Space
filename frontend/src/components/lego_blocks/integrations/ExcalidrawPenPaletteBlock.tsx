@@ -185,7 +185,7 @@ export default function ExcalidrawPenPaletteBlock({
                         type="button"
                         onClick={() => updateDefaults({ strokeWidth: width })}
                         className={cn(
-                          'flex h-6 w-6 items-center justify-center rounded-full border border-border/70 text-[10px]',
+                          'flex h-6 w-6 items-center justify-center rounded-full border border-border/70 text-micro',
                           isSameStrokeWidth(penDefaults.strokeWidth, width) ? 'bg-primary/15 ring-1 ring-primary/50' : 'hover:bg-muted/80',
                         )}
                         title={`Width ${width}`}
@@ -220,7 +220,7 @@ export default function ExcalidrawPenPaletteBlock({
                       max={100}
                       value={penDefaults.opacity}
                       onChange={(event) => updateDefaults({ opacity: clampOpacity(Number(event.target.value) || 100) })}
-                      className="h-6 w-12 rounded border border-border/70 bg-background px-1 text-[11px]"
+                      className="h-6 w-12 rounded border border-border/70 bg-background px-1 text-caption"
                     />
                   </div>
                 </div>

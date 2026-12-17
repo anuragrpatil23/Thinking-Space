@@ -78,7 +78,7 @@ export default function BookPageBlock({
             <div className="text-[14px] leading-relaxed"><MarkdownTextBlock text={book.body} /></div>
           ) : (
             // A gap in the data shows as a gap, in words.
-            <p className="text-zinc-500 dark:text-zinc-400">No notes written yet. Edit to add a few lines, or open it as a note to write at length.</p>
+            <p className="text-muted-foreground">No notes written yet. Edit to add a few lines, or open it as a note to write at length.</p>
           )}
         </WorkspacePanelBlock>
       </TabSectionBlock>

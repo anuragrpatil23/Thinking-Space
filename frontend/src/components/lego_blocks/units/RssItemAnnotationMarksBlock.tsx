@@ -31,7 +31,7 @@ export default function RssItemAnnotationMarksBlock({
             mark.onOpen({ navigate })
           }}
           className={cn(
-            'rounded border px-1.5 py-px text-[10px] font-medium leading-tight transition-colors',
+            'rounded border px-1.5 py-px text-micro font-medium leading-tight transition-colors',
             inverted
               ? 'border-white/40 text-white/90 hover:bg-white/15'
               : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',

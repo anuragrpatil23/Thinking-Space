@@ -118,7 +118,7 @@ export default function TodayPageBlock({
           ]}
         />
         {dueNow.length > 0 && (
-          <p className="mx-1 flex items-center gap-1.5 text-[12px] text-zinc-500 dark:text-zinc-400">
+          <p className="mx-1 flex items-center gap-1.5 text-label text-muted-foreground">
             <Droplets className="h-3.5 w-3.5" />
             Open a row's menu and choose “Watered today”, or open the plant.
           </p>

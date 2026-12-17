@@ -104,7 +104,7 @@ function StatusPill({ status }: { status: ChainSessionStatusBlock }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-micro font-medium',
         meta.tone,
       )}
     >
@@ -153,7 +153,7 @@ function SessionBody({
         {part.status === 'reconstructed' ? 'No transcript for this session' : 'Transcript unavailable'}
       </div>
       <p className="mb-2 opacity-90">{part.note}</p>
-      <code className="block break-all rounded bg-background/50 px-2 py-1 text-[11px] opacity-80">
+      <code className="block break-all rounded bg-background/50 px-2 py-1 text-caption opacity-80">
         {part.session.path}
       </code>
     </div>
@@ -353,15 +353,15 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
               {/* The count that would have made a deleted session obvious on
                   the day it happened, rather than ten days later. */}
               {missing > 0 && (
-                <span className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
+                <span className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 text-micro font-medium text-destructive">
                   {missing} unreadable
                 </span>
               )}
             </div>
-            <div className="truncate text-[11px] text-muted-foreground">
+            <div className="truncate text-caption text-muted-foreground">
               {chain.topic || '(no topic)'}
             </div>
-            <div className="truncate text-[11px] text-muted-foreground/80">
+            <div className="truncate text-caption text-muted-foreground/80">
               {fmtChainWhen(chain.startedIso, chain.endedIso)}
             </div>
           </div>
@@ -384,7 +384,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             there is anything to read at all. */}
         {parts && parts.length > 1 && (
           <div className="max-h-52 shrink-0 overflow-auto border-b border-border/40 bg-muted/20">
-            <table className="w-full text-[11px]">
+            <table className="w-full text-caption">
               <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
                 <tr className="text-left uppercase tracking-[0.1em] text-muted-foreground">
                   <th className="w-8 px-3 py-1.5 font-medium">#</th>
@@ -396,7 +396,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       type="button"
                       onClick={() => setSelected('all')}
                       className={cn(
-                        'rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] transition-colors',
+                        'rounded-full border px-2 py-0.5 text-micro uppercase tracking-[0.1em] transition-colors',
                         selected === 'all'
                           ? 'border-foreground/50 bg-foreground/10 text-foreground'
                           : 'border-border text-muted-foreground hover:border-border/80 hover:text-foreground',
@@ -438,7 +438,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       </td>
                       <td className="px-3 py-1.5 text-right">
                         {part.status === 'ok' ? (
-                          <span className="whitespace-nowrap text-[10px] text-muted-foreground/70">
+                          <span className="whitespace-nowrap text-micro text-muted-foreground/70">
                             {part.session.model ?? ''}
                           </span>
                         ) : (
@@ -456,7 +456,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
         {/* Search + key hints. Keys work anywhere in the drawer; the hints
             are the only place they are discoverable. */}
         {parts && !loading && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-5 py-1.5 font-mono text-[11px] text-muted-foreground">
+          <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-5 py-1.5 font-mono text-caption text-muted-foreground">
             <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
             <input
               ref={searchRef}
@@ -501,7 +501,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                 <section key={part.session.path} className="mb-8 last:mb-0">
                   <header className="mb-3 border-b border-border/40 pb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                      <span className="text-caption tabular-nums text-muted-foreground">
                         Session {part.index}
                       </span>
                       <StatusPill status={part.status} />
@@ -509,7 +509,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                     <div className="mt-0.5 text-sm font-medium text-foreground">
                       {part.session.topic || '(no topic)'}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 text-caption text-muted-foreground">
                       {fmtSessionWhen(part.session)}
                       {' · '}
                       {part.session.userMsgCount} msg{part.session.userMsgCount === 1 ? '' : 's'}

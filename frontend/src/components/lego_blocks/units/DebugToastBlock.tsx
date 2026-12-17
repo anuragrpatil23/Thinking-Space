@@ -69,18 +69,18 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
             {cfg.label}
           </span>
           {entry.source && (
-            <span className="rounded bg-muted/60 px-1.5 py-px font-mono text-[10px] text-muted-foreground">
+            <span className="rounded bg-muted/60 px-1.5 py-px font-mono text-micro text-muted-foreground">
               {entry.source}
             </span>
           )}
         </div>
-        <p className="line-clamp-3 break-words text-[13px] leading-snug text-foreground/90">
+        <p className="line-clamp-3 break-words text-body leading-snug text-foreground/90">
           {message}
         </p>
         <button
           type="button"
           onClick={onOpenPanel}
-          className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="mt-2 inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
         >
           <ExternalLink className="h-3 w-3" />
           Open debug panel

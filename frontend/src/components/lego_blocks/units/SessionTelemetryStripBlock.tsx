@@ -97,7 +97,7 @@ export default function SessionTelemetryStripBlock({
         className={cn(
           /* A quiet status line, not a boxed control: it is read at a
              glance far more often than it is clicked. */
-          'ltm-explorer-session-strip flex w-full items-center rounded-md text-[12px] transition-colors',
+          'ltm-explorer-session-strip flex w-full items-center rounded-md text-label transition-colors',
           /* Selected: a soft tinted chip the exact size of the line, so the
              tree being filtered is obvious and nothing shifts. */
           filterOn ? 'bg-emerald-500/10 text-foreground' : 'text-muted-foreground',
@@ -131,7 +131,7 @@ export default function SessionTelemetryStripBlock({
           </span>
           <Counts view={view} />
           {filterOn && (
-            <span className="ml-auto shrink-0 pl-2 font-medium text-emerald-700 dark:text-emerald-400">Show all</span>
+            <span className="ml-auto shrink-0 pl-2 font-medium text-success">Show all</span>
           )}
         </button>
         {multiple && (
@@ -149,7 +149,7 @@ export default function SessionTelemetryStripBlock({
       </div>
 
       {multiple && listOpen && (
-        <div role="listbox" className="mt-1 overflow-hidden rounded-md border border-border/60 bg-background text-[11px]">
+        <div role="listbox" className="mt-1 overflow-hidden rounded-md border border-border/60 bg-background text-caption">
           {[null, ...sessions].map(session => {
             const isSelected = session ? selected?.sessionKey === session.sessionKey : selected === null
             const rowView = session ?? telemetry.all

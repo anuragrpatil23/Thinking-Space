@@ -123,7 +123,7 @@ export function ProfileSwitcherBlock() {
           style={{ left: `${menuPosition.left}px`, bottom: `${menuPosition.bottom}px` }}
           role="menu"
         >
-          <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="px-2 pb-1 pt-1.5 text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Thinking Space Profiles
           </p>
           {profiles.map((profile) => {
@@ -137,11 +137,11 @@ export function ProfileSwitcherBlock() {
                 className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-accent"
               >
                 <ProfileAvatarFaceBlock profile={profile} sizeClassName="h-6 w-6" />
-                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{profile.name}</span>
+                <span className="min-w-0 flex-1 truncate text-body text-foreground">{profile.name}</span>
                 {isCurrent ? (
-                  <span className="text-[10px] text-muted-foreground">this window</span>
+                  <span className="text-micro text-muted-foreground">this window</span>
                 ) : profile.openWindowCount > 0 ? (
-                  <span className="text-[10px] text-muted-foreground">open</span>
+                  <span className="text-micro text-muted-foreground">open</span>
                 ) : null}
               </button>
             )
@@ -151,7 +151,7 @@ export function ProfileSwitcherBlock() {
             to="/settings?tab=workspace_profiles"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block rounded-lg px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="block rounded-lg px-2 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             Manage Thinking Space Profiles…
           </Link>

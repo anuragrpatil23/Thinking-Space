@@ -197,7 +197,7 @@ export default function FileSelectionViewerBlock({
             listClassName="max-h-64 overflow-auto p-1"
           />
           {searchHelperText && (
-            <p className="mt-1 text-[11px] text-muted-foreground">{searchHelperText}</p>
+            <p className="mt-1 text-caption text-muted-foreground">{searchHelperText}</p>
           )}
         </div>
       )}

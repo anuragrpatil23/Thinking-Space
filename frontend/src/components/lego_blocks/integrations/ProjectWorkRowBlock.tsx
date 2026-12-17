@@ -137,7 +137,7 @@ export default function ProjectWorkRowBlock({
         className="group -mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
       >
         <div className="flex items-center gap-3">
-          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-[12px] font-medium" style={{ color }}>
+          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium" style={{ color }}>
             {working ? (
               <span
                 aria-label="Summarizing"
@@ -187,10 +187,10 @@ export default function ProjectWorkRowBlock({
               )
             })}
           </span>
-          <span className="w-14 shrink-0 text-right text-[12px] tabular-nums text-foreground/80">
+          <span className="w-14 shrink-0 text-right text-label tabular-nums text-foreground/80">
             {fmtDurationMsBlock(durationMs)}
           </span>
-          <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground/70">
+          <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground/70">
             {fmtPct(share)}
           </span>
           <ChevronRight
@@ -211,7 +211,7 @@ export default function ProjectWorkRowBlock({
                   <span className="mt-[7px] h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
-                      'min-w-0 flex-1 truncate text-[13px] leading-6',
+                      'min-w-0 flex-1 truncate text-body leading-6',
                       hasArcs ? 'text-foreground/85' : 'text-muted-foreground',
                     )}
                   >
@@ -221,18 +221,18 @@ export default function ProjectWorkRowBlock({
                       so every number in the card sits in one of two columns. A
                       theme's meta line ends where the times end. */}
                   {row.meta ? (
-                    <span className="shrink-0 text-right text-[11px] tabular-nums text-muted-foreground/60">
+                    <span className="shrink-0 text-right text-caption tabular-nums text-muted-foreground/60">
                       {row.meta}
                     </span>
                   ) : (
                     <>
                       <span className="w-[60px] shrink-0" aria-hidden />
-                      <span className="w-14 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground/70">
+                      <span className="w-14 shrink-0 text-right text-caption tabular-nums text-muted-foreground/70">
                         {row.dur}
                       </span>
                     </>
                   )}
-                  <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground/50">
+                  <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground/50">
                     {row.pct}
                   </span>
                   <span className="w-3.5 shrink-0" aria-hidden />
@@ -240,13 +240,13 @@ export default function ProjectWorkRowBlock({
                 {open && row.body && (
                   <LightMarkdownTextBlock
                     text={row.body}
-                    className="mb-2 pl-4 text-[12px] leading-relaxed text-muted-foreground"
+                    className="mb-2 pl-4 text-label leading-relaxed text-muted-foreground"
                   />
                 )}
               </div>
             ))}
             {whatMore > 0 && (
-              <div className="pl-4 text-[11px] text-muted-foreground/60">+{whatMore} more</div>
+              <div className="pl-4 text-caption text-muted-foreground/60">+{whatMore} more</div>
             )}
           </div>
         )}
@@ -254,19 +254,19 @@ export default function ProjectWorkRowBlock({
 
       {open && (error || parsed.extras.length > 0 || (loading && !hasArcs)) && (
         <div className="mb-2 mt-1 space-y-1 pl-3.5">
-          {error && <p className="text-[11px] text-destructive">Summary failed: {error}</p>}
+          {error && <p className="text-caption text-destructive">Summary failed: {error}</p>}
           {parsed.extras.length > 0 && (
             <div className="space-y-0.5 border-t border-border/30 pt-2">
               {parsed.extras.map(extra => (
                 <LightMarkdownTextBlock
                   key={extra}
                   text={extra}
-                  className="text-[12px] leading-relaxed text-muted-foreground/80"
+                  className="text-label leading-relaxed text-muted-foreground/80"
                 />
               ))}
             </div>
           )}
-          {loading && !hasArcs && <p className="pl-4 text-[11px] text-muted-foreground/60">Summarizing…</p>}
+          {loading && !hasArcs && <p className="pl-4 text-caption text-muted-foreground/60">Summarizing…</p>}
         </div>
       )}
     </div>

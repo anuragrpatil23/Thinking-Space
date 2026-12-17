@@ -238,7 +238,7 @@ function ExplorerRowTooltip({
               </div>
             ) : null}
             {hasDates ? (
-              <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 text-[10px] text-zinc-500">
+              <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 text-micro text-zinc-500">
                 {createdLabel ? <span>Created {createdLabel}</span> : null}
                 {showUpdated ? <span>Updated {updatedLabel}</span> : null}
               </div>
@@ -1392,7 +1392,7 @@ function VaultExplorerBlockInner({
             <div
               key={`folder-${folderPath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-[13px] text-foreground',
+                'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-body text-foreground',
                 canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
@@ -1465,7 +1465,7 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('folder', folderPath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row group relative flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/90 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row group relative flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-body text-foreground/90 transition-colors hover:bg-muted/70',
                 /* The pill below is the fill, and takes the focus ring. */
                 inSelectionTrail && 'text-foreground outline-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
                 expanded && !inSelectionTrail && 'bg-muted/50',
@@ -1607,7 +1607,7 @@ function VaultExplorerBlockInner({
           rows.push(
             <div
               key={`hdr-${path}-${row.key}`}
-              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/80"
+              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-caption font-medium uppercase tracking-wide text-muted-foreground/80"
               style={{ paddingLeft: `${26 + depth * 14}px` }}
             >
               {renderPickingGuides(`${path}/`)}
@@ -1627,7 +1627,7 @@ function VaultExplorerBlockInner({
             <div
               key={`file-${filePath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-[13px] text-white',
+                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-body text-white',
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/10 dark:bg-blue-500/20',
               )}
               style={{ paddingLeft: `${26 + depth * 14}px` }}
@@ -1703,7 +1703,7 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('file', filePath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/80 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
                 isSelected && 'border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
                 row.unmapped && !isSelected && 'opacity-60',
@@ -2035,7 +2035,7 @@ function VaultExplorerBlockInner({
               {...(calmHeader ? {
                 /* A soft filled pill rather than an outlined form field: it
                    reads as part of the panel until you use it. */
-                inputClassName: 'h-9 rounded-lg border border-transparent bg-muted/60 pl-9 pr-3 text-[13px] text-foreground outline-none ring-0 transition-colors placeholder:text-muted-foreground/70 hover:bg-muted focus:border-border focus:bg-background focus:ring-0 focus:ring-offset-0',
+                inputClassName: 'h-9 rounded-lg border border-transparent bg-muted/60 pl-9 pr-3 text-body text-foreground outline-none ring-0 transition-colors placeholder:text-muted-foreground/70 hover:bg-muted focus:border-border focus:bg-background focus:ring-0 focus:ring-offset-0',
               } : {})}
               items={[]}
               query={query}
@@ -2217,7 +2217,7 @@ function VaultExplorerBlockInner({
         if (!parent) return null
         const segments = parent.split('/')
         return (
-          <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 py-1 text-[11px] text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 py-1 text-caption text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {segments.map((segment, index) => {
               const segmentPath = segments.slice(0, index + 1).join('/')
               return (

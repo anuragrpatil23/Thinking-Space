@@ -36,7 +36,7 @@ export default function AiActivitySpawnPatternsSettingsBlock() {
       description={(
         <>
           A session another session or a script started counts as agents' time, not yours. Launchers should put{' '}
-          <code className="text-[11px]">[spawned-by: &lt;parent&gt; via &lt;script&gt;]</code> on the first line of the
+          <code className="text-caption">[spawned-by: &lt;parent&gt; via &lt;script&gt;]</code> on the first line of the
           prompt; that is always recognised. For sessions started before that, list how their first prompt begins — one
           per line, matched from the start, ignoring case.
         </>
@@ -45,7 +45,7 @@ export default function AiActivitySpawnPatternsSettingsBlock() {
       <SettingsRowBlock stacked className="gap-2">
         <div
           onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-          className="w-full rounded-md border border-border/60 bg-background px-2 py-1.5 font-mono text-[12px] text-foreground focus-within:border-foreground/30"
+          className="w-full rounded-md border border-border/60 bg-background px-2 py-1.5 font-mono text-label text-foreground focus-within:border-foreground/30"
         >
           <InlineEditorBlock
             ref={editorRef}

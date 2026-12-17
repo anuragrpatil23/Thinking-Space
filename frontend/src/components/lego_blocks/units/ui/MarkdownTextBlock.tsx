@@ -18,11 +18,11 @@ const COMPONENTS: Components = {
   h3: ({ children }) => <p className="mb-1 mt-3 font-semibold first:mt-0">{children}</p>,
   h4: ({ children }) => <p className="mb-1 mt-2 font-medium first:mt-0">{children}</p>,
   blockquote: ({ children }) => <blockquote className="mb-2 border-l-2 border-foreground/25 pl-2.5 text-foreground/75 last:mb-0">{children}</blockquote>,
-  table: ({ children }) => <div className="mb-2 overflow-x-auto last:mb-0"><table className="w-full border-collapse text-[11px]">{children}</table></div>,
+  table: ({ children }) => <div className="mb-2 overflow-x-auto last:mb-0"><table className="w-full border-collapse text-caption">{children}</table></div>,
   th: ({ children }) => <th className="border-b border-foreground/25 px-1.5 py-1 text-left font-semibold">{children}</th>,
   td: ({ children }) => <td className="border-b border-foreground/10 px-1.5 py-1 align-top">{children}</td>,
-  pre: ({ children }) => <pre className="mb-2 overflow-x-auto bg-white/60 p-2 text-[11px] leading-snug last:mb-0 dark:bg-black/30 [&_code]:bg-transparent [&_code]:p-0">{children}</pre>,
-  code: ({ children }) => <code className="bg-white/50 px-1 font-mono text-[11px] dark:bg-black/30">{children}</code>,
+  pre: ({ children }) => <pre className="mb-2 overflow-x-auto bg-white/60 p-2 text-caption leading-snug last:mb-0 dark:bg-black/30 [&_code]:bg-transparent [&_code]:p-0">{children}</pre>,
+  code: ({ children }) => <code className="bg-white/50 px-1 font-mono text-caption dark:bg-black/30">{children}</code>,
   img: ({ alt }) => <span className="italic text-foreground/60">{alt || 'image'}</span>,
   a: ({ href, children }) => (href && /^https?:\/\//i.test(href)
     ? <a href={href} target="_blank" rel="noreferrer" className="text-sky-700 underline-offset-2 hover:underline dark:text-sky-400">{children}</a>

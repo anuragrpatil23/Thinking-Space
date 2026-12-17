@@ -26,7 +26,7 @@ import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocat
 
 // Settings-panel vocabulary. Kept as constants so every row in the popover is
 // visually identical — the old panel drifted because each row styled itself.
-const PANEL_LABEL_CLASS = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70'
+const PANEL_LABEL_CLASS = 'text-caption font-semibold uppercase tracking-[0.1em] text-muted-foreground/70'
 
 /** Title-bar chrome is icon-only, so every control needs a name on hover — and
  *  it is the explorer's tooltip, not the browser's `title=`: native tooltips
@@ -385,7 +385,7 @@ function CreateTab() {
             className="min-h-[8rem] w-full rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2 font-mono text-xs text-foreground outline-none"
             aria-label="YAML metadata preview"
           />
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-caption text-muted-foreground">
             Preview only. Final metadata is generated on save.
           </div>
         </div>
@@ -755,7 +755,7 @@ function CreateTab() {
             // tappable row height rather than the desktop bar's quiet 14px
             // label. `max-w` above still keeps it off the control cluster.
             isPhoneSurface
-              ? 'h-10 rounded-lg px-2.5 text-[15px] font-medium text-foreground'
+              ? 'h-10 rounded-lg px-2.5 text-title font-medium text-foreground'
               // Butts straight against the project button to its left, which
               // owns the leading padding and the separator slash.
               : 'py-1 pl-0 pr-2.5 text-sm',
@@ -988,7 +988,7 @@ function CreateTab() {
           status line owns those. Information fades on its own; an error
           stays until the next action clears it. */}
       {composer.message && (
-        <div className="ltm-animate-fade-in mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-border/60 bg-muted/40 py-1.5 pl-3 pr-1.5 text-[13px] text-muted-foreground">
+        <div className="ltm-animate-fade-in mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-border/60 bg-muted/40 py-1.5 pl-3 pr-1.5 text-body text-muted-foreground">
           <Info className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0">{composer.message}</span>
           <button
@@ -1002,7 +1002,7 @@ function CreateTab() {
         </div>
       )}
       {composer.error && (
-        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-[13px] text-destructive">
+        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-body text-destructive">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0">{composer.error}</span>
         </div>

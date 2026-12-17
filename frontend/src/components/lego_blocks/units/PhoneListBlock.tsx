@@ -22,7 +22,7 @@ export function PhoneListSectionHeaderBlock({ children, className }: {
 }) {
   return (
     <p className={cn(
-      'px-4 pb-2 pt-6 text-[13px] font-normal uppercase tracking-[0.06em] text-muted-foreground',
+      'px-4 pb-2 pt-6 text-body font-normal uppercase tracking-[0.06em] text-muted-foreground',
       className,
     )}>
       {children}
@@ -88,7 +88,7 @@ export function PhoneListRowBlock({
       {icon}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {trailing !== undefined && trailing !== null && (
-        <span className="shrink-0 text-[15px] tabular-nums text-muted-foreground">{trailing}</span>
+        <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
       )}
       {showChevron && (
         <ChevronRight className="-mr-1 h-4 w-4 shrink-0 text-muted-foreground/45" />

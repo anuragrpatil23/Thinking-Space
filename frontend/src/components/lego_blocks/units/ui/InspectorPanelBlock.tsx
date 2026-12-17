@@ -32,7 +32,7 @@ export function InspectorPanelBlock({
   return (
     <aside aria-label={title} className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{meta}</p>
+        <p className="text-xs text-muted-foreground">{meta}</p>
         <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
       </div>
       <h2 className="mt-1 text-[16px] font-semibold leading-snug first-letter:uppercase">{title}</h2>
@@ -48,7 +48,7 @@ export function InspectorPanelBlock({
 export function InspectorSectionBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.02em] text-zinc-500 dark:text-zinc-400">{label}</h3>
+      <h3 className="mb-1.5 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{label}</h3>
       {children}
     </section>
   )
@@ -70,10 +70,10 @@ export function InspectorLinksBlock({ links }: { links: InspectorLinkBlock[] }) 
     <ul className="space-y-1.5">
       {links.map(link => (
         <li key={link.key}>
-          <button type="button" onClick={link.onOpen} className="text-left text-[13px] leading-snug underline-offset-2 hover:underline">
-            {link.kind && <span className="text-zinc-500 dark:text-zinc-400">{link.kind}: </span>}{link.label}
+          <button type="button" onClick={link.onOpen} className="text-left text-body leading-snug underline-offset-2 hover:underline">
+            {link.kind && <span className="text-muted-foreground">{link.kind}: </span>}{link.label}
           </button>
-          {link.note && <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{link.note}</p>}
+          {link.note && <p className="text-caption text-muted-foreground">{link.note}</p>}
         </li>
       ))}
     </ul>

@@ -32,7 +32,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
     return digest.itemIds.map(id => byId.get(id)).filter((x): x is { item: RssFeedItemBlock; source: string } => Boolean(x))
       .sort((a, b) => Date.parse(b.item.pubDate ?? '') - Date.parse(a.item.pubDate ?? ''))
   }, [feeds, digest.itemIds])
-  const section = 'text-[10.5px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400'
+  const section = 'text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground'
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -40,11 +40,11 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
         <Layers className="mt-1 h-4 w-4 shrink-0 text-violet-500 dark:text-violet-400" />
         <div className="min-w-0 flex-1">
           <h2 className="text-[17px] font-semibold leading-snug">{theme}</h2>
-          <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-label text-muted-foreground">
             {digest.itemIds.length} {digest.itemIds.length === 1 ? 'article' : 'articles'} from {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} the AI read beyond your reading list
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800">
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-zinc-400 hover:bg-muted hover:text-zinc-700">
           <X className="h-4 w-4" />
         </button>
       </header>
@@ -59,7 +59,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                   <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400/80" aria-hidden />
                   <span className="min-w-0">
                     <span className="text-zinc-800 dark:text-zinc-100">{p.text}</span>
-                    {p.outlets && <span className="ml-1.5 whitespace-nowrap text-[12px] text-zinc-500 dark:text-zinc-400">{p.outlets}</span>}
+                    {p.outlets && <span className="ml-1.5 whitespace-nowrap text-label text-muted-foreground">{p.outlets}</span>}
                   </span>
                 </li>
               ))}
@@ -74,7 +74,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
               {digest.cited.map(c => (
                 <li key={c.topic} className="flex items-baseline gap-3 py-1.5">
                   <span className="min-w-0 flex-1 text-zinc-800 dark:text-zinc-100">{c.topic}</span>
-                  <span className="shrink-0 text-right text-[12px] text-zinc-500 dark:text-zinc-400">{c.sources.map(rssOutletNameBlock).join(', ')}</span>
+                  <span className="shrink-0 text-right text-label text-muted-foreground">{c.sources.map(rssOutletNameBlock).join(', ')}</span>
                 </li>
               ))}
             </ul>
@@ -91,12 +91,12 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                 return (
                   <li key={item.id}>
                     <button type="button" onClick={() => onOpenItem(item)} className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
-                      <span className="block font-medium leading-snug text-zinc-900 dark:text-zinc-100">{item.title || '(Untitled)'}</span>
-                      {point && !headline && <span className="mt-0.5 block text-[12px] leading-snug text-zinc-600 line-clamp-2 dark:text-zinc-300">{point}</span>}
-                      <span className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span className="block font-medium leading-snug text-foreground">{item.title || '(Untitled)'}</span>
+                      {point && !headline && <span className="mt-0.5 block text-label leading-snug text-zinc-600 line-clamp-2 dark:text-zinc-300">{point}</span>}
+                      <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
-                        {headline && <span className={cn('rounded px-1 py-px text-[9.5px] font-medium uppercase tracking-wide', 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400')}>Headline only</span>}
+                        {headline && <span className={cn('rounded px-1 py-px text-[9.5px] font-medium uppercase tracking-wide', 'bg-muted text-muted-foreground')}>Headline only</span>}
                       </span>
                     </button>
                   </li>

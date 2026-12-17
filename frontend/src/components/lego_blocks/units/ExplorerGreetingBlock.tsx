@@ -119,7 +119,7 @@ export default function ExplorerGreetingBlock({
       <span
         className={cn(
           'min-w-0 truncate text-foreground/85 transition-[font-size,letter-spacing] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-          large ? 'text-[20px] font-medium tracking-[-0.015em]' : 'text-[15px] font-medium tracking-[-0.005em]',
+          large ? 'text-heading font-medium tracking-[-0.015em]' : 'text-title font-medium tracking-[-0.005em]',
         )}
       >
         {parts.name ? `${parts.greeting}, ${parts.name}` : parts.greeting}

@@ -229,7 +229,7 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
                     {installState === 'running' ? 'Installing…' : 'Install Dependencies'}
                   </Button>
                   {logs.length > 0 && (
-                    <div className="max-h-40 overflow-y-auto rounded border border-border/40 bg-black/70 p-2 font-mono text-[11px]">
+                    <div className="max-h-40 overflow-y-auto rounded border border-border/40 bg-black/70 p-2 font-mono text-caption">
                       {logs.map((entry, i) => (
                         <div
                           key={i}

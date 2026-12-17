@@ -102,7 +102,7 @@ function ProgramSortOrdinalInputBlock({
       value={text}
       title="Sort position"
       className={native
-        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-zinc-100 px-0 text-center text-[11px] tabular-nums text-zinc-600 outline-none [appearance:textfield] focus:ring-2 focus:ring-sky-500/40 dark:bg-zinc-800 dark:text-zinc-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-zinc-600 outline-none [appearance:textfield] focus:ring-2 focus:ring-sky-500/40 dark:text-zinc-300 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
         : 'h-6 w-11 rounded border border-input bg-background px-1 text-center text-xs tabular-nums outline-none focus:border-ring'}
       onClick={(event) => event.stopPropagation()}
       onFocus={(event) => {
@@ -240,8 +240,8 @@ export function BacklogProgramRowBlock({
           onAssignProgramToGroup(nextValue === '__ungrouped__' ? null : nextValue)
         }}
         className={native
-          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-zinc-100 px-1.5 text-[11px] text-zinc-600 focus:outline-none focus:ring-2 focus:ring-sky-500/40 dark:bg-zinc-800 dark:text-zinc-300'
-          : 'h-6 max-w-[140px] rounded-md border border-input bg-background px-1.5 text-[10px] text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'}
+          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-zinc-600 focus:outline-none focus:ring-2 focus:ring-sky-500/40 dark:text-zinc-300'
+          : 'h-6 max-w-[140px] rounded-md border border-input bg-background px-1.5 text-micro text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'}
         title="Assign group"
       >
         <option value="__ungrouped__">Ungrouped</option>
@@ -302,7 +302,7 @@ export function BacklogProgramRowBlock({
         {titlePrefixSlot}
         <span className={cn(
           'min-w-0',
-          native ? 'text-[13px] font-semibold' : 'text-sm font-bold',
+          native ? 'text-body font-semibold' : 'text-sm font-bold',
           wrapTitleText ? 'break-words whitespace-normal leading-snug' : 'flex-1 truncate',
         )}>
           {nodeTitleWithoutTicket(program) || nodeDisplayTitle(program) || 'Untitled'}
@@ -321,7 +321,7 @@ export function BacklogProgramRowBlock({
                 key={`${program.uuid}-column-${column.id}`}
                 className={cn(
                   'shrink-0 truncate',
-                  native ? 'text-[13px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-100' : 'text-xs text-muted-foreground',
+                  native ? 'text-body font-semibold tabular-nums text-foreground' : 'text-xs text-muted-foreground',
                   nativeGridTemplate ? 'min-w-0' : (column.widthClassName ?? 'w-24'),
                   column.align === 'center' && 'text-center',
                   column.align === 'right' && 'text-right',

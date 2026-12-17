@@ -325,7 +325,7 @@ function ProjectRow({
           <div className="flex items-baseline gap-2">
             <span className="truncate text-sm font-medium text-foreground">{label}</span>
             {label !== canonical && (
-              <span className="truncate font-mono text-[11px] text-muted-foreground/60" title="Filed under">
+              <span className="truncate font-mono text-caption text-muted-foreground/60" title="Filed under">
                 {canonical}
               </span>
             )}
@@ -349,16 +349,16 @@ function ProjectRow({
       </div>
 
       {error && (
-        <div className="pl-8 text-[11px] text-destructive">{error}</div>
+        <div className="pl-8 text-caption text-destructive">{error}</div>
       )}
 
       {details && (
         <div className="space-y-0.5 pl-8">
-          <div className="text-[11px] text-muted-foreground/70">
+          <div className="text-caption text-muted-foreground/70">
             {attributionTextBlock(details.source, details.via)}
           </div>
           {visibleDirs.map(dir => (
-            <div key={dir} className="truncate font-mono text-[11px] text-muted-foreground/60" title={dir}>
+            <div key={dir} className="truncate font-mono text-caption text-muted-foreground/60" title={dir}>
               {dir}
             </div>
           ))}
@@ -366,7 +366,7 @@ function ProjectRow({
             <button
               type="button"
               onClick={() => setShowAll(v => !v)}
-              className="text-[11px] text-muted-foreground/70 underline-offset-2 hover:underline"
+              className="text-caption text-muted-foreground/70 underline-offset-2 hover:underline"
             >
               {showAll ? 'Show less' : `+${dirs.length - 1} more folder${dirs.length === 2 ? '' : 's'}`}
             </button>

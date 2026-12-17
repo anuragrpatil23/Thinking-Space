@@ -129,7 +129,7 @@ export default function DeveloperSetupBlock() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="space-y-2 rounded-xl border border-border/60 bg-card px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+      <div className="space-y-2 rounded-xl border border-border/60 bg-card px-3.5 py-3 text-label leading-relaxed text-muted-foreground">
         <p>
           This app ships with its own source code. You can use Claude Code in the terminal to
           change anything — the layout, features, shortcuts — and see the result live after Edit Mode is fully set up.
@@ -236,7 +236,7 @@ export default function DeveloperSetupBlock() {
 
       {/* Source path (advanced) */}
       <details className="overflow-hidden rounded-xl border border-border/60 bg-card [&>summary]:cursor-pointer">
-        <summary className="select-none px-3.5 py-3 text-[13px] font-medium text-foreground hover:bg-muted/40">
+        <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
           Source files location
         </summary>
         <div className="space-y-2 border-t border-border/60 px-3.5 py-3">
@@ -283,7 +283,7 @@ export default function DeveloperSetupBlock() {
         open={rebuildOpen}
         onToggle={(e) => setRebuildOpen((e.currentTarget as HTMLDetailsElement).open)}
       >
-        <summary className="select-none px-3.5 py-3 text-[13px] font-medium text-foreground hover:bg-muted/40">
+        <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
           Build a permanent version
         </summary>
         <div className="space-y-3 border-t border-border/60 px-3.5 py-3">

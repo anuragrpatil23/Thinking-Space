@@ -1008,7 +1008,7 @@ function TableDocumentBlock({
                       className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-xs last:border-b-0 hover:bg-muted/60"
                     >
                       <span className="min-w-0 truncate">{item.name}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">{item.id.slice(0, 8)}</span>
+                      <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
                     </button>
                   ))}
                 </div>
@@ -1022,7 +1022,7 @@ function TableDocumentBlock({
             )}
 
             {!hasGoogleConnection && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 Connect Google in Settings {'>'} Google Docs and Sheets only if you want Drive picker. Opening/editing sheets does not require OAuth setup here.
               </div>
             )}

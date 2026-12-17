@@ -39,7 +39,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
             <button
               type="button"
               onClick={() => toggle(day)}
-              className={cn('flex w-full items-center gap-1.5 py-2 text-left text-[12px] font-medium text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200', index > 0 && 'border-t border-zinc-200/80 dark:border-zinc-800', dense ? '' : 'px-5')}
+              className={cn('flex w-full items-center gap-1.5 py-2 text-left text-label font-medium text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200', index > 0 && 'border-t border-zinc-200/80 dark:border-zinc-800', dense ? '' : 'px-5')}
             >
               <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
               {rssDayLabelBlock(day)}
@@ -55,15 +55,15 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                         type="button"
                         disabled={!openArticle}
                         onClick={() => openArticle?.()}
-                        className="block text-left leading-snug text-zinc-900 enabled:hover:underline disabled:cursor-default dark:text-zinc-100"
+                        className="block text-left leading-snug text-foreground enabled:hover:underline disabled:cursor-default"
                       >
                         {article.title}
                       </button>
-                      <span className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span className="mt-1 flex flex-wrap items-center gap-1 text-caption text-muted-foreground">
                         {article.questions.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="question" />{article.questions.length}</span>}
                         {article.comments.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="comment" />{article.comments.length}</span>}
                         {article.tags.map(tag => (
-                          <span key={tag.id} className="rounded bg-zinc-100 px-1 py-px text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{tag.tag}</span>
+                          <span key={tag.id} className="rounded bg-muted px-1 py-px text-zinc-600 dark:text-zinc-300">{tag.tag}</span>
                         ))}
                         <span className="min-w-0 truncate">{article.companies.length ? `${article.companies.slice(0, 3).map(c => c.ticker ?? c.name).join(' · ')} · ` : ''}{article.source.split(':')[0]}</span>
                       </span>
@@ -75,7 +75,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                           type="button"
                           onClick={() => { void removeFeedNotesOrch(article.tags.map(t => t.id)) }}
                           title="Remove from here (the article's questions and comments stay)"
-                          className="rounded-md p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          className="rounded-md p-1 hover:bg-muted"
                         >
                           <X className="h-3.5 w-3.5 text-zinc-400 hover:text-zinc-700" />
                         </button>

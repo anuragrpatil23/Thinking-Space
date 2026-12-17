@@ -99,7 +99,7 @@ export default function KitGalleryTabOrch() {
 function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <TabSectionBlock title={title}>
-      <p className="mx-1 -mt-0.5 max-w-[80ch] text-[12px] leading-relaxed text-zinc-500 dark:text-zinc-400">{note}</p>
+      <p className="mx-1 -mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
       {children}
     </TabSectionBlock>
   )
@@ -265,14 +265,14 @@ function AskView() {
           <TextAreaFieldBlock label="Question" value={question} onChange={setQuestion} rows={2} />
           <div><Button type="button" size="sm" className="gap-1.5" disabled={answer.busy || !question.trim()} onClick={() => void answer.run(question)}><Sparkles className="h-4 w-4" />{answer.busy ? 'Thinking…' : 'Ask'}</Button></div>
           {answer.error && <BannerBlock tone="bad" title="The AI could not answer">{answer.error}</BannerBlock>}
-          {answer.result && <LightMarkdownTextBlock text={answer.result} className="text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100" />}
+          {answer.result && <LightMarkdownTextBlock text={answer.result} className="text-body leading-relaxed text-foreground" />}
         </WorkspacePanelBlock>
       </Part>
 
       <Part title="Read the web" note="fetchTabWebJsonOrch. Read a public web address. In the desktop app the main process makes the request, so sites that refuse browser pages still answer.">
         <WorkspacePanelBlock className="flex items-center gap-3 p-4">
           <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
-          <span className="text-[13px] text-zinc-500 dark:text-zinc-400">
+          <span className="text-body text-muted-foreground">
             {weather.error ?? (weather.result ? `${weather.result.current?.temperature_2m ?? '—'} °C right now` : 'From open-meteo.com, which needs no key.')}
           </span>
         </WorkspacePanelBlock>
@@ -308,7 +308,7 @@ function ConnectView() {
         <SecretFieldBlock secret={key} label="Demo key (any text; it is only ever sent to httpbin.org)" />
         <div className="flex items-center gap-3">
           <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
-          <span className="text-[13px] text-zinc-500 dark:text-zinc-400">
+          <span className="text-body text-muted-foreground">
             {call.error ?? (call.result ? (call.result.ok ? 'The site accepted the key.' : `The site answered ${call.result.status}.`) : 'Write {{secret}} where the key goes; the app fills it in.')}
           </span>
         </div>

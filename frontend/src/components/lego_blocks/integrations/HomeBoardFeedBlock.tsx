@@ -352,7 +352,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
             figure={
               <>
                 {feed.length}
-                <span className="ml-1.5 text-[13px] font-normal tracking-normal text-muted-foreground">
+                <span className="ml-1.5 text-body font-normal tracking-normal text-muted-foreground">
                   {feed.length === 1 ? 'note' : 'notes'}
                 </span>
               </>
@@ -475,7 +475,7 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
           </button>
         )}
       </div>
-      {failed && <p className="mt-1.5 px-1 text-[12px] text-red-600">Couldn't save — try again</p>}
+      {failed && <p className="mt-1.5 px-1 text-label text-red-600">Couldn't save — try again</p>}
     </div>
   )
 }

@@ -257,7 +257,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
           <div className="flex items-center gap-2">
             <span
               className={cn(
-                'rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider',
+                'rounded-full px-2 py-0.5 text-micro font-medium uppercase tracking-wider',
                 pill.tone === 'good' && 'bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300',
                 pill.tone === 'warn' && 'bg-amber-500/15 dark:bg-amber-500/25 text-amber-700 dark:text-amber-300',
                 pill.tone === 'info' && 'bg-sky-500/15 dark:bg-sky-500/25 text-sky-700 dark:text-sky-300',
@@ -317,7 +317,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
               {feedback.state === 'running' ? 'Live output' : 'Last run output'}
             </div>
             {feedback.state === 'running' && (
-              <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-micro text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 streaming
               </span>
@@ -325,7 +325,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
           </div>
           <pre
             ref={liveLogRef}
-            className="max-h-72 overflow-y-auto bg-zinc-950 px-3 py-2 font-mono text-[11px] leading-snug text-zinc-100"
+            className="max-h-72 overflow-y-auto bg-zinc-950 px-3 py-2 font-mono text-caption leading-snug text-zinc-100"
           >
             {liveLog.length === 0
               ? <span className="text-zinc-500">(no output yet)</span>
@@ -350,7 +350,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Run history
           </div>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-micro text-muted-foreground">
             {transcriptsLoading ? 'loading…' : `${transcripts.length} run${transcripts.length === 1 ? '' : 's'}`}
           </span>
         </div>
@@ -373,10 +373,10 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
                       ? <ChevronDown className="h-3 w-3 shrink-0" />
                       : <ChevronRight className="h-3 w-3 shrink-0" />}
                     <span className="flex-1 font-mono">{formatTimestamp(t.startedAt)}</span>
-                    <span className="text-[10px] text-muted-foreground">{formatBytes(t.sizeBytes)}</span>
+                    <span className="text-micro text-muted-foreground">{formatBytes(t.sizeBytes)}</span>
                   </button>
                   {isOpen && (
-                    <pre className="max-h-72 overflow-y-auto bg-zinc-950 px-3 py-2 font-mono text-[11px] leading-snug whitespace-pre-wrap break-words text-zinc-100">
+                    <pre className="max-h-72 overflow-y-auto bg-zinc-950 px-3 py-2 font-mono text-caption leading-snug whitespace-pre-wrap break-words text-zinc-100">
                       {openTranscriptBody}
                     </pre>
                   )}

@@ -22,15 +22,15 @@ function chipLabel(f: OrganizerFilter): string {
  *  competed with the row titles below them for weight. Quiet outlines that firm
  *  up on hover say "controls" without shouting over the list they narrow. */
 export const ORGANIZER_STRIP_PILL =
-  'inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-transparent px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground'
+  'inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-transparent px-2.5 py-1 text-body font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground'
 
 // Dropdown buttons stay light; only a *selected* filter is dark (the chip).
 const DROPDOWN_PILL = ORGANIZER_STRIP_PILL
 // The count rides bare beside the label. A filled badge inside an outlined pill
 // was a second container for one number.
-const DROPDOWN_BADGE = 'text-[11px] leading-none tabular-nums text-muted-foreground/50'
+const DROPDOWN_BADGE = 'text-caption leading-none tabular-nums text-muted-foreground/50'
 const CHIP_PILL =
-  'inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1 text-[13px] font-medium text-background transition-opacity hover:opacity-85'
+  'inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1 text-body font-medium text-background transition-opacity hover:opacity-85'
 
 interface Props {
   groups: FilterGroup[]

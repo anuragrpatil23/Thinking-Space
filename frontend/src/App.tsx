@@ -2781,7 +2781,7 @@ function App() {
                                       event.stopPropagation()
                                       hideNavRailItemBlock(item.to)
                                     }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
+                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
                                   >
                                     ×
                                   </button>
@@ -2832,7 +2832,7 @@ function App() {
                                       event.stopPropagation()
                                       hideNavRailItemBlock(item.to)
                                     }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-[11px] font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
+                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-neutral-700 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
                                   >
                                     ×
                                   </button>
@@ -3090,7 +3090,7 @@ function App() {
             >
               <div className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
                 <div className="space-y-1">
-                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="px-2 pb-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Core
                   </div>
                   {primaryNavItems.map((item) => {
@@ -3148,7 +3148,7 @@ function App() {
                 </div>
 
                 <div className="mt-5 space-y-1">
-                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="px-2 pb-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     Workspace
                   </div>
                   {utilityNavItems.map((item) => {
@@ -3214,7 +3214,7 @@ function App() {
             mixBlendMode: 'normal',
           }}
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sync</p>
+          <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sync</p>
           <div className="mt-3 space-y-3">
             <div className="space-y-2">
               <Button
@@ -3240,7 +3240,7 @@ function App() {
                 Rebuild Index + Cache
               </Button>
 
-              <div className="rounded-lg bg-muted/40 p-2 text-[11px]">
+              <div className="rounded-lg bg-muted/40 p-2 text-caption">
                 <p className="text-muted-foreground">Sync Folder Root</p>
                 <p className="truncate font-mono text-foreground">
                   {(() => {
@@ -3308,10 +3308,10 @@ function App() {
                 Git Push
               </Button>
               {!gitSyncToolsSupported && (
-                <p className="px-1 text-[11px] text-muted-foreground">Git only supported in Electron desktop app.</p>
+                <p className="px-1 text-caption text-muted-foreground">Git only supported in Electron desktop app.</p>
               )}
 
-              <div className="rounded-lg bg-muted/40 p-2 text-[11px]">
+              <div className="rounded-lg bg-muted/40 p-2 text-caption">
                 <p className="text-muted-foreground">
                   Last Git Commit: <span className="text-foreground">{formatSyncTimestamp(lastGitCommitAt)}</span>
                 </p>
@@ -3342,7 +3342,7 @@ function App() {
             <div className="my-1 h-px bg-border" />
 
             <div className="space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI</p>
+              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI</p>
               <Button
                 type="button"
                 size="sm"
@@ -3356,7 +3356,7 @@ function App() {
                 <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                 AI Runs
                 {aiEngineStatus.running + aiEngineStatus.queued > 0 && (
-                  <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
+                  <span className="ml-auto text-micro tabular-nums text-muted-foreground">
                     {aiEngineStatus.running} ▸ {aiEngineStatus.queued}
                   </span>
                 )}
@@ -3367,7 +3367,7 @@ function App() {
             <div className="my-1 h-px bg-border" />
 
             <div className="space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Developer</p>
+              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">Developer</p>
               <Button
                 type="button"
                 size="sm"
@@ -3396,7 +3396,7 @@ function App() {
               if (!hasAnyError) return null
 
               return (
-                <div className="rounded-md bg-red-50 dark:bg-red-500/20 p-2 text-[10px] text-red-700 dark:text-red-300">
+                <div className="rounded-md bg-red-50 dark:bg-red-500/20 p-2 text-micro text-red-700 dark:text-red-300">
                   {(syncActionError || syncEntryErrors.length > 0) && (
                     <div>
                       <p className="font-semibold uppercase tracking-[0.12em]">Sync Errors</p>

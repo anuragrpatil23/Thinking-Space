@@ -255,7 +255,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
               behind it is still on screen and still correct — the file simply
               wasn't changed. */}
           {saveError && (
-            <p className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[13px] text-destructive">
+            <p className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-body text-destructive">
               {saveError}
             </p>
           )}
@@ -263,14 +263,14 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
           {/* One line of provenance under the title rather than a field grid:
               a task's date and ticket are context for reading it, not facts you
               came here to look up. */}
-          <p className="-mt-2 flex flex-wrap items-baseline gap-x-2 text-[12px] text-muted-foreground/70">
+          <p className="-mt-2 flex flex-wrap items-baseline gap-x-2 text-label text-muted-foreground/70">
             {detail.task.openedDate && (
               <span className="tabular-nums">
                 Opened {detail.task.openedDate}
                 {age && <span className="text-muted-foreground/50"> · {age} ago</span>}
               </span>
             )}
-            <span className="font-mono text-[11px] text-muted-foreground/50">{detail.task.ticket}</span>
+            <span className="font-mono text-caption text-muted-foreground/50">{detail.task.ticket}</span>
           </p>
 
           {/* The description edits as plain text and renders as markdown once
@@ -289,7 +289,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
               onCommit={saveDescription}
               placeholder="No body yet — the title may be the whole task…"
               ariaLabel="Description"
-              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[15px] leading-relaxed transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
+              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-title leading-relaxed transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
             />
             {descriptionChanged && (
               <div className="flex items-center gap-2">
@@ -305,11 +305,11 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                 <button
                   type="button"
                   onClick={() => setDescriptionDraft(detail.description ?? '')}
-                  className="text-[12px] text-muted-foreground/70 transition-colors hover:text-foreground"
+                  className="text-label text-muted-foreground/70 transition-colors hover:text-foreground"
                 >
                   Discard
                 </button>
-                <span className="text-[11px] text-muted-foreground/50">⌘↵</span>
+                <span className="text-caption text-muted-foreground/50">⌘↵</span>
               </div>
             )}
           </div>
@@ -328,7 +328,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                       {detail.task.tags.map(tag => (
                         <span
                           key={tag}
-                          className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-black/[0.03] py-1 pl-2.5 pr-1.5 text-[11px] text-foreground/80 dark:border-white/[0.08] dark:bg-white/[0.05]"
+                          className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-black/[0.03] py-1 pl-2.5 pr-1.5 text-caption text-foreground/80 dark:border-white/[0.08] dark:bg-white/[0.05]"
                         >
                           {tag}
                           <button
@@ -352,7 +352,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                       markdown={false}
                       placeholder="Add a tag…"
                       ariaLabel="Add a tag"
-                      className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-[13px] transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
+                      className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-body transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
                     />
                     <button
                       type="button"
@@ -368,7 +368,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                 {detail.fedInto && (
                   <div className="min-w-0">
                     <RailLabel>Fed into</RailLabel>
-                    <p className="mt-2 flex text-[13px]">
+                    <p className="mt-2 flex text-body">
                       <LinkTitle
                         title={detail.fedInto.title}
                         linkKey={detail.fedInto.key}
@@ -380,7 +380,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                 {detail.producedBy && (
                   <div className="min-w-0">
                     <RailLabel>Produced by</RailLabel>
-                    <p className="mt-2 flex text-[13px]">
+                    <p className="mt-2 flex text-body">
                       <LinkTitle
                         title={detail.producedBy.title}
                         linkKey={detail.producedBy.key}
@@ -396,7 +396,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                   // be calling it late for something it was never going to do.
                   // It sits in the grid's second column so the tags rail keeps
                   // its place whether or not the edges exist.
-                  <p className="min-w-0 self-end text-[13px] text-muted-foreground/55 sm:col-span-2">
+                  <p className="min-w-0 self-end text-body text-muted-foreground/55 sm:col-span-2">
                     {taskIsReferenceBlock(detail.task.categoryCode)
                       ? 'A record — nothing has drawn on it yet.'
                       : 'Nothing has fed on this yet — it is still open.'}
@@ -444,7 +444,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                 />
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-black/[0.05] px-3 py-2 dark:border-white/[0.06]">
-                <span className="flex items-center gap-2 text-[11px] text-muted-foreground/70">
+                <span className="flex items-center gap-2 text-caption text-muted-foreground/70">
                   <NoteAvatar author={null} size="sm" />
                   Adding as <span className="font-medium text-foreground/75">You</span>
                   <span className="text-muted-foreground/40">·</span>
@@ -468,7 +468,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                   <li key={`${comment.added_at ?? ''}-${index}`} className="flex items-start gap-3">
                     <NoteAvatar author={comment.added_by ?? null} />
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-baseline gap-2 text-[12px] leading-none">
+                      <p className="flex items-baseline gap-2 text-label leading-none">
                         <span className="font-medium text-foreground/85">{comment.added_by || 'You'}</span>
                         <span className="tabular-nums text-muted-foreground/55">
                           {comment.added_at?.slice(0, 10) || 'undated'}

@@ -125,14 +125,14 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
           const saved = rows.find(row => row.path)?.path
           if (saved) openFileCopyMenuBlock(event, opensDirectly ? { kind: 'file', path: saved } : { kind: 'folder', path: folderOfBlock(saved) })
         }}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
       >
         <span className="truncate">Value Line</span>
-        <span className="flex shrink-0 items-center gap-1 text-zinc-500 dark:text-zinc-400">
+        <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
           {latest
             ? (
               <>
-                {valueLineDueBlock(latest, new Date()) && <span className="text-[11px] text-amber-700 dark:text-amber-400" title="Older than one review cycle (about 13 weeks)">due ·</span>}
+                {valueLineDueBlock(latest, new Date()) && <span className="text-caption text-warning" title="Older than one review cycle (about 13 weeks)">due ·</span>}
                 {valueLineIssueLabelBlock(latest)}
               </>
             )
@@ -143,11 +143,11 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
       {expanded && (
         <div className="pb-1.5">
           {valueLine.available && (
-            <p className="px-4 pb-1 pl-7 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="px-4 pb-1 pl-7 text-caption text-muted-foreground">
               {valueLine.issueError
                 ? (
                   <>
-                    <span className="text-red-600 dark:text-red-400">{valueLine.issueError}</span>
+                    <span className="text-destructive">{valueLine.issueError}</span>
                     <button type="button" onClick={() => valueLine.loadIssues()} className="ml-2 text-sky-600 hover:text-sky-700 dark:text-sky-400">Try again</button>
                   </>
                 )
@@ -175,7 +175,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                     title={row.path ? 'Open' : 'Download from the library and open'}
                     className={cn(
                       'flex w-full items-center justify-between gap-3 px-4 py-1.5 pl-7 text-left text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
-                      row.path ? 'text-zinc-700 hover:text-zinc-900 dark:text-zinc-200' : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+                      row.path ? 'text-zinc-700 hover:text-zinc-900 dark:text-zinc-200' : 'text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200',
                     )}
                   >
                     <span className="truncate">{row.label}</span>
@@ -206,9 +206,9 @@ function EarningsCallsRowBlock({ calls, sync, expanded, onToggle, onOpenFile }: 
   if (calls.length === 0) {
     const note = sync.checking ? 'Fetching…' : sync.notCovered ? 'Not covered' : null
     return note ? (
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 px-4 py-2.5 text-[13px] last:border-b-0 dark:border-zinc-800">
+      <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 px-4 py-2.5 text-body last:border-b-0 dark:border-zinc-800">
         <span>Earnings calls</span>
-        <span className="text-zinc-500 dark:text-zinc-400">{note}</span>
+        <span className="text-muted-foreground">{note}</span>
       </div>
     ) : null
   }
@@ -219,10 +219,10 @@ function EarningsCallsRowBlock({ calls, sync, expanded, onToggle, onOpenFile }: 
         aria-expanded={calls.length > 1 ? expanded : undefined}
         onClick={() => (calls.length === 1 ? onOpenFile(calls[0].path) : onToggle())}
         onContextMenu={(event) => openFileCopyMenuBlock(event, calls.length === 1 ? { kind: 'file', path: calls[0].path } : { kind: 'folder', path: folderOfBlock(calls[0].path) })}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
       >
         <span className="truncate">Earnings calls</span>
-        <span className="flex shrink-0 items-center gap-1 text-zinc-500 dark:text-zinc-400">
+        <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
           {valueLineIssueLabelBlock(calls[0])}
           {calls.length > 1 && <span className="tabular-nums text-zinc-400"> · {calls.length}</span>}
           {calls.length > 1 && <ChevronRight className={cn('h-3.5 w-3.5 opacity-60 transition-transform', expanded && 'rotate-90')} />}
@@ -272,10 +272,10 @@ function FoldRowBlock({ label, newest, count, expanded, onToggle, onOpenOnly, on
         aria-expanded={folds ? expanded : undefined}
         onClick={() => (folds ? onToggle() : onOpenOnly?.())}
         onContextMenu={onContextMenu}
-        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+        className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
       >
         <span className="truncate">{label}</span>
-        <span className="flex shrink-0 items-center gap-1 text-zinc-500 dark:text-zinc-400">
+        <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
           {newest}
           {count > 1 && <span className="tabular-nums text-zinc-400"> · {count}</span>}
           {folds && <ChevronRight className={cn('h-3.5 w-3.5 opacity-60 transition-transform', expanded && 'rotate-90')} />}
@@ -302,13 +302,13 @@ function FilingItemBlock({ f, state, onRead }: { f: SecFilingBlock; state: 'idle
         <span className="min-w-0 flex-1">
           <span className="block truncate text-zinc-800 dark:text-zinc-200">{title}</span>
           {(covers || state === 'reading' || failed) && (
-            <span className={cn('block truncate text-[11px]', failed ? 'text-red-600 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400')}>
+            <span className={cn('block truncate text-caption', failed ? 'text-destructive' : 'text-muted-foreground')}>
               {state === 'reading' ? 'Fetching from the SEC…' : failed ? state : covers}
             </span>
           )}
         </span>
         <span className="shrink-0 text-right">
-          <span className="block tabular-nums text-zinc-500 dark:text-zinc-400">{shortDayBlock(f.date)}</span>
+          <span className="block tabular-nums text-muted-foreground">{shortDayBlock(f.date)}</span>
           <span className="block text-[10.5px] text-zinc-400 dark:text-zinc-500">{f.form}</span>
         </span>
       </button>
@@ -347,7 +347,7 @@ function SecFilingsRowBlock({ filings, companyFolder, ticker, expanded, onToggle
       {reports.map(item)}
       {news.length > 0 && (
         <li>
-          <button type="button" onClick={() => setNewsOpen(v => !v)} aria-expanded={newsOpen} className={cn(FOLD_ITEM_CLASS, 'items-center text-zinc-500 dark:text-zinc-400')}>
+          <button type="button" onClick={() => setNewsOpen(v => !v)} aria-expanded={newsOpen} className={cn(FOLD_ITEM_CLASS, 'items-center text-muted-foreground')}>
             <span className="flex-1">Company news <span className="tabular-nums text-zinc-400">{news.length}</span></span>
             <ChevronRight className={cn('h-3 w-3 opacity-60 transition-transform', newsOpen && 'rotate-90')} />
           </button>
@@ -390,9 +390,9 @@ function OptionPricesRowBlock({ months, expanded, onToggle, onOpenFile, onShowTa
   if (onShowTable) {
     return (
       <div className="border-b border-zinc-200/70 last:border-b-0 dark:border-zinc-800">
-        <button type="button" onClick={onShowTable} className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
+        <button type="button" onClick={onShowTable} className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
           <span className="truncate">Options</span>
-          <span className="flex shrink-0 items-center gap-1 text-zinc-500 dark:text-zinc-400">
+          <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
             {monthLabelBlock(months[0].name)}
             <ChevronRight className="h-3.5 w-3.5 opacity-60" />
           </span>
@@ -474,10 +474,10 @@ function ResearchPanelBlock({ reports, calls, filings, annualReports, optionMont
               aria-expanded={expanded}
               onClick={() => toggle(group.label)}
               onContextMenu={(event) => { if (group.files[0]) openFileCopyMenuBlock(event, { kind: 'folder', path: folderOfBlock(group.files[0].path) }) }}
-              className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+              className="ltm-motion-fast flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-body transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
             >
               <span className="truncate">{group.label}</span>
-              <span className="flex shrink-0 items-center gap-1 text-zinc-500 dark:text-zinc-400">
+              <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
                 {group.files.length}
                 <ChevronRight className={cn('h-3.5 w-3.5 opacity-60 transition-transform', expanded && 'rotate-90')} />
               </span>
@@ -520,7 +520,7 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
 }) {
   const through = new Date(`${record.throughStatement}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   return (
-    <WorkspacePanelBlock className="px-4 py-3.5 text-[13px]">
+    <WorkspacePanelBlock className="px-4 py-3.5 text-body">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">Track record</span>
         <span className="text-xs text-zinc-400" title="From the Webull statements; re-run webull_statements_to_csv.py for newer ones">through {through}</span>
@@ -531,12 +531,12 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
         {record.stock && (
           <div className="py-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-zinc-500 dark:text-zinc-400">Shares</span>
-              <span className={cn('font-medium tabular-nums', record.stock.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+              <span className="text-muted-foreground">Shares</span>
+              <span className={cn('font-medium tabular-nums', record.stock.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
                 {f9SignedMoneyKBlock(record.stock.net)}
               </span>
             </div>
-            <p className="mt-0.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
               bought ${Math.round(record.stock.bought).toLocaleString('en-US')} · sold ${Math.round(record.stock.sold).toLocaleString('en-US')} · held ${Math.round(record.stock.held).toLocaleString('en-US')}
             </p>
           </div>
@@ -651,7 +651,7 @@ export default function WebullCompanyPageBlock({
           {executionRoot && ticker && <TickerLogoBlock ticker={ticker} executionRoot={executionRoot} className="h-11 w-11 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)]" />}
           <div className="min-w-0">
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{ticker || displayName}</h1>
-            <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">{sublineParts.join(' · ')}</p>
+            <p className="mt-0.5 text-body text-muted-foreground">{sublineParts.join(' · ')}</p>
           </div>
         </div>
         {price !== null && (
@@ -665,24 +665,24 @@ export default function WebullCompanyPageBlock({
                 {fromMid !== null && mid && range ? (
                   <CursorTooltipBlock instant content={`${fromMid >= 0 ? '+' : '−'}${formatPriceBlock(Math.abs(fromMid))} from your range mid of ${formatPriceBlock(mid)}`}>
                     <div className="cursor-default">
-                      <p className={cn('text-[15px] font-medium leading-tight', fromMid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+                      <p className={cn('text-title font-medium leading-tight', fromMid >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
                         {fromMid >= 0 ? '+' : '−'}{Math.abs(Math.round((fromMid / mid) * 100))}%
                       </p>
-                      <p className="text-[10px] leading-snug text-zinc-500 dark:text-zinc-400">{fromMid >= 0 ? 'above' : 'below'} your range</p>
-                      <p className="text-[10px] leading-snug text-zinc-500 dark:text-zinc-400">{formatPriceBlock(range.low)} to {formatPriceBlock(range.high)}</p>
+                      <p className="text-micro leading-snug text-muted-foreground">{fromMid >= 0 ? 'above' : 'below'} your range</p>
+                      <p className="text-micro leading-snug text-muted-foreground">{formatPriceBlock(range.low)} to {formatPriceBlock(range.high)}</p>
                     </div>
                   </CursorTooltipBlock>
                 ) : null}
                 {yearHigh && yearHigh.price > 0 && price < yearHigh.price && (
                   <CursorTooltipBlock instant content={`−${formatPriceBlock(yearHigh.price - price)} from the high of ${formatPriceBlock(yearHigh.price)}`}>
                     <div className="cursor-default">
-                      <p className="text-[15px] font-medium leading-tight text-red-600 dark:text-red-400">−{Math.round((1 - price / yearHigh.price) * 100)}%</p>
-                      <p className="text-[10px] leading-snug text-zinc-500 dark:text-zinc-400">below its high</p>
-                      <p className="text-[10px] leading-snug text-zinc-500 dark:text-zinc-400">
+                      <p className="text-title font-medium leading-tight text-destructive">−{Math.round((1 - price / yearHigh.price) * 100)}%</p>
+                      <p className="text-micro leading-snug text-muted-foreground">below its high</p>
+                      <p className="text-micro leading-snug text-muted-foreground">
                         {formatPriceBlock(yearHigh.price)} on {new Date(`${yearHigh.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
                       {yearHigh.daysAgo > 0 && (
-                        <p className="text-[10px] leading-snug text-zinc-500 dark:text-zinc-400">{yearHigh.daysAgo} trading {yearHigh.daysAgo === 1 ? 'day' : 'days'} ago</p>
+                        <p className="text-micro leading-snug text-muted-foreground">{yearHigh.daysAgo} trading {yearHigh.daysAgo === 1 ? 'day' : 'days'} ago</p>
                       )}
                     </div>
                   </CursorTooltipBlock>
@@ -690,7 +690,7 @@ export default function WebullCompanyPageBlock({
               </div>
             )}
             {(priceStale || !current?.date) && (
-              <p className="text-[13px] font-medium text-amber-600 dark:text-amber-400">
+              <p className="text-body font-medium text-amber-600 dark:text-amber-400">
                 {current?.date ? `Price from ${formatDateBlock(current.date)} · stale` : 'Price date unknown'}
               </p>
             )}
@@ -707,7 +707,7 @@ export default function WebullCompanyPageBlock({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {PrivateCompanyPanelsBlock && executionRoot && ticker
             ? <WorkspaceSegmentedBlock ariaLabel="Price chart" value={priceChart} onChange={setPriceChart} options={[{ value: 'price' as const, label: 'Price' }, { value: 'range' as const, label: '365-day range' }]} />
-            : <span className="text-[13px] font-semibold">Price</span>}
+            : <span className="text-body font-semibold">Price</span>}
           <WorkspaceSegmentedBlock
             ariaLabel="Price window"
             value={priceWindow}
@@ -735,10 +735,10 @@ export default function WebullCompanyPageBlock({
 
       <div className="flex min-w-0 flex-col gap-4 lg:row-start-1 lg:col-start-2">
         {holding && (
-          <WorkspacePanelBlock className="flex-1 px-5 pb-3 pt-[18px] text-[13px]">
+          <WorkspacePanelBlock className="flex-1 px-5 pb-3 pt-[18px] text-body">
             <p className="font-semibold">Holding</p>
             <p className="mt-2.5 text-2xl font-semibold tabular-nums">{holding.totalCost}</p>
-            <p className="mb-1.5 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Total cost · {holding.portfolioShare} of portfolio</p>
+            <p className="mb-1.5 mt-0.5 text-xs text-muted-foreground">Total cost · {holding.portfolioShare} of portfolio</p>
             <WorkspaceFactRowBlock divided label="Stock" value={holding.stockCost} sub={`${holding.stockShare} of cost`} />
             <WorkspaceFactRowBlock label="Options" value={holding.optionCost} sub={`${holding.optionShare} of cost`} />
             <WorkspaceFactRowBlock divided label="Open P/L" value={holding.pl} sub={holding.plReturn} tone={holding.plTone} />
@@ -810,14 +810,14 @@ export default function WebullCompanyPageBlock({
       <aside aria-label={`${ticker} details`} className="flex min-w-0 flex-col gap-4 self-start">
         {trackRecord && <TrackRecordPanelBlock record={trackRecord} reportPath={reportPath} onOpenFile={onOpenFile} />}
 
-        <WorkspacePanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-[13px]">
+        <WorkspacePanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-body">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Study</span>
             {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">Open</button>}
           </div>
           {study ? (
             <>
-              {study.statusRaw && <p className="mt-1 text-zinc-500 dark:text-zinc-400">“{study.statusRaw}”</p>}
+              {study.statusRaw && <p className="mt-1 text-muted-foreground">“{study.statusRaw}”</p>}
               {range && rangePosition !== null && (
                 <>
                   <div className="relative mt-3.5 h-1.5 rounded-full bg-emerald-500/15">

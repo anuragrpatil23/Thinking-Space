@@ -80,11 +80,11 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
   return (
     <div className="mb-4 rounded-lg border border-border/60 bg-muted/20 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sections</h3>
+        <h3 className="text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sections</h3>
         {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground/60" />}
       </div>
 
-      {error && <p className="mb-2 text-[11px] text-destructive">{error}</p>}
+      {error && <p className="mb-2 text-caption text-destructive">{error}</p>}
 
       <ul className="space-y-1">
         {sections.map((s, i) => {
@@ -124,7 +124,7 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
               />
 
               <span
-                className="shrink-0 text-[11px] tabular-nums text-muted-foreground/50"
+                className="shrink-0 text-caption tabular-nums text-muted-foreground/50"
                 title={`${s.count} undertaking${s.count === 1 ? '' : 's'} filed here`}
               >
                 {s.count}
@@ -144,7 +144,7 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
           )
         })}
         {!loading && sections.length === 0 && (
-          <li className="px-2 py-1 text-[11px] text-muted-foreground/50">No sections yet — add the first below.</li>
+          <li className="px-2 py-1 text-caption text-muted-foreground/50">No sections yet — add the first below.</li>
         )}
       </ul>
 

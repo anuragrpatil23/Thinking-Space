@@ -352,7 +352,7 @@ function GoogleDocDocumentBlock({
                   onClick={() => setShowSettings(v => !v)}
                   className={cn(
                     'inline-flex items-center gap-1 border border-border font-medium transition-colors',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
                     showSettings ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
@@ -370,7 +370,7 @@ function GoogleDocDocumentBlock({
                   }}
                   className={cn(
                     'border border-border font-medium hover:bg-muted',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
                   )}
                 >
                   Cancel
@@ -381,7 +381,7 @@ function GoogleDocDocumentBlock({
                   disabled={saving || !hasChanges}
                   className={cn(
                     'inline-flex items-center gap-1 border border-border/70 font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
                   )}
                 >
                   <Save className="h-3.5 w-3.5" />
@@ -396,7 +396,7 @@ function GoogleDocDocumentBlock({
               disabled={!canOpenGoogleDocs}
               className={cn(
                 'inline-flex items-center gap-1 border border-border font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-                isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
               )}
               title={openUrl
                 ? 'Open in Google Docs'
@@ -414,7 +414,7 @@ function GoogleDocDocumentBlock({
               disabled={!canOpenInSystem}
               className={cn(
                 'inline-flex items-center gap-1 border border-border font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-                isIosPhone ? 'h-7 rounded-md px-2 text-[11px]' : 'rounded-lg px-2.5 py-1 text-xs',
+                isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
               )}
               title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
             >
@@ -491,7 +491,7 @@ function GoogleDocDocumentBlock({
                       className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-xs last:border-b-0 hover:bg-muted/60"
                     >
                       <span className="min-w-0 truncate">{item.name}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">{item.id.slice(0, 8)}</span>
+                      <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
                     </button>
                   ))}
                 </div>
@@ -505,7 +505,7 @@ function GoogleDocDocumentBlock({
             )}
 
             {!hasGoogleConnection && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-caption text-muted-foreground">
                 Connect Google in Settings {'>'} Google Docs and Sheets only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
               </div>
             )}

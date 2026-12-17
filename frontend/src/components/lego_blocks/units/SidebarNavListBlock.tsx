@@ -33,7 +33,7 @@ export function SidebarNavSectionHeaderBlock({ children, className }: {
       // px-8 lines the header text up with the row labels (card inset 5 +
       // row padding 3), which is the alignment that makes a grouped list read
       // as one column instead of two.
-      'px-8 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80',
+      'px-8 pb-1 pt-4 text-micro font-semibold uppercase tracking-[0.1em] text-muted-foreground/80',
       className,
     )}>
       {children}
@@ -80,7 +80,7 @@ export function SidebarNavRowBlock({
       aria-current={selected ? 'true' : undefined}
       className={cn(
         'ltm-motion-fast relative flex min-h-[30px] w-full items-center gap-2 px-3 py-1',
-        'text-left text-[13px] transition-colors',
+        'text-left text-body transition-colors',
         // Hairline inset to the label, not the card edge — the iOS separator
         // rule. `last:` drops it so the card bottom is one clean edge.
         // A filled row supplies its own edge, so it drops the hairline it
@@ -98,7 +98,7 @@ export function SidebarNavRowBlock({
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {trailing !== undefined && trailing !== null && (
         <span className={cn(
-          'shrink-0 text-[12px] tabular-nums',
+          'shrink-0 text-label tabular-nums',
           selected ? 'text-background/70' : 'text-muted-foreground',
         )}>{trailing}</span>
       )}

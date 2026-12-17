@@ -116,7 +116,7 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
           <div><Button type="button" size="sm" disabled={!entry.trim()} onClick={() => void addEntry()}>Add entry</Button></div>
         </WorkspacePanelBlock>
         {care.entries.length === 0 ? (
-          <p className="mx-1 text-zinc-500 dark:text-zinc-400">Nothing written yet.</p>
+          <p className="mx-1 text-muted-foreground">Nothing written yet.</p>
         ) : (
           <WorkspacePanelBlock className="p-4">
             <TimelineBlock items={[...care.entries].reverse().map(item => ({ key: item.id, day: item.day ?? plant.created.slice(0, 10), title: item.text }))} />

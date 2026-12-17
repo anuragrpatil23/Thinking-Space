@@ -182,7 +182,7 @@ export default function AppTabsBlock({
                         type="button"
                         onClick={() => onSelectTab(tab.id)}
                         ref={active ? activeTabButtonRef : null}
-                        className="min-w-0 flex-1 truncate text-left text-[12px] font-medium"
+                        className="min-w-0 flex-1 truncate text-left text-label font-medium"
                         title={tab.label}
                         aria-current={active ? 'page' : undefined}
                       >

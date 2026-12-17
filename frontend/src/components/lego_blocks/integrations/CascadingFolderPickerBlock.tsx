@@ -390,7 +390,7 @@ export default function CascadingFolderPicker({
           </button>
         </div>
         {customSegments.length > 0 && (
-          <p className="text-[11px] text-muted-foreground/70">
+          <p className="text-caption text-muted-foreground/70">
             Appended: {customSegments.join(' / ')}
           </p>
         )}
@@ -403,12 +403,12 @@ export default function CascadingFolderPicker({
             {destinationPath}
           </p>
           {requiredSuffixPath && (
-            <p className="text-[11px] text-muted-foreground/70 break-all">
+            <p className="text-caption text-muted-foreground/70 break-all">
               Required folder suffix: {requiredSuffixPath}
             </p>
           )}
           {destinationStateLabel && (
-            <p className="text-[11px] text-muted-foreground/70 break-all">
+            <p className="text-caption text-muted-foreground/70 break-all">
               {destinationStateLabel}
             </p>
           )}

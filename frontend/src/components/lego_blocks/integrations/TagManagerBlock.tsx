@@ -38,7 +38,7 @@ export function TagDisclosureButtonBlock({
       {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
       <span>{label}</span>
       {typeof count === 'number' && (
-        <span className="rounded-full border border-border/70 bg-muted/40 px-1.5 py-0 text-[10px] text-muted-foreground">
+        <span className="rounded-full border border-border/70 bg-muted/40 px-1.5 py-0 text-micro text-muted-foreground">
           {count}
         </span>
       )}
@@ -90,7 +90,7 @@ export function TagListEditorBlock({
 
   return (
     <div className={cn('space-y-2', className)}>
-      {heading && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{heading}</p>}
+      {heading && <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">{heading}</p>}
 
       {tags.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
@@ -98,7 +98,7 @@ export function TagListEditorBlock({
             <span
               key={`tag-chip-${tag}`}
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]',
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption',
                 tagColorClassBlock(tag, chipVariant),
               )}
               style={tagColorStyleBlock(tag, chipVariant, tagColors?.[tagLookupKeyBlock(tag)])}
@@ -185,8 +185,8 @@ export function TagPresetSelectorBlock({
     <div className={cn('space-y-2', className)}>
       {(heading || description) && (
         <div className="flex items-center justify-between gap-2">
-          {heading ? <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{heading}</p> : <span />}
-          {description ? <p className="text-[10px] text-muted-foreground">{description}</p> : null}
+          {heading ? <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">{heading}</p> : <span />}
+          {description ? <p className="text-micro text-muted-foreground">{description}</p> : null}
         </div>
       )}
 
@@ -199,7 +199,7 @@ export function TagPresetSelectorBlock({
               <button
                 key={`preset-tag-chip-${tag}`}
                 type="button"
-                className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] transition-colors', toneClass)}
+                className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-caption transition-colors', toneClass)}
                 style={tagColorStyleBlock(tag, selected ? 'selected' : 'unselected', tagColors?.[tagLookupKeyBlock(tag)])}
                 onClick={() => onToggleTag(tag)}
                 disabled={disabled || busy}

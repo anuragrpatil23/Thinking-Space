@@ -634,7 +634,7 @@ function formatAccountDescriptorBlock(entry: WebullAccountLabelEntryBlock): stri
 
 // Pastel account chip colors by account type, so a renamed account keeps its color: Roth IRA = bright amber, any other = soft blue.
 function accountPillClassBlock(accountClass: string | null): string {
-  const base = 'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium'
+  const base = 'inline-flex items-center rounded-full px-2 py-0.5 text-micro font-medium'
   const color: ChipColorBlock = (accountClass ?? '').toUpperCase() === 'ROTH_IRA' ? 'amber' : 'sky'
   return `${base} ${chipColorClassBlock(color)}`
 }
@@ -1829,7 +1829,7 @@ export default function WebullWorkspaceBlock({
           {name}
           {Mark && markPath && <Suspense fallback={null}><Mark filePath={markPath} /></Suspense>}
         </span>
-        {sub && <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{sub}</span>}
+        {sub && <span className="block text-caption text-muted-foreground">{sub}</span>}
       </>
     )
   }, [backlogTableModel.positionRefByNodeUuid, executionRoot])
@@ -1858,7 +1858,7 @@ export default function WebullWorkspaceBlock({
             payload?.account_number ?? payload?.accountNumber,
           )
           return accountLabel ? (
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">{accountLabel}</span>
+            <span className="text-xs text-muted-foreground">{accountLabel}</span>
           ) : null
         },
       },
@@ -1882,7 +1882,7 @@ export default function WebullWorkspaceBlock({
                 {new Date(`${expiry}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
               {metadata.webull_position_status !== 'archived' && (
-                <span className={cn('block text-[11px] tabular-nums', days <= 30 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400')}>
+                <span className={cn('block text-caption tabular-nums', days <= 30 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
                   {days < 0 ? 'expired' : days === 0 ? 'today' : `in ${days}d · ${businessDays} business days`}
                 </span>
               )}
@@ -1940,7 +1940,7 @@ export default function WebullWorkspaceBlock({
           const payload = metadata.webull_position_payload as Record<string, unknown> | undefined
           const value = firstNumberBlock(node.type === 'program' ? metadata.webull_total_unrealized_profit_loss : payload?.unrealized_profit_loss)
           return (
-            <span className={cn('tabular-nums', value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-red-600 dark:text-red-400')}>
+            <span className={cn('tabular-nums', value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-destructive')}>
               {formatCurrencyBlock(value)}
             </span>
           )
@@ -1978,11 +1978,11 @@ export default function WebullWorkspaceBlock({
             paid = r ? r.worth - r.made : 0
           }
           if (!r) return null
-          const tone = r.made >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+          const tone = r.made >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
           return (
             <span className={cn('block leading-tight tabular-nums', node.type === 'program' && 'font-semibold')} title={`Worth about ${formatCurrencyBlock(r.worth)}, against ${formatCurrencyBlock(paid)} paid`}>
               <span className={cn('block', tone)}>{r.made >= 0 ? '+' : '−'}{formatCurrencyBlock(Math.abs(r.made))}</span>
-              {paid > 0 && <span className={cn('block text-[11px] font-normal', tone)}>{r.made >= 0 ? '+' : '−'}{Math.abs((r.made / paid) * 100).toFixed(Math.abs(r.made / paid) < 0.1 ? 1 : 0)}%</span>}
+              {paid > 0 && <span className={cn('block text-caption font-normal', tone)}>{r.made >= 0 ? '+' : '−'}{Math.abs((r.made / paid) * 100).toFixed(Math.abs(r.made / paid) < 0.1 ? 1 : 0)}%</span>}
             </span>
           )
         },
@@ -2080,7 +2080,7 @@ export default function WebullWorkspaceBlock({
           if (own) return own
           const value = firstNumberBlock(asMetadataRecordBlock(node).webull_closed_result)
           return (
-            <span className={cn(value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-red-600 dark:text-red-400')}>
+            <span className={cn(value !== null && value > 0 && 'text-emerald-600 dark:text-emerald-400', value !== null && value < 0 && 'text-destructive')}>
               {formatCurrencyBlock(value)}
             </span>
           )
@@ -2474,7 +2474,7 @@ export default function WebullWorkspaceBlock({
                 ]
                 if (notices.length === 0) return null
                 return (
-                  <ul className="space-y-1.5 rounded-lg bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+                  <ul className="space-y-1.5 rounded-lg bg-amber-50 px-3 py-2.5 text-label text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
                     {notices.map(notice => (
                       <li key={notice} className="flex gap-2">
                         <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
@@ -2527,11 +2527,11 @@ export default function WebullWorkspaceBlock({
                   },
                 ] as Array<{ title: string; rows: Array<[string, string]> }>).map(group => (
                   <div key={group.title} className="min-w-0 rounded-lg bg-zinc-50 px-3 py-2.5 dark:bg-zinc-800/50">
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.02em] text-zinc-500 dark:text-zinc-400">{group.title}</p>
+                    <p className="mb-1 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{group.title}</p>
                     <dl>
                       {group.rows.map(([label, value]) => (
                         <div key={label} className="flex items-baseline justify-between gap-3 py-1">
-                          <dt className="shrink-0 text-zinc-500 dark:text-zinc-400">{label}</dt>
+                          <dt className="shrink-0 text-muted-foreground">{label}</dt>
                           <dd className={cn('min-w-0 break-all text-right text-zinc-800 dark:text-zinc-200', value === 'Not requested' && 'text-zinc-400 dark:text-zinc-500')}>{value}</dd>
                         </div>
                       ))}
@@ -2542,16 +2542,16 @@ export default function WebullWorkspaceBlock({
 
               {attempts.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.02em] text-zinc-500 dark:text-zinc-400">Sync log</p>
-                  <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-[11px] leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{attempts.join('\n')}</pre>
+                  <p className="mb-1 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">Sync log</p>
+                  <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-caption leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{attempts.join('\n')}</pre>
                 </div>
               )}
               <details className="group/raw">
-                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] text-sky-600 hover:text-sky-700 dark:text-sky-400 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label text-sky-600 hover:text-sky-700 dark:text-sky-400 [&::-webkit-details-marker]:hidden">
                   <ChevronRight className="h-3 w-3 transition-transform group-open/raw:rotate-90" />
                   Raw account positions payloads
                 </summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-[11px] leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{toJsonBlock({
+                <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-caption leading-5 text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-300">{toJsonBlock({
                   accountPositionsLegacy,
                   assetsPositions,
                 })}</pre>
@@ -2561,7 +2561,7 @@ export default function WebullWorkspaceBlock({
 
   const nativeSnapshotNotice = liveRefreshAvailable ? null : `${fetchedAt ? `Updated ${new Date(fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} ` : ''}from saved snapshot`
   const nativeFooter = (
-    <p className="flex flex-wrap items-center justify-end gap-1.5 text-right text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+    <p className="flex flex-wrap items-center justify-end gap-1.5 text-right text-caption leading-relaxed text-muted-foreground">
       {nativeSnapshotNotice ? (
         <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-amber-100 px-2 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" title="Live Webull sync runs in the Electron app; these numbers are from the last saved sync.">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />

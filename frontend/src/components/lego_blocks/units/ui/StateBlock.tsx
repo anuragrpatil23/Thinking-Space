@@ -36,7 +36,7 @@ export function EmptyStateBlock({
       </div>
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
-        {description && <p className="mx-auto mt-1 max-w-[42ch] text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
         <Button type="button" size="sm" onClick={action.onClick} className="mt-1 gap-1.5">
@@ -77,7 +77,7 @@ export function ErrorStateBlock({
       <XCircle className="h-6 w-6 text-red-500" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
-        {description && <p className="mx-auto mt-1 max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {onRetry && (
         <Button type="button" size="sm" variant="outline" onClick={onRetry} className="gap-1.5">
@@ -95,7 +95,7 @@ const BANNER_TONE: Record<BannerToneBlock, { box: string; icon: ComponentType<{ 
   info: { box: 'border-border/70 bg-muted/40', icon: Info, iconClass: 'text-muted-foreground' },
   good: { box: 'border-emerald-500/30 bg-emerald-500/[0.06]', icon: CheckCircle2, iconClass: 'text-emerald-600 dark:text-emerald-400' },
   warn: { box: 'border-amber-500/40 bg-amber-500/[0.07]', icon: AlertTriangle, iconClass: 'text-amber-600 dark:text-amber-400' },
-  bad: { box: 'border-red-500/40 bg-red-500/[0.06]', icon: XCircle, iconClass: 'text-red-600 dark:text-red-400' },
+  bad: { box: 'border-red-500/40 bg-red-500/[0.06]', icon: XCircle, iconClass: 'text-destructive' },
 }
 
 /** A message that stays on the page until its cause is gone (a notice is for one that passes). */
@@ -114,7 +114,7 @@ export function BannerBlock({
   return (
     <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-xl border px-3.5 py-3', box)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} />
-      <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-foreground">
+      <div className="min-w-0 flex-1 text-body leading-relaxed text-foreground">
         {title && <p className="font-medium">{title}</p>}
         {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{children}</div>}
       </div>
@@ -219,7 +219,7 @@ export function ProgressBarBlock({
   return (
     <div>
       {(label || detail) && (
-        <div className="mb-1 flex items-baseline justify-between gap-3 text-[12px]">
+        <div className="mb-1 flex items-baseline justify-between gap-3 text-label">
           {label && <span className="font-medium text-foreground">{label}</span>}
           {detail && <span className="tabular-nums text-muted-foreground">{detail}</span>}
         </div>

@@ -15,7 +15,7 @@ export default function AiEngineStatusCardBlock({ status }: { status: AiEngineSt
   const failure = engine.lastFailure
   const speed = describeEngineSpeedBlock(engine.speed, recentTokensPerSecond)
   return (
-    <div className="space-y-1 rounded-md bg-muted/30 px-2.5 py-2 text-[11px] text-muted-foreground">
+    <div className="space-y-1 rounded-md bg-muted/30 px-2.5 py-2 text-caption text-muted-foreground">
       <div className="flex items-center gap-1.5">
         <span>Engine:</span>
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ENGINE_DOT_CLASS[view.tone])} />

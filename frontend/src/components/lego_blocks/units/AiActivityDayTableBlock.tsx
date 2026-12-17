@@ -442,7 +442,7 @@ export default function AiActivityDayTableBlock({
             {heading ?? title}
           </h4>
           {summary && (
-            <p className="text-[11px] text-muted-foreground/80">{summary}</p>
+            <p className="text-caption text-muted-foreground/80">{summary}</p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -451,7 +451,7 @@ export default function AiActivityDayTableBlock({
               the ones that are not. The confirmation stays: a clipboard write
               that says nothing is indistinguishable from one that failed. */}
           {copied && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-[10px] text-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-micro text-foreground">
               <Check className="h-2.5 w-2.5" />
               Copied
             </span>
@@ -494,7 +494,7 @@ export default function AiActivityDayTableBlock({
             </colgroup>
             )}
             <thead className={stacked ? 'hidden' : undefined}>
-              <tr className="border-b border-border/30 text-left text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border/30 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground">
                 <th className="px-3 py-1.5 font-medium">Time</th>
                 <th className="px-3 py-1.5 text-right font-medium">Duration</th>
                 <th className="px-3 py-1.5 font-medium">Project</th>
@@ -538,7 +538,7 @@ export default function AiActivityDayTableBlock({
                     <Fragment key={c.key}>
                       {showDivider && (
                         <tr className={cn('border-y border-border/30 bg-muted/20', stacked && 'block')}>
-                          <td colSpan={5} className={cn('px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground', stacked && 'block')}>
+                          <td colSpan={5} className={cn('px-3 py-1 text-micro uppercase tracking-[0.12em] text-muted-foreground', stacked && 'block')}>
                             {fmtDividerDate(rowDate)}
                             {anchorDateIso && rowDate > anchorDateIso && (
                               <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
@@ -595,7 +595,7 @@ export default function AiActivityDayTableBlock({
                       className={cn(
                         'whitespace-nowrap tabular-nums',
                         stacked
-                          ? 'col-start-1 row-start-3 text-[11px] text-muted-foreground'
+                          ? 'col-start-1 row-start-3 text-caption text-muted-foreground'
                           : 'px-3 py-1.5 text-foreground/80',
                       )}
                     >
@@ -605,7 +605,7 @@ export default function AiActivityDayTableBlock({
                       className={cn(
                         'whitespace-nowrap text-right tabular-nums',
                         stacked
-                          ? 'col-start-2 row-start-1 text-[13px] text-foreground/80'
+                          ? 'col-start-2 row-start-1 text-body text-foreground/80'
                           : 'px-3 py-1.5 text-foreground/70',
                       )}
                     >
@@ -613,7 +613,7 @@ export default function AiActivityDayTableBlock({
                     </td>
                     <td
                       className={
-                        stacked ? 'col-start-1 row-start-1 min-w-0 text-[13px] font-medium' : 'px-3 py-1.5'
+                        stacked ? 'col-start-1 row-start-1 min-w-0 text-body font-medium' : 'px-3 py-1.5'
                       }
                     >
                       <span className="flex items-center gap-1.5" style={{ color: color.stroke }}>
@@ -634,7 +634,7 @@ export default function AiActivityDayTableBlock({
                           // The agent's own name where the session has one;
                           // the bare word otherwise.
                           <span
-                            className="min-w-0 max-w-[9rem] shrink truncate text-[10px] text-muted-foreground/70"
+                            className="min-w-0 max-w-[9rem] shrink truncate text-micro text-muted-foreground/70"
                             title={
                               agentNameOf(c)
                                 ? `Agent ${agentNameOf(c)}${spawnedByOf(c) ? ` · spawned by ${spawnedByOf(c)}` : ''}`
@@ -650,7 +650,7 @@ export default function AiActivityDayTableBlock({
                       className={cn(
                         'whitespace-nowrap text-right tabular-nums',
                         stacked
-                          ? 'col-start-2 row-start-3 text-[11px] text-muted-foreground'
+                          ? 'col-start-2 row-start-3 text-caption text-muted-foreground'
                           : 'px-3 py-1.5 text-foreground/80',
                       )}
                     >
@@ -673,7 +673,7 @@ export default function AiActivityDayTableBlock({
                     <tr className={cn('border-b border-border/20 bg-foreground/[0.02]', stacked && 'block')}>
                       <td
                         colSpan={5}
-                        className={cn('space-y-2 px-3 py-2 text-[11px] text-muted-foreground', stacked && 'block')}
+                        className={cn('space-y-2 px-3 py-2 text-caption text-muted-foreground', stacked && 'block')}
                         // table-layout: fixed alone doesn't always stop long
                         // unbroken text from stretching a colSpan cell. The
                         // width:0 / max-width:0 pair forces the cell to compute
@@ -806,7 +806,7 @@ export default function AiActivityDayTableBlock({
                               e.stopPropagation()
                               setTranscriptChain(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-[11px] text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                           >
                             <Maximize2 className="h-3 w-3" />
                             Show entire chain
@@ -819,7 +819,7 @@ export default function AiActivityDayTableBlock({
                               e.stopPropagation()
                               void openManualEdit(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-[11px] text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Edit or delete this logged session"
                           >
                             <Pencil className="h-3 w-3" />
@@ -834,7 +834,7 @@ export default function AiActivityDayTableBlock({
                               setPeekChain(c)
                             }}
                             onMouseEnter={warmVaultGraph}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-[11px] text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Open the vault graph zoomed to this session's files"
                           >
                             <Share2 className="h-3 w-3" />
@@ -851,7 +851,7 @@ export default function AiActivityDayTableBlock({
                               e.stopPropagation()
                               setEditingChain(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-[11px] text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Adjust this session's start, end, or pages. Other nearby records of the same document will be absorbed."
                           >
                             <Pencil className="h-3 w-3" />
@@ -880,7 +880,7 @@ export default function AiActivityDayTableBlock({
         </div>
       )}
       {dayTotals.chainsWithTokens > 0 && (
-        <div className="flex items-baseline justify-end gap-3 px-1 text-[11px] text-muted-foreground">
+        <div className="flex items-baseline justify-end gap-3 px-1 text-caption text-muted-foreground">
           <span title="Fresh input + output tokens — the real work, billed at full rate.">
             <strong className="tabular-nums text-foreground/80">
               {formatTokens(dayTotals.totalFreshTokens)}
@@ -1013,7 +1013,7 @@ function ChainTopicCellBlock({
     <td
       className={
         stacked
-          ? 'col-span-2 row-start-2 min-w-0 text-[13px] leading-snug text-foreground/70'
+          ? 'col-span-2 row-start-2 min-w-0 text-body leading-snug text-foreground/70'
           : 'max-w-0 px-3 py-1.5 text-foreground/70'
       }
       title={tooltip}
@@ -1067,7 +1067,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground/70">
+        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground/70">
           Topic
         </span>
         <AiActivitySourceChipBlock generator={generator} />
@@ -1137,7 +1137,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
           while the body below is one section per session. */}
       <div
         className={cn(
-          'whitespace-pre-wrap pb-0.5 text-[13px] font-semibold leading-snug text-foreground transition-opacity',
+          'whitespace-pre-wrap pb-0.5 text-body font-semibold leading-snug text-foreground transition-opacity',
           // Dimmed, not hidden: the old summary is still the best answer
           // available until the new one lands, and blanking it would trade one
           // ambiguity for a worse one (an empty block reads as "no summary").
@@ -1151,14 +1151,14 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
         <LightMarkdownTextBlock
           text={summary}
           className={cn(
-            'border-t border-border/40 pt-1.5 text-[11px] leading-relaxed text-foreground/70 transition-opacity',
+            'border-t border-border/40 pt-1.5 text-caption leading-relaxed text-foreground/70 transition-opacity',
             loading && 'opacity-40',
           )}
         />
       )}
       {isAi && (
         <div
-          className="whitespace-pre-wrap pl-3 text-[10px] text-muted-foreground/70"
+          className="whitespace-pre-wrap pl-3 text-micro text-muted-foreground/70"
           style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
         >
           opened with: {chain.topic}

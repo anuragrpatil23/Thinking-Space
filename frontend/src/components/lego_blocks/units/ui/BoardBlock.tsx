@@ -77,7 +77,7 @@ export function BoardBlock<T>({
             )}
           >
             <header className="flex items-center justify-between gap-2 px-1.5 pt-1">
-              <h3 className="text-[12px] font-semibold text-foreground">
+              <h3 className="text-label font-semibold text-foreground">
                 {column.title}
                 <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{cards.length}</span>
               </h3>
@@ -87,7 +87,7 @@ export function BoardBlock<T>({
                 </button>
               )}
             </header>
-            {cards.length === 0 && <p className="px-1.5 pb-2 pt-1 text-[12px] text-muted-foreground/80">{emptyText}</p>}
+            {cards.length === 0 && <p className="px-1.5 pb-2 pt-1 text-label text-muted-foreground/80">{emptyText}</p>}
             {cards.map((item) => {
               const key = itemKey(item)
               const moves = columns.filter(target => target.id !== column.id).map(target => ({
@@ -116,10 +116,10 @@ export function BoardBlock<T>({
                   )}
                 >
                   {onCardClick ? (
-                    <button type="button" onClick={() => onCardClick(item)} className="flex min-w-0 flex-1 flex-col items-stretch rounded text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <button type="button" onClick={() => onCardClick(item)} className="flex min-w-0 flex-1 flex-col items-stretch rounded text-left text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {renderCard(item)}
                     </button>
-                  ) : <div className="min-w-0 flex-1 text-[13px]">{renderCard(item)}</div>}
+                  ) : <div className="min-w-0 flex-1 text-body">{renderCard(item)}</div>}
                   {moves.length > 0 && <OverflowMenuButtonBlock entries={moves} title="Move" className="-mr-1 -mt-1 shrink-0 p-1" />}
                 </article>
               )

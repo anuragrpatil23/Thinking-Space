@@ -44,7 +44,7 @@ export function StatBlock({
 }) {
   const TrendIcon = trend?.direction === 'up' ? ArrowUpRight : trend?.direction === 'down' ? ArrowDownRight : ArrowRight
   const trendClass = trend?.good === undefined ? 'text-muted-foreground'
-    : trend.good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+    : trend.good ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
   const body = (
     <>
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
@@ -56,11 +56,11 @@ export function StatBlock({
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
       {trend ? (
-        <div className={cn('mt-2 flex items-center gap-1 text-[12px]', trendClass)}>
+        <div className={cn('mt-2 flex items-center gap-1 text-label', trendClass)}>
           <TrendIcon className="h-3.5 w-3.5" />
           <span className="truncate">{trend.text}</span>
         </div>
-      ) : hint ? <div className="mt-2 truncate text-[12px] text-muted-foreground">{hint}</div> : null}
+      ) : hint ? <div className="mt-2 truncate text-label text-muted-foreground">{hint}</div> : null}
     </>
   )
   // A button lays its content out in a row unless told otherwise, so the column is explicit.
@@ -118,10 +118,10 @@ export function SummaryPanelBlock({
 }) {
   const filled = rows.filter(row => row.value !== null && row.value !== undefined && row.value !== '' && row.value !== false)
   return (
-    <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-[13px]', className)}>
-      <p className="font-semibold text-zinc-900 dark:text-zinc-50">{label}</p>
+    <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-body', className)}>
+      <p className="font-semibold text-foreground">{label}</p>
       {value !== undefined && <p className="mt-2 text-[22px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>}
-      {note && <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{note}</p>}
+      {note && <p className="mt-0.5 text-caption text-muted-foreground">{note}</p>}
       <div className={cn('divide-y divide-zinc-200/80 dark:divide-zinc-800', (value !== undefined || note) ? 'mt-2' : 'mt-1')}>
         {filled.map((row, index) => (
           <WorkspaceFactRowBlock key={index} label={row.label} value={row.value} sub={row.sub} tone={row.tone} divided={row.divided} />

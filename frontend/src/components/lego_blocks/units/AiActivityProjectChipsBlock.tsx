@@ -54,7 +54,7 @@ export default function AiActivityProjectChipsBlock({
             type="button"
             onClick={() => onSelect(active ? null : p.name)}
             className={cn(
-              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-[11px] transition-colors',
+              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors',
               'hover:border-border/40 hover:bg-card/40',
               active && 'border-border/60 bg-card/60',
             )}

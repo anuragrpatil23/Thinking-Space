@@ -22,10 +22,10 @@ export function ListGroupBlock({
   return (
     <section className={className}>
       {heading && (
-        <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{heading}</h2>
+        <h2 className="mb-1.5 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">{heading}</h2>
       )}
       <div className={cn('divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>{children}</div>
-      {footnote && <p className="mt-1.5 px-1 text-[12px] leading-relaxed text-muted-foreground">{footnote}</p>}
+      {footnote && <p className="mt-1.5 px-1 text-label leading-relaxed text-muted-foreground">{footnote}</p>}
     </section>
   )
 }
@@ -62,12 +62,12 @@ export function ListRowBlock({
   const body = (
     <>
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate text-[13px] font-medium leading-tight text-foreground', done && 'text-muted-foreground line-through')}>
+        <div className={cn('truncate text-body font-medium leading-tight text-foreground', done && 'text-muted-foreground line-through')}>
           {title}
         </div>
-        {subtitle && <div className="mt-0.5 truncate text-[12px] leading-snug text-muted-foreground">{subtitle}</div>}
+        {subtitle && <div className="mt-0.5 truncate text-label leading-snug text-muted-foreground">{subtitle}</div>}
       </div>
-      {meta && <div className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{meta}</div>}
+      {meta && <div className="shrink-0 text-label tabular-nums text-muted-foreground">{meta}</div>}
     </>
   )
   return (

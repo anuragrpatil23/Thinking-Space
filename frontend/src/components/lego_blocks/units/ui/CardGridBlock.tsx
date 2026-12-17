@@ -50,8 +50,8 @@ export function InfoCardBlock({
           <div className="min-w-0 text-[14px] font-medium leading-snug text-foreground">{title}</div>
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
-        {description && <div className="line-clamp-3 text-[13px] leading-relaxed text-muted-foreground">{description}</div>}
-        {footer && <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-[12px] text-muted-foreground">{footer}</div>}
+        {description && <div className="line-clamp-3 text-body leading-relaxed text-muted-foreground">{description}</div>}
+        {footer && <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">{footer}</div>}
       </div>
     </>
   )

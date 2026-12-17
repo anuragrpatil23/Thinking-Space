@@ -538,7 +538,7 @@ export default function FreeformCanvasOrch({
         <div
           style={{ width: board.side * mapScale + 12, height: board.side * mapScale + 12 }}
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-16 right-4 overflow-hidden rounded-lg border border-zinc-200 bg-white/95 p-1.5 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95"
+          className="absolute bottom-16 right-4 overflow-hidden rounded-lg border border-border bg-card/95 p-1.5 shadow-sm backdrop-blur"
         >
           <div
             role="presentation"
@@ -564,24 +564,24 @@ export default function FreeformCanvasOrch({
         </div>
       )}
 
-      <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-zinc-200 bg-white/90 px-1.5 py-1 text-[12px] text-zinc-600 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-300">
+      <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-zinc-600 shadow-sm backdrop-blur dark:text-zinc-300">
         <button
           type="button"
           onClick={toggleDots}
           aria-pressed={dotsOn}
           title={dotsOn ? 'Dots off' : 'Dots on'}
-          className={cn('rounded-full p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800', dotsOn && 'text-zinc-900 dark:text-zinc-50')}
+          className={cn('rounded-full p-1.5 hover:bg-muted', dotsOn && 'text-foreground')}
         >
           <Grip className="h-3.5 w-3.5" />
         </button>
         <span className="mx-0.5 h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
-        <button type="button" onClick={() => zoomButton(1 / 1.2)} aria-label="Zoom out" className="rounded-full p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <button type="button" onClick={() => zoomButton(1 / 1.2)} aria-label="Zoom out" className="rounded-full p-1.5 hover:bg-muted">
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <button type="button" onClick={() => setView(startFor(board, board.viewW, board.contentW))} title="Back to full size" className="min-w-[3.25rem] rounded-full px-1 py-1 tabular-nums hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <button type="button" onClick={() => setView(startFor(board, board.viewW, board.contentW))} title="Back to full size" className="min-w-[3.25rem] rounded-full px-1 py-1 tabular-nums hover:bg-muted">
           {Math.round(view.scale * 100)}%
         </button>
-        <button type="button" onClick={() => zoomButton(1.2)} aria-label="Zoom in" className="rounded-full p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <button type="button" onClick={() => zoomButton(1.2)} aria-label="Zoom in" className="rounded-full p-1.5 hover:bg-muted">
           <Plus className="h-3.5 w-3.5" />
         </button>
         <span className="mx-0.5 h-4 w-px bg-zinc-200 dark:bg-zinc-700" />
@@ -590,7 +590,7 @@ export default function FreeformCanvasOrch({
           onClick={() => setExpanded((v) => !v)}
           title={expanded ? 'Exit full screen (Esc)' : 'Full screen'}
           aria-label={expanded ? 'Exit full screen' : 'Full screen'}
-          className="rounded-full p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          className="rounded-full p-1.5 hover:bg-muted"
         >
           {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
         </button>

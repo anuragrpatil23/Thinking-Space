@@ -76,7 +76,7 @@ export function CalendarMonthBlock<T>({
           {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
         </h3>
         <div className="flex items-center gap-0.5">
-          <button type="button" onClick={() => onMonthChange(monthOfTabDayBlock())} className="mr-1 rounded-md px-2 py-1 text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button type="button" onClick={() => onMonthChange(monthOfTabDayBlock())} className="mr-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
             Today
           </button>
           <IconButtonBlock icon={ChevronLeft} label="Previous month" onClick={() => onMonthChange(shiftMonth(month, -1))} />
@@ -85,7 +85,7 @@ export function CalendarMonthBlock<T>({
       </header>
       <div className="grid grid-cols-7 border-b border-border/60">
         {weekdays.map(name => (
-          <div key={name} className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{name}</div>
+          <div key={name} className="px-2 py-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">{name}</div>
         ))}
       </div>
       <div className="grid grid-cols-7">
@@ -106,7 +106,7 @@ export function CalendarMonthBlock<T>({
             >
               <span
                 className={cn(
-                  'flex h-5 w-5 items-center justify-center rounded-full text-[11px] tabular-nums',
+                  'flex h-5 w-5 items-center justify-center rounded-full text-caption tabular-nums',
                   day === today ? 'bg-foreground font-semibold text-background' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
                 )}
               >
@@ -121,13 +121,13 @@ export function CalendarMonthBlock<T>({
                     event.stopPropagation()
                     onItemClick?.(item)
                   }}
-                  className="truncate rounded bg-muted px-1.5 py-0.5 text-left text-[11px] leading-tight text-foreground hover:bg-muted-foreground/20"
+                  className="truncate rounded bg-muted px-1.5 py-0.5 text-left text-caption leading-tight text-foreground hover:bg-muted-foreground/20"
                 >
                   {renderItem ? renderItem(item) : itemLabel(item)}
                 </button>
               ))}
               {inMonth && dayItems.length > MAX_PER_DAY && (
-                <span className="px-1 text-[11px] text-muted-foreground">+{dayItems.length - MAX_PER_DAY} more</span>
+                <span className="px-1 text-caption text-muted-foreground">+{dayItems.length - MAX_PER_DAY} more</span>
               )}
             </div>
           )

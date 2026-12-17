@@ -66,7 +66,7 @@ export default function AiActivityDrillProjectTotalsBlock({
             type="button"
             onClick={onSelectProject ? () => onSelectProject(active ? null : project) : undefined}
             className={cn(
-              'inline-flex items-center gap-1.5 px-1 py-0.5 text-[11px] transition-opacity',
+              'inline-flex items-center gap-1.5 px-1 py-0.5 text-caption transition-opacity',
               onSelectProject && 'cursor-pointer',
               dimmed && 'opacity-45',
             )}
@@ -79,7 +79,7 @@ export default function AiActivityDrillProjectTotalsBlock({
         )
       })}
       {totals.length > 1 && (
-        <span className="ml-auto inline-flex items-center gap-1.5 px-1 py-0.5 text-[11px]">
+        <span className="ml-auto inline-flex items-center gap-1.5 px-1 py-0.5 text-caption">
           <span className="text-muted-foreground/70">total</span>
           <span className="font-medium tabular-nums text-foreground/70">{fmtDurationMsBlock(totalMs)}</span>
         </span>

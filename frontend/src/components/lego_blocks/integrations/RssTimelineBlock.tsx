@@ -337,14 +337,14 @@ export default function RssTimelineBlock({
       <div className="sticky top-0 z-10 border-b border-border/60 bg-background/85 backdrop-blur-xl">
         {selectionMode ? (
           <div className="flex items-center gap-2 px-4 py-2">
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+            <span className="min-w-0 flex-1 truncate text-body font-medium">
               {selectedItems.length === 0 ? 'Select articles' : `${selectedItems.length} selected`}
             </span>
             <button
               type="button"
               onClick={markSelectedRead}
               disabled={selectedItems.length === 0}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition-opacity disabled:opacity-40"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-label font-medium text-primary-foreground transition-opacity disabled:opacity-40"
             >
               <Check className="h-3.5 w-3.5" />
               Mark read
@@ -406,7 +406,7 @@ export default function RssTimelineBlock({
                 key={group.key}
                 type="button"
                 onClick={() => jumpToDay(group)}
-                className="shrink-0 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-[13px] font-medium hover:bg-muted"
+                className="shrink-0 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-body font-medium hover:bg-muted"
               >
                 {group.label}
                 <span className="ml-1.5 text-muted-foreground">{group.count}</span>
@@ -421,7 +421,7 @@ export default function RssTimelineBlock({
         {failedFeeds.length > 0 && (
           <div className="flex items-start gap-2.5 border-b border-border/60 bg-destructive/5 px-4 py-3">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-            <div className="min-w-0 text-[13px] leading-5">
+            <div className="min-w-0 text-body leading-5">
               <div className="font-medium text-destructive">
                 {failedFeeds.length === 1
                   ? `${failedFeeds[0].feedTitle} didn't load`
@@ -443,10 +443,10 @@ export default function RssTimelineBlock({
             <div className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-muted/40">
               <Rss className="h-5 w-5 text-muted-foreground" />
             </div>
-            <div className="mt-1 text-[15px] font-medium">
+            <div className="mt-1 text-title font-medium">
               {selectedSourceId === '__all__' ? "You're all caught up" : 'Nothing here yet'}
             </div>
-            <div className="max-w-xs text-[13px] leading-5 text-muted-foreground">
+            <div className="max-w-xs text-body leading-5 text-muted-foreground">
               {selectedSourceId === '__all__'
                 ? 'Read articles drop out of this view. Pick a source above to browse everything.'
                 : 'This source has no articles in the current retention window.'}
@@ -464,7 +464,7 @@ export default function RssTimelineBlock({
           {group && (
             <div
               ref={node => registerDayHeader(group.key, node)}
-              className="sticky top-0 z-[5] border-b border-border/40 bg-background/95 px-4 py-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-muted-foreground backdrop-blur"
+              className="sticky top-0 z-[5] border-b border-border/40 bg-background/95 px-4 py-1.5 text-label font-semibold uppercase tracking-[0.1em] text-muted-foreground backdrop-blur"
             >
               {group.label}
             </div>
@@ -492,7 +492,7 @@ export default function RssTimelineBlock({
 
         {/* Feeds still arriving under an already-usable list. */}
         {stillLoading && filteredEntries.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-6 text-[13px] text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Loading more sources…
           </div>
@@ -535,7 +535,7 @@ function SourceTab({ active, label, onClick }: { active: boolean; label: string;
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'relative shrink-0 px-0.5 pb-2.5 text-[15px] font-semibold transition-colors',
+        'relative shrink-0 px-0.5 pb-2.5 text-title font-semibold transition-colors',
         active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground/80',
       )}
     >
@@ -685,7 +685,7 @@ function TimelineCard({
 
       <div className="min-w-0 flex-1">
         <button type="button" onClick={selectionMode ? onSelect : onOpen} className="block w-full text-left">
-          <div className="flex items-center gap-1.5 text-[13px] leading-5">
+          <div className="flex items-center gap-1.5 text-body leading-5">
             <span className="min-w-0 truncate font-semibold">{feedTitle}</span>
             {dateLabel && (
               <>
@@ -765,7 +765,7 @@ function TimelineCard({
               aria-pressed={isMarkedRead}
               title={isMarkedRead ? 'Marked read — tap to put back to unread' : 'Mark read'}
               className={cn(
-                'ltm-touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-[13px] transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95',
+                'ltm-touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-body transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95',
                 isMarkedRead && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
               )}
             >

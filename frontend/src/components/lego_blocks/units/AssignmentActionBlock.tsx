@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 export function KbdBlock({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="rounded border border-border bg-muted px-1 py-px font-mono text-[10px] leading-none text-muted-foreground">
+    <kbd className="rounded border border-border bg-muted px-1 py-px font-mono text-micro leading-none text-muted-foreground">
       {children}
     </kbd>
   )
@@ -51,7 +51,7 @@ export default function ActionBlock({
       {hint && (
         <kbd
           className={cn(
-            'ml-0.5 rounded px-1 py-px font-mono text-[10px] leading-none',
+            'ml-0.5 rounded px-1 py-px font-mono text-micro leading-none',
             primary ? 'bg-primary-foreground/20' : 'bg-muted-foreground/15',
           )}
         >

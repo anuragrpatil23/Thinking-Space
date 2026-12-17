@@ -124,10 +124,10 @@ function OpenPlViewBlock({ legend, formatMoneyK, onSelectTicker }: {
   }
   return (
     <div className="flex flex-1 flex-col">
-      <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-        Open P/L <span className={cn('font-medium', net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>{net >= 0 ? '+' : '−'}{formatMoneyK(Math.abs(net))}</span>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Open P/L <span className={cn('font-medium', net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>{net >= 0 ? '+' : '−'}{formatMoneyK(Math.abs(net))}</span>
         {' '}· gains <span className="text-emerald-600 dark:text-emerald-400">+{formatMoneyK(gains)}</span>
-        {' '}· losses <span className="text-red-600 dark:text-red-400">−{formatMoneyK(Math.abs(losses))}</span>
+        {' '}· losses <span className="text-destructive">−{formatMoneyK(Math.abs(losses))}</span>
         {hidden > 0 && <span className="text-zinc-400">{' '}· {hidden} more within ±{formatMoneyK(threshold)}</span>}
       </p>
       {/* One column per business, best to worst: gains up from zero, losses down */}
@@ -207,7 +207,7 @@ function ExpiryViewBlock({ optionExpiries, total, formatMoneyK, onSelectTicker }
   if (months.length === 0) return <p className="py-10 text-center text-sm text-zinc-500">No open options.</p>
   return (
     <div className="flex flex-1 flex-col">
-      <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mb-3 text-xs text-muted-foreground">
         <span className="font-medium text-zinc-800 dark:text-zinc-200">{formatMoneyK(optionTotal)}</span> in options ({Math.round((optionTotal / total) * 100)}% of cost)
         {' '}· {formatMoneyK(within(90))} expires within 90 days · {formatMoneyK(within(365))} within a year
       </p>
@@ -217,7 +217,7 @@ function ExpiryViewBlock({ optionExpiries, total, formatMoneyK, onSelectTicker }
           const days = daysUntil(entry.earliest)
           const parts = [...entry.parts.entries()].sort((a, b) => b[1].cost - a[1].cost)
           return (
-            <li key={month} className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.25rem_4rem] items-center gap-3 px-2 py-1 text-[12px] tabular-nums">
+            <li key={month} className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.25rem_4rem] items-center gap-3 px-2 py-1 text-label tabular-nums">
               <span className="font-medium">{MONTHS_BLOCK[Number(monthIndex) - 1]} {year.slice(2)}</span>
               <span className="flex h-2.5 overflow-hidden rounded-full" style={{ width: `${(entry.total / max) * 100}%` }}>
                 {parts.map(([ticker, part]) => (
@@ -233,7 +233,7 @@ function ExpiryViewBlock({ optionExpiries, total, formatMoneyK, onSelectTicker }
                 ))}
               </span>
               <span className="text-right">{formatMoneyK(entry.total)}</span>
-              <span className={cn('text-right', days <= 30 ? 'font-medium text-red-600 dark:text-red-400' : days <= 90 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500 dark:text-zinc-400')}>
+              <span className={cn('text-right', days <= 30 ? 'font-medium text-destructive' : days <= 90 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
                 {days < 0 ? 'past' : days < 60 ? `${days}d` : `${Math.round(days / 30)}mo`}
               </span>
             </li>
@@ -241,7 +241,7 @@ function ExpiryViewBlock({ optionExpiries, total, formatMoneyK, onSelectTicker }
         })}
       </ol>
       {/* Which colour is which business, with what each has in options */}
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-zinc-200/70 px-2 pt-3 text-[12px] dark:border-zinc-800">
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-zinc-200/70 px-2 pt-3 text-label dark:border-zinc-800">
         {businesses.map(([ticker, entry]) => (
           <button
             key={ticker}
@@ -251,7 +251,7 @@ function ExpiryViewBlock({ optionExpiries, total, formatMoneyK, onSelectTicker }
           >
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
             <span className="font-medium">{ticker}</span>
-            <span className="text-zinc-500 dark:text-zinc-400">{formatMoneyK(entry.cost)}</span>
+            <span className="text-muted-foreground">{formatMoneyK(entry.cost)}</span>
           </button>
         ))}
       </div>
@@ -270,8 +270,8 @@ function AllocationPanelBlock({ allocation, formatMoney, formatMoneyK, onSelectT
     <WorkspacePanelBlock className="flex flex-1 flex-col p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-baseline gap-2">
-          <span className="text-[13px] font-semibold">Allocation</span>
-          <span className="text-[13px] tabular-nums text-zinc-500 dark:text-zinc-400" title="Total cost of what is held">{formatMoney(allocation.total)}</span>
+          <span className="text-body font-semibold">Allocation</span>
+          <span className="text-body tabular-nums text-muted-foreground" title="Total cost of what is held">{formatMoney(allocation.total)}</span>
         </span>
         <WorkspaceSegmentedBlock
           ariaLabel="Allocation view"
@@ -439,9 +439,9 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             {/* Sized to the hole: the medium donut's is a third smaller */}
-            <span className={cn('text-zinc-500 dark:text-zinc-400', size === 'medium' ? 'text-[10px]' : 'text-[11px]')}>90% of cost in</span>
-            <span className={cn('font-semibold tabular-nums', size === 'medium' ? 'text-[12.5px]' : 'text-[15px]')}>{concentration} {concentration === 1 ? 'business' : 'businesses'}</span>
-            <span className={cn('text-zinc-400', size === 'medium' ? 'text-[10px]' : 'text-[11px]')}>of {legend.length}</span>
+            <span className={cn('text-muted-foreground', size === 'medium' ? 'text-micro' : 'text-caption')}>90% of cost in</span>
+            <span className={cn('font-semibold tabular-nums', size === 'medium' ? 'text-[12.5px]' : 'text-title')}>{concentration} {concentration === 1 ? 'business' : 'businesses'}</span>
+            <span className={cn('text-zinc-400', size === 'medium' ? 'text-micro' : 'text-caption')}>of {legend.length}</span>
           </div>
         </div>
 
@@ -455,7 +455,7 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
                 type="button"
                 onClick={() => onSelectTicker(entry.ticker)}
                 className={cn(
-                  'ltm-motion-fast grid w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-[12px] tabular-nums transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
+                  'ltm-motion-fast grid w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-label tabular-nums transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60',
                   fit === 'full' ? 'grid-cols-[4.5rem_minmax(4rem,12rem)_3.25rem_4rem_4rem]'
                     : fit === 'noBar' ? 'grid-cols-[4.5rem_3.25rem_4rem_4rem]'
                       : fit === 'share' ? 'grid-cols-[4.5rem_3.25rem_4rem]' : 'grid-cols-[minmax(0,1fr)_3.25rem]',
@@ -467,15 +467,15 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
                   <span className="truncate font-medium">{entry.ticker}</span>
                 </span>
                 {/* Stock part solid, options part lighter, against the largest holding */}
-                {fit === 'full' && <span className="flex h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                {fit === 'full' && <span className="flex h-1.5 overflow-hidden rounded-full bg-muted">
                   <span style={{ width: `${largest > 0 ? (entry.stock / entry.total) * (entry.share / largest) * 100 : 0}%`, backgroundColor: entry.color }} />
                   <span style={{ width: `${largest > 0 ? (entry.option / entry.total) * (entry.share / largest) * 100 : 0}%`, backgroundColor: entry.color, opacity: 0.45 }} />
                 </span>}
-                <span className="text-right text-zinc-500 dark:text-zinc-400">{entry.share.toFixed(1)}%</span>
+                <span className="text-right text-muted-foreground">{entry.share.toFixed(1)}%</span>
                 {fit !== 'ticker' && <span className="text-right">{formatMoneyK(entry.total)}</span>}
                 {(fit === 'full' || fit === 'noBar') && <span className={cn(
                   'text-right',
-                  entry.plPercent === null ? 'text-zinc-400' : entry.plPercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
+                  entry.plPercent === null ? 'text-zinc-400' : entry.plPercent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
                 )}>
                   {entry.plPercent === null ? '—' : `${entry.plPercent >= 0 ? '+' : ''}${entry.plPercent.toFixed(1)}%`}
                 </span>}
@@ -486,21 +486,21 @@ function CostViewBlock({ allocation, formatMoney, formatMoneyK, onSelectTicker }
         </div>
         {/* What kind of money the allocation is: shares, and options by time left */}
         <dl className={cn(
-          'shrink-0 border-zinc-200/80 text-[12px] dark:border-zinc-800',
+          'shrink-0 border-zinc-200/80 text-label dark:border-zinc-800',
           size === 'wide' ? 'w-[12.5rem] space-y-3 self-center border-l pl-6'
             : size === 'medium' ? 'grid basis-full grid-cols-3 gap-6 border-t pt-4' : 'w-full space-y-3 border-t pt-4',
         )}>
           {summary.map(item => (
             <div key={item.label}>
-              <dt className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+              <dt className="flex items-center gap-1.5 text-muted-foreground">
                 <span className="h-2 w-3 rounded-sm bg-zinc-600 dark:bg-zinc-300" style={{ opacity: item.opacity }} />
                 {item.label}
               </dt>
               <dd className="mt-0.5 flex items-baseline justify-between tabular-nums">
-                <span className="text-[15px] font-semibold">{formatMoneyK(item.value)}</span>
-                <span className="text-zinc-500 dark:text-zinc-400">{total > 0 ? `${((item.value / total) * 100).toFixed(1)}%` : '—'}</span>
+                <span className="text-title font-semibold">{formatMoneyK(item.value)}</span>
+                <span className="text-muted-foreground">{total > 0 ? `${((item.value / total) * 100).toFixed(1)}%` : '—'}</span>
               </dd>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-zinc-600 dark:bg-zinc-300" style={{ width: `${total > 0 ? (item.value / total) * 100 : 0}%`, opacity: item.opacity }} />
               </div>
             </div>
@@ -533,19 +533,19 @@ function TrackBusinessListBlock({ title, entries, total, onSelectTicker }: {
 }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">{title}</p>
+      <p className="mb-1 text-xs text-muted-foreground">{title}</p>
       <ol>
         {entries.map(entry => (
           <li key={entry.ticker}>
             <button
               type="button"
               onClick={() => onSelectTicker(entry.ticker)}
-              className="ltm-motion-fast flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-[12px] tabular-nums transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+              className="ltm-motion-fast flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-label tabular-nums transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
             >
               <span className="font-medium">{entry.ticker}</span>
               <span className="flex items-baseline gap-2">
-                {total > 0 && <span className="text-[11px] text-zinc-400">{Math.round((entry.net / total) * 100)}%</span>}
-                <span className={entry.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>{f9SignedMoneyKBlock(entry.net)}</span>
+                {total > 0 && <span className="text-caption text-zinc-400">{Math.round((entry.net / total) * 100)}%</span>}
+                <span className={entry.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}>{f9SignedMoneyKBlock(entry.net)}</span>
               </span>
             </button>
           </li>
@@ -626,25 +626,25 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
       >
         Track record
       </WorkspaceSectionLabelBlock>
-      <WorkspacePanelBlock className="grid gap-6 p-5 text-[13px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-0">
+      <WorkspacePanelBlock className="grid gap-6 p-5 text-body lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-0">
         <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800">
           <div className="flex items-baseline justify-between gap-3 pb-2">
             <span className="font-semibold">Total</span>
-            <span className={cn('font-semibold tabular-nums', grandTotal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>{f9SignedMoneyKBlock(grandTotal)}</span>
+            <span className={cn('font-semibold tabular-nums', grandTotal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>{f9SignedMoneyKBlock(grandTotal)}</span>
           </div>
           {record.shortDated && <F9TrackRowBlock label="Short-dated options" summary={record.shortDated} total={grandTotal} />}
           {record.longerDated && <F9TrackRowBlock label="Longer-dated options" summary={record.longerDated} total={grandTotal} />}
           <div className="py-2">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-zinc-500 dark:text-zinc-400">Shares</span>
+              <span className="text-muted-foreground">Shares</span>
               <span>
-                <span className={cn('block text-right font-medium tabular-nums', record.stockNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+                <span className={cn('block text-right font-medium tabular-nums', record.stockNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
                   {f9SignedMoneyKBlock(record.stockNet)}
                 </span>
                 <F9TrackShareBlock net={record.stockNet} total={grandTotal} />
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">sold + still held − bought, across {record.stockCompanies} companies</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">sold + still held − bought, across {record.stockCompanies} companies</p>
           </div>
           {(best.length > 0 || worst.length > 0) && (
             <div className="grid grid-cols-2 gap-4 pt-3">
@@ -657,7 +657,7 @@ function TrackRecordSectionBlock({ record, reportPath, onOpenFile, onSelectTicke
         <div className="flex min-w-0 flex-col lg:ml-8 lg:border-l-[0.5px] lg:border-[#E5E5EA] lg:pl-8 dark:lg:border-zinc-800">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">Net by year bought</span>
-            <span className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ backgroundColor: TRACK_SHORT_COLOR_BLOCK }} />Short-dated</span>
               <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ backgroundColor: TRACK_LONG_COLOR_BLOCK }} />Longer-dated</span>
             </span>
@@ -723,7 +723,7 @@ export default function WebullOverallPageBlock({
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">Overall Positions</h1>
-            <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">{subline}</p>
+            <p className="mt-0.5 text-body text-muted-foreground">{subline}</p>
           </div>
           {footer}
         </header>
@@ -733,10 +733,10 @@ export default function WebullOverallPageBlock({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
-        <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-[13px]">
+        <WorkspacePanelBlock className="px-5 pb-3 pt-[18px] text-body">
           <p className="font-semibold">Value</p>
           <p className="mt-2.5 text-2xl font-semibold tabular-nums">{value.overallValue}</p>
-          <p className="mb-1.5 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Overall value · across {accountCount || '—'} {accountCount === 1 ? 'account' : 'accounts'}</p>
+          <p className="mb-1.5 mt-0.5 text-xs text-muted-foreground">Overall value · across {accountCount || '—'} {accountCount === 1 ? 'account' : 'accounts'}</p>
           <WorkspaceFactRowBlock divided label="Invested" value={value.invested} sub={value.investedShare !== null ? `${value.investedShare.toFixed(1)}% of value` : undefined} />
           <WorkspaceFactRowBlock
             label="Cash & equivalents"
@@ -746,7 +746,7 @@ export default function WebullOverallPageBlock({
           {allocation && <WorkspaceFactRowBlock divided label="Allocated at cost" value={formatMoney(allocation.total)} sub={`${allocation.legend.length} businesses`} />}
         </WorkspacePanelBlock>
         {accounts.length > 0 && (
-          <WorkspacePanelBlock className="px-4 py-3.5 text-[13px]">
+          <WorkspacePanelBlock className="px-4 py-3.5 text-body">
             <p className="mb-1 font-semibold">Accounts</p>
             {accounts.map((account, index) => (
               <WorkspaceFactRowBlock key={`${account.label}-${index}`} divided={index > 0} label={account.label} value={<span className="text-xs font-normal">{account.detail}</span>} />

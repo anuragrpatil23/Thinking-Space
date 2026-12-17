@@ -48,7 +48,7 @@ export default function AiActivityRestDaysSettingsBlock() {
                   aria-pressed={active}
                   aria-label={opt.long}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors',
+                    'rounded-full border px-3 py-1 text-label font-medium transition-colors',
                     active
                       ? 'border-foreground/60 bg-foreground/10 text-foreground'
                       : 'border-border/60 bg-transparent text-muted-foreground hover:border-border hover:text-foreground',

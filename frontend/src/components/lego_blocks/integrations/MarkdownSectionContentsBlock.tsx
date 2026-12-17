@@ -157,7 +157,7 @@ export default function MarkdownSectionContentsBlock({
       >
         <ListTree className="h-3.5 w-3.5 shrink-0" />
         <span className="shrink-0">Contents</span>
-        <span className="shrink-0 rounded bg-background/80 px-1 py-0.5 text-[10px] leading-none text-muted-foreground">
+        <span className="shrink-0 rounded bg-background/80 px-1 py-0.5 text-micro leading-none text-muted-foreground">
           {rows.length}
         </span>
         {/* The section being read is not named here (decided 2026-10-22: busy, and the
@@ -179,7 +179,7 @@ export default function MarkdownSectionContentsBlock({
                 type="button"
                 onClick={() => onSelectHeading(row.item)}
                 className={cn(
-                  'flex h-[22px] w-full items-center gap-1.5 rounded px-1.5 text-left text-[11px] leading-none',
+                  'flex h-[22px] w-full items-center gap-1.5 rounded px-1.5 text-left text-caption leading-none',
                   active
                     ? 'bg-muted font-medium text-foreground'
                     : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -188,7 +188,7 @@ export default function MarkdownSectionContentsBlock({
                 style={{ paddingLeft: 6 + (row.isTitle ? 0 : Math.max(0, Math.min(row.level - baseLevel, 4)) * 12) }}
               >
                 {row.label && (
-                  <span className={cn('min-w-[1.1em] shrink-0 text-right font-mono text-[10px]', active ? 'text-primary' : 'text-muted-foreground/70')}>
+                  <span className={cn('min-w-[1.1em] shrink-0 text-right font-mono text-micro', active ? 'text-primary' : 'text-muted-foreground/70')}>
                     {row.label}
                   </span>
                 )}
@@ -200,7 +200,7 @@ export default function MarkdownSectionContentsBlock({
             <button
               type="button"
               onClick={toggleScope}
-              className="mt-0.5 flex h-[22px] w-full items-center gap-1.5 rounded border-t border-border/40 px-1.5 text-left text-[11px] leading-none text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              className="mt-0.5 flex h-[22px] w-full items-center gap-1.5 rounded border-t border-border/40 px-1.5 text-left text-caption leading-none text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             >
               <ListTree className="h-3 w-3 shrink-0" />
               {showAll ? 'This section only' : 'All sections'}

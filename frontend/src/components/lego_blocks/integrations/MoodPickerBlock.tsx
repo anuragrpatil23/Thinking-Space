@@ -203,7 +203,7 @@ export default function MoodPickerBlock({
               />
               <span
                 className={cn(
-                  'truncate text-[11px] transition-colors',
+                  'truncate text-caption transition-colors',
                   active ? 'font-medium text-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -261,7 +261,7 @@ export default function MoodPickerBlock({
               {/* The definition is the reason this is a list rather than a grid
                   of identical circles — dimmed so it reads as support, never
                   competing with the word itself. */}
-              <span className="truncate text-[11px] text-muted-foreground/70">
+              <span className="truncate text-caption text-muted-foreground/70">
                 {item.definition}
               </span>
               {isSelected

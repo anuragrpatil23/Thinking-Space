@@ -1041,7 +1041,7 @@ export default function AiActivityHeatmapBlock({
                   key={`${h.col}-${h.label}`}
                   type="button"
                   onClick={() => selectMonth(h.year, h.month)}
-                  className="absolute top-0 whitespace-nowrap rounded-sm text-[10px] text-muted-foreground transition-colors hover:text-foreground"
+                  className="absolute top-0 whitespace-nowrap rounded-sm text-micro text-muted-foreground transition-colors hover:text-foreground"
                   style={{ left: h.col * step }}
                   title={`Select all of ${h.label}`}
                 >
@@ -1055,7 +1055,7 @@ export default function AiActivityHeatmapBlock({
                   {WEEKDAY_LABELS.map((label, i) => (
                     <div
                       key={i}
-                      className="flex items-center text-[10px] text-muted-foreground"
+                      className="flex items-center text-micro text-muted-foreground"
                       style={{ height: cellPx, width: 24 }}
                     >
                       {label}
@@ -1173,7 +1173,7 @@ export default function AiActivityHeatmapBlock({
                             // rectangle nobody chose.
                             workMixMode ? 'rounded-full' : stripMode ? 'rounded-xl' : 'rounded-[3px]',
                             showDayNumbers && 'font-medium tabular-nums',
-                            showDayNumbers && (stripMode ? 'text-[13px]' : 'text-[10px]'),
+                            showDayNumbers && (stripMode ? 'text-body' : 'text-micro'),
                             showDayNumbers &&
                               (strongTint ? 'text-background/95' : 'text-foreground/75'),
                             // Strip mode holds the ring off the cell instead of

@@ -151,7 +151,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
-          <p className="px-7 pt-6 text-sm text-red-600 dark:text-red-400">Could not read your highlights: {error}</p>
+          <p className="px-7 pt-6 text-sm text-destructive">Could not read your highlights: {error}</p>
         )}
         {view !== 'textbooks' && !error && !library && (
           <p className="px-7 pt-6 text-sm text-zinc-500">Reading your highlights.</p>
@@ -162,14 +162,14 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
             <div className="mb-6 flex items-baseline justify-between">
               <h1 className="text-xl font-semibold tracking-tight">Review</h1>
               {review.items.length > 0 && (
-                <p className="text-[13px] tabular-nums text-zinc-500">
+                <p className="text-body tabular-nums text-zinc-500">
                   {Math.min(answered + 1, review.items.length)} of {review.items.length}
                 </p>
               )}
             </div>
 
             {saveError && (
-              <p className="mb-4 text-sm text-red-600 dark:text-red-400">
+              <p className="mb-4 text-sm text-destructive">
                 That answer was not saved, so this highlight will come up again: {saveError}
               </p>
             )}
@@ -181,7 +181,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   <button
                     type="button"
                     onClick={() => openSourceOrch(navigate, current.source, current)}
-                    className="mt-6 block text-left text-[13px] text-zinc-500 underline-offset-2 hover:text-foreground hover:underline"
+                    className="mt-6 block text-left text-body text-zinc-500 underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {current.source.title || current.source.path}
                     {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
@@ -219,7 +219,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   </button>
                 </div>
                 {thought.error && (
-                  <p className="mt-3 text-sm text-red-600 dark:text-red-400">Could not make the note: {thought.error}</p>
+                  <p className="mt-3 text-sm text-destructive">Could not make the note: {thought.error}</p>
                 )}
               </>
             ) : (
@@ -247,10 +247,10 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                   onClick={() => openSourceOrch(navigate, source)}
                   className="mb-3 flex w-full items-baseline justify-between gap-3 text-left"
                 >
-                  <span className="truncate text-[15px] font-semibold underline-offset-2 hover:underline">
+                  <span className="truncate text-title font-semibold underline-offset-2 hover:underline">
                     {source.title || source.path}
                   </span>
-                  <span className="shrink-0 text-[12px] tabular-nums text-zinc-500">{marks.length}</span>
+                  <span className="shrink-0 text-label tabular-nums text-zinc-500">{marks.length}</span>
                 </button>
                 <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
                   {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
@@ -262,7 +262,7 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
                       >
                         <ReadingMarkCardBlock mark={mark} inkWith={rest} />
                         {readingMarkWhereBlock(mark) && (
-                          <p className="mt-1.5 pl-4 text-[12px] text-zinc-500">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
+                          <p className="mt-1.5 pl-4 text-label text-zinc-500">{readingMarkWhereBlock(mark)}{rest.length > 0 && ' \u00B7 handwriting'}</p>
                         )}
                       </button>
                     </li>

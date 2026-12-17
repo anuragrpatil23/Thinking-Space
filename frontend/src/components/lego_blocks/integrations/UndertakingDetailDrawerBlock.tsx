@@ -344,7 +344,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                     onChange={setHeadDraft}
                     placeholder="What came out of this — one line…"
                     ariaLabel="Outcome"
-                    className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-[15px] leading-relaxed transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
+                    className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 py-1 text-title leading-relaxed transition-colors hover:bg-black/[0.03] focus-within:bg-black/[0.03] dark:hover:bg-white/[0.04] dark:focus-within:bg-white/[0.04]"
                   />
                   {headChanged && (
                     <button
@@ -378,15 +378,15 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       <span className="text-[1.75rem] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">
                         {tail.activeDurationMs > 0 ? humanDurationBlock(tail.activeDurationMs) : '—'}
                       </span>
-                      <span className="text-[11px] text-muted-foreground/70">active</span>
+                      <span className="text-caption text-muted-foreground/70">active</span>
                     </p>
-                    <p className="mt-2.5 text-[12px] text-muted-foreground/75">
+                    <p className="mt-2.5 text-label text-muted-foreground/75">
                       {tail.chainCount} session{tail.chainCount === 1 ? '' : 's'}
                       <span className="px-1 text-muted-foreground/40">·</span>
                       {tail.dayCount} day{tail.dayCount === 1 ? '' : 's'}
                     </p>
                     {dateRange && (
-                      <p className="mt-0.5 text-[12px] tabular-nums text-muted-foreground/60">{dateRange}</p>
+                      <p className="mt-0.5 text-label tabular-nums text-muted-foreground/60">{dateRange}</p>
                     )}
                     {/* A one-bucket strip is a tick with no information in it,
                         so the strip only appears once there is a span to show. */}
@@ -404,7 +404,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       {tail.files.length > 0 ? (
                         <VaultPageListBlock files={tail.files} groups={pageGroups} className="mt-1.5" />
                       ) : (
-                        <p className="mt-2 text-[11px] text-muted-foreground/55">
+                        <p className="mt-2 text-caption text-muted-foreground/55">
                           No file provenance captured.
                         </p>
                       )}
@@ -421,7 +421,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       }
                     />
                     {chains.length === 0 ? (
-                      <p className="text-[13px] text-muted-foreground/55">No sessions filed here yet.</p>
+                      <p className="text-body text-muted-foreground/55">No sessions filed here yet.</p>
                     ) : (
                       <ol className="-mx-2">
                         {chains.map(chain => (
@@ -440,13 +440,13 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                               className="flex w-full items-baseline gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
                               title={chain.sessions[0]?.path ?? ''}
                             >
-                              <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground/50">
+                              <span className="shrink-0 font-mono text-caption tabular-nums text-muted-foreground/50">
                                 {chain.date}
                               </span>
-                              <span className="min-w-0 flex-1 truncate text-[13px] text-foreground/85">
+                              <span className="min-w-0 flex-1 truncate text-body text-foreground/85">
                                 {chain.title || '(untitled session)'}
                               </span>
-                              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/50">
+                              <span className="shrink-0 text-caption tabular-nums text-muted-foreground/50">
                                 {humanDurationBlock(chain.activeDurationMs > 0 ? chain.activeDurationMs : chain.durationMs)}
                               </span>
                             </button>
@@ -490,7 +490,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         {record.tags.map(tag => (
                           <span
                             key={tag}
-                            className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-black/[0.03] py-1 pl-2.5 pr-1.5 text-[11px] text-foreground/80 dark:border-white/[0.08] dark:bg-white/[0.05]"
+                            className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-black/[0.03] py-1 pl-2.5 pr-1.5 text-caption text-foreground/80 dark:border-white/[0.08] dark:bg-white/[0.05]"
                           >
                             {tag}
                             <button
@@ -514,7 +514,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         markdown={false}
                         placeholder="Add a tag…"
                         ariaLabel="Add a tag"
-                        className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-[13px] transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
+                        className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-body transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
                       />
                       <button
                         type="button"
@@ -533,7 +533,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                     {record.grewOutOf.length > 0 && (
                       <ul className="mt-2 space-y-1.5">
                         {record.grewOutOf.map(key => (
-                          <li key={key} className="group flex items-start gap-1.5 text-[13px]">
+                          <li key={key} className="group flex items-start gap-1.5 text-body">
                             <LinkTitle
                               title={titleByKey.get(key) ?? key}
                               linkKey={key}
@@ -639,7 +639,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2 border-t border-black/[0.05] px-3 py-2 dark:border-white/[0.06]">
-                    <span className="flex items-center gap-2 text-[11px] text-muted-foreground/70">
+                    <span className="flex items-center gap-2 text-caption text-muted-foreground/70">
                       <NoteAvatar author={null} size="sm" />
                       Adding as <span className="font-medium text-foreground/75">You</span>
                       <span className="text-muted-foreground/40">·</span>
@@ -658,7 +658,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                 </div>
 
                 {record.comments.length === 0 ? (
-                  <p className="mt-4 text-[13px] text-muted-foreground/55">
+                  <p className="mt-4 text-body text-muted-foreground/55">
                     No comments yet.
                   </p>
                 ) : (
@@ -667,7 +667,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       <li key={`${comment.date}-${index}`} className="group flex items-start gap-3">
                         <NoteAvatar author={comment.author} />
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-baseline gap-2 text-[12px] leading-none">
+                          <p className="flex items-baseline gap-2 text-label leading-none">
                             <span className="font-medium text-foreground/85">{comment.author || 'You'}</span>
                             <span className="tabular-nums text-muted-foreground/55">{comment.date || 'undated'}</span>
                           </p>

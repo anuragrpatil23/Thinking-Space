@@ -25,7 +25,7 @@ export function TimelineBlock({ items, className }: { items: TimelineItemBlock[]
     <div className={cn('flex flex-col gap-5', className)}>
       {days.map(day => (
         <section key={day}>
-          <h3 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h3 className="mb-2 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {formatTabDayFromNowBlock(day)}
           </h3>
           <ol className="relative ml-2.5 border-l border-border/70">
@@ -34,10 +34,10 @@ export function TimelineBlock({ items, className }: { items: TimelineItemBlock[]
               const body = (
                 <>
                   <div className="flex items-baseline justify-between gap-3">
-                    <div className="min-w-0 text-[13px] font-medium leading-snug text-foreground">{item.title}</div>
-                    {item.meta && <div className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{item.meta}</div>}
+                    <div className="min-w-0 text-body font-medium leading-snug text-foreground">{item.title}</div>
+                    {item.meta && <div className="shrink-0 text-label tabular-nums text-muted-foreground">{item.meta}</div>}
                   </div>
-                  {item.description && <div className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{item.description}</div>}
+                  {item.description && <div className="mt-0.5 text-body leading-relaxed text-muted-foreground">{item.description}</div>}
                 </>
               )
               return (

@@ -122,7 +122,7 @@ function TocEntry({
           onKeyDown={(event) => onEntryKeyDown(entry, event)}
         >
           <Icon className={cn('h-3.5 w-3.5 shrink-0', iconColor)} />
-          <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="truncate text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             {entry.name}
           </span>
         </button>
@@ -203,7 +203,7 @@ function TocEntry({
         {isMarkdown ? (
           <GripVertical className="h-3 w-3 shrink-0 cursor-grab opacity-0 transition-opacity group-hover:opacity-50 active:cursor-grabbing" />
         ) : null}
-        <span className="w-4 shrink-0 text-right text-[10px] tabular-nums opacity-60">
+        <span className="w-4 shrink-0 text-right text-micro tabular-nums opacity-60">
           {pageNum}
         </span>
         <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? iconColor : 'text-muted-foreground/70')} />
@@ -323,8 +323,8 @@ function GridThumbnail({
         )}
       </div>
       <div className="flex w-full items-center gap-1.5 border-t border-border/30 bg-muted/30 px-1.5 py-1">
-        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{pageNumber}</span>
-        <span className="truncate text-[10px] font-medium text-foreground/80">{entry.name}</span>
+        <span className="shrink-0 text-micro tabular-nums text-muted-foreground">{pageNumber}</span>
+        <span className="truncate text-micro font-medium text-foreground/80">{entry.name}</span>
       </div>
     </button>
   )
@@ -398,10 +398,10 @@ function GridView({
             >
               <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
               <Folder className="h-3 w-3 shrink-0 text-blue-500" />
-              <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="truncate text-caption font-semibold uppercase tracking-wider text-muted-foreground">
                 {entry.name}
               </span>
-              <span className="text-[10px] text-muted-foreground/60">{childCount}</span>
+              <span className="text-micro text-muted-foreground/60">{childCount}</span>
             </button>
           </div>,
         )

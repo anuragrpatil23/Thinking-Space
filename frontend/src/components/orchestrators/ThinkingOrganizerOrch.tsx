@@ -288,14 +288,14 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
               // blurred bar reaches the screen edges and the status bar.
               <PhoneLargeTitleBlock title="Organizer" />
             ) : (
-              <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mb-2 px-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Thinking Organizer
               </p>
             )}
             {phoneListMode ? (
               <PhoneListSectionHeaderBlock className="pt-1">Projects</PhoneListSectionHeaderBlock>
             ) : (
-              <p className="mb-2 mt-5 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mb-2 mt-5 px-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Projects
               </p>
             )}
@@ -333,7 +333,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
               {projectEntries.length === 0 && (
                 <p className={cn(
                   'text-muted-foreground/60',
-                  phoneListMode ? 'px-4 py-3 text-[15px]' : 'px-2 py-1 text-xs',
+                  phoneListMode ? 'px-4 py-3 text-title' : 'px-2 py-1 text-xs',
                 )}>No projects yet.</p>
               )}
               </PhoneListGroupBlock>
@@ -341,7 +341,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
             <Button
               size="sm"
               variant="outline"
-              className={cn('mt-3 w-full', phoneListMode && 'h-11 w-[calc(100%-2rem)] mx-4 text-[15px]')}
+              className={cn('mt-3 w-full', phoneListMode && 'h-11 w-[calc(100%-2rem)] mx-4 text-title')}
               onClick={() => window.dispatchEvent(new CustomEvent(ORGANIZER_OPEN_CREATE_PROJECT_EVENT))}
             >
               <Plus className="mr-1.5 h-4 w-4" />

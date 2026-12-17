@@ -117,13 +117,13 @@ function DatasetRowBlock({ v, scope, canSync, onRun }: { v: F9SyncDatasetViewBlo
   return (
     <div className="group -mx-2 rounded-lg px-2 py-2 hover:bg-zinc-500/[0.06]">
       <div className="flex items-baseline gap-2">
-        <p className="min-w-0 flex-1 truncate text-[13px] text-zinc-900 dark:text-zinc-100" title={`${v.about}. Runs ${CADENCE[v.cadence]}.`}>{v.label}</p>
+        <p className="min-w-0 flex-1 truncate text-body text-foreground" title={`${v.about}. Runs ${CADENCE[v.cadence]}.`}>{v.label}</p>
         {tally.failed > 0 && !busy && (
-          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="inline-flex shrink-0 items-center text-[11px] text-red-600 hover:underline focus:outline-none focus-visible:underline dark:text-red-400">
+          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="inline-flex shrink-0 items-center text-caption text-destructive hover:underline focus:outline-none focus-visible:underline">
             {tally.failed} failed<ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
           </button>
         )}
-        <span className={cn('shrink-0 text-[11px] tabular-nums', busy ? INK : 'text-zinc-500 dark:text-zinc-400')}>{status}</span>
+        <span className={cn('shrink-0 text-caption tabular-nums', busy ? INK : 'text-muted-foreground')}>{status}</span>
         <button
           type="button"
           onClick={onRun}
@@ -139,9 +139,9 @@ function DatasetRowBlock({ v, scope, canSync, onRun }: { v: F9SyncDatasetViewBlo
       {open && failures.length > 0 && (
         <ul className="mt-2 space-y-1 border-l border-red-500/40 pl-2.5">
           {failures.map(f => (
-            <li key={f.ticker} className="flex gap-2 text-[11px] leading-snug">
+            <li key={f.ticker} className="flex gap-2 text-caption leading-snug">
               <span className="w-12 shrink-0 font-medium text-zinc-800 dark:text-zinc-200">{f.ticker || 'Job'}</span>
-              <span className="min-w-0 flex-1 break-words text-zinc-500 dark:text-zinc-400">{f.error}</span>
+              <span className="min-w-0 flex-1 break-words text-muted-foreground">{f.error}</span>
             </li>
           ))}
         </ul>
@@ -193,14 +193,14 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
       <div className="relative px-5 pb-3 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[17px] font-semibold text-zinc-900 dark:text-zinc-50">
+            <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
               <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[head.tone])} />{head.text}
             </p>
-            <p className="mt-0.5 truncate pl-4 text-[12px] tabular-nums text-zinc-500 dark:text-zinc-400">{head.sub}</p>
+            <p className="mt-0.5 truncate pl-4 text-label tabular-nums text-muted-foreground">{head.sub}</p>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             {snap.run && (
-              <button type="button" onClick={() => engine.stop()} title="End this sync after the companies being fetched; the rest stays due" className={cn(ACTION, 'inline-flex items-center gap-1 px-2 py-1 text-[12px] font-medium')}>
+              <button type="button" onClick={() => engine.stop()} title="End this sync after the companies being fetched; the rest stays due" className={cn(ACTION, 'inline-flex items-center gap-1 px-2 py-1 text-label font-medium')}>
                 <Square className="h-2.5 w-2.5 fill-current" />Stop
               </button>
             )}
@@ -208,7 +208,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
-          <div className="inline-flex rounded-lg bg-zinc-500/10 p-0.5 text-[12px]" role="tablist">
+          <div className="inline-flex rounded-lg bg-zinc-500/10 p-0.5 text-label" role="tablist">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
@@ -217,7 +217,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
                 aria-selected={tab === id}
                 onClick={() => onTab(id)}
                 className={cn('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 tabular-nums focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50',
-                  tab === id ? 'bg-white font-medium text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-50' : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200')}
+                  tab === id ? 'bg-white font-medium text-foreground shadow-sm dark:bg-zinc-700' : 'text-muted-foreground hover:text-zinc-800 dark:hover:text-zinc-200')}
               >
                 {label}
                 {id === 'account' && account && account.warnings > 0 && <span className="rounded-full bg-amber-500/20 px-1.5 text-[10.5px] font-medium text-amber-700 dark:text-amber-300">{account.warnings}</span>}
@@ -230,7 +230,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
               disabled={!snap.canSync}
               onClick={() => { void engine.syncNow(scope) }}
               title={scope === 'yours' ? 'What is due or failed for your businesses, and a fresh quote' : 'What is due or failed for every watched company, yours included'}
-              className={cn(ACTION, 'ml-auto px-2 py-1 text-[12px] font-medium')}
+              className={cn(ACTION, 'ml-auto px-2 py-1 text-label font-medium')}
             >
               {scope === 'yours' ? 'Sync my businesses' : 'Sync the whole market'}
             </button>
@@ -245,19 +245,19 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
       {tab === 'account' && account ? (
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <div className="mb-3 flex items-start gap-3">
-            <div className="min-w-0 flex-1 text-[12px] leading-snug">
+            <div className="min-w-0 flex-1 text-label leading-snug">
               <p className="text-zinc-700 dark:text-zinc-300">
                 {webullBusy ? 'Pulling from Webull…' : account.fetchedAt ? `Positions last pulled from Webull ${whenBlock(account.fetchedAt)}.` : 'Positions have not been pulled from Webull yet.'}
               </p>
-              <p className="text-zinc-500 dark:text-zinc-400">Pulled every six hours in the background, and when Overall Positions opens after half an hour. It never asks Webull to sign in again on its own.</p>
-              {webullFailure && !webullBusy && <p className="mt-1 text-red-600 dark:text-red-400">{webullFailure.error}</p>}
+              <p className="text-muted-foreground">Pulled every six hours in the background, and when Overall Positions opens after half an hour. It never asks Webull to sign in again on its own.</p>
+              {webullFailure && !webullBusy && <p className="mt-1 text-destructive">{webullFailure.error}</p>}
             </div>
             <button
               type="button"
               disabled={!webull?.available || webullBusy}
               onClick={() => { void engine.sync({ scope: 'everyone', mode: 'force', datasets: ['webull-account'] }) }}
               title="Pull positions and balances now. If the sign-in has run out, Webull sends a prompt to your phone."
-              className={cn(ACTION, 'inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[12px] font-medium')}
+              className={cn(ACTION, 'inline-flex shrink-0 items-center gap-1 px-2 py-1 text-label font-medium')}
             >
               <RefreshCw className={cn('h-3 w-3', webullBusy && 'animate-spin motion-reduce:animate-none')} />Pull from Webull
             </button>
@@ -271,23 +271,23 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
             {rows.map(v => (
               <DatasetRowBlock key={v.id} v={v} scope={scope} canSync={snap.canSync} onRun={() => { void engine.sync({ scope, mode: 'force', datasets: [v.id] }) }} />
             ))}
-            {snap.notices.map(n => <p key={n} className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800 dark:text-amber-300">{n}</p>)}
+            {snap.notices.map(n => <p key={n} className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-caption leading-snug text-amber-800 dark:text-amber-300">{n}</p>)}
           </div>
-          <div className="min-h-0 shrink-0 overflow-y-auto border-t border-zinc-200 px-5 py-3 md:w-[340px] md:border-l md:border-t-0 dark:border-zinc-800">
-            <p className="mb-1.5 text-[12px] font-medium text-zinc-700 dark:text-zinc-300">{snap.run ? 'Coming in' : 'Last came in'}</p>
-            {recent.length === 0 && <p className="text-[12px] leading-snug text-zinc-500 dark:text-zinc-400">Nothing yet. Each company shows here, with what was saved for it.</p>}
+          <div className="min-h-0 shrink-0 overflow-y-auto border-t border-border px-5 py-3 md:w-[340px] md:border-l md:border-t-0">
+            <p className="mb-1.5 text-label font-medium text-zinc-700 dark:text-zinc-300">{snap.run ? 'Coming in' : 'Last came in'}</p>
+            {recent.length === 0 && <p className="text-label leading-snug text-muted-foreground">Nothing yet. Each company shows here, with what was saved for it.</p>}
             <ul className="divide-y divide-zinc-200/70 dark:divide-zinc-800">
               {recent.map(g => (
                 <li key={g.ticker} className="py-2 first:pt-0.5">
                   <p className="flex items-baseline justify-between gap-2">
-                    <span className="text-[12.5px] font-semibold text-zinc-900 dark:text-zinc-100">{g.ticker || 'Value Line back issues'}</span>
-                    <span className="shrink-0 text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">{whenBlock(g.at)}</span>
+                    <span className="text-[12.5px] font-semibold text-foreground">{g.ticker || 'Value Line back issues'}</span>
+                    <span className="shrink-0 text-caption tabular-nums text-zinc-400 dark:text-zinc-500">{whenBlock(g.at)}</span>
                   </p>
                   <dl className="mt-0.5 space-y-0.5">
                     {g.events.map(e => (
                       <div key={e.dataset} className="flex items-baseline gap-2 text-[11.5px] leading-snug">
-                        <dt className="w-[104px] shrink-0 truncate text-zinc-500 dark:text-zinc-400" title={labelOf(e.dataset)}>{labelOf(e.dataset)}</dt>
-                        <dd className={cn('min-w-0 flex-1 break-words', e.state === 'failed' ? 'text-red-600 dark:text-red-400' : e.state === 'retrying' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-700 dark:text-zinc-300')}>{wordBlock(e)}</dd>
+                        <dt className="w-[104px] shrink-0 truncate text-muted-foreground" title={labelOf(e.dataset)}>{labelOf(e.dataset)}</dt>
+                        <dd className={cn('min-w-0 flex-1 break-words', e.state === 'failed' ? 'text-destructive' : e.state === 'retrying' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-700 dark:text-zinc-300')}>{wordBlock(e)}</dd>
                       </div>
                     ))}
                   </dl>

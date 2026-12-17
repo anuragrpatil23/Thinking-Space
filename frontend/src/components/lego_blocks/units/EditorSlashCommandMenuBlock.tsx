@@ -75,7 +75,7 @@ export default function EditorSlashCommandMenuBlock({
           <div key={section.group}>
             <div
               className={cn(
-                'px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/70',
+                'px-3 pb-1 text-micro font-semibold uppercase tracking-[0.09em] text-muted-foreground/70',
                 sectionIndex === 0 ? 'pt-1' : 'pt-2.5',
               )}
             >
@@ -108,13 +108,13 @@ export default function EditorSlashCommandMenuBlock({
                   >
                     <Icon className="h-3.5 w-3.5" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] leading-tight">
+                  <span className="min-w-0 flex-1 truncate text-body leading-tight">
                     {command.label}
                   </span>
                   {command.syntax && (
                     <span
                       className={cn(
-                        'shrink-0 font-mono text-[11px] tabular-nums',
+                        'shrink-0 font-mono text-caption tabular-nums',
                         isActive ? 'text-accent-foreground/60' : 'text-muted-foreground/60',
                       )}
                     >

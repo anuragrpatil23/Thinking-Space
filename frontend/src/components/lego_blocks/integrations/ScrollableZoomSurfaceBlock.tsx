@@ -8,7 +8,7 @@ import {
 } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
 import { cn } from '@/lib/utils'
 
-const QUIET_BUTTON_CLASS_BLOCK = 'h-6 shrink-0 px-1.5 text-[11px] font-normal text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+const QUIET_BUTTON_CLASS_BLOCK = 'h-6 shrink-0 px-1.5 text-caption font-normal text-zinc-500 hover:text-foreground'
 
 interface ScrollableZoomSurfaceBlockProps {
   children: ReactNode
@@ -195,11 +195,11 @@ export default function ScrollableZoomSurfaceBlock({
   const [scrolledX, setScrolledX] = useState(false)
   // Quiet (F9): just a − 100% + stepper, and Reset once there is something to
   // reset. No Fit buttons: native tables already fill the width.
-  const quietPillButtonClass = 'inline-flex h-[22px] items-center justify-center rounded-[5px] px-2 text-[11px] leading-none transition-colors disabled:opacity-40'
+  const quietPillButtonClass = 'inline-flex h-[22px] items-center justify-center rounded-[5px] px-2 text-caption leading-none transition-colors disabled:opacity-40'
   const quietControls = (
     <div className={cn(controlsHost ? '' : 'w-full pt-1.5', 'flex items-center justify-start gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-end')} role="group" aria-label={controlsLabel}>
       {canReset && (
-        <button type="button" onClick={resetView} className="inline-flex h-6 items-center text-[11px] leading-none text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+        <button type="button" onClick={resetView} className="inline-flex h-6 items-center text-caption leading-none text-muted-foreground hover:text-foreground">
           {resetLabel}
         </button>
       )}
@@ -214,7 +214,7 @@ export default function ScrollableZoomSurfaceBlock({
         >
           <Minus className="h-3 w-3" />
         </button>
-        <span className="min-w-[2.6rem] text-center text-[11px] leading-none tabular-nums">{zoomPercent}</span>
+        <span className="min-w-[2.6rem] text-center text-caption leading-none tabular-nums">{zoomPercent}</span>
         <button
           type="button"
           className={cn(quietPillButtonClass, 'px-1.5 hover:text-zinc-900 dark:hover:text-white')}
@@ -229,14 +229,14 @@ export default function ScrollableZoomSurfaceBlock({
     </div>
   )
   const controls = quiet ? quietControls : (
-    <div className={cn(controlsHost ? '' : 'w-full', 'flex items-center justify-start overflow-x-auto whitespace-nowrap px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:justify-end', quiet ? cn('gap-0.5 text-[11px] text-zinc-500', !controlsHost && 'pt-1.5') : 'gap-1.5 text-xs')}>
+    <div className={cn(controlsHost ? '' : 'w-full', 'flex items-center justify-start overflow-x-auto whitespace-nowrap px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:justify-end', quiet ? cn('gap-0.5 text-caption text-zinc-500', !controlsHost && 'pt-1.5') : 'gap-1.5 text-xs')}>
       <span className="hidden shrink-0 text-muted-foreground sm:inline">{controlsLabel}</span>
       {showFitColumnsToWidthButton && (
         <Button
           type="button"
           variant={fitColumnsLocked ? (quiet ? 'secondary' : 'default') : (quiet ? 'ghost' : 'outline')}
           size="sm"
-          className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-[11px] sm:h-7 sm:px-2 sm:text-xs'}
+          className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-caption sm:h-7 sm:px-2 sm:text-xs'}
           onClick={toggleFitColumnsToWidth}
         >
           {fitColumnsToWidthLabel}
@@ -246,7 +246,7 @@ export default function ScrollableZoomSurfaceBlock({
         type="button"
         variant={quiet ? 'ghost' : 'outline'}
         size="sm"
-        className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-[11px] sm:h-7 sm:px-2 sm:text-xs'}
+        className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-caption sm:h-7 sm:px-2 sm:text-xs'}
         onClick={fitToWidth}
       >
         {fitToWidthLabel}
@@ -255,7 +255,7 @@ export default function ScrollableZoomSurfaceBlock({
         type="button"
         variant={quiet ? 'ghost' : 'outline'}
         size="sm"
-        className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-[11px] sm:h-7 sm:px-2 sm:text-xs'}
+        className={quiet ? QUIET_BUTTON_CLASS_BLOCK : 'h-6 shrink-0 px-1.5 text-caption sm:h-7 sm:px-2 sm:text-xs'}
         onClick={resetView}
         disabled={!canReset}
       >

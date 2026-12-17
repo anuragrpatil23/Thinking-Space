@@ -87,13 +87,13 @@ export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void
             <span className="flex items-baseline gap-2 text-[28px] leading-none tracking-[-0.03em]">
               <span className="flex items-start text-foreground">
                 <span className="font-semibold tabular-nums">{day}</span>
-                <span className="ml-0.5 text-[13px] font-medium leading-none tracking-tight text-foreground/60">
+                <span className="ml-0.5 text-body font-medium leading-none tracking-tight text-foreground/60">
                   {ordinal}
                 </span>
               </span>
               <span className="font-normal text-foreground/40">{month}</span>
             </span>
-            <span className="mt-2.5 block truncate text-[13px] text-muted-foreground">{line}</span>
+            <span className="mt-2.5 block truncate text-body text-muted-foreground">{line}</span>
           </span>
           <span aria-hidden className="flex h-[52px] shrink-0 items-end gap-[5px]">
             {week.map((d, i) => (

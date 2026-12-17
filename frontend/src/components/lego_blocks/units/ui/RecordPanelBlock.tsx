@@ -32,7 +32,7 @@ export function RecordPanelLeadBlock({ text }: { text: string }) {
 export function RecordPanelSectionBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-[15px] font-semibold">{title}</h3>
+      <h3 className="mb-2 text-title font-semibold">{title}</h3>
       {children}
     </section>
   )
@@ -73,7 +73,7 @@ function RecordPanelPathBlock({ path, levelWords }: { path: RecordPanelOutlineRo
         const box = (
           <div className="flex items-start gap-3 bg-white/35 px-4 py-3 dark:bg-white/5">
             {row.number !== null && row.number !== undefined && (
-              <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[13px] font-semibold tabular-nums text-white dark:bg-zinc-100 dark:text-zinc-900">{row.number}</span>
+              <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-body font-semibold tabular-nums text-white dark:bg-zinc-100 dark:text-zinc-900">{row.number}</span>
             )}
             <span className="min-w-0 flex-1 text-left">
               <span className="block text-[10.5px] uppercase tracking-wide text-foreground/55">{kicker}</span>
@@ -151,7 +151,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
           <div aria-hidden={!folded} className={cn('flex min-w-0 flex-1 items-center gap-2 px-1.5 transition-opacity duration-200', folded ? 'opacity-100' : 'pointer-events-none opacity-0')}>
             <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-foreground/15', fillClass(fill))} />
             <span className="truncate text-[14px] font-semibold tracking-tight first-letter:uppercase">{title}</span>
-            {subtitle && <span className="hidden shrink-0 text-[12px] text-muted-foreground sm:inline">{subtitle}</span>}
+            {subtitle && <span className="hidden shrink-0 text-label text-muted-foreground sm:inline">{subtitle}</span>}
           </div>
           <SheetCloseButtonBlock onClose={onClose} className="shrink-0 hover:bg-muted" />
         </div>

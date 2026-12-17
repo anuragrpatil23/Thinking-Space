@@ -24,7 +24,7 @@ export function ReaderPaperMenuBlock({
   return (
     <PdfToolbarMenuBlock
       title="Paper tone"
-      className="px-2.5 text-[13px] font-medium"
+      className="px-2.5 text-body font-medium"
       label={PDF_PAPER_THEME_LABELS_BLOCK[shown]}
       entries={PDF_PAPER_THEMES_BLOCK.map((theme) => ({
         key: theme,

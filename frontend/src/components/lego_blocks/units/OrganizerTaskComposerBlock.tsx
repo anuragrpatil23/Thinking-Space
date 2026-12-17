@@ -116,13 +116,13 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
           placeholder="Description"
           ariaLabel="Description"
           disabled={saving}
-          className="w-full text-[13px] leading-relaxed text-foreground/80"
+          className="w-full text-body leading-relaxed text-foreground/80"
         />
 
         {error && <p className="pt-0.5 text-xs text-destructive">{error}</p>}
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <span className="text-[11px] text-muted-foreground/40">⌘↵ to add · Esc to discard</span>
+          <span className="text-caption text-muted-foreground/40">⌘↵ to add · Esc to discard</span>
           <div className="flex items-center gap-1">
             <button
               type="button"

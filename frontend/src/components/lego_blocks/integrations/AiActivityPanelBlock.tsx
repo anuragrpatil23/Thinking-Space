@@ -654,7 +654,7 @@ export default function AiActivityPanelBlock({
           <button
             type="button"
             onClick={() => setActiveProject(null)}
-            className="rounded-full border border-border/40 bg-card/40 px-2 py-0.5 text-[10px] text-muted-foreground hover:border-border/70 hover:text-foreground"
+            className="rounded-full border border-border/40 bg-card/40 px-2 py-0.5 text-micro text-muted-foreground hover:border-border/70 hover:text-foreground"
             title={`Total active time for ${activeProject} across the visible range`}
           >
             clear filter · {activeProject}
@@ -1321,7 +1321,7 @@ function QuickRangeMenu({
                     setCalM(m)
                   }}
                 />
-                <p className="mt-2 border-t border-border/40 px-0.5 pt-2 text-[10px] text-muted-foreground">
+                <p className="mt-2 border-t border-border/40 px-0.5 pt-2 text-micro text-muted-foreground">
                   {pendingStart
                     ? `Start ${fmtRangeLabel(pendingStart, pendingStart)} — pick an end date`
                     : 'Pick a start date'}

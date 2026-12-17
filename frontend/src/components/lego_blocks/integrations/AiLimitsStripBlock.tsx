@@ -168,7 +168,7 @@ function ConnectInviteBlock({
 
   if (providerId !== 'claude') {
     return (
-      <p className="text-[11px]" style={{ color: muted }}>
+      <p className="text-caption" style={{ color: muted }}>
         Start Codex once to show limits
       </p>
     )
@@ -192,7 +192,7 @@ function ConnectInviteBlock({
   // publishes its limits with the first reply of a session.
   if (statusLineMode === 'ours' && !failed) {
     return (
-      <p className="text-[11px] leading-snug" style={{ color: muted }}>
+      <p className="text-caption leading-snug" style={{ color: muted }}>
         Connected. Send a message in Claude Code and your limits appear here.{' '}
         <button
           type="button"
@@ -221,7 +221,7 @@ function ConnectInviteBlock({
     }
     return (
       <div className="max-w-xl space-y-1.5">
-        <p className="text-[11px] leading-snug" style={{ color: muted }}>
+        <p className="text-caption leading-snug" style={{ color: muted }}>
           Thinking Space could not change Claude Code's settings file, so nothing was changed. Run
           this in Claude Code instead:
         </p>
@@ -246,7 +246,7 @@ function ConnectInviteBlock({
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="max-w-md text-[11px] leading-snug" style={{ color: muted }}>
+      <p className="max-w-md text-caption leading-snug" style={{ color: muted }}>
         {statusLineMode === 'theirs'
           ? 'See your Claude session and weekly limits here. Connecting adds usage sharing to the status line you already have in Claude Code; what it shows stays exactly as it is.'
           : "See your Claude session and weekly limits here. Connecting adds a status line to Claude Code's settings."}
@@ -255,7 +255,7 @@ function ConnectInviteBlock({
         type="button"
         disabled={busy}
         onClick={() => run(onConnect)}
-        className="shrink-0 rounded-md px-3 py-1.5 text-[11px] font-medium leading-none transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50"
+        className="shrink-0 rounded-md px-3 py-1.5 text-caption font-medium leading-none transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50"
         style={{
           color: heading,
           background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(28,25,23,0.07)',

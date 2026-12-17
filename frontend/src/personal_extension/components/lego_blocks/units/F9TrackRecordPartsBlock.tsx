@@ -33,7 +33,7 @@ export function F9TrackSparklineBlock({ running }: { running: WebullTrackSummary
 /** Its share of a whole, under the figure: "30% of total". */
 export function F9TrackShareBlock({ net, total }: { net: number; total: number | undefined }) {
   if (!total || total <= 0) return null
-  return <span className="block text-right text-[11px] tabular-nums text-zinc-400">{Math.round((net / total) * 100)}% of total</span>
+  return <span className="block text-right text-caption tabular-nums text-zinc-400">{Math.round((net / total) * 100)}% of total</span>
 }
 
 export function F9TrackRowBlock({ label, summary, total }: {
@@ -45,18 +45,18 @@ export function F9TrackRowBlock({ label, summary, total }: {
   return (
     <div className="py-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-zinc-500 dark:text-zinc-400">{label}</span>
+        <span className="text-muted-foreground">{label}</span>
         <span className="flex items-center gap-2">
           <F9TrackSparklineBlock running={summary.running} />
           <span>
-            <span className={cn('block text-right font-medium tabular-nums', summary.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>
+            <span className={cn('block text-right font-medium tabular-nums', summary.net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
               {f9SignedMoneyKBlock(summary.net)}
             </span>
             <F9TrackShareBlock net={summary.net} total={total} />
           </span>
         </span>
       </div>
-      <p className="mt-0.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+      <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
         {summary.purchases} {summary.purchases === 1 ? 'purchase' : 'purchases'} · {Math.round(summary.madeMoney * 100)}% made money · {Math.round(summary.expiredAtZero * 100)}% expired at zero
       </p>
     </div>

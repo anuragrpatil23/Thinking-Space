@@ -91,7 +91,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
 
         {defaults.quickFolders.length > 0 && (
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] uppercase tracking-wide" style={{ color: theme.popoverTextMuted }}>
+            <span className="text-micro uppercase tracking-wide" style={{ color: theme.popoverTextMuted }}>
               Recent folders
             </span>
             <div className="flex flex-col">
@@ -114,7 +114,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
         <FolderTreePickerBlock value={folder} onChange={setFolder} maxHeightClassName="max-h-[34vh]" />
 
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide" style={{ color: theme.popoverTextMuted }}>
+          <span className="text-micro uppercase tracking-wide" style={{ color: theme.popoverTextMuted }}>
             File name
           </span>
           <div className="flex h-9 w-full items-center rounded-lg border border-input bg-background px-2.5 font-mono text-sm text-foreground focus-within:border-foreground/30">
@@ -129,7 +129,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
           </div>
         </label>
 
-        <div className="break-all font-mono text-[11px]" style={{ color: theme.popoverTextMuted }}>
+        <div className="break-all font-mono text-caption" style={{ color: theme.popoverTextMuted }}>
           {folder ? `→ ${folder}/${filename.trim() || '…'}` : 'Pick a folder'}
         </div>
 

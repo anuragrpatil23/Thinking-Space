@@ -54,7 +54,7 @@ export default function DocumentOutlinePanelBlock({
               onClick={row.onSelect}
               className={cn(
                 'mb-1 block w-full truncate whitespace-nowrap border-b border-border/60 text-left font-semibold text-foreground transition-colors hover:bg-muted/60',
-                compact ? 'max-w-[300px] px-2.5 pb-1.5 pt-1 text-[11px]' : 'px-3 pb-2 pt-1.5 text-sm',
+                compact ? 'max-w-[300px] px-2.5 pb-1.5 pt-1 text-caption' : 'px-3 pb-2 pt-1.5 text-sm',
               )}
             >
               {row.text || '—'}
@@ -71,7 +71,7 @@ export default function DocumentOutlinePanelBlock({
             data-outline-active={row.active ? 'true' : undefined}
             className={cn(
               'flex w-full items-center whitespace-nowrap text-left leading-tight transition-colors',
-              compact ? 'max-w-[300px] gap-1.5 px-2.5 py-1 text-[11px]' : 'gap-2 px-3 py-1.5 text-sm',
+              compact ? 'max-w-[300px] gap-1.5 px-2.5 py-1 text-caption' : 'gap-2 px-3 py-1.5 text-sm',
               row.active
                 ? 'bg-muted font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -83,7 +83,7 @@ export default function DocumentOutlinePanelBlock({
               <span
                 className={cn(
                   'shrink-0 text-right font-mono leading-none',
-                  compact ? 'min-w-[1.1em] text-[10px]' : 'min-w-[1.4em] text-xs',
+                  compact ? 'min-w-[1.1em] text-micro' : 'min-w-[1.4em] text-xs',
                   row.active ? 'text-primary' : 'text-muted-foreground/70',
                 )}
               >

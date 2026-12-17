@@ -170,8 +170,8 @@ function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; o
         <TooltipContent side="top" className="max-w-xs">
           <div className="space-y-0.5">
             <div>Your Thinking Space folder: {name}</div>
-            <div className="break-all text-[11px] text-muted-foreground">{vaultRoot}</div>
-            <div className="pt-0.5 text-[11px] text-muted-foreground">Click to collapse all folders</div>
+            <div className="break-all text-caption text-muted-foreground">{vaultRoot}</div>
+            <div className="pt-0.5 text-caption text-muted-foreground">Click to collapse all folders</div>
           </div>
         </TooltipContent>
       </Tooltip>

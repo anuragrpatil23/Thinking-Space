@@ -68,7 +68,7 @@ export function NodeStatusSelectBlock({
 }: NodeStatusSelectBlockProps) {
   const triggerClass = variant === 'pill'
     ? cn(
-      'h-6 w-auto gap-1 rounded-full px-2 py-0 text-[10px] font-medium capitalize shadow-none focus:ring-0 focus:ring-offset-0',
+      'h-6 w-auto gap-1 rounded-full px-2 py-0 text-micro font-medium capitalize shadow-none focus:ring-0 focus:ring-offset-0',
       NODE_STATUS_COLOR_CLASSES_BLOCK[status],
     )
     : 'h-8 text-xs capitalize'

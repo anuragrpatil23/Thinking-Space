@@ -61,7 +61,7 @@ export default function ExecutionProgressBlock({
         )}
 
         <div className="space-y-2">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="text-micro font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             In-Progress Tasks ({tasks.length})
           </div>
           {tasksError && (

@@ -72,7 +72,7 @@ export default function BoardPageBlock({
         <div className="min-w-0 flex-1 truncate text-[14px] font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      {notice && <div className="shrink-0 border-b-[0.5px] border-black/10 px-4 py-1.5 text-[12px] dark:border-white/10">{notice}</div>}
+      {notice && <div className="shrink-0 border-b-[0.5px] border-black/10 px-4 py-1.5 text-label dark:border-white/10">{notice}</div>}
       <div className={cn('min-h-0 flex-1', !canvas && 'overflow-auto px-5 py-5')}>{children}</div>
     </div>
   )
