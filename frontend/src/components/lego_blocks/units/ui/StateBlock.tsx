@@ -19,8 +19,11 @@ export function EmptyStateBlock({
   action,
   compact = false,
   fill = false,
+  picture,
 }: {
   icon?: ComponentType<{ className?: string }>
+  /** In place of the icon, where being done is worth a picture (a MoonStillBlock): the title grows with it. */
+  picture?: ReactNode
   /** "No books yet", not "No data". */
   title: string
   /** One sentence on what to do, or what will appear here. */
@@ -34,11 +37,13 @@ export function EmptyStateBlock({
   const ActionIcon = action?.icon
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-xl border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
-      <div className={cn('flex items-center justify-center rounded-2xl border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
-        <Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
-      </div>
+      {picture ?? (
+        <div className={cn('flex items-center justify-center rounded-2xl border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
+          <Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
+        </div>
+      )}
       <div>
-        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-sm font-medium text-foreground'}>{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (

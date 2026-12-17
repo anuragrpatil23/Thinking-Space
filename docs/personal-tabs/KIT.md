@@ -28,11 +28,13 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
 | show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell in a `TableTreeCellBlock` |
 | fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
-| show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
+| show things with a name and one detail | `ListAndReadingBlock` | A page for going through things one after the other: the list at the left, the whole of what is picked at the right. It is the page itself, edge to edge, in place of `TabPageBlock`. Props `title`, `action` (one button by the title), `list`, `bar` (the line over what is read), and the reading as its children, which scrolls itself. On a narrow window it shows the list, then what was picked: `isReading` says which, `onBack` goes back. The arrow keys go through the rows. In `list` put `ReadingListGroupBlock`s (`heading`, `trailing`) holding `ReadingListRowBlock`s: `title` (as many lines as it takes), `detail`, `meta`, `dot` (`waiting`, `new`, `done`), `isPicked`, `isStrong`, `onClick`; with `expanded` a row folds the `inset` rows you put under it. | Comparing things by their values: a table. Something opened beside a page now and then: `ResizablePaneBlock`. |
+| `ListGroupBlock` + `ListRowBlock` |
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
 | show things moving through stages | `BoardBlock` |
 | show things joined by what led to what, on a canvas you can move and zoom | `LinkedBoardBlock` on a `BoardSheetBlock`, inside a `BoardPageBlock` |
 | show what is selected on a board, beside it | `InspectorPanelBlock` in the frame's `inspector` |
+| go through a list and read each thing without leaving the page, as in a mail app | `ListAndReadingBlock` |
 | show something beside the page, as wide as the person drags it | `ResizablePaneBlock` in the frame's `inspector` |
 | show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |
 | show which AI sessions are open, or go to one in iTerm | `useOpenSessionsBlock` |
@@ -203,7 +205,7 @@ A colour is one value or a `ChartColorBlock` with one for each mode.
 | Piece | Use it when |
 |---|---|
 | `DataStateBlock` | Around anything a data hook feeds. Give it `status`, `error`, `onRetry`, `unreadable`, `isEmpty`, `empty`; its children show only when there is something. Its `status` is a `TabLoadStatusBlock`. |
-| `EmptyStateBlock` | There is nothing yet. Title says what would be here ("No books yet"), description says what to do, `action` is the one way to add. `compact` inside a panel or column; `fill` when a whole pane is empty (centred in it, no dashed box). |
+| `EmptyStateBlock` | There is nothing yet. Title says what would be here ("No books yet"), description says what to do, `action` is the one way to add. `compact` inside a panel or column; `fill` when a whole pane is empty (centred in it, no dashed box). `picture` takes the icon's place where being done is worth one: a `MoonStillBlock`, Home's moon standing still. |
 | `LoadingStateBlock` | You show loading yourself (rare; `DataStateBlock` does it). |
 | `ErrorStateBlock` | You show a failure yourself. What failed, why, `onRetry`. |
 | `UnreadableFilesBlock` | You show unreadable files yourself (takes `TabUnreadableFileBlock[]`). Never hide them: the person's data is in them. |

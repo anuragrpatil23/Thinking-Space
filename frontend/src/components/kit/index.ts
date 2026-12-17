@@ -48,6 +48,7 @@ export { MarkdownTableBlock, markdownTableComponentsBlock } from '@/components/l
 export { DataTableBlock, TableCellBlock, TableTreeCellBlock, type DataTableColumnBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
 export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
+export { ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock } from '@/components/lego_blocks/units/ui/ListAndReadingBlock'
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
 export { default as MonthStripBlock, type MonthStripItemBlock } from '@/components/lego_blocks/units/ui/MonthStripBlock'
@@ -70,6 +71,7 @@ export { default as ChipBadgeBlock, type ChipColorBlock } from '@/components/leg
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 
 // ── Nothing to show, still loading, something broke ──
+export { default as MoonStillBlock } from '@/components/lego_blocks/units/MoonStillBlock'
 export {
   DataStateBlock,
   EmptyStateBlock,

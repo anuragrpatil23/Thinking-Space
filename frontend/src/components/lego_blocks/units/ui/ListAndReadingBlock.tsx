@@ -1,0 +1,175 @@
+// A page in two parts, as a mail app has it: a list at the left, and at the
+// right the whole of what is picked in it, so that going through the list never
+// leaves the page. Where there is no room for both, it is the list, then what
+// was picked, with a way back.
+//
+// Not for a thing with many properties to compare (a table), and not for a
+// thing opened beside a page now and then (ResizablePaneBlock).
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
+import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
+import { cn } from '@/lib/utils'
+
+/** Narrower than this, the list and what is read take turns. */
+const BOTH_NEED_PX = 720
+
+export function ListAndReadingBlock({ title, action, list, isReading, onBack, bar, children }: {
+  title: string
+  /** The one main thing to do here, at the right of the title. */
+  action?: ReactNode
+  /** ReadingListGroupBlocks holding ReadingListRowBlocks. */
+  list: ReactNode
+  /** On a narrow window: whether the person opened something, so it shows in place of the list. */
+  isReading: boolean
+  /** Back to the list, on a narrow window. */
+  onBack: () => void
+  /** The line over what is read: where it is kept, what can be done with it. */
+  bar?: ReactNode
+  /** What is picked, scrolling by itself; an EmptyStateBlock with `fill` when nothing is. */
+  children: ReactNode
+}) {
+  const { isPhone } = useTabLayoutBlock()
+  // Held as state: the pane draws it a moment after this does.
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const [isNarrow, setNarrow] = useState(isPhone)
+  useLayoutEffect(() => {
+    if (!frame) return
+    const measure = () => setNarrow(frame.clientWidth < BOTH_NEED_PX)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [frame])
+
+  return (
+    <WorkspacePaneFillBlock>
+      <div ref={setFrame} className="flex min-h-0 min-w-0 flex-1">
+        {!(isNarrow && isReading) && (
+          <ListPaneBlock title={title} action={action} isNarrow={isNarrow} isPhone={isPhone}>{list}</ListPaneBlock>
+        )}
+        {(!isNarrow || isReading) && (
+          <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
+            {(bar || isNarrow) && (
+              <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow ? 'pl-2' : 'pl-11')}>
+                {isNarrow && <IconButtonBlock icon={ArrowLeft} label={`Back to ${title}`} onClick={onBack} />}
+                {bar}
+              </div>
+            )}
+            <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          </section>
+        )}
+      </div>
+    </WorkspacePaneFillBlock>
+  )
+}
+
+function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: string; action?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
+  const pane = useRef<HTMLElement | null>(null)
+
+  // The arrow keys start from what is picked, unless the keyboard is in use somewhere else.
+  useEffect(() => {
+    const { activeElement } = document
+    const isElsewhere = activeElement !== null && activeElement !== document.body && activeElement.matches('textarea, input, [contenteditable], :focus-visible')
+    if (!isElsewhere) pane.current?.querySelector<HTMLElement>('[data-reading-row][aria-current]')?.focus({ preventScroll: true })
+  }, [])
+
+  const step = (event: KeyboardEvent<HTMLElement>) => {
+    const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+    if (by === 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-reading-row]')]
+    const at = rows.findIndex(row => row.parentElement?.contains(event.target as Node))
+    const next = rows[at < 0 ? 0 : at + by]
+    event.preventDefault()
+    if (!next) return
+    next.focus()
+    // Beside what is read, going to a row shows it; a row that folds waits for Enter, and so does one that would take the list away.
+    if (!isNarrow && next.dataset.readingRow === 'opens') next.click()
+  }
+
+  return (
+    <section
+      ref={pane}
+      aria-label={title}
+      onKeyDown={step}
+      className={cn(
+        'flex shrink-0 flex-col overflow-y-auto overscroll-contain px-3 py-5',
+        isNarrow ? 'w-full' : 'w-[336px] border-r border-border/60',
+        // The phone's dock floats over the end of the list.
+        isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
+      )}
+    >
+      <div className="flex items-center justify-between gap-3 pl-2.5 pr-1">
+        <h1 className="min-w-0 truncate text-page font-bold leading-8 tracking-tight text-foreground" title={title}>{title}</h1>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** Rows that belong together, under a heading that may carry a count or a control. */
+export function ReadingListGroupBlock({ heading, trailing, children }: { heading: string; trailing?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="mt-5">
+      <div className="mb-1 flex min-h-7 items-center justify-between gap-2 pl-2.5 pr-1.5 text-body">
+        <h2 className="font-semibold text-foreground">{heading}</h2>
+        {trailing}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', none: '' }
+
+/**
+ * One thing to read: what it is, in as many lines as it takes, and a quiet line
+ * under it. Give `expanded` when a click unfolds rows under it instead; `inset`
+ * is for those rows.
+ */
+export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, trailing, isPicked = false, isStrong = false, inset = false, expanded, onClick }: {
+  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with. Say it in words too. */
+  dot?: keyof typeof DOTS
+  title: ReactNode
+  detail?: ReactNode
+  /** Shown when the pointer rests on it. */
+  hint?: string
+  /** At the right of the title: when. */
+  meta?: ReactNode
+  /** A control beside the row; clicking it does not pick the row. */
+  trailing?: ReactNode
+  isPicked?: boolean
+  isStrong?: boolean
+  inset?: boolean
+  expanded?: boolean
+  onClick: () => void
+}) {
+  return (
+    <div className={cn('flex items-start rounded-xl transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
+      <button
+        type="button"
+        data-reading-row={expanded === undefined ? 'opens' : 'folds'}
+        aria-current={isPicked || undefined}
+        aria-expanded={expanded}
+        title={hint}
+        onClick={onClick}
+        className={cn('flex min-w-0 flex-1 rounded-xl text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
+      >
+        {expanded === undefined
+          ? <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />
+          : <ChevronRight className={cn('mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} />}
+        <span className="min-w-0 flex-1">
+          <span className={cn('flex items-baseline justify-between gap-2 leading-snug text-foreground', inset ? 'text-body' : 'text-reading', isStrong && 'font-semibold')}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+            {meta && <span className="shrink-0 text-label font-normal text-muted-foreground">{meta}</span>}
+          </span>
+          {detail && <span className="mt-0.5 block text-label leading-4 text-muted-foreground">{detail}</span>}
+        </span>
+      </button>
+      {trailing}
+    </div>
+  )
+}
