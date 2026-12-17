@@ -38,6 +38,8 @@ export interface WorkspaceSegmentedOptionBlock<T extends string> {
   value: T
   label: string
   count?: number
+  /** `warn` draws the count as an amber mark: something here needs a look. */
+  countTone?: 'warn'
   icon?: ComponentType<{ className?: string }>
   /** Tooltip; the label when left out. */
   title?: string
@@ -46,12 +48,15 @@ export interface WorkspaceSegmentedOptionBlock<T extends string> {
 /** The one segmented control: a value switch for two to five choices that
  *  are always visible. `sm` is the toolbar size; `md` and `lg` are the same
  *  control at form-row and touch scale. */
-export function WorkspaceSegmentedBlock<T extends string>({ options, value, onChange, ariaLabel, size = 'sm', className }: {
+export function WorkspaceSegmentedBlock<T extends string>({ options, value, onChange, ariaLabel, size = 'sm', equalWidths = false, disabled = false, className }: {
   options: Array<WorkspaceSegmentedOptionBlock<T>>
   value: T
   onChange: (value: T) => void
   ariaLabel: string
   size?: 'sm' | 'md' | 'lg'
+  /** Every choice as wide as the widest, so the raised one keeps its size as it moves. */
+  equalWidths?: boolean
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -61,6 +66,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
       className={cn(
         'inline-flex shrink-0 gap-0.5 rounded-[7px] bg-border/70 p-0.5',
         size !== 'sm' && 'rounded-lg',
+        equalWidths && 'inline-grid auto-cols-fr grid-flow-col',
         className,
       )}
     >
@@ -71,10 +77,11 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             key={option.value}
             type="button"
             aria-pressed={value === option.value}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
             title={option.title ?? option.label}
             className={cn(
-              'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors',
+              'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
               // A soft ring for the keyboard only; a click shouldn't leave an outline.
               'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
@@ -84,7 +91,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}
-            {option.label}{option.count !== undefined && <span className="ml-1 tabular-nums opacity-60">{option.count}</span>}
+            {option.label}{option.count !== undefined && <span className={cn('ml-1 tabular-nums', option.countTone === 'warn' ? 'rounded-full bg-warning/20 px-1.5 text-micro font-medium text-warning' : 'opacity-60')}>{option.count}</span>}
           </button>
         )
       })}

@@ -94,6 +94,8 @@ export default function WebullSidebarBlock({
     {
       id: 'views',
       label: 'Webull',
+      // The iPhone's large title already says which tab this is.
+      phoneLabel: '',
       items: views.map(view => ({ id: view.id, label: view.label, icon: view.icon, active: view.active, onSelect: view.onSelect })),
     },
     {

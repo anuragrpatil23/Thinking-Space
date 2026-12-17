@@ -40,6 +40,7 @@ export function useWorkspaceShellBlock({
   collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
   hasSidebar = true,
+  active = true,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
   route: string
@@ -55,6 +56,8 @@ export function useWorkspaceShellBlock({
   releaseChromeOnUnmount?: boolean
   /** False for a tab with nothing to put in a sidebar: no top-bar button, and the iPhone goes straight to the page. */
   hasSidebar?: boolean
+  /** False while a tab that stays mounted is behind another one: it leaves the top bar's button and the iPad's swipe alone. */
+  active?: boolean
 }): WorkspaceShellStateBlock {
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
@@ -97,23 +100,25 @@ export function useWorkspaceShellBlock({
   // (docs/contracts/IOS-NATIVE-CHROME.md).
   const buttonEnabled = hasSidebar && !isIPhoneIosSurface
   useEffect(() => {
+    if (!active) return
     chrome.dispatchState({ enabled: buttonEnabled, collapsed: buttonEnabled && collapsed, label })
-  }, [buttonEnabled, chrome, collapsed, label])
+  }, [active, buttonEnabled, chrome, collapsed, label])
   useEffect(() => {
     if (!releaseChromeOnUnmount) return
     return () => chrome.dispatchState({ enabled: false, collapsed: false, label })
   }, [chrome, label, releaseChromeOnUnmount])
 
   useEffect(() => {
+    if (!active) return
     const handler = () => setCollapsed(previous => !previous)
     window.addEventListener(chrome.toggleEvent, handler)
     return () => window.removeEventListener(chrome.toggleEvent, handler)
-  }, [chrome])
+  }, [active, chrome])
 
   const toggleCollapsed = useCallback(() => setCollapsed(previous => !previous), [])
   useIosSidebarSwipeBlock({
-    isIos,
-    isOpen: hasSidebar && !collapsed,
+    isIos: isIos && active,
+    isOpen: active && hasSidebar && !collapsed,
     keyboardVisible: layout.keyboardVisible,
     onToggle: toggleCollapsed,
   })

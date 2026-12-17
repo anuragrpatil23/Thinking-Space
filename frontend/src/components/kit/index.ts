@@ -25,6 +25,7 @@ export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/Works
 export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 
 // ── A board on a canvas, and what is selected on it ──
 export { default as BoardPageBlock } from '@/components/lego_blocks/units/ui/BoardPageBlock'

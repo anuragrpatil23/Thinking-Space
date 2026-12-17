@@ -18,6 +18,7 @@ export function EmptyStateBlock({
   description,
   action,
   compact = false,
+  fill = false,
 }: {
   icon?: ComponentType<{ className?: string }>
   /** "No books yet", not "No data". */
@@ -27,10 +28,12 @@ export function EmptyStateBlock({
   action?: { label: string; onClick: () => void; icon?: ComponentType<{ className?: string }> }
   /** Inside a panel or a column, where the full size would shout. */
   compact?: boolean
+  /** The whole pane is empty: centred in all of it, with no dashed box around it. */
+  fill?: boolean
 }) {
   const ActionIcon = action?.icon
   return (
-    <div className={cn('flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 px-6 text-center', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
+    <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-xl border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
       <div className={cn('flex items-center justify-center rounded-2xl border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
         <Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
       </div>

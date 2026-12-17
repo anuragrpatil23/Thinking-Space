@@ -33,6 +33,8 @@ export interface WorkspaceNavItemBlock {
   trailing?: ReactNode | ((onDark: boolean) => ReactNode)
   /** The same for the phone list, when it differs. */
   phoneTrailing?: ReactNode
+  /** A second, quiet line under the label: when a schedule runs, whose a thing is. */
+  detail?: string
   /** Hover text. */
   title?: string
   active: boolean
@@ -69,11 +71,18 @@ export interface WorkspaceNavSectionBlock {
   id: string
   /** A small grey heading. The first section's is usually the tab's name. */
   label?: string
+  /**
+   * The same heading on the iPhone's list page, over the section's `items`.
+   * It is the `label` unless that only repeats the large title; `''` leaves it out.
+   */
+  phoneLabel?: string
   /** At the heading's end: "23/48 studied". */
   trailing?: string
   trailingHint?: string
   /** Rows shown straight under the heading: the tab's views. */
   items?: WorkspaceNavItemBlock[]
+  /** One quiet line shown when `items` is there but empty: "No projects yet". */
+  empty?: string
   /** Folding groups of things. A folded group still shows the selected thing. */
   groups?: WorkspaceNavGroupBlock[]
 }
@@ -93,6 +102,56 @@ function readOpenGroups(storageKey: string | undefined): Set<string> {
 
 const trailingOf = (item: WorkspaceNavItemBlock, onDark: boolean): ReactNode =>
   (typeof item.trailing === 'function' ? item.trailing(onDark) : item.trailing)
+
+/** One row, as a section shows it (`view`) or inside a group, where it is indented. */
+function NavRowBlock({ item, place }: { item: WorkspaceNavItemBlock; place: 'view' | 'group' }) {
+  const Icon = item.icon
+  return (
+    <button
+      type="button"
+      onClick={item.onSelect}
+      title={item.title}
+      aria-current={item.active ? 'page' : undefined}
+      className={cn(
+        'ltm-motion-fast flex w-full items-center rounded-md text-left text-body transition-colors',
+        // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
+        place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
+        item.detail && 'h-auto py-1.5',
+        // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
+        'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+        item.active ? ROW_ACTIVE : ROW_IDLE,
+      )}
+    >
+      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
+      <span className="min-w-0 flex-1 truncate">
+        {item.label}
+        {item.detail && <span className={cn('block truncate text-caption', item.active ? 'text-background/70' : 'text-muted-foreground')}>{item.detail}</span>}
+      </span>
+      {item.trailing !== undefined && (
+        <span className={cn(
+          'text-caption tabular-nums',
+          place === 'group' && 'flex items-center gap-2',
+          item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70',
+        )}>{trailingOf(item, item.active)}</span>
+      )}
+    </button>
+  )
+}
+
+/** The same row on the iPhone's list page. */
+function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
+  const Icon = item.icon
+  return (
+    <PhoneListRowBlock
+      icon={Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.phoneLeading ?? item.leading}
+      label={item.detail
+        ? <>{item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
+        : item.label}
+      trailing={item.phoneTrailing ?? trailingOf(item, false)}
+      onClick={item.onSelect}
+    />
+  )
+}
 
 export function WorkspaceSidebarBlock({
   title,
@@ -141,42 +200,32 @@ export function WorkspaceSidebarBlock({
     return (
       <>
         <PhoneLargeTitleBlock title={title} />
-        {sections.map(section => (
+        {sections.map((section, sectionIndex) => {
+          const heading = section.phoneLabel ?? (section.label === title ? '' : section.label)
+          return (
           <div key={section.id}>
+            {section.items && heading && (
+              <PhoneListSectionHeaderBlock className={sectionIndex === 0 ? 'pt-1' : undefined}>{heading}</PhoneListSectionHeaderBlock>
+            )}
             {section.items && section.items.length > 0 && (
-              <PhoneListGroupBlock enabled>
-                {section.items.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <PhoneListRowBlock
-                      key={item.id}
-                      icon={Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.phoneLeading ?? item.leading}
-                      label={item.label}
-                      trailing={item.phoneTrailing ?? trailingOf(item, false)}
-                      onClick={item.onSelect}
-                    />
-                  )
-                })}
+              <PhoneListGroupBlock>
+                {section.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
               </PhoneListGroupBlock>
+            )}
+            {section.items?.length === 0 && section.empty && (
+              <p className="px-4 py-3 text-title text-muted-foreground">{section.empty}</p>
             )}
             {(section.groups ?? []).filter(group => group.items.length > 0).map(group => (
               <div key={group.id}>
                 <PhoneListSectionHeaderBlock>{group.phoneCount ? `${group.label} · ${group.phoneCount}` : group.label}</PhoneListSectionHeaderBlock>
                 <PhoneListGroupBlock enabled>
-                  {group.items.map(item => (
-                    <PhoneListRowBlock
-                      key={item.id}
-                      icon={item.icon ? <item.icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.phoneLeading ?? item.leading}
-                      label={item.label}
-                      trailing={item.phoneTrailing ?? trailingOf(item, false)}
-                      onClick={item.onSelect}
-                    />
-                  ))}
+                  {group.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
                 </PhoneListGroupBlock>
               </div>
             ))}
           </div>
-        ))}
+          )
+        })}
       </>
     )
   }
@@ -193,31 +242,11 @@ export function WorkspaceSidebarBlock({
           )}
           {section.items && section.items.length > 0 && (
             <nav className="space-y-0.5" aria-label={sectionIndex === 0 ? ariaLabel ?? `${title} views` : section.label}>
-              {section.items.map((item) => {
-                const Icon = item.icon
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={item.onSelect}
-                    title={item.title}
-                    aria-current={item.active ? 'page' : undefined}
-                    className={cn(
-                      'ltm-motion-fast flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body transition-colors',
-                      // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
-                      'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
-                      item.active ? ROW_ACTIVE : ROW_IDLE,
-                    )}
-                  >
-                    {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {item.trailing !== undefined && (
-                      <span className={cn('text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
-                    )}
-                  </button>
-                )
-              })}
+              {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" />)}
             </nav>
+          )}
+          {section.items?.length === 0 && section.empty && (
+            <p className="px-2.5 py-1 text-label text-muted-foreground/70">{section.empty}</p>
           )}
           {section.groups && (
             <div className="space-y-0.5">
@@ -262,28 +291,7 @@ export function WorkspaceSidebarBlock({
                     )}
                     {visible.length > 0 && (
                       <div className="mb-1 space-y-px">
-                        {visible.map(item => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={item.onSelect}
-                            title={item.title}
-                            aria-current={item.active ? 'page' : undefined}
-                            className={cn(
-                              'ltm-motion-fast flex w-full items-center rounded-md pr-2 text-left text-body transition-colors',
-                              // A thing (a mark before its name) sits tighter than a view (an icon before its name).
-                              item.icon ? 'h-8 gap-2.5 pl-4' : 'h-7 gap-2 pl-6',
-                              'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
-                              item.active ? ROW_ACTIVE : ROW_IDLE,
-                            )}
-                          >
-                            {item.icon ? <item.icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
-                            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                            {item.trailing !== undefined && (
-                              <span className={cn('flex items-center gap-2 text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
-                            )}
-                          </button>
-                        ))}
+                        {visible.map(item => <NavRowBlock key={item.id} item={item} place="group" />)}
                       </div>
                     )}
                   </div>
