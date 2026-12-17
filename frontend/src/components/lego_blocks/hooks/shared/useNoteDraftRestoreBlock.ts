@@ -34,11 +34,13 @@ export interface NoteDraftRestoreOptionsBlock {
   canSave: boolean
   saveFailed: boolean
   makeThisTodo: boolean
-  /** Back to the note behind the to-dos; both are kept. */
-  leaveTodo: () => void
+  /** To the other of the two documents, the note or the to-dos; both are kept. */
+  switchTo: (kind: 'thought' | 'todo') => void
   save: () => Promise<void>
   /** Put the note in the editor. Runs in one go, right after the last check. */
   adopt: (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => void
+  /** Put recovered tasks in To Do mode, after the ones that are there. */
+  adoptTasks: (entry: NoteDraftEntryBlock) => void
   onStopped: (reason: string) => void
   onDrawing: (message: string) => void
 }
@@ -79,9 +81,15 @@ export function useNoteDraftRestoreBlock(options: NoteDraftRestoreOptionsBlock):
       setPending(null)
       now.onStopped(`${reason} The unsaved note was not restored, and nothing was changed.`)
     }
-    if (makeThisTodo) { now.leaveTodo(); return }
+    const isTasks = pending.kind === 'tasks'
+    if (makeThisTodo !== isTasks) { now.switchTo(isTasks ? 'todo' : 'thought'); return }
     // The text of another render is on its way; this runs again when it is here.
     if (content !== contentRef.current) return
+    if (isTasks) {
+      setPending(null)
+      now.adoptTasks(pending)
+      return
+    }
 
     if (bufferHasUnsavedTextBlock(content, baseRef.current) && !isNoteEmptyBlock(content)) {
       if (!canSave || (triedSaveRef.current && saveFailed)) {

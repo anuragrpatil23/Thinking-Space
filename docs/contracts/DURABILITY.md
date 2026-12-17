@@ -149,6 +149,13 @@ buffer — rebase onto it.** Tests: `tests/noteComposerRebaseOnWriteBlock.test.t
 **FIXED 2026-12-17 — Restore replaced what was in the editor.** It also took the
 draft for the whole of its file without reading that file.
 
+**FIXED 2026-12-17 — a note and the to-dos behind it shared one journal entry.**
+To Do mode borrows the editor, so whichever of the two was typed last replaced
+the only copy of the other: tasks not added yet were lost with the page, and so
+was a note's last second of typing. Each has its own journal now
+(`useNoteDraftJournalBlock('tasks')`), and a `tasks` draft is restored into To Do
+mode, after any tasks already there. Rule: **one journal holds one document.**
+
 ### Restoring a draft
 
 Two other texts are at stake: the one on screen and the one in the draft's file.
@@ -161,8 +168,8 @@ text calls Restore off; the draft stays on the list.
    if one holds all of the other, that one; otherwise the file with the draft's
    own lines below it. No line of either is dropped. If each has its own
    drawing, the draft gets the next free file name instead.
-3. The old journal entry is deleted only when a save has been read back with
-   this text in it.
+3. The old journal entry is adopted by the journal of the document it went into,
+   and deleted with it: when a save has been read back with this text in it.
 
 A drawing's draft (`excalidraw-delta`) is JSON and never goes into a note: the
 drawing offers it when opened. Tests: `tests/noteComposerRestore.test.tsx` (the

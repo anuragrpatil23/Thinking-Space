@@ -390,6 +390,17 @@ export function readRecentDestinationsBlock(): string[] {
     .slice(0, 5)
 }
 
+/** Folders picked by hand in Explorer, newest first. Same storage shape as the
+ *  save-recents above, different question: this one is "where did I go looking",
+ *  which is what the settings panel offers now that the project is picked from
+ *  the path itself. */
+export function readBrowsedDestinationsBlock(): string[] {
+  return readJsonStorageBlock<string[][]>(BROWSED_DESTINATIONS_KEY_BLOCK, [])
+    .map(segments => (Array.isArray(segments) ? segments.filter(Boolean).join('/') : ''))
+    .filter(Boolean)
+    .slice(0, BROWSED_DESTINATIONS_LIMIT_BLOCK)
+}
+
 export function writeDestinationUsageCountsBlock(counts: Record<string, number>): void {
   writeJsonStorageBlock(DESTINATION_USAGE_COUNTS_KEY_BLOCK, counts)
 }

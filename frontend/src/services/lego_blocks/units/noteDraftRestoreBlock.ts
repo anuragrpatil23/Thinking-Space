@@ -1,6 +1,7 @@
 // What a note holds once an unsaved draft is restored onto its file.
 // See docs/contracts/DURABILITY.md, "Restoring a draft".
 
+import type { NoteDraftEntryBlock } from './noteDraftJournalBlock'
 import { splitNoteContentExactBlock } from './noteComposerBlock'
 import { appendCanvasFence, parseNoteCanvasBlock } from './noteCanvasBlock'
 
@@ -53,4 +54,15 @@ export function joinDraftOntoNoteBlock(draft: string, onDisk: string): string | 
   if (extra === null) return build(mineText)
   const own = extra.join('\n').trim()
   return own ? build(`${noteText}\n\n${own}`) : onDisk
+}
+
+/** Recovered tasks go after the ones waiting on screen, which keep the day and
+ *  folder they were typed for; with none waiting, `target` is the draft's own. */
+export function tasksWithDraftBlock(waiting: string, draft: NoteDraftEntryBlock): {
+  content: string
+  target: { folder: string; day: string } | null
+} {
+  if (waiting.trim()) return { content: `${waiting.trimEnd()}\n${draft.content}`, target: null }
+  const path = /^(.+)\/(\d{4}-\d{2}-\d{2})\.md$/.exec(draft.targetPath ?? '')
+  return { content: draft.content, target: path ? { folder: path[1], day: path[2] } : null }
 }

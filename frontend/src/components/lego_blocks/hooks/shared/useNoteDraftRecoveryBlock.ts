@@ -6,7 +6,7 @@
 // a false offer teaches people to dismiss the banner, which is the one outcome
 // that would make the whole journal worthless on the day it matters.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
@@ -25,17 +25,13 @@ export interface NoteDraftRecoveryBlock {
   /** Drop a draft the user has declined. The only path that deletes journal
    *  text, and it is always a person's explicit choice. */
   discardDraft: (id: string) => Promise<void>
-  /** Take a draft off the list once its text is in the editor. It stays in the
-   *  journal until `settleRestored`. */
-  markRestored: (id: string) => void
-  /** The restored drafts' text is in a note now, read back from disk: forget
-   *  them. Joined with other text, a draft is no longer found whole in its note,
-   *  so the sweep alone would offer it again. */
-  settleRestored: () => void
+  /** Take a draft off the list once its text is in the editor. Its entry stays
+   *  until the journal that adopted it is resolved. */
+  forgetDraft: (id: string) => void
   refresh: () => Promise<void>
 }
 
-export function useNoteDraftRecoveryBlock(currentDraftId: string): NoteDraftRecoveryBlock {
+export function useNoteDraftRecoveryBlock(noteDraftId: string, tasksDraftId: string): NoteDraftRecoveryBlock {
   const [recoverableDrafts, setRecoverableDrafts] = useState<NoteDraftEntryBlock[]>([])
 
   const refresh = useCallback(async () => {
@@ -45,9 +41,9 @@ export function useNoteDraftRecoveryBlock(currentDraftId: string): NoteDraftReco
     } catch {
       return
     }
-    // The session's own in-flight draft is not a recovery candidate; it is the
-    // note on screen.
-    const candidates = entries.filter(entry => entry.id !== currentDraftId)
+    // The session's own in-flight drafts are not recovery candidates; they are
+    // the note and the to-dos in this composer.
+    const candidates = entries.filter(entry => entry.id !== noteDraftId && entry.id !== tasksDraftId)
     if (candidates.length === 0) {
       setRecoverableDrafts([])
       return
@@ -68,7 +64,7 @@ export function useNoteDraftRecoveryBlock(currentDraftId: string): NoteDraftReco
       }
     }
     setRecoverableDrafts(sortDraftsByRecencyBlock(unresolvedDraftsBlock(candidates, diskByPath)))
-  }, [currentDraftId])
+  }, [noteDraftId, tasksDraftId])
 
   useEffect(() => { void refresh() }, [refresh])
 
@@ -77,18 +73,9 @@ export function useNoteDraftRecoveryBlock(currentDraftId: string): NoteDraftReco
     await resolveDraftBlock(id)
   }, [])
 
-  const restoredIdsRef = useRef<string[]>([])
-  const markRestored = useCallback((id: string) => {
-    restoredIdsRef.current.push(id)
+  const forgetDraft = useCallback((id: string) => {
     setRecoverableDrafts(current => current.filter(entry => entry.id !== id))
   }, [])
 
-  const settleRestored = useCallback(() => {
-    for (const id of restoredIdsRef.current.splice(0)) void resolveDraftBlock(id)
-  }, [])
-
-  return useMemo(
-    () => ({ recoverableDrafts, discardDraft, markRestored, settleRestored, refresh }),
-    [discardDraft, markRestored, recoverableDrafts, refresh, settleRestored],
-  )
+  return { recoverableDrafts, discardDraft, forgetDraft, refresh }
 }

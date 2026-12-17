@@ -34,10 +34,17 @@ export interface NoteDraftJournalBlock {
   /** Durable write, awaited. For the moments worth paying for it: before a
    *  move, before clearing the buffer. Returns whether a copy now exists. */
   flushDurable: () => Promise<boolean>
+  /** This document now holds the text of a draft from an earlier session, so
+   *  that draft is forgotten together with this one, at `resolve`, not before. */
+  adopt: (id: string) => void
 }
 
-export function useNoteDraftJournalBlock(): NoteDraftJournalBlock {
+/** One journal holds one document. The composer has two, the note and the
+ *  to-dos behind it, and so two journals: with one, the text being typed
+ *  replaced the only copy of the text that was put aside. */
+export function useNoteDraftJournalBlock(kind: 'note' | 'tasks' = 'note'): NoteDraftJournalBlock {
   const draftId = useMemo(() => createDraftIdBlock(), [])
+  const adoptedRef = useRef<string[]>([])
   const pendingRef = useRef<NoteDraftEntryBlock | null>(null)
   const hotTimerRef = useRef<number | null>(null)
   const durableTimerRef = useRef<number | null>(null)
@@ -65,6 +72,7 @@ export function useNoteDraftJournalBlock(): NoteDraftJournalBlock {
   }) => {
     pendingRef.current = {
       id: draftId,
+      kind,
       targetPath: input.targetPath,
       content: input.content,
       updatedAt: new Date().toISOString(),
@@ -81,7 +89,7 @@ export function useNoteDraftJournalBlock(): NoteDraftJournalBlock {
       () => { void writeDurable() },
       DRAFT_DURABLE_DEBOUNCE_MS_BLOCK,
     )
-  }, [draftId, writeDurable, writeHot])
+  }, [draftId, kind, writeDurable, writeHot])
 
   const flushHotSync = useCallback((): boolean => {
     if (hotTimerRef.current !== null) {
@@ -110,8 +118,10 @@ export function useNoteDraftJournalBlock(): NoteDraftJournalBlock {
       durableTimerRef.current = null
     }
     pendingRef.current = null
-    void resolveDraftBlock(draftId)
+    for (const id of [draftId, ...adoptedRef.current.splice(0)]) void resolveDraftBlock(id)
   }, [draftId])
+
+  const adopt = useCallback((id: string) => { adoptedRef.current.push(id) }, [])
 
   // Teardown: the hot tier is synchronous, so this actually completes. The
   // durable tier is fired but not awaited — nothing on this path can await.
@@ -145,5 +155,8 @@ export function useNoteDraftJournalBlock(): NoteDraftJournalBlock {
     })
   }, [flushHotSync, writeDurable])
 
-  return { draftId, record, flushHotSync, resolve, flushDurable }
+  return useMemo(
+    () => ({ draftId, record, flushHotSync, resolve, flushDurable, adopt }),
+    [adopt, draftId, flushDurable, flushHotSync, record, resolve],
+  )
 }

@@ -33,8 +33,11 @@ export const DRAFT_DURABLE_DEBOUNCE_MS_BLOCK = 2000
  *  `note` is the whole editor buffer. `excalidraw-delta` is a JSON delta
  *  against the drawing as it was loaded — a drawing is far too large to write
  *  whole on a timer (3,030,148 bytes for one measured file, against 71,525 for
- *  its delta twenty strokes into a session). */
-export type NoteDraftKindBlock = 'note' | 'excalidraw-delta'
+ *  its delta twenty strokes into a session). `tasks` is To Do mode's editor, one
+ *  task per line; it goes back there, never into the to-do file as prose. */
+export type NoteDraftKindBlock = 'note' | 'tasks' | 'excalidraw-delta'
+
+const DRAFT_KINDS_BLOCK: readonly NoteDraftKindBlock[] = ['note', 'tasks', 'excalidraw-delta']
 
 export interface NoteDraftEntryBlock {
   /** Stable for the life of one composer session. */
@@ -141,9 +144,7 @@ export function parseNoteDraftBlock(text: string): NoteDraftEntryBlock | null {
     content: body.join('\n'),
     updatedAt: readHeaderValueBlock(header, 'updated_at'),
     createdTarget: readHeaderValueBlock(header, 'created_target') === 'true',
-    kind: readHeaderValueBlock(header, 'draft_kind') === 'excalidraw-delta'
-      ? 'excalidraw-delta'
-      : 'note',
+    kind: DRAFT_KINDS_BLOCK.find(kind => kind === readHeaderValueBlock(header, 'draft_kind')) ?? 'note',
   }
 }
 
