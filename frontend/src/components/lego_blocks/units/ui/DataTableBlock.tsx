@@ -10,6 +10,8 @@ export interface DataTableColumnBlock<T> {
   /** Unique in the table. With no `cell`, also the row's property to show. */
   key: string
   header: string
+  /** Hover text on the header: what the column means, or what it sorts by. */
+  headerTitle?: string
   /** What the cell shows. Leave out to show `row[key]` as it is. */
   cell?: (row: T) => ReactNode
   /** What the column sorts by. Leave out to sort by `row[key]`; pass `false` for a column that cannot be sorted. */
@@ -103,6 +105,7 @@ export function DataTableBlock<T>({
   footer,
   dense = false,
   pinFirstColumn = false,
+  scrollsInParent = false,
   tableWidth,
   groupStyle = 'heading',
   className,
@@ -133,6 +136,8 @@ export function DataTableBlock<T>({
    * for a table wider than its panel (a name or date that must stay in view).
    */
   pinFirstColumn?: boolean
+  /** The table sits in something that scrolls it already (a zoom surface): it does not scroll on its own, and a pinned column sticks to that. */
+  scrollsInParent?: boolean
   /**
    * A set width for a wide table, such as "max(100%, 1100px)": the columns keep
    * their `width`, the one without takes the rest, and the panel scrolls
@@ -226,14 +231,14 @@ export function DataTableBlock<T>({
 
 
   return (
-    <div className={cn('overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK, className)}>
+    <div className={cn(!scrollsInParent && 'overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK, className)}>
       <div
         data-scrolled={scrolled}
         onScroll={pinFirstColumn ? (event) => {
           const next = event.currentTarget.scrollLeft > 0
           if (next !== scrolled) setScrolled(next)
         } : undefined}
-        className={cn('overflow-x-auto', pinFirstColumn && PINNED_FIRST_COLUMN_CLASS)}
+        className={cn(!scrollsInParent && 'overflow-x-auto', pinFirstColumn && PINNED_FIRST_COLUMN_CLASS)}
       >
         <table className={cn('border-collapse text-body', tableWidth ? 'table-fixed' : 'w-full')} style={tableWidth ? { width: tableWidth } : undefined}>
           <thead>
@@ -246,6 +251,7 @@ export function DataTableBlock<T>({
                     key={column.key}
                     scope="col"
                     style={column.width ? { width: column.width } : undefined}
+                    title={column.headerTitle}
                     aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                     className={cn(
                       'whitespace-nowrap px-3.5 py-2.5 text-label font-medium text-muted-foreground',

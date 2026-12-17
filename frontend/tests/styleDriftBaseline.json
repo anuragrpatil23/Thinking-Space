@@ -456,10 +456,8 @@
   "pixelFontSize": 1
  },
  "personal_extension/components/lego_blocks/integrations/WebullStatementsPanelBlock.tsx": {
-  "grey": 5,
-  "statusColour": 16,
-  "pixelFontSize": 1,
-  "hex": 2
+  "grey": 2,
+  "statusColour": 16
  },
  "personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": {
   "grey": 2,

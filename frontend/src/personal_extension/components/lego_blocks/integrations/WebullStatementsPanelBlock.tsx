@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { useStatementsChangedBlock } from '@/personal_extension/components/lego_blocks/hooks/useStatementsChangedBlock'
 import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { DataTableBlock } from '@/components/kit'
 import {
   statementFoldersBlock,
   statementAccountsBlock,
@@ -44,6 +45,11 @@ function StatusChipBlock({ status }: { status: StatusBlock }) {
 }
 
 const hashOf = async (data: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data))).map(b => b.toString(16).padStart(2, '0')).join('')
+
+/** A row of the statements table: a file waiting in the inbox, or a statement already filed. */
+type StatementTableRowBlock =
+  | { kind: 'inbox'; key: string; name: string }
+  | { kind: 'statement'; key: string; row: StatementRowBlock }
 
 export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }: { executionRoot: string; onOpenFile: (path: string) => void }) {
   const root = `${executionRoot.replace(/\/+$/, '')}/statements`
@@ -166,34 +172,52 @@ export default function WebullStatementsPanelBlock({ executionRoot, onOpenFile }
         {accounts === null ? <p className="text-muted-foreground">Reading the statements folder…</p>
           : rows.length + inbox.length === 0 ? <p className="text-muted-foreground">No statements in {root} yet.</p>
             : (
-              <div className="max-h-[320px] overflow-y-auto rounded-[10px] ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-                <table className="w-full border-collapse text-body">
-                  <thead className="sticky top-0 z-[1] bg-card [&_th]:border-b-[0.5px] [&_th]:border-[#E5E5EA] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-medium [&_th]:text-zinc-500 dark:[&_th]:border-zinc-800">
-                    <tr><th className="!pl-4">Statement</th><th>Account</th><th>Covers</th><th className="!text-right">Trades</th><th className="!pr-4">Status</th></tr>
-                  </thead>
-                  <tbody className="[&>tr>td]:border-b-[0.5px] [&>tr>td]:border-[#EFEFF2] [&>tr>td]:px-3 [&>tr>td]:py-2 dark:[&>tr>td]:border-zinc-800/70">
-                    {inbox.map(name => (
-                      <tr key={`inbox|${name}`} onClick={() => onOpenFile(`${root}/inbox/${name}`)} className="cursor-pointer hover:bg-muted/50">
-                        <td className="!pl-4 max-w-[220px] truncate font-medium" title={name}>{name}</td>
-                        <td className="text-muted-foreground/70" colSpan={3}>the agent reads which account and month</td>
-                        <td className="!pr-4"><StatusChipBlock status="unsorted" /></td>
-                      </tr>
-                    ))}
-                    {rows.map(r => (
-                      <tr
-                        key={r.key}
-                        onClick={r.path ? () => onOpenFile(`${root}/${r.path}`) : undefined}
-                        className={cn(r.path && 'cursor-pointer hover:bg-muted/50')}
-                      >
-                        <td className="!pl-4 whitespace-nowrap font-medium tabular-nums">{monthWord(r.period)}</td>
-                        <td className="whitespace-nowrap text-muted-foreground">{r.account}</td>
-                        <td className="whitespace-nowrap tabular-nums text-muted-foreground">{r.start && r.end ? `${dayWord(r.start).replace(/, \d{4}$/, '')} – ${dayWord(r.end)}` : ''}</td>
-                        <td className="text-right tabular-nums text-muted-foreground">{r.status === 'read' ? r.trades : ''}</td>
-                        <td className="!pr-4"><StatusChipBlock status={r.status} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="max-h-[320px] overflow-y-auto">
+                <DataTableBlock
+                  dense
+                  rows={[
+                    ...inbox.map((name): StatementTableRowBlock => ({ kind: 'inbox', key: `inbox|${name}`, name })),
+                    ...rows.map((row): StatementTableRowBlock => ({ kind: 'statement', key: row.key, row })),
+                  ]}
+                  rowKey={(r) => r.key}
+                  onRowClick={(r) => {
+                    if (r.kind === 'inbox') onOpenFile(`${root}/inbox/${r.name}`)
+                    else if (r.row.path) onOpenFile(`${root}/${r.row.path}`)
+                  }}
+                  rowClassName={(r) => r.kind === 'statement' && !r.row.path && 'cursor-default'}
+                  columns={[
+                    {
+                      key: 'statement',
+                      header: 'Statement',
+                      sortValue: false,
+                      className: 'max-w-[220px] whitespace-nowrap font-medium tabular-nums',
+                      cell: (r) => (r.kind === 'inbox' ? <span className="block truncate" title={r.name}>{r.name}</span> : monthWord(r.row.period)),
+                    },
+                    {
+                      key: 'account',
+                      header: 'Account',
+                      sortValue: false,
+                      className: 'whitespace-nowrap text-muted-foreground',
+                      cell: (r) => (r.kind === 'inbox' ? <span className="text-muted-foreground/70">the agent reads which account and month</span> : r.row.account),
+                    },
+                    {
+                      key: 'covers',
+                      header: 'Covers',
+                      sortValue: false,
+                      className: 'whitespace-nowrap tabular-nums text-muted-foreground',
+                      cell: (r) => (r.kind === 'statement' && r.row.start && r.row.end ? `${dayWord(r.row.start).replace(/, \d{4}$/, '')} – ${dayWord(r.row.end)}` : ''),
+                    },
+                    {
+                      key: 'trades',
+                      header: 'Trades',
+                      align: 'right',
+                      sortValue: false,
+                      className: 'text-muted-foreground',
+                      cell: (r) => (r.kind === 'statement' && r.row.status === 'read' ? r.row.trades : ''),
+                    },
+                    { key: 'status', header: 'Status', sortValue: false, cell: (r) => <StatusChipBlock status={r.kind === 'inbox' ? 'unsorted' : r.row.status} /> },
+                  ]}
+                />
               </div>
             )}
         {toDo > 0 && (
