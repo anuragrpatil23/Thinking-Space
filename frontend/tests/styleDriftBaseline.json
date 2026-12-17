@@ -325,10 +325,6 @@
   "statusColour": 12,
   "pixelFontSize": 1
  },
- "components/lego_blocks/units/ui/DataTableBlock.tsx": {
-  "grey": 1,
-  "statusColour": 5
- },
  "components/lego_blocks/units/ui/InspectorPanelBlock.tsx": {
   "grey": 3,
   "pixelFontSize": 1
@@ -410,11 +406,6 @@
   "statusColour": 2,
   "oneOffShadow": 1
  },
- "personal_extension/components/lego_blocks/integrations/FeedOverviewBlock.tsx": {
-  "grey": 8,
-  "statusColour": 6,
-  "hex": 6
- },
  "personal_extension/components/lego_blocks/integrations/FeedThemeDigestViewBlock.tsx": {
   "grey": 1,
   "statusColour": 3,
@@ -428,21 +419,14 @@
   "statusColour": 6
  },
  "personal_extension/components/lego_blocks/integrations/WebullCompanyPageBlock.tsx": {
-  "statusColour": 13,
   "pixelFontSize": 2,
   "oneOffShadow": 2
  },
  "personal_extension/components/lego_blocks/integrations/WebullFeedBlock.tsx": {
-  "grey": 8,
-  "statusColour": 7,
-  "pixelFontSize": 1,
-  "hex": 7
+  "pixelFontSize": 1
  },
  "personal_extension/components/lego_blocks/integrations/WebullOverallPageBlock.tsx": {
-  "grey": 7,
-  "statusColour": 3,
-  "pixelFontSize": 1,
-  "hex": 1
+  "pixelFontSize": 1
  },
  "personal_extension/components/lego_blocks/integrations/WebullSidebarBlock.tsx": {
   "grey": 4,
@@ -457,9 +441,6 @@
   "grey": 2,
   "statusColour": 21,
   "oneOffShadow": 3
- },
- "personal_extension/components/lego_blocks/units/F9PriceChartBlock.tsx": {
-  "statusColour": 1
  },
  "personal_extension/components/lego_blocks/units/F9SyncLineBlock.tsx": {
   "grey": 10,
