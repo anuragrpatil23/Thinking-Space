@@ -723,7 +723,8 @@ function App() {
   const showWebullSidebarChromeControl = location.pathname === '/webull' && webullSidebarChromeState.enabled
   const showSiResearchSidebarChromeControl = location.pathname === '/si-research' && siResearchSidebarChromeState.enabled
   const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
-  const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled && TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname)
+  const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled
+    && (TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname) || location.pathname.startsWith('/ai/schedules/'))
   const showSettingsSidebarChromeControl = location.pathname === '/settings' && settingsSidebarChromeState.enabled
   // Reading and AI Textbooks share one side menu, so they share its button.
   const showReadingSidebarChromeControl = readingSidebarChromeState.enabled && (location.pathname === '/reading' || location.pathname === '/textbooks')

@@ -17,17 +17,9 @@ import {
   SettingsRowBlock,
   SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import {
-  PhoneLargeTitleBlock,
-  PhoneListGroupBlock,
-  PhoneListRowBlock,
-  PhoneListSectionHeaderBlock,
-} from '@/components/lego_blocks/units/PhoneListBlock'
-import {
-  SidebarNavGroupBlock,
-  SidebarNavRowBlock,
-  SidebarNavSectionHeaderBlock,
-} from '@/components/lego_blocks/units/SidebarNavListBlock'
+import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
+import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { WorkspaceProfilesSettingsBlock } from '@/components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock'
 import { NavRailSettingsBlock } from '@/components/lego_blocks/integrations/NavRailSettingsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -413,6 +405,7 @@ export default function SettingsOrch({
   const [consoleWarningsVisible, setConsoleWarningsVisibleState] = useState(
     () => isConsoleWarningsVisible(),
   )
+  const { confirm, confirmDialog } = useConfirmDialogBlock()
   // The page's frame (the folded sidebar, the top bar's button, the iPad's
   // edge swipe, and the iPhone's list-then-section push) is the shared one.
   // The section list is the page on an iPhone; tapping a section pushes into it.
@@ -423,7 +416,6 @@ export default function SettingsOrch({
     collapsedStorageKey: 'settings_sidebar_collapsed',
   })
   const { phoneListMode, phoneDetailMode } = shell
-  const sidebarCollapsed = shell.collapsed
   const selectTab = useCallback((tabId: SettingsTabWithProfileId) => {
     shell.select(() => setActiveTab(tabId))
   }, [shell])
@@ -572,7 +564,11 @@ export default function SettingsOrch({
   }
 
   const onClearCache = async () => {
-    const confirmed = window.confirm('Clear local cache and reload the app now?')
+    const confirmed = await confirm({
+      title: 'Clear the local cache?',
+      description: 'The app reloads and builds its index again. Your notes are not touched.',
+      confirmLabel: 'Clear and reload',
+    })
     if (!confirmed) return
     setBusyAction('cache')
     setError(null)
@@ -588,9 +584,11 @@ export default function SettingsOrch({
   }
 
   const onClearGpuCache = async () => {
-    const confirmed = window.confirm(
-      'Clear GPU cache and restart the app? Useful for fixing render glitches and stale shader artifacts.',
-    )
+    const confirmed = await confirm({
+      title: 'Clear the GPU cache?',
+      description: 'The app restarts. Useful for fixing render glitches and stale shader artifacts.',
+      confirmLabel: 'Clear and restart',
+    })
     if (!confirmed) return
     setBusyGpuCache(true)
     setError(null)
@@ -609,10 +607,11 @@ export default function SettingsOrch({
   }
 
   const onBackfillUuids = async () => {
-    const confirmed = window.confirm(
-      'Stamp a Thinking Space uuid into every note that has frontmatter but no uuid? '
-        + 'This edits files in place (one line added) and re-indexes. Nothing is reformatted.',
-    )
+    const confirmed = await confirm({
+      title: 'Stamp a uuid into every note that has none?',
+      description: 'Every note with frontmatter but no Thinking Space uuid gets one. This edits files in place (one line added) and re-indexes. Nothing is reformatted.',
+      confirmLabel: 'Stamp uuids',
+    })
     if (!confirmed) return
     setBusyUuidBackfill(true)
     setError(null)
@@ -631,8 +630,12 @@ export default function SettingsOrch({
     }
   }
 
-  const onSwitchVault = () => {
-    const confirmed = window.confirm('Open Thinking Space folder selector and reload after selection?')
+  const onSwitchVault = async () => {
+    const confirmed = await confirm({
+      title: 'Choose another Thinking Space folder?',
+      description: 'The app reloads after you pick one.',
+      confirmLabel: 'Choose folder',
+    })
     if (!confirmed) return
     setError(null)
     setMessage('Opening Thinking Space selector...')
@@ -1006,84 +1009,31 @@ export default function SettingsOrch({
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full">
-      {!phoneDetailMode && (
-      <aside
-        className={cn(
-          'flex flex-col self-stretch bg-background/40 overflow-y-auto overflow-x-hidden overscroll-contain',
-          phoneListMode
-            ? 'w-full flex-1'
-            : cn(
-                'shrink-0 transition-[width,opacity] duration-200 ease-out',
-                sidebarCollapsed
-                  ? 'w-0 opacity-0 pointer-events-none border-r-0'
-                  : 'w-[258px] opacity-100 lg:border-r lg:border-border/60',
-              ),
-        )}
-      >
-        {phoneListMode ? (
-          <PhoneLargeTitleBlock title="Settings" />
-        ) : (
-          // The uppercase micro-label this used to be is now the group
-          // headers' style; the pane title has to outrank them, so it reads as
-          // a title (the phone's large title, scaled down).
-          <p className="mb-0.5 mt-3 px-8 text-title font-semibold tracking-[-0.01em] text-foreground">
-            Settings
-          </p>
-        )}
-        <nav className={cn(
-          // No side padding: the section headers and the group cards inset
-          // themselves, on both surfaces.
-          'min-h-0 flex-1 pb-4',
-          // The native dock floats over the web view (64pt above the home
-          // indicator) and nothing reserves room for it, so the last row
-          // could never be scrolled clear.
-          phoneListMode && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
-        )}>
-          {VISIBLE_TAB_GROUPS.map((group, groupIdx) => (
-            <div key={group.heading}>
-              {phoneListMode ? (
-                <PhoneListSectionHeaderBlock className={groupIdx === 0 ? 'pt-1' : undefined}>
-                  {group.heading}
-                </PhoneListSectionHeaderBlock>
-              ) : (
-                <SidebarNavSectionHeaderBlock className={groupIdx === 0 ? 'pt-1' : undefined}>
-                  {group.heading}
-                </SidebarNavSectionHeaderBlock>
-              )}
-              {phoneListMode ? (
-                <PhoneListGroupBlock>
-                  {group.items.map(tab => (
-                    <PhoneListRowBlock
-                      key={tab.id}
-                      label={tab.label}
-                      onClick={() => selectTab(tab.id)}
-                    />
-                  ))}
-                </PhoneListGroupBlock>
-              ) : (
-                <SidebarNavGroupBlock>
-                  {group.items.map(tab => (
-                    <SidebarNavRowBlock
-                      key={tab.id}
-                      label={tab.label}
-                      selected={activeTab === tab.id}
-                      onClick={() => selectTab(tab.id)}
-                    />
-                  ))}
-                </SidebarNavGroupBlock>
-              )}
-            </div>
-          ))}
-        </nav>
-      </aside>
+    <WorkspaceShellBlock
+      shell={shell}
+      sidebar={(
+        <WorkspaceSidebarBlock
+          title="Settings"
+          phoneListMode={phoneListMode}
+          sections={VISIBLE_TAB_GROUPS.map(group => ({
+            id: group.heading,
+            label: group.heading,
+            items: group.items.map(tab => ({
+              id: tab.id,
+              label: tab.label,
+              active: activeTab === tab.id,
+              onSelect: () => selectTab(tab.id),
+            })),
+          }))}
+        />
       )}
-
-      <div className={cn(
-        'flex-1 space-y-4 min-w-0 px-4 py-6 lg:px-6 overflow-y-auto overscroll-contain',
-        phoneListMode && 'hidden',
+      paneClassName={cn(
+        'space-y-4 px-4 py-6 lg:px-6 overscroll-contain',
+        // The native dock floats over the web view; the last row needs room to scroll clear of it.
         phoneDetailMode && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
-      )}>
+      )}
+    >
+      {confirmDialog}
       {activeTab === 'theme' && (
         <>
           <SettingsSectionHeaderBlock
@@ -2200,8 +2150,7 @@ export default function SettingsOrch({
 
       {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{message}</p>}
       {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
-      </div>
-    </div>
+    </WorkspaceShellBlock>
   )
 }
 

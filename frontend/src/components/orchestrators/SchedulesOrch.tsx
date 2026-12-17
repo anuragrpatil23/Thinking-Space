@@ -1,10 +1,19 @@
-import { useCallback, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import ScheduleListBlock from '@/components/lego_blocks/integrations/ScheduleListBlock'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Loader2, Plus, RefreshCw } from 'lucide-react'
+import { useScheduleListBlock } from '@/components/lego_blocks/hooks/useScheduleListBlock'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import ScheduleFormBlock from '@/components/lego_blocks/integrations/ScheduleFormBlock'
 import ScheduleRunControlsBlock from '@/components/lego_blocks/integrations/ScheduleRunControlsBlock'
 import NotificationsConfigBlock from '@/components/lego_blocks/integrations/NotificationsConfigBlock'
-import type { ScheduleSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
+import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
+import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
+import { cn } from '@/lib/utils'
+import type { ScheduleSpecBlock, ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
+import { toolsSidebarChromeBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 
 interface SchedulesOrchProps {
   active?: boolean
@@ -17,25 +26,89 @@ function parseRoute(pathname: string): { mode: 'list' | 'create' | 'edit'; editK
   return { mode: 'list' }
 }
 
-export default function SchedulesOrch(_props: SchedulesOrchProps) {
+function pad2(n: number): string { return String(n).padStart(2, '0') }
+function summarizeSchedule(trigger: ScheduleTriggerSpecBlock): string {
+  if (trigger.kind === 'interval') {
+    const s = trigger.seconds
+    if (s >= 3600 && s % 3600 === 0) return `Every ${s / 3600}h`
+    if (s >= 60 && s % 60 === 0) return `Every ${s / 60}m`
+    return `Every ${s}s`
+  }
+  if (trigger.kind === 'window') {
+    const { start, stop } = trigger
+    return `${pad2(start.hour)}:${pad2(start.minute)} – ${pad2(stop.hour)}:${pad2(stop.minute)}`
+  }
+  const times = trigger.entries.map((e) => `${pad2(e.hour)}:${pad2(e.minute)}`)
+  // De-dup so calendars expanded across weekdays don't show "09:00 · 09:00 · ..."
+  return Array.from(new Set(times)).join(' · ')
+}
+
+export default function SchedulesOrch({ active = true }: SchedulesOrchProps) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const { mode, editKey } = parseRoute(pathname)
   const [activeSpec, setActiveSpec] = useState<ScheduleSpecBlock | null>(null)
-  const [listRefreshKey, setListRefreshKey] = useState(0)
-  const bumpListRefresh = useCallback(() => setListRefreshKey((n) => n + 1), [])
+  const { schedules, externalAgents, loading, error, refresh } = useScheduleListBlock()
+  const shell = useWorkspaceShellBlock({
+    route: '/ai/schedules',
+    // Schedules lights the Tools rail item, and uses its top-bar button too.
+    chrome: toolsSidebarChromeBlock,
+    label: 'Schedules',
+    collapsedStorageKey: 'schedules-sidebar-collapsed',
+    active,
+  })
+  const open = (to: string) => shell.select(() => navigate(to))
 
   return (
-    <div className="flex h-full min-h-0">
-      {/* ── Left sidebar: tab switcher + schedules list ── */}
-      <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-r border-border/50">
-        <p className="mb-2 mt-4 px-4 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Schedules
-        </p>
-        <ScheduleListBlock key={listRefreshKey} />
-      </aside>
-
-      {/* ── Main: run controls (edit only) + form ── */}
-      <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
+    <WorkspaceShellBlock
+      shell={shell}
+      sidebar={(
+        <WorkspaceSidebarBlock
+          title="Schedules"
+          phoneListMode={shell.phoneListMode}
+          sections={[
+            {
+              id: 'new',
+              label: 'Schedules',
+              items: [{ id: 'new', label: 'New schedule', icon: Plus, active: mode === 'create', onSelect: () => open('/ai/schedules/new') }],
+            },
+            {
+              id: 'schedules',
+              empty: loading || error ? undefined : 'No schedules yet.',
+              items: schedules.map(({ spec, status }) => {
+                const standing = !spec.enabled ? 'Off' : status.loaded ? 'On' : 'On, but not loaded'
+                return {
+                  id: spec.key,
+                  label: spec.title,
+                  detail: summarizeSchedule(spec.schedule),
+                  title: `${spec.description ?? spec.title} · ${standing}`,
+                  leading: (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                      <span className={cn('h-2 w-2 rounded-full', !spec.enabled ? 'bg-muted-foreground/40' : status.loaded ? 'bg-success' : 'bg-warning')} />
+                    </span>
+                  ),
+                  trailing: !spec.enabled ? 'Off' : status.loaded ? undefined : '!',
+                  active: editKey === spec.key,
+                  onSelect: () => open(`/ai/schedules/${spec.key}`),
+                }
+              }),
+            },
+          ]}
+        />
+      )}
+      sidebarFooter={(
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={loading}
+          className="ltm-motion-fast flex w-full items-center gap-2 border-t border-border/60 px-5 py-2.5 text-label text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          Refresh
+        </button>
+      )}
+      paneClassName=""
+    >
         <div className="mx-auto w-full max-w-3xl px-6 py-6">
           <header className="mb-4">
             <h1 className="text-2xl font-semibold tracking-tight">Schedules</h1>
@@ -44,8 +117,11 @@ export default function SchedulesOrch(_props: SchedulesOrchProps) {
             </p>
           </header>
 
-          <div className="mb-6 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-amber-900 dark:text-amber-200">
-            <strong className="font-semibold">Heads up:</strong> Scheduled jobs run through Thinking Space itself, so the app needs to be running at the scheduled time. Quitting the app pauses your schedules.
+          <div className="mb-6 space-y-3">
+            <BannerBlock tone="warn" title="Heads up">
+              Scheduled jobs run through Thinking Space itself, so the app needs to be running at the scheduled time. Quitting the app pauses your schedules.
+            </BannerBlock>
+            {error && <BannerBlock tone="bad" title="The schedules could not be loaded">{error}</BannerBlock>}
           </div>
 
           {(mode === 'create' || mode === 'edit') && (
@@ -56,10 +132,21 @@ export default function SchedulesOrch(_props: SchedulesOrchProps) {
 
           {mode === 'list' && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                Pick a schedule from the left to edit it, or click <strong>New schedule</strong> to create one.
-              </div>
+              <EmptyStateBlock
+                compact
+                title="No schedule open"
+                description="Pick a schedule from the left to edit it, or create a new one."
+                action={{ label: 'New schedule', icon: Plus, onClick: () => open('/ai/schedules/new') }}
+              />
               <NotificationsConfigBlock />
+              {externalAgents.length > 0 && (
+                <div>
+                  <WorkspaceSectionLabelBlock>{`Other programs' agents · ${externalAgents.length}`}</WorkspaceSectionLabelBlock>
+                  <ListGroupBlock>
+                    {externalAgents.map(agent => <ListRowBlock key={agent.label} title={agent.label} />)}
+                  </ListGroupBlock>
+                </div>
+              )}
             </div>
           )}
 
@@ -67,7 +154,7 @@ export default function SchedulesOrch(_props: SchedulesOrchProps) {
             <div className="mb-6">
               <ScheduleRunControlsBlock
                 spec={activeSpec}
-                onChanged={bumpListRefresh}
+                onChanged={() => void refresh()}
               />
             </div>
           )}
@@ -80,12 +167,11 @@ export default function SchedulesOrch(_props: SchedulesOrchProps) {
               onLoaded={setActiveSpec}
               onSaved={(spec) => {
                 setActiveSpec(spec)
-                bumpListRefresh()
+                void refresh()
               }}
             />
           )}
         </div>
-      </div>
-    </div>
+    </WorkspaceShellBlock>
   )
 }

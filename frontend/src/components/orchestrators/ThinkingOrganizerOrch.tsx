@@ -12,10 +12,7 @@ import {
   setJsonStorageItem,
   setStorageItem,
 } from '@/services/orchestrators/storageOrch'
-import {
-  dispatchOrganizerSidebarChromeStateBlock,
-  ORGANIZER_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK,
-} from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
+import { organizerSidebarChromeBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
 import { PROJECTS_CHANGE_EVENT_BLOCK } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { readCachedProjectMissionsBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -26,21 +23,9 @@ import BacklogOrch, {
 } from '@/components/orchestrators/BacklogOrch'
 import { useOrganizerProjectsBlock } from '@/components/lego_blocks/hooks/shared/useOrganizerProjectsBlock'
 import { cn } from '@/lib/utils'
-import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
-import {
-  PHONE_LIST_ICON_CLASS_BLOCK,
-  PhoneLargeTitleBlock,
-  PhoneListGroupBlock,
-  PhoneListRowBlock,
-  PhoneListSectionHeaderBlock,
-} from '@/components/lego_blocks/units/PhoneListBlock'
-import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
-import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  pushNativeWithForwardBlock,
-  setNativeNavigationStackBlock,
-} from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
+import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 const PROJECT_ROOT_QUERY_PARAM = 'projectRoot'
@@ -66,45 +51,19 @@ interface ThinkingOrganizerOrchProps {
 }
 
 export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganizerOrchProps) {
-  const { layout } = useUILayoutBlock()
-  const isIos = layout.surface === 'capacitor-ios'
-  const isIPhoneIosSurface = isIos && layout.mode === 'phone'
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // iPhone list/detail mode. On entering Organizer from the rail, the user
-  // lands on the projects sidebar full-screen; tapping a project pushes into
-  // the project's content. Back chevron / edge-swipe returns to the list.
-  const [phoneInDetail, setPhoneInDetail] = useState(false)
-  const phoneListMode = isIPhoneIosSurface && !phoneInDetail
-  const phoneDetailMode = isIPhoneIosSurface && phoneInDetail
-
-  useNativeBackHandlerBlock({
-    active: phoneDetailMode,
-    onBack: () => setPhoneInDetail(false),
+  // On the iPhone the projects are the page you land on; tapping one pushes into it.
+  const shell = useWorkspaceShellBlock({
+    route: '/thinking-organizer',
+    chrome: organizerSidebarChromeBlock,
+    label: 'Organizer',
+    collapsedStorageKey: ORGANIZER_SIDEBAR_COLLAPSED_KEY,
+    // The organizer stays mounted while another tab is in front.
+    releaseChromeOnUnmount: false,
+    active,
   })
-
-  const pushPhoneToDetail = useCallback(() => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
-      setPhoneInDetail(true)
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock(['/thinking-organizer'])
-        await pushNativeWithForwardBlock('/thinking-organizer', () => {
-          setPhoneInDetail(true)
-        })
-      } catch (err) {
-        console.warn('[Organizer] phone detail push failed, falling back', err)
-        setPhoneInDetail(true)
-      }
-    })()
-  }, [isIPhoneIosSurface])
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false
-    const stored = window.localStorage.getItem(ORGANIZER_SIDEBAR_COLLAPSED_KEY)
-    return stored === '1'
-  })
+  const { phoneListMode, select } = shell
   const [orgView, setOrgViewState] = useState<OrgView>(() => {
     if (typeof window === 'undefined') return 'index'
     return parseOrgView(window.localStorage.getItem(ORGANIZER_PRIMARY_VIEW_KEY))
@@ -159,7 +118,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
     return () => window.removeEventListener(ORGANIZER_PROJECTS_UPDATED_EVENT, handler)
   }, [])
 
-  const selectProject = useCallback((root: string) => {
+  const selectProject = useCallback((root: string) => select(() => {
     const normalized = normalizeVaultRelPathBlock(root)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -171,8 +130,7 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
       STORAGE_KEYS.thinkingOrganizerSelectedProjectRoot,
       normalized ? normalized.split('/') : [],
     )
-    if (normalized) pushPhoneToDetail()
-  }, [setSearchParams, pushPhoneToDetail])
+  }), [select, setSearchParams])
 
 
   useEffect(() => {
@@ -209,37 +167,6 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
     }
   }, [aiProjectId])
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(ORGANIZER_SIDEBAR_COLLAPSED_KEY, sidebarCollapsed ? '1' : '0')
-  }, [sidebarCollapsed])
-
-  useEffect(() => {
-    if (!active) return
-    dispatchOrganizerSidebarChromeStateBlock({
-      enabled: true,
-      collapsed: sidebarCollapsed,
-      label: 'Organizer',
-      headerVisible: true,
-      showHeaderToggle: false,
-    })
-  }, [active, sidebarCollapsed])
-
-  useEffect(() => {
-    if (!active) return
-    const handler = () => setSidebarCollapsed(prev => !prev)
-    window.addEventListener(ORGANIZER_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-    return () => window.removeEventListener(ORGANIZER_SIDEBAR_CHROME_TOGGLE_EVENT_BLOCK, handler)
-  }, [active])
-
-  const handleToggleSidebar = useCallback(() => setSidebarCollapsed(prev => !prev), [])
-  useIosSidebarSwipeBlock({
-    isIos: isIos && active,
-    isOpen: active && !sidebarCollapsed,
-    keyboardVisible: layout.keyboardVisible,
-    onToggle: handleToggleSidebar,
-  })
-
   const headerBlock = (
     <div className="mb-4">
       <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
@@ -256,159 +183,89 @@ export default function ThinkingOrganizerOrch({ active = true }: ThinkingOrganiz
   )
 
   return (
-    <div className="ltm-organizer-shell h-full min-h-0 w-full">
-      <div className="flex h-full min-h-0">
-        {/* On iPhone, the desktop collapse state is ignored — list/detail mode
-            is the sole authority. Sidebar always shows in list mode. */}
-        {!phoneDetailMode && (
-          <aside
-            className={cn(
-              // `overscroll-none`: WebKit rubber-bands an overflow:auto pane on
-              // a wheel gesture even when its content fits, so the project list
-              // bounced under the cursor and read as a scrolling web page rather
-              // than a fixed sidebar. It still scrolls when it genuinely
-              // overflows — it just no longer moves when there is nowhere to go.
-              'ltm-organizer-shell-nav bg-background/40 overflow-y-auto overflow-x-hidden overscroll-none',
-              phoneListMode
-                // The native dock floats over the web view (64pt above the home
-                // indicator) and nothing reserves room for it, so the last
-                // project could never be scrolled clear.
-                // No padding of its own: the large-title bar spans edge to edge
-                // and the list cards inset themselves.
-                ? 'flex-1 pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)] opacity-100'
-                : cn(
-                    'shrink-0 transition-[width,opacity] duration-200 ease-out',
-                    sidebarCollapsed
-                      ? 'w-0 opacity-0 pointer-events-none border-r-0 px-0 py-4'
-                      : 'w-[220px] opacity-100 border-r border-border/60 px-3 py-4',
-                  ),
-            )}>
-            {phoneListMode ? (
-              // Negative margins cancel the scroller's own `px-4 py-4` so the
-              // blurred bar reaches the screen edges and the status bar.
-              <PhoneLargeTitleBlock title="Organizer" />
-            ) : (
-              <p className="mb-2 px-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Thinking Organizer
-              </p>
-            )}
-            {phoneListMode ? (
-              <PhoneListSectionHeaderBlock className="pt-1">Projects</PhoneListSectionHeaderBlock>
-            ) : (
-              <p className="mb-2 mt-5 px-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Projects
-              </p>
-            )}
-            <nav>
-              <PhoneListGroupBlock enabled={phoneListMode} className={phoneListMode ? undefined : 'space-y-1'}>
-              {projectEntries.map((entry) => {
-                const active = projectRoot === entry.root
-                if (phoneListMode) {
-                  return (
-                    <PhoneListRowBlock
-                      key={entry.root}
-                      icon={<FolderTree className={PHONE_LIST_ICON_CLASS_BLOCK} />}
-                      label={entry.name}
-                      onClick={() => selectProject(entry.root)}
-                    />
-                  )
-                }
-                return (
-                  <button
-                    key={entry.root}
-                    type="button"
-                    onClick={() => selectProject(entry.root)}
-                    className={cn(
-                      'ltm-motion-fast flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
-                      active
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                    )}
-                  >
-                    <FolderTree className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{entry.name}</span>
-                  </button>
-                )
-              })}
-              {projectEntries.length === 0 && (
-                <p className={cn(
-                  'text-muted-foreground/60',
-                  phoneListMode ? 'px-4 py-3 text-title' : 'px-2 py-1 text-xs',
-                )}>No projects yet.</p>
-              )}
-              </PhoneListGroupBlock>
-            </nav>
-            <Button
-              size="sm"
-              variant="outline"
-              className={cn('mt-3 w-full', phoneListMode && 'h-11 w-[calc(100%-2rem)] mx-4 text-title')}
-              onClick={() => window.dispatchEvent(new CustomEvent(ORGANIZER_OPEN_CREATE_PROJECT_EVENT))}
-            >
-              <Plus className="mr-1.5 h-4 w-4" />
-              Create Project
-            </Button>
-          </aside>
-        )}
-
-        <div className={cn(
-          'relative min-w-0',
-          phoneListMode ? 'hidden' : 'flex-1',
-          orgView === 'canvas'
-            ? 'overflow-hidden'
-            : 'overflow-y-auto px-6 py-5',
-        )}>
-          {/* Four lenses onto the same undertakings. The queue used to sit here
-              as a fifth option, which was a category error — it is a chore, not
-              a lens — so it lives in the chrome beside the sidebar toggle. */}
-          <div className="absolute right-3 top-3 z-40">
-            <WorkspaceSegmentedBlock
-              value={orgView}
-              onChange={setOrgView}
-              ariaLabel="Organizer view"
-              options={[
-                { value: 'index', label: 'Index', icon: BookText, title: 'Thinking Organizer index' },
-                { value: 'lineage', label: 'Lineage', icon: Network, title: 'grew_out_of lineage' },
-                { value: 'list', label: 'List', icon: List, title: 'Backlog list view' },
-                { value: 'canvas', label: 'Canvas', icon: LayoutDashboard, title: 'Canvas view' },
-              ]}
-            />
-          </div>
-          {orgView !== 'canvas' && headerBlock}
-          {/* The index/lineage stay mounted; the detail opens as a drawer over
-              them so a peek never costs your place in the scan. */}
-          {orgView === 'index' ? (
-            <UndertakingIndexBlock
-              projectId={aiProjectId}
-              onOpenUndertaking={openUndertakingDrawer}
-              onOpenTask={openTaskDrawer}
-            />
-          ) : orgView === 'lineage' ? (
-            <UndertakingDagBlock projectId={aiProjectId} onOpenUndertaking={openUndertakingDrawer} />
-          ) : (
-            <BacklogOrch
-              view={orgView === 'canvas' ? 'canvas' : 'list'}
-              canvasProjectName={projectName}
-              canvasMissionStatement={missionStatement}
-            />
-          )}
-          {(orgView === 'index' || orgView === 'lineage') && openUndertaking && aiProjectId && (
-            <UndertakingDetailDrawerBlock
-              projectId={aiProjectId}
-              undertakingKey={openUndertaking}
-              onOpen={openUndertakingDrawer}
-              onClose={() => setOpenUndertaking(null)}
-            />
-          )}
-          {orgView === 'index' && openTask && aiProjectId && (
-            <TaskDetailDrawerBlock
-              projectId={aiProjectId}
-              taskKey={openTask}
-              onOpenUndertaking={openUndertakingDrawer}
-              onClose={() => setOpenTask(null)}
-            />
-          )}
-        </div>
+    <WorkspaceShellBlock
+      shell={shell}
+      sidebar={(
+        <>
+          <WorkspaceSidebarBlock
+            title="Organizer"
+            phoneListMode={phoneListMode}
+            sections={[{
+              id: 'projects',
+              label: 'Projects',
+              empty: 'No projects yet.',
+              items: projectEntries.map(entry => ({
+                id: entry.root,
+                label: entry.name,
+                icon: FolderTree,
+                active: projectRoot === entry.root,
+                onSelect: () => selectProject(entry.root),
+              })),
+            }]}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            className={cn('mt-3 w-full', phoneListMode && 'mx-4 h-11 w-[calc(100%-2rem)] text-title')}
+            onClick={() => window.dispatchEvent(new CustomEvent(ORGANIZER_OPEN_CREATE_PROJECT_EVENT))}
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Create Project
+          </Button>
+        </>
+      )}
+      paneClassName={orgView === 'canvas' ? 'overflow-hidden' : 'overflow-y-auto px-6 py-5'}
+    >
+      {/* Four lenses onto the same undertakings. The queue used to sit here
+          as a fifth option, which was a category error — it is a chore, not
+          a lens — so it lives in the chrome beside the sidebar toggle. */}
+      <div className="absolute right-3 top-3 z-40">
+        <WorkspaceSegmentedBlock
+          value={orgView}
+          onChange={setOrgView}
+          ariaLabel="Organizer view"
+          options={[
+            { value: 'index', label: 'Index', icon: BookText, title: 'Thinking Organizer index' },
+            { value: 'lineage', label: 'Lineage', icon: Network, title: 'grew_out_of lineage' },
+            { value: 'list', label: 'List', icon: List, title: 'Backlog list view' },
+            { value: 'canvas', label: 'Canvas', icon: LayoutDashboard, title: 'Canvas view' },
+          ]}
+        />
       </div>
-    </div>
+      {orgView !== 'canvas' && headerBlock}
+      {/* The index/lineage stay mounted; the detail opens as a drawer over
+          them so a peek never costs your place in the scan. */}
+      {orgView === 'index' ? (
+        <UndertakingIndexBlock
+          projectId={aiProjectId}
+          onOpenUndertaking={openUndertakingDrawer}
+          onOpenTask={openTaskDrawer}
+        />
+      ) : orgView === 'lineage' ? (
+        <UndertakingDagBlock projectId={aiProjectId} onOpenUndertaking={openUndertakingDrawer} />
+      ) : (
+        <BacklogOrch
+          view={orgView === 'canvas' ? 'canvas' : 'list'}
+          canvasProjectName={projectName}
+          canvasMissionStatement={missionStatement}
+        />
+      )}
+      {(orgView === 'index' || orgView === 'lineage') && openUndertaking && aiProjectId && (
+        <UndertakingDetailDrawerBlock
+          projectId={aiProjectId}
+          undertakingKey={openUndertaking}
+          onOpen={openUndertakingDrawer}
+          onClose={() => setOpenUndertaking(null)}
+        />
+      )}
+      {orgView === 'index' && openTask && aiProjectId && (
+        <TaskDetailDrawerBlock
+          projectId={aiProjectId}
+          taskKey={openTask}
+          onOpenUndertaking={openUndertakingDrawer}
+          onClose={() => setOpenTask(null)}
+        />
+      )}
+    </WorkspaceShellBlock>
   )
 }

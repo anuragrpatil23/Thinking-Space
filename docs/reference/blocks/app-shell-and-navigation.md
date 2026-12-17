@@ -65,3 +65,12 @@ Every slide-over in the app is resizable the same way: drag its left edge, doubl
 
 A new slide-over is built on `SheetFrameBlock` (or `DrawerShellBlock`); copying the scrim/panel/Esc is a regression — the copies drifted (lighter scrims, hard-coded `bg-white`, Esc only with focus inside, z-50 under z-121).
 - `keyboardNavBlock.ts` — focus rings show only after a key that moves the focus (Tab, arrows, Home/End, Page keys) and go at the next click. The browser's `:focus-visible` also turns on for Shift, so a screenshot shortcut ringed the last thing clicked. `focus-visible:` and `group-focus-visible:` are redefined in `tailwind.config.js` to wait for it; text fields are exempt. Use those classes as usual.
+
+## Every page with a sidebar uses one frame
+
+Settings, Schedules, Tools, the Organizer, F9, si-research and every personal tab are drawn by `WorkspaceShellBlock` with a `WorkspaceSidebarBlock` in it, and behave through `useWorkspaceShellBlock` (fold, top-bar button, iPad swipe, iPhone list-then-page). Reading uses the same sidebar and hook with its own column. A page passes sections; it does not write its own `<aside>`.
+
+- The Organizer stays mounted behind other tabs, so it passes `active`: while it is false the hook leaves the button and the swipe alone.
+- Schedules lights the Tools rail item and shares the Tools top-bar channel; `App.tsx` shows that button on every `/ai/schedules/…` address.
+- Tools has no tools today, so it passes `hasSidebar: false` and shows only its landing page.
+- Left outside on purpose: the Explorer (a file tree, with its own resize and phone slide) and the list inside the Organizer's sorting window (a filter in a dialog).
