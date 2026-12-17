@@ -46,10 +46,11 @@ const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> =
 // A pinned first column: its cells are opaque so the rest slides under them,
 // with an edge shadow once the table has scrolled. A full-width cell (a group
 // band) is not pinned. Rows tint on hover, so the pinned cell follows.
-const PINNED_CELL = '[&_tr>*:first-child:not([colspan])]'
+// Written out in full: Tailwind only builds classes it finds whole in the source.
 const PINNED_FIRST_COLUMN_CLASS = cn(
-  `${PINNED_CELL}:sticky ${PINNED_CELL}:left-0 ${PINNED_CELL}:z-[1] ${PINNED_CELL}:bg-card ${PINNED_CELL}:transition-shadow`,
-  `[&[data-scrolled=true]_tr>*:first-child:not([colspan])]:shadow-edge`,
+  '[&_tr>*:first-child:not([colspan])]:sticky [&_tr>*:first-child:not([colspan])]:left-0 [&_tr>*:first-child:not([colspan])]:z-[1]',
+  '[&_tr>*:first-child:not([colspan])]:bg-card [&_tr>*:first-child:not([colspan])]:transition-shadow',
+  '[&[data-scrolled=true]_tr>*:first-child:not([colspan])]:shadow-edge',
 )
 // The pinned cell is opaque, so a pinned table's hover is a solid tint across the row.
 const PINNED_ROW_CLASS = 'hover:bg-muted focus-visible:bg-muted [&:hover>td:first-child]:bg-muted [&:focus-visible>td:first-child]:bg-muted'
