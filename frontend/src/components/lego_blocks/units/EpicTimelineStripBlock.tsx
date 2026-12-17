@@ -354,7 +354,7 @@ export default function EpicTimelineStripBlock({
                   <div
                     key={tick.ms}
                     className={cn(
-                      'absolute text-[9px] tabular-nums',
+                      'absolute text-nano tabular-nums',
                       tick.isYearStart ? 'font-semibold text-foreground/70' : 'text-muted-foreground/70',
                     )}
                     style={{ left: x + 2 }}

@@ -73,12 +73,12 @@ function lineTextBlock(head: ReturnType<typeof headlineBlock>): string {
 }
 
 const CELL: Record<F9SyncCellStateBlock, string> = {
-  fresh: 'bg-zinc-700 dark:bg-zinc-300',
-  due: 'bg-zinc-300 dark:bg-zinc-700',
+  fresh: 'bg-foreground/80',
+  due: 'bg-muted-foreground/40',
   never: 'bg-border',
-  failed: 'bg-red-500',
-  waiting: 'bg-sky-300 dark:bg-sky-800',
-  working: 'bg-[#3b6fb6] dark:bg-sky-400 animate-pulse motion-reduce:animate-none',
+  failed: 'bg-destructive-vivid',
+  waiting: 'bg-info-vivid/50',
+  working: 'bg-tone-blue animate-pulse motion-reduce:animate-none',
 }
 const CELL_WORD: Record<F9SyncCellStateBlock, string> = { fresh: 'up to date', due: 'due', never: 'not fetched yet', failed: 'failed', waiting: 'waiting', working: 'fetching now' }
 
@@ -96,8 +96,8 @@ function ShareBarBlock({ t }: { t: F9SyncTallyBlock }) {
   const pct = (n: number) => `${t.total > 0 ? (n / t.total) * 100 : 0}%`
   return (
     <div className="mt-1.5 flex h-[5px] overflow-hidden rounded-full bg-border" role="img" aria-label={`${t.fresh} of ${t.total} up to date`}>
-      <span className="bg-zinc-700 dark:bg-zinc-300" style={{ width: pct(t.fresh) }} />
-      <span className="bg-red-500" style={{ width: pct(t.failed) }} />
+      <span className="bg-foreground/80" style={{ width: pct(t.fresh) }} />
+      <span className="bg-destructive-vivid" style={{ width: pct(t.failed) }} />
     </div>
   )
 }
@@ -115,7 +115,7 @@ function DatasetRowBlock({ v, scope, canSync, onRun }: { v: F9SyncDatasetViewBlo
     : waiting > 0 ? `${waiting} waiting`
       : tally.lastAt ? whenBlock(tally.lastAt) : 'Not yet'
   return (
-    <div className="group -mx-2 rounded-lg px-2 py-2 hover:bg-zinc-500/[0.06]">
+    <div className="group -mx-2 rounded-lg px-2 py-2 hover:bg-muted-foreground/[0.06]">
       <div className="flex items-baseline gap-2">
         <p className="min-w-0 flex-1 truncate text-body text-foreground" title={`${v.about}. Runs ${CADENCE[v.cadence]}.`}>{v.label}</p>
         {tally.failed > 0 && !busy && (
@@ -193,7 +193,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
       <div className="relative px-5 pb-3 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
+            <p className="flex items-center gap-2 text-section font-semibold text-foreground">
               <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT[head.tone])} />{head.text}
             </p>
             <p className="mt-0.5 truncate pl-4 text-label tabular-nums text-muted-foreground">{head.sub}</p>
@@ -204,11 +204,11 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
                 <Square className="h-2.5 w-2.5 fill-current" />Stop
               </button>
             )}
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-zinc-500/10 hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"><X className="h-4 w-4" /></button>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
-          <div className="inline-flex rounded-lg bg-zinc-500/10 p-0.5 text-label" role="tablist">
+          <div className="inline-flex rounded-lg bg-muted-foreground/10 p-0.5 text-label" role="tablist">
             {tabs.map(([id, label]) => (
               <button
                 key={id}
@@ -216,8 +216,8 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => onTab(id)}
-                className={cn('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 tabular-nums focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/50',
-                  tab === id ? 'bg-white font-medium text-foreground shadow-sm dark:bg-zinc-700' : 'text-muted-foreground hover:text-foreground/90')}
+                className={cn('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 tabular-nums focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50',
+                  tab === id ? 'bg-raised font-medium text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground/90')}
               >
                 {label}
                 {id === 'account' && account && account.warnings > 0 && <span className="rounded-full bg-warning/20 px-1.5 text-micro font-medium text-warning">{account.warnings}</span>}
@@ -238,7 +238,7 @@ function SyncPanelBlock({ engine, snap, anchor, account, tab, onTab, onClose }: 
         </div>
         {/* The run's progress, along the heading's lower edge */}
         <div className="absolute inset-x-0 bottom-0 h-px bg-border">
-          {snap.run && <div className="h-full bg-[#3b6fb6] transition-[width] duration-300 dark:bg-sky-400" style={{ width: `${Math.round(share * 100)}%` }} />}
+          {snap.run && <div className="h-full bg-tone-blue transition-[width] duration-300" style={{ width: `${Math.round(share * 100)}%` }} />}
         </div>
       </div>
 

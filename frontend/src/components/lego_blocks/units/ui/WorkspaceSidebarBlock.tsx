@@ -205,14 +205,14 @@ export function WorkspaceSidebarBlock({
                     className={cn(
                       'ltm-motion-fast flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body transition-colors',
                       // A ring for the keyboard only; a click shouldn't leave an outline on the black row.
-                      'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+                      'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
                       item.active ? ROW_ACTIVE : ROW_IDLE,
                     )}
                   >
                     {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.trailing !== undefined && (
-                      <span className={cn('text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
+                      <span className={cn('text-caption tabular-nums', item.active ? 'text-background/80' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
                     )}
                   </button>
                 )
@@ -237,7 +237,7 @@ export function WorkspaceSidebarBlock({
                         title={group.hint}
                         className={cn(
                           'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
-                          group.heading?.current && 'text-orange-600 dark:text-orange-400',
+                          group.heading?.current && 'text-tone-orange',
                         )}
                       >
                         <span className="truncate">{group.label}</span>
@@ -273,14 +273,14 @@ export function WorkspaceSidebarBlock({
                               'ltm-motion-fast flex w-full items-center rounded-md pr-2 text-left text-body transition-colors',
                               // A thing (a mark before its name) sits tighter than a view (an icon before its name).
                               item.icon ? 'h-8 gap-2.5 pl-4' : 'h-7 gap-2 pl-6',
-                              'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+                              'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
                               item.active ? ROW_ACTIVE : ROW_IDLE,
                             )}
                           >
                             {item.icon ? <item.icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-background' : 'text-muted-foreground')} /> : item.leading}
                             <span className="min-w-0 flex-1 truncate">{item.label}</span>
                             {item.trailing !== undefined && (
-                              <span className={cn('flex items-center gap-2 text-caption tabular-nums', item.active ? 'text-white/80 dark:text-zinc-900/70' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
+                              <span className={cn('flex items-center gap-2 text-caption tabular-nums', item.active ? 'text-background/80' : 'text-muted-foreground/70')}>{trailingOf(item, item.active)}</span>
                             )}
                           </button>
                         ))}

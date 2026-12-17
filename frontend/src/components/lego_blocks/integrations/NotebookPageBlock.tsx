@@ -94,7 +94,7 @@ function NotebookPageBlock({
           </span>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border border-border/40 bg-white shadow-sm dark:bg-zinc-50">
+      <div className="overflow-hidden rounded-lg border border-border/40 bg-white shadow-sm">
         {visible ? (
           <MarkdownDocumentBlock
             path={entry.path}

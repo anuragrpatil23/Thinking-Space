@@ -85,7 +85,7 @@ export default function ExcalidrawPenPaletteBlock({
               aria-label={`Pen ${penNumber}: ${preset.label}`}
             >
               <span
-                className="flex h-5 w-5 items-center justify-center rounded-full border border-border/50 text-[8px] font-bold"
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-border/50 text-nano font-bold"
                 style={{
                   backgroundColor: swatchColor,
                   color: isLightColor(swatchColor) ? '#374151' : '#ffffff',

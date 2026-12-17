@@ -57,11 +57,11 @@ export default function NoteFindBarBlock({
       role="search"
       className={cn(
         'group flex h-9 items-center gap-2 rounded-full border border-border/50 bg-background/95 pl-3 pr-1.5 text-body shadow-lg shadow-black/10 backdrop-blur-md transition-shadow',
-        'focus-within:border-warning/40 focus-within:ring-2 focus-within:ring-amber-500/15',
+        'focus-within:border-warning/40 focus-within:ring-2 focus-within:ring-warning-vivid/15',
         className,
       )}
     >
-      <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+      <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-warning-vivid/80" />
       <input
         ref={inputRef}
         type="text"

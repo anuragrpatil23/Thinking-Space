@@ -36,10 +36,10 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-start gap-3 border-b-[0.5px] border-[#EFEFF2] px-5 py-4 dark:border-zinc-800">
-        <Layers className="mt-1 h-4 w-4 shrink-0 text-violet-500 dark:text-violet-400" />
+      <header className="flex items-start gap-3 border-b-[0.5px] border-border/60 px-5 py-4">
+        <Layers className="mt-1 h-4 w-4 shrink-0 text-tone-violet-vivid" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-semibold leading-snug">{theme}</h2>
+          <h2 className="text-section font-semibold leading-snug">{theme}</h2>
           <p className="mt-0.5 text-label text-muted-foreground">
             {digest.itemIds.length} {digest.itemIds.length === 1 ? 'article' : 'articles'} from {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} the AI read beyond your reading list
           </p>
@@ -49,14 +49,14 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 text-[13.5px] leading-relaxed">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 text-reading leading-relaxed">
         {points.length > 0 && (
           <section>
             <p className={section}>What they add</p>
             <ul className="mt-2 space-y-2.5">
               {points.map((p, i) => (
                 <li key={i} className="flex gap-2.5">
-                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400/80" aria-hidden />
+                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-tone-violet-vivid/80" aria-hidden />
                   <span className="min-w-0">
                     <span className="text-foreground/90">{p.text}</span>
                     {p.outlets && <span className="ml-1.5 whitespace-nowrap text-label text-muted-foreground">{p.outlets}</span>}
@@ -96,7 +96,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
-                        {headline && <span className={cn('rounded px-1 py-px text-[9.5px] font-medium uppercase tracking-wide', 'bg-muted text-muted-foreground')}>Headline only</span>}
+                        {headline && <span className={cn('rounded px-1 py-px text-micro font-medium uppercase tracking-wide', 'bg-muted text-muted-foreground')}>Headline only</span>}
                       </span>
                     </button>
                   </li>

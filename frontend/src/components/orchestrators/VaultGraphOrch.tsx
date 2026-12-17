@@ -354,7 +354,7 @@ export default function VaultGraphOrch() {
             aria-pressed={unabsorbedLens}
             className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
               unabsorbedLens
-                ? 'border-[#FF9E3D]/60 bg-[#FF9E3D]/10 text-[#FF9E3D]'
+                ? 'border-tone-orange-vivid/60 bg-tone-orange-vivid/10 text-tone-orange-vivid'
                 : 'border-border text-muted-foreground hover:text-foreground'
             }`}
             title="Notes AI built that no human edit has touched since"
@@ -367,7 +367,7 @@ export default function VaultGraphOrch() {
             <button
               type="button"
               onClick={handleClearCardSelection}
-              className="flex max-w-[22rem] items-center gap-1.5 rounded-full border border-[#FF9E3D]/60 bg-[#FF9E3D]/10 px-2.5 py-0.5 text-xs text-[#FF9E3D]"
+              className="flex max-w-[22rem] items-center gap-1.5 rounded-full border border-tone-orange-vivid/60 bg-tone-orange-vivid/10 px-2.5 py-0.5 text-xs text-tone-orange-vivid"
               title={
                 cardSelection.approximate
                   ? 'Approximate — no file-edit provenance for this selection, lit by time window'

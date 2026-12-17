@@ -141,7 +141,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
         <span className={cn('w-16 shrink-0 text-muted-foreground', textSize)}>Folder</span>
         <span className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="ltm-explorer-folder-row contents" data-path={props.folder}>
-            <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-blue-500" />
+            <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />
           </span>
           {props.folder ? (
             <span className={cn('flex min-w-0 items-baseline gap-2', textSize)}>
@@ -249,10 +249,10 @@ function FolderPickerViewBlock({
                   data-path={path}
                   className={cn(
                     'ltm-explorer-row ltm-explorer-folder-row flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-foreground/90 transition-colors hover:bg-muted/70',
-                    current && 'bg-[#e8eaee] text-foreground hover:bg-[#e8eaee] dark:bg-[#2a2d33] dark:hover:bg-[#2a2d33]',
+                    current && 'bg-border/80 text-foreground hover:bg-border/80',
                   )}
                 >
-                  <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-blue-500" />
+                  <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />
                   <span className="shrink-0">{leaf}</span>
                   {parent && <span className="min-w-0 truncate text-body text-muted-foreground/60">{parent}</span>}
                   {current && <Check className="ml-auto h-4 w-4 shrink-0 text-foreground/80" />}

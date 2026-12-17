@@ -16,9 +16,9 @@ function getEntryIcon(entry: NotebookEntry) {
 }
 
 function getEntryIconColor(entry: NotebookEntry): string {
-  if (entry.kind === 'folder') return 'text-blue-500'
-  if (isExcalidrawPathBlock(entry.name)) return 'text-violet-400'
-  if (isPdfDocumentPathBlock(entry.path)) return 'text-red-400'
+  if (entry.kind === 'folder') return 'text-tone-blue-vivid'
+  if (isExcalidrawPathBlock(entry.name)) return 'text-tone-violet-vivid'
+  if (isPdfDocumentPathBlock(entry.path)) return 'text-destructive-vivid'
   return 'text-muted-foreground'
 }
 
@@ -253,7 +253,7 @@ function GridThumbnail({
         if (cancelled) return
         setThumbnail(
           <div
-            className="flex h-full w-full items-center justify-center bg-white p-1 dark:bg-zinc-50"
+            className="flex h-full w-full items-center justify-center bg-white p-1"
             dangerouslySetInnerHTML={{ __html: svg }}
           />,
         )
@@ -271,11 +271,11 @@ function GridThumbnail({
         const title = lines[0]?.replace(/^#+\s*/, '') ?? entry.name
         const body = lines.slice(1, 6).join('\n')
         setThumbnail(
-          <div className="pointer-events-none flex h-full w-full flex-col overflow-hidden bg-white p-2 dark:bg-zinc-50">
-            <div className="mb-0.5 truncate text-[7px] font-bold leading-[9px] text-foreground/80">
+          <div className="pointer-events-none flex h-full w-full flex-col overflow-hidden bg-white p-2">
+            <div className="mb-0.5 truncate text-mini font-bold leading-[9px] text-black/80">
               {title}
             </div>
-            <div className="flex-1 overflow-hidden text-[5px] leading-[7px] text-foreground/50">
+            <div className="flex-1 overflow-hidden text-[5px] leading-[7px] text-black/50">
               {body}
             </div>
           </div>,
@@ -286,7 +286,7 @@ function GridThumbnail({
       const Icon = getEntryIcon(entry)
       const iconColor = getEntryIconColor(entry)
       setThumbnail(
-        <div className="flex h-full w-full items-center justify-center bg-white dark:bg-zinc-50">
+        <div className="flex h-full w-full items-center justify-center bg-white">
           <Icon className={cn('h-6 w-6', iconColor)} />
         </div>,
       )
@@ -397,7 +397,7 @@ function GridView({
               onKeyDown={(event) => onEntryKeyDown(entry, event)}
             >
               <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-              <Folder className="h-3 w-3 shrink-0 text-blue-500" />
+              <Folder className="h-3 w-3 shrink-0 text-tone-blue-vivid" />
               <span className="truncate text-caption font-semibold uppercase tracking-wider text-muted-foreground">
                 {entry.name}
               </span>

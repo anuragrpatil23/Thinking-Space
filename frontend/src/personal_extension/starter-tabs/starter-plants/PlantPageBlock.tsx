@@ -106,7 +106,7 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
           key: row.id,
           day: row.day,
           title: row.note || 'Watered',
-          mark: <span className="block h-2.5 w-2.5 rounded-full bg-sky-400" />,
+          mark: <span className="block h-2.5 w-2.5 rounded-full bg-info-vivid" />,
         }))}
       />
 

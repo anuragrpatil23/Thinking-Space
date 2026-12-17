@@ -212,7 +212,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
       {other > 0 && (
         // Small and in two greys: your reading list the darker share, the other sources the lighter
         <span className="ml-auto mt-1.5 flex h-[3px] w-14 overflow-hidden rounded-full" aria-hidden>
-          <span className="h-full bg-zinc-500 dark:bg-zinc-300" style={{ width: `${(own / total) * 100}%` }} />
+          <span className="h-full bg-muted-foreground" style={{ width: `${(own / total) * 100}%` }} />
           <span className="h-full bg-border" style={{ width: `${(other / total) * 100}%` }} />
         </span>
       )}
@@ -225,7 +225,7 @@ function RowCountsBlock({ own, other, ownOutlets, otherOutlets, topics, outletNa
             : { right: window.innerWidth - at.left + 12, top: at.top }}
           role="tooltip"
         >
-          <CountsSplitLineBlock swatch="bg-zinc-500 dark:bg-zinc-300" label="Your reading list" articles={own} outlets={ownOutlets} />
+          <CountsSplitLineBlock swatch="bg-muted-foreground" label="Your reading list" articles={own} outlets={ownOutlets} />
           {outletNames.length > 0 && <CountsOutletNamesBlock names={outletNames} />}
           <CountsSplitLineBlock swatch="bg-border" label="Other sources the AI read" articles={other} outlets={otherOutlets} />
           {otherOutletNames.length > 0 && <CountsOutletNamesBlock names={otherOutletNames} />}
@@ -247,7 +247,7 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
   // The AI's summary first; else a source's own summary of the story (Webull writes one)
   const lead = topic.detail ?? items[0]?.aiSummary?.text.split('\n').find(Boolean)?.replace(/^-\s*/, '') ?? items.find(i => i.sourceSummary)?.sourceSummary ?? null
   return (
-    <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
+    <div className={cn('border-t-[0.5px] border-border/60', mood && 'border-l-2 border-l-warning-vivid/50')}>
       <button type="button" onClick={() => setOpen(o => !o)} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
         <span className="min-w-0 flex-1">
           <span className="block font-medium leading-snug text-foreground">{topic.name}</span>
@@ -279,7 +279,7 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
  * on its own strip, then each subject with its key details, the most articles
  * first. Topics of one article sit folded at the end.
  */
-const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-[#EFEFF2] px-5 pb-1 pt-3 text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground dark:border-zinc-800'
+const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-border/60 px-5 pb-1 pt-3 text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground'
 
 /** Up to this many topics a theme lists as rows; more go into three columns. */
 const THEME_ROWS_BLOCK = 4
@@ -299,7 +299,7 @@ function FeedThemeRowBlock({ theme, entries, sourceOf, onOpenItem, mood, default
   const articles = useMemo(() => rssDistinctHeadlinesBlock(entries.flatMap(e => e.items)).length, [entries])
   const outlets = new Set(entries.flatMap(e => e.items.map(item => publisherNameBlock(sourceOf(item))).filter(Boolean)))
   return (
-    <div className={cn('border-t-[0.5px] border-[#EFEFF2] dark:border-zinc-800', mood && 'border-l-2 border-l-amber-300 dark:border-l-amber-500/60')}>
+    <div className={cn('border-t-[0.5px] border-border/60', mood && 'border-l-2 border-l-warning-vivid/50')}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex w-full items-start gap-4 px-5 py-3.5 text-left transition-colors hover:bg-muted/50">
         <ChevronRight className={cn('mt-[3px] h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
         <span className="min-w-0 flex-1">
@@ -384,7 +384,7 @@ function FeedTopicsPanelBlock({ topics, sourceOf, onOpenItem, dayLabel }: { topi
         showSingles
           ? singles.map(entry => <FeedTopicRowBlock key={entry.topic.id} entry={entry} sourceOf={sourceOf} onOpenItem={onOpenItem} />)
           : (
-            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-[#EFEFF2] px-5 py-2.5 text-left text-label text-[#3b6fb6] hover:bg-muted/50 dark:border-zinc-800 dark:text-sky-400">
+            <button type="button" onClick={() => setShowSingles(true)} className="block w-full border-t-[0.5px] border-border/60 px-5 py-2.5 text-left text-label text-tone-blue hover:bg-muted/50">
               {singles.length} more {singles.length === 1 ? 'topic' : 'topics'} with one article each
             </button>
           )
@@ -531,7 +531,7 @@ export function FeedOverviewBlock({ reader, onOpenItem, chart, header, day, onPi
                   type="button"
                   onClick={() => { void reader.runNow() }}
                   title="Read what is waiting, sort the news into topics and write their key details, one job after another until nothing is left"
-                  className="mb-1.5 text-label font-medium text-[#3b6fb6] hover:underline dark:text-sky-400"
+                  className="mb-1.5 text-label font-medium text-tone-blue hover:underline"
                 >
                   Run the AI now{reader.waiting > 0 ? ` · ${reader.waiting} waiting` : ''}
                 </button>

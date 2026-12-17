@@ -94,7 +94,7 @@ export function LinkedBoardBlock({
 
       {title && (
         <h2
-          className={cn('absolute top-8 whitespace-nowrap px-8 py-3 text-center text-[24px] font-semibold leading-snug text-foreground', BOARD_FILL_BLOCK.idea)}
+          className={cn('absolute top-8 whitespace-nowrap px-8 py-3 text-center text-page font-semibold leading-snug text-foreground', BOARD_FILL_BLOCK.idea)}
           style={{ left: LINKED_BOARD_LEFT_BLOCK, minWidth: LINKED_BOARD_BOX_WIDTH_BLOCK }}
         >
           {title}
@@ -113,7 +113,7 @@ export function LinkedBoardBlock({
       ))}
 
       {layout.days.map((mark, index) => (
-        <div key={`day-${index}`} className="absolute left-6 whitespace-nowrap text-[22px] leading-none" style={{ top: mark.y + 6, ...BOARD_HAND_FONT_STYLE_BLOCK, color: BOARD_HAND_ORANGE_BLOCK }}>
+        <div key={`day-${index}`} className="absolute left-6 whitespace-nowrap text-heading leading-none" style={{ top: mark.y + 6, ...BOARD_HAND_FONT_STYLE_BLOCK, color: BOARD_HAND_ORANGE_BLOCK }}>
           {dayWord(mark.day)}
         </div>
       ))}
@@ -124,12 +124,12 @@ export function LinkedBoardBlock({
         const open = box.branchesOpen ?? false
         return (
           // White under the fill, so a link passing behind a box stays hidden.
-          <div key={id} className="absolute bg-white dark:bg-zinc-950" style={{ left: x, top: y, width: LINKED_BOARD_BOX_WIDTH_BLOCK, height: LINKED_BOARD_BOX_HEIGHT_BLOCK }}>
+          <div key={id} className="absolute bg-sheet" style={{ left: x, top: y, width: LINKED_BOARD_BOX_WIDTH_BLOCK, height: LINKED_BOARD_BOX_HEIGHT_BLOCK }}>
             <div
               className={cn(
                 'flex h-full flex-col px-3 py-2 text-foreground',
-                box.parked ? 'border border-dashed border-zinc-400 bg-muted text-muted-foreground' : BOARD_FILL_BLOCK[box.fill],
-                selected === id && 'outline outline-2 outline-offset-2 outline-zinc-800 dark:outline-zinc-200',
+                box.parked ? 'border border-dashed border-muted-foreground/70 bg-muted text-muted-foreground' : BOARD_FILL_BLOCK[box.fill],
+                selected === id && 'outline outline-2 outline-offset-2 outline-foreground/90',
               )}
             >
               <div className="flex items-baseline justify-between gap-2 text-caption text-muted-foreground">
@@ -140,7 +140,7 @@ export function LinkedBoardBlock({
                 type="button"
                 onClick={() => onSelect(id)}
                 title={box.title}
-                className="mt-1 line-clamp-3 text-left text-[14px] font-medium leading-snug decoration-1 underline-offset-2 first-letter:uppercase hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
+                className="mt-1 line-clamp-3 text-left text-reading font-medium leading-snug decoration-1 underline-offset-2 first-letter:uppercase hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-muted-foreground"
               >
                 {box.title}
               </button>
@@ -151,7 +151,7 @@ export function LinkedBoardBlock({
                 aria-expanded={open}
                 onClick={() => onToggleBranch(id)}
                 title={open ? 'Fold the side branches' : `Show ${branches} more`}
-                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-border px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-foreground/80 hover:bg-zinc-300"
+                className="absolute left-full top-1/2 z-[1] ml-1 min-w-[30px] -translate-y-1/2 rounded-full bg-border px-1.5 py-0.5 text-center text-caption font-semibold tabular-nums text-foreground/80 hover:bg-muted-foreground/30"
               >
                 {open ? '−' : `+${branches}`}
               </button>

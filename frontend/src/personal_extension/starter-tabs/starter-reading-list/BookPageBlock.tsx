@@ -75,7 +75,7 @@ export default function BookPageBlock({
       <TabSectionBlock title="Notes">
         <WorkspacePanelBlock className="px-5 py-4">
           {book.body.trim() ? (
-            <div className="text-[14px] leading-relaxed"><MarkdownTextBlock text={book.body} /></div>
+            <div className="text-reading leading-relaxed"><MarkdownTextBlock text={book.body} /></div>
           ) : (
             // A gap in the data shows as a gap, in words.
             <p className="text-muted-foreground">No notes written yet. Edit to add a few lines, or open it as a note to write at length.</p>

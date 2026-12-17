@@ -210,8 +210,8 @@ export function FieldHeading({ label, action }: { label: string; action?: ReactN
  *  same author is always the same colour, and unattributed notes ("You") share
  *  one neutral slot. */
 const NOTE_AVATAR_COLORS = [
-  'bg-blue-500', 'bg-violet-500', 'bg-emerald-500',
-  'bg-amber-500', 'bg-rose-500', 'bg-cyan-600',
+  'bg-tone-blue-vivid', 'bg-tone-violet-vivid', 'bg-success-vivid',
+  'bg-warning-vivid', 'bg-tone-rose-vivid', 'bg-tone-cyan-solid',
 ]
 
 export function NoteAvatar({ author, size = 'md' }: { author: string | null; size?: 'sm' | 'md' }) {
@@ -227,7 +227,7 @@ export function NoteAvatar({ author, size = 'md' }: { author: string | null; siz
       aria-hidden
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white',
-        size === 'sm' ? 'h-5 w-5 text-[8px]' : 'mt-0.5 h-7 w-7 text-micro',
+        size === 'sm' ? 'h-5 w-5 text-nano' : 'mt-0.5 h-7 w-7 text-micro',
         slot,
       )}
     >

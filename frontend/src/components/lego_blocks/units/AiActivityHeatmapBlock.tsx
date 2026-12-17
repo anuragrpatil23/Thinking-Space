@@ -1191,7 +1191,7 @@ export default function AiActivityHeatmapBlock({
                               (stripMode
                                 ? cn(
                                     'ring-1 ring-offset-[3px] ring-offset-transparent',
-                                    isDark ? 'ring-neutral-500/40' : 'ring-neutral-300/60',
+                                    isDark ? 'ring-muted-foreground/40' : 'ring-muted-foreground/25',
                                   )
                                 : 'ring-1 ring-foreground/60'),
                             // Strip mode draws its selection as an outline

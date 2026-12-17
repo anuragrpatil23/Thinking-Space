@@ -154,7 +154,7 @@ export default function ScheduleListBlock({ onRefresh }: ScheduleListBlockProps)
                 ? <ChevronDown className="h-3 w-3" />
                 : <ChevronRight className="h-3 w-3" />}
               <span>External agents</span>
-              <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-normal normal-case tracking-normal text-muted-foreground">
+              <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-nano font-normal normal-case tracking-normal text-muted-foreground">
                 {external.length}
               </span>
             </button>

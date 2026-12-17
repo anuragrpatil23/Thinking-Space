@@ -748,7 +748,7 @@ export default function RssFeedPanelBlock({
                 onClick={toggleGroupBy}
                 aria-pressed={groupBy === 'themes'}
                 title={groupBy === 'themes' ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}
-                className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', groupBy === 'themes' && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+                className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', groupBy === 'themes' && '!bg-border/80 !text-foreground dark:!text-white')}
               >
                 By theme
               </button>
@@ -955,8 +955,8 @@ function PanelHeader({
   return (
     <div className={cn(
       'flex shrink-0 items-center gap-1 border-b px-2 py-1.5 transition-colors duration-200',
-      deleteMode ? 'border-destructive/30 bg-destructive/5' : native ? 'border-[#EFEFF2] dark:border-zinc-800' : 'border-border/50',
-      native && '[&_button]:text-zinc-400 [&_button:hover]:text-zinc-900 dark:[&_button:hover]:text-zinc-100',
+      deleteMode ? 'border-destructive/30 bg-destructive/5' : native ? 'border-border/60' : 'border-border/50',
+      native && '[&_button]:text-muted-foreground/70 [&_button:hover]:text-foreground',
     )}>
       {focusedFeedId && onClearFocus && !deleteMode && (
         <button
@@ -968,7 +968,7 @@ function PanelHeader({
           <ArrowLeft className="h-4 w-4" />
         </button>
       )}
-      {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-orange-400" />}
+      {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
       {/* Native: the page already says Feed, so the bar leads with the Readable / Other tabs;
           a single source still shows its name */}
       {!deleteMode && onChooseReadableTab && (
@@ -983,7 +983,7 @@ function PanelHeader({
               className={cn(
                 'rounded-[5px] px-2 py-0.5 text-caption font-medium transition-colors',
                 readableTab === tab
-                  ? '!bg-white !text-zinc-900 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.08)] dark:!bg-zinc-600 dark:!text-white'
+                  ? '!bg-raised !text-foreground shadow-lift dark:!text-white'
                   : '',
               )}
             >
@@ -1002,7 +1002,7 @@ function PanelHeader({
           onClick={onToggleUnreadOnly}
           aria-pressed={Boolean(unreadOnly)}
           title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}
-          className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', unreadOnly && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+          className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', unreadOnly && '!bg-border/80 !text-foreground dark:!text-white')}
         >
           Unread
         </button>
@@ -1234,8 +1234,8 @@ function GroupTreeRenderer({
               // Native: folder rows carry a soft tint (deeper for top-level folders) so the groups read apart from their sources
               className={native
                 ? cn(
-                  'border-[#E5E5EA] py-2.5 dark:border-zinc-800 [&>span:nth-of-type(1)]:text-zinc-800 dark:[&>span:nth-of-type(1)]:text-zinc-100',
-                  depth === 0 ? 'bg-[#EEEEF3] hover:bg-[#E5E5EC] dark:bg-zinc-800/70 dark:hover:bg-zinc-800' : 'bg-[#F6F6F9] hover:bg-[#EEEEF3] dark:bg-zinc-800/35 dark:hover:bg-zinc-800/60',
+                  'border-border py-2.5 [&>span:nth-of-type(1)]:text-foreground/90',
+                  depth === 0 ? 'bg-border/60 hover:bg-border' : 'bg-muted/70 hover:bg-border/60',
                 )
                 : undefined}
               depth={depth}
@@ -1337,7 +1337,7 @@ function FeedSection({
         onDoubleClick={() => !deleteMode && setFocusedFeedId(feed.feedId)}
         className={cn(
           'flex w-full items-center gap-1.5 border-b px-3 py-3 text-left text-xs hover:bg-muted/50',
-          native ? 'border-[#EFEFF2] py-2.5 text-body dark:border-zinc-800' : 'border-border/30',
+          native ? 'border-border/60 py-2.5 text-body' : 'border-border/30',
         )}
         style={depth > 0 ? { paddingLeft: `${12 + depth * 12}px` } : undefined}
         title={native && feed.error ? `Not loading: ${feed.error}` : undefined}
@@ -1345,10 +1345,10 @@ function FeedSection({
         {collapsed
           ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-        {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-orange-400" />}
+        {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
         <span className={cn('min-w-0 flex-1 truncate', native ? '' : 'font-medium')}>{feed.feedTitle}</span>
         {/* Native: a failing source is a red dot; Feed → Sources has the detail */}
-        {native && feed.error && <span aria-label="Not loading" className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />}
+        {native && feed.error && <span aria-label="Not loading" className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive-vivid" />}
         {loading && (
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
         )}
@@ -1477,15 +1477,15 @@ function SourceFilterBlock({ options, chosen, onChange }: {
         aria-haspopup="true"
         onClick={() => setOpen(prev => !prev)}
         title={active.length > 0 ? active.map(option => option.title).join(', ') : 'Show only some sources'}
-        className={cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-zinc-200/80 !text-zinc-900 dark:!bg-zinc-700 dark:!text-white')}
+        className={cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-border/80 !text-foreground dark:!text-white')}
       >
         {label}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.5)]">
-          <div className="flex items-center justify-between border-b-[0.5px] border-[#EFEFF2] px-3 py-2 dark:border-zinc-800">
+        <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-card text-label shadow-menu">
+          <div className="flex items-center justify-between border-b-[0.5px] border-border/60 px-3 py-2">
             <span className="font-semibold text-foreground/80">Show sources</span>
-            <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-sky-600 hover:!text-sky-700 disabled:!text-zinc-300 dark:!text-sky-400 dark:disabled:!text-zinc-600">All</button>
+            <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-link hover:!text-info-strong disabled:!text-muted-foreground/45">All</button>
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             {sorted.map(option => (
@@ -1554,7 +1554,7 @@ function DayInboxRenderer({
               type="button"
               aria-expanded={!folded}
               onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-[#EFEFF2] bg-[#F6F6F8]/95 px-3 text-left backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95"
+              className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-border/60 bg-background/95 px-3 text-left backdrop-blur"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-body font-semibold">{rssDayLabelBlock(day.day, now)}</span>
@@ -1595,7 +1595,7 @@ function DayInboxRenderer({
                   {!source.feedId.startsWith('theme:') && <button
                     type="button"
                     onClick={() => onSourceFilter([source.feedId])}
-                    className="shrink-0 text-caption text-sky-600 opacity-0 transition-opacity hover:text-sky-700 group-hover:opacity-100 dark:text-sky-400"
+                    className="shrink-0 text-caption text-link opacity-0 transition-opacity hover:text-info-strong group-hover:opacity-100"
                     title="Show only this source, on every day"
                   >
                     only this
@@ -1687,7 +1687,7 @@ function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssT
         active ? 'border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white' : 'hover:bg-muted/40',
       )}
     >
-      <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', active ? 'text-white/80' : 'text-violet-500 dark:text-violet-400')} />
+      <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', active ? 'text-white/80' : 'text-tone-violet-vivid')} />
       <div className="min-w-0 flex-1">
         <div className="font-medium leading-snug">From other sources</div>
         <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', active ? 'text-white/85' : 'text-muted-foreground')}>{lead}</div>
@@ -1769,7 +1769,7 @@ function FeedItemRowImpl({
         ) : (
           <>
             <span className={cn(
-              'text-[9px] font-medium leading-none tabular-nums',
+              'text-nano font-medium leading-none tabular-nums',
               isSelected ? 'text-white/70' : 'text-muted-foreground/50',
             )}>
               {idx + 1}
@@ -1795,7 +1795,7 @@ function FeedItemRowImpl({
             'mt-0.5 line-clamp-3 text-caption leading-snug',
             isSelected ? 'text-white/85' : 'text-muted-foreground',
           )}>
-            <span className={cn('mr-1 rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide', isSelected ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
+            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold uppercase tracking-wide', isSelected ? 'bg-white/20 text-white' : 'bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
             {item.aiSummary.text.replace(/\n/g, ' ')}
           </div>
         ) : item.description && !isPendingDelete && (
@@ -1838,13 +1838,13 @@ function FeedItemRowImpl({
             {item.keep && (
               <Bookmark className={cn(
                 'h-3 w-3 shrink-0',
-                isSelected ? 'fill-white/80 text-white/80' : 'fill-amber-500 text-amber-500',
+                isSelected ? 'fill-white/80 text-white/80' : 'fill-warning-vivid text-warning-vivid',
               )} />
             )}
             {item.important && (
               <Star className={cn(
                 'h-3 w-3 shrink-0',
-                isSelected ? 'fill-white/80 text-white/80' : 'fill-rose-500 text-destructive',
+                isSelected ? 'fill-white/80 text-white/80' : 'fill-tone-rose-vivid text-destructive',
               )} />
             )}
             {item.tags?.map(tag => (

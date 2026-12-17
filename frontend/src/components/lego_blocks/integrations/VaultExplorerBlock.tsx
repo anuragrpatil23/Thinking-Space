@@ -217,24 +217,24 @@ function ExplorerRowTooltip({
       className="space-y-2"
       content={
         !hasContent ? null : staticText != null ? (
-          <div className="text-zinc-300">{staticText}</div>
+          <div className="text-ink-foreground/80">{staticText}</div>
         ) : (
           <>
             {summary ? (
               <div>
-                <span className="font-semibold uppercase tracking-wide text-micro text-emerald-300">
+                <span className="font-semibold uppercase tracking-wide text-micro text-success-vivid">
                   Summary
                 </span>
-                <div className="mt-0.5 text-zinc-100">{summary}</div>
+                <div className="mt-0.5 text-ink-foreground">{summary}</div>
               </div>
             ) : null}
             {summary && mapDescription ? <div className="border-t border-white/10" /> : null}
             {mapDescription ? (
               <div>
-                <span className="font-semibold uppercase tracking-wide text-micro text-amber-300">
+                <span className="font-semibold uppercase tracking-wide text-micro text-warning-vivid">
                   Why here
                 </span>
-                <div className="mt-0.5 text-zinc-300">{mapDescription}</div>
+                <div className="mt-0.5 text-ink-foreground/80">{mapDescription}</div>
               </div>
             ) : null}
             {hasDates ? (
@@ -1393,7 +1393,7 @@ function VaultExplorerBlockInner({
               key={`folder-${folderPath}`}
               className={cn(
                 'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-body text-foreground',
-                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
+                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
               data-path={folderPath}
@@ -1469,7 +1469,7 @@ function VaultExplorerBlockInner({
                 /* The pill below is the fill, and takes the focus ring. */
                 inSelectionTrail && 'text-foreground outline-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
                 expanded && !inSelectionTrail && 'bg-muted/50',
-                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
+                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
               data-path={folderPath}
@@ -1489,13 +1489,13 @@ function VaultExplorerBlockInner({
               <span
                 className={cn(
                   'flex min-w-0 flex-1 items-center gap-1',
-                  inSelectionTrail && 'ltm-explorer-route-pill bg-[#eeeff2] group-focus-visible:ring-2 group-focus-visible:ring-ring dark:bg-[#24262b]',
+                  inSelectionTrail && 'ltm-explorer-route-pill bg-border/60 group-focus-visible:ring-2 group-focus-visible:ring-ring',
                 )}
               >
                 {isNumbered ? (
                   <ExplorerNumberBlock value={folderIndex + 1} kind={expanded ? 'folder-open' : 'folder'} />
                 ) : (
-                  <ExplorerFolderIconBlock open={expanded} className={inSelectionTrail ? 'text-foreground/85' : 'text-blue-500'} />
+                  <ExplorerFolderIconBlock open={expanded} className={inSelectionTrail ? 'text-foreground/85' : 'text-tone-blue-vivid'} />
                 )}
                 <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
                 {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
@@ -1628,7 +1628,7 @@ function VaultExplorerBlockInner({
               key={`file-${filePath}`}
               className={cn(
                 'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] px-2 py-1.5 text-body text-white',
-                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/10 dark:bg-blue-500/20',
+                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/10',
               )}
               style={{ paddingLeft: `${26 + depth * 14}px` }}
               data-path={filePath}
@@ -1705,7 +1705,7 @@ function VaultExplorerBlockInner({
               className={cn(
                 'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
                 isSelected && 'border border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
-                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-blue-500/60 bg-blue-500/5',
+                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
                 row.unmapped && !isSelected && 'opacity-60',
                 row.pinned && !isSelected && 'text-foreground/95',
               )}
@@ -1722,7 +1722,7 @@ function VaultExplorerBlockInner({
               ) : (
                 <Icon className={cn(
                   'ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0',
-                  row.pinned && !isSelected ? 'text-amber-500' : getFileIconColor(fileName, isSelected),
+                  row.pinned && !isSelected ? 'text-warning-vivid' : getFileIconColor(fileName, isSelected),
                 )} />
               )}
               <HighlightedNameBlock className="truncate" text={fileName} tokens={filterActive ? searchTokens : []} />
@@ -1735,7 +1735,7 @@ function VaultExplorerBlockInner({
                     title={describeTelemetryTouch(filePath, touch)}
                     className={cn(
                       'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
-                      touch === 'created' ? 'bg-emerald-500' : 'bg-amber-500',
+                      touch === 'created' ? 'bg-success-vivid' : 'bg-warning-vivid',
                       isSelected && 'ring-1 ring-white/60',
                     )}
                   />
@@ -2261,7 +2261,7 @@ function VaultExplorerBlockInner({
           // nested scroller — and it pads itself past the floating native dock.
           // Kept last so the bottom pad survives grid mode's `py-0`.
           hasLargeTitle && 'flex-none overflow-visible pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
-          canDropOnRows && dropOverPath === '' && 'ring-2 ring-blue-500/60 bg-blue-500/5',
+          canDropOnRows && dropOverPath === '' && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
         )}
         onScroll={calmHeader ? (event) => {
           if (event.currentTarget.scrollTop > 8 && largeGreetingRef.current) {

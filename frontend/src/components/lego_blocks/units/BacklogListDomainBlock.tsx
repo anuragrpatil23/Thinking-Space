@@ -20,24 +20,24 @@ export function iconForNodeType(type: NodeType): ComponentType<{ className?: str
 }
 
 export function iconColorForNodeType(type: NodeType): string {
-  if (type === 'program') return 'text-sky-600 dark:text-sky-400'
-  if (type === 'epic') return 'text-violet-600 dark:text-violet-400'
-  if (type === 'idea_bucket') return 'text-indigo-600 dark:text-indigo-400'
+  if (type === 'program') return 'text-link'
+  if (type === 'epic') return 'text-tone-violet'
+  if (type === 'idea_bucket') return 'text-tone-indigo'
   if (type === 'idea') return 'text-warning'
   if (type === 'thought_bucket') return 'text-success'
-  if (type === 'thought') return 'text-cyan-600 dark:text-cyan-400'
+  if (type === 'thought') return 'text-tone-cyan'
   if (type === 'task') return 'text-destructive'
-  if (type === 'run') return 'text-blue-700 dark:text-blue-300'
-  if (type === 'handoff') return 'text-fuchsia-700 dark:text-fuchsia-300'
+  if (type === 'run') return 'text-tone-blue'
+  if (type === 'handoff') return 'text-tone-fuchsia'
   return 'text-muted-foreground'
 }
 
 export const TASK_STATUS_COLORS = {
-  ready: 'bg-indigo-500/15 dark:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300',
+  ready: 'bg-tone-indigo-vivid/15 text-tone-indigo',
   in_progress: 'bg-success/15 text-success',
   blocked: 'bg-warning/15 text-warning',
-  done: 'bg-blue-500/15 dark:bg-blue-500/25 text-blue-700 dark:text-blue-300',
-  cancelled: 'bg-zinc-500/15 text-muted-foreground',
+  done: 'bg-tone-blue-vivid/15 text-tone-blue',
+  cancelled: 'bg-muted-foreground/15 text-muted-foreground',
 } as const
 
 export const TASK_STATUS_OPTIONS = ['ready', 'in_progress', 'blocked', 'done', 'cancelled'] as const
@@ -45,10 +45,10 @@ export const TASK_STATUS_OPTIONS = ['ready', 'in_progress', 'blocked', 'done', '
 export type TaskStatusOption = (typeof TASK_STATUS_OPTIONS)[number]
 
 const PRIORITY_COLORS: Record<NonNullable<NodePriority>, string> = {
-  low: 'bg-zinc-400',
-  medium: 'bg-blue-400',
-  high: 'bg-amber-400',
-  critical: 'bg-red-500',
+  low: 'bg-muted-foreground/70',
+  medium: 'bg-tone-blue-vivid',
+  high: 'bg-warning-vivid',
+  critical: 'bg-destructive-vivid',
 }
 
 export function taskStatusLabel(taskStatus: TaskStatusOption): string {
@@ -56,32 +56,30 @@ export function taskStatusLabel(taskStatus: TaskStatusOption): string {
 }
 
 export const EPIC_BORDER_PALETTE = [
-  'border-l-blue-500',
-  'border-l-violet-500',
-  'border-l-emerald-500',
-  'border-l-amber-500',
-  'border-l-rose-500',
-  'border-l-cyan-500',
-  'border-l-fuchsia-500',
-  'border-l-lime-500',
+  'border-l-tone-blue-vivid',
+  'border-l-tone-violet-vivid',
+  'border-l-success-vivid',
+  'border-l-warning-vivid',
+  'border-l-tone-rose-vivid',
+  'border-l-tone-cyan-vivid',
+  'border-l-tone-fuchsia-vivid',
+  'border-l-tone-lime-vivid',
 ]
 
 export const EPIC_ICON_COLOR_BY_BORDER: Record<string, string> = {
-  'border-l-blue-500': 'text-blue-600 dark:text-blue-400',
-  'border-l-violet-500': 'text-violet-600 dark:text-violet-400',
-  'border-l-emerald-500': 'text-success',
-  'border-l-amber-500': 'text-warning',
-  'border-l-rose-500': 'text-destructive',
-  'border-l-cyan-500': 'text-cyan-600 dark:text-cyan-400',
-  'border-l-fuchsia-500': 'text-fuchsia-600 dark:text-fuchsia-400',
-  'border-l-lime-500': 'text-lime-600 dark:text-lime-400',
-  'border-l-sky-500': 'text-sky-600 dark:text-sky-400',
-  'border-l-purple-500': 'text-purple-600 dark:text-purple-400',
-  'border-l-red-500': 'text-destructive',
-  'border-l-teal-500': 'text-teal-600 dark:text-teal-400',
-  'border-l-indigo-500': 'text-indigo-600 dark:text-indigo-400',
-  'border-l-pink-500': 'text-pink-600 dark:text-pink-400',
-  'border-l-orange-500': 'text-orange-600 dark:text-orange-400',
+  'border-l-tone-blue-vivid': 'text-tone-blue',
+  'border-l-tone-violet-vivid': 'text-tone-violet',
+  'border-l-success-vivid': 'text-success',
+  'border-l-warning-vivid': 'text-warning',
+  'border-l-tone-rose-vivid': 'text-tone-rose',
+  'border-l-tone-cyan-vivid': 'text-tone-cyan',
+  'border-l-tone-fuchsia-vivid': 'text-tone-fuchsia',
+  'border-l-tone-lime-vivid': 'text-tone-lime',
+  'border-l-info-vivid': 'text-link',
+  'border-l-destructive-vivid': 'text-destructive',
+  'border-l-tone-teal-vivid': 'text-tone-teal',
+  'border-l-tone-indigo-vivid': 'text-tone-indigo',
+  'border-l-tone-orange-vivid': 'text-tone-orange',
 }
 
 export const NEW_ROW_HIGHLIGHT_MS = 2200

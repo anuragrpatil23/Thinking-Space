@@ -45,14 +45,14 @@ interface Props {
 /** The spine's fill, keyed off the same palette slot as the border class. A
  *  literal map (not string-built) so Tailwind's JIT actually generates these. */
 const SPINE_BG_BY_BORDER: Record<string, string> = {
-  'border-l-blue-500': 'bg-blue-500',
-  'border-l-violet-500': 'bg-violet-500',
-  'border-l-emerald-500': 'bg-emerald-500',
-  'border-l-amber-500': 'bg-amber-500',
-  'border-l-rose-500': 'bg-rose-500',
-  'border-l-cyan-500': 'bg-cyan-500',
-  'border-l-fuchsia-500': 'bg-fuchsia-500',
-  'border-l-lime-500': 'bg-lime-500',
+  'border-l-tone-blue-vivid': 'bg-tone-blue-vivid',
+  'border-l-tone-violet-vivid': 'bg-tone-violet-vivid',
+  'border-l-success-vivid': 'bg-success-vivid',
+  'border-l-warning-vivid': 'bg-warning-vivid',
+  'border-l-tone-rose-vivid': 'bg-tone-rose-vivid',
+  'border-l-tone-cyan-vivid': 'bg-tone-cyan-vivid',
+  'border-l-tone-fuchsia-vivid': 'bg-tone-fuchsia-vivid',
+  'border-l-tone-lime-vivid': 'bg-tone-lime-vivid',
 }
 
 /** Border, spine fill, and matching text colour for a section, from its palette
@@ -107,7 +107,7 @@ export default function OrganizerRowShellBlock({
           // An open row shares the peek's surface, so header and panel read as
           // one raised block; a closed row keeps the plain hover.
           active
-            ? 'bg-black/[0.035] shadow-[inset_0_1px_0_rgba(0,0,0,0.06)] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+            ? 'bg-black/[0.035] shadow-inset-top dark:bg-white/[0.035]'
             : interactive && 'hover:bg-muted/50 focus-visible:bg-muted/50',
         )}
       >
@@ -125,7 +125,7 @@ export default function OrganizerRowShellBlock({
 
         {/* Ordinal — fixed-width so single- and double-digit numbers don't shift
             the title, self-start for the superscript feel. */}
-        <span className="w-4 shrink-0 self-start pt-1 text-right font-mono text-[9px] leading-none tabular-nums text-muted-foreground/45">
+        <span className="w-4 shrink-0 self-start pt-1 text-right font-mono text-nano leading-none tabular-nums text-muted-foreground/45">
           {ordinal}
         </span>
 

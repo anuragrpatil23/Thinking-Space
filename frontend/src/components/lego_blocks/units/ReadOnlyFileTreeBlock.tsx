@@ -95,7 +95,7 @@ export default function ReadOnlyFileTreeBlock({ root, reveal = null, load, selec
           style={{ paddingLeft: `${8 + depth * 14}px` }}
         >
           <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
-          <Icon className="ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-blue-500" />
+          <Icon className="ltm-explorer-glyph ltm-explorer-folder-icon h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
           {guides(depth)}
           <span className="truncate">{name}</span>
         </button>,

@@ -245,7 +245,7 @@ export default function AiPlanUsageChartBlock({
       )}
     </div>
     {legend.length > 0 && (
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px]"
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
         style={{ paddingLeft: CHART_GUTTER_PX }}>
         {legend.map(([name, pct]) => (
           <span key={name} className="inline-flex items-baseline gap-1.5">

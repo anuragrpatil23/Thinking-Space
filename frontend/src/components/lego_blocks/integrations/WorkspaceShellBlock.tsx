@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 // Its behaviour comes from useWorkspaceShellBlock; this draws it.
 
 /** The soft grey ground a workspace page sits on, with its margins. White panels go on top of it. */
-export const WORKSPACE_GROUND_CLASS_BLOCK = 'bg-[#F5F5F7] px-7 py-6 dark:bg-zinc-950'
+export const WORKSPACE_GROUND_CLASS_BLOCK = 'bg-ground px-7 py-6'
 
 export function WorkspaceShellBlock({
   shell,

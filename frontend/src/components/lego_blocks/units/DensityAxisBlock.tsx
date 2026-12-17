@@ -97,7 +97,7 @@ export default function DensityAxisBlock({ ticks, width, className }: Props) {
         {ticks.map((t, i) => (
           <span
             key={`l-${i}`}
-            className="absolute top-0 -translate-x-1/2 text-[9px] font-medium leading-none tracking-tight text-muted-foreground/60"
+            className="absolute top-0 -translate-x-1/2 text-nano font-medium leading-none tracking-tight text-muted-foreground/60"
             style={{ left: `${t.at * 100}%` }}
           >
             {t.label}

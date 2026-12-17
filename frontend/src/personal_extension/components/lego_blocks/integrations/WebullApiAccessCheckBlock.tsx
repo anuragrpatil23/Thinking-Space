@@ -21,8 +21,8 @@ export function WebullApiAccessCheckBlock() {
       <div className="flex items-center justify-between gap-3">
         <p className="text-muted-foreground">What this account can read from Webull's API: one read-only call to each part (takes about 15 seconds).</p>
         <span className="flex shrink-0 gap-3">
-          {rows && <button type="button" onClick={() => { void navigator.clipboard.writeText(report()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }} className="text-sky-600 hover:text-sky-700 dark:text-sky-400">{copied ? 'Copied' : 'Copy report'}</button>}
-          <button type="button" disabled={busy} onClick={() => { void run() }} className="text-sky-600 hover:text-sky-700 disabled:opacity-50 dark:text-sky-400">{busy ? 'Checking…' : 'Check API access'}</button>
+          {rows && <button type="button" onClick={() => { void navigator.clipboard.writeText(report()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }} className="text-link hover:text-info-strong">{copied ? 'Copied' : 'Copy report'}</button>}
+          <button type="button" disabled={busy} onClick={() => { void run() }} className="text-link hover:text-info-strong disabled:opacity-50">{busy ? 'Checking…' : 'Check API access'}</button>
         </span>
       </div>
       {error && <p className="mt-1 text-destructive">{error}</p>}

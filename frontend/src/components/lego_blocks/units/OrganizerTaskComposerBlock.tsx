@@ -82,7 +82,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
   }
 
   return (
-    <div className="relative bg-black/[0.035] pl-1.5 pr-3 shadow-[inset_0_1px_0_rgba(0,0,0,0.06)] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+    <div className="relative bg-black/[0.035] pl-1.5 pr-3 shadow-inset-top dark:bg-white/[0.035]">
       <span aria-hidden className={cn('absolute bottom-2 left-0 top-2 w-[3px] rounded-full', spine)} />
       <div className="flex flex-col gap-1 py-2 pl-6">
         {/* Both fields are bare — no wells, no borders. Inside a list of rows a

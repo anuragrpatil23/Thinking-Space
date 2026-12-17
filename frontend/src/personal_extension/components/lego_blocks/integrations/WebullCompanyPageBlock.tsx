@@ -148,7 +148,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                 ? (
                   <>
                     <span className="text-destructive">{valueLine.issueError}</span>
-                    <button type="button" onClick={() => valueLine.loadIssues()} className="ml-2 text-sky-600 hover:text-sky-700 dark:text-sky-400">Try again</button>
+                    <button type="button" onClick={() => valueLine.loadIssues()} className="ml-2 text-link hover:text-info-strong">Try again</button>
                   </>
                 )
                 : valueLine.issues === null
@@ -182,7 +182,7 @@ function ValueLineRowBlock({ reports, valueLine, expanded, onToggle, onOpenFile 
                     {fetching
                       ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                       : row.path
-                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-label="Saved" />
+                        ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid" aria-label="Saved" />
                         : <Download className="h-3 w-3 shrink-0 opacity-60" aria-label="Download" />}
                   </button>
                 </li>
@@ -543,7 +543,7 @@ function TrackRecordPanelBlock({ record, reportPath, onOpenFile }: {
         )}
       </div>
       {reportPath && (
-        <button type="button" onClick={() => onOpenFile(reportPath)} className="mt-1.5 text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">
+        <button type="button" onClick={() => onOpenFile(reportPath)} className="mt-1.5 text-xs text-link hover:text-info-strong">
           Full history ›
         </button>
       )}
@@ -648,16 +648,16 @@ export default function WebullCompanyPageBlock({
         {footer && <div className="flex justify-end">{footer}</div>}
         <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
-          {executionRoot && ticker && <TickerLogoBlock ticker={ticker} executionRoot={executionRoot} className="h-11 w-11 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08)]" />}
+          {executionRoot && ticker && <TickerLogoBlock ticker={ticker} executionRoot={executionRoot} className="h-11 w-11 shadow-hairline" />}
           <div className="min-w-0">
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight">{ticker || displayName}</h1>
+            <h1 className="text-display font-bold leading-tight tracking-tight">{ticker || displayName}</h1>
             <p className="mt-0.5 text-body text-muted-foreground">{sublineParts.join(' · ')}</p>
           </div>
         </div>
         {price !== null && (
           <div className="flex flex-col items-end text-right tabular-nums">
             {price !== null && (<>
-            <p className="text-[26px] font-semibold leading-tight" title={current?.from ?? undefined}>{formatPriceBlock(price)}</p>
+            <p className="text-display font-semibold leading-tight" title={current?.from ?? undefined}>{formatPriceBlock(price)}</p>
             {/* Two small stacks side by side, as the Drops table sets a row: the figure, then
                 what it is and what it is measured against in grey. Hover either for the dollars. */}
             {((fromMid !== null && mid && range) || (yearHigh && yearHigh.price > 0 && price < yearHigh.price)) && (
@@ -813,7 +813,7 @@ export default function WebullCompanyPageBlock({
         <WorkspacePanelBlock id="webull-company-study" className="scroll-mt-4 px-4 py-3.5 text-body">
           <div className="flex items-center justify-between">
             <span className="font-semibold">Study</span>
-            {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">Open</button>}
+            {study && <button type="button" onClick={() => onOpenFile(study.filePath)} className="text-xs text-link hover:text-info-strong">Open</button>}
           </div>
           {study ? (
             <>
@@ -822,7 +822,7 @@ export default function WebullCompanyPageBlock({
                 <>
                   <div className="relative mt-3.5 h-1.5 rounded-full bg-success/15">
                     <span
-                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.25),0_1px_3px_rgba(0,0,0,0.2)]"
+                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-knob"
                       style={{ left: `${rangePosition * 100}%` }}
                     />
                   </div>
@@ -846,7 +846,7 @@ export default function WebullCompanyPageBlock({
                   <PrivateCompanyPanelsBlock slot="study" ticker={ticker} executionRoot={executionRoot} prices={prices} livePrice={null} studyFrontmatter={study.rawFrontmatter} onOpenFile={onOpenFile} />
                 </Suspense>
               )}
-              <button type="button" onClick={() => onOpenFile(study.filePath)} className="mt-2.5 text-xs text-sky-600 hover:text-sky-700 dark:text-sky-400">Read full study ›</button>
+              <button type="button" onClick={() => onOpenFile(study.filePath)} className="mt-2.5 text-xs text-link hover:text-info-strong">Read full study ›</button>
             </>
           ) : (
             <p className="mt-1 text-muted-foreground">{dossier ? `No study record for ${ticker} yet.` : 'Loading…'}</p>

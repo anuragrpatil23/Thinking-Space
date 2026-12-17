@@ -72,7 +72,7 @@ export function CalendarMonthBlock<T>({
   return (
     <div className={cn('overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>
       <header className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
-        <h3 className="text-[14px] font-semibold text-foreground">
+        <h3 className="text-reading font-semibold text-foreground">
           {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
         </h3>
         <div className="flex items-center gap-0.5">

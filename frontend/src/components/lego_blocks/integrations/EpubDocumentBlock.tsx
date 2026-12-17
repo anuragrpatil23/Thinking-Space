@@ -768,8 +768,8 @@ export default function EpubDocumentBlock({
       ) : (
         <div
           className={cn(
-            'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
-            'dark:bg-[#2a2a2d]/85 [&_button]:h-8 [&_button]:rounded-full',
+            'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
+            '[&_button]:h-8 [&_button]:rounded-full',
             electronRuntime && '[-webkit-app-region:no-drag]',
           )}
           style={{ top: `calc(${safeTop} + 0.5rem)` }}

@@ -1800,7 +1800,7 @@ export default function PdfDocumentBlock({
            alone. Dark mode gets a near-black desk with the sheets left white,
            which is also what Preview does — a dark *page* is the Night paper
            tone's job, not the surround's. */
-        'bg-white dark:bg-[#1c1c1e]',
+        'bg-white dark:bg-card',
         /* No background here: the root already paints the reading surround, and
            `bg-background` is a light grey in this theme, so focus mode was
            turning the white desk grey. */
@@ -1829,8 +1829,7 @@ export default function PdfDocumentBlock({
       ) : (
       <div
         className={cn(
-          'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-background/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
-          'dark:bg-[#2a2a2d]/85 dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.6)]',
+          'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
           electronRuntime && '[-webkit-app-region:no-drag]',
           '[&_button]:h-8 [&_button]:rounded-full',
         )}
@@ -1977,7 +1976,7 @@ export default function PdfDocumentBlock({
                          as a page that failed rather than one that has not been
                          drawn yet — and while scrolling that is the majority of
                          what you see. */
-                      className="bg-white shadow-[0_1px_6px_rgba(0,0,0,0.20)] dark:bg-[#232326] dark:shadow-[0_1px_6px_rgba(0,0,0,0.6)]"
+                      className="bg-white shadow-page dark:bg-card"
                     />
                   )}
                 </div>
@@ -2060,8 +2059,7 @@ export default function PdfDocumentBlock({
       {backTarget && (
         <div
           className={cn(
-            'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-background/90 p-1 text-xs shadow-float backdrop-blur-xl',
-            'dark:bg-[#2a2a2d]/90',
+            'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-glass/90 p-1 text-xs shadow-float backdrop-blur-xl',
             focusMode ? 'bottom-20' : 'bottom-5',
           )}
         >

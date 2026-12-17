@@ -84,7 +84,7 @@ export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void
       <HomeTileBlock label="AI activity" onOpen={onOpen}>
         <span className="mt-4 flex items-end justify-between gap-4">
           <span className="min-w-0">
-            <span className="flex items-baseline gap-2 text-[28px] leading-none tracking-[-0.03em]">
+            <span className="flex items-baseline gap-2 text-display leading-none tracking-[-0.03em]">
               <span className="flex items-start text-foreground">
                 <span className="font-semibold tabular-nums">{day}</span>
                 <span className="ml-0.5 text-body font-medium leading-none tracking-tight text-foreground/60">

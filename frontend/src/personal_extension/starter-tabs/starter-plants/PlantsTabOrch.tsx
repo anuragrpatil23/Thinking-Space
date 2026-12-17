@@ -85,7 +85,7 @@ export default function PlantsTabOrch() {
             leading: <InitialMarkBlock name={plant.title} />,
             phoneLeading: <InitialMarkBlock name={plant.title} size={22} />,
             // The one thing worth seeing from the sidebar: this one is thirsty.
-            trailing: due(plant.id) ? <span aria-label="Due for water" className="block h-[7px] w-[7px] rounded-full bg-sky-500" /> : undefined,
+            trailing: due(plant.id) ? <span aria-label="Due for water" className="block h-[7px] w-[7px] rounded-full bg-info-vivid" /> : undefined,
             active: selection.kind === 'plant' && selection.id === plant.id,
             onSelect: () => setSelection({ kind: 'plant', id: plant.id }),
           })),

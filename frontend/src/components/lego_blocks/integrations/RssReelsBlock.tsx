@@ -684,7 +684,7 @@ export default function RssReelsBlock({
                     {/* Unread over total, same pair as the date bar. Unread is
                         the number that moves, so it carries the emphasis. */}
                     <span className={cn(
-                      'text-[9px] leading-tight',
+                      'text-nano leading-tight',
                       isActive ? 'text-primary-foreground/80' : 'text-muted-foreground/70',
                     )}>
                       {hasArticles ? `${cell.unread}/${cell.total}` : '\u00A0'}
@@ -709,7 +709,7 @@ export default function RssReelsBlock({
               key={entry.item.id}
               // Dark even before its card mounts: cards far from the reader
               // are empty sections, and a fast swipe showed them as light gaps.
-              className="ltm-reels-card relative flex h-full w-full flex-col bg-neutral-950"
+              className="ltm-reels-card relative flex h-full w-full flex-col bg-black"
             >
               {mounted ? (
                 <ReelCard
@@ -840,7 +840,7 @@ function ReelCard({
             'shrink-0 font-semibold leading-[1.15] tracking-[-0.01em]',
             // Short headlines get to be posters; long ones step down so they
             // still fit without truncation doing the design's job.
-            item.title.length < 70 ? 'text-[30px]' : item.title.length < 130 ? 'text-[24px]' : 'text-heading',
+            item.title.length < 70 ? 'text-3xl' : item.title.length < 130 ? 'text-page' : 'text-heading',
           )}>
             {item.title}
           </h2>
@@ -911,7 +911,7 @@ function ReelCard({
         <span
           className={cn(
             'rounded-full px-2 py-0.5 text-micro font-semibold uppercase tracking-wide',
-            read ? 'bg-success/90 text-white' : 'bg-white/90 text-black',
+            read ? 'bg-success-solid/90 text-white' : 'bg-white/90 text-black',
           )}
         >
           {read ? 'Read' : 'New'}

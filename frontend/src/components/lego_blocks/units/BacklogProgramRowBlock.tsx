@@ -102,7 +102,7 @@ function ProgramSortOrdinalInputBlock({
       value={text}
       title="Sort position"
       className={native
-        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground outline-none [appearance:textfield] focus:ring-2 focus:ring-sky-500/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground outline-none [appearance:textfield] focus:ring-2 focus:ring-info-vivid/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
         : 'h-6 w-11 rounded border border-input bg-background px-1 text-center text-xs tabular-nums outline-none focus:border-ring'}
       onClick={(event) => event.stopPropagation()}
       onFocus={(event) => {
@@ -240,7 +240,7 @@ export function BacklogProgramRowBlock({
           onAssignProgramToGroup(nextValue === '__ungrouped__' ? null : nextValue)
         }}
         className={native
-          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-sky-500/40'
+          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-info-vivid/40'
           : 'h-6 max-w-[140px] rounded-md border border-input bg-background px-1.5 text-micro text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'}
         title="Assign group"
       >
@@ -265,13 +265,13 @@ export function BacklogProgramRowBlock({
       className={cn(
         native ? 'group/programrow cursor-pointer' : 'cursor-pointer overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
         native
-          ? 'border-b-[0.5px] border-[#E5E5EA] bg-[#FAFAFB] px-4 py-2 transition-colors hover:bg-muted dark:border-zinc-800 dark:bg-[#1E1E21] dark:hover:bg-[#232326]'
+          ? 'border-b-[0.5px] border-border bg-band px-4 py-2 transition-colors hover:bg-muted'
           : 'border-b border-border/70 bg-card px-3 py-2 transition-colors hover:bg-muted/50',
         selected && 'bg-accent/40',
         dragOver && 'ring-2 ring-primary/40 bg-primary/5',
-        dragOver && dragOverEdge === 'before' && 'shadow-[inset_0_2px_0_rgba(59,130,246,0.7)]',
-        dragOver && dragOverEdge === 'after' && 'shadow-[inset_0_-2px_0_rgba(59,130,246,0.7)]',
-        newlyCreated && 'bg-success/80 ring-2 ring-emerald-400/70',
+        dragOver && dragOverEdge === 'before' && 'shadow-drop-before',
+        dragOver && dragOverEdge === 'after' && 'shadow-drop-after',
+        newlyCreated && 'bg-success/80 ring-2 ring-success-vivid/70',
       )}
       onClick={onSelectProgram}
     >
@@ -282,17 +282,17 @@ export function BacklogProgramRowBlock({
       {!native && resolvedOrdinal !== null && !(allowProgramLayoutEditing && onSetProgramIndex) && (
         <sup
           aria-hidden="true"
-          className="-ml-1.5 mr-0.5 mt-0.5 self-start font-mono text-[8px] leading-none tabular-nums text-muted-foreground/45"
+          className="-ml-1.5 mr-0.5 mt-0.5 self-start font-mono text-nano leading-none tabular-nums text-muted-foreground/45"
         >
           {formatRowOrdinal((resolvedOrdinal ?? (programIndex + 1)) - 1)}
         </sup>
       )}
       {!native && layoutControl}
-      {showNodeTypeIcon && <FolderTree className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />}
+      {showNodeTypeIcon && <FolderTree className="h-4 w-4 shrink-0 text-link" />}
       <div className={cn(
         'min-w-0 flex gap-2',
         nativeGridTemplate
-          ? 'sticky left-0 z-[1] -ml-4 -my-2 min-w-0 self-stretch bg-[#FAFAFB] py-2 pl-4 transition-[background-color,box-shadow] group-hover/programrow:bg-zinc-100 dark:bg-[#1E1E21] dark:group-hover/programrow:bg-[#232326] group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.18)] dark:group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.6)]'
+          ? 'sticky left-0 z-[1] -ml-4 -my-2 min-w-0 self-stretch bg-band py-2 pl-4 transition-[background-color,box-shadow] group-hover/programrow:bg-muted group-data-[scrolled-x]/zoomsurface:shadow-edge'
           : titleColumnClassName ? ['shrink-0', titleColumnClassName] : 'flex-1',
         'items-center',
       )} style={nativeGridTemplate ? undefined : scaledWidthStyleFromClassBlock(titleColumnClassName)}>

@@ -68,22 +68,22 @@ const LEVEL_CONFIG: Record<DebugLogLevel, {
     icon: AlertCircle,
     badge: 'bg-destructive/15 text-destructive border-destructive/30',
     text: 'text-destructive',
-    rail: 'bg-red-500',
-    bg: 'hover:bg-red-500/[0.04]',
+    rail: 'bg-destructive-vivid',
+    bg: 'hover:bg-destructive-vivid/[0.04]',
   },
   warn: {
     icon: AlertTriangle,
     badge: 'bg-warning/15 text-warning border-warning/30',
     text: 'text-warning',
-    rail: 'bg-amber-500',
-    bg: 'hover:bg-amber-500/[0.04]',
+    rail: 'bg-warning-vivid',
+    bg: 'hover:bg-warning-vivid/[0.04]',
   },
   info: {
     icon: Info,
-    badge: 'bg-blue-500/15 dark:bg-blue-500/25 text-blue-700 dark:text-blue-300 border-blue-500/30',
-    text: 'text-blue-600 dark:text-blue-400',
-    rail: 'bg-blue-500',
-    bg: 'hover:bg-blue-500/[0.04]',
+    badge: 'bg-tone-blue-vivid/15 text-tone-blue border-tone-blue-vivid/30',
+    text: 'text-tone-blue',
+    rail: 'bg-tone-blue-vivid',
+    bg: 'hover:bg-tone-blue-vivid/[0.04]',
   },
   debug: {
     icon: Info,
@@ -150,7 +150,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
 
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.06em] ${cfg.badge}`}>
+            <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-micro font-semibold uppercase tracking-[0.06em] ${cfg.badge}`}>
               {entry.level}
             </span>
             {entry.source && (
@@ -184,7 +184,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
                 </pre>
               )}
               {entry.stack && (
-                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-red-500/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
+                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-destructive-vivid/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
                   {entry.stack}
                 </pre>
               )}
@@ -198,7 +198,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
           aria-label="Copy entry"
           className="mt-0.5 shrink-0 rounded-md p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-muted/60 hover:text-foreground group-hover:opacity-100"
         >
-          {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+          {copied ? <Check className="h-3 w-3 text-success-vivid" /> : <Copy className="h-3 w-3" />}
         </button>
       </div>
     </div>
@@ -218,8 +218,8 @@ function ReadingTraceTabBlock({
 }) {
   const color = (outcome: string) => {
     if (outcome === 'error' || outcome === 'gate-blocked') return 'text-destructive'
-    if (outcome === 'wrote' || outcome === 'merged') return 'text-emerald-500'
-    if (outcome === 'below-floor') return 'text-amber-500'
+    if (outcome === 'wrote' || outcome === 'merged') return 'text-success-vivid'
+    if (outcome === 'below-floor') return 'text-warning-vivid'
     return 'text-muted-foreground'
   }
   return (
@@ -343,7 +343,7 @@ function UsageBar({
   const safeTotal = total > 0 ? total : 1
   const usedPct = Math.round((used / safeTotal) * 100)
   const totalPct = Math.min(100, Math.round((total / safeTotal) * 100))
-  const usedColor = usedPct > 80 ? 'bg-red-500' : usedPct > 60 ? 'bg-yellow-400' : 'bg-blue-400'
+  const usedColor = usedPct > 80 ? 'bg-destructive-vivid' : usedPct > 60 ? 'bg-warning-vivid' : 'bg-tone-blue-vivid'
   return (
     <div className="mt-2 space-y-1">
       <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/50">
@@ -403,7 +403,7 @@ function FrameRecorderSection() {
         <button
           type="button"
           onClick={recording ? stop : start}
-          className={`shrink-0 rounded px-2.5 py-1 text-[11px] font-medium ${
+          className={`shrink-0 rounded px-2.5 py-1 text-caption font-medium ${
             recording
               ? 'bg-destructive/15 text-destructive'
               : 'bg-primary text-primary-foreground'
@@ -439,7 +439,7 @@ function FrameRecorderSection() {
         <div key={`${r.startedAt}-${i}`} className="border-b border-border/30 py-1.5 last:border-0">
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-caption font-medium">{r.label}</span>
-            <span className={`shrink-0 font-mono text-[11px] tabular-nums ${
+            <span className={`shrink-0 font-mono text-caption tabular-nums ${
               r.fps >= 55 ? 'text-success'
                 : r.fps >= 40 ? 'text-warning'
                   : 'text-destructive'
@@ -715,7 +715,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 aria-label="Copy visible entries"
                 className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {copiedAll ? <Check className="h-3.5 w-3.5 text-green-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedAll ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
@@ -759,9 +759,9 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 {tab.id === 'performance' && <Cpu className="h-3 w-3 shrink-0" />}
                 {tab.label}
                 {count > 0 && (
-                  <span className={`rounded px-1 py-px text-[10px] tabular-nums font-semibold ${
+                  <span className={`rounded px-1 py-px text-micro tabular-nums font-semibold ${
                     hasErrors
-                      ? 'bg-destructive/20 text-red-400'
+                      ? 'bg-destructive/20 text-destructive-vivid'
                       : isActive
                         ? 'bg-muted text-muted-foreground'
                         : 'bg-muted/50 text-muted-foreground'
@@ -813,7 +813,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                     return !v
                   })
                 }}
-                className={`text-[11px] transition-colors ${autoScroll ? 'text-blue-400 hover:text-blue-300' : 'text-muted-foreground/60 hover:text-muted-foreground'}`}
+                className={`text-caption transition-colors ${autoScroll ? 'text-tone-blue-vivid hover:text-tone-blue-strong' : 'text-muted-foreground/60 hover:text-muted-foreground'}`}
               >
                 {autoScroll ? 'Auto-scroll on' : 'Auto-scroll off'}
               </button>

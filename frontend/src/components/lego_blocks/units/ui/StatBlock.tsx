@@ -52,7 +52,7 @@ export function StatBlock({
         <span className="truncate">{label}</span>
       </div>
       <div className="mt-1.5 flex items-end justify-between gap-3">
-        <div className="truncate text-[24px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}{unit && <span className="ml-1 text-body font-medium tracking-normal text-muted-foreground">{unit}</span>}</div>
+        <div className="truncate text-page font-semibold leading-none tracking-tight tabular-nums text-foreground">{value}{unit && <span className="ml-1 text-body font-medium tracking-normal text-muted-foreground">{unit}</span>}</div>
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
       {trend ? (
@@ -120,7 +120,7 @@ export function SummaryPanelBlock({
   return (
     <WorkspacePanelBlock className={cn('px-4 pb-2 pt-3.5 text-body', className)}>
       <p className="font-semibold text-foreground">{label}</p>
-      {value !== undefined && <p className="mt-2 text-[22px] font-bold leading-tight tracking-tight tabular-nums">{value}</p>}
+      {value !== undefined && <p className="mt-2 text-heading font-bold leading-tight tracking-tight tabular-nums">{value}</p>}
       {note && <p className="mt-0.5 text-caption text-muted-foreground">{note}</p>}
       <div className={cn('divide-y divide-border/80', (value !== undefined || note) ? 'mt-2' : 'mt-1')}>
         {filled.map((row, index) => (

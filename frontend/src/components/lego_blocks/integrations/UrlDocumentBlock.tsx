@@ -453,7 +453,7 @@ function UrlDocumentBlock({
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
           )}
-          <Globe className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+          <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
           <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{displayUrl}</span>
           <button
             type="button"

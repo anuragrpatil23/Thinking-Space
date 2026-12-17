@@ -90,7 +90,7 @@ export function F9PriceChartBlock({ points, range, bands = [], timedBands = [], 
   if (points.length < 2 || !domain) return null
 
   return (
-    <div className={`${className} text-sky-500`}>
+    <div className={`${className} text-info-vivid`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <defs>

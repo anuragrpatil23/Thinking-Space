@@ -127,8 +127,8 @@ export default function CursorTooltipBlock({
               ref={tipRef}
               role="tooltip"
               className={cn(
-                'pointer-events-none fixed z-[70] max-w-[340px] rounded-lg border border-white/10 bg-zinc-900/95',
-                'px-3 py-2.5 text-body leading-relaxed text-zinc-100 shadow-xl shadow-black/40 backdrop-blur-sm',
+                'pointer-events-none fixed z-[70] max-w-[340px] rounded-lg border border-white/10 bg-ink/95',
+                'px-3 py-2.5 text-body leading-relaxed text-ink-foreground shadow-xl shadow-black/40 backdrop-blur-sm',
                 className,
               )}
               style={{ left: pos.x + CURSOR_OFFSET.x, top: pos.y + CURSOR_OFFSET.y }}

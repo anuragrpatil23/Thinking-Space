@@ -56,7 +56,7 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
     ? <div className="w-max py-6">{children}</div>
     : (
       <div
-        className="overflow-x-auto rounded-xl bg-white px-6 py-6 shadow-hairline dark:bg-zinc-950"
+        className="overflow-x-auto rounded-xl bg-sheet px-6 py-6 shadow-hairline"
         style={dots ? BOARD_DOT_GRID_STYLE_BLOCK : undefined}
       >
         {children}

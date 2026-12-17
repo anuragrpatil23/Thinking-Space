@@ -28,8 +28,8 @@ export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleC
       style={{ right: width - 4 }}
       className={cn(
         'fixed inset-y-0 z-[200] hidden w-2 cursor-col-resize sm:block',
-        'after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-sky-500/60',
-        resizing && 'after:bg-sky-500/80',
+        'after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors hover:after:bg-info-vivid/60',
+        resizing && 'after:bg-info-vivid/80',
       )}
     />
   )

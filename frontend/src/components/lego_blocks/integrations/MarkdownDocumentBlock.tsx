@@ -1576,7 +1576,7 @@ function MarkdownTextDocumentRuntimeBlock({
         <button
           type="button"
           onClick={restoreAnnotations}
-          className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-700"
+          className="rounded-md bg-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:bg-warning-solid/90"
         >
           Restore them
         </button>
@@ -2226,7 +2226,7 @@ function MarkdownTextDocumentRuntimeBlock({
           >
             <div
               className={cn(
-                hideTopBarInView && 'bg-card shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)] transition-[transform,opacity] duration-200 ease-out',
+                hideTopBarInView && 'bg-card shadow-float transition-[transform,opacity] duration-200 ease-out',
                 hideTopBarInView && !headerPeek.peeking && 'pointer-events-none -translate-y-full opacity-0',
               )}
             >
@@ -2607,7 +2607,7 @@ function MarkdownTextDocumentRuntimeBlock({
                   '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
                   '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
                   hideTopBarInView || isHeaderHidden
-                    ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-background/95 [&>div]:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] [&>div]:backdrop-blur-xl dark:[&>div]:bg-[#2a2a2d]/85'
+                    ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
                     : 'border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
                 )}
                 style={{
@@ -3019,7 +3019,7 @@ function ReaderDocumentRuntimeBlock({
             !(topBarHidden && !peeking) && !titleAway && 'pointer-events-auto',
             !topBarHidden && 'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
             titleAway && 'opacity-0',
-            topBarHidden && 'rounded-t-lg shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)] transition-[transform,opacity] duration-200 ease-out',
+            topBarHidden && 'rounded-t-lg shadow-float transition-[transform,opacity] duration-200 ease-out',
             topBarHidden && !peeking && 'pointer-events-none -translate-y-[calc(100%+0.5rem)] opacity-0',
           )}
         >
@@ -3072,7 +3072,7 @@ function ReaderDocumentRuntimeBlock({
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
               titleAway
-                ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-background/85 [&>div]:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] [&>div]:backdrop-blur-xl dark:[&>div]:bg-[#2a2a2d]/85'
+                ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/85 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
                 : 'pointer-events-auto overflow-x-auto border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
             )}
           />

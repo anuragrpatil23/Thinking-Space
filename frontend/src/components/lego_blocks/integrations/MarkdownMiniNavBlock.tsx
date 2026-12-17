@@ -380,7 +380,7 @@ export default function MarkdownMiniNavBlock({
           <div
             className={cn(
               'pointer-events-none absolute -top-3 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full',
-              aiTouch.kind === 'created' ? 'bg-emerald-500' : 'bg-amber-500',
+              aiTouch.kind === 'created' ? 'bg-success-vivid' : 'bg-warning-vivid',
             )}
             style={{
               boxShadow: aiTouch.kind === 'created'
@@ -403,7 +403,7 @@ export default function MarkdownMiniNavBlock({
                 <span
                   className={cn(
                     'h-1.5 w-1.5 shrink-0 rounded-full',
-                    aiTouch.kind === 'created' ? 'bg-emerald-500' : 'bg-amber-500',
+                    aiTouch.kind === 'created' ? 'bg-success-vivid' : 'bg-warning-vivid',
                   )}
                 />
                 <span className="truncate">AI {aiTouch.kind} · {aiTouch.topic}</span>

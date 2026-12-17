@@ -821,7 +821,7 @@ function CreateTab() {
               // slides rather than resizes. Scales with the window — a fixed
               // 34rem read as a chip in a full-screen app — inside a floor and
               // a ceiling, and never wider than the window allows.
-              'absolute left-1/2 top-full z-50 mt-2 w-[min(clamp(24rem,40vw,46rem),calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border/60 bg-background shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)]',
+              'absolute left-1/2 top-full z-50 mt-2 w-[min(clamp(24rem,40vw,46rem),calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border/60 bg-background shadow-modal',
             )}
           >
             {noteConfigBlock}
@@ -956,7 +956,7 @@ function CreateTab() {
             <button
               type="button"
               onClick={() => composer.recoverDraft(draft)}
-              className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-700"
+              className="rounded-md bg-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:bg-warning-solid/90"
             >
               Restore it
             </button>

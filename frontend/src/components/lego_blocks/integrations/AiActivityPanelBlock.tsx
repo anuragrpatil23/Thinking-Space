@@ -294,13 +294,13 @@ export default function AiActivityPanelBlock({
       // beside it lighter and quieter. Earlier cuts set the numeral at display
       // scale with a smaller month in spaced capitals — three sizes on three
       // different lines, which read as loose parts rather than as a date.
-      <span className="flex items-baseline gap-3 text-[40px] leading-none tracking-[-0.03em]">
+      <span className="flex items-baseline gap-3 text-hero leading-none tracking-[-0.03em]">
         {/* The suffix rides at the cap height of the numeral, not on its
             baseline — set as a superior, the way a date is written by hand. It
             stays: a cut without it read as a number next to a word. */}
         <span className="flex items-start text-foreground">
           <span className="font-semibold tabular-nums">{day}</span>
-          <span className="ml-0.5 text-[17px] font-medium leading-none tracking-tight text-foreground/60">
+          <span className="ml-0.5 text-section font-medium leading-none tracking-tight text-foreground/60">
             {ordinal}
           </span>
         </span>
@@ -841,7 +841,7 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
 // summary line opening a captioned grid card (a panel over the project list,
 // for two choices).
 const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
-const FILTER_TRIGGER_CLASS = `inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
+const FILTER_TRIGGER_CLASS = `inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
 const FILTER_MENU_CLASS =
   'absolute left-0 top-full z-50 mt-1 rounded-lg border border-border/60 bg-card/95 p-1 text-xs shadow-xl backdrop-blur-xl sm:left-auto sm:right-0'
 const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors'

@@ -73,7 +73,7 @@ export function BoardBlock<T>({
             className={cn(
               'flex flex-col gap-2 rounded-xl bg-border/50 p-2 transition-colors',
               isPhone ? 'w-full' : 'w-[272px] shrink-0',
-              over === column.id && 'bg-zinc-300/60 dark:bg-zinc-800',
+              over === column.id && 'bg-muted-foreground/25',
             )}
           >
             <header className="flex items-center justify-between gap-2 px-1.5 pt-1">

@@ -134,7 +134,7 @@ export default function PdfLinkPeekBlock({
       data-pdf-link-peek=""
       aria-label={`${KIND_LABELS_BLOCK[target.linkKind]} on page ${target.pageNumber}`}
       className={cn(
-        'fixed z-[85] rounded-xl border border-border/70 bg-background/95 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl',
+        'fixed z-[85] rounded-xl border border-border/70 bg-background/95 shadow-modal backdrop-blur-xl',
         'transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]',
         shown ? 'translate-y-0 opacity-100' : (below ? '-translate-y-1 opacity-0' : 'translate-y-1 opacity-0'),
       )}

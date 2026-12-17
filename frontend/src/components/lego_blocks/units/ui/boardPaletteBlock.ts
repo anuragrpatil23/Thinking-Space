@@ -1,3 +1,4 @@
+// style-drift: palette (many colours on purpose, docs/contracts/UI-STYLES.md)
 import './boardHandFont.css'
 // The boards' palette (the fills of the notes on a canvas board), sampled from a
 // 2023–25 Freeform board (2026-10-02) and first used on F9's gap boards:
@@ -32,8 +33,13 @@ export const BOARD_FILL_BLOCK = {
   mint: 'bg-[color:color(display-p3_0.58_0.941_0.667_/_0.4)] border-transparent dark:bg-[#21402a]',
   /** Something not done yet that should be. */
   amber: 'bg-[color:color(display-p3_0.98_0.725_0.137_/_0.4)] border-transparent dark:bg-[#4a3a1c]',
+  /** The goal and the idea in use, at the top of a tree. */
+  sky: 'bg-[color:color(display-p3_0.373_0.725_0.961_/_0.4)] border-transparent dark:bg-[#1d3a4f]',
   white: 'bg-card border-border',
 } as const
+
+/** A small round mark in the board's pink, at full strength. */
+export const BOARD_MARK_PINK_BLOCK = 'bg-[color:color(display-p3_0.973_0.686_0.675)] dark:bg-[#a8626f]'
 
 /** The deep green of "Yes / Total cost = 35.7K". */
 export const BOARD_BADGE_GREEN_BLOCK = 'bg-[color:color(display-p3_0.247_0.553_0.341)] text-white'

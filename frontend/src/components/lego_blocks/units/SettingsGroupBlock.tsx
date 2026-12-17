@@ -24,7 +24,7 @@ export function SettingsSectionHeaderBlock({
 }) {
   return (
     <header className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'pb-1')}>
-      <h1 className="text-[19px] font-semibold tracking-tight text-foreground">{title}</h1>
+      <h1 className="text-heading font-semibold tracking-tight text-foreground">{title}</h1>
       {description && (
         <p className="mt-1 text-body leading-relaxed text-muted-foreground">{description}</p>
       )}

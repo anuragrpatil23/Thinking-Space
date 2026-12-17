@@ -39,7 +39,7 @@ function StepRow({
           className={[
             'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
             done
-              ? 'bg-emerald-500 text-white'
+              ? 'bg-success-vivid text-white'
               : 'bg-muted text-muted-foreground',
           ].join(' ')}
         >

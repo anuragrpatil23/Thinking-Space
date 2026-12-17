@@ -52,11 +52,11 @@ function Counts({ view, compact = false }: { view: SessionTelemetryView; compact
       title={`${view.createdCount} created · ${view.editedCount} edited`}
     >
       <span className="flex items-center gap-0.5">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success-vivid" />
         {view.createdCount}
       </span>
       <span className="flex items-center gap-0.5">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warning-vivid" />
         {view.editedCount}
       </span>
     </span>
@@ -119,7 +119,7 @@ export default function SessionTelemetryStripBlock({
             : (
               <span
                 aria-hidden="true"
-                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', !(projectColor && label === projectLabel) && 'bg-emerald-500')}
+                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', !(projectColor && label === projectLabel) && 'bg-success-vivid')}
                 style={projectColor && label === projectLabel ? { background: projectColor } : undefined}
               />
             )}

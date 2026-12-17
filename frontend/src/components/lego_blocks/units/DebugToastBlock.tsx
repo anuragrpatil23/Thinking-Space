@@ -10,23 +10,23 @@ interface DebugToastBlockProps {
 const LEVEL_CONFIG = {
   error: {
     icon: AlertCircle,
-    accentClass: 'before:bg-red-500',
+    accentClass: 'before:bg-destructive-vivid',
     iconClass: 'text-destructive',
     labelClass: 'text-destructive',
     label: 'Error',
   },
   warn: {
     icon: AlertTriangle,
-    accentClass: 'before:bg-amber-500',
+    accentClass: 'before:bg-warning-vivid',
     iconClass: 'text-warning',
     labelClass: 'text-warning',
     label: 'Warning',
   },
   info: {
     icon: Info,
-    accentClass: 'before:bg-blue-500',
-    iconClass: 'text-blue-600 dark:text-blue-400',
-    labelClass: 'text-blue-700 dark:text-blue-300',
+    accentClass: 'before:bg-tone-blue-vivid',
+    iconClass: 'text-tone-blue',
+    labelClass: 'text-tone-blue',
     label: 'Info',
   },
   debug: {
@@ -65,7 +65,7 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.iconClass}`} />
       <div className="min-w-0 flex-1">
         <div className="mb-0.5 flex items-center gap-1.5">
-          <span className={`text-[10px] font-semibold uppercase tracking-[0.08em] ${cfg.labelClass}`}>
+          <span className={`text-micro font-semibold uppercase tracking-[0.08em] ${cfg.labelClass}`}>
             {cfg.label}
           </span>
           {entry.source && (

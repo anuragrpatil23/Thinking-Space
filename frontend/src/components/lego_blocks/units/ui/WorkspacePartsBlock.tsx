@@ -77,9 +77,9 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
               'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
               // A soft ring for the keyboard only; a click shouldn't leave an outline.
-              'outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40',
+              'outline-none focus-visible:ring-2 focus-visible:ring-info-vivid/40',
               value === option.value
-                ? 'bg-white text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)] dark:bg-zinc-600 dark:text-white'
+                ? 'bg-raised text-foreground shadow-lift dark:text-white'
                 : 'text-muted-foreground hover:text-foreground dark:hover:text-white',
             )}
           >

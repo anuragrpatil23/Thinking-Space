@@ -973,7 +973,7 @@ export default function NodeDetailPanelBlock({
 
             <div className="rounded-md border border-border/70 bg-card p-2.5">
               <div className="flex items-start gap-2">
-                <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-micro font-semibold text-white">
+                <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-tone-blue-solid text-micro font-semibold text-white">
                   {initialsForAuthor(getUserCommentAuthorBlock())}
                 </div>
                 <div className="flex-1 space-y-2">
@@ -1020,7 +1020,7 @@ export default function NodeDetailPanelBlock({
                   {orderedComments.map(({ comment, index }) => (
                     <div key={`${comment.text}-${comment.added_at ?? index}`} className="space-y-1.5">
                       <div className="flex items-start gap-2">
-                        <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-micro font-semibold text-white">
+                        <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-vivid text-micro font-semibold text-white">
                           {initialsForAuthor(comment.added_by)}
                         </div>
                         <div className="flex-1 space-y-1">

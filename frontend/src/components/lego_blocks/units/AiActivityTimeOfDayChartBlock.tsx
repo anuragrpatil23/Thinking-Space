@@ -205,7 +205,7 @@ export default function AiActivityTimeOfDayChartBlock({
             >
               <span
                 className={cn(
-                  'w-12 shrink-0 text-right text-[10px] tabular-nums',
+                  'w-12 shrink-0 text-right text-micro tabular-nums',
                   selected && 'font-medium text-foreground',
                 )}
                 style={selected ? undefined : { color: AXIS_TEXT }}
@@ -256,7 +256,7 @@ export default function AiActivityTimeOfDayChartBlock({
                   const hasSpan = seg.endMin - seg.startMin >= 1
                   const label = (min: number, iso: string, edge: 'start' | 'end') => (
                     <span
-                      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-[9px] tabular-nums leading-[12px]"
+                      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-nano tabular-nums leading-[12px]"
                       style={{
                         top: '50%',
                         left: `${(min / DAY_MIN) * 100}%`,
@@ -282,7 +282,7 @@ export default function AiActivityTimeOfDayChartBlock({
               </span>
               {/* Left-aligned: the total reads as the end of its row, next to the plot,
                   not as a column pinned to the card edge. */}
-              <span className="ml-2 w-14 shrink-0 text-left text-[10px] tabular-nums" style={{ color: AXIS_TEXT }}>
+              <span className="ml-2 w-14 shrink-0 text-left text-micro tabular-nums" style={{ color: AXIS_TEXT }}>
                 {dayMin >= 1 ? fmtApproxMin(dayMin) : ''}
               </span>
             </button>
@@ -296,7 +296,7 @@ export default function AiActivityTimeOfDayChartBlock({
           {HOUR_TICKS.map(h => (
             <span
               key={h}
-              className="absolute -translate-x-1/2 text-[10px] tabular-nums"
+              className="absolute -translate-x-1/2 text-micro tabular-nums"
               style={{ left: `${(h / 24) * 100}%`, color: AXIS_TEXT }}
             >
               {fmtHourTick(h)}
@@ -308,7 +308,7 @@ export default function AiActivityTimeOfDayChartBlock({
       </div>
 
       {legend.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px]"
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
           style={{ paddingLeft: CHART_GUTTER_PX }}>
           {legend.map(([key, min]) => (
             <span key={key} className="inline-flex items-baseline gap-1.5">

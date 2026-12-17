@@ -281,7 +281,7 @@ export default function FolderTreePickerBlock({
               className={cn(
                 'ltm-explorer-row ltm-explorer-folder-row flex w-full items-center gap-1 rounded-md pr-2 text-sm text-foreground/90 transition-colors hover:bg-muted/70',
                 isSelected
-                  ? 'bg-[#e8eaee] text-foreground hover:bg-[#e8eaee] dark:bg-[#2a2d33] dark:hover:bg-[#2a2d33]'
+                  ? 'bg-border/80 text-foreground hover:bg-border/80'
                   : (isExpanded || isAncestor) && 'bg-muted/50',
               )}
               style={{ paddingLeft: `${4 + row.depth * 14}px` }}
@@ -303,8 +303,8 @@ export default function FolderTreePickerBlock({
                 className="flex min-w-0 flex-1 items-center gap-1.5 py-2 text-left"
               >
                 {isExpanded
-                  ? <FolderOpen className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-blue-500" />
-                  : <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-blue-500" />}
+                  ? <FolderOpen className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />
+                  : <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />}
                 <span className="truncate pl-0.5">{row.name}</span>
                 {isSelected && <Check className="ml-auto h-4 w-4 shrink-0 text-foreground/80" />}
               </button>

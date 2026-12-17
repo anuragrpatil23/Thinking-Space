@@ -23,18 +23,47 @@ change to one file.
 | Need | Use | Not |
 |---|---|---|
 | text, secondary text | `text-foreground`, `text-muted-foreground` | `text-zinc-500`, `text-gray-600` |
-| surfaces | `bg-background`, `bg-card`, `bg-muted`, `bg-accent` | `bg-zinc-100`, `bg-[#f5f5f5]` |
-| lines | `border-border` (the default), `divide-border` | `border-gray-200` |
-| error, success, warning | `text-destructive`, `text-success`, `text-warning`; soft fills `bg-success/10`, borders `border-warning/30` | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
-| font size | `text-micro` 10px, `text-caption` 11px, `text-label` 12px, `text-body` 13px, `text-title` 15px, `text-heading` 20px; Tailwind's `text-lg` and up for larger | `text-[11.5px]` |
-| shadow | `shadow-hairline` (a 0.5px edge), `shadow-edge` (a sidebar's side), `shadow-float` (a popover), `shadow-modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+| surfaces | `bg-background`, `bg-card`, `bg-muted`, `bg-accent`; plus the six below | `bg-zinc-100`, `bg-[#f5f5f5]` |
+| lines | `border-border` (the default), `divide-border`; a fainter row line is `border-border/60` | `border-gray-200`, `border-[#EFEFF2]` |
+| a link | `text-link`, `hover:text-info-strong` | `text-sky-700 dark:text-sky-400` |
+| status | `success`, `warning`, `destructive`, `info` (running, selected, focus), each in four steps, below | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
+| a category (a project, a tag, a chart series) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
+| font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12, `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
+| shadow | `shadow-hairline` (a 0.5px edge), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+
+Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,
+a colour dot), `inset-top` and `inset-both` (an opened row), `drop-before` and
+`drop-after` (where a dragged row lands), `halo` (a lit box), `book` (a cover).
+
+**The four steps of a status or category.** The same step is right in light and
+dark, so no `dark:` partner is written:
+
+| Step | For | Example |
+|---|---|---|
+| plain | text on the page | `text-success`, `text-tone-teal` |
+| `-strong` | text on its own pale fill | `bg-warning/10 text-warning-strong` |
+| `-vivid` | a dot, bar, ring, icon; with an alpha, a soft fill or line | `bg-success-vivid`, `bg-info-vivid/10`, `border-warning-vivid/50` |
+| `-solid` | a fill under white text | `bg-tone-teal-solid text-white` |
+
+Never put white text on a plain step: it turns pale in dark mode.
+
+**The six other surfaces:** `sheet` (a white page, near black in dark),
+`ground` (what sheets lie on), `band` (an opaque row strip that covers what
+scrolls under it), `raised` (the picked part of a switch), `glass` (a floating
+toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
+(dark in both modes: tooltips, consoles). On `ink`, `foreground` and
+`muted-foreground` are wrong: they follow the theme and the surface does not.
 
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
 
-Deliberate palettes (tag colours in `tagBlock.ts`, chip colours in
-`chipColorBlock.ts`, chart series) are many colours on purpose. They stay in
-their own files and are the exception, not a pattern to copy.
+**Palette files.** Three files are many colours on purpose, and the check skips
+their colours (not their sizes or shadows): `tagBlock.ts` (tag colours, hashed
+from the name), `chipColorBlock.ts` (chip colours) and `boardPaletteBlock.ts`
+(the canvas boards' fills, sampled from Freeform). A palette file is plain data
+in a `.ts` file, starts with the line `// style-drift: palette`, and is named
+here; a test fails if it is not. Reach for the `tone-` names first: a chart's
+series or a project's colour is not a palette file.
 
 ## The check
 
@@ -66,9 +95,12 @@ picked once for every screen (2026-12-17): a lone grey by its shade (400 is
 80/90/100), the black selected pill as `bg-foreground text-background`,
 status text and soft fills as `success`/`warning`/`destructive` with their
 alpha, a pale box (`bg-red-50`) as `/10`, a half-pixel size to the nearest
-name. It leaves solid status dots, links (sky/blue), the hand-tuned macOS hex
-greys and sizes with no near name. Pass a folder to run it on the private
-repository.
+name. `--tones` (the same day) applies the rest: links, status dots, category
+hues, always-dark fills, white sheets, the Mac hex greys, the gap boards' hex
+colours and every odd size and shadow, from the tables in the script. Read the
+diff after it: a class split over two strings keeps its dark partner, and a
+pale fill on something that floats must become opaque by hand. Pass a folder to
+run it on the private repository, `--skip=<regex>` to leave files alone.
 
 `cn()` (`frontend/src/lib/utils.ts`) must know every named font size and
 shadow, or tailwind-merge reads `text-body` as a colour and drops it beside

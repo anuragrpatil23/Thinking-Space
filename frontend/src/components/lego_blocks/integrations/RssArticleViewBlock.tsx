@@ -307,10 +307,10 @@ export default function RssArticleViewBlock({
           title={keep ? 'Kept — click to unkeep' : 'Keep forever'}
           className={cn(
             'shrink-0 rounded p-0.5 transition-colors',
-            keep ? 'text-amber-500 hover:text-amber-400' : 'text-muted-foreground/50 hover:text-muted-foreground',
+            keep ? 'text-warning-vivid hover:text-warning-strong' : 'text-muted-foreground/50 hover:text-muted-foreground',
           )}
         >
-          <Bookmark className={cn('h-3.5 w-3.5', keep && 'fill-amber-500')} />
+          <Bookmark className={cn('h-3.5 w-3.5', keep && 'fill-warning-vivid')} />
         </button>
 
         {/* Important */}
@@ -320,10 +320,10 @@ export default function RssArticleViewBlock({
           title={important ? 'Important — click to unmark' : 'Mark as important'}
           className={cn(
             'shrink-0 rounded p-0.5 transition-colors',
-            important ? 'text-destructive hover:text-rose-400' : 'text-muted-foreground/50 hover:text-muted-foreground',
+            important ? 'text-destructive hover:text-tone-rose-vivid' : 'text-muted-foreground/50 hover:text-muted-foreground',
           )}
         >
-          <Star className={cn('h-3.5 w-3.5', important && 'fill-rose-500')} />
+          <Star className={cn('h-3.5 w-3.5', important && 'fill-tone-rose-vivid')} />
         </button>
 
         {(tags.length > 0 || keep || important || presetTags.length > 0) && (
@@ -344,7 +344,7 @@ export default function RssArticleViewBlock({
             {tagMenuOpen && (
               <>
                 <button type="button" aria-label="Close tags" className="fixed inset-0 z-40 cursor-default" onClick={() => setTagMenuOpen(false)} />
-                <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg bg-card p-1 shadow-[0_0_0_0.5px_rgba(0,0,0,0.12),0_8px_24px_rgba(0,0,0,0.16)] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.5)]">
+                <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg bg-card p-1 shadow-menu">
                   {presetTags.map(tag => {
                     const selected = hasTagBlock(tags, tag)
                     return (
@@ -471,9 +471,9 @@ export default function RssArticleViewBlock({
         const points = articleSummaryPointsBlock(item.aiSummary.text)
         const more = points.length > 1
         return (
-          <div className="shrink-0 border-b border-border/50 bg-violet-50/60 px-4 py-2 text-body leading-snug text-foreground/80 dark:bg-violet-500/5">
+          <div className="shrink-0 border-b border-border/50 bg-tone-violet-vivid/5 px-4 py-2 text-body leading-snug text-foreground/80">
             <div className={cn('flex gap-2', aiOpen && more ? 'items-start' : 'items-center')}>
-              <span className="shrink-0 rounded bg-violet-100 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-500/15 dark:text-violet-300" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
+              <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-nano font-semibold uppercase tracking-wide text-tone-violet" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
               {!(aiOpen && more) && <span className={cn('min-w-0 flex-1', !aiOpen && 'truncate')}>{points[0]}</span>}
               {aiOpen && more && <span className="min-w-0 flex-1 text-muted-foreground">{points.length} points</span>}
               {more && (
@@ -483,15 +483,15 @@ export default function RssArticleViewBlock({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={toggleAiOpen}
                   title={aiOpen ? 'Hide the points (A)' : `Show all ${points.length} points (A)`}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-caption leading-none text-violet-700 outline-none hover:bg-violet-100 focus-visible:ring-1 focus-visible:ring-violet-400 dark:text-violet-300 dark:hover:bg-violet-500/15"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-caption leading-none text-tone-violet outline-none hover:bg-tone-violet-vivid/15 focus-visible:ring-1 focus-visible:ring-tone-violet-vivid"
                 >
                   <span>{aiOpen ? 'Hide' : `+${points.length - 1} more`}</span>
-                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-violet-200 px-1 font-sans text-micro leading-none dark:border-violet-500/30">A</kbd>
+                  <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-tone-violet-vivid/30 px-1 font-sans text-micro leading-none">A</kbd>
                 </button>
               )}
             </div>
             {aiOpen && more && (
-              <ul className="mt-1.5 max-h-[30vh] list-disc space-y-1 overflow-y-auto pl-4 marker:text-violet-400">
+              <ul className="mt-1.5 max-h-[30vh] list-disc space-y-1 overflow-y-auto pl-4 marker:text-tone-violet-vivid">
                 {points.map(point => <li key={point}>{point}</li>)}
               </ul>
             )}
@@ -505,7 +505,7 @@ export default function RssArticleViewBlock({
            flex-allocated space, not the full container (fixes iOS WKWebView overlap) */}
       <div className="relative min-h-0 flex-1">
         {readerNote && (
-          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-zinc-900/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
+          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
         {(readerView || (!native && item.textInCache)) ? (
           <CachedArticleTextBlock item={item} native={native} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
@@ -513,7 +513,7 @@ export default function RssArticleViewBlock({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Preparing the reader view…
-            <button type="button" onClick={() => setReaderOn(false)} className="text-label text-sky-600 hover:text-sky-700 dark:text-sky-400">Show the page instead</button>
+            <button type="button" onClick={() => setReaderOn(false)} className="text-label text-link hover:text-info-strong">Show the page instead</button>
           </div>
         ) : (
         <UrlDocumentBlock
@@ -621,8 +621,8 @@ function CachedArticleTextBlock({ item, native = false, sourceLabel, scrollerRef
           <p className="text-caption font-medium uppercase tracking-[0.08em] text-muted-foreground">
             {[sourceLabel, when].filter(Boolean).join(' · ')}
           </p>
-          <h1 className="mt-2 font-serif text-[32px] leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
-          <div className="mt-7 space-y-5 font-serif text-[18px] leading-[1.65] text-foreground/90">
+          <h1 className="mt-2 font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
+          <div className="mt-7 space-y-5 font-serif text-section leading-[1.65] text-foreground/90">
             {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
           </div>
           {item.link && (
@@ -637,7 +637,7 @@ function CachedArticleTextBlock({ item, native = false, sourceLabel, scrollerRef
   return (
     <div ref={textScrollRef} className="absolute inset-0 overflow-y-auto">
       <article className="mx-auto max-w-[680px] px-6 py-8">
-        <h1 className="text-[24px] font-semibold leading-tight text-foreground">{item.title}</h1>
+        <h1 className="text-page font-semibold leading-tight text-foreground">{item.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-label text-muted-foreground">
           {when && <span>{when}</span>}
           {item.link && (

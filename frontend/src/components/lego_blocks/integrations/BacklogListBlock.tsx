@@ -936,7 +936,7 @@ function BacklogListBlockImpl({
       : undefined
     const borderColorClass = depth === 0
       ? (programOverrideBorderClass ?? EPIC_BORDER_PALETTE[siblingIndex % EPIC_BORDER_PALETTE.length])
-      : 'border-l-zinc-300'
+      : 'border-l-muted-foreground/40'
     const iconColorClass = node.type === 'epic' && depth === 0
       ? (EPIC_ICON_COLOR_BY_BORDER[borderColorClass]
         ?? (programOverrideBorderClass ? programOverrideBorderClass.replace('border-l-', 'text-').replace('-500', '-600') : iconColorForNodeType(node.type)))
@@ -964,7 +964,7 @@ function BacklogListBlockImpl({
     const detailsBusy = rowDetailsRenderer ? false : inlineNotesSaving
 
     return (
-      <div key={node.uuid} className={cn('border-b last:border-b-0', appearance === 'native' ? 'border-b-[0.5px] border-[#EFEFF2] dark:border-zinc-800/70' : 'border-border/70')}>
+      <div key={node.uuid} className={cn('border-b last:border-b-0', appearance === 'native' ? 'border-b-[0.5px] border-border/60' : 'border-border/70')}>
         <BacklogNodeRowBlock
           native={appearance === 'native'}
           nativeGridTemplate={nativeGridTemplate}
@@ -1095,7 +1095,7 @@ function BacklogListBlockImpl({
     const detailsBusy = rowDetailsRenderer ? false : inlineNotesSaving
 
     return (
-      <div key={program.uuid} className={appearance === 'native' ? 'border-b-[0.5px] border-[#E5E5EA] last:border-b-0 dark:border-zinc-800' : 'overflow-hidden rounded-xl border border-border/70 bg-muted/25'}>
+      <div key={program.uuid} className={appearance === 'native' ? 'border-b-[0.5px] border-border last:border-b-0' : 'overflow-hidden rounded-xl border border-border/70 bg-muted/25'}>
         <BacklogProgramRowBlock
           native={appearance === 'native'}
           nativeGridTemplate={nativeGridTemplate}
@@ -1220,10 +1220,10 @@ function BacklogListBlockImpl({
 
       {nativeGridTemplate && (
         <div
-          className="grid w-full items-center gap-x-2 border-b-[0.5px] border-[#E5E5EA] px-4 pb-2 pt-1 dark:border-zinc-800"
+          className="grid w-full items-center gap-x-2 border-b-[0.5px] border-border px-4 pb-2 pt-1"
           style={{ gridTemplateColumns: nativeGridTemplate }}
         >
-          <span className={cn('sticky left-0 z-[1] -ml-4 min-w-0 truncate bg-card pl-4 transition-shadow group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.18)] dark:group-data-[scrolled-x]/zoomsurface:shadow-[6px_0_10px_-8px_rgba(0,0,0,0.6)]', headerLabelClassName)}>Title</span>
+          <span className={cn('sticky left-0 z-[1] -ml-4 min-w-0 truncate bg-card pl-4 transition-shadow group-data-[scrolled-x]/zoomsurface:shadow-edge', headerLabelClassName)}>Title</span>
           {rowColumns.map(column => (
             <span
               key={`column-header-${column.id}`}
@@ -1242,7 +1242,7 @@ function BacklogListBlockImpl({
         <div className={cn(
           'items-center gap-2 py-1',
           appearance === 'native'
-            ? 'border-b-[0.5px] border-[#E5E5EA] px-4 pb-2 dark:border-zinc-800'
+            ? 'border-b-[0.5px] border-border px-4 pb-2'
             : 'px-3',
           appearance === 'native'
             ? ''
@@ -1290,7 +1290,7 @@ function BacklogListBlockImpl({
 
       {allowProgramLayoutEditing && onCreateProgramGroup && (
         <div className={appearance === 'native'
-          ? 'flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-[0.5px] border-[#E5E5EA] px-4 py-2.5 dark:border-zinc-800'
+          ? 'flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-[0.5px] border-border px-4 py-2.5'
           : 'flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5'}>
           {appearance === 'native' && (
             <p className="w-full text-label text-muted-foreground">
@@ -1308,7 +1308,7 @@ function BacklogListBlockImpl({
               ? `New ${programGroupNounSingular.toLowerCase()}, e.g. 2025 or Core holdings`
               : `Add ${programNounSingular} ${programGroupNounSingular} (e.g. 2025)`}
             className={appearance === 'native'
-              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-sky-500/40'
+              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-info-vivid/40'
               : 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring'}
           />
           {appearance === 'native' ? (
@@ -1316,7 +1316,7 @@ function BacklogListBlockImpl({
               type="button"
               onClick={createProgramGroupFromDraft}
               disabled={!programGroupDraft.trim()}
-              className="text-label text-sky-600 hover:text-sky-700 disabled:text-muted-foreground/70 dark:text-sky-400"
+              className="text-label text-link hover:text-info-strong disabled:text-muted-foreground/70"
             >
               Add group
             </button>
