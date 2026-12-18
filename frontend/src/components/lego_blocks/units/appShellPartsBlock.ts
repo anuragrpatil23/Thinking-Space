@@ -5,7 +5,7 @@ import { NewNoteNavIcon, OrganizerNavIcon, ToolsNavIcon, WebullNavIcon, type Nav
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PrivateSiResearchBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
+import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
@@ -98,15 +98,15 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
   // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
   ...PERSONAL_TABS_BLOCK.map(tab => ({ to: personalTabRouteBlock(tab.id), label: tab.label, icon: tab.icon })),
-].filter(item => !isHiddenInStaticWebBuildBlock(item.to))
+].filter(item => !isRouteHiddenBlock(item.to))
 
-// The native iOS rail is a fixed list (RailView.swift); these two rows show
+// The native iOS rail is a fixed list (RailView.swift); the owner's rows (Webull, Reading,
 
-// there only when this build has the tab, so it is told which ones exist.
+// si-research) show there only when this build has them, so it is told which ones exist.
 
 export const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
   .map(item => item.to)
-  .filter(to => to === '/si-research')
+  .filter(to => OWNER_ONLY_ROUTES_BLOCK.has(to))
   .join(',')
 
 export const TOOLS_NAV_ITEM: NavItem = {

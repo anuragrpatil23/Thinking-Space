@@ -39,13 +39,12 @@ final class RailState: ObservableObject {
     private var allTabs: [RailTab] = RailState.defaultTabs
     private var availableOptionalIds: Set<String> = RailState.storedOptionalIds()
 
-    /// Tabs that exist only when the web build carries them (the private
-    /// folder's si-research — see privatePersonalBlock.ts). Textbooks used to
-    /// be one; it is now a view inside Reading, which every build has.
+    /// Tabs that exist only when the web build carries the owner's private
+    /// folder: Webull, Reading and si-research (hiddenSurfacesBlock.ts).
     /// React reports which ones it has through TopChrome.setState
     /// (`optionalNavItemIds`); until it does, the last reported answer is used
     /// so the rows do not pop in on every launch.
-    static let optionalTabIds: Set<String> = ["/si-research"]
+    static let optionalTabIds: Set<String> = ["/webull", "/reading", "/si-research"]
     private static let optionalIdsDefaultsKey = "rail.optionalNavItemIds"
 
     private static func storedOptionalIds() -> Set<String> {
@@ -94,7 +93,7 @@ final class RailState: ObservableObject {
     ///                    swaps to .text when webullTabIconText is set — see
     ///                    RootShellViewController's chrome-state subscription)
     ///   Thinking Organizer RailOrganizerIcon ↔ phosphor TreeView
-    ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (always; AI Textbooks is a view inside it, at /textbooks)
+    ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (optional; AI Textbooks is a view inside it, at /textbooks)
     ///   si-research      RailSiResearchIcon ↔ lucide FlaskConical (optional, see optionalTabIds)
     ///   Tools            RailToolsIcon     ↔ ToolsShapesNavIcon (Shapes)
     static let defaultTabs: [RailTab] = [

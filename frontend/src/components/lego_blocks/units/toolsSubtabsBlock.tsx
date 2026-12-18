@@ -1,4 +1,4 @@
-import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
+import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { type ComponentType } from 'react'
 
 export interface ToolsSubtab {
@@ -16,7 +16,7 @@ export const TOOLS_SUBTABS: readonly ToolsSubtab[] = []
 
 export function getVisibleToolsSubtabs(): ToolsSubtab[] {
   return TOOLS_SUBTABS.filter(tab =>
-    !isHiddenInStaticWebBuildBlock(tab.to) && (tab.visible ? tab.visible() : true))
+    !isRouteHiddenBlock(tab.to) && (tab.visible ? tab.visible() : true))
 }
 
 export function isToolsShellRoute(pathname: string): boolean {

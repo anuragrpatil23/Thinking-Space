@@ -1,4 +1,4 @@
-import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
+import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { getJsonStorageItem, getStorageItem, setJsonStorageItem, STORAGE_KEYS } from './storageKeyBlock'
 
 // Per-profile nav rail customization: which icons show and in what order.
@@ -135,7 +135,7 @@ export const NAV_RAIL_MANAGEABLE_ITEMS_BLOCK: Array<{ id: string; label: string;
   { id: '/thinking-organizer', label: 'Thinking Organizer', group: 'primary' },
   { id: '/tools', label: 'Tools', group: 'tools' },
   { id: '/vault-graph', label: 'Thinking Space Graph', group: 'tools' },
-] satisfies Array<{ id: string; label: string; group: 'primary' | 'tools' }>).filter(item => !isHiddenInStaticWebBuildBlock(item.id))
+] satisfies Array<{ id: string; label: string; group: 'primary' | 'tools' }>).filter(item => !isRouteHiddenBlock(item.id))
 
 function sanitizePrefsBlock(value: unknown): NavRailPrefsBlock {
   if (!value || typeof value !== 'object') return EMPTY_PREFS_BLOCK

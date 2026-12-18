@@ -2,7 +2,7 @@ import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { PrivateSiResearchSettingsBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { isSettingsTabHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
+import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { cn } from '@/lib/utils'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
@@ -162,12 +162,12 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
 // The static web build leaves out tabs for features it cannot run (see
 // staticWebBuildBlock); a heading with nothing left goes too.
 const VISIBLE_TAB_GROUPS = TAB_GROUPS
-  .map(group => ({ ...group, items: group.items.filter(item => !isSettingsTabHiddenInStaticWebBuildBlock(item.id)) }))
+  .map(group => ({ ...group, items: group.items.filter(item => !isSettingsTabHiddenBlock(item.id)) }))
   .filter(group => group.items.length > 0)
 
 /** A tab the static web build leaves out falls back to the default one. */
 function visibleSettingsTab(tabId: SettingsTabWithProfileId): SettingsTabWithProfileId {
-  return isSettingsTabHiddenInStaticWebBuildBlock(tabId) ? 'theme' : tabId
+  return isSettingsTabHiddenBlock(tabId) ? 'theme' : tabId
 }
 
 

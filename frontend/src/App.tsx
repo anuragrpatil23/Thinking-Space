@@ -41,7 +41,7 @@ import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBl
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
 import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirrorOrch'
-import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
+import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
   isGitSyncToolsSupportedOrch,
@@ -103,7 +103,7 @@ function App() {
   // Webull renders on a persistent surface outside <Routes>, so a route-level
   // redirect would not catch it.
   useEffect(() => {
-    if (isHiddenInStaticWebBuildBlock(location.pathname)) navigate('/', { replace: true })
+    if (isRouteHiddenBlock(location.pathname)) navigate('/', { replace: true })
   }, [location.pathname, navigate])
   const { layout } = useUILayoutBlock()
   const currentRoute = `${location.pathname}${location.search}${location.hash}`
@@ -246,7 +246,7 @@ function App() {
     },
     // Schedules left the Tools list; ⌘K is its door.
     { to: '/ai/schedules', label: 'Schedules', group: 'Tools' as const, keywords: 'ai scheduled jobs automation' },
-  ] satisfies CommandItem[]).filter(item => !isHiddenInStaticWebBuildBlock(item.to)), [primaryNavItems, utilityNavItems])
+  ] satisfies CommandItem[]).filter(item => !isRouteHiddenBlock(item.to)), [primaryNavItems, utilityNavItems])
 
   const routeLabelByPath = useMemo(() => {
     const entries = new Map<string, string>()
