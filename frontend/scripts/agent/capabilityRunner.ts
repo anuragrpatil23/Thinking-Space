@@ -1871,12 +1871,10 @@ export function installLocalStorageShim(): void {
 
 function applyRunnerFeatureFlagsFromEnv(): void {
   const hasAgent = process.env.LTM_AGENT_CAPABILITIES_ENABLED !== undefined
-  const hasFastapi = process.env.LTM_FASTAPI_CAPABILITY_ADAPTER_ENABLED !== undefined
-  if (!hasAgent && !hasFastapi) return
+  if (!hasAgent) return
 
   let flags = {
     agent_capabilities_enabled: false,
-    fastapi_capability_adapter_enabled: false,
   }
 
   try {
@@ -1885,20 +1883,13 @@ function applyRunnerFeatureFlagsFromEnv(): void {
       const existing = JSON.parse(existingRaw) as Partial<typeof flags>
       flags = {
         agent_capabilities_enabled: existing.agent_capabilities_enabled ?? flags.agent_capabilities_enabled,
-        fastapi_capability_adapter_enabled:
-          existing.fastapi_capability_adapter_enabled ?? flags.fastapi_capability_adapter_enabled,
       }
     }
   } catch {
     // ignore malformed storage entry
   }
 
-  if (hasAgent) {
-    flags.agent_capabilities_enabled = parseBooleanEnv(process.env.LTM_AGENT_CAPABILITIES_ENABLED)
-  }
-  if (hasFastapi) {
-    flags.fastapi_capability_adapter_enabled = parseBooleanEnv(process.env.LTM_FASTAPI_CAPABILITY_ADAPTER_ENABLED)
-  }
+  flags.agent_capabilities_enabled = parseBooleanEnv(process.env.LTM_AGENT_CAPABILITIES_ENABLED)
 
   globalThis.localStorage.setItem(STORAGE_KEYS.capabilityFeatureFlags, JSON.stringify(flags))
 }

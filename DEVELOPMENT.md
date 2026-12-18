@@ -140,7 +140,6 @@ Workspace bootstrap/import tool:
 Operational controls:
 - Frontend feature flags:
   - `agent_capabilities_enabled` (default: `false`)
-  - `fastapi_capability_adapter_enabled` (default: `false`)
   - `extension_host_enabled` (default: `false`)
   - `extension_builder_enabled` (default: `false`)
 

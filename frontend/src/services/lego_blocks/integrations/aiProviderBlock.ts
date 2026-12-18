@@ -5,7 +5,6 @@
  * Capacitor: reads locally saved API-key logins.
  * Web: no AI. The web app is for seeing a change, and AI runs only in the apps (the Python backend
  *   that once carried it from the browser was removed, 2026-12-18).
- * `codex-cli` only ever ran through that backend, so it is never available now.
  */
 
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -23,7 +22,7 @@ import { aiDebugBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
 // ── Types ──
 
-export type AiProvider = 'opensource-ai' | 'claude' | 'openai-codex' | 'codex-cli' | 'azure-gpt'
+export type AiProvider = 'opensource-ai' | 'claude' | 'openai-codex' | 'azure-gpt'
 
 export interface AiProviderStatus {
   provider: AiProvider
@@ -33,13 +32,12 @@ export interface AiProviderStatus {
   models: string[]
 }
 
-export const AI_PROVIDER_ORDER: AiProvider[] = ['opensource-ai', 'codex-cli', 'claude', 'openai-codex', 'azure-gpt']
+export const AI_PROVIDER_ORDER: AiProvider[] = ['opensource-ai', 'claude', 'openai-codex', 'azure-gpt']
 
 const PROVIDER_LABELS: Record<AiProvider, string> = {
   'opensource-ai': 'Open Source AI',
   claude: 'Claude',
   'openai-codex': 'Codex',
-  'codex-cli': 'Codex CLI',
   'azure-gpt': 'Azure GPT',
 }
 
@@ -47,7 +45,6 @@ const PROVIDER_MODELS: Record<AiProvider, string[]> = {
   'opensource-ai': ['local-model'],
   claude: ['claude-sonnet-4-5-20250929'],
   'openai-codex': ['gpt-5.3-codex', 'gpt-5-codex'],
-  'codex-cli': ['gpt-5.3-codex', 'gpt-5-codex'],
   'azure-gpt': ['gpt-5'],
 }
 
@@ -80,7 +77,6 @@ export function isAiProvider(value: unknown): value is AiProvider {
   return value === 'opensource-ai'
     || value === 'claude'
     || value === 'openai-codex'
-    || value === 'codex-cli'
     || value === 'azure-gpt'
 }
 
@@ -274,7 +270,6 @@ export async function listProvidersBlock(): Promise<AiProviderStatus[]> {
   const electronAvailability = await readElectronCredentialAvailabilityBlock()
   const rows = toProviderStatusRows({
     'opensource-ai': !!localAvailability['opensource-ai'],
-    'codex-cli': false,
     claude: !!localAvailability.claude || !!electronAvailability.claude,
     'openai-codex': !!localAvailability['openai-codex'] || !!electronAvailability['openai-codex'],
     'azure-gpt': !!localAvailability['azure-gpt'] || !!electronAvailability['azure-gpt'],

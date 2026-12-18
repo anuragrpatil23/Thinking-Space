@@ -230,7 +230,6 @@ describe('extensionUiOrch', () => {
     localStorage.clear()
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: true,
       extension_builder_enabled: true,
       yaml_fields_auto_heal_enabled: false,
@@ -273,7 +272,6 @@ describe('extensionUiOrch', () => {
   it('returns feature-disabled reason when extension host flag is off', () => {
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: false,
       extension_builder_enabled: true,
       yaml_fields_auto_heal_enabled: false,
@@ -299,7 +297,6 @@ describe('extensionUiOrch', () => {
     await refreshExtensionUiOrch({ fs, appVersion: '0.1.0' })
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: false,
       extension_builder_enabled: true,
       yaml_fields_auto_heal_enabled: false,

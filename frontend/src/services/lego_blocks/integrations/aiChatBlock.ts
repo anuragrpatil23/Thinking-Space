@@ -2,8 +2,7 @@
  * AI chat block — sends messages to configured AI providers.
  *
  * Electron: direct SDK calls from renderer with IPC-sourced credentials.
- * Web: no AI (it ran through the Python backend, removed 2026-12-18); `codex-cli` went only through
- *   that backend, so it has no way to run now.
+ * Web: no AI (it ran through the Python backend, removed 2026-12-18).
  */
 
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -453,7 +452,6 @@ export async function sendChatBlock(
   })
 
   try {
-    if (provider === 'codex-cli') throw new Error('Codex CLI is not available: it ran through the Python backend, which was removed.')
     if (runtime === 'electron' || runtime === 'capacitor') {
       if (provider === 'opensource-ai') return sendOpenSourceAiDirectBlock(messages, options?.model, options)
       if (provider === 'claude') return sendClaudeDirectBlock(messages, options?.model)

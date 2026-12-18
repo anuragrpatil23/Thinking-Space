@@ -44,7 +44,6 @@ describe('aiProviderBlock', () => {
     expect(byProvider.get('claude')).toBe(true)
     expect(byProvider.get('openai-codex')).toBe(true)
     expect(byProvider.get('azure-gpt')).toBe(true)
-    expect(byProvider.get('codex-cli')).toBe(false)
   })
 
   it('uses imported OAuth credentials for Capacitor-native provider availability', async () => {
@@ -73,7 +72,6 @@ describe('aiProviderBlock', () => {
 
     expect(byProvider.get('claude')).toBe(true)
     expect(byProvider.get('openai-codex')).toBe(true)
-    expect(byProvider.get('codex-cli')).toBe(false)
   })
 
   it('lists no AI in the web app, and asks no server', async () => {
@@ -135,8 +133,6 @@ describe('aiProviderBlock', () => {
     expect(byProvider.get('claude')).toBe(true)
     expect(byProvider.get('openai-codex')).toBe(true)
     expect(byProvider.get('azure-gpt')).toBe(true)
-    // Codex CLI ran only through the Python backend, removed 2026-12-18.
-    expect(byProvider.get('codex-cli')).toBe(false)
     expect(fetchMock).not.toHaveBeenCalled()
     expect(aiRefreshClaudeToken).not.toHaveBeenCalled()
     expect(aiRefreshCodexToken).not.toHaveBeenCalled()
