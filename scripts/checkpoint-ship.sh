@@ -129,6 +129,7 @@ if [ -z "$SIGN_ID" ]; then
     SIGN_ID="$(security find-identity -p codesigning -v | grep "Apple Development" | head -1 | sed 's/.*"\(.*\)"/\1/')"
   elif has_local_cert; then
     SIGN_ID="$LOCAL_CERT"
+    say "tip: your Mac asks for your password after every update because this app's ID was made on this computer. To stop that, sign in to Xcode once with a free Apple ID: docs/workflows/set-up-a-persons-copy.md, 'Stop the password window after every update'."
   elif ensure_local_cert; then
     SIGN_ID="$LOCAL_CERT"
     say "created this app's personal ID ('$LOCAL_CERT') — macOS uses it to recognize the app across rebuilds, so securely saved passwords keep working"
