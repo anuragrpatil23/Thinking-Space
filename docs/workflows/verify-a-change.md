@@ -45,4 +45,4 @@ task output verbatim.
 - **The web app**: the dev server (`./build.sh dev`, `/thinking-space/`), or the same in a headless browser for screenshots and measurements, with no window on his screen.
 - **A ship**: `./scripts/checkpoint-ship.sh`, and only when he says to ship. It replaces the one installed app.
 
-A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). After a config change, restart it.
+A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). So the dev server now restarts itself when `tailwind.config.js` or `postcss.config.js` changes (the `thinking-space-restart-on-style-config` plugin in `vite.config.ts`); a server started before that plugin existed still has to be restarted by hand.

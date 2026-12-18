@@ -42,6 +42,23 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // A dev server reads the Tailwind and PostCSS configs only when it starts: one left running across a change
+    // to them served the old styles for days, every named size falling back to 16 px (2026-12-18). It restarts
+    // itself on such a change instead, so the page in the browser always matches the code.
+    {
+      name: 'thinking-space-restart-on-style-config',
+      apply: 'serve' as const,
+      configureServer(server) {
+        const configs = ['tailwind.config.js', 'postcss.config.js'].map(name => path.resolve(__dirname, name))
+        server.watcher.add(configs)
+        server.watcher.on('change', (file) => {
+          if (configs.includes(path.resolve(file))) {
+            server.config.logger.info(`${path.basename(file)} changed: restarting so the styles match`)
+            void server.restart()
+          }
+        })
+      },
+    },
     modelDiagramEnginePlugin(),
     isPagesBuild && {
       name: 'thinking-space-pages-csp',
