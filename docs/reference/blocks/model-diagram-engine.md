@@ -11,7 +11,9 @@ The engine draws three things with one renderer and one mount: a model (`<model>
 | read and check the file | `modelDiagramFormatBlock`, `methodDiagramFormatBlock`, `trainingRunFormatBlock` | refuses by name; never repairs |
 | expand used models | `modelDiagramComposeBlock` | see [model-diagram-compose.md](model-diagram-compose.md) |
 | lay out | `modelDiagramLayoutBlock`, `methodDiagramLayoutBlock`, `trainingDiagramLayoutBlock` | pure; all three give the same `ModelDiagramSceneBlock` (plain data) |
-| draw | `src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts` | three.js; decides nothing about placement except where labels move |
+| make the objects | `src/services/lego_blocks/units/modelDiagramObjectsBlock.ts` | the tiles, slabs, rods, lines, surfaces and circles, made with whichever three.js is passed in; shared with a drawing's `kit.model` |
+| draw | `src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts` | owns the canvas, camera, light, ground shadow, labels and clicks; decides nothing about placement except where labels move |
+| find a model | `src/services/orchestrators/modelDiagramsOrch.ts`, `diagramDataSourceOrch.ts` | by name in any `model-diagrams/` folder of the vault, its data where its page's `code:` line says |
 | mount | `src/services/lego_blocks/integrations/modelDiagramMountBlock.ts` | `mountModelDiagram(el, props)`, no framework: strip or navigator, buttons, cards, keys, full screen |
 | show in the app | `src/components/lego_blocks/integrations/ModelDiagramBlock.tsx` | thin React shell; imports the mount on demand |
 | export | `modelDiagramExportBlock`, `integrations/modelDiagramEngineBundleBlock.ts`, `modelDiagramEnginePlugin.ts` (beside `package.json`) | the same mount as one script inside one HTML file |
