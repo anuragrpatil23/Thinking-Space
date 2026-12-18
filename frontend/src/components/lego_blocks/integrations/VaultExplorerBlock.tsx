@@ -47,10 +47,8 @@ import {
   vaultSearchTokensBlock,
   type VaultSearchTreeNode,
 } from '@/services/lego_blocks/units/vaultSearchRankBlock'
-import {
-  countNotebookPages,
-  type NotebookEntry,
-} from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
@@ -2163,7 +2161,7 @@ function VaultExplorerBlockInner({
           ? notebookContent
           : (
             <div className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
-              {treeContent}
+              {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath]} /> : treeContent}
             </div>
           )}
       </div>
