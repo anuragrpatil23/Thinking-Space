@@ -8,6 +8,14 @@ import { createDrawingLabelsBlock } from '../units/drawingKitLabelsBlock'
 import { drawingBeadsBlock, drawingLocalBoxBlock, drawingRodsBlock, drawingTubeBlock, setDrawingBeadsBlock } from '../units/drawingKitShapesBlock'
 import { drawingFramesBlock, drawingFullScreenBlock, drawingStylesBlock, drawingThemeBlock } from '../units/drawingKitStageBlock'
 import { placeModelDiagramLabelsBlock } from '../units/modelDiagramLabelsBlock'
+import type { DrawingModelPart } from './drawingModelEntryBlock'
+
+// kit.model lives in its own script, which build puts in only a page that uses it
+const modelPart = (): DrawingModelPart => {
+  const part = (window as unknown as { __thinkspcDrawingModel?: DrawingModelPart }).__thinkspcDrawingModel
+  if (!part) throw new Error('kit.model works in the page thinkspc drawing build (or check) makes: it puts in the model, with the inputs the page names.')
+  return part
+}
 
 const kit = {
   drawing: createDrawingBlock,
@@ -24,6 +32,10 @@ const kit = {
   boxOf: drawingLocalBoxBlock,
   /** The bare placement, in pixels: boxes in, a fate and an offset for each out. */
   placeLabels: placeModelDiagramLabelsBlock,
+  /** A model from the vault as a part of the drawing, made with the page's THREE: `await kit.model('gpt-2', { THREE, input: 'grass' })`. */
+  model: async (...a: Parameters<DrawingModelPart['model']>) => modelPart().model(...a),
+  /** A model's numbers for one input, as plain data: no three.js needed. */
+  modelNumbers: (...a: Parameters<DrawingModelPart['numbers']>) => modelPart().numbers(...a),
 }
 
 export type DrawingKit = typeof kit

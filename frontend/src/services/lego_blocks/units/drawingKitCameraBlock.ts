@@ -7,7 +7,7 @@ import { drawingCornersBlock, drawingLocalBoxBlock, drawingPointBlock, type Draw
 
 export interface DrawingView { position: DrawingPoint; target: DrawingPoint }
 /** An object, a list of objects, a box, a point, or an exact place to stand. */
-export type DrawingLook = ThreeNS.Object3D | ThreeNS.Object3D[] | ThreeNS.Box3 | DrawingPoint | DrawingView
+export type DrawingLook = ThreeNS.Object3D | (ThreeNS.Object3D | DrawingPoint)[] | ThreeNS.Box3 | DrawingPoint | DrawingView
 
 export interface DrawingLookOptions {
   /** Which side to look from, as a direction out of the thing. The side the camera is on now unless given. */
@@ -66,7 +66,10 @@ export function createDrawingFlightBlock(setup: DrawingFlightSetup): DrawingFlig
     const now = camera.position.distanceTo(target)
     dir.normalize()
     let corners: ThreeNS.Vector3[]
-    if (Array.isArray(look) && typeof look[0] !== 'number') corners = (look as ThreeNS.Object3D[]).flatMap((x) => drawingCornersBlock(THREE, drawingLocalBoxBlock(THREE, x), x.matrixWorld))
+    // a list may mix things and points ([x, y, z] or a Vector3)
+    if (Array.isArray(look) && typeof look[0] !== 'number') corners = (look as (ThreeNS.Object3D | DrawingPoint)[]).flatMap((x) => (x as ThreeNS.Object3D).isObject3D
+      ? drawingCornersBlock(THREE, drawingLocalBoxBlock(THREE, x as ThreeNS.Object3D), (x as ThreeNS.Object3D).matrixWorld)
+      : [drawingPointBlock(THREE, x as DrawingPoint)])
     else if ((look as ThreeNS.Object3D).isObject3D) { const x = look as ThreeNS.Object3D; corners = drawingCornersBlock(THREE, drawingLocalBoxBlock(THREE, x), x.matrixWorld) }
     else if ((look as ThreeNS.Box3).isBox3) corners = drawingCornersBlock(THREE, look as ThreeNS.Box3)
     else {

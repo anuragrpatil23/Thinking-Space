@@ -39,6 +39,13 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **An empty stage** means almost every pixel is one colour with the words hidden. A dark picture with faint lights passes; constant motion is not a fault.
 - **A Mac that falls asleep during a check** (a closed lid does it every minute or so) is not a page that hangs: time limits count only time awake. After 12 waking seconds without a picture, which a sleeping display can cause, the check starts again in software and says so.
 
+## kit.model: a model as a part of a drawing
+
+- **One object maker, two owners.** `modelDiagramObjectsBlock` makes the tiles, slabs, rods, lines and circles with the THREE it is given. The app's renderer owns its canvas around it; `kit.model` (`drawingModelBlock`) puts the same objects in a page's scene. Colours are set from numbers, never from colour text, so three.js r152 and later do not turn them linear a second time. Tested on 0.128, 0.150, 0.160 and 0.187.
+- **The model part is its own script** (`drawingModelEntryBlock`, about 150 KB minified, with the layout engine). Build puts it in only a page that calls `kit.model` or `kit.modelNumbers`, with one JSON script per model before the page's first script. The kit itself stays small and three-free.
+- **Build packs what the page names, written out** (`drawingModelCallsBlock`): the expanded spec, each named input's values file as text, and `weights.json`. A call with no input gets the model's first. The page parses them with the app's own format checks, so its numbers are the files' numbers.
+- **The command line finds a model where the app does.** `modelDiagramsOrch` and `diagramDataSourceOrch` are public for this. A model's data in a code repo is read through `drawingCodeReposBlock`: the app's own list of linked folders (`linked-folders.json` in its data folder, never written; `THINKSPC_LINKED_FOLDERS` names another) and the main process's own readers, so the linked-code rules hold.
+
 ## In the app: one live page, and the handshake
 
 - **`LiveHtmlPageBlock` is the one way the app shows a vault HTML page that runs.** The file view (`HtmlDocumentBlock`) and the Textbooks tab both use it. Desktop: a webview in its own partition, served from the page's folder, or a `data:` copy when no folder can be served. Web: a blob frame with `sandbox="allow-scripts allow-forms allow-popups"`, never the app's origin.

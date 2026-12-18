@@ -76,6 +76,19 @@ const kit = await build({
 const KIT = kit.outputFiles[0].text;
 if (/from ["']three["']|REVISION/.test(KIT)) throw new Error('The drawing kit must hold no three.js.');
 console.log(`[bundle-cli] drawing kit: ${(KIT.length / 1024).toFixed(1)} KB`);
+// Its model part (kit.model): the engine's layout and object maker, put in by build only where a page uses it. Minified: it is the engine, not the page's to edit.
+const modelPart = await build({
+  entryPoints: [resolve(FRONTEND, 'src/services/lego_blocks/integrations/drawingModelEntryBlock.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  target: 'es2021',
+  minify: true,
+  legalComments: 'none',
+});
+const MODEL_PART = modelPart.outputFiles[0].text;
+if (/from ["']three["']|REVISION/.test(MODEL_PART)) throw new Error('The model part of the drawing kit must hold no three.js.');
+console.log(`[bundle-cli] drawing kit model part: ${(MODEL_PART.length / 1024).toFixed(1)} KB`);
 
 const result = await build({
   entryPoints: [ENTRY],
@@ -109,6 +122,7 @@ const result = await build({
   define: {
     __THINKSPC_SKILLS__: JSON.stringify(SKILLS),
     __THINKSPC_DRAWING_KIT__: JSON.stringify(KIT),
+    __THINKSPC_DRAWING_MODEL__: JSON.stringify(MODEL_PART),
     // Shared code reads Vite's build-time env (e.g. staticWebBuildBlock); the
     // CLI is not a Vite build, so every flag there is simply unset.
     'import.meta.env': '{}',

@@ -94,6 +94,22 @@ kit.setBeads(THREE, beads, { at: newPoints })
 
 **One part alone**, with no `kit.drawing`: `kit.fullScreen(el).toggle()`, `kit.theme().on(dark => ...)`, `kit.frames(draw)`, `kit.labels({ THREE, camera, el })` then `.add(...)` and `.layout()` each frame, `kit.camera({ THREE, camera, controls, stage })`, `kit.placeLabels(boxes, walls, stage)` for labels you draw yourself.
 
+## A model as a part of the drawing
+
+A model from the vault's `model-diagrams` folders, drawn by the app's own engine, made with your THREE:
+```js
+const gpt2 = await kit.model('gpt-2', { THREE, input: 'grass' })   // input: one of the model's prompts
+scene.add(gpt2.object)          // a Group: place, scale, turn and light it as you like
+gpt2.steps                      // its steps by id
+gpt2.at('attention')            // where a step or a part is, in your world (a Vector3)
+gpt2.highlight('attention')     // bring a step forward; null for none
+gpt2.set({ t: 3, head: 2 })     // the engine's state: the row at work, the head in front
+gpt2.values                     // its numbers for this input
+```
+Write the name and the input out in the call: build looks for them and packs in only the model and the inputs named (a few hundred KB for GPT-2). The model's files are read where the app reads them: in the vault, or in the linked code folder its page names. Colours follow the kit's theme; give any of them your own as `--model-<token>` (`--model-c1`, `--model-tile`, ...). It runs on three.js 0.128 and later.
+
+Just the numbers, with no three.js (an older page, a chart): `kit.modelNumbers('gpt-2', 'grass')` gives `{ spec, input, values }`. Without the kit they are in the built page as JSON: `document.querySelector('script[data-drawing-model="gpt-2"]')`, holding the spec and each input's values file as it is on disk.
+
 ## Telling others what is in it
 
 The app and `check` ask the page for its moments: the places worth going to. Steps, views, and points in a timeline are all moments. The kit fills this in from your steps. Without the kit, or with no steps, write it by hand; every field is optional, and a page without it works in full.

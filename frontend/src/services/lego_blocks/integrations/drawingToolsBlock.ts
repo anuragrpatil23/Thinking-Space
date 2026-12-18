@@ -7,7 +7,11 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { packDrawingBlock, type DrawingPackResult } from '../units/drawingPackBlock'
+import { drawingModelCallsBlock, packDrawingBlock, withDrawingModelsBlock, type DrawingPackResult } from '../units/drawingPackBlock'
+import type { DrawingModelDataBlock } from '../units/drawingModelBlock'
+import { readDiagramTextOrch, resolveDiagramFolderOrch, setDiagramCodeReposBlock } from '@/services/orchestrators/diagramDataSourceOrch'
+import { loadModelDiagramOrch, resolveModelOrch } from '@/services/orchestrators/modelDiagramsOrch'
+import { createDiskCodeReposBlock } from './drawingCodeReposBlock'
 import type { DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
@@ -17,6 +21,7 @@ import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCac
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
 
 declare const __THINKSPC_DRAWING_KIT__: string | undefined
+declare const __THINKSPC_DRAWING_MODEL__: string | undefined
 
 const KIT_FILE = 'drawing-kit.js'
 const PARTS = '.html-parts'
@@ -28,6 +33,59 @@ const kitSource = () => {
 /** The vault syncs to every device through iCloud, so no file a drawing puts there is larger (Anurag, 2026-12-18). */
 const VAULT_LIMIT = 20 * 1024 * 1024
 const isFile = (p: string) => { try { return fs.statSync(p).isFile() } catch { return false } }
+
+/** Every model's own page under a `model-diagrams` folder of the vault (root/kind/model/model.md), as vault paths. */
+function modelPagesBlock(vaultRoot: string): string[] {
+  const out: string[] = []
+  const walk = (dir: string, depth: number) => {
+    let names: fs.Dirent[]
+    try { names = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const d of names) {
+      if (!d.isDirectory() || d.name.startsWith('.') || d.name === 'node_modules') continue
+      const full = path.join(dir, d.name)
+      if (d.name !== 'model-diagrams') { if (depth < 9) walk(full, depth + 1); continue }
+      for (const kind of fs.readdirSync(full, { withFileTypes: true })) {
+        if (!kind.isDirectory() || kind.name.startsWith('.')) continue
+        for (const model of fs.readdirSync(path.join(full, kind.name), { withFileTypes: true })) {
+          if (model.isDirectory() && isFile(path.join(full, kind.name, model.name, `${model.name}.md`))) out.push(path.relative(vaultRoot, path.join(full, kind.name, model.name, `${model.name}.md`)).split(path.sep).join('/'))
+        }
+      }
+    }
+  }
+  walk(vaultRoot, 0)
+  return out
+}
+
+/** The models a page names, read where the app would find them, as the data build packs in. */
+async function drawingModelsBlock(vaultRoot: string, html: string, notes: string[]): Promise<{ name: string; json: string }[]> {
+  const calls = drawingModelCallsBlock(html)
+  if (!calls.size) return []
+  setDiagramCodeReposBlock(createDiskCodeReposBlock())
+  const pages = modelPagesBlock(vaultRoot)
+  const out: { name: string; json: string }[] = []
+  for (const [name, asked] of calls) {
+    const specPath = await resolveModelOrch(name, pages)
+    if (!specPath) throw new Error(`No model called ${name} in any model-diagrams folder of the vault.`)
+    const model = await loadModelDiagramOrch(specPath)
+    if (!model?.spec) throw new Error(`The model ${name} could not be read${model?.problems.length ? `: ${model.problems.map((p) => `${p.at}: ${p.message}`).join('; ')}` : '.'}`)
+    const inputs = asked.map((i) => i || model.inputs[0]).filter((i, k, all) => i && all.indexOf(i) === k)
+    const missing = inputs.filter((i) => !model.inputs.includes(i))
+    if (missing.length) throw new Error(`The model ${name} has no input ${missing.map((i) => `"${i}"`).join(', ')}. It has: ${model.inputs.join(', ') || 'none'}.`)
+    const at = await resolveDiagramFolderOrch(path.posix.dirname(specPath))
+    const values: Record<string, string> = {}
+    for (const input of inputs) {
+      const text = await readDiagramTextOrch(`${at}/values/${input}.json`)
+      if (text === null) throw new Error(`The values of ${name} for "${input}" could not be read.`)
+      values[input] = text
+    }
+    const weights = await readDiagramTextOrch(`${at}/weights.json`)
+    const data: DrawingModelDataBlock = { name, spec: model.spec, values, ...(weights ? { weights } : {}) }
+    const json = JSON.stringify(data)
+    notes.push(`the model ${name}, with ${inputs.join(', ') || 'no input'}: ${(json.length / 1048576).toFixed(2)} MB`)
+    out.push({ name, json })
+  }
+  return out
+}
 const isFolder = (p: string) => { try { return fs.statSync(p).isDirectory() } catch { return false } }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`)
@@ -78,6 +136,11 @@ export function createDrawingToolsBlock(vaultRoot: string): DrawingToolsBlock {
       },
       readPackage: readPackageFileBlock,
     })
+    const models = await drawingModelsBlock(vaultRoot, got.html, notes)
+    if (models.length) {
+      if (typeof __THINKSPC_DRAWING_MODEL__ === 'undefined' || !__THINKSPC_DRAWING_MODEL__) throw new Error('This build of thinkspc carries no model part for kit.model.')
+      got.html = withDrawingModelsBlock(got.html, models, __THINKSPC_DRAWING_MODEL__)
+    }
     return { ...got, notes: [...notes, ...got.notes] }
   }
 

@@ -7,7 +7,7 @@
 
 import { getFileContent, listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
-import { describeLinkedCodePathOrch, listLinkedFoldersOrch, readLinkedCodeDataOrch, readLinkedCodeImageOrch, readLinkedCodeTextOrch } from '@/services/orchestrators/linkedFoldersOrch'
+import { describeLinkedCodePathOrch, listLinkedFoldersOrch, readLinkedCodeDataOrch, readLinkedCodeImageOrch, readLinkedCodeTextOrch, type LinkedCodeEntryOrch, type LinkedFolderRowOrch } from '@/services/orchestrators/linkedFoldersOrch'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import {
   DIAGRAM_LINKED_PREFIX_BLOCK,
@@ -18,6 +18,34 @@ import {
 import { codeRepoTargetBlock, parseCodeRepoRefBlock, type CodeRepoRefBlock } from '@/services/lego_blocks/units/codeRepoRefBlock'
 import { frontmatterValueBlock, splitFrontmatterBlock } from '@/services/lego_blocks/units/markdownPageBlock'
 
+/**
+ * The linked code folders, and the reads from them. In the app they are the
+ * main process's (linkedFoldersOrch); `thinkspc` sets its own, which reads the
+ * same folders from disk under the same rules (drawingCodeReposBlock).
+ */
+export interface DiagramCodeReposBlock {
+  list(): Promise<LinkedFolderRowOrch[] | null>
+  readText(folderId: string, path: string): Promise<string>
+  readData(folderId: string, path: string): Promise<string>
+  /** A picture, as base64. */
+  readImage(folderId: string, path: string): Promise<string>
+  describe(folderId: string, path: string): Promise<LinkedCodeEntryOrch>
+}
+
+const APP_REPOS: DiagramCodeReposBlock = {
+  list: listLinkedFoldersOrch,
+  readText: readLinkedCodeTextOrch,
+  readData: readLinkedCodeDataOrch,
+  readImage: readLinkedCodeImageOrch,
+  describe: describeLinkedCodePathOrch,
+}
+let repos = APP_REPOS
+/** Read code folders some other way than the app's: for the command line only. */
+export function setDiagramCodeReposBlock(next: DiagramCodeReposBlock | null): void {
+  repos = next ?? APP_REPOS
+  resolved.clear()
+}
+
 /** A file as text; null when it is missing, refused or too large for its kind. */
 export async function readDiagramTextOrch(address: string): Promise<string | null> {
   const at = parseDiagramAddressBlock(address)
@@ -25,7 +53,7 @@ export async function readDiagramTextOrch(address: string): Promise<string | nul
   if (at.kind === 'vault') return getFileContent(at.path).then(file => file.content).catch(() => null)
   const kind = diagramReadKindBlock(at.path)
   if (kind === 'image') return null
-  return (kind === 'data' ? readLinkedCodeDataOrch(at.folderId, at.path) : readLinkedCodeTextOrch(at.folderId, at.path)).catch(() => null)
+  return (kind === 'data' ? repos.readData(at.folderId, at.path) : repos.readText(at.folderId, at.path)).catch(() => null)
 }
 
 /**
@@ -38,7 +66,7 @@ export async function readDiagramBytesOrch(address: string): Promise<{ bytes: Ui
   if (at.kind === 'vault') return readImageDocumentOrch(at.path).then(doc => ({ bytes: Uint8Array.from(doc.bytes), mime: doc.mime }), () => null)
   if (diagramReadKindBlock(at.path) !== 'image') return null
   const ext = at.path.slice(at.path.lastIndexOf('.') + 1).toLowerCase()
-  return readLinkedCodeImageOrch(at.folderId, at.path).then(base64 => ({ bytes: base64ToBytesBlock(base64), mime: `image/${ext === 'jpg' ? 'jpeg' : ext}` }), () => null)
+  return repos.readImage(at.folderId, at.path).then(base64 => ({ bytes: base64ToBytesBlock(base64), mime: `image/${ext === 'jpg' ? 'jpeg' : ext}` }), () => null)
 }
 
 /** The names in a folder; empty when it is missing or cannot be listed. */
@@ -46,7 +74,7 @@ export async function listDiagramFolderOrch(address: string): Promise<{ folders:
   const at = parseDiagramAddressBlock(address)
   if (!at) return { folders: [], files: [] }
   if (at.kind === 'vault') return listFolderEntries(at.path).then(entries => ({ folders: entries.folders, files: entries.files }), () => ({ folders: [], files: [] }))
-  return describeLinkedCodePathOrch(at.folderId, at.path).then(
+  return repos.describe(at.folderId, at.path).then(
     entry => entry.type === 'folder' ? { folders: entry.folders.slice().sort(), files: entry.files.map(file => file.name).sort() } : { folders: [], files: [] },
     () => ({ folders: [], files: [] }),
   )
@@ -85,7 +113,7 @@ export async function diagramDataUnreadOrch(folder: string, file: string): Promi
   const at = parseDiagramAddressBlock(await resolveDiagramFolderOrch(folder))
   if (!at || at.kind !== 'linked') return null
   const path = at.path ? `${at.path}/${file}` : file
-  const reason = await (diagramReadKindBlock(path) === 'data' ? readLinkedCodeDataOrch(at.folderId, path) : readLinkedCodeTextOrch(at.folderId, path))
+  const reason = await (diagramReadKindBlock(path) === 'data' ? repos.readData(at.folderId, path) : repos.readText(at.folderId, path))
     .then(() => null, (error: unknown) => String((error as Error)?.message ?? error))
   if (reason === null) return null
   const ref = await diagramFolderCodeRefOrch(folder)
@@ -110,7 +138,7 @@ export function resolveDiagramFolderOrch(folder: string): Promise<string> {
   if (!found) {
     found = diagramFolderCodeRefOrch(folder).then(async ref => {
       if (!ref) return folder
-      const rows = await listLinkedFoldersOrch()
+      const rows = await repos.list()
       const where = `The files of ${baseOf(folder)} are kept in the ${ref.repo} repo (${ref.path}), not in the vault`
       // no linked folders at all: the web page, which reaches nothing but its own address
       if (!rows) throw new Error(`${where}, and this web page can't read a code repo. Open it in the desktop app.`)

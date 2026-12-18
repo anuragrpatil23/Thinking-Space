@@ -230,3 +230,34 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
   parts.push({ name: 'the page itself', bytes: Math.max(0, whole - parts.reduce((a, p) => a + p.bytes, 0)) })
   return { html, parts, packages: [...packages], notes }
 }
+
+/**
+ * The models a page asks for, and the inputs it names: `kit.model('gpt-2', { THREE, input: 'grass' })`
+ * and `kit.modelNumbers('gpt-2', 'sea')`. A call that names no input gets the model's first.
+ * Only names written out are seen; build says so when a page names none.
+ */
+export function drawingModelCallsBlock(html: string): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  const want = (name: string, input: string | null) => {
+    const list = out.get(name) ?? []
+    if (!list.includes(input ?? '')) list.push(input ?? '')
+    out.set(name, list)
+  }
+  for (const m of html.matchAll(/kit\.model\(\s*(['"`])([\w.-]+)\1\s*(?:,\s*\{([^}]*)\})?/g)) {
+    const input = m[3] ? /\binput\s*:\s*(['"`])([^'"`]+)\1/.exec(m[3])?.[2] ?? null : null
+    want(m[2], input)
+  }
+  for (const m of html.matchAll(/kit\.modelNumbers\(\s*(['"`])([\w.-]+)\1\s*(?:,\s*(['"`])([^'"`]+)\3)?/g)) want(m[2], m[4] ?? null)
+  return out
+}
+
+/** A model's packed data and the kit's model part, put in before the page's first script, so they are there before any page script runs. */
+export function withDrawingModelsBlock(html: string, models: { name: string; json: string }[], part: string): string {
+  if (!models.length) return html
+  const data = models.map((m) => `<script type="application/json" data-drawing-model="${m.name}">${m.json.replace(/</g, '\\u003c')}</script>`).join('\n')
+  const tags = `${data}\n<script>${part.replace(/<\/script/gi, '<\\/script')}</script>\n`
+  const at = html.search(/<script\b/i)
+  if (at >= 0) return html.slice(0, at) + tags + html.slice(at)
+  const end = html.search(/<\/body>|<\/html>/i)
+  return end >= 0 ? html.slice(0, end) + tags + html.slice(end) : html + tags
+}

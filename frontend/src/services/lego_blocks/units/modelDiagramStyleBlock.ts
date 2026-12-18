@@ -9,6 +9,9 @@ const DARK = `--bg:#0f1218;--panel:#171b24;--fg:#e7eaf0;--muted:#9aa4b4;--rule:#
 --tile:#3d4656;--slab:#1a1f29;--bar:#f0a050;--neuron:#c896ea;--ex:#5cc8f0;--tgreen:#6fcf9f;--hint:#ee6660;
 --c1:#f09a3e;--c2:#ee6660;--c3:#ee7fbd;--c4:#5b93ee;--c5:#3fc3d6;--c6:#58b97b;--c7:#a98cf0;--c8:#cfae4a;color-scheme:dark;`
 
+/** The theme's colour tokens as `--name:value;` runs, light and dark: a drawing's kit.model colours by them too. */
+export const MODEL_DIAGRAM_TOKEN_RUNS_BLOCK = { light: LIGHT, dark: DARK }
+
 export const MODEL_DIAGRAM_CSS_BLOCK = `
 .mdg{${LIGHT}
 --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;

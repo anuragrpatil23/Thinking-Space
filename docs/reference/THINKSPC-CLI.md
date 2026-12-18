@@ -86,6 +86,7 @@ thinkspc drawing build jet-engine                       # one offline HTML file
 ```
 
 These are the capabilities `drawing.new`, `drawing.check` and `drawing.build`. The spaced form works for every capability (`skill list` is `skill.list`). `drawing.*` and `skill.*` do not read the vault's index, so they start at once. How they work: [blocks/drawings.md](blocks/drawings.md).
+- A page that calls `kit.model('<model>', { THREE, input: '<input>' })` gets that model packed in at build and check. Its files are found as the app finds them, including a linked code folder, read from the app's own list of linked folders and never written.
 
 ## Browser URLs are not agent targets
 
