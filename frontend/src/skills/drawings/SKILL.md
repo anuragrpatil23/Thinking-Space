@@ -156,7 +156,7 @@ if (await net.ready()) {                                   // false when this pa
   const t = await net.forward(ids, ['mlp', 'head_out', 'pattern', 'resid', 'lens'])   // everything inside, per layer
 }
 ```
-Give it to `kit.answers` as `model: { ready: net.ready, ask, about }` and the page needs no server. The weights never go in the vault: `thinkspc drawing build <name> --standalone` reads the checkpoint from the linked code folder, read only, and writes a page with the model inside outside the vault (Downloads, or `--to` a folder outside it). They travel as 16-bit floats, half the room; say so where numbers are compared. Work you do on the main thread between steps (sorting, sums over many arrays) should let the page draw: `await new Promise(r => setTimeout(r))` now and then.
+Give it to `kit.answers` as `model: { ready: net.ready, ask, about }` and the page needs no server. The weights never go in the vault: `thinkspc drawing build <name> --standalone` reads the checkpoint from the linked code folder, read only, and writes a page with the model inside outside the vault (Downloads, or `--to` a folder outside it). In the desktop app the same page asks the person once, in the app's own bar, and after a yes the app hands it the weights: write the `weights` line as above and `net.ready` turns true then (a no leaves the page on its server or recordings). They travel as 16-bit floats, half the room; say so where numbers are compared. Work you do on the main thread between steps (sorting, sums over many arrays) should let the page draw: `await new Promise(r => setTimeout(r))` now and then.
 
 ## Telling others what is in it
 

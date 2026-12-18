@@ -219,6 +219,23 @@ export async function readLinkedDocumentBytesBlock(root: string, relPath: unknow
   return (await fs.readFile(real)).toString('base64');
 }
 
+/** A model's checkpoint, for a drawing the person has allowed it to (approved by Anurag 2026-12-18, SECURITY.md). */
+export const WEIGHTS_EXTENSIONS = new Set(['.pt', '.safetensors']);
+export const MAX_WEIGHTS_BYTES = 512 * 1024 * 1024;
+/**
+ * The bytes of a checkpoint in a linked code folder: only .pt and .safetensors,
+ * only inside the folder (the same path check as every linked read), at most
+ * 512 MB. The renderer reads them as data (torchCheckpointBlock, which runs
+ * nothing) and gives a drawing float tensors only.
+ */
+export async function readLinkedWeightsBlock(root: string, relPath: unknown): Promise<Uint8Array> {
+  const real = await resolveLinkedPathBlock(root, relPath);
+  if (!WEIGHTS_EXTENSIONS.has(path.extname(real).toLowerCase())) throw new Error('Only a model checkpoint (.pt or .safetensors) is read this way.');
+  const stat = await fs.stat(real);
+  if (!stat.isFile() || stat.size > MAX_WEIGHTS_BYTES) throw new Error('That checkpoint cannot be read here: it is not a file, or it is over 512 MB.');
+  return new Uint8Array(await fs.readFile(real));
+}
+
 export async function statLinkedDocumentBlock(root: string, relPath: unknown): Promise<{ mtime: number; ctime: number; size: number }> {
   const real = await resolveLinkedPathBlock(root, relPath);
   const stat = await fs.stat(real);

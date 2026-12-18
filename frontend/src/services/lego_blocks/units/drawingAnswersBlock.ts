@@ -156,6 +156,8 @@ export function createDrawingAnswersBlock(o: DrawingAnswersOptions, doc: Documen
   // when the page opens and when the reader comes back to it: never on a timer
   const first = look()
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible' && live !== 'page') void look() })
+  // the app gave the page's model its weights (desktop, after the person allowed it)
+  addEventListener('drawing-weights', () => { modelOk = null; void look() })
 
   const aboutOf = async (f: (() => Promise<DrawingAnswerAbout> | DrawingAnswerAbout) | undefined, source: string): Promise<DrawingAnswerAbout> => ({ source, ...(await f?.()) })
 

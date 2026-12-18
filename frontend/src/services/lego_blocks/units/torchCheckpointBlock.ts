@@ -141,3 +141,24 @@ export function readTorchCheckpointBlock(bytes: Uint8Array): Value {
   const plain = (x: Value): Value => x instanceof TensorRef ? tensor(x) : x instanceof Map ? Object.fromEntries([...x].map(([k, val]) => [String(k), plain(val)])) : Array.isArray(x) ? x.map(plain) : x
   return plain(readTorchPickleBlock(files.get(pkl)!))
 }
+
+/** A .safetensors file read as data: its float tensors by name (F32, F16, BF16), in row order. */
+export function readSafetensorsBlock(bytes: Uint8Array): Record<string, TorchTensorBlock> {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const n = Number(v.getBigUint64(0, true))
+  if (n <= 0 || n > 100 * 1024 * 1024 || 8 + n > bytes.length) throw new Error('This is not a .safetensors file.')
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + n))) as Record<string, { dtype: string; shape: number[]; data_offsets: [number, number] }>
+  const body = 8 + n, out: Record<string, TorchTensorBlock> = {}
+  for (const [name, t] of Object.entries(head)) {
+    if (name === '__metadata__') continue
+    const [a, b] = t.data_offsets, count = t.shape.reduce((x, y) => x * y, 1), data = new Float32Array(count)
+    if (!(a >= 0 && b >= a && body + b <= bytes.length)) throw new Error(`The tensor ${name} lies outside the file.`)
+    if (t.dtype === 'F32') { if (b - a !== count * 4) throw new Error(`The tensor ${name} has the wrong size.`); for (let i = 0; i < count; i++) data[i] = v.getFloat32(body + a + i * 4, true) }
+    else if (t.dtype === 'F16' || t.dtype === 'BF16') {
+      if (b - a !== count * 2) throw new Error(`The tensor ${name} has the wrong size.`)
+      for (let i = 0; i < count; i++) { const h = v.getUint16(body + a + i * 2, true); data[i] = t.dtype === 'F16' ? half(h) : new Float32Array(new Uint32Array([h << 16]).buffer)[0] }
+    } else throw new Error(`A tensor of ${t.dtype}, which is not read here: only float ones are.`)
+    out[name] = { shape: t.shape, dtype: t.dtype === 'F32' ? 'float32' : t.dtype === 'F16' ? 'float16' : 'bfloat16', data }
+  }
+  return out
+}

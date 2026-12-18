@@ -13,6 +13,8 @@ import {
   type DrawingMomentReportBlock,
   type DrawingThemeBlock,
 } from '@/services/lego_blocks/units/drawingHandshakeBlock'
+import { useDrawingWeightsBlock } from '@/components/lego_blocks/hooks/integrations/useDrawingWeightsBlock'
+import DrawingWeightsAskBlock from '@/components/lego_blocks/units/DrawingWeightsAskBlock'
 
 // A vault HTML page, running. The one way the app shows one: the file viewer
 // (HtmlDocumentBlock) and a personal tab's live page both use it.
@@ -149,7 +151,23 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
     } else frame.current?.contentWindow?.postMessage({ tag: DRAWING_FRAME_MESSAGE_BLOCK, theme: wanted.theme, step: wanted.step }, '*')
   }, [speaks, electron, webview, theme, step])
 
+  // a drawing that names a model's weights: the app asks the person, and only after a yes gives the page float tensors
+  const weights = useDrawingWeightsBlock({ html: html ?? "", pagePath: path, webview: webview as never, enabled: electron && !!drawing })
+
   if (electron) {
+    if (webviewSrc && weights.asks.length) return (
+      <div className={`flex flex-col ${className}`}>
+        <DrawingWeightsAskBlock asks={weights.asks} onAnswer={weights.answer} />
+        <webview
+          key={webviewSrc.split('#')[0]}
+          ref={(node: HTMLElement | null) => setWebview(node as LiveHtmlWebviewBlock | null)}
+          src={webviewSrc}
+          partition={HTML_PAGE_WEBVIEW_PARTITION}
+          allowpopups={allowPopups ? true : undefined}
+          className="min-h-0 w-full flex-1"
+        />
+      </div>
+    )
     return webviewSrc ? (
       // A separate WebContents with its own session, so the app's CSP and storage are not the page's.
       // Keyed on the address: a change of step or theme does not reload it.

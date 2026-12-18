@@ -492,6 +492,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   linkedFoldersCodeReadBytes: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:codeReadBytes', id, relPath),
   linkedFoldersCodeReadData: (id: string, relPath: string): Promise<string> => ipcRenderer.invoke('linkedFolders:codeReadData', id, relPath),
   linkedFoldersCodeStat: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:codeStat', id, relPath),
+  // A model checkpoint (.pt, .safetensors) for a drawing the person allowed; read in main under the linked-path check.
+  linkedFoldersCodeReadWeights: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:codeReadWeights', id, relPath),
   linkedFoldersCodeWatch: (id: string, relPath: string): Promise<string> => ipcRenderer.invoke('linkedFolders:codeWatch', id, relPath),
   linkedFoldersCodeUnwatch: (watchId: string) => ipcRenderer.invoke('linkedFolders:codeUnwatch', watchId),
   onLinkedFoldersCodeChanged: (handler: (watchId: string) => void) => {
