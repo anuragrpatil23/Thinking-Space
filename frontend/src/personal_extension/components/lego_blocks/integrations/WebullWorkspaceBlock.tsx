@@ -1,3 +1,4 @@
+import { readPersistedShowArchivedDefaultBlock, writePersistedShowArchivedDefaultBlock, readPersistedArchivedOverridesBlock, writePersistedArchivedOverridesBlock, readPersistedCompanyOrderBlock, writePersistedCompanyOrderBlock } from '@/personal_extension/services/lego_blocks/units/webullWorkspacePrefsBlock'
 import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closedPositionsBlock } from '@/personal_extension/services/lego_blocks/units/webullClosedPositionsBlock'
@@ -232,73 +233,6 @@ function buildCompanyPieDataBlock(companies: WebullCompanyOverviewBlock[]): {
 }
 
 const Webull_SIDE_TABS_COLLAPSED_STORAGE_KEY_BLOCK = 'webull_workspace_side_tabs_collapsed'
-const Webull_COMPANY_ORDER_STORAGE_KEY_BLOCK = 'webull_workspace_company_order_v1'
-const Webull_ARCHIVED_DEFAULT_STORAGE_KEY_BLOCK = 'webull_workspace_show_archived_default_v1'
-const Webull_ARCHIVED_OVERRIDES_STORAGE_KEY_BLOCK = 'webull_workspace_archived_overrides_v1'
-
-function readPersistedShowArchivedDefaultBlock(): boolean {
-  if (typeof window === 'undefined') return false
-  const raw = window.localStorage.getItem(Webull_ARCHIVED_DEFAULT_STORAGE_KEY_BLOCK)
-  if (raw === null) return false
-  return raw === '1'
-}
-
-function writePersistedShowArchivedDefaultBlock(value: boolean): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(Webull_ARCHIVED_DEFAULT_STORAGE_KEY_BLOCK, value ? '1' : '0')
-  } catch {
-    // ignore
-  }
-}
-
-function readPersistedArchivedOverridesBlock(): Record<string, boolean> {
-  if (typeof window === 'undefined') return {}
-  try {
-    const raw = window.localStorage.getItem(Webull_ARCHIVED_OVERRIDES_STORAGE_KEY_BLOCK)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    const out: Record<string, boolean> = {}
-    for (const [ticker, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof value === 'boolean') out[ticker.toUpperCase()] = value
-    }
-    return out
-  } catch {
-    return {}
-  }
-}
-
-function writePersistedArchivedOverridesBlock(overrides: Record<string, boolean>): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(Webull_ARCHIVED_OVERRIDES_STORAGE_KEY_BLOCK, JSON.stringify(overrides))
-  } catch {
-    // ignore
-  }
-}
-
-function readPersistedCompanyOrderBlock(): string[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = window.localStorage.getItem(Webull_COMPANY_ORDER_STORAGE_KEY_BLOCK)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
-  } catch {
-    return []
-  }
-}
-
-function writePersistedCompanyOrderBlock(order: string[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(Webull_COMPANY_ORDER_STORAGE_KEY_BLOCK, JSON.stringify(order))
-  } catch {
-    // ignore quota / disabled storage errors
-  }
-}
 const Webull_WIDE_TABLE_MIN_WIDTH_CLASS_BLOCK = 'min-w-[1360px]'
 type WebullProjectPresetTagsByRootBlock = Record<string, string[]>
 type WebullProjectProgramGroupsByRootBlock = Record<string, OrganizerProgramGroupEntryBlock[]>

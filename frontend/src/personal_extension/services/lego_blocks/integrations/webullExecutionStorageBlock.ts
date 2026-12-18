@@ -1,4 +1,5 @@
 import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
+import { ensureDirBlock } from '@/personal_extension/services/lego_blocks/units/vaultEnsureDirBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import yaml from 'js-yaml'
 import {
@@ -1901,10 +1902,3 @@ function joinPathBlock(...parts: string[]): string {
   return filtered.join('/')
 }
 
-async function ensureDirBlock(fs: VaultFS, path: string): Promise<void> {
-  try {
-    await fs.mkdir(path || '.')
-  } catch {
-    // Folder may already exist depending on runtime implementation.
-  }
-}
