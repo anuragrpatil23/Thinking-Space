@@ -28,8 +28,29 @@ export interface DrawingFlightSetup {
   THREE: DrawingThree
   camera: ThreeNS.Camera
   controls?: DrawingControls | null
-  /** The stage in pixels, and how much of its foot is covered by controls. */
-  stage: () => { w: number; h: number; foot?: number }
+  /** The stage in pixels, and how much of each edge is covered (the kit's bar at the foot, the page's own walls). */
+  stage: () => DrawingStageBlock
+}
+
+/** A stage in pixels, with the bands along its edges that something covers. */
+export interface DrawingStageBlock { w: number; h: number; foot?: number; top?: number; left?: number; right?: number }
+
+/**
+ * The bands of a w × h stage that walls laid over it cover. Each wall (a box
+ * in stage pixels) takes the band along the edge that costs the least of the
+ * stage: a header takes the top, a side panel its side. A wall that covers
+ * nothing of the stage takes nothing. `foot` is what is covered already.
+ */
+export function drawingFreeInsetsBlock(w: number, h: number, walls: { left: number; top: number; right: number; bottom: number }[], foot = 0): { top: number; right: number; foot: number; left: number } {
+  const out = { top: 0, right: 0, foot, left: 0 }
+  for (const b of walls) {
+    const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(w, b.right), btm = Math.min(h, b.bottom)
+    if (r <= l || btm <= t) continue
+    const bands: [keyof typeof out, number, number][] = [['top', btm, btm * w], ['foot', h - t, (h - t) * w], ['left', r, r * h], ['right', w - l, (w - l) * h]]
+    const [side, size] = bands.sort((a, b2) => a[2] - b2[2])[0]
+    out[side] = Math.max(out[side], size)
+  }
+  return out
 }
 
 export interface DrawingFlight {
@@ -77,32 +98,34 @@ export function createDrawingFlightBlock(setup: DrawingFlightSetup): DrawingFlig
       return { p: t.clone().addScaledVector(dir, o.distance ?? now), t, zoom: camera.zoom }
     }
     const box = new THREE.Box3().setFromPoints(corners), t = box.getCenter(new THREE.Vector3())
-    const { w, h, foot = 0 } = setup.stage(), fill = o.fill ?? 0.8, open = Math.max(0.3, 1 - foot / Math.max(1, h))
+    const { w, h, foot = 0, top = 0, left = 0, right: rightBand = 0 } = setup.stage(), fill = o.fill ?? 0.8
+    const open = Math.max(0.3, 1 - (foot + top) / Math.max(1, h)), openW = Math.max(0.3, 1 - (left + rightBand) / Math.max(1, w))
     // the camera's own right and up once it stands on that side
     const right = new THREE.Vector3().crossVectors(camera.up, dir)
     if (right.lengthSq() < 1e-8) right.set(1, 0, 0)
     right.normalize()
     const up = new THREE.Vector3().crossVectors(dir, right), v = new THREE.Vector3()
-    let d = 0, halfW = 0, halfH = 0, zoom = camera.zoom, tall: number
+    let d = 0, halfW = 0, halfH = 0, zoom = camera.zoom, tall: number, wide: number
     const persp = (camera as ThreeNS.PerspectiveCamera).isPerspectiveCamera ? (camera as ThreeNS.PerspectiveCamera) : null
     const tan = persp ? Math.tan((persp.fov * Math.PI) / 360) / persp.zoom : 0, aspect = w / Math.max(1, h)
     for (const c of corners) {
       v.copy(c).sub(t)
       const x = Math.abs(v.dot(right)), y = Math.abs(v.dot(up)), z = v.dot(dir)
       halfW = Math.max(halfW, x); halfH = Math.max(halfH, y)
-      if (persp) d = Math.max(d, z + y / (tan * fill * open), z + x / (tan * aspect * fill))
+      if (persp) d = Math.max(d, z + y / (tan * fill * open), z + x / (tan * aspect * fill * openW))
     }
     if (persp) {
       if (d <= 0) d = o.distance ?? now
-      tall = 2 * d * tan
+      tall = 2 * d * tan; wide = tall * aspect
     } else {
       const ortho = camera as ThreeNS.OrthographicCamera
-      if (halfW || halfH) zoom = Math.min(((ortho.right - ortho.left) / 2) * fill / Math.max(halfW, 1e-9), ((ortho.top - ortho.bottom) / 2) * fill * open / Math.max(halfH, 1e-9))
+      if (halfW || halfH) zoom = Math.min(((ortho.right - ortho.left) / 2) * fill * openW / Math.max(halfW, 1e-9), ((ortho.top - ortho.bottom) / 2) * fill * open / Math.max(halfH, 1e-9))
       d = Math.max(now, halfW, halfH)
-      tall = (ortho.top - ortho.bottom) / zoom
+      tall = (ortho.top - ortho.bottom) / zoom; wide = (ortho.right - ortho.left) / zoom
     }
-    // lift the thing clear of whatever covers the foot of the stage
-    t.addScaledVector(up, (-tall * (foot / Math.max(1, h))) / 2)
+    // move the thing into the part of the stage nothing covers (the foot's bar, the page's walls)
+    t.addScaledVector(up, (-tall * ((foot - top) / Math.max(1, h))) / 2)
+    if (left || rightBand) t.addScaledVector(right, (-wide * ((left - rightBand) / Math.max(1, w))) / 2)
     return { p: t.clone().addScaledVector(dir, d), t, zoom }
   }
 
