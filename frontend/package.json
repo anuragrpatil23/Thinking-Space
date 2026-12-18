@@ -61,6 +61,8 @@
     "@excalidraw/excalidraw": "^0.18.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@mozilla/readability": "^0.6.0",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-select": "^2.1.0",
     "@radix-ui/react-slot": "^1.1.0",
@@ -68,6 +70,7 @@
     "@radix-ui/react-toolbar": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.12",
     "@uiw/react-codemirror": "^4.25.4",
+    "@zip.js/zip.js": "^2.27.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "dexie": "^4.3.0",
@@ -96,7 +99,8 @@
     "tailwind-merge": "^2.5.0",
     "thinking-orbs": "^0.3.1",
     "three": "0.187.0",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@capacitor-community/electron": "^5.0.1",

@@ -530,6 +530,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   tabSecretSave: (tab: string, name: string, value: string, host: string) => ipcRenderer.invoke('tabSecrets:save', tab, name, value, host),
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),
   tabSecretRequest: (input: { tab: string; name: string; url: string; method?: string; headers?: Record<string, string>; body?: string }) => ipcRenderer.invoke('tabSecrets:request', input),
+  // A tab's documents, read in main's sandboxed reader window. Passwords go in, never come out.
+  tabDocumentRead: (input: { tab: string; kind: 'pdf' | 'sheet' | 'zip'; vaultRoot?: string; path?: string; bytes?: Uint8Array; passwords?: 'saved' }) => ipcRenderer.invoke('tabDocuments:read', input),
+  tabDocumentPasswords: (tab: string) => ipcRenderer.invoke('tabDocuments:passwords', tab),
+  tabDocumentPasswordAdd: (tab: string, label: string, value: string, verify?: { vaultRoot: string; path: string }) => ipcRenderer.invoke('tabDocuments:passwordAdd', tab, label, value, verify),
+  tabDocumentPasswordRemove: (tab: string, label: string) => ipcRenderer.invoke('tabDocuments:passwordRemove', tab, label),
+  tabDocumentPasswordImport: (tab: string, vaultRoot: string, path: string, columns: { label: string; value: string }) => ipcRenderer.invoke('tabDocuments:passwordImport', tab, vaultRoot, path, columns),
   githubSourceResolve: (name: string, branch: string) => ipcRenderer.invoke('githubSource:resolve', name, branch),
   githubSourceKeepOnly: (repos: unknown) => ipcRenderer.invoke('githubSource:keepOnly', repos),
   githubSourceDescribe: (repo: unknown, relPath: string) => ipcRenderer.invoke('githubSource:describe', repo, relPath),

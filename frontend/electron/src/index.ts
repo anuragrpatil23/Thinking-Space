@@ -52,7 +52,7 @@ import {
   type LibraryGaleSearchPayload,
 } from './lego_blocks/libraryGaleBlock';
 import { libraryValueLineIssuesBlock, libraryValueLineReportBlock } from './lego_blocks/libraryValueLineBlock';
-import { clearTabSecretBlock, readTabSecretStatusBlock, requestWithTabSecretBlock, saveTabSecretBlock, type TabSecretRequestBlock } from './lego_blocks/tabSecretStoreBlock';
+import { registerTabServicesIpcBlock } from './lego_blocks/tabServicesIpcBlock';
 import { clearLibraryCardBlock, saveLibraryCardBlock } from './lego_blocks/librarySessionBlock';
 import { earningsCallGetBlock, earningsCallsListBlock } from './lego_blocks/earningsCallsBlock';
 import { yahooOptionsChainBlock } from './lego_blocks/yahooOptionsBlock';
@@ -1702,15 +1702,8 @@ const claudeSessionTabs = createClaudeSessionTabsBlock({
 ipcMain.handle('claudeSessions:list', async () => claudeSessionTabs.list());
 ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => claudeSessionTabs.show(id));
 
-// Secrets a personal tab saves (docs/contracts/SECURITY.md): each is bound to one host,
-// main alone uses it, and the renderer never reads a value back.
-ipcMain.handle('tabSecrets:status', async (_event, tab: unknown, name: unknown) => readTabSecretStatusBlock(tab, name));
-ipcMain.handle('tabSecrets:save', async (_event, tab: unknown, name: unknown, value: unknown, host: unknown) => saveTabSecretBlock(tab, name, value, host));
-ipcMain.handle('tabSecrets:clear', async (_event, tab: unknown, name: unknown) => clearTabSecretBlock(tab, name));
-ipcMain.handle('tabSecrets:request', async (_event, input: TabSecretRequestBlock) => {
-  if (!input || typeof input !== 'object') throw new Error('tabSecrets:request needs a request.');
-  return requestWithTabSecretBlock(input, assertPublicFetchUrlBlock);
-});
+// A personal tab's secrets and documents (docs/contracts/SECURITY.md).
+registerTabServicesIpcBlock({ scheme: myCapacitorApp.getCustomURLScheme(), appDir: path.join(app.getAppPath(), 'app'), assertPublicFetchUrl: assertPublicFetchUrlBlock });
 ipcMain.handle('githubSource:resolve', async (_event, name: unknown, branch: unknown) => githubLinkedSourceMainBlock.resolve(name, branch));
 ipcMain.handle('githubSource:keepOnly', async (_event, repos: unknown) => githubLinkedSourceMainBlock.keepOnly(repos));
 ipcMain.handle('githubSource:describe', async (_event, repo: unknown, relPath: unknown) => githubLinkedSourceMainBlock.describe(repo, relPath));
