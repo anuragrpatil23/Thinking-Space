@@ -12,7 +12,7 @@ import { recordDrawingAnswersBlock } from './drawingRecordBlock'
 import type { DrawingModelDataBlock } from '../units/drawingModelBlock'
 import { readDiagramTextOrch, resolveDiagramFolderOrch, setDiagramCodeReposBlock } from '@/services/orchestrators/diagramDataSourceOrch'
 import { loadModelDiagramOrch, resolveModelOrch } from '@/services/orchestrators/modelDiagramsOrch'
-import { createDiskCodeReposBlock } from './drawingCodeReposBlock'
+import { createDiskCodeReposBlock, drawingWeightsFromRepoBlock } from './drawingCodeReposBlock'
 import type { DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
@@ -23,6 +23,7 @@ import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChrome
 
 declare const __THINKSPC_DRAWING_KIT__: string | undefined
 declare const __THINKSPC_DRAWING_MODEL__: string | undefined
+declare const __THINKSPC_DRAWING_TRANSFORMER__: string | undefined
 
 const KIT_FILE = 'drawing-kit.js'
 const PARTS = '.html-parts'
@@ -124,7 +125,7 @@ export function createDrawingToolsBlock(vaultRoot: string): DrawingToolsBlock {
     return { name, folder: hits[0], source: path.join(hits[0], `${name}.html`), concepts: path.dirname(path.dirname(hits[0])) }
   }
 
-  const pack = async (d: Found, newKit = false): Promise<DrawingPackResult> => {
+  const pack = async (d: Found, newKit = false, standalone = false): Promise<DrawingPackResult> => {
     const notes: string[] = [], within = path.dirname(d.folder), kitFile = path.join(d.folder, KIT_FILE)
     const html = fs.readFileSync(d.source, 'utf8')
     if (html.includes(KIT_FILE) && (newKit || !isFile(kitFile))) { fs.writeFileSync(kitFile, kitSource()); notes.push(`the kit of this thinkspc was put in as ${KIT_FILE}; rebuilds keep it`) }
@@ -142,6 +143,20 @@ export function createDrawingToolsBlock(vaultRoot: string): DrawingToolsBlock {
     if (models.length) {
       if (typeof __THINKSPC_DRAWING_MODEL__ === 'undefined' || !__THINKSPC_DRAWING_MODEL__) throw new Error('This build of thinkspc carries no model part for kit.model.')
       got.html = withDrawingModelsBlock(got.html, models, __THINKSPC_DRAWING_MODEL__)
+    }
+    // the runner of a page that uses kit.transformer; its weights only in a standalone page, never in the vault
+    const transformers = [...html.matchAll(/kit\.transformer\(\s*\{([^}]*)\}/g)].map((m) => ({ name: /\bname\s*:\s*(['"`])([^'"`]+)\1/.exec(m[1])?.[2], weights: /\bweights\s*:\s*(['"`])([^'"`]+)\1/.exec(m[1])?.[2] }))
+    if (transformers.length) {
+      if (typeof __THINKSPC_DRAWING_TRANSFORMER__ === 'undefined' || !__THINKSPC_DRAWING_TRANSFORMER__) throw new Error('This build of thinkspc carries no runner for kit.transformer.')
+      let tags = `<script>${__THINKSPC_DRAWING_TRANSFORMER__.replace(/<\/script/gi, '<\\/script')}</script>\n`
+      for (const t of standalone ? transformers : []) {
+        if (!t.name || !t.weights) throw new Error("kit.transformer needs its name and weights written out: kit.transformer({ name: 'maths-30m', weights: 'Learn-AI:math-world/data/runs/maths-30m/final.pt' }).")
+        const w = await drawingWeightsFromRepoBlock(t.name, t.weights)
+        tags = `<script type="application/octet-stream" data-drawing-weights="${t.name}">${Buffer.from(w.bytes).toString('base64')}</script>\n${tags}`
+        got.parts.push({ name: `the model ${t.name}`, bytes: Math.ceil(w.bytes.length * 4 / 3) }); notes.push(w.note)
+      }
+      if (!standalone) notes.push('kit.transformer: no weights in this page, so its model answers only in a page built with --standalone (written outside the vault)')
+      got.html = got.html.replace(/<script\b/i, (m) => tags + m)
     }
     // the recorded answers of a page that uses kit.answers (made by build, kept beside the page)
     const answers = path.join(d.folder, `${d.name}.answers.gz`)
@@ -237,7 +252,17 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       try { notes.push(...await recordDrawingAnswersBlock(page, path.join(d.folder, `${d.name}.answers.gz`), { chrome: input.chrome, again: input.again, limit: VAULT_LIMIT, outside: path.join(os.homedir(), 'Downloads') })) }
       finally { fs.rmSync(tmp, { recursive: true, force: true }) }
     }
-    const got = await pack(d, input.kit === 'latest'), bytes = Buffer.byteLength(got.html)
+    const got = await pack(d, input.kit === 'latest', !!input.standalone), bytes = Buffer.byteLength(got.html)
+    // a page with a model's weights inside never goes in the vault: the weights stay in their repo
+    if (input.standalone) {
+      const away = input.to && path.relative(vaultRoot, path.resolve(input.to)).startsWith('..') ? path.resolve(input.to) : path.join(os.homedir(), 'Downloads')
+      fs.mkdirSync(away, { recursive: true })
+      const file = path.join(away, `${d.name}.html`), part = path.join(away, `.${d.name}.${process.pid}.part`)
+      fs.writeFileSync(part, got.html); fs.renameSync(part, file)
+      return { path: file, report: [`Built ${file}, with the model inside, outside the vault (a page that carries weights never goes in it)`,
+        `${kb(bytes)}: ${got.parts.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((p) => `${p.name} ${kb(p.bytes)}`).join(', ')}`,
+        ...got.notes.map((n) => `- ${n}`), ...notes.map((n) => `- ${n}`)].join('\n') }
+    }
     got.notes.push(...notes)
     const inVault = !path.relative(vaultRoot, path.resolve(out)).startsWith('..'), over = inVault && bytes > VAULT_LIMIT
     if (over) out = path.join(os.homedir(), 'Downloads')

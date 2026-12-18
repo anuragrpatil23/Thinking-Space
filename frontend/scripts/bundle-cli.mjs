@@ -87,6 +87,11 @@ const modelPart = await build({
   legalComments: 'none',
 });
 const MODEL_PART = modelPart.outputFiles[0].text;
+// The transformer part (kit.transformer): the runner as a worker's script, and what starts it.
+const iife = async (entry, define = {}) => (await build({ entryPoints: [resolve(FRONTEND, entry)], bundle: true, write: false, format: 'iife', target: 'es2021', minify: true, legalComments: 'none', define })).outputFiles[0].text;
+const WORKER = await iife('src/services/lego_blocks/integrations/drawingTransformerWorkerBlock.ts');
+const TRANSFORMER_PART = await iife('src/services/lego_blocks/integrations/drawingTransformerEntryBlock.ts', { __THINKSPC_TRANSFORMER_WORKER__: JSON.stringify(WORKER) });
+console.log(`[bundle-cli] drawing kit transformer part: ${(TRANSFORMER_PART.length / 1024).toFixed(1)} KB`);
 if (/from ["']three["']|REVISION/.test(MODEL_PART)) throw new Error('The model part of the drawing kit must hold no three.js.');
 console.log(`[bundle-cli] drawing kit model part: ${(MODEL_PART.length / 1024).toFixed(1)} KB`);
 
@@ -123,6 +128,7 @@ const result = await build({
     __THINKSPC_SKILLS__: JSON.stringify(SKILLS),
     __THINKSPC_DRAWING_KIT__: JSON.stringify(KIT),
     __THINKSPC_DRAWING_MODEL__: JSON.stringify(MODEL_PART),
+    __THINKSPC_DRAWING_TRANSFORMER__: JSON.stringify(TRANSFORMER_PART),
     // Shared code reads Vite's build-time env (e.g. staticWebBuildBlock); the
     // CLI is not a Vite build, so every flag there is simply unset.
     'import.meta.env': '{}',

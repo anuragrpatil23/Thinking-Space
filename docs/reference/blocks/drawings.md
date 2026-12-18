@@ -54,6 +54,13 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **A file page cannot read a server on this computer** unless the server allows it. While recording, and only for the address the page names, build's own Chrome adds that permission header. The app's rules are not touched.
 - The scanner (1 MB an answer as float32) came to about 0.5 MB an answer with its numbers stored as 16-bit floats and gzipped. A neuron's brightness moves by under half a step in 255.
 
+## kit.transformer: the model inside the page
+
+- **A plain transformer in JavaScript** (`transformerRunBlock`): float32, one sequence, a key/value cache for greedy answers, and every inner number on request (neurons after GELU, each head's output and what it adds, attention, the stream, the per-layer readout). Checked against PyTorch on a tiny model saved by Learn-AI's own `model.py` (`tests/fixtures/transformer`). Plain JavaScript was measured first and is enough for the 30M model: about 0.7 s a question.
+- **In a worker** (`drawingTransformerWorkerBlock`, started from text by `drawingTransformerEntryBlock`), so drawing goes on: the scanner copy kept 58 frames a second while answering, its longest pause 90 ms.
+- **The checkpoint is read as data** (`torchCheckpointBlock`): the zip, then a pickle reader that knows plain values, OrderedDict and the tensor rebuild and refuses every other class by name. Nothing in the file runs.
+- **Weights never go in the vault.** `build --standalone` reads them from the linked code folder through the same path check as every linked read (`drawingCodeReposBlock`), packs them as 16-bit floats (`drawingWeightsBlock`, with the checkpoint's sha256) and writes the page outside the vault. In the app, giving a page the weights would need a new way through the main process; that is not built (see the notes).
+
 ## In the app: one live page, and the handshake
 
 - **`LiveHtmlPageBlock` is the one way the app shows a vault HTML page that runs.** The file view (`HtmlDocumentBlock`) and the Textbooks tab both use it. Desktop: a webview in its own partition, served from the page's folder, or a `data:` copy when no folder can be served. Web: a blob frame with `sandbox="allow-scripts allow-forms allow-popups"`, never the app's origin.

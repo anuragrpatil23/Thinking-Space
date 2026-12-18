@@ -5,7 +5,7 @@
 // port is empty and the call is refused.
 
 export type DrawingNewInput = { name: string; to?: string; in?: string; title?: string; three?: string }
-export type DrawingBuildInput = { name: string; to?: string; in?: string; kit?: string; again?: boolean; chrome?: string }
+export type DrawingBuildInput = { name: string; to?: string; in?: string; kit?: string; again?: boolean; chrome?: string; standalone?: boolean }
 export type DrawingCheckInput = { name: string; in?: string; size?: string; steps?: string; press?: string; themes?: string; cover?: string; out?: string; chrome?: string; quick?: boolean }
 /** `report` is what a person or a model reads; the command prints it as it is. */
 export interface DrawingToolResult { report: string; path: string }

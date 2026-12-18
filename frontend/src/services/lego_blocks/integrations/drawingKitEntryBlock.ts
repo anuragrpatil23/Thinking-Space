@@ -10,6 +10,13 @@ import { drawingFramesBlock, drawingFullScreenBlock, drawingStylesBlock, drawing
 import { placeModelDiagramLabelsBlock } from '../units/modelDiagramLabelsBlock'
 import type { DrawingModelPart } from './drawingModelEntryBlock'
 import { createDrawingAnswersBlock } from '../units/drawingAnswersBlock'
+import type { DrawingTransformerPart } from './drawingTransformerEntryBlock'
+
+const transformerPart = (): DrawingTransformerPart => {
+  const part = (window as unknown as { __thinkspcDrawingTransformer?: DrawingTransformerPart }).__thinkspcDrawingTransformer
+  if (!part) throw new Error('kit.transformer works in the page thinkspc drawing build (or check) makes: it puts the runner in.')
+  return part
+}
 
 // kit.model lives in its own script, which build puts in only a page that uses it
 const modelPart = (): DrawingModelPart => {
@@ -37,6 +44,8 @@ const kit = {
   model: async (...a: Parameters<DrawingModelPart['model']>) => modelPart().model(...a),
   /** One question, answered by the model in the page, a server already running, or the recorded answers, and told which. */
   answers: createDrawingAnswersBlock,
+  /** A small transformer run in a worker: `kit.transformer({ name, weights: '<repo>:<checkpoint>' })`. Its weights are in a page built with --standalone. */
+  transformer: (...a: Parameters<DrawingTransformerPart['open']>) => transformerPart().open(...a),
   /** A model's numbers for one input, as plain data: no three.js needed. */
   modelNumbers: (...a: Parameters<DrawingModelPart['numbers']>) => modelPart().numbers(...a),
 }

@@ -126,6 +126,18 @@ const { answer, from } = await answers.ask({ a: 'What is 4 + 3?' })            /
 - The server is looked for when the page opens and when the reader comes back to it, never on a timer. `answers.on(live => ...)` tells you when that changes.
 - `build` records the inputs on `record` that are not recorded yet, from the live source, into `<name>.answers.gz` beside the page, and packs them in. `--again` records them all afresh. It prints the size and what the storage lost. Nothing a drawing puts in the vault may pass 20 MB: which answers to keep is yours to choose.
 
+## A small model inside the page
+
+A plain transformer (LayerNorm blocks, rotary positions, a GELU MLP, tied tables; Learn-AI's `math-world/model.py`) runs in the page, in a worker, so drawing never waits:
+```js
+const net = kit.transformer({ name: 'maths-30m', weights: 'Learn-AI:math-world/data/runs/maths-30m/final.pt' })
+if (await net.ready()) {                                   // false when this page carries no weights
+  const more = await net.generate(ids, { end: 1, max: 100 })  // greedy
+  const t = await net.forward(ids, ['mlp', 'head_out', 'pattern', 'resid', 'lens'])   // everything inside, per layer
+}
+```
+Give it to `kit.answers` as `model: { ready: net.ready, ask, about }` and the page needs no server. The weights never go in the vault: `thinkspc drawing build <name> --standalone` reads the checkpoint from the linked code folder, read only, and writes a page with the model inside outside the vault (Downloads, or `--to` a folder outside it). They travel as 16-bit floats, half the room; say so where numbers are compared. Work you do on the main thread between steps (sorting, sums over many arrays) should let the page draw: `await new Promise(r => setTimeout(r))` now and then.
+
 ## Telling others what is in it
 
 The app and `check` ask the page for its moments: the places worth going to. Steps, views, and points in a timeline are all moments. The kit fills this in from your steps. Without the kit, or with no steps, write it by hand; every field is optional, and a page without it works in full.
