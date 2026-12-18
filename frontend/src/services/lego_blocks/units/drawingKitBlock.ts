@@ -6,7 +6,7 @@
 // docs/reference/blocks/drawings.md.
 
 import type * as ThreeNS from 'three'
-import { createDrawingFlightBlock, type DrawingControls, type DrawingLook, type DrawingLookOptions } from './drawingKitCameraBlock'
+import { createDrawingFlightBlock, drawingFreeInsetsBlock, type DrawingControls, type DrawingLook, type DrawingLookOptions, type DrawingStageBlock } from './drawingKitCameraBlock'
 import { createDrawingLabelsBlock, type DrawingLabel, type DrawingLabelAt, type DrawingLabelOptions } from './drawingKitLabelsBlock'
 import type { DrawingThree } from './drawingKitShapesBlock'
 import { drawingFramesBlock, drawingFullScreenBlock, drawingHashBlock, drawingStylesBlock, drawingThemeBlock } from './drawingKitStageBlock'
@@ -68,6 +68,11 @@ export interface DrawingOptions {
   links?: boolean
   /** false: no keys. */
   keys?: boolean
+  /**
+   * The page's own things laid over the stage (a header, a panel) or in the scene: titles keep
+   * off them, and a page element also takes its band of the stage out of every camera fit.
+   */
+  avoid?: () => (Element | ThreeNS.Object3D)[]
 }
 
 interface Tween { k: number; seconds: number; draw: (k: number) => void; done: () => void }
@@ -117,10 +122,19 @@ export function createDrawingBlock(o: DrawingOptions) {
     big.setAttribute('aria-pressed', String(full.on))
   }
 
-  const stage = () => ({ w: el.clientWidth || innerWidth, h: el.clientHeight || innerHeight, foot: overStage && moments.length ? Math.min(bar.offsetHeight + 24, el.clientHeight * 0.45) : 0 })
+  const stage = (): DrawingStageBlock => {
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, foot = overStage && moments.length ? Math.min(bar.offsetHeight + 24, el.clientHeight * 0.45) : 0
+    const walls = (o.avoid?.() ?? []).filter((x): x is Element => x instanceof Element)
+    if (!walls.length) { el.dataset.drawingFree = `0 0 ${foot} 0`; return { w, h, foot } }
+    const at = el.getBoundingClientRect()
+    const free = drawingFreeInsetsBlock(w, h, walls.filter((x) => x.checkVisibility?.() ?? true).map((x) => { const r = x.getBoundingClientRect(); return { left: r.left - at.left, top: r.top - at.top, right: r.right - at.left, bottom: r.bottom - at.top } }), foot)
+    // what is left of the stage once the bar and the walls are taken away: check's cover is that part
+    el.dataset.drawingFree = `${free.top} ${free.right} ${free.foot} ${free.left}`
+    return { w, h, ...free }
+  }
   const flight = createDrawingFlightBlock({ THREE, camera, controls, stage })
   const during = (steps: DrawingLabelOptions['steps']) => steps === undefined || (Array.isArray(steps) ? steps : [steps]).some((s) => indexOf(s) === now)
-  const labels = createDrawingLabelsBlock({ THREE, camera, el, during, avoid: () => (overStage ? [words, row] : []), still: () => calm.matches, onChange: () => frames.draw() })
+  const labels = createDrawingLabelsBlock({ THREE, camera, el, during, avoid: () => [...(overStage ? [words, row] : []), ...(o.avoid?.() ?? [])], still: () => calm.matches, onChange: () => frames.draw() })
   el.insertBefore(labels.layer, canvas.parentElement === el ? canvas.nextSibling : null)
 
   // ---- frames: one is drawn when something asked for it, and the next only while something still moves

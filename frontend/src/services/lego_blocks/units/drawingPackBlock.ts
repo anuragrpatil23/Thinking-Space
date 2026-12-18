@@ -132,7 +132,11 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
     if (/^(data|blob):|^#/i.test(m[2])) return m[0]
     const p = isUrl(m[2]) ? placeOfUrl(m[2]) : ({ ...from, path: join(from.path, m[2]) } as Place)
     const got = p && (await readPlace(p).catch(() => null))
-    return got ? `url(${dataUrl(got.place.path, got.bytes)})${m[3] ?? ''}` : m[0]
+    if (!got) return m[0]
+    // a font or picture a style names goes in as data: count that, under its package
+    const packed = dataUrl(got.place.path, got.bytes)
+    count(got.place.kind === 'package' ? `${got.place.name}@${got.place.version}` : got.place.path, packed.length)
+    return `url(${packed})${m[3] ?? ''}`
   })
 
   const rewriteImports = async (code: string, from: Place): Promise<string> => {

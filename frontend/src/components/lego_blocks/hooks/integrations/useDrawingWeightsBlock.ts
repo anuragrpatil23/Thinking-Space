@@ -117,7 +117,7 @@ export function useDrawingWeightsBlock(o: { html: string; pagePath: string | und
         for (let i = 0; i < count; i++) {
           if (!showing()) return
           const script = drawingWeightsSliceScriptBlock(name, i, count, toBase64(bytes.subarray(i * SLICE, (i + 1) * SLICE)))
-          if (script) await w.executeJavaScript!(script).catch(() => undefined)
+          if (script) { try { await w.executeJavaScript!(script) } catch { return /* not loaded yet, or gone: the next dom-ready gives again */ } }
         }
       }
     })() }

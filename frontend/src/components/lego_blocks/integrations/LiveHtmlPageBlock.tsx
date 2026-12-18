@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -142,14 +142,31 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
 
   // ---- the app asks: a theme from the list, a whole step, and nothing else
   const theme = drawing?.theme, step = drawing?.step
+  const wantedRef = useRef({ theme, step })
+  wantedRef.current = { theme, step }
+  // A webview throws (it does not reject) when called before its first dom-ready, and a throw
+  // inside an effect takes the whole app down. So: call it only after dom-ready, and a theme
+  // or step asked for before then is sent at dom-ready instead of being dropped.
+  const guestReady = useRef(false), missed = useRef(false)
+  const sendToGuest = useCallback((target: LiveHtmlWebviewBlock) => {
+    const { theme: t, step: s } = wantedRef.current
+    const script = drawingCommandScriptBlock({ theme: t, step: s !== lastStep.current ? s : null })
+    if (!script) return
+    if (!guestReady.current) { missed.current = true; return }
+    try { target.executeJavaScript?.(script).catch(() => undefined) } catch { missed.current = true }
+  }, [])
+  useEffect(() => {
+    if (!speaks || !electron || !webview) return
+    guestReady.current = false; missed.current = false
+    const onReady = () => { guestReady.current = true; if (missed.current) { missed.current = false; sendToGuest(webview) } }
+    webview.addEventListener('dom-ready', onReady)
+    return () => { guestReady.current = false; webview.removeEventListener('dom-ready', onReady) }
+  }, [speaks, electron, webview, sendToGuest])
   useEffect(() => {
     if (!speaks) return
-    const wanted = { theme, step: step !== lastStep.current ? step : null }
-    if (electron) {
-      const script = drawingCommandScriptBlock(wanted)
-      if (script && webview) webview.executeJavaScript?.(script).catch(() => { /* not loaded yet: it opened at its start step */ })
-    } else frame.current?.contentWindow?.postMessage({ tag: DRAWING_FRAME_MESSAGE_BLOCK, theme: wanted.theme, step: wanted.step }, '*')
-  }, [speaks, electron, webview, theme, step])
+    if (electron) { if (webview) sendToGuest(webview) }
+    else frame.current?.contentWindow?.postMessage({ tag: DRAWING_FRAME_MESSAGE_BLOCK, theme, step: step !== lastStep.current ? step : null }, '*')
+  }, [speaks, electron, webview, theme, step, sendToGuest])
 
   // a drawing that names a model's weights: the app asks the person, and only after a yes gives the page float tensors
   const weights = useDrawingWeightsBlock({ html: html ?? "", pagePath: path, address: webviewSrc ? webviewSrc.split("#")[0] : null, webview: webview as never, enabled: electron && !!drawing })

@@ -444,7 +444,13 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         await js(`(() => { const s = document.createElement('style'); s.textContent = '.kit-bar{display:none!important}'; document.head.append(s) })()`)
         const stage = await stageOf()
         await settle(stage)
-        const box = stage ?? { x: 0, y: 0, width: W, height: H }
+        let box = stage ?? { x: 0, y: 0, width: W, height: H }
+        // the drawing only: the kit records which bands of its stage are covered (its bar, the page's walls)
+        const free = (await js<string | null>(`document.querySelector('[data-drawing-stage]')?.dataset.drawingFree ?? null`).catch(() => null))?.split(' ').map(Number)
+        if (stage && free?.length === 4 && free.every((n) => n >= 0)) {
+          const [top, right, foot, left] = free, cut = { x: box.x + left, y: box.y + top, width: box.width - left - right, height: box.height - top - foot }
+          if (cut.width >= box.width * 0.3 && cut.height >= box.height * 0.3) box = cut
+        }
         fs.writeFileSync(path.join(coverTo, 'cover.jpg'), await shoot(box, 600 / box.width, 'jpeg'))
         fs.writeFileSync(path.join(coverTo, 'cover.json'), JSON.stringify({ title: (await js<string>('document.title').catch(() => '')).trim().slice(0, 200) }) + '\n')   // the shelf shows it over the map's line
         f.notes.push(`cover: ${path.join(coverTo, 'cover.jpg')}`)

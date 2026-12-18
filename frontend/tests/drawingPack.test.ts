@@ -70,6 +70,16 @@ describe('packing a drawing', () => {
     expect(parts.find((p) => p.name === 'data.json')!.bytes).toBe(5002)
     expect(parts.reduce((a, p) => a + p.bytes, 0)).toBe(bytes(html).length)
   })
+
+  it('counts a font a linked stylesheet packs, under its package', async () => {
+    const font = 'F'.repeat(30000), css = "@font-face{font-family:P;src:url(./files/p.woff2) format('woff2')}"
+    const { html, parts } = await pack('<!doctype html><html><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css"><p>x</p></html>', {}, {
+      '@fontsource/ibm-plex-sans@5.2.8/latin-400.css': css, '@fontsource/ibm-plex-sans@5.2.8/files/p.woff2': font,
+    })
+    expect(html).toContain('data:font/woff2;base64,')
+    expect(parts.find((p) => p.name === '@fontsource/ibm-plex-sans@5.2.8')!.bytes).toBeGreaterThan(40000)
+    expect(parts.reduce((a, p) => a + p.bytes, 0)).toBeLessThanOrEqual(bytes(html).length)
+  })
 })
 
 it('reads the files of an npm package', () => {

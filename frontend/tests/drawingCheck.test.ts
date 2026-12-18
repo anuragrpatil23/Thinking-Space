@@ -39,6 +39,11 @@ describe('the command', () => {
   it('reads the spaced form and the name with no flag', () => {
     expect(resolveCommandShortcut('drawing', ['new', 'jet-engine', '--to', 'x'])).toMatchObject({ command: 'drawing.new', args: ['--name', 'jet-engine', '--to', 'x'] })
     expect(resolveCommandShortcut('drawing.check', ['--name', 'a'])).toMatchObject({ command: 'drawing.check', args: ['--name', 'a'] })
+    // every form a session has typed: flags before the word, after the name, or the dotted name
+    expect(resolveCommandShortcut('drawing', ['--to', 'x', 'new', 'jet-engine'])).toMatchObject({ command: 'drawing.new', args: ['--name', 'jet-engine', '--to', 'x'] })
+    expect(resolveCommandShortcut('drawing', ['build', 'a', '--kit', 'latest'])).toMatchObject({ command: 'drawing.build', args: ['--name', 'a', '--kit', 'latest'] })
+    expect(resolveCommandShortcut('drawing', ['--quick', 'check', 'a'])).toMatchObject({ command: 'drawing.check', args: ['--name', 'a', '--quick'] })
+    expect(resolveCommandShortcut('drawing.new', ['a', '--to', 'x'])).toMatchObject({ command: 'drawing.new', args: ['--name', 'a', '--to', 'x'] })
     expect(resolveCommandShortcut('skill', ['list'])).toMatchObject({ command: 'skill.list', args: [] })
     expect(resolveCommandShortcut('done', ['--uuid', 'x']).command).toBe('task.update_status')
   })
