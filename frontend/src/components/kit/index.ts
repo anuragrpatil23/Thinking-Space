@@ -31,6 +31,7 @@ export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/l
 // ── A board on a canvas, and what is selected on it ──
 export { default as BoardPageBlock } from '@/components/lego_blocks/units/ui/BoardPageBlock'
 export { BoardSheetBlock, useBoardDotsBlock } from '@/components/lego_blocks/units/ui/BoardSheetBlock'
+export { centreOnBoardBlock } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 export { LinkedBoardBlock, type LinkedBoardBoxBlock, type BoardFillBlock } from '@/components/lego_blocks/units/ui/LinkedBoardBlock'
 export { layoutLinkedBoardBlock, type LinkedBoardNodeBlock, type LinkedBoardLayoutBlock } from '@/services/lego_blocks/units/linkedBoardLayoutBlock'
 export { InspectorPanelBlock, InspectorSectionBlock, InspectorLinksBlock, type InspectorLinkBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
