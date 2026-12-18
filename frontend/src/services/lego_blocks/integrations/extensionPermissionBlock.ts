@@ -45,10 +45,6 @@ const PERMISSION_TO_CAPABILITIES: Record<string, CapabilityName[]> = {
     'tools.excalidraw.preview',
     'tools.excalidraw.format',
   ],
-  'tools:pdf': [
-    'tools.pdf.preview',
-    'tools.pdf.convert',
-  ],
   'tools:transcript': [
     'tools.transcript.preview',
     'tools.transcript.clean_save',

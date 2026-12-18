@@ -44,7 +44,7 @@ export function buildExtensionBuilderPromptBlock(intent: string): ExtensionBuild
       '  "featureId": "kebab-case-id",',
       '  "name": "Display Name",',
       '  "description": "Short description",',
-      '  "permissions": ["organizer:read" | "organizer:write" | "tools:pdf" | "tools:transcript" | "tools:excalidraw"],',
+      '  "permissions": ["organizer:read" | "organizer:write" | "tools:transcript" | "tools:excalidraw"],',
       '  "actions": [{',
       '    "id": "kebab-case",',
       '    "label": "Button label",',

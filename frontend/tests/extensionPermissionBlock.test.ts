@@ -7,9 +7,9 @@ import {
 
 describe('extensionPermissionBlock', () => {
   it('normalizes extension permission scopes deterministically', () => {
-    expect(normalizeExtensionPermissionsBlock([' organizer:read ', 'organizer:read', 'tools:pdf'])).toEqual([
+    expect(normalizeExtensionPermissionsBlock([' organizer:read ', 'organizer:read', 'tools:transcript'])).toEqual([
       'organizer:read',
-      'tools:pdf',
+      'tools:transcript',
     ])
   })
 
@@ -39,7 +39,7 @@ describe('extensionPermissionBlock', () => {
   })
 
   it('returns deterministic required permission scope for mapped capabilities', () => {
-    expect(getRequiredPermissionsForCapabilityBlock('tools.pdf.convert')).toEqual(['tools:pdf'])
+    expect(getRequiredPermissionsForCapabilityBlock('tools.transcript.preview')).toEqual(['tools:transcript'])
   })
 })
 
