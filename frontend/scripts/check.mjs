@@ -32,7 +32,9 @@ const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
   let out = ''
   child.stdout.on('data', (d) => { out += d })
   child.stderr.on('data', (d) => { out += d })
-  child.on('close', (code) => {
+  child.on('error', (error) => { out += `could not start ${cmd}: ${error.message}\n` })
+  child.on('close', (code, signal) => {
+    if (!out.trim()) out = `ended with ${signal ? `signal ${signal}` : `exit code ${code}`} and printed nothing`
     const secs = ((Date.now() - t0) / 1000).toFixed(1)
     const tests = out.match(/Tests\s+(\d+ passed[^\n]*)/)
     console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name.padEnd(15)} ${secs.padStart(5)} s${tests ? `  ${tests[1].trim()}` : ''}`)
