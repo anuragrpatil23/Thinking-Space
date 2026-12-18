@@ -57,6 +57,9 @@ export default tseslint.config(
       // they have been built, and were 1,288 of the 1,295 errors lint once reported.
       'src/personal_extension/*/assets/generated/**',
       'tests/.model-diagram-check/**',
+      // Vite and Vitest write these for a moment while loading a config; when check runs lint beside the tests,
+      // lint could list one and fail to read it once it was gone.
+      '**/*.timestamp-*.mjs',
     ],
   },
   js.configs.recommended,
