@@ -149,6 +149,8 @@ async function shoot(opts) {
   }
 }
 
+const FAINT = 16
+
 async function compare(dirA, dirB) {
   const names = readdirSync(dirA).filter((n) => n.endsWith('.png') && !n.endsWith('.diff.png') && existsSync(join(dirB, n)))
   if (names.length === 0) throw new Error('No screenshots with the same name in both folders.')
@@ -167,19 +169,27 @@ async function compare(dirA, dirB) {
         const pa = pixels(ia), pb = pixels(ib)
         const diff = new OffscreenCanvas(w, h), dx = diff.getContext('2d'), out = dx.createImageData(w, h)
         let differ = 0
+        let worst = 0
         for (let i = 0; i < pa.length; i += 4) {
           const d = Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2])
           const grey = (pa[i] + pa[i + 1] + pa[i + 2]) / 3
+          const most = Math.max(Math.abs(pa[i] - pb[i]), Math.abs(pa[i + 1] - pb[i + 1]), Math.abs(pa[i + 2] - pb[i + 2]))
+          if (most > worst) worst = most
           if (d > 24) { differ++; out.data.set([255, 0, 0, 255], i) } else out.data.set([grey, grey, grey, 70], i)
         }
         dx.putImageData(out, 0, 0)
         const blob = await diff.convertToBlob({ type: 'image/png' })
         const bytes = new Uint8Array(await blob.arrayBuffer())
         let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-        return { share: differ / (w * h), sameSize: ia.width === ib.width && ia.height === ib.height, png: btoa(bin) }
+        return { share: differ / (w * h), worst, sameSize: ia.width === ib.width && ia.height === ib.height, png: btoa(bin) }
       }, { a, b })
       const pct = (result.share * 100).toFixed(3)
-      if (result.share > 0 || !result.sameSize) {
+      // Text and image edges re-rasterise a shade differently now and then (at most a few
+      // levels of 255); a real change to a screen moves pixels much further than FAINT.
+      const faint = result.sameSize && result.worst <= FAINT
+      if (faint && result.share > 0) {
+        console.log(`  ${name}: identical (rendering noise: ${pct}% of pixels, at most ${result.worst}/255)`)
+      } else if (result.share > 0 || !result.sameSize) {
         changed++
         const diffPath = join(dirB, name.replace(/\.png$/, '.diff.png'))
         writeFileSync(diffPath, Buffer.from(result.png, 'base64'))
