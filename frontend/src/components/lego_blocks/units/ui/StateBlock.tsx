@@ -72,7 +72,7 @@ export function LoadingStateBlock({ rows = 4, label = 'Loading' }: { rows?: numb
           <div className="ml-auto h-3 w-12 rounded-full bg-muted" />
         </div>
       ))}
-      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><div className="bg-card px-6 py-2"><ClawdMomentBlock kind="waiting" /></div></div>}
+      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><div className="bg-card px-14 py-2"><ClawdMomentBlock kind="waiting" /></div></div>}
     </div>
   )
 }

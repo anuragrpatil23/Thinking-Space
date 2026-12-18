@@ -38,8 +38,12 @@ function ThoughtBlock({ icon: Icon, words }: { icon?: ComponentType<{ className?
 
 export default function ClawdMomentBlock({ kind, icon }: { kind: ClawdMomentKindBlock; icon?: ComponentType<{ className?: string }> }) {
   return (
-    <div aria-hidden className="relative h-[76px] w-[116px] shrink-0">
-      <div className="absolute bottom-0 left-[12px] h-1 w-10 bg-foreground/10" />
+    // As wide as Clawd himself (his pixels span columns 1-15 of 16, so 68px
+    // puts him in the middle), so a centred page centres him, not him and his
+    // bubble together: at 116px wide he sat 24px left of the words under him.
+    // The bubble and the flag hang out to the right, outside the box.
+    <div aria-hidden className="relative h-[76px] w-[68px] shrink-0">
+      <div className="absolute bottom-0 left-[14px] h-1 w-10 bg-foreground/10" />
       {kind === 'done' && <div className="absolute bottom-1 left-[72px]"><PixelSprite rows={FLAG} px={PX} /></div>}
       <div className="absolute bottom-1 left-0">
         <PixelSprite rows={CLAWD} px={PX} />
