@@ -1,5 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Menu,
@@ -10,7 +9,6 @@ import { preloadWhenIdleBlock } from './components/lego_blocks/units/Preloadable
 import { PRELOADED_PAGES } from '@/components/lego_blocks/units/appPagesBlock'
 
 import { isPersonalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
-import { Tooltip, TooltipContent, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
 import VaultSetup from './components/orchestrators/VaultSetupOrch'
 import { type AppWorkspaceTabBlockModel } from './components/lego_blocks/units/AppTabsBlock'
 import {
@@ -30,18 +28,11 @@ import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useW
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
-import {
-  tellFailureBlock,
-} from './services/lego_blocks/units/debugLogBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceProfileBlock } from './components/lego_blocks/hooks/useWorkspaceProfileBlock'
 import {
   applyNavRailPrefsBlock,
-  getNavRailPrefsBlock,
-  NAV_RAIL_PREFS_EVENT,
-  setNavRailHomePositionBlock,
-  type NavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
 import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
@@ -68,74 +59,23 @@ import {
   type WindowContextBlock,
 } from './services/lego_blocks/units/windowContextBlock'
 import {
-  getNextScheduledTaskRunAtOrch,
-  getPreviousScheduledTaskRunAtOrch,
   type SchedulerSettingsBlock,
-  type ScheduledTaskBlock,
 } from './services/orchestrators/schedulerSettingsOrch'
 import {
-  readScheduledTaskLastAttemptByIdBlock,
   readSchedulerSettingsBlock,
-  sanitizeSchedulerSettingsBlock,
-  writeScheduledTaskLastAttemptAtBlock,
-  writeSchedulerSettingsBlock,
 } from './services/lego_blocks/integrations/schedulerSettingsBlock'
-import { writeFileActivityIgnoredPaths } from './services/orchestrators/fileActivityOrch'
 import {
   BROWSER_VAULT_ROOT_BLOCK,
   hasBrowserVaultFSBlock,
   isCapacitorNative,
 } from '@/services/lego_blocks/integrations/fsBlock'
 import { readUserProfileOrch } from './services/orchestrators/userProfileOrch'
-import {
-  setExplorerFolderColorPreferencesOrch,
-  setWebullTabPreferencesOrch,
-  setSchedulerTasksPreferenceOrch,
-  type ExplorerFolderColorPreferenceBlock,
-  readVaultUiPreferencesOrch,
-  setExplorerIconStylePreferenceOrch,
-  setExplorerSelectedColorPreferenceOrch,
-  DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
-  type ExplorerIconStyleBlock,
-} from './services/orchestrators/vaultUiPreferencesOrch'
-import {
-  shouldCloseDrawerFromSwipeBlock,
-  shouldIgnoreEdgeSwipeFromTargetBlock,
-  shouldOpenDrawerFromSwipeBlock,
-  shouldStartEdgeSwipeOpenBlock,
-} from '@/services/lego_blocks/units/uiGestureBlock'
-import {
-  thinkingSpaceGoogleWorkspaceChromeBlock,
-} from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import {
-  organizerSidebarChromeBlock,
-} from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
-import {
-  webullSidebarChromeBlock,
-} from '@/personal_extension/services/lego_blocks/units/webullSidebarChromeBlock'
-import {
-  siResearchSidebarChromeBlock,
-} from '@/personal_extension/services/lego_blocks/units/siResearchSidebarChromeBlock'
-import {
-  workspaceTabSidebarChromeBlock,
-} from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
-import {
-  toolsSidebarChromeBlock,
-} from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
-import {
-  readingSidebarChromeBlock,
-} from '@/services/lego_blocks/units/readingSidebarChromeBlock'
-import {
-  settingsSidebarChromeBlock,
-} from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import {
   formatRuntimeErrorReportForClipboardBlock,
   formatRuntimeErrorReportsForClipboardBlock,
 } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
-import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
-import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { useRuntimeErrorsAndDebugLogBlock } from '@/components/lego_blocks/hooks/shared/useRuntimeErrorsAndDebugLogBlock'
 import { useGitActionsBlock } from '@/components/lego_blocks/hooks/shared/useGitActionsBlock'
 import { useSidebarChromeStatesBlock } from '@/components/lego_blocks/hooks/shared/useSidebarChromeStatesBlock'
@@ -146,9 +86,14 @@ import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock
 import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
 import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
+import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
+import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
+import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
+import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
+import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type SidebarChromeButtonConfig, type NavItem, type SyncPanelAnchor, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { WebullNavIcon, WebullTextNavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
   const location = useLocation()
@@ -165,88 +110,10 @@ function App() {
   // Applies this window's profile accent to the shell (CSS var + data attr).
   useWorkspaceProfileBlock()
 
-  // Per-profile rail customization (order + hidden) with iOS-style jiggle edit
-  // mode: press-and-hold a rail icon to enter, drag to reorder, x to hide,
-  // Escape / click-away to finish.
-  const [navRailPrefs, setNavRailPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
-  // Right-click menu on a rail icon (today: Refresh everything on the Webull icon).
-  const [railMenu, setRailMenu] = useState<{ x: number; y: number } | null>(null)
-  useEffect(() => {
-    if (!railMenu) return
-    const close = () => setRailMenu(null)
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
-    window.addEventListener('pointerdown', close)
-    window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', onKey) }
-  }, [railMenu])
-  const [railEditMode, setRailEditMode] = useState(false)
-  const railLongPressTimerRef = useRef<number | null>(null)
-  const railDraggedIdRef = useRef<string | null>(null)
-  // The click that fires when the long-press releases must not immediately
-  // exit the edit mode it just entered.
-  const suppressRailExitClickRef = useRef(false)
 
   useEffect(() => startStallDetector(), [])
   useEffect(() => preloadWhenIdleBlock(PRELOADED_PAGES), [])
 
-  useEffect(() => {
-    const listener = () => setNavRailPrefs(getNavRailPrefsBlock())
-    window.addEventListener(NAV_RAIL_PREFS_EVENT, listener)
-    return () => window.removeEventListener(NAV_RAIL_PREFS_EVENT, listener)
-  }, [])
-
-  useEffect(() => {
-    if (!railEditMode) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setRailEditMode(false)
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Element | null
-      if (!target?.closest?.("[data-ltm-nav-region='rail']")) setRailEditMode(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('pointerdown', onPointerDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('pointerdown', onPointerDown)
-    }
-  }, [railEditMode])
-
-  const startRailLongPress = useCallback(() => {
-    if (railLongPressTimerRef.current !== null) window.clearTimeout(railLongPressTimerRef.current)
-    railLongPressTimerRef.current = window.setTimeout(() => {
-      railLongPressTimerRef.current = null
-      setRailEditMode(true)
-      // Ignore the click that this same press produces on release.
-      suppressRailExitClickRef.current = true
-      window.setTimeout(() => { suppressRailExitClickRef.current = false }, 500)
-    }, 550)
-  }, [])
-
-  const cancelRailLongPress = useCallback(() => {
-    if (railLongPressTimerRef.current !== null) {
-      window.clearTimeout(railLongPressTimerRef.current)
-      railLongPressTimerRef.current = null
-    }
-  }, [])
-
-  // Home can be dragged between the top of the rail and the bottom corner.
-  // The two group containers (top nav scroll + bottom actions) are drop zones;
-  // they only react when the dragged item is Home ('/'), so normal item
-  // reorder drops pass through untouched. The ref is cleared on dragEnd (not in
-  // item onDrop) so the bubbled container handler can still read it.
-  const allowHomeRailDrop = useCallback((event: React.DragEvent) => {
-    if (railDraggedIdRef.current === '/') event.preventDefault()
-  }, [])
-  const dropHomeRailAt = useCallback(
-    (position: 'top' | 'bottom') => (event: React.DragEvent) => {
-      if (railDraggedIdRef.current !== '/') return
-      event.preventDefault()
-      setNavRailHomePositionBlock(position)
-    },
-    [],
-  )
-  const clearRailDraggedId = useCallback(() => { railDraggedIdRef.current = null }, [])
 
   const gitSyncToolsSupported = useMemo(() => isGitSyncToolsSupportedOrch(), [])
 
@@ -254,22 +121,12 @@ function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
-  const [explorerIconStyle, setExplorerIconStyle] = useState<ExplorerIconStyleBlock>('outline')
-  const [explorerFolderColorRules, setExplorerFolderColorRules] = useState<ExplorerFolderColorPreferenceBlock[]>([])
-  const [explorerSelectedColor, setExplorerSelectedColor] = useState<string>(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)
   const [refreshRunning, setRefreshRunning] = useState(false)
   const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, webullSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
-  const [webullTabLabel, setWebullTabLabel] = useState('Webull')
-  const [webullTabIconText, setWebullTabIconText] = useState('')
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
   )
-  const [syncToolsWidth, setSyncToolsWidth] = useState(96)
-  const [topChromeMenuWidth, setTopChromeMenuWidth] = useState(0)
-  const [topChromeLeftContentWidth, setTopChromeLeftContentWidth] = useState(0)
-  const topChromeLeftContentRef = useRef<HTMLDivElement | null>(null)
-  const [syncPanelAnchor, setSyncPanelAnchor] = useState<SyncPanelAnchor>({ top: 52, right: 12 })
   const { runtimeErrorReports, runtimeErrorCopiedToken, debugPanelOpen, setDebugPanelOpen, debugLogEntries, setDebugLogEntries, debugToast, setDebugToast, debugUnreadCount, setDebugUnreadCount, debugToastTimerRef, copyRuntimeErrorText, handleCopyRuntimeErrorReport, handleCopyAllRuntimeErrors, handleDismissRuntimeErrorReport, handleClearRuntimeErrors, handleFatalRuntimeError, openDebugPanel } = useRuntimeErrorsAndDebugLogBlock({ currentRoute })
   const [aiRunsOpen, setAiRunsOpen] = useState(false)
   // Probed once each time the ⋯ menu opens; otherwise only listening.
@@ -279,19 +136,12 @@ function App() {
   // something is waiting on it, or a supervisor says it should be up.
   const aiEngineNeedsAttention = (aiEngineTone === 'waiting' || aiEngineTone === 'paused' || aiEngineTone === 'down')
     && (aiEngineStatus.running + aiEngineStatus.queued > 0 || aiEngineStatus.supervised)
-  const schedulerTimeoutRef = useRef<number | null>(null)
-  const syncToolsRef = useRef<HTMLDivElement | null>(null)
-  const topChromeMenuRef = useRef<HTMLDivElement | null>(null)
-  const syncPanelRef = useRef<HTMLDivElement | null>(null)
-  const syncToggleButtonRef = useRef<HTMLButtonElement | null>(null)
   const appShellRef = useRef<HTMLDivElement | null>(null)
   const mainContentRef = useRef<HTMLElement | null>(null)
   const scrollbarActivityTimeoutRef = useRef<number | null>(null)
   const initialWindowContextRef = useRef<WindowContextBlock>(getWindowContextBlock())
   const [windowContext, setWindowContext] = useState<WindowContextBlock>(initialWindowContextRef.current)
   const currentRouteRef = useRef(currentRoute)
-  const drawerEdgeSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
-  const drawerPanelSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
   const [vaultSwitchHardRefreshPending, setVaultSwitchHardRefreshPending] = useState(false)
   const [needsVaultSetup, setNeedsVaultSetup] = useState(() => {
     const stored = getStoredVaultRoot()
@@ -304,6 +154,7 @@ function App() {
     if (stored === BROWSER_VAULT_ROOT_BLOCK && !hasBrowserVaultFSBlock()) return true
     return false
   })
+  const { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, webullTabLabel, webullTabIconText, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange, handleWebullTabPreferencesChange } = useVaultUiPreferencesBlock({ needsVaultSetup, setSchedulerSettings })
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
   const showOrganizerSidebarChromeControl = (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer')
@@ -334,34 +185,7 @@ function App() {
   const isMacPlatform = typeof navigator !== 'undefined'
     && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
   const shortcutHint = (digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`)
-
-  // Home glyph as a rail item — draggable in jiggle-edit mode so it can anchor
-  // at the top of the rail or the bottom corner (default). Rendered in exactly
-  // one of the two slots depending on navRailPrefs.homePosition.
-  const renderHomeRailItem = () => (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          to="/"
-          aria-label="Home"
-          aria-current={location.pathname === '/' || location.pathname === '/home-canvas' ? 'page' : undefined}
-          draggable={railEditMode}
-          onPointerDown={startRailLongPress}
-          onPointerUp={cancelRailLongPress}
-          onPointerLeave={cancelRailLongPress}
-          onClick={(event) => { if (railEditMode) event.preventDefault() }}
-          onDragStart={() => { railDraggedIdRef.current = '/' }}
-          onDragEnd={clearRailDraggedId}
-          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors`}
-        >
-          <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full">
-            <AppBrandGlyph className="h-full w-full" />
-          </span>
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right">{railEditMode ? 'Drag to the top or bottom · click away to finish' : `Home${shortcutHint(0)}`}</TooltipContent>
-    </Tooltip>
-  )
+  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId, renderHomeRailItem } = useNavRailEditBlock({ location, shortcutHint })
   // Keep the explorer collapse button in the same left-cluster position as every
   // other surface's chrome button (was previously right-aligned off Electron
   // desktop, which made it jump position on web/PWA). Capacitor still uses its
@@ -524,113 +348,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const googleWorkspaceChromeLeftOffsetPx = isMacDesktopSurface ? 88 : 8
-
-  const sidebarChromeButtons: SidebarChromeButtonConfig[] = ([
-    {
-      id: 'thinking-space-explorer-capacitor',
-      show: showCapacitorTopChromeMenu && showGoogleWorkspaceChromeControls,
-      block: thinkingSpaceGoogleWorkspaceChromeBlock,
-      collapsed: thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-      headerVisible: thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
-      showHeaderToggle: thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show explorer', hide: 'Hide explorer' },
-      headerToggleLabels: { show: 'Show URL bar', hide: 'Hide URL bar' },
-      variant: 'soft',
-      position: 'capacitor-menu',
-    },
-    {
-      id: 'thinking-space-explorer-left',
-      show: showLeftAlignedGoogleWorkspaceChromeControls,
-      block: thinkingSpaceGoogleWorkspaceChromeBlock,
-      collapsed: thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-      headerVisible: thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
-      showHeaderToggle: thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show explorer', hide: 'Hide explorer' },
-      headerToggleLabels: { show: 'Show document header', hide: 'Hide document header' },
-      variant: 'soft',
-      position: 'left-aligned',
-    },
-    {
-      id: 'organizer',
-      show: showOrganizerSidebarChromeControl,
-      block: organizerSidebarChromeBlock,
-      collapsed: organizerSidebarChromeState.collapsed,
-      headerVisible: organizerSidebarChromeState.headerVisible,
-      showHeaderToggle: organizerSidebarChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show organizer sidebar', hide: 'Hide organizer sidebar' },
-      headerToggleLabels: { show: 'Show document headers', hide: 'Hide document headers' },
-    },
-    {
-      id: 'webull',
-      show: showWebullSidebarChromeControl,
-      block: webullSidebarChromeBlock,
-      collapsed: webullSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
-    },
-    {
-      id: 'si-research',
-      show: showSiResearchSidebarChromeControl,
-      block: siResearchSidebarChromeBlock,
-      collapsed: siResearchSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
-    },
-    {
-      id: 'workspace-tab',
-      show: showWorkspaceTabSidebarChromeControl,
-      block: workspaceTabSidebarChromeBlock,
-      collapsed: Boolean(workspaceTabSidebarChromeState.collapsed),
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
-    },
-    {
-      id: 'tools',
-      show: showToolsSidebarChromeControl,
-      block: toolsSidebarChromeBlock,
-      collapsed: toolsSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
-    },
-    {
-      id: 'reading',
-      show: showReadingSidebarChromeControl,
-      block: readingSidebarChromeBlock,
-      collapsed: Boolean(readingSidebarChromeState.collapsed),
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
-    },
-    {
-      id: 'settings',
-      show: showSettingsSidebarChromeControl,
-      block: settingsSidebarChromeBlock,
-      collapsed: settingsSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show settings sidebar', hide: 'Hide settings sidebar' },
-    },
-  ] as SidebarChromeButtonConfig[]).map(cfg => ({ position: 'inline', ...cfg }))
-  // Cmd/Ctrl + \ toggles whichever sidebar control the current page shows —
-  // the shortcut follows the visible button, so it is a no-op where there is none.
-  const activeSidebarChromeBlock = sidebarChromeButtons.find(cfg => cfg.show)?.block
-  const sidebarToggleShortcutHint = isMacPlatform ? '⌘\\' : 'Ctrl+\\'
-  // Cmd/Ctrl + Shift + \ is its sibling: it toggles the header (the eye button)
-  // wherever that button is showing, and is a no-op where it is not.
-  const activeHeaderChromeBlock = sidebarChromeButtons.find(cfg => cfg.show && cfg.showHeaderToggle && cfg.headerToggleLabels)?.block
-  const headerToggleShortcutHint = isMacPlatform ? '⇧⌘\\' : 'Ctrl+Shift+\\'
-  const inlineSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'inline')
-  const capacitorMenuSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'capacitor-menu')
-  const leftAlignedSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'left-aligned')
-  // The Back/Forward pair comes first and never moves: it takes the margin that clears the
-  // macOS window controls. A page's sidebar toggles appear and go after it, at an ordinary
-  // gap. On a phone there is no pair, so a toggle keeps the margin itself.
-  const sidebarToggleLeftMarginPx = phoneMode ? googleWorkspaceChromeLeftOffsetPx : 8
-  const leftGoogleWorkspaceChromeControlsWidthPx = showLeftAlignedGoogleWorkspaceChromeControls
-    ? googleWorkspaceChromeLeftOffsetPx + 76
-    : 0
-  const topChromeLeftWidth = showCapacitorTopChromeMenu
-    ? Math.max(phoneMode ? 42 : 96, topChromeMenuWidth)
-    : leftGoogleWorkspaceChromeControlsWidthPx
-  const topChromeRightWidth = Math.max(phoneMode ? 86 : 120, syncToolsWidth)
-  // The left side's measured content (sidebar toggles + the ‹ › pair) counts too, so the tab strip never slides under it.
-  const topChromeBalancedWidth = Math.max(120, topChromeLeftWidth, topChromeRightWidth, topChromeLeftContentWidth + 4)
-  const topChromeRightAnchorInset = iPhoneMode ? 4 : 32
-  const topChromePaddingLeft = phoneMode ? topChromeLeftWidth : topChromeBalancedWidth
-  const topChromePaddingRight = (phoneMode ? topChromeRightWidth : topChromeBalancedWidth) + topChromeRightAnchorInset
+  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, webullSidebarChromeState, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -657,24 +375,6 @@ function App() {
     '--ltm-safe-bottom': `${bottomInset}px`,
     '--ltm-safe-left': `${leftInset}px`,
   }) as CSSProperties, [bottomInset, leftInset, rightInset, topInset])
-  // A project's own folder wears the project's colour, and that wins over the
-  // folder rules from Settings (it comes later in the sheet, same specificity).
-  const { projects } = useProjectsBlock()
-  const explorerFolderColorCss = useMemo(
-    () => [
-      buildExplorerFolderColorCssBlock(explorerFolderColorRules),
-      buildExplorerFolderColorCssBlock(projectFolderColorRulesBlock(projects, false)),
-      buildExplorerFolderColorCssBlock(projectFolderColorRulesBlock(projects, true), '.dark '),
-    ].filter(Boolean).join('\n'),
-    [explorerFolderColorRules, projects],
-  )
-  const selectionColor = useSelectionColorBlock(explorerSelectedColor)
-  // Drive the explorer selected-row highlight via a root CSS var so it applies
-  // across every shell surface (including the native iPhone frame) and updates
-  // live when the color is changed in Settings.
-  useEffect(() => {
-    document.documentElement.style.setProperty('--ltm-explorer-selected-color', selectionColor)
-  }, [selectionColor])
   // Mirror the safe-area insets onto the document root as well: fixed overlays
   // that mount OUTSIDE .ltm-app-shell (BackgroundActivityBannerBlock, runtime
   // error surface, portals) otherwise resolve `var(--ltm-safe-top, 0px)` to the
@@ -740,44 +440,6 @@ function App() {
     setCommandPaletteOpen(false)
   }, [])
 
-  const handleExplorerIconStyleChange = useCallback((nextStyle: ExplorerIconStyleBlock) => {
-    setExplorerIconStyle(nextStyle)
-    void setExplorerIconStylePreferenceOrch(nextStyle).catch((error) => {
-      tellFailureBlock('The explorer icon style could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
-    })
-  }, [])
-
-  const handleExplorerSelectedColorChange = useCallback((nextColor: string) => {
-    const normalized = nextColor.trim() || DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
-    setExplorerSelectedColor(normalized)
-    void setExplorerSelectedColorPreferenceOrch(normalized).catch((error) => {
-      tellFailureBlock('The explorer color could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
-    })
-  }, [])
-
-  const handleExplorerFolderColorRulesChange = useCallback(async (
-    nextRules: ExplorerFolderColorPreferenceBlock[],
-  ) => {
-    setExplorerFolderColorRules(nextRules)
-    try {
-      await setExplorerFolderColorPreferencesOrch(nextRules)
-    } catch (error) {
-      console.warn('[App] Failed to persist explorer folder color rules:', error)
-      throw error
-    }
-  }, [])
-
-  const handleWebullTabPreferencesChange = useCallback(async (label: string, iconText: string) => {
-    const normalized = label.trim() || 'Webull'
-    setWebullTabLabel(normalized)
-    setWebullTabIconText(iconText.trim())
-    try {
-      await setWebullTabPreferencesOrch(normalized, iconText.trim())
-    } catch (error) {
-      console.warn('[App] Failed to persist Webull tab preferences:', error)
-      throw error
-    }
-  }, [])
 
   const handleRequestVaultSwitch = useCallback(() => {
     setDrawerOpen(false)
@@ -815,77 +477,7 @@ function App() {
     window.setTimeout(() => setRefreshRunning(false), 500)
   }, [refreshRunning])
 
-  const updateSyncPanelAnchor = useCallback(() => {
-    const trigger = syncToggleButtonRef.current
-    if (!trigger) return
-    const rect = trigger.getBoundingClientRect()
-    setSyncPanelAnchor({
-      top: Math.round(rect.bottom + 8),
-      right: Math.max(10, Math.round(window.innerWidth - rect.right)),
-    })
-  }, [])
 
-  useEffect(() => {
-    const leftNode = topChromeLeftContentRef.current
-    if (!leftNode || typeof ResizeObserver === 'undefined') return
-    const update = () => setTopChromeLeftContentWidth(Math.ceil(leftNode.getBoundingClientRect().width))
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(leftNode)
-    return () => observer.disconnect()
-  }, [useNativeTopChrome, needsVaultSetup])
-
-  useEffect(() => {
-    const syncToolsNode = syncToolsRef.current
-    if (!syncToolsNode) return
-
-    const updateSyncToolsWidth = () => {
-      setSyncToolsWidth(Math.ceil(syncToolsNode.getBoundingClientRect().width))
-    }
-
-    updateSyncToolsWidth()
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => updateSyncToolsWidth())
-      observer.observe(syncToolsNode)
-      return () => observer.disconnect()
-    }
-
-    window.addEventListener('resize', updateSyncToolsWidth)
-    return () => window.removeEventListener('resize', updateSyncToolsWidth)
-  }, [])
-
-  useEffect(() => {
-    if (!showCapacitorTopChromeMenu) {
-      setTopChromeMenuWidth(0)
-      return
-    }
-
-    const menuNode = topChromeMenuRef.current
-    if (!menuNode) return
-
-    const updateMenuWidth = () => {
-      setTopChromeMenuWidth(Math.ceil(menuNode.getBoundingClientRect().width))
-    }
-
-    updateMenuWidth()
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => updateMenuWidth())
-      observer.observe(menuNode)
-      return () => observer.disconnect()
-    }
-
-    window.addEventListener('resize', updateMenuWidth)
-    return () => window.removeEventListener('resize', updateMenuWidth)
-  }, [showCapacitorTopChromeMenu])
-
-  const handleSchedulerSettingsChange = useCallback((nextSettings: SchedulerSettingsBlock) => {
-    const saved = writeSchedulerSettingsBlock(nextSettings)
-    setSchedulerSettings(saved)
-    // Persist to vault for cross-device sync
-    void setSchedulerTasksPreferenceOrch(saved.tasks)
-  }, [])
 
 
   const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
@@ -948,28 +540,6 @@ function App() {
     logPerfTraceBootBanner()
   }, [])
 
-  const handleDrawerTouchStart = useCallback((event: React.TouchEvent<HTMLElement>) => {
-    const touch = event.touches[0]
-    if (!touch) return
-    drawerPanelSwipeStartRef.current = { x: touch.clientX, y: touch.clientY }
-  }, [])
-
-  const handleDrawerTouchMove = useCallback((event: React.TouchEvent<HTMLElement>) => {
-    const start = drawerPanelSwipeStartRef.current
-    if (!start) return
-    const touch = event.touches[0]
-    if (!touch) return
-    const deltaX = touch.clientX - start.x
-    const deltaY = touch.clientY - start.y
-    if (shouldCloseDrawerFromSwipeBlock(deltaX, deltaY)) {
-      drawerPanelSwipeStartRef.current = null
-      setDrawerOpen(false)
-    }
-  }, [])
-
-  const handleDrawerTouchEnd = useCallback(() => {
-    drawerPanelSwipeStartRef.current = null
-  }, [])
 
   // On mount, restore security-scoped bookmark for picker-selected Capacitor vaults
   useEffect(() => {
@@ -996,12 +566,6 @@ function App() {
   const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction } =
     useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority: windowContext.isBackgroundAuthority })
 
-  const runScheduledTask = useCallback((task: ScheduledTaskBlock) => {
-    writeScheduledTaskLastAttemptAtBlock(task.id, Date.now())
-    if (task.action === 'vault_sync') {
-      void runSyncAction('sync', { source: 'background' })
-    }
-  }, [runSyncAction])
 
   const handleNativeSync = useCallback(() => {
     void runSyncAction('sync')
@@ -1011,79 +575,7 @@ function App() {
     void runSyncAction('rebuild')
   }, [runSyncAction])
 
-  useEffect(() => {
-    setDrawerOpen(false)
-    setCommandPaletteOpen(false)
-  }, [currentRoute])
-
-  useEffect(() => {
-    if (!compactNav) {
-      setDrawerOpen(false)
-    }
-  }, [compactNav])
-
-  useEffect(() => {
-    // Native-chrome surfaces (iPhone AND iPad) own the left-edge swipe in
-    // Swift (RootShellViewController's edge pan → native drawer / back-pop).
-    // The web handler must not compete — it was winning on iPad and opening
-    // the web drawer instead of the native one.
-    if (!compactNav || drawerOpen || keyboardVisible || tabOwnsSidebarSwipe || iPhoneMode || useNativeTopChrome) {
-      drawerEdgeSwipeStartRef.current = null
-      return
-    }
-
-    const handleTouchStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
-      if (!touch) return
-      if (shouldIgnoreEdgeSwipeFromTargetBlock(event.target)) {
-        drawerEdgeSwipeStartRef.current = null
-        return
-      }
-      if (!shouldStartEdgeSwipeOpenBlock(touch.clientX)) return
-      drawerEdgeSwipeStartRef.current = { x: touch.clientX, y: touch.clientY }
-    }
-
-    const handleTouchMove = (event: TouchEvent) => {
-      const start = drawerEdgeSwipeStartRef.current
-      if (!start) return
-      const touch = event.touches[0]
-      if (!touch) return
-      const deltaX = touch.clientX - start.x
-      const deltaY = touch.clientY - start.y
-      if (shouldOpenDrawerFromSwipeBlock(deltaX, deltaY)) {
-        drawerEdgeSwipeStartRef.current = null
-        setDrawerOpen(true)
-      }
-    }
-
-    const clearGesture = () => {
-      drawerEdgeSwipeStartRef.current = null
-    }
-
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
-    window.addEventListener('touchend', clearGesture)
-    window.addEventListener('touchcancel', clearGesture)
-
-    return () => {
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchmove', handleTouchMove)
-      window.removeEventListener('touchend', clearGesture)
-      window.removeEventListener('touchcancel', clearGesture)
-    }
-  }, [compactNav, drawerOpen, keyboardVisible, tabOwnsSidebarSwipe, iPhoneMode, useNativeTopChrome])
-
-  useEffect(() => {
-    if (keyboardVisible) {
-      setDrawerOpen(false)
-    }
-  }, [keyboardVisible])
-
-
-
-  useEffect(() => {
-    if (commandPaletteOpen) setDrawerOpen(false)
-  }, [commandPaletteOpen])
+  const { handleDrawerTouchStart, handleDrawerTouchMove, handleDrawerTouchEnd } = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 
   useAppShortcutsBlock({
     activeHeaderChromeBlock,
@@ -1134,133 +626,8 @@ function App() {
     return startProjectsMirrorOrch()
   }, [needsVaultSetup, windowContext.isBackgroundAuthority])
 
-  useEffect(() => {
-    return () => {
-      if (schedulerTimeoutRef.current !== null) {
-        window.clearTimeout(schedulerTimeoutRef.current)
-        schedulerTimeoutRef.current = null
-      }
-    }
-  }, [])
+  const { handleSchedulerSettingsChange } = useSchedulerBlock({ lastSyncAttemptAt, lastSyncedAt, needsVaultSetup, runSyncAction, schedulerSettings, setSchedulerSettings, syncActionRunning, windowContext })
 
-  useEffect(() => {
-    if (schedulerTimeoutRef.current !== null) {
-      window.clearTimeout(schedulerTimeoutRef.current)
-      schedulerTimeoutRef.current = null
-    }
-
-    if (needsVaultSetup || syncActionRunning || !windowContext.isBackgroundAuthority) return
-
-    const enabledTasks = schedulerSettings.tasks.filter(task => task.enabled)
-    if (enabledTasks.length === 0) return
-
-    const nowMs = Date.now()
-    const lastAttemptById = readScheduledTaskLastAttemptByIdBlock()
-    let overdueTask: ScheduledTaskBlock | null = null
-    let overdueRunAt = Number.POSITIVE_INFINITY
-    let nextTask: ScheduledTaskBlock | null = null
-    let nextRunAt = Number.POSITIVE_INFINITY
-
-    for (const task of enabledTasks) {
-      const previousRunAt = getPreviousScheduledTaskRunAtOrch(task, nowMs)
-      const latestRecordedAttemptAt = task.action === 'vault_sync'
-        ? Math.max(
-            lastAttemptById[task.id] ?? 0,
-            lastSyncAttemptAt ?? 0,
-            lastSyncedAt ? lastSyncedAt * 1000 : 0,
-          )
-        : (lastAttemptById[task.id] ?? 0)
-
-      if (previousRunAt && latestRecordedAttemptAt < previousRunAt && previousRunAt < overdueRunAt) {
-        overdueRunAt = previousRunAt
-        overdueTask = task
-      }
-
-      const candidateNextRunAt = getNextScheduledTaskRunAtOrch(task, nowMs)
-      if (candidateNextRunAt && candidateNextRunAt < nextRunAt) {
-        nextRunAt = candidateNextRunAt
-        nextTask = task
-      }
-    }
-
-    if (overdueTask) {
-      runScheduledTask(overdueTask)
-      return
-    }
-
-    if (!nextTask || !Number.isFinite(nextRunAt)) return
-
-    schedulerTimeoutRef.current = window.setTimeout(() => {
-      schedulerTimeoutRef.current = null
-      runScheduledTask(nextTask)
-    }, Math.max(1000, nextRunAt - nowMs))
-
-    return () => {
-      if (schedulerTimeoutRef.current !== null) {
-        window.clearTimeout(schedulerTimeoutRef.current)
-        schedulerTimeoutRef.current = null
-      }
-    }
-  }, [lastSyncAttemptAt, lastSyncedAt, needsVaultSetup, runScheduledTask, schedulerSettings, syncActionRunning, windowContext.isBackgroundAuthority])
-
-  useEffect(() => {
-    if (!syncPanelOpen) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node | null
-      if (!target) return
-      if (syncToolsRef.current?.contains(target)) return
-      if (syncPanelRef.current?.contains(target)) return
-      setSyncPanelOpen(false)
-    }
-    window.addEventListener('mousedown', onPointerDown)
-    return () => window.removeEventListener('mousedown', onPointerDown)
-  }, [syncPanelOpen])
-
-  useEffect(() => {
-    if (!syncPanelOpen) return
-    updateSyncPanelAnchor()
-    const reposition = () => updateSyncPanelAnchor()
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [syncPanelOpen, updateSyncPanelAnchor])
-
-  useEffect(() => {
-    if (needsVaultSetup) return
-    let cancelled = false
-    void readVaultUiPreferencesOrch()
-      .then((preferences) => {
-        if (cancelled) return
-        setExplorerIconStyle(preferences.explorerIconStyle)
-        setExplorerFolderColorRules(preferences.explorerFolderColorRules)
-        setExplorerSelectedColor(preferences.explorerSelectedColor)
-        setWebullTabLabel(preferences.webullTabLabel || 'Webull')
-        setWebullTabIconText(preferences.webullTabIconText || '')
-        // Sync scheduler tasks from vault (overrides localStorage)
-        if (preferences.schedulerTasks.length > 0) {
-          const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
-            tasks: preferences.schedulerTasks as unknown as ScheduledTaskBlock[],
-          })
-          setSchedulerSettings(vaultSchedulerSettings)
-          writeSchedulerSettingsBlock(vaultSchedulerSettings)
-        }
-        // Sync file activity ignored paths from vault
-        if (preferences.fileActivityIgnoredPaths.length > 0) {
-          writeFileActivityIgnoredPaths(preferences.fileActivityIgnoredPaths)
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          console.warn('[App] Failed to load vault UI preferences:', error)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [needsVaultSetup])
 
 
   useEffect(() => {

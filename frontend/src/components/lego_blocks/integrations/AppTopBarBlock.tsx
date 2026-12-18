@@ -70,12 +70,12 @@ export default function AppTopBarBlock({
   aiEngineTone: EngineToneBlock
   capacitorMenuSidebarChromeButtons: SidebarChromeButtonConfig[]
   debugUnreadCount: number
-  googleWorkspaceChromeLeftOffsetPx: 88 | 8
+  googleWorkspaceChromeLeftOffsetPx: number
   handleCloseWorkspaceTab: (tabId: string) => void
   handleCreateWorkspaceTab: () => void
   handleGlobalRefresh: () => void
   handleSelectWorkspaceTab: (tabId: string) => void
-  headerToggleShortcutHint: "⇧⌘\\" | "Ctrl+Shift+\\"
+  headerToggleShortcutHint: string
   iPhoneMode: boolean
   inlineSidebarChromeButtons: SidebarChromeButtonConfig[]
   isMacPlatform: boolean
@@ -89,8 +89,8 @@ export default function AppTopBarBlock({
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
   setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
   showCapacitorTopChromeMenu: boolean
-  sidebarToggleLeftMarginPx: 88 | 8
-  sidebarToggleShortcutHint: "⌘\\" | "Ctrl+\\"
+  sidebarToggleLeftMarginPx: number
+  sidebarToggleShortcutHint: string
   syncToggleButtonRef: MutableRefObject<HTMLButtonElement | null>
   syncToolsRef: MutableRefObject<HTMLDivElement | null>
   topChromeBalancedWidth: number
@@ -99,7 +99,7 @@ export default function AppTopBarBlock({
   topChromeMenuRef: MutableRefObject<HTMLDivElement | null>
   topChromePaddingLeft: number
   topChromePaddingRight: number
-  topChromeRightAnchorInset: 4 | 32
+  topChromeRightAnchorInset: number
   topChromeRightWidth: number
   updateSyncPanelAnchor: () => void
   useNativeTopChrome: boolean
