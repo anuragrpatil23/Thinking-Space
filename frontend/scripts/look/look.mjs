@@ -8,6 +8,7 @@
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
+// or route@Label to click the element reading Label once it has loaded (settings@About);
 // settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
 // and stops it after. The vault is written into the headless browser's own private folder (OPFS)
 // and handed to the app exactly as a folder picked by hand is, so the app runs its normal web path.
@@ -136,8 +137,14 @@ async function shoot(opts) {
   const { page, base, close, reportErrors } = await openSession(opts)
   try {
     for (const route of opts.pages) {
-      await page.goto(`${base}/${route}`)
+      // `route@Label` opens the route, then clicks the element reading exactly Label (a settings tab, say).
+      const [path, click] = route.split('@')
+      await page.goto(`${base}/${path}`)
       await page.waitForTimeout(opts.wait * 1000)
+      if (click) {
+        await page.getByText(click, { exact: true }).first().click()
+        await page.waitForTimeout(opts.wait * 1000)
+      }
       const name = (route || 'home').replace(/[^a-z0-9-]+/gi, '_')
       await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled', caret: 'hide' })
       console.log(`  ${name}.png`)
