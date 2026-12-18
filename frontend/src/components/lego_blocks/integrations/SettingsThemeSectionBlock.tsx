@@ -4,6 +4,9 @@ import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock, Set
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
 import { MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+import { HOME_PAGE_CHOICES_BLOCK, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
+import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { setReadingKeepScreenAwake } from '@/services/lego_blocks/units/storageKeyBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
@@ -31,6 +34,7 @@ export default function SettingsThemeSectionBlock({
   updateMarkdownEditorSettings: (nextSettings: MarkdownEditorSettingsBlock) => void
   updateShowDailyHighlights: (next: boolean) => void
 }) {
+  const homePageChoice = useHomePageChoiceBlock()
   return (
     <>
     <>
@@ -71,6 +75,25 @@ export default function SettingsThemeSectionBlock({
               aria-label="Overall Color Mode"
             >
               {UI_COLOR_MODE_OPTIONS_BLOCK.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
+        />
+        <SettingsRowBlock
+          label="Home page"
+          description={`What Home opens on this device. Automatic is ${isElectron() ? 'the canvas' : 'the dashboard'} here.`}
+          control={(
+            <select
+              id="ltm-settings-home-page-select"
+              value={homePageChoice}
+              onChange={(event) => setHomePageChoiceBlock(event.target.value as HomePageChoiceBlock)}
+              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
+              aria-label="Home page"
+            >
+              {HOME_PAGE_CHOICES_BLOCK.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
                 </option>

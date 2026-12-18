@@ -11,7 +11,8 @@ import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabs
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
@@ -70,6 +71,7 @@ export default function AppRoutesBlock({
   webullTabLabel: string
   workspaceTabs: AppWorkspaceTab[]
 }) {
+  const homeIsCanvas = homeIsCanvasBlock(useHomePageChoiceBlock())
   return (
     <>
     <main
@@ -152,11 +154,10 @@ export default function AppRoutesBlock({
         {!usesPersistentRouteSurface && (
           <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}>
           <Routes>
-            {/* Electron uses the canvas home; web + iPhone keep
-                the classic dashboard home.
-                The /home-canvas route stays accessible on all platforms
-                so the canvas can be tested from any client. */}
-            <Route path="/" element={isElectron() ? <HomeCanvas /> : <Home />} />
+            {/* Home is the canvas or the dashboard as Settings → Theme says;
+                "Automatic" gives the canvas in the Mac app and the dashboard
+                elsewhere. /home-canvas stays reachable on every platform. */}
+            <Route path="/" element={homeIsCanvas ? <HomeCanvas /> : <Home />} />
             <Route path="/home-canvas" element={<HomeCanvas />} />
             {/* The AI Chat and Web pages were removed; old links land on Home. */}
             <Route path="/ai" element={<Navigate to="/" replace />} />

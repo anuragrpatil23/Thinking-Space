@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
   sampleTabsShown: 'ltm-sample-tabs-shown',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
+  homePageChoice: 'ltm-home-page-choice',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
   thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',
