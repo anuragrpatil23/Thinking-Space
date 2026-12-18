@@ -2,7 +2,7 @@
 
 Do not start a tab from an empty file. Copy the nearest working one and change it.
 
-The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs: run `./build.sh dev`, open http://localhost:5173, and each has its own icon in the side rail. In the installed app they are hidden unless Settings → Developer → "Show sample tabs" is on (it takes a reload). Their data goes to `personal-tabs/starter-…/` in the vault.
+The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs, hidden on every build (the dev server too) until Settings → Developer → "Show sample tabs" is on (it takes a reload); then each has its own icon in the side rail. Their data goes to `personal-tabs/starter-…/` in the vault.
 
 The standard they were built to is F9 itself. If F9 is in your checkout, open it beside a starter: same frame, same sidebar, same panels.
 

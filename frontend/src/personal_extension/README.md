@@ -6,7 +6,7 @@ Code that is for one person, kept apart from the shared product folders. Four th
 |---|---|---|
 | `components/`, `services/`, `pages/` | **F9**: the owner's market workspace (the `/webull` route), public code | this repository |
 | `thinkingspace-personal/` | the owner's private views (Gaps, Study, Sim, si-research, …), and their own personal tabs in its `tabs/` | its own private repository, cloned here; ignored by this one |
-| `starter-tabs/` | sample **personal tabs**: working tabs to copy from; shown by the dev server, or when Settings → Developer → "Show sample tabs" is on | this repository |
+| `starter-tabs/` | sample **personal tabs**: working tabs to copy from; shown only when Settings → Developer → "Show sample tabs" is on | this repository |
 | `my-tabs/` | a person's own **personal tabs** | their own repository, cloned here; ignored by this one |
 
 ## Personal tabs

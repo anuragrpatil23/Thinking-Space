@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { areSampleTabsShownBlock, setSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabsSettingBlock'
 
-// The sample tabs follow the kind of build (dev server: shown; installed app:
-// hidden) until the person chooses, and then follow the choice on either.
+// The sample tabs are hidden on every build, the dev server included, until the person turns them on.
 describe('sample tabs setting', () => {
   beforeEach(() => {
     const store = new Map<string, string>()
@@ -14,21 +13,19 @@ describe('sample tabs setting', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('follows the build until chosen', () => {
-    expect(areSampleTabsShownBlock(true)).toBe(true)
-    expect(areSampleTabsShownBlock(false)).toBe(false)
+  it('is off until chosen', () => {
+    expect(areSampleTabsShownBlock()).toBe(false)
   })
 
-  it('follows the choice on either build once made', () => {
+  it('follows the choice once made', () => {
     setSampleTabsShownBlock(true)
-    expect(areSampleTabsShownBlock(false)).toBe(true)
+    expect(areSampleTabsShownBlock()).toBe(true)
     setSampleTabsShownBlock(false)
-    expect(areSampleTabsShownBlock(true)).toBe(false)
+    expect(areSampleTabsShownBlock()).toBe(false)
   })
 
-  it('reads anything else it finds stored as "not chosen"', () => {
+  it('reads anything else it finds stored as off', () => {
     localStorage.setItem('ltm-sample-tabs-shown', 'maybe')
-    expect(areSampleTabsShownBlock(true)).toBe(true)
-    expect(areSampleTabsShownBlock(false)).toBe(false)
+    expect(areSampleTabsShownBlock()).toBe(false)
   })
 })
