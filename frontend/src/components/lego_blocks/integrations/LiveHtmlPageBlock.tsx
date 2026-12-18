@@ -147,7 +147,8 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
     const wanted = { theme, step: step !== lastStep.current ? step : null }
     if (electron) {
       const script = drawingCommandScriptBlock(wanted)
-      if (script && webview) webview.executeJavaScript?.(script).catch(() => { /* not loaded yet: it opened at its start step */ })
+      // a webview throws, not rejects, when asked before its first dom-ready: both mean "not loaded yet", and it opened at its start step
+      if (script && webview) { try { webview.executeJavaScript?.(script).catch(() => undefined) } catch { /* not loaded yet */ } }
     } else frame.current?.contentWindow?.postMessage({ tag: DRAWING_FRAME_MESSAGE_BLOCK, theme: wanted.theme, step: wanted.step }, '*')
   }, [speaks, electron, webview, theme, step])
 
