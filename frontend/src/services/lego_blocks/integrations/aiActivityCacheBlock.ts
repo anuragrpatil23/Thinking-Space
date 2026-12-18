@@ -348,6 +348,10 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
         // lack the field entirely (the parser now always writes it, `null`
         // when absent), so exactly those re-parse once.
         (entry.source !== 'claude' || cachedWindows.every(s => s.aiTitle !== undefined)) &&
+        // And for the Claude spend series (sessionSpendSeriesBlock), absent on
+        // rows parsed before it existed. Its prices are baked in at parse time,
+        // so a price table change still needs a CACHE_VERSION bump.
+        (entry.source !== 'claude' || cachedWindows.every(s => s.spendSeries !== undefined)) &&
         // The user's spawn patterns are an input the mtime cannot see. Rather
         // than re-parse everything when they change, re-parse exactly the files
         // whose verdict flips: the opening prompt rides on window 0 for this.

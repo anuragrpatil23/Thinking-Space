@@ -20,6 +20,10 @@ import type {
   SessionTokens,
 } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { IDLE_GAP_MS } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import {
+  claudeSpendSeriesForWindowBlock,
+  codexLimitReadingsForWindowBlock,
+} from '@/services/lego_blocks/units/sessionSpendSeriesBlock'
 import { autoInferProjectFromPathBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import {
   actorOfAuthorBlock,
@@ -842,46 +846,6 @@ export function parseNativeAiSession(env: ParseEnvelope): ParsedSession[] {
     return delta.input || delta.output || delta.cacheRead ? delta : undefined
   }
 
-  /**
-   * The limit readings that fall in a window, thinned to the ones that say
-   * something new.
-   *
-   * A busy transcript repeats the same two percentages on a thousand events
-   * and every one of them would sit in the parse cache. Only a reading where a
-   * meter moved (or its window rolled over) carries information, plus the last
-   * one, which pins the window's final token total.
-   */
-  function codexLimitReadingsForWindow(
-    winStart: number,
-    boundary: number,
-  ): CodexLimitReadingBlock[] {
-    const kept: CodexLimitReadingBlock[] = []
-    let last: CodexLimitReadingBlock | null = null
-    const moved = (a: number | null, b: number | null, slack: number): boolean =>
-      a == null || b == null ? a !== b : Math.abs(a - b) > slack
-    for (const reading of codexLimitReadings) {
-      const ms = reading[0] * 1000
-      if (ms < winStart || ms >= boundary) continue
-      const prev = kept[kept.length - 1]
-      if (
-        !prev ||
-        moved(prev[1], reading[1], 0) ||
-        moved(prev[3], reading[3], 0) ||
-        // An unused window's reset slides forward by the second; only a jump
-        // the size of a real rollover is news.
-        moved(prev[2], reading[2], 600) ||
-        moved(prev[4], reading[4], 600)
-      ) {
-        kept.push(reading)
-      }
-      last = reading
-    }
-    if (last && kept[kept.length - 1] !== last) kept.push(last)
-    // Always an array, even empty: the parse cache reads a missing field as
-    // "parsed before this existed" and re-parses the file.
-    return kept
-  }
-
   const out: ParsedSession[] = []
   windows.forEach((win, idx) => {
     const scan = emptyScan()
@@ -1023,7 +987,13 @@ export function parseNativeAiSession(env: ParseEnvelope): ParsedSession[] {
       automationTurns: winAutomation.length > 0 ? winAutomation.length : undefined,
       automationIds: automationIds.length > 0 ? automationIds : undefined,
       limitReadings:
-        env.source === 'codex' ? codexLimitReadingsForWindow(winStart, windowBoundary) : undefined,
+        env.source === 'codex'
+          ? codexLimitReadingsForWindowBlock(codexLimitReadings, winStart, windowBoundary)
+          : undefined,
+      // Claude's counterpart: the spend that lets a desktop sitting, which has
+      // no status line, take its share of the meters (sessionSpendSeriesBlock).
+      spendSeries:
+        env.source === 'claude' ? claudeSpendSeriesForWindowBlock(claudeUsage, winStart, windowBoundary) : undefined,
       ...(isAgentWin ? { actor: 'agent' as const } : {}),
       ...(spawned ? { spawned: true } : {}),
       ...((agentName ?? customTitle) ? { sessionName: agentName ?? customTitle } : {}),
