@@ -21,6 +21,7 @@ import {
 } from '@/components/lego_blocks/units/editorCaretThemeBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import type { InlineEditorBlockHandle, InlineEditorBlockProps } from './InlineEditorBlock'
+import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 
 type SurfaceProps = Omit<InlineEditorBlockProps, 'surface'>
 
@@ -124,7 +125,7 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
         if (update.docChanged) handlers.current.onChange?.(update.state.doc.toString())
         if (update.focusChanged && !update.view.hasFocus) handlers.current.onBlur?.(update.state.doc.toString())
       }),
-      EditorView.theme({
+      cachedEditorThemeBlock({
         '&': {
           backgroundColor: 'transparent',
           color: 'inherit',

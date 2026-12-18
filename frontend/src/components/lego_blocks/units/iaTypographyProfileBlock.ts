@@ -1,4 +1,3 @@
-import { EditorView } from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
 import { EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK } from './editorCaretThemeBlock'
 
@@ -20,6 +19,7 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/400-italic.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import '@fontsource/ibm-plex-mono/600-italic.css'
+import { cachedEditorThemeBlock } from './editorThemeCacheBlock'
 
 export type EditorTypographyProfileBlock = 'default' | 'focus'
 
@@ -56,7 +56,7 @@ export function createFocusTypographyThemeBlock(
   const compact = options.compact ?? false
   const keyboardInset = `var(${FOCUS_KEYBOARD_INSET_VAR_BLOCK}, 0px)`
 
-  return EditorView.theme({
+  return cachedEditorThemeBlock({
     '.cm-scroller': {
       fontFamily: FOCUS_FONT_STACK_BLOCK,
       fontSize: compact ? '16px' : '17px',

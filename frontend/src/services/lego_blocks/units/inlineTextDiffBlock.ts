@@ -160,3 +160,19 @@ export function renderInlineTextDiffBlock(
     },
   }
 }
+
+/** Where each line of `content` starts, as character offsets. */
+export function buildLineStartOffsetsBlock(content: string): number[] {
+  const offsets = [0]
+  for (let index = 0; index < content.length; index += 1) {
+    if (content[index] === '\n') offsets.push(index + 1)
+  }
+  return offsets
+}
+
+/** The offset line `line` starts at, or `fallback` past the last line. */
+export function lineStartFromOffsetsBlock(offsets: number[], line: number, fallback: number): number {
+  if (line <= 0) return 0
+  if (line >= offsets.length) return fallback
+  return offsets[line]
+}

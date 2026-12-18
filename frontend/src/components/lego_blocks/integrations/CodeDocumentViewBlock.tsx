@@ -4,6 +4,7 @@ import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
 import { cn } from '@/lib/utils'
+import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 
 // Read-only reading view for code files. Code must NOT flow through the
 // markdown prose renderer — that wraps `//` comments and imports as paragraphs
@@ -28,7 +29,7 @@ export default function CodeDocumentViewBlock({ content, path, colorMode, classN
     // Wrap long lines (VS Code word-wrap) so imports/comments never truncate in
     // the reading view, which has no horizontal scroll affordance.
     EditorView.lineWrapping,
-    EditorView.theme({
+    cachedEditorThemeBlock({
       '&': {
         backgroundColor: 'transparent',
         color: 'hsl(var(--foreground))',

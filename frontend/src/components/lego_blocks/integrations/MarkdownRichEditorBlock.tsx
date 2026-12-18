@@ -84,6 +84,8 @@ import {
 } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import {
   buildInlineTextDiffSessionBlock,
+  buildLineStartOffsetsBlock,
+  lineStartFromOffsetsBlock,
   renderInlineTextDiffBlock,
   type InlineTextDiffDecisionBlock,
   type InlineTextDiffRenderedHunkBlock,
@@ -91,6 +93,7 @@ import {
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { cn } from '@/lib/utils'
+import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 
 interface MarkdownRichEditorBlockProps {
   value: string
@@ -286,20 +289,6 @@ function appendInlineDiffWordPreviewBlock(
     }
     container.append(span)
   }
-}
-
-function buildLineStartOffsetsBlock(content: string): number[] {
-  const offsets = [0]
-  for (let index = 0; index < content.length; index += 1) {
-    if (content[index] === '\n') offsets.push(index + 1)
-  }
-  return offsets
-}
-
-function lineStartFromOffsetsBlock(offsets: number[], line: number, fallback: number): number {
-  if (line <= 0) return 0
-  if (line >= offsets.length) return fallback
-  return offsets[line]
 }
 
 function hunkLabelBlock(hunk: InlineTextDiffRenderedHunkBlock): string {
@@ -869,7 +858,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   }, [acceptInlineDiffHunk, inlineDiffRender, rejectInlineDiffHunk, resetInlineDiffHunk, updateInlineDiffHunkAfterLines, value])
 
   const extensions = useMemo(() => {
-    const uiTheme = EditorView.theme({
+    const uiTheme = cachedEditorThemeBlock({
       '&': {
         display: 'flex',
         flexDirection: 'column',
