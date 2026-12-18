@@ -41,8 +41,10 @@ printf '%s' "$input" > "$out.tmp" && mv "$out.tmp" "$out"
 # Per-session copy, keyed by session id.
 #
 # The file above is last-writer-wins: with two Claude Code sessions open, each
-# overwrites the other. That is harmless for rate limits (account-wide, same
-# number from any session) but makes every session-scoped field in the payload —
+# overwrites the other. Not even rate limits survive that: an idle session
+# repaints with figures it heard a day ago, so the app reads every session's
+# copy and keeps the newest (claudeLimitsMergeBlock.ts). It also makes every
+# session-scoped field in the payload —
 # cost, context window, session name, lines changed — a coin flip between
 # whichever rendered most recently. Keyed by session, they all become readable.
 #

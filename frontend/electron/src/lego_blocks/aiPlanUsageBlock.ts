@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { mergeClaudeLimitPayloadsBlock } from './claudeLimitsMergeBlock';
 import { readClaudeUsageCommandBlock, resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 
 /**
@@ -664,15 +665,50 @@ export function readClaudeUsageLogBlock(): string {
 // Claude — reading the bridge file
 // ---------------------------------------------------------------------------
 
-function claudeWindowBlock(raw: unknown, windowMinutes: number): AiPlanUsageWindowBlock | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const value = raw as Record<string, unknown>;
-  if (!isFiniteNumberBlock(value.used_percentage)) return null;
-  return {
-    usedPercent: value.used_percentage,
-    resetsAt: isFiniteNumberBlock(value.resets_at) ? value.resets_at : null,
-    windowMinutes,
-  };
+/** The longest window: a snapshot older than this holds no live figure. */
+const CLAUDE_SNAPSHOT_LOOKBACK_MS_BLOCK = 7 * 24 * 60 * 60 * 1000;
+
+const CLAUDE_TRANSCRIPTS_DIR_BLOCK = path.join(CLAUDE_HOME_BLOCK, 'projects') + path.sep;
+
+/**
+ * When a payload's session last spoke: its transcript's mtime. The path comes
+ * from the payload, which is external input, so only a file under Claude's own
+ * projects folder is looked at, and only stat'ed.
+ */
+function claudeSpokeAtMsBlock(payload: unknown): number | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const raw = (payload as Record<string, unknown>).transcript_path;
+  if (typeof raw !== 'string') return null;
+  const resolved = path.resolve(raw);
+  if (!resolved.startsWith(CLAUDE_TRANSCRIPTS_DIR_BLOCK)) return null;
+  try {
+    return fs.statSync(resolved).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+/** Each session's last status-line payload, from those written this week. */
+function readRecentClaudeSnapshotsBlock(nowMs: number = Date.now()): unknown[] {
+  const dir = path.join(AI_SESSIONS_DIR_BLOCK, 'claude');
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const payloads: unknown[] = [];
+  for (const name of names) {
+    if (!name.endsWith('.json')) continue;
+    const file = path.join(dir, name);
+    try {
+      if (nowMs - fs.statSync(file).mtimeMs > CLAUDE_SNAPSHOT_LOOKBACK_MS_BLOCK) continue;
+      payloads.push(JSON.parse(fs.readFileSync(file, 'utf8')));
+    } catch {
+      // Half-written or vanished: the others still count.
+    }
+  }
+  return payloads;
 }
 
 /** The bridge file as the status line left it: ready, waiting or absent. */
@@ -690,13 +726,15 @@ function readClaudeBridgeBlock(base: AiPlanUsageProviderBlock): AiPlanUsageProvi
     return base;
   }
 
-  // Our script stores the status-line payload verbatim — no `jq` required on
-  // the machine — so the windows sit under `rate_limits`. A bridge file written
-  // by an earlier hand-rolled script held that object at the top level; accept
-  // both rather than break anyone who wired this up before.
-  const limits = (parsed.rate_limits as Record<string, unknown> | undefined) ?? parsed;
-  const session = liveWindowBlock(claudeWindowBlock(limits.five_hour, 300));
-  const weekly = liveWindowBlock(claudeWindowBlock(limits.seven_day, 10080));
+  // The bridge is last-writer-wins, and an idle session repaints it with
+  // figures a day old. Every session's own copy is read beside it and the
+  // newest figure per window kept (claudeLimitsMergeBlock says why that rule).
+  const merged = mergeClaudeLimitPayloadsBlock(
+    [...readRecentClaudeSnapshotsBlock(), parsed].map((payload) => ({ payload, spokeAtMs: claudeSpokeAtMsBlock(payload) })),
+    Date.now(),
+  );
+  const session = merged.session ? { ...merged.session, windowMinutes: 300 } : null;
+  const weekly = merged.weekly ? { ...merged.weekly, windowMinutes: 10080 } : null;
 
   // A bridge file with both windows rolled over means the status line ran but
   // Claude Code had nothing to publish yet — connected, not yet reporting.
