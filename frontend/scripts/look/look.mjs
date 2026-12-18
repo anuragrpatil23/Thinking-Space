@@ -14,7 +14,7 @@
 // Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
 // with the person's own Chrome.
 
-/* global indexedDB, localStorage, Image, OffscreenCanvas -- used inside page.evaluate, which runs in the browser */
+/* global indexedDB, localStorage, Image, OffscreenCanvas, document -- used inside page.evaluate, which runs in the browser */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -101,6 +101,14 @@ async function openSession(opts) {
   await context.addInitScript(() => {
     let seed = 42
     Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    // A fade caught half-way (the explorer's + and ⋯ appear on a transition) is not a change.
+    const still = () => {
+      const style = document.createElement('style')
+      style.textContent = '*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }'
+      document.head.append(style)
+    }
+    if (document.head) still()
+    else document.addEventListener('DOMContentLoaded', still, { once: true })
   })
   const page = await context.newPage()
   await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
