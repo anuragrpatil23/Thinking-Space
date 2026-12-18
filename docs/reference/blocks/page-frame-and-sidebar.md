@@ -6,3 +6,7 @@ Settings, Schedules, Tools, the Organizer, F9, si-research and every personal ta
 - Schedules lights the Tools rail item and shares the Tools top-bar channel; `App.tsx` shows that button on every `/ai/schedules/…` address.
 - Tools has no tools today, so it passes `hasSidebar: false` and shows only its landing page.
 - Left outside on purpose: the Explorer (a file tree, with its own resize and phone slide) and the list inside the Organizer's sorting window (a filter in a dialog).
+
+## Settings code
+
+`SettingsOrch.tsx` holds the frame, the tab list and the state the tabs share (busy, message, error). Each tab's screen is `integrations/Settings*SectionBlock.tsx` and its state and actions a hook in `hooks/shared/` (`useWebullSettingsBlock`, `useSchedulerSettingsBlock`, …). The hooks are called by `SettingsOrch` itself, so switching tabs loses no draft and reloads nothing. A new tab gets both, not more lines in `SettingsOrch`.

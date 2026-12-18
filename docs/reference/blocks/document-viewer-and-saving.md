@@ -24,6 +24,7 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 
 - **The last one is four viewers in one.** Markdown, code, HTML and Excalidraw drawings share its state, its save and its conflict handling, and part by flags (`isExcalidrawDoc`, `isHtmlDoc`, `isCodeDoc`). When you change "save" or "done" there, check both the text road and the drawing road.
 - **A new kind of file** gets its own block and a line in this function, loaded lazily. Adding its extension to the text list instead opens it as text.
+- **Where the code is** (split 2026-12-18): `MarkdownDocumentBlock.tsx` keeps loading, saving, autosave, conflicts and `flushEdits`, on purpose, so their effects keep their order. Its screens are `MarkdownDocumentHeaderBlock`, `MarkdownDocumentViewPaneBlock`, `MarkdownDocumentEditPaneBlock` and `ExcalidrawImmersiveEditBlock`; how the view renders is `useMarkdownViewRenderingBlock`; the other kinds are `ReaderDocumentRuntimeBlock` (PDF, EPUB), `ImageDocumentRuntimeBlock` and `UnsupportedFileDocumentRuntimeBlock`.
 - **HTML from a linked code folder is shown as source and never run.** It is someone's code, not a page the person kept.
 - `countsAsReading` is off unless a caller turns it on. The viewer also mounts inside canvas tiles and previews, and each of those would otherwise count time for a document nobody is reading. See [reading-attention.md](reading-attention.md).
 - `active={false}` means mounted but hidden. The explorer keeps recent documents mounted so going back is instant, so a listener on `window` must check `active`.
