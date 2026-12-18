@@ -122,8 +122,10 @@ export default function HtmlDocumentBlock({
   const scrollToHeading = useCallback((heading: MarkdownTableOfContentsItemBlock) => {
     if (!guestReadyRef.current) return
     // The outline is one heading per line (1-based), so the line locates it.
-    webviewRef.current?.executeJavaScript?.(buildHtmlPageScrollToHeadingScriptBlock(heading.line - 1))
-      .catch(() => { /* guest went away */ })
+    try {
+      webviewRef.current?.executeJavaScript?.(buildHtmlPageScrollToHeadingScriptBlock(heading.line - 1))
+        .catch(() => { /* guest went away */ })
+    } catch { /* detached between the ready event and now: a webview throws, not rejects */ }
   }, [])
 
   // The page URL is stable while the file changes underneath it, so a saved
