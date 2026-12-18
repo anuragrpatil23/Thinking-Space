@@ -353,3 +353,17 @@ describe('Codex readings', () => {
     expect(totals(ledger)).toEqual({ c: { session: 12, weekly: 2 } })
   })
 })
+
+describe('ledger entries carry their window', () => {
+  it('a week wiped early and filled again is one window whose movements pass 100%', () => {
+    const END = 1_797_706_800
+    let cost = 0
+    const row = (t: number, sd: number): string =>
+      JSON.stringify({ t, p: 'claude', sid: 'aaa', fh: null, fhr: null, sd, sdr: END, cost: (cost += 1), model: 'm' })
+    const start = END - 7 * 24 * 3600
+    const lines = [row(start + 60, 0), row(start + 3600, 50), row(start + 7200, 93), row(start + 9000, 0), row(start + 9600, 1), row(start + 12000, 98)]
+    const weekly = buildLimitLedgerBlock(parseClaudeUsageLogBlock(lines.join('\n'))).entries.filter(e => e.kind === 'weekly')
+    expect(new Set(weekly.map(e => e.resetsAt))).toEqual(new Set([END]))
+    expect(Math.round(weekly.reduce((sum, e) => sum + e.pct, 0))).toBe(191)
+  })
+})

@@ -5,6 +5,7 @@ import {
   formatUpdatedAgoBlock,
   type AiLimitsProviderBlock,
 } from '@/services/lego_blocks/units/aiLimitsModelBlock'
+import { weekUsedNoteBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 
 interface AiLimitsStripBlockProps {
   /** The one provider to show. The section's toggle picks it and names it. */
@@ -23,6 +24,12 @@ interface AiLimitsStripBlockProps {
   onConnectClaude: () => Promise<boolean>
   /** Undo for the Connect button. */
   onDisconnectClaude: () => Promise<boolean>
+  /**
+   * Points of the weekly limit used in the current week, every movement added
+   * up, when the history has them. Past the meter's own figure only when the
+   * meter was wiped early and filled again.
+   */
+  weekUsedPct?: number | null
 }
 
 // The host card's own text colours, so the strip follows whatever surface it
@@ -50,6 +57,7 @@ export default function AiLimitsStripBlock({
   statusLineMode,
   onConnectClaude,
   onDisconnectClaude,
+  weekUsedPct = null,
 }: AiLimitsStripBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
   const heading = HEADING_COLOR_BLOCK
@@ -60,6 +68,7 @@ export default function AiLimitsStripBlock({
   // hours old.
   const asOf =
     provider.asOfMs != null ? `as of ${formatUpdatedAgoBlock(provider.asOfMs, nowMs)}` : null
+  const weekNote = weekUsedNoteBlock(weekUsedPct, provider.weekly?.usedPercent)
 
   return (
     <div ref={hostRef} role="group" aria-label={`${provider.label} usage limits`}>
@@ -92,6 +101,7 @@ export default function AiLimitsStripBlock({
               // On the week's caption line: the right-hand half, so the note
               // lands in the section's top-right corner.
               trailing={kind === 'weekly' ? asOf : null}
+              note={kind === 'weekly' ? weekNote : null}
             />
           ))}
         </div>

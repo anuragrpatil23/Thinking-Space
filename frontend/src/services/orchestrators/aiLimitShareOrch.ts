@@ -50,7 +50,7 @@ function weeklyMovesBlock(
   const out: PlanUsageMoveBlock[] = []
   for (const entry of ledger.entries) {
     if (entry.kind !== 'weekly') continue
-    out.push({ t: entry.t, provider, baseSid: entry.sid, pct: entry.pct })
+    out.push({ t: entry.t, provider, baseSid: entry.sid, pct: entry.pct, weekEndsAt: entry.resetsAt })
   }
   return out
 }

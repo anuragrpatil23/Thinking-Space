@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPlanUsageDaysBlock,
+  buildPlanUsageWeeksBlock,
   formatPlanUsagePctBlock,
   planUsageProviderIdsBlock,
+  planUsageWeekEndingBlock,
+  weekUsedNoteBlock,
   providersWithPlanUsageHistoryBlock,
   type PlanUsageMoveBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
@@ -133,5 +136,51 @@ describe('formatPlanUsagePctBlock', () => {
     expect(formatPlanUsagePctBlock(0)).toBe('0%')
     expect(formatPlanUsagePctBlock(0.2)).toBe('<1%')
     expect(formatPlanUsagePctBlock(12.4)).toBe('12%')
+  })
+})
+
+describe('buildPlanUsageWeeksBlock', () => {
+  const WEEK = 7 * 24 * 3600
+  const END = 1_797_706_800 // a Sunday, 00:30 in India
+  const at = (endsAt: number, pct: number, provider: PlanUsageMoveBlock['provider'] = 'claude'): PlanUsageMoveBlock => ({
+    t: endsAt - WEEK / 2,
+    provider,
+    baseSid: null,
+    pct,
+    weekEndsAt: endsAt,
+  })
+
+  it('adds up every movement of a week, so a week wiped early and filled again passes 100%', () => {
+    // Seen 2026-12-06: wiped at 94% and filled to 97% again — 191% of the limit in one week.
+    const weeks = buildPlanUsageWeeksBlock(
+      [at(END - WEEK, 94), at(END - WEEK, 97), at(END - 2 * WEEK, 60), at(END, 30), at(END, 5, 'codex')],
+      'claude',
+    )
+    expect(weeks.map(w => [w.endsAt, w.pct, w.complete])).toEqual([
+      [END - 2 * WEEK, 60, false],
+      [END - WEEK, 191, true],
+      [END, 30, true],
+    ])
+    expect(weeks[1].startsAt).toBe(END - 2 * WEEK)
+  })
+
+  it('leaves out movements with no known week', () => {
+    expect(buildPlanUsageWeeksBlock([{ ...at(END, 10), weekEndsAt: null }], 'claude')).toEqual([])
+  })
+
+  it('finds the live meter\'s week by its reset time, give or take the provider\'s rounding', () => {
+    const weeks = buildPlanUsageWeeksBlock([at(END, 40)], 'claude')
+    expect(planUsageWeekEndingBlock(weeks, END + 1800)?.pct).toBe(40)
+    expect(planUsageWeekEndingBlock(weeks, END + WEEK)).toBeNull()
+    expect(planUsageWeekEndingBlock(weeks, null)).toBeNull()
+  })
+})
+
+describe('weekUsedNoteBlock', () => {
+  it('speaks only when the week used more than the meter shows', () => {
+    expect(weekUsedNoteBlock(191, 97)).toBe('191% used this week, counting an early reset')
+    expect(weekUsedNoteBlock(63.4, 63)).toBeNull()
+    expect(weekUsedNoteBlock(null, 63)).toBeNull()
+    expect(weekUsedNoteBlock(140, undefined)).toBeNull()
   })
 })

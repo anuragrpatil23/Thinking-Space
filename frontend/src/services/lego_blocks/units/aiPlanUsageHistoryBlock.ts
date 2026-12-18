@@ -27,6 +27,8 @@ export interface PlanUsageMoveBlock {
   baseSid: string | null
   /** Percentage points of the weekly limit. */
   pct: number
+  /** When the week it was spent in resets, epoch seconds, or null if unknown. */
+  weekEndsAt?: number | null
 }
 
 export interface PlanUsageDayBlock {
@@ -107,4 +109,65 @@ export function formatPlanUsagePctBlock(pct: number): string {
   if (!(pct > 0)) return '0%'
   if (pct < 0.5) return '<1%'
   return `${Math.round(pct)}%`
+}
+
+/** One weekly window of a provider, and how much of its limit was used in it. */
+export interface PlanUsageWeekBlock {
+  /** Epoch seconds the window opened (its reset, less seven days). */
+  startsAt: number
+  /** Epoch seconds the window resets. */
+  endsAt: number
+  /**
+   * Points of the limit used in the window, every movement added up. Past 100
+   * when the provider wiped the meter early and it filled again, which the
+   * meter itself never shows: it only ever holds the current fill.
+   */
+  pct: number
+  /**
+   * False for the earliest window on record: the capture may have begun part
+   * way through it, so its total can miss what came before. Every later window
+   * was captured from its start.
+   */
+  complete: boolean
+}
+
+const WEEK_SECONDS_BLOCK = 7 * 24 * 60 * 60
+
+/** A provider's weekly windows with any movement, oldest first. */
+export function buildPlanUsageWeeksBlock(
+  moves: readonly PlanUsageMoveBlock[],
+  provider: AiLimitsProviderIdBlock,
+): PlanUsageWeekBlock[] {
+  const byEnd = new Map<number, number>()
+  for (const move of moves) {
+    if (move.provider !== provider || !(move.pct > 0)) continue
+    if (move.weekEndsAt == null) continue
+    byEnd.set(move.weekEndsAt, (byEnd.get(move.weekEndsAt) ?? 0) + move.pct)
+  }
+  return [...byEnd.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([endsAt, pct], at) => ({ startsAt: endsAt - WEEK_SECONDS_BLOCK, endsAt, pct, complete: at > 0 }))
+}
+
+/**
+ * The window a live meter is in, matched by its reset time. The provider
+ * rounds reset times, so an hour either way is the same window.
+ */
+export function planUsageWeekEndingBlock(
+  weeks: readonly PlanUsageWeekBlock[],
+  resetsAt: number | null | undefined,
+): PlanUsageWeekBlock | null {
+  if (resetsAt == null) return null
+  return weeks.find((week) => Math.abs(week.endsAt - resetsAt) <= 3600) ?? null
+}
+
+/**
+ * The line under a weekly meter, or null. The meter holds only the current
+ * fill, so after an early wipe the week's real use is more than it shows,
+ * often past 100%. Five points of slack so rounding between the two figures
+ * never prints a note.
+ */
+export function weekUsedNoteBlock(weekUsedPct: number | null | undefined, meterPct: number | null | undefined): string | null {
+  if (weekUsedPct == null || meterPct == null || weekUsedPct < meterPct + 5) return null
+  return `${Math.round(weekUsedPct)}% used this week, counting an early reset`
 }

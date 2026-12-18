@@ -8,6 +8,8 @@ import {
 } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 import {
   buildPlanUsageDaysBlock,
+  buildPlanUsageWeeksBlock,
+  planUsageWeekEndingBlock,
   formatPlanUsagePctBlock,
   providersWithPlanUsageHistoryBlock,
   type PlanUsageMoveBlock,
@@ -93,6 +95,12 @@ export default function AiPlanUsageSectionBlock({
     [moves, provider],
   )
 
+  const weeks = useMemo(() => buildPlanUsageWeeksBlock(moves, provider), [moves, provider])
+  const weekUsedPct = useMemo(
+    () => planUsageWeekEndingBlock(weeks, live?.weekly?.resetsAt)?.pct ?? null,
+    [weeks, live],
+  )
+
   const days = useMemo(
     () => buildPlanUsageDaysBlock(moves, projectByBaseSid, dates, provider, actorOfMove),
     [moves, projectByBaseSid, dates, provider, actorOfMove],
@@ -130,6 +138,7 @@ export default function AiPlanUsageSectionBlock({
             statusLineMode={planUsage.statusLineMode}
             onConnectClaude={planUsage.connectClaude}
             onDisconnectClaude={planUsage.disconnectClaude}
+            weekUsedPct={weekUsedPct}
           />
         </div>
       )}
@@ -149,7 +158,11 @@ export default function AiPlanUsageSectionBlock({
           </div>
           {hasBars ? (
             <Suspense fallback={<div className="h-44" />}>
-              <AiPlanUsageChartBlock days={days} filterProject={filterProject} />
+              <AiPlanUsageChartBlock
+                days={days}
+                weeks={filterProject ? [] : weeks}
+                filterProject={filterProject}
+              />
             </Suspense>
           ) : (
             <p className="py-6 text-center text-xs text-muted-foreground">

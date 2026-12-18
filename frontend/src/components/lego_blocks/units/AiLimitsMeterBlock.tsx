@@ -20,6 +20,8 @@ interface AiLimitsMeterBlockProps {
   nowMs: number
   /** Quiet text for the far end of the name's line (the strip's "as of"). */
   trailing?: string | null
+  /** A quiet line under the bar, for what the bar cannot show. */
+  note?: string | null
 }
 
 const TONE_COLOR_BLOCK = {
@@ -65,6 +67,7 @@ export default function AiLimitsMeterBlock({
   textColor,
   nowMs,
   trailing = null,
+  note = null,
 }: AiLimitsMeterBlockProps) {
   const trackColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(28,25,23,0.08)'
   // The name, and on the same quiet line the strip's note ("as of 2m ago"),
@@ -150,6 +153,11 @@ export default function AiLimitsMeterBlock({
           </span>
         )}
       </div>
+      {note && (
+        <p className="mt-2 text-caption leading-snug" style={{ color: mutedColor }}>
+          {note}
+        </p>
+      )}
     </div>
   )
 }

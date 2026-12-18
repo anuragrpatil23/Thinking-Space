@@ -3,6 +3,7 @@ import {
   Bar,
   CartesianGrid,
   ComposedChart,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -11,6 +12,7 @@ import {
 import {
   formatPlanUsagePctBlock,
   type PlanUsageDayBlock,
+  type PlanUsageWeekBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -21,6 +23,44 @@ interface AiPlanUsageChartBlockProps {
   days: PlanUsageDayBlock[]
   /** When set, only that project's share is plotted. */
   filterProject?: string | null
+  /**
+   * The provider's limit weeks. Each one under the visible days gets a faint
+   * band, so the weekly reset shows, and its total, which passes 100% when the
+   * meter was wiped early and filled again.
+   */
+  weeks?: readonly PlanUsageWeekBlock[]
+}
+
+interface WeekSpanBlock {
+  x1: string
+  x2: string
+  label: string | null
+  shaded: boolean
+}
+
+/** Past this many weeks on screen, only a week over the limit is labelled. */
+const LABEL_EVERY_WEEK_UP_TO = 8
+
+/** Which visible days fall in each week: a day belongs to the week its noon is in. */
+function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeekBlock[]): WeekSpanBlock[] {
+  const spans: Array<{ week: PlanUsageWeekBlock; x1: string; x2: string }> = []
+  for (const day of days) {
+    const noon = new Date(`${day.date}T12:00:00`).getTime() / 1000
+    const week = weeks.find(w => noon >= w.startsAt && noon < w.endsAt)
+    if (!week) continue
+    const last = spans[spans.length - 1]
+    if (last?.week === week) last.x2 = day.date
+    else spans.push({ week, x1: day.date, x2: day.date })
+  }
+  const labelAll = spans.length <= LABEL_EVERY_WEEK_UP_TO
+  return spans.map(({ week, x1, x2 }) => ({
+    x1,
+    x2,
+    // A week whose start the capture missed has a total that is too low.
+    label: week.complete && (labelAll || week.pct > 100) ? `${formatPlanUsagePctBlock(week.pct)} this week` : null,
+    // Every other week by its own reset, so a band keeps its shade as the range moves.
+    shaded: Math.round(week.endsAt / (7 * 24 * 60 * 60)) % 2 === 0,
+  }))
 }
 
 /** Dataset key for usage no known session accounts for. Not a project name. */
@@ -50,6 +90,7 @@ const AGENT_SUFFIX = '\u0000agent'
 export default function AiPlanUsageChartBlock({
   days,
   filterProject = null,
+  weeks = [],
 }: AiPlanUsageChartBlockProps) {
   // Largest total first, so the stack order is stable across days and the
   // project that used the most sits on the baseline.
@@ -105,6 +146,8 @@ export default function AiPlanUsageChartBlock({
     return Math.max(4, Math.ceil(max * 1.15))
   }, [data])
 
+  const spans = useMemo(() => weekSpansBlock(days, weeks), [days, weeks])
+
   const { hostRef, isDark } = useDarkModeClassBlock()
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -128,7 +171,10 @@ export default function AiPlanUsageChartBlock({
           minHeight={1}
           initialDimension={{ width: 1, height: 1 }}
         >
-          <ComposedChart data={data} margin={{ top: 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}>
+          <ComposedChart
+            data={data}
+            margin={{ top: spans.some(span => span.label) ? 22 : 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
+          >
             <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
             <XAxis
               dataKey="date"
@@ -200,6 +246,21 @@ export default function AiPlanUsageChartBlock({
                 )
               }}
             />
+            {spans.map(span => (
+              <ReferenceArea
+                key={span.x1}
+                x1={span.x1}
+                x2={span.x2}
+                fill={span.shaded ? 'rgba(148,163,184,0.07)' : 'transparent'}
+                fillOpacity={1}
+                ifOverflow="visible"
+                label={
+                  span.label
+                    ? { value: span.label, position: 'top', fontSize: 10, fill: 'rgba(148,163,184,0.85)' }
+                    : undefined
+                }
+              />
+            ))}
             <defs>
               {projects.map((name, i) => (
                 <pattern key={name} id={`plan-agent-hatch-${i}`} patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
