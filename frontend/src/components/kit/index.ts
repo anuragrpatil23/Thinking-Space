@@ -129,6 +129,22 @@ export {
   type TabUnreadableFileBlock,
 } from '@/services/orchestrators/tabDataOrch'
 export { useTabRecordsBlock, type UseTabRecordsBlock } from '@/components/lego_blocks/hooks/useTabRecordsBlock'
+export { listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock } from '@/services/orchestrators/tabFilesOrch'
+export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
+export {
+  readTabPdfTextOrch,
+  readTabSheetOrch,
+  readTabZipOrch,
+  importTabDocumentPasswordsOrch,
+  canReadTabDocumentsOrch,
+  type TabDocumentSourceBlock,
+  type TabDocumentOptionsBlock,
+  type TabDocumentOpenedWithBlock,
+} from '@/services/orchestrators/tabDocumentsOrch'
+export { DocumentProblemBlock, type DocumentProblemKindBlock } from '@/services/lego_blocks/units/documentProblemBlock'
+export type { PdfTextPagesBlock, PdfTextItemBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
+export type { SheetRowsBlock, SheetCellBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
+export { useTabDocumentPasswordsBlock, type UseTabDocumentPasswordsBlock } from '@/components/lego_blocks/hooks/useTabDocumentPasswordsBlock'
 export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blocks/hooks/useTabThingsBlock'
 export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'

@@ -82,6 +82,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
+| keep original files (PDFs, statements, receipts): list, fingerprint, file them away | `dataFolders` in the manifest + `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
+| read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 
@@ -89,9 +91,10 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tools/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
+| `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
 ## The tab's frame and its pages
 
@@ -264,6 +267,29 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For which view is open, not for the person's data. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
+
+### Files of any kind
+
+For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. Works wherever the vault opens. There is no delete.
+
+| Piece | What it does |
+|---|---|
+| `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
+| `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |
+| `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file, leaving both as they were. If stopped halfway the original stays; running it again finishes the move. |
+
+### Reading documents
+
+Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop app reads each file in a sandboxed window with no network; a tab gets plain data back. A `source` is `{ path }` (inside the tab's folders, as above) or `{ bytes }` (a file taken out of a zip). With `{ passwords: 'saved' }` a protected file is tried with no password, then with each password the tab saved; the answer's `openedWith` is `'none'` or `{ label }` (a `TabDocumentOpenedWithBlock`), never a password. Types: `TabDocumentSourceBlock`, `TabDocumentOptionsBlock`.
+
+| Piece | What it does |
+|---|---|
+| `readTabPdfTextOrch` | `readTabPdfTextOrch(tabId, source, options?)` → a `PdfTextPagesBlock`: `{ pages: [{ width, height, items }], openedWith }`. Each item (`PdfTextItemBlock`) is `{ text, x, y, width, height, fontName }`, raw from pdf.js in page order (nothing merged or reordered, no OCR), in PDF points with `y` from the top as pdfplumber's `top`. Rebuild rows and columns from the positions. |
+| `readTabSheetOrch` | `readTabSheetOrch(tabId, source, options?)` → a `SheetRowsBlock`: `{ sheets: [{ name, rows }], openedWith }`. Cells (`SheetCellBlock`) as stored: a number is a number, a date is `"YYYY-MM-DD"`, empty is `null`, a merged block's value is in its top-left cell. Rows start at A1, as openpyxl and xlrd count. Reads `.xlsx` (encrypted too), `.xls` and CSV (every cell text). |
+| `readTabZipOrch` | `readTabZipOrch(tabId, path, options?)` → `[{ name, bytes }]`, unpacked in memory; nothing is written. Pass a member's `bytes` to the readers above. |
+| `DocumentProblemBlock` | What the readers throw: an `Error` with `problem` (a `DocumentProblemKindBlock`): `'needs-password'` (none of the saved passwords opens it), `'unreadable'` (damaged), `'not-pdf'`, `'not-sheet'`, `'not-zip'`, `'too-large'`, `'not-desktop'`, `'outside-tab'`. Say it to the person in words. |
+| `useTabDocumentPasswordsBlock` | `{ available, labels, add, remove, reload }` (a `UseTabDocumentPasswordsBlock`): the tab's document passwords, kept encrypted by the desktop app, never in the vault. The page sees labels only. `add(label, value, { path })` saves only if the password opens that protected file. Pair with `SecretFieldBlock`. |
+| `importTabDocumentPasswordsOrch` | `importTabDocumentPasswordsOrch(tabId, sheetPath, { label, value })` → `{ added, skipped }`: brings passwords in once from a spreadsheet the person keeps them in, naming the two columns' headers. The desktop app reads the sheet, so the values never reach the page; a label already saved is skipped. |
 
 ## Doing things beyond the tab
 

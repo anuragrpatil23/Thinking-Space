@@ -46,6 +46,14 @@ export default defineConfig({
     // .tsx too: @testing-library/react is a dependency but no component
     // test could ever run under a .ts-only include.
     // The private Gaps folder carries its own tests; absent in the public repo.
-    include: ['tests/**/*.test.{ts,tsx}', 'src/personal_extension/thinkingspace-personal/tests/**/*.test.{ts,tsx}'],
+    // Personal tabs carry theirs in each tab's tests/ folder (docs/personal-tabs/TESTS.md);
+    // a checkout without those folders simply has none.
+    include: [
+      'tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/thinkingspace-personal/tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/thinkingspace-personal/tabs/*/tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/my-tabs/*/tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/starter-tabs/*/tests/**/*.test.{ts,tsx}',
+    ],
   },
 })

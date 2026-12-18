@@ -82,7 +82,17 @@ export default defineConfig({
     chunkSizeWarningLimit: 10000,
     // Use esnext for local builds — Electron ships a recent Chromium, no legacy transforms needed
     target: isLocalBuild ? 'esnext' : undefined,
+    // With two entry pages the module-preload polyfill becomes a shared chunk the app's
+    // first screen would preload (docs/contracts/STARTUP-PERFORMANCE.md). Electron's
+    // Chromium preloads modules natively, so its build needs no polyfill at all.
+    modulePreload: buildTarget === 'electron' ? { polyfill: false } : undefined,
     rollupOptions: {
+      // The desktop app also builds its document reader page (document-reader.html):
+      // the PDF, spreadsheet and zip readers, run in a sandboxed hidden window. Only
+      // that page imports them statically, so the app's own startup never loads them.
+      input: buildTarget === 'electron'
+        ? { main: path.resolve(__dirname, 'index.html'), documentReader: path.resolve(__dirname, 'document-reader.html') }
+        : undefined,
       output: {
         // Split heavy vendor dependencies into separate chunks for better caching
         // and smaller initial bundle size

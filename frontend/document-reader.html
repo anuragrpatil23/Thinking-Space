@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- The desktop app's document reader: a hidden, sandboxed window with no
+         network that turns a PDF, spreadsheet or zip into text
+         (electron/src/lego_blocks/documentReaderWindowBlock.ts). Only its own
+         files and the document it is handed are reachable. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>Document reader</title>
+  </head>
+  <body>
+    <script type="module" src="/src/documentReaderMain.ts"></script>
+  </body>
+</html>

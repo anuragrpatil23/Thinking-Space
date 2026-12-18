@@ -9,7 +9,7 @@ import {
 } from '../lego_blocks/integrations/webullExecutionSettingsStorageBlock'
 import {
   addSyncExcludedPathPrefix,
-  getSyncExcludedPathPrefixes,
+  getStoredSyncExcludedPathPrefixes,
   removeSyncExcludedPathPrefix,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import {
@@ -37,7 +37,7 @@ async function purgeCachedNodesUnderPrefix(prefix: string): Promise<void> {
 
 async function syncManagedGitignore(): Promise<void> {
   try {
-    await setManagedVaultGitignorePrefixes(getSyncExcludedPathPrefixes())
+    await setManagedVaultGitignorePrefixes(getStoredSyncExcludedPathPrefixes())
   } catch {
     // Best effort — .gitignore may be read-only or unreachable on some
     // platforms; sync correctness doesn't depend on it.
@@ -49,7 +49,7 @@ async function syncExclusionToWebullPath(path: string): Promise<void> {
   if (next === registeredWebullPrefix) {
     // Still ensure registry reflects state (handles cold start where in-memory
     // var is null but localStorage already has it).
-    if (next && !getSyncExcludedPathPrefixes().includes(next)) {
+    if (next && !getStoredSyncExcludedPathPrefixes().includes(next)) {
       addSyncExcludedPathPrefix(next)
       await purgeCachedNodesUnderPrefix(next).catch(() => { /* best effort */ })
       await syncManagedGitignore()

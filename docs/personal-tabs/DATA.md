@@ -221,6 +221,21 @@ const [settings, setSettings] = useTabSettingsBlock('daily-log', DEFAULTS)
 setSettings({ goalKg: 68 })      // saves that one value; the rest is kept
 ```
 
+## Files that are not notes
+
+Some tabs keep originals: a PDF statement, a receipt photo, a spreadsheet a bank sent. Those are files, not records. Declare where they live in the manifest, and say whether they belong in search:
+
+```tsx
+export default definePersonalTabBlock({
+  id: 'my-money', label: 'Money', icon: Wallet, load: () => import('./MyMoneyTabOrch'),
+  dataFolders: [{ path: 'Money', indexed: false }],
+})
+```
+
+- The kit's file functions (`listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch`; [KIT.md](KIT.md), "Files of any kind") work only inside the tab's own `personal-tabs/<id>` and these folders.
+- `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, as long as the tab is present. Use it for hundreds of statements, not for notes the person reads. It does not add the folder to the vault's `.gitignore`.
+- The usual flow: the person drops a file in an inbox folder, the tab reads it, records what it found, and moves the original to where it is kept (`Money/documents/<source>/<year>/`). `hashTabFileOrch` tells a file already imported from a new one.
+
 ## What the data layer does for you
 
 You do not write any of this; it is listed so you do not write it again.
