@@ -790,7 +790,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
               className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto"
             >
               {filtered.length === 0 ? (
-                <EmptyStateBlock fill icon={Bug} title={`No ${activeTab === 'all' ? '' : `${activeTab} `}entries yet`} />
+                <EmptyStateBlock fill compact icon={Bug} title={`No ${activeTab === 'all' ? '' : `${activeTab} `}entries yet`} />
               ) : (
                 <div>
                   {filtered.map(entry => <LogEntry key={entry.id} entry={entry} />)}

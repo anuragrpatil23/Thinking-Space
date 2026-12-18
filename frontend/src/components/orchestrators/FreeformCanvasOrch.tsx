@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Grip, Maximize2, Minimize2, Minus, Plus } from 'lucide-react'
+import { BOARD_CENTRE_EVENT_BLOCK } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 
 // A board as a canvas, the way Freeform shows one: the board itself is the canvas.
 // (First built for F9's gap records; nothing in it is about gaps.)
@@ -271,6 +272,24 @@ export default function FreeformCanvasOrch({
       return clamp({ scale, x: screenX - (screenX - prev.x) * k, y: screenY - (screenY - prev.y) * k })
     })
   }, [clamp, setView])
+
+  // A box asked to be in the middle (centreOnBoardBlock): the board moves by the box's distance from the view's middle, at any zoom.
+  useEffect(() => {
+    const el = viewportRef.current
+    if (!el) return
+    const onCentre = (e: Event) => {
+      if (!(e.target instanceof Element)) return
+      e.preventDefault()
+      stopGlide()
+      const view = el.getBoundingClientRect()
+      const box = e.target.getBoundingClientRect()
+      const dx = view.left + view.width / 2 - (box.left + box.width / 2)
+      const dy = view.top + view.height / 2 - (box.top + box.height / 2)
+      setView((prev) => clamp({ ...prev, x: prev.x + dx, y: prev.y + dy }), true)
+    }
+    el.addEventListener(BOARD_CENTRE_EVENT_BLOCK, onCentre)
+    return () => el.removeEventListener(BOARD_CENTRE_EVENT_BLOCK, onCentre)
+  }, [clamp, setView, stopGlide])
 
   // Wheel has to be a non-passive listener so the page does not scroll too.
   useEffect(() => {

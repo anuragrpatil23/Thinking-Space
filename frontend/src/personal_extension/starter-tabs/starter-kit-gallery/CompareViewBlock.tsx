@@ -35,10 +35,12 @@ const totals = (year: string) => {
 const WEEKS = [2, 4, 7, 6, 9, 12, 8, 5].map((picked, index) => ({ week: index + 1, picked, usual: [3, 4, 5, 6, 8, 9, 8, 6][index] }))
 const NET = [{ year: '2023', net: -40 }, { year: '2024', net: -12 }, { year: '2025', net: 18 }, { year: '2026', net: 31 }]
 
+const dollars = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(Math.round(value))}`
+
 function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <TabSectionBlock title={title}>
-      <p className="mx-1 -mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
+      <p className="-mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
       {children}
     </TabSectionBlock>
   )
@@ -73,9 +75,9 @@ export default function CompareViewBlock() {
             kind="bar"
             data={NET}
             xKey="year"
-            y={{ domain: [-55, 45], format: value => `$${Math.round(value)}` }}
+            y={{ domain: [-60, 40], tickCount: 6, format: dollars }}
             formatValue={value => formatTabMoneyBlock(value)}
-            series={[{ key: 'net', label: 'Saved against the shop', round: 'all', colorOf: row => (Number(row.net) >= 0 ? 'hsl(var(--success))' : 'hsl(var(--destructive))'), valueLabel: value => `$${value}` }]}
+            series={[{ key: 'net', label: 'Saved against the shop', round: 'all', colorOf: row => (Number(row.net) >= 0 ? 'hsl(var(--success))' : 'hsl(var(--destructive))'), valueLabel: dollars }]}
             marks={[{ kind: 'line', y: 0 }]}
           />
         </Part>

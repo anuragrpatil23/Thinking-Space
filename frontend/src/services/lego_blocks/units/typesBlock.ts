@@ -183,22 +183,3 @@ export interface ExcalidrawPluginStatus {
   status_error: string | null
 }
 
-// ── PDF to Markdown ──
-
-export interface ConvertOptions {
-  preserve_layout: boolean
-  page_breaks: boolean
-}
-
-export interface PdfPreviewData {
-  preview: string
-  page_count: number
-  total_chars: number
-}
-
-export interface PdfConvertResult {
-  success: boolean
-  output_path: string
-  page_count: number
-  message: string
-}

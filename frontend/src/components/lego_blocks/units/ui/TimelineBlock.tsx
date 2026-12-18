@@ -25,7 +25,7 @@ export function TimelineBlock({ items, className }: { items: TimelineItemBlock[]
     <div className={cn('flex flex-col gap-5', className)}>
       {days.map(day => (
         <section key={day}>
-          <h3 className="mb-2 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h3 className="mb-2 text-body font-semibold text-foreground">
             {formatTabDayFromNowBlock(day)}
           </h3>
           <ol className="relative ml-2.5 border-l border-border/70">
@@ -46,7 +46,7 @@ export function TimelineBlock({ items, className }: { items: TimelineItemBlock[]
                     {Icon ? <Icon className="h-2.5 w-2.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />}
                   </span>
                   {item.onClick ? (
-                    <button type="button" onClick={item.onClick} className="-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] flex-col items-stretch rounded-lg px-1.5 py-1 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <button type="button" onClick={item.onClick} className="-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] flex-col items-stretch rounded-control px-1.5 py-1 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {body}
                     </button>
                   ) : body}

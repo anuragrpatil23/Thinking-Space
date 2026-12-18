@@ -102,7 +102,7 @@ export function IconButtonBlock({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-              'ltm-touch-target inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40',
+              'ltm-touch-target inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40',
               active && 'bg-muted text-foreground',
               className,
             )}

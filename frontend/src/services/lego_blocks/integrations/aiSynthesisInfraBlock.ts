@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   parseMarkdownFrontmatterBlock,
@@ -476,7 +477,7 @@ interface ParsedVaultNote {
 
 async function listMarkdownNotesUnderBlock(fs: VaultFS, rootPath: string): Promise<ParsedVaultNote[]> {
   const normalizedRoot = normalizeVaultPathBlock(rootPath)
-  const entries = await fs.walkVault(['.md'])
+  const entries = await walkVaultFoldersBlock(fs, [normalizedRoot], ['.md'])
   const notes: ParsedVaultNote[] = []
   for (const entry of entries) {
     const normalizedPath = normalizeVaultPathBlock(entry.path)

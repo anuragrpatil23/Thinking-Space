@@ -15,6 +15,7 @@ import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/web
 import { startWebviewMagnifierBlock } from '@/services/lego_blocks/units/webviewPinchZoomBlock'
 import { startWebviewSiteCleanupBlock } from '@/services/lego_blocks/units/webviewSiteCleanupBlock'
 import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
+import { useWebviewColorSchemeBlock } from '@/components/lego_blocks/hooks/shared/useWebviewColorSchemeBlock'
 import { useWebviewSiteCheckBlock } from '@/components/lego_blocks/hooks/shared/useWebviewSiteCheckBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
@@ -68,6 +69,8 @@ interface UrlDocumentBlockProps {
   roomy?: boolean
   /** Suspend the native WKWebView (iOS) — use when a native-layer overlay (e.g. drawer) is open. */
   suspended?: boolean
+  /** The look the page is asked for, where this place has a mode of its own (the home canvas). Left out: the app's. */
+  pageColorScheme?: 'dark' | 'light'
   /** Receives a scroller for the embedded page, letting a keyboard-driven
    *  parent scroll the document without the user clicking into it.
    *
@@ -127,6 +130,7 @@ function UrlDocumentBlock({
   scrollerRef,
   onCheckUnfinished,
   onPageLoaded,
+  pageColorScheme,
 }: UrlDocumentBlockProps) {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(directUrl ?? null)
   const [loading, setLoading] = useState(!directUrl)
@@ -141,7 +145,7 @@ function UrlDocumentBlock({
   // webviews already inherit this via nativeTheme.themeSource (uiThemeOrch);
   // iOS needs it pushed to the native WKWebView's overrideUserInterfaceStyle.
   const { resolvedColorMode } = useUIThemeBlock()
-  const inlineWebViewTheme: InlineWebViewTheme = resolvedColorMode === 'dark' ? 'dark' : 'light'
+  const inlineWebViewTheme: InlineWebViewTheme = pageColorScheme ?? (resolvedColorMode === 'dark' ? 'dark' : 'light')
   // Latest theme, read at open time without re-triggering the mount effect.
   const inlineWebViewThemeRef = useRef(inlineWebViewTheme)
   inlineWebViewThemeRef.current = inlineWebViewTheme
@@ -194,6 +198,7 @@ function UrlDocumentBlock({
     resolvedUrl,
     logSource: 'webview',
   })
+  useWebviewColorSchemeBlock({ webviewRef, scheme: isElectronRuntime && electronGuestMounted ? pageColorScheme : undefined, instance: String(electronWebviewInstanceKey), url: resolvedUrl })
   useWebviewSiteCheckBlock({
     enabled: isElectronRuntime && isTrusted && electronGuestMounted,
     webviewRef,

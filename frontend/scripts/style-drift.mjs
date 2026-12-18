@@ -49,6 +49,10 @@ export const KINDS = {
     pattern: /\bshadow-\[[^\]\s'"`]+\]/g,
     instead: 'shadow-hairline, edge, lift, float, menu, modal (or shadow-sm / md / lg)',
   },
+  capitals: {
+    pattern: /(?<![\w:-])uppercase(?=[\s'"`])/g,
+    instead: 'a label in sentence case: text-label font-medium text-muted-foreground, or WorkspaceSectionLabelBlock for a section',
+  },
 }
 
 const COLOUR_KINDS = ['grey', 'statusColour', 'hex']

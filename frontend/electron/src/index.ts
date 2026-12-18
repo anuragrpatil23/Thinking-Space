@@ -176,6 +176,7 @@ import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcr
 import {
   listNativeAiSessionsBlock,
   readNativeAiSessionSinceBlock,
+  readNativeAiSessionPieceBlock,
   readNativeAiSessionBetweenBlock,
   readNativeAiSessionBlock,
   readNativeAiRootsBlock,
@@ -206,6 +207,7 @@ import {
 } from './lego_blocks/nodeEnvCheckBlock';
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
 import { EXCLUDED_DIRS } from './lego_blocks/vaultConstantsBlock';
+import { walkVaultBlock } from './lego_blocks/vaultWalkBlock';
 import {
   invokeSandboxedExtensionActionBlock,
   type ExtensionRuntimeInvokePayload,
@@ -2251,76 +2253,9 @@ ipcMain.handle('vault:list', async (_event, vaultRoot: string, relPath: string) 
 });
 
 // -- Walk vault --
-ipcMain.handle('vault:walk', async (_event, vaultRoot: string, extensions: string[]) => {
-  const extSet = new Set(extensions);
-  const results: Array<{ path: string; size: number; mtime: number; ctime: number }> = [];
-  const rootResolved = assertAuthorizedVaultRootBlock(vaultRoot);
-
-  async function walk(dir: string) {
-    let entries: fs.Dirent[];
-    try {
-      entries = await fsPromises.readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    // Collect subdirectories and files in a single pass
-    const subdirPromises: Promise<void>[] = [];
-    const fileStatPromises: Promise<void>[] = [];
-
-    for (const entry of entries) {
-      if (entry.name.startsWith('.') || EXCLUDED_DIRS.has(entry.name)) continue;
-      const full = path.join(dir, entry.name);
-
-      if (entry.isDirectory()) {
-        // Parallelize directory recursion instead of sequential await
-        subdirPromises.push(walk(full));
-        continue;
-      }
-
-      if (entry.isSymbolicLink()) {
-        // Single stat call for symlinks — check if it's a file (not dir)
-        fileStatPromises.push(
-          fsPromises.stat(full).then(st => {
-            if (!st.isFile()) return;
-            const ext = path.extname(entry.name).toLowerCase();
-            if (!extSet.has(ext)) return;
-            results.push({
-              path: path.relative(rootResolved, full),
-              size: st.size,
-              mtime: st.mtimeMs / 1000,
-              ctime: st.birthtimeMs / 1000,
-            });
-          }).catch(() => { /* skip unreadable */ }),
-        );
-        continue;
-      }
-
-      if (!entry.isFile()) continue;
-
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!extSet.has(ext)) continue;
-
-      // Single stat call per matching file (was 2-3 stats before)
-      fileStatPromises.push(
-        fsPromises.stat(full).then(st => {
-          results.push({
-            path: path.relative(rootResolved, full),
-            size: st.size,
-            mtime: st.mtimeMs / 1000,
-            ctime: st.birthtimeMs / 1000,
-          });
-        }).catch(() => { /* skip unreadable */ }),
-      );
-    }
-
-    // Wait for all subdirs and file stats in parallel
-    await Promise.all([...subdirPromises, ...fileStatPromises]);
-  }
-
-  await walk(rootResolved);
-  return results;
-});
+ipcMain.handle('vault:walk', async (_event, vaultRoot: string, extensions: string[], under?: unknown) => (
+  walkVaultBlock(assertAuthorizedVaultRootBlock(vaultRoot), extensions, under as string | undefined)
+));
 
 // -- Stat --
 ipcMain.handle('vault:stat', async (_event, vaultRoot: string, relPath: string) => {
@@ -2375,24 +2310,10 @@ ipcMain.handle('vault:exists', async (_event, vaultRoot: string, relPath: string
 ipcMain.handle('nativeAiSessions:list', async () => {
   return listNativeAiSessionsBlock();
 });
-ipcMain.handle(
-  'nativeAiSessions:read',
-  async (_event, source: NativeAiSource, relPath: string) => {
-    return readNativeAiSessionBlock(source, relPath);
-  },
-);
-ipcMain.handle(
-  'nativeAiSessions:readBetween',
-  async (_event, source: NativeAiSource, relPath: string, startMs: number, endMs: number) => {
-    return readNativeAiSessionBetweenBlock(source, relPath, startMs, endMs);
-  },
-);
-ipcMain.handle(
-  'nativeAiSessions:readSince',
-  async (_event, source: NativeAiSource, relPath: string, sinceMs: number) => {
-    return readNativeAiSessionSinceBlock(source, relPath, sinceMs);
-  },
-);
+ipcMain.handle('nativeAiSessions:read', async (_event, source: NativeAiSource, relPath: string) => readNativeAiSessionBlock(source, relPath));
+ipcMain.handle('nativeAiSessions:readPiece', async (_event, source: NativeAiSource, relPath: string, offset: number) => readNativeAiSessionPieceBlock(source, relPath, offset));
+ipcMain.handle('nativeAiSessions:readBetween', async (_event, source: NativeAiSource, relPath: string, startMs: number, endMs: number) => readNativeAiSessionBetweenBlock(source, relPath, startMs, endMs));
+ipcMain.handle('nativeAiSessions:readSince', async (_event, source: NativeAiSource, relPath: string, sinceMs: number) => readNativeAiSessionSinceBlock(source, relPath, sinceMs));
 ipcMain.handle('nativeAiSessions:getRoots', async () => {
   return readNativeAiRootsBlock();
 });

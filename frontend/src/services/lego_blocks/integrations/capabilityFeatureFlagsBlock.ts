@@ -2,7 +2,6 @@ import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services
 
 export interface CapabilityFeatureFlags {
   agent_capabilities_enabled: boolean
-  fastapi_capability_adapter_enabled: boolean
   extension_host_enabled: boolean
   extension_builder_enabled: boolean
   yaml_fields_auto_heal_enabled: boolean
@@ -11,7 +10,6 @@ export interface CapabilityFeatureFlags {
 
 const DEFAULT_FLAGS: CapabilityFeatureFlags = {
   agent_capabilities_enabled: false,
-  fastapi_capability_adapter_enabled: false,
   extension_host_enabled: false,
   extension_builder_enabled: false,
   yaml_fields_auto_heal_enabled: false,

@@ -6,6 +6,7 @@
 
 import {
   parseNativeAiSession,
+  startNativeAiSessionParseBlock,
   type NativeSource,
 } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -30,6 +31,7 @@ interface NativeApi {
   nativeAiSessionsList?: () => Promise<NativeListEntry[]>
   nativeAiSessionRead?: (source: NativeSource, relPath: string) => Promise<string>
   nativeAiSessionReadSince?: (source: NativeSource, relPath: string, sinceMs: number) => Promise<string>
+  nativeAiSessionReadPiece?: (source: NativeSource, relPath: string, offset: number) => Promise<{ text: string; next: number | null }>
   nativeAiSessionReadBetween?: (source: NativeSource, relPath: string, startMs: number, endMs: number) => Promise<string>
   nativeAiSessionsGetRoots?: () => Promise<NativeAiSessionRoots>
   nativeAiSessionsSetRoots?: (
@@ -122,6 +124,19 @@ export async function loadAndParseNativeAiSession(
   spawnKickoffPatterns: readonly string[] = [],
 ): Promise<ParsedSession[]> {
   try {
+    // A piece at a time where the platform can: a whole 350 MB transcript was ~700 MB as one string here,
+    // with the parse itself adding ~40 MB. Fed the same lines, the parse gives the same answer.
+    const api = getApi()
+    if (api?.nativeAiSessionReadPiece) {
+      const parse = startNativeAiSessionParseBlock({ source: entry.source, relPath: entry.relPath, mtime: entry.mtime, spawnKickoffPatterns })
+      let offset: number | null = 0
+      while (offset !== null) {
+        const piece: { text: string; next: number | null } = await api.nativeAiSessionReadPiece(entry.source, entry.relPath, offset)
+        for (const raw of piece.text.split('\n')) parse.line(raw)
+        offset = piece.next
+      }
+      return parse.finish()
+    }
     const text = await readNativeAiSession(entry.source, entry.relPath)
     return parseNativeAiSession({
       source: entry.source,

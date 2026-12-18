@@ -46,7 +46,6 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'todos.create',
   'todos.toggle',
   'tools.excalidraw.format',
-  'tools.pdf.convert',
   'tools.transcript.clean_save',
   'telegram.send_message',
   'telegram.open_conversation',

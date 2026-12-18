@@ -95,7 +95,7 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
   return createPortal(
     <div
       ref={menuRef}
-      className="ltm-popover context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-lg p-[5px]"
+      className="ltm-popover context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-control p-[5px]"
       style={style}
       role="menu"
     >
@@ -123,10 +123,9 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
             {hasChecks && (
               <span className="mr-1.5 w-3 shrink-0 text-center">{item.checked ? '✓' : ''}</span>
             )}
-            {/* Opacity rather than a muted colour: the row inverts on hover. */}
-            {hasLeads && <span className="mr-2.5 w-5 shrink-0 text-right tabular-nums opacity-50">{item.lead}</span>}
+            {hasLeads && <span className="mr-2.5 w-5 shrink-0 text-right tabular-nums text-foreground/75">{item.lead}</span>}
             <span className={cn('min-w-0 truncate', item.checked && item.detail && 'font-medium')}>{item.label}</span>
-            {item.detail && <span className="ml-auto shrink-0 pl-6 tabular-nums opacity-50">{item.detail}</span>}
+            {item.detail && <span className="ml-auto shrink-0 pl-6 tabular-nums text-foreground/75">{item.detail}</span>}
           </button>
         )
       })}

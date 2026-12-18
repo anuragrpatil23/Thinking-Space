@@ -57,7 +57,6 @@ import { createTodos, toggleTodo } from './todosOrch'
 import { listFiles, listFolders, listPdfFiles } from './fileSystemOrch'
 import { formatAndSave, previewFormat } from './formatExcalidrawOrch'
 import { extractExcalidrawHighlights } from './excalidrawHighlightsOrch'
-import { convertPdf, previewPdf } from './pdfToMarkdownOrch'
 import { cleanAndSave, previewTranscript } from './transcriptCleanerOrch'
 import { getCapabilityFeatureFlags } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import {
@@ -807,18 +806,6 @@ async function executeCapability<Name extends CapabilityName>(
       const result = await extractExcalidrawHighlights(payload.inputPath, fs)
       return { result } as CapabilityOutputMap[Name]
     }
-    case 'tools.pdf.preview': {
-      const payload = input as CapabilityInputMap['tools.pdf.preview']
-      assertNonEmptyString(payload.inputPath, 'inputPath')
-      const preview = await previewPdf(payload.inputPath, payload.options)
-      return { preview } as CapabilityOutputMap[Name]
-    }
-    case 'tools.pdf.convert': {
-      const payload = input as CapabilityInputMap['tools.pdf.convert']
-      assertNonEmptyString(payload.inputPath, 'inputPath')
-      const result = await convertPdf(payload.inputPath, payload.options)
-      return { result } as CapabilityOutputMap[Name]
-    }
     case 'tools.transcript.preview': {
       const payload = input as CapabilityInputMap['tools.transcript.preview']
       assertNonEmptyString(payload.inputText, 'inputText')
@@ -1171,10 +1158,6 @@ function extractTouchedPaths<Name extends CapabilityName>(
     }
     case 'tools.excalidraw.format': {
       const output = data as CapabilityOutputMap['tools.excalidraw.format']
-      return output.result.output_path ? [output.result.output_path] : []
-    }
-    case 'tools.pdf.convert': {
-      const output = data as CapabilityOutputMap['tools.pdf.convert']
       return output.result.output_path ? [output.result.output_path] : []
     }
     case 'tools.transcript.clean_save': {

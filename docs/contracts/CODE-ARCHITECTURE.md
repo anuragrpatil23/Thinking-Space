@@ -20,7 +20,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Reparent by updating YAML `parent` fields in affected files + syncing IndexedDB.
 - Add conflict-safe saves for thought editing (`mtime`/hash checks).
 - Avoid destructive migrations without rollback/recovery path.
-- No backend dependency for core features.
+- No backend: the Python one was removed (2026-12-18), and nothing may bring a server back for a feature.
 
 ## Frontend Architecture Contract
 

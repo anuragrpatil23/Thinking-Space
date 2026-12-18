@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, Inbox, RotateCw, XCircle } from 'luc
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
+import ClawdMomentBlock from '@/components/lego_blocks/units/ClawdMomentBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -19,8 +20,10 @@ export function EmptyStateBlock({
   action,
   compact = false,
   fill = false,
+  done = false,
   picture,
 }: {
+  /** What would be here. At full size Clawd is thinking of it. */
   icon?: ComponentType<{ className?: string }>
   /** In place of the icon, where being done is worth a picture (a MoonStillBlock): the title grows with it. */
   picture?: ReactNode
@@ -33,16 +36,18 @@ export function EmptyStateBlock({
   compact?: boolean
   /** The whole pane is empty: centred in all of it, with no dashed box around it. */
   fill?: boolean
+  /** Empty because it is all dealt with, not because nothing has come yet. */
+  done?: boolean
 }) {
   const ActionIcon = action?.icon
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-xl border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
-      {picture ?? (
-        <div className={cn('flex items-center justify-center rounded-2xl border border-border/60 bg-card text-muted-foreground', compact ? 'h-9 w-9' : 'h-12 w-12')}>
-          <Icon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
+    <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-panel border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
+      {picture ?? (compact ? (
+        <div className="flex h-9 w-9 items-center justify-center rounded-control border border-border/60 bg-card text-muted-foreground">
+          <Icon className="h-4 w-4" />
         </div>
-      )}
-      <div>
+      ) : <ClawdMomentBlock kind={done ? 'done' : 'thinking'} icon={Icon} />)}
+      <div className={cn(!compact && !picture && '-mt-1')}>
         <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-sm font-medium text-foreground'}>{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
@@ -56,16 +61,18 @@ export function EmptyStateBlock({
   )
 }
 
-/** Grey rows standing in for what is loading, so the page does not jump when it arrives. */
+/** Grey rows standing in for what is loading, so the page does not jump when it arrives.
+    Should it take longer than a moment, Clawd is asleep over them (.ltm-waiting). */
 export function LoadingStateBlock({ rows = 4, label = 'Loading' }: { rows?: number; label?: string }) {
   return (
-    <div role="status" aria-label={label} className={cn('divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>
+    <div role="status" aria-label={label} className={cn('relative divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-3 px-3.5 py-3">
-          <div className="h-3 animate-pulse rounded-full bg-muted" style={{ width: `${38 - (index % 3) * 9}%` }} />
-          <div className="ml-auto h-3 w-12 animate-pulse rounded-full bg-muted" />
+          <div className="h-3 rounded-full bg-muted" style={{ width: `${38 - (index % 3) * 9}%` }} />
+          <div className="ml-auto h-3 w-12 rounded-full bg-muted" />
         </div>
       ))}
+      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><div className="bg-card px-6 py-2"><ClawdMomentBlock kind="waiting" /></div></div>}
     </div>
   )
 }
@@ -81,7 +88,7 @@ export function ErrorStateBlock({
   onRetry?: () => void
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
       <XCircle className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
@@ -120,7 +127,7 @@ export function BannerBlock({
 }) {
   const { box, icon: Icon, iconClass } = BANNER_TONE[tone]
   return (
-    <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-xl border px-3.5 py-3', box)}>
+    <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-panel border px-3.5 py-3', box)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} />
       <div className="min-w-0 flex-1 text-body leading-relaxed text-foreground">
         {title && <p className="font-medium">{title}</p>}

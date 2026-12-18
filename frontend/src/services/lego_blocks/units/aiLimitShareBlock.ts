@@ -616,6 +616,9 @@ export function formatLimitShareBlock(share: SessionLimitShareBlock): {
 const numberOrNullBlock = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
+/** Stands in for a session id on a row taken from `/usage`; see below. */
+export const USAGE_COMMAND_SAMPLE_SID_BLOCK = 'usage-command'
+
 /**
  * Rows of the Claude usage log (`ai-usage-log/claude/<month>.jsonl`), as the
  * status line writes them.
@@ -625,6 +628,13 @@ const numberOrNullBlock = (value: unknown): number | null =>
  * payload under a `payload` key. Rows that name no session are dropped — there
  * is nobody to attribute them to, and the next row that does will carry the
  * same account-wide value.
+ *
+ * The exception is a row the app wrote from Claude Code's `/usage`
+ * (`src: 'usage-command'`), taken when no status line is reporting — the
+ * desktop app never runs one, so for someone who works only there these are
+ * the only readings. They name no session and carry no spend, so they mark how
+ * far the meter moved without ever being a spender: what they reveal is
+ * attributed to the sessions that did spend, or filed as unattributed.
  */
 export function parseClaudeUsageLogBlock(text: string): LimitSampleBlock[] {
   const out: LimitSampleBlock[] = []
@@ -660,7 +670,12 @@ export function parseClaudeUsageLogBlock(text: string): LimitSampleBlock[] {
     } else {
       sample = {
         t,
-        sid: typeof row.sid === 'string' ? row.sid : '',
+        sid:
+          typeof row.sid === 'string'
+            ? row.sid
+            : row.src === USAGE_COMMAND_SAMPLE_SID_BLOCK
+              ? USAGE_COMMAND_SAMPLE_SID_BLOCK
+              : '',
         session: numberOrNullBlock(row.fh),
         sessionResetsAt: numberOrNullBlock(row.fhr),
         weekly: numberOrNullBlock(row.sd),

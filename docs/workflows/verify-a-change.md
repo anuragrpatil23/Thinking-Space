@@ -4,7 +4,7 @@
 
 ## Verify & ship (every change)
 
-One command runs everything, and stops at the first part that fails:
+One command runs every part at the same time and reports each one, so one failure does not hide another:
 
 ```bash
 cd frontend && npm run check
@@ -21,8 +21,11 @@ until you have shown otherwise. The parts, when you want one alone (from `fronte
 | `npm run tabs:check` | the personal-tab rules | under 1 s | under 1 s |
 | `npm test` | vitest: `tests/` and the private folder's tests | 13 s | 11 s |
 
-The whole command: about 41 s the first time, 15 s after that (measured on an 18-core Mac that was
-busy with other work).
+`npm run check` (`frontend/scripts/check.mjs`) also splits the tests into up to four parts and runs the
+private style-drift count when the private folder is there. It prints one line per part, its time
+and test count, and the end of any part that failed. About 22 s on an 18-core Mac (2026-12-18),
+the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
+time either way. What it buys is every failure in one run.
 
 `npx vitest run tests/<name>.test.ts` runs one test file. The "after that" times come from
 `frontend/.cache/` (git-ignored, one per working copy); it is safe to delete.
@@ -37,3 +40,35 @@ If you changed **any import graph**: `BUILD_TARGET=electron npx vite build` and 
 
 Commits follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`: scoped subject, body = the final
 task output verbatim.
+
+## Seeing it run: the web app or a ship, never a dev Electron
+
+**Never launch a development Electron** (`electron .`, the `Electron.app` under `node_modules`, a contained `run-app` with its own user data). It shows up in the person's Dock as a second Thinking Space, and they cannot tell which one is real (Anurag, 2026-12-18). There are two ways to see a change run:
+
+- **The web app**: the dev server (`./build.sh dev`, `/thinking-space/`), or the same in a headless browser for screenshots and measurements, with no window on their screen.
+- **A ship**: `./scripts/checkpoint-ship.sh`, and only when they say to ship. It replaces the one installed app.
+
+## Screenshots without a window: `npm run look`
+
+`npm run look` opens the web app in a headless Chrome on a made-up vault (never a real one) and saves
+screenshots, so you can see a screen, or show that a change did not move a pixel:
+
+```bash
+cd frontend
+npm run look -- home thinking-space --out /tmp/before      # before the change
+npm run look -- home thinking-space --out /tmp/after       # after it
+npm run look -- compare /tmp/before /tmp/after              # exits 1 and writes *.diff.png if any differ
+```
+
+`npm run look -- explorer` times the file list on folders of 500, 2,000 and 5,000 notes: how long
+one takes to open, the page elements and memory it leaves, and frame times while scrolling it. Run
+it before and after any change to the explorer.
+
+Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`,
+`--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
+The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
+numbers and animations are fixed, so two runs of unchanged code give identical pictures. It also
+prints any error the page logged. It needs Google Chrome installed (it uses `playwright-core`,
+which brings no browser of its own).
+
+A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). So the dev server now restarts itself when `tailwind.config.js` or `postcss.config.js` changes (the `thinking-space-restart-on-style-config` plugin in `vite.config.ts`); a server started before that plugin existed still has to be restarted by hand.

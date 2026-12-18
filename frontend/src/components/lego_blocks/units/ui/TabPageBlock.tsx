@@ -58,7 +58,7 @@ export function TabPageBlock({
           {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
-          {meta && <div className="text-caption text-muted-foreground">{meta}</div>}
+          {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
           <ActionBarBlock actions={actions} />
         </div>
       </header>
@@ -76,7 +76,7 @@ export function TabPageBlock({
   return onSheet ? <WorkspacePaneFillBlock className="block overflow-y-auto px-8 py-5">{page}</WorkspacePaneFillBlock> : page
 }
 
-/** A titled part of a page: a small grey label, then its content. Do not nest them. */
+/** A titled part of a page: its title, then its content. Do not nest them. */
 export function TabSectionBlock({
   title,
   trailing,
@@ -91,7 +91,7 @@ export function TabSectionBlock({
 }) {
   return (
     <section className={className}>
-      <WorkspaceSectionLabelBlock trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
+      <WorkspaceSectionLabelBlock large trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )
@@ -112,7 +112,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
     <div
       role={notice.tone === 'bad' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
+        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-panel border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
         NOTICE_TONE_CLASS[notice.tone],
       )}
     >
@@ -126,7 +126,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       {notice.action && (
         <button
           type="button"
-          className="shrink-0 rounded-md px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
+          className="shrink-0 rounded-control px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
           onClick={() => {
             void notice.action?.run()
             dismissTabNoticeBlock(notice.id)
@@ -138,7 +138,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       <button
         type="button"
         aria-label="Dismiss"
-        className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-control p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => dismissTabNoticeBlock(notice.id)}
       >
         <X className="h-3.5 w-3.5" />

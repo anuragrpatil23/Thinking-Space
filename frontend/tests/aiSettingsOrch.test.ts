@@ -46,18 +46,18 @@ describe('aiSettingsOrch', () => {
   })
 
   it('resolves selected provider/model from persisted settings', async () => {
-    setSelectedAiProviderBlock('codex-cli')
-    setSelectedAiModelBlock('codex-cli', 'gpt-5-codex')
+    setSelectedAiProviderBlock('opensource-ai')
+    setSelectedAiModelBlock('opensource-ai', 'gpt-5-codex')
 
     listProvidersBlockMock.mockResolvedValue([
-      { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
+      { provider: 'opensource-ai', available: true, label: 'Open Source AI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
       { provider: 'claude', available: true, label: 'Claude', model: 'claude-sonnet-4-5-20250929', models: ['claude-sonnet-4-5-20250929'] },
       { provider: 'openai-codex', available: true, label: 'Codex', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'azure-gpt', available: true, label: 'Azure GPT', model: 'gpt-5', models: ['gpt-5'] },
     ])
 
     const selection = await resolveAiSelectionOrch()
-    expect(selection?.provider).toBe('codex-cli')
+    expect(selection?.provider).toBe('opensource-ai')
     expect(selection?.model).toBe('gpt-5-codex')
   })
 
@@ -65,7 +65,7 @@ describe('aiSettingsOrch', () => {
     setSelectedAiProviderBlock('claude')
 
     listProvidersBlockMock.mockResolvedValue([
-      { provider: 'codex-cli', available: false, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
+      { provider: 'opensource-ai', available: false, label: 'Open Source AI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'claude', available: false, label: 'Claude', model: 'claude-sonnet-4-5-20250929', models: ['claude-sonnet-4-5-20250929'] },
       { provider: 'openai-codex', available: false, label: 'Codex', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'azure-gpt', available: true, label: 'Azure GPT', model: 'gpt-5', models: ['gpt-5'] },
@@ -79,25 +79,25 @@ describe('aiSettingsOrch', () => {
 
   it('stores explicit model overrides while resolving', async () => {
     listProvidersBlockMock.mockResolvedValue([
-      { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
+      { provider: 'opensource-ai', available: true, label: 'Open Source AI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
       { provider: 'claude', available: false, label: 'Claude', model: 'claude-sonnet-4-5-20250929', models: ['claude-sonnet-4-5-20250929'] },
       { provider: 'openai-codex', available: false, label: 'Codex', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'azure-gpt', available: false, label: 'Azure GPT', model: 'gpt-5', models: ['gpt-5'] },
     ])
 
-    const selection = await resolveAiSelectionOrch({ provider: 'codex-cli', model: 'gpt-5-codex' })
-    expect(selection?.provider).toBe('codex-cli')
+    const selection = await resolveAiSelectionOrch({ provider: 'opensource-ai', model: 'gpt-5-codex' })
+    expect(selection?.provider).toBe('opensource-ai')
     expect(selection?.model).toBe('gpt-5-codex')
-    expect(resolveAiModelForProviderBlock('codex-cli')).toBe('gpt-5-codex')
+    expect(resolveAiModelForProviderBlock('opensource-ai')).toBe('gpt-5-codex')
   })
 
   it('supports per-scope model overrides with fallback to provider default', async () => {
-    setSelectedAiProviderBlock('codex-cli')
-    setSelectedAiModelBlock('codex-cli', 'gpt-5.3-codex')
-    setSelectedAiModelForScopeBlock('new_thought', 'codex-cli', 'gpt-5-codex')
+    setSelectedAiProviderBlock('opensource-ai')
+    setSelectedAiModelBlock('opensource-ai', 'gpt-5.3-codex')
+    setSelectedAiModelForScopeBlock('new_thought', 'opensource-ai', 'gpt-5-codex')
 
     listProvidersBlockMock.mockResolvedValue([
-      { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
+      { provider: 'opensource-ai', available: true, label: 'Open Source AI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex', 'gpt-5-codex'] },
       { provider: 'claude', available: false, label: 'Claude', model: 'claude-sonnet-4-5-20250929', models: ['claude-sonnet-4-5-20250929'] },
       { provider: 'openai-codex', available: false, label: 'Codex', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'azure-gpt', available: false, label: 'Azure GPT', model: 'gpt-5', models: ['gpt-5'] },
@@ -106,25 +106,25 @@ describe('aiSettingsOrch', () => {
     const scoped = await resolveAiSelectionOrch({ scope: 'new_thought' })
     const global = await resolveAiSelectionOrch({ scope: 'chat' })
 
-    expect(scoped?.provider).toBe('codex-cli')
+    expect(scoped?.provider).toBe('opensource-ai')
     expect(scoped?.model).toBe('gpt-5-codex')
     expect(global?.model).toBe('gpt-5.3-codex')
-    expect(resolveAiModelForScopeProviderBlock('new_thought', 'codex-cli')).toBe('gpt-5-codex')
-    expect(resolveAiModelForScopeProviderBlock('chat', 'codex-cli')).toBe('gpt-5.3-codex')
+    expect(resolveAiModelForScopeProviderBlock('new_thought', 'opensource-ai')).toBe('gpt-5-codex')
+    expect(resolveAiModelForScopeProviderBlock('chat', 'opensource-ai')).toBe('gpt-5.3-codex')
 
-    setSelectedAiModelForScopeBlock('new_thought', 'codex-cli', '')
-    expect(resolveAiModelForScopeProviderBlock('new_thought', 'codex-cli')).toBe('gpt-5.3-codex')
-    expect(readAiSettingsBlock().selectedProvider).toBe('codex-cli')
+    setSelectedAiModelForScopeBlock('new_thought', 'opensource-ai', '')
+    expect(resolveAiModelForScopeProviderBlock('new_thought', 'opensource-ai')).toBe('gpt-5.3-codex')
+    expect(readAiSettingsBlock().selectedProvider).toBe('opensource-ai')
   })
 
   it('supports per-scope provider override with global fallback', async () => {
-    setSelectedAiProviderBlock('codex-cli')
-    setSelectedAiModelBlock('codex-cli', 'gpt-5.3-codex')
+    setSelectedAiProviderBlock('opensource-ai')
+    setSelectedAiModelBlock('opensource-ai', 'gpt-5.3-codex')
     setSelectedAiModelBlock('claude', 'claude-sonnet-4-5-20250929')
     setSelectedAiProviderForScopeBlock('new_thought', 'claude')
 
     listProvidersBlockMock.mockResolvedValue([
-      { provider: 'codex-cli', available: true, label: 'Codex CLI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
+      { provider: 'opensource-ai', available: true, label: 'Open Source AI', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'claude', available: true, label: 'Claude', model: 'claude-sonnet-4-5-20250929', models: ['claude-sonnet-4-5-20250929'] },
       { provider: 'openai-codex', available: false, label: 'Codex', model: 'gpt-5.3-codex', models: ['gpt-5.3-codex'] },
       { provider: 'azure-gpt', available: false, label: 'Azure GPT', model: 'gpt-5', models: ['gpt-5'] },
@@ -135,14 +135,14 @@ describe('aiSettingsOrch', () => {
 
     expect(newThoughtSelection?.provider).toBe('claude')
     expect(newThoughtSelection?.model).toBe('claude-sonnet-4-5-20250929')
-    expect(chatSelection?.provider).toBe('codex-cli')
+    expect(chatSelection?.provider).toBe('opensource-ai')
     expect(chatSelection?.model).toBe('gpt-5.3-codex')
     expect(resolveAiProviderForScopeBlock('new_thought')).toBe('claude')
 
     setSelectedAiProviderForScopeBlock('new_thought', null)
 
     const resetSelection = await resolveAiSelectionOrch({ scope: 'new_thought' })
-    expect(resetSelection?.provider).toBe('codex-cli')
+    expect(resetSelection?.provider).toBe('opensource-ai')
     expect(resolveAiProviderForScopeBlock('new_thought')).toBeNull()
   })
 })

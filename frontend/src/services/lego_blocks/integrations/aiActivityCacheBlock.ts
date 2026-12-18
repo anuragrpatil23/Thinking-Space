@@ -19,6 +19,7 @@
 // hook and the activity panel never duplicate the vault walk.
 
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import {
   parseVaultSessionsBlock,
   type ParsedSession,
@@ -248,17 +249,14 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
   // by carrying every cached native row through unchanged when the native
   // source isn't available locally.
   const nativeAvailable = nativeAiSourcesAvailable()
-  const [vaultEntries, nativeEntries, historyText] = await Promise.all([
-    fs.walkVault(['.md']),
+  const spawnPatterns = readAiActivitySpawnPatternsBlock()
+  const sourcePrefixes = readVaultSessionPrefixesBlock()
+  // Only the session folders, not the whole vault (Settings ▸ AI Activity ▸ Session sources)
+  const [vaultSessions, nativeEntries, historyText] = await Promise.all([
+    walkVaultFoldersBlock(fs, sourcePrefixes, ['.md']),
     listNativeAiSessions(),
     readClaudeHistory(),
   ])
-
-  const spawnPatterns = readAiActivitySpawnPatternsBlock()
-  const sourcePrefixes = readVaultSessionPrefixesBlock()
-  const vaultSessions: VaultEntry[] = vaultEntries.filter(e =>
-    sourcePrefixes.some(prefix => e.path.startsWith(prefix)),
-  )
 
   const cache = await readCache(fs)
   const next: Record<string, ParsedSession> = {}
@@ -350,6 +348,10 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
         // lack the field entirely (the parser now always writes it, `null`
         // when absent), so exactly those re-parse once.
         (entry.source !== 'claude' || cachedWindows.every(s => s.aiTitle !== undefined)) &&
+        // And for the Claude spend series (sessionSpendSeriesBlock), absent on
+        // rows parsed before it existed. Its prices are baked in at parse time,
+        // so a price table change still needs a CACHE_VERSION bump.
+        (entry.source !== 'claude' || cachedWindows.every(s => s.spendSeries !== undefined)) &&
         // The user's spawn patterns are an input the mtime cannot see. Rather
         // than re-parse everything when they change, re-parse exactly the files
         // whose verdict flips: the opening prompt rides on window 0 for this.

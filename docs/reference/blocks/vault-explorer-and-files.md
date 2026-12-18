@@ -15,7 +15,7 @@ Paths are under `frontend/src/`.
   | `ElectronVaultFS` | the desktop app | `window.electronAPI`, main process |
   | `CapacitorVaultFS` | iPhone and iPad | the Capacitor Filesystem plugin |
   | `BrowserVaultFS` | a browser where the person opened a folder | the File System Access API |
-  | `WebVaultFS` | any other browser | the Python backend, `/api/tools/vault/…` |
+  | `NoVaultFolderFS` | a browser before a folder is opened | nothing: every call but `exists` refuses (the Python backend that served this was removed 2026-12-18) |
 
   Do not ask which platform it is in order to read or write a file. If one platform needs something special, it belongs in that class.
 - **The vault root is read once, when the instance is made.** `setVaultRoot` drops the instance so the next call makes a new one. Code that stores a new root by hand keeps writing to the old vault. Tests put their own in with `setVaultFSInstance`; `tests/helpers/memoryVaultFsBlock.ts` is a ready one that lives in memory.
@@ -36,7 +36,7 @@ Paths are under `frontend/src/`.
 `services/orchestrators/fileSystemOrch.ts`.
 
 - **Renaming or moving also repairs links.** `rewriteMovedPathReferencesOrch` asks the link index which notes point at the old path, and rewrites wikilinks, markdown links and paths held in frontmatter. A move waits for it. A rename does not, because it can be slow and the row should answer at once; a failure there is logged and the rename stands. Never move a vault file with `fs.write` and `fs.delete`: the links would break with no error.
-- **Rename, move, recursive delete and copy have two roads only:** Electron's API, or the Python backend. There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
+- **Rename, move, recursive delete and copy run only in the desktop app**, through Electron's API; elsewhere they say so (the Python backend that once did them in a browser was removed, 2026-12-18). There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
 - **A new file never takes an existing name.** Create and duplicate add " (2)", " (3)" and so on, compared without regard to capitals, because a Mac disk treats `Note.md` and `note.md` as one file. A rename or a move onto an existing name is refused instead.
 - **To list the notes, call `listMarkdownPaths` or `listMarkdownFileIndexEntries`.** They answer from the IndexedDB cache and walk the disk only if it is empty. `listMarkdownEntries` always walks.
 - **Resting on a file shows nothing.** A card with the file's summary, its map reason and its dates used to open there; it covered the note being read and was removed (2026-12-17). `readFileSummaryOrch` stays for the graph's detail card, one file at a time.
@@ -65,6 +65,7 @@ A person can give a folder an order and a reason for each file, by writing a not
 `components/lego_blocks/integrations/VaultExplorerBlock.tsx`, given its data and its actions by `components/orchestrators/ThinkingSpaceOrch.tsx`.
 
 - **Folders load when opened.** `nodes` holds only folders seen so far; the open paths, the selection and the view are kept in localStorage under `persistenceKey`. Anything that needs the whole vault must ask the index, not `nodes`.
+- **Only the rows near the view are drawn** (`WindowedRowsBlock`, 2026-12-18) once the tree has 400 rows or more. The tree is one flat list of sibling rows; it is cut into blocks of 100, and blocks more than 1,200 px from the view become an empty spacer of the same height (measured once drawn). There is no wrapper, so the selection boxes that join across neighbouring rows draw exactly as before (`npm run look -- explorer --out DIR`, then `compare`). The selected row, the one being renamed or dropped on, always keep their block, so `rowRefs` finds them. Anything that walks rows in the DOM sees only the drawn ones. Measured on a folder of 5,000 notes (headless Chrome): open 779 → 105 ms, 35,412 → 1,020 page elements, heap 70 → 56 MB, 46 of 120 scroll frames over 50 ms → none.
 - **A reload keeps the old rows on screen** until the new ones arrive. A refresh reloads the folders already loaded, in place. `refreshRoot` is the other thing: it folds the whole tree.
 - **A file made outside the app re-lists only its parent folder**, and only if that folder is loaded. Edits to content are ignored, since they change no row. Bursts are collected for 250 ms, because agents write several files at once.
 - **After creating a folder, do not send the app-wide refresh.** The explorer already reloads the parent. The app-wide one re-reads every loaded folder together, and on an iCloud vault that froze the window. Creating a file still sends it, because other surfaces need the new note.

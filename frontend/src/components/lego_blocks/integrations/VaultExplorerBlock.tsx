@@ -47,10 +47,8 @@ import {
   vaultSearchTokensBlock,
   type VaultSearchTreeNode,
 } from '@/services/lego_blocks/units/vaultSearchRankBlock'
-import {
-  countNotebookPages,
-  type NotebookEntry,
-} from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
@@ -1475,7 +1473,7 @@ function VaultExplorerBlockInner({
           rows.push(
             <div
               key={`hdr-${path}-${row.key}`}
-              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-caption font-medium uppercase tracking-wide text-muted-foreground/80"
+              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-label font-semibold text-muted-foreground"
               style={{ paddingLeft: `${26 + depth * 14}px` }}
             >
               {renderPickingGuides(`${path}/`)}
@@ -2163,7 +2161,7 @@ function VaultExplorerBlockInner({
           ? notebookContent
           : (
             <div className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
-              {treeContent}
+              {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath]} /> : treeContent}
             </div>
           )}
       </div>

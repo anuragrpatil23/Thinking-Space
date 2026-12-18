@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { readClaudeUsageCommandBlock, resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 
 /**
  * Session and weekly plan usage for the AI tools installed on this machine.
@@ -28,7 +29,9 @@ import { resolveChildCwdBlock } from './childProcessCwdBlock';
  *     its own login and makes its own call; we ask it for the answer.
  *   - Claude: a small JSON file the user's Claude Code status line writes.
  *     Claude Code has already fetched the numbers; the status line is the
- *     documented way it hands them to a script.
+ *     documented way it hands them to a script. When that file is stale or
+ *     missing (the desktop app never runs the status line), Claude Code's own
+ *     `/usage` command answers instead — see claudeUsageCommandBlock.
  *
  * Anything requiring us to read `~/.codex/auth.json` or the login keychain and
  * call a provider endpoint directly is deliberately out of scope — that is the
@@ -672,21 +675,8 @@ function claudeWindowBlock(raw: unknown, windowMinutes: number): AiPlanUsageWind
   };
 }
 
-function readClaudePlanUsageBlock(): AiPlanUsageProviderBlock {
-  const base: AiPlanUsageProviderBlock = {
-    id: 'claude',
-    label: 'Claude',
-    plan: null,
-    state: 'unconfigured',
-    detected: fs.existsSync(CLAUDE_HOME_BLOCK),
-    hasPlan: false,
-    session: null,
-    weekly: null,
-    asOfMs: null,
-  };
-
-  if (!base.detected) return base;
-
+/** The bridge file as the status line left it: ready, waiting or absent. */
+function readClaudeBridgeBlock(base: AiPlanUsageProviderBlock): AiPlanUsageProviderBlock {
   let parsed: Record<string, unknown>;
   let asOfMs: number | null = null;
   try {
@@ -695,8 +685,8 @@ function readClaudePlanUsageBlock(): AiPlanUsageProviderBlock {
     // payload, so its mtime is when these figures were last reported.
     asOfMs = fs.statSync(CLAUDE_LIMITS_BRIDGE_PATH_BLOCK).mtimeMs;
   } catch {
-    // No bridge file: Claude Code is installed but the status line hasn't been
-    // wired up. That's the day-one state and the UI invites the user to fix it.
+    // No bridge file: the status line hasn't been wired up, or this person
+    // only uses the desktop app, which never runs it.
     return base;
   }
 
@@ -723,6 +713,60 @@ function readClaudePlanUsageBlock(): AiPlanUsageProviderBlock {
   };
 }
 
+/**
+ * A status-line reading younger than this is taken as is. Older, or absent,
+ * and Claude Code is asked directly: a terminal session rewrites the bridge on
+ * every message, so a quiet bridge means the work is happening somewhere the
+ * status line does not run — the desktop app — or not at all.
+ */
+const CLAUDE_BRIDGE_FRESH_MS_BLOCK = 2 * 60 * 1000;
+
+async function readClaudePlanUsageBlock(): Promise<AiPlanUsageProviderBlock> {
+  const binaryFound = resolveClaudeCodeBinaryBlock() != null;
+  const base: AiPlanUsageProviderBlock = {
+    id: 'claude',
+    label: 'Claude',
+    plan: null,
+    state: 'unconfigured',
+    detected: fs.existsSync(CLAUDE_HOME_BLOCK) || binaryFound,
+    hasPlan: false,
+    session: null,
+    weekly: null,
+    asOfMs: null,
+  };
+
+  if (!base.detected) return base;
+
+  const bridge = readClaudeBridgeBlock(base);
+  if (bridge.state === 'ready' && bridge.asOfMs != null && Date.now() - bridge.asOfMs < CLAUDE_BRIDGE_FRESH_MS_BLOCK) {
+    return bridge;
+  }
+  if (!binaryFound) return bridge;
+
+  const command = await readClaudeUsageCommandBlock();
+  if ('error' in command) {
+    logPlanUsageBlock(command.error);
+    return bridge;
+  }
+  if (command.logError) logPlanUsageBlock(command.logError);
+  const { reading } = command;
+  // Never step backwards: a bridge written after this answer is the newer one.
+  if (bridge.asOfMs != null && bridge.state === 'ready' && bridge.asOfMs > reading.asOfMs) return bridge;
+
+  const session = liveWindowBlock(reading.session ? { ...reading.session, windowMinutes: 300 } : null);
+  const weekly = liveWindowBlock(reading.weekly ? { ...reading.weekly, windowMinutes: 10080 } : null);
+  if (!session && !weekly) return bridge;
+  return {
+    ...base,
+    state: 'ready',
+    hasPlan: true,
+    plan: bridge.plan,
+    session,
+    weekly,
+    asOfMs: reading.asOfMs,
+  };
+}
+
 // ---------------------------------------------------------------------------
 
 /** Both providers, in the order they appear on the card. */
@@ -743,9 +787,9 @@ export async function readAiPlanUsageBlock(): Promise<AiPlanUsageReadingBlock> {
   // Cheap directory scan, and this is the one path guaranteed to run while the
   // snapshots are being written.
   pruneClaudeSessionSnapshotsBlock();
-  const codex = await readCodexPlanUsageBlock();
+  const [claude, codex] = await Promise.all([readClaudePlanUsageBlock(), readCodexPlanUsageBlock()]);
   return {
-    providers: [readClaudePlanUsageBlock(), codex],
+    providers: [claude, codex],
     statusLineScriptPath: claudeStatusLineScriptPathBlock(),
     statusLineMode: claudeStatusLineModeBlock(),
   };

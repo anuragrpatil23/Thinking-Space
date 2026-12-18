@@ -278,7 +278,7 @@ export default function RssArticleViewBlock({
     nextKeep: boolean,
     nextImportant: boolean,
   ) => {
-    void updateRssItemMetaOrch(item.id, { tags: nextTags, keep: nextKeep, important: nextImportant })
+    void updateRssItemMetaOrch(item, { tags: nextTags, keep: nextKeep, important: nextImportant })
     onItemUpdate({ ...item, tags: nextTags, keep: nextKeep, important: nextImportant })
   }, [item, onItemUpdate])
 
@@ -529,7 +529,7 @@ export default function RssArticleViewBlock({
         return (
           <div className="shrink-0 border-b border-border/50 bg-tone-violet-vivid/5 px-4 py-2 text-body leading-snug text-foreground/80">
             <div className={cn('flex gap-2', aiOpen && more ? 'items-start' : 'items-center')}>
-              <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-nano font-semibold uppercase tracking-wide text-tone-violet" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
+              <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-nano font-semibold text-tone-violet" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
               {!(aiOpen && more) && <span className={cn('min-w-0 flex-1', !aiOpen && 'truncate')}>{points[0]}</span>}
               {aiOpen && more && <span className="min-w-0 flex-1 text-muted-foreground">{points.length} points</span>}
               {more && (
@@ -685,7 +685,7 @@ function CachedArticleTextBlock({ item, native = false, titled = true, sourceLab
         <article className={cn('mx-auto max-w-[680px] pb-16', titled ? 'px-6 pt-10' : 'px-7 pt-6')}>
           {titled && (
             <>
-              <p className="text-caption font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              <p className="text-label font-medium text-muted-foreground">
                 {[sourceLabel, when].filter(Boolean).join(' · ')}
               </p>
               <h1 className="mb-7 mt-2 font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>

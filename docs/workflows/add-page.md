@@ -10,6 +10,6 @@ add a route: build a personal tab ([build-a-personal-tab.md](build-a-personal-ta
    `agents/TEMPLATES/ORCHESTRATOR_TEMPLATE.md`.
 3. In `App.tsx`: add a `lazy()` page import + `<Route path="..." element={...} />` alongside
    the existing routes, and nav entry if it belongs in the sidebar.
-4. Check the route works in web dev (`npm run dev`) and Electron (`npm run electron:dev`).
+4. Check the route works in the web app (`npm run dev`), and in the desktop app once shipped. Never a development Electron ([verify-a-change.md](verify-a-change.md)).
 
 **Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).

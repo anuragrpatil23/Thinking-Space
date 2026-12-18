@@ -83,7 +83,7 @@ These are architecture constraints, not optional positioning variants:
 2. **YAML frontmatter in Markdown files** as source of truth for hierarchy and metadata.
 3. **IndexedDB (Dexie.js)** as rebuildable in-browser cache for fast hierarchy queries.
 4. **No SQLite / native DB** — removed in favor of YAML + IndexedDB.
-5. **No backend required** for core features (hierarchy, editing, AI actions).
+5. **No backend.** The Python/FastAPI proxy was removed (2026-12-18); nothing runs a server. The web app opens its folder in the browser and has no AI.
 6. **Folders are arbitrary** — hierarchy lives in YAML `parent` fields, not folder structure.
 7. Related retrieval starts with lexical search via IndexedDB full-text.
 8. Local-only extensions first; no early remote code execution.
@@ -148,7 +148,7 @@ Every task completion should answer: which pillar(s) improved, which guardrails 
 
 ## Shipping
 
-To let the user test a change, start the dev server (`./build.sh dev`, http://localhost:5173) and say it is up. Ship only when the user says to, not on your own initiative. At a major checkpoint (user-visible feature or fix, verified), once told: commit + push, then `./scripts/checkpoint-ship.sh` in the background; add `./scripts/checkpoint-ship-ios.sh` if iOS surfaces changed. Details and caveats: [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md).
+To let the user test a change, start the dev server (`./build.sh dev`, http://localhost:5173) and say it is up. Never launch a development Electron: it shows up as a second app in the Dock. The web app or a ship are the only ways to see a change run ([verify-a-change.md](docs/workflows/verify-a-change.md)). Ship only when the user says to, not on your own initiative. At a major checkpoint (user-visible feature or fix, verified), once told: commit + push, then `./scripts/checkpoint-ship.sh` in the background; add `./scripts/checkpoint-ship-ios.sh` if iOS surfaces changed. Details and caveats: [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md).
 
 ## Scope Boundary
 

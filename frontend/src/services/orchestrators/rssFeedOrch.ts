@@ -1,3 +1,5 @@
+import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { parseFeed } from 'feedsmith'
 import * as yaml from 'js-yaml'
 import {
@@ -327,27 +329,6 @@ function extractRssFrontmatterBlock(content: string): Record<string, unknown> | 
  * unless they have tags or `keep: true` / `important: true` in their frontmatter.
  * Called fire-and-forget after each fetch.
  */
-// The purge reads every stored article of a feed to learn its age, so it runs
-// at most once a day per feed, not after every fetch: a refresh of ~80 feeds
-// used to re-read the whole cache (thousands of files) each time.
-const PURGE_EVERY_MS = 24 * 60 * 60 * 1000
-const PURGE_LAST_KEY = 'ltm-rss-last-purge'
-
-function purgeDueBlock(feedId: string, now = Date.now()): boolean {
-  try {
-    const last = (JSON.parse(localStorage.getItem(PURGE_LAST_KEY) ?? '{}') as Record<string, number>)[feedId] ?? 0
-    return now - last > PURGE_EVERY_MS
-  } catch {
-    return true
-  }
-}
-
-function markPurgedBlock(feedId: string, now = Date.now()): void {
-  try {
-    const all = JSON.parse(localStorage.getItem(PURGE_LAST_KEY) ?? '{}') as Record<string, number>
-    localStorage.setItem(PURGE_LAST_KEY, JSON.stringify({ ...all, [feedId]: now }))
-  } catch { /* storage is optional; the next fetch purges again */ }
-}
 
 async function purgeOldRssItemsOrch(feedId: string, retentionDays: number): Promise<void> {
   if (retentionDays <= 0 || !purgeDueBlock(feedId)) return
@@ -389,9 +370,13 @@ async function purgeOldRssItemsOrch(feedId: string, retentionDays: number): Prom
   }))
 }
 
+const toldUnkept = new Set<string>()
+
+/** `story`, where the caller has it: one whose file is gone (cleaned up while on screen) is kept again with the mark. */
 async function patchRssItemFrontmatterOrch(
   itemId: string,
   patch: Record<string, unknown>,
+  story?: RssFeedItemBlock,
 ): Promise<void> {
   const fs = getVaultFS()
   const feedId = itemId.split('::')[0]
@@ -399,22 +384,20 @@ async function patchRssItemFrontmatterOrch(
   try {
     const content = await fs.read(path)
     const closeIdx = content.indexOf('\n---', 4)
-    // These three paths all mean "the mark was made and then dropped on the
-    // floor". They used to be silent, which is how a per-article durability
-    // failure could look like a flaky UI for a whole session.
+    // These three paths all mean "the mark was made and then dropped": never silently.
     if (closeIdx === -1) {
-      console.warn(`[rss] no frontmatter in ${path}; state patch dropped`, patch)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has lost its header.', path, 'Feed')
       return
     }
     let fm: unknown
     try {
       fm = yaml.load(content.slice(4, closeIdx))
     } catch (error) {
-      console.warn(`[rss] unparseable frontmatter in ${path}; state patch dropped`, error)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', error, 'Feed')
       return
     }
     if (!fm || typeof fm !== 'object') {
-      console.warn(`[rss] non-object frontmatter in ${path}; state patch dropped`, patch)
+      tellFailureBlock('What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', path, 'Feed')
       return
     }
     const updated = { ...(fm as Record<string, unknown>), ...patch }
@@ -424,9 +407,17 @@ async function patchRssItemFrontmatterOrch(
     const body = content.slice(closeIdx + 4).replace(/^\n+/, '')
     await fs.write(path, `---\n${newYaml}\n---\n\n${body}`)
   } catch (error) {
-    // Most often the article was never retained, so there is nothing to patch
-    // and nothing to hydrate later either. Say so rather than losing it mutely.
-    console.warn(`[rss] could not persist state for ${itemId}`, error)
+    if (await fs.exists(path).catch(() => true)) {
+      tellFailureBlock('What you marked in this story could not be saved to the vault.', error, 'Feed')
+    } else if (story) {
+      await ensureRssArticleDirOrch(feedId)
+      const feed = (await readRssFeedConfigsOrch().catch(() => [])).find(config => config.id === feedId)
+      await writeRssItemFileOrch(feedId, feed?.title ?? feedId, { ...story, ...patch }).catch(failure =>
+        tellFailureBlock('What you marked in this story could not be saved to the vault.', failure, 'Feed'))
+    } else if (patch.dismissedAt && !toldUnkept.has(itemId)) {
+      toldUnkept.add(itemId)
+      tellFailureBlock('This story is no longer kept in the vault, so it may come back as unread.', error, 'Feed')
+    } else console.warn(`[rss] could not persist state for ${itemId}`, error)
   }
 }
 
@@ -493,10 +484,10 @@ async function updateRssItemStateOrch(
 }
 
 export async function updateRssItemMetaOrch(
-  itemId: string,
+  item: RssFeedItemBlock,
   patch: { tags?: string[]; keep?: boolean; important?: boolean },
 ): Promise<void> {
-  await patchRssItemFrontmatterOrch(itemId, patch as Record<string, unknown>)
+  await patchRssItemFrontmatterOrch(item.id, patch as Record<string, unknown>, item)
 }
 
 // ---------------------------------------------------------------------------

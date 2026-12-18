@@ -4,6 +4,8 @@
 @import "./themes/tones.css";
 @import "./themes/selection.css";
 @import "./themes/popover.css";
+@import "./themes/motion.css";
+@import "./themes/controls.css";
 
 @tailwind base;
 @tailwind components;
@@ -170,7 +172,6 @@
 
   body {
     @apply bg-background text-foreground;
-    margin: 0;
     position: fixed;
     inset: 0;
     width: 100%;
@@ -2597,11 +2598,6 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 }
 
 /* Cupertino animations — enabled by shell motion profile */
-@keyframes ltm-menu-in {
-  from { opacity: 0; filter: blur(4px); transform: translateY(-8px); }
-  to { opacity: 1; filter: blur(0); transform: translateY(0); }
-}
-
 @keyframes ltm-modal-in {
   from { opacity: 0; filter: blur(4px); transform: scale(0.975); }
   to { opacity: 1; filter: blur(0); transform: scale(1); }

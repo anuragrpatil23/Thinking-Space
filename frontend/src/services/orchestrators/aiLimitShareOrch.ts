@@ -69,6 +69,7 @@ export function deriveLimitLedgersBlock(
   const codexWindows: LimitShareWindowBlock[] = []
   const codexSamples: LimitSampleBlock[] = []
 
+  const claudeSpendWindows: ParsedSession[] = []
   for (const session of sessions) {
     if (session.source !== 'claude-code' && session.source !== 'codex') continue
     const startMs = Date.parse(session.startedIso)
@@ -77,6 +78,7 @@ export function deriveLimitLedgersBlock(
     const window = { id: sessionIdOf(session), baseSid, startMs }
     if (session.source === 'claude-code') {
       claudeWindows.push(window)
+      if (session.spendSeries?.length) claudeSpendWindows.push(session)
     } else {
       codexWindows.push(window)
       if (session.limitReadings?.length) {
@@ -89,7 +91,11 @@ export function deriveLimitLedgersBlock(
 
   // One ledger per provider: each meters its own account, and readings from
   // both in one timeline would be measured against each other.
-  const claudeLedger = buildLimitLedgerBlock(parseClaudeUsageLogBlock(claudeUsageLogText))
+  const claudeLogSamples = parseClaudeUsageLogBlock(claudeUsageLogText)
+  const claudeLedger = buildLimitLedgerBlock([
+    ...claudeLogSamples,
+    ...claudeTranscriptSpendSamplesBlock(claudeSpendWindows, claudeLogSamples),
+  ])
   const codexLedger = buildLimitLedgerBlock(codexSamples)
   return {
     shares: new Map([
@@ -98,6 +104,56 @@ export function deriveLimitLedgersBlock(
     ]),
     moves: [...weeklyMovesBlock('claude', claudeLedger), ...weeklyMovesBlock('codex', codexLedger)],
   }
+}
+
+/**
+ * Spend from Claude transcripts, for the sittings no status line reported.
+ *
+ * The status line logs a session's cost; the desktop app never runs one, so
+ * its sittings had no spend in the ledger and every point they moved went to
+ * "unattributed". Their transcripts carry the spend instead. A session the
+ * status line did report keeps its own figures only: the two are different
+ * measures of cost, and one curve built from both would step between them.
+ *
+ * The samples carry no meter value, so they make a session a spender and
+ * never a reading. A session's windows are chained into one rising curve, each
+ * starting where the last ended.
+ */
+function claudeTranscriptSpendSamplesBlock(
+  windows: ParsedSession[],
+  logSamples: LimitSampleBlock[],
+): LimitSampleBlock[] {
+  const reported = new Set(logSamples.map((s) => s.sid))
+  const bySid = new Map<string, ParsedSession[]>()
+  for (const w of windows) {
+    const sid = baseSessionIdBlock(w)
+    if (reported.has(sid)) continue
+    const list = bySid.get(sid)
+    if (list) list.push(w)
+    else bySid.set(sid, [w])
+  }
+  const out: LimitSampleBlock[] = []
+  for (const [sid, list] of bySid) {
+    list.sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso))
+    let offset = 0
+    for (const w of list) {
+      const series = w.spendSeries ?? []
+      for (const [t, cum] of series) {
+        out.push({
+          t,
+          sid,
+          session: null,
+          sessionResetsAt: null,
+          weekly: null,
+          weeklyResetsAt: null,
+          spend: offset + cum,
+          model: w.model ?? null,
+        })
+      }
+      if (series.length > 0) offset += series[series.length - 1][1]
+    }
+  }
+  return out
 }
 
 let memo: { sessions: ParsedSession[]; logLength: number; derived: LimitDerivationBlock } | null = null

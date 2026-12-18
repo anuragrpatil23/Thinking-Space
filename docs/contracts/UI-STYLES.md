@@ -116,11 +116,60 @@ in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's
 series or a project's colour is not a palette file.
 
+## Corners: three sizes
+
+`rounded-control` (10px) for what is pressed or typed in: a button, a field, a row, a
+selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
+menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
+corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a button
+had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
+checkbox or a badge.
+
+## States and edges
+
+- A native `<select>` needs no class for its arrow, hover, focus or disabled look: `src/themes/controls.css` draws them for all, and it still opens the system's menu. Never set a background image or `appearance` on one.
+- A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
+- Controls that share a row share a height.
+- A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
+- Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
+- A strip that is wider than its place opens where something is, not at its empty start.
+
+## What pops up over the page
+
+Only errors (`popsUpBlock`). A `console.warn` goes to the debug panel, counted on its button in the menu, and reaches nobody by itself. So a save, sync or post that did not go through is never only a warning: say it on the screen where it happened, or with `tellFailureBlock` in plain words.
+
+## Moments: one small picture
+
+A page with nothing else to show gets Home's Clawd, small and still, standing on the page itself with no scene or box around him (`ClawdMomentBlock`), and gets him from `StateBlock.tsx`, never by hand: nothing yet (he thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). All three take the same room. His bubble has the page's colours, so it is never a white block in the dark. Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
+
+## Motion
+
+Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only
+(`themes/motion.css`), and not at all with reduced motion. A dialog grows from where it
+was asked for (`ltm-opens` with `useOpensFromBlock`), a menu from the corner it hangs
+on (`ltm-popover` does it), a side panel from its edge. Under them lies `ltm-scrim`, a
+plain dim: blurring the whole window is redone for every change beneath it. Nothing
+loops, and nothing moves in a list or a table because of data.
+
+## Type: four levels
+
+| What | Class | Piece that has it |
+|---|---|---|
+| the page's title | `text-page`, bold | `TabPageBlock` |
+| a section of a page | `text-title`, semibold | `TabSectionBlock` |
+| a section inside a dense page, a panel's group | `text-body`, semibold | `WorkspaceSectionLabelBlock` |
+| a label, a count, a date beside something | `text-label` (12px), medium or plain, `muted-foreground` | `StatBlock`, a panel's head |
+
+Reading text is `text-body` or `text-reading` (13 to 14px). Below 12px only for a
+true detail: a digit in a circle, an axis, a badge. A label is in sentence case, never
+in capitals: capitals made every small label on a page as loud as the next. Numbers
+that stand under each other, or that change, are `tabular-nums`.
+
 ## The check
 
-`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts five
+`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts six
 kinds per file: fixed greys, fixed status colours, pixel font sizes, hex
-values and one-off shadows (`frontend/scripts/style-drift.mjs`). It compares
+values, one-off shadows and labels in capitals (`frontend/scripts/style-drift.mjs`). It compares
 them with `frontend/tests/styleDriftBaseline.json`:
 
 - **A count rose, or a new file has any:** use the names above.

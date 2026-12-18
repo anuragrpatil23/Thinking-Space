@@ -1,8 +1,8 @@
 import { spawn, type ChildProcess } from 'child_process';
-import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 
 // Shell-out adapter for the Claude Code CLI (`claude -p`). Pro-plan users
 // already pay for Claude via subscription; hitting the API SDK on top of
@@ -49,13 +49,11 @@ export interface ClaudeCliChatResponseBlock {
   latencyMs?: number;
 }
 
-// Matches scheduler runner.mjs's DEFAULT_CLAUDE_BINARY — keep the two in sync
-// so "where does claude live on this machine" has one answer across the app.
-const DEFAULT_CLAUDE_BINARY = '/opt/homebrew/bin/claude';
-
+// One answer to "where does Claude Code live on this machine", shared with the
+// plan-usage read: the person's own CLI first (/opt/homebrew/bin, which the
+// scheduler runner.mjs also defaults to), then the copy the desktop app ships.
 function resolveClaudeBinaryBlock(): string {
-  if (fs.existsSync(DEFAULT_CLAUDE_BINARY)) return DEFAULT_CLAUDE_BINARY;
-  return 'claude'; // PATH-resolved fallback.
+  return resolveClaudeCodeBinaryBlock() ?? 'claude'; // PATH-resolved fallback.
 }
 
 function buildEnvBlock(): NodeJS.ProcessEnv {

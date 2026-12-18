@@ -44,6 +44,8 @@ const CARD = 'hsl(var(--card))'
 const DASH = { dashed: '4 3', dotted: '2 3' } as const
 const CURVE = { smooth: 'monotone', straight: 'linear', step: 'stepAfter' } as const
 const LABEL_AT = { 'top-left': 'insideTopLeft', 'top-right': 'insideTopRight', 'bottom-left': 'insideBottomLeft', 'bottom-right': 'insideBottomRight' } as const
+/** An upright line with no corner asked for has its words above the plot: beside the line they lie behind a bar. */
+const overPlot = (mark: ChartMarkBlock) => mark.kind === 'line' && mark.x !== undefined && !mark.labelAt
 const ROUND: Record<NonNullable<ChartSeriesBlock['round']>, [number, number, number, number]> = {
   top: [4, 4, 0, 0],
   bottom: [0, 0, 3, 3],
@@ -110,7 +112,7 @@ export default function ChartCanvasBlock({
     const key = mark.key ?? `mark-${index}`
     const color = mark.color ? chartColorBlock(mark.color, isDark) : INK
     const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
-    const label = mark.label ? { value: mark.label, position: LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
+    const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
     if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
     if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={1.5} />
     return (
@@ -223,7 +225,7 @@ export default function ChartCanvasBlock({
           const own = tooltip?.(payload[0].payload as ChartRowBlock)
           if (tooltip && !own) return null
           return (
-            <div className="rounded-lg border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+            <div className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
               {own ?? (
                 <>
                   <div className="mb-1 font-medium">{formatXTitle(label as string | number)}</div>
@@ -250,7 +252,7 @@ export default function ChartCanvasBlock({
     </>
   )
 
-  const labelled = shown.some(({ item }) => item.valueLabel)
+  const labelled = shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && overPlot(mark))
   const common = {
     data,
     margin: { top: labelled ? 18 : 8, right: 8, bottom: 0, left: 0 },

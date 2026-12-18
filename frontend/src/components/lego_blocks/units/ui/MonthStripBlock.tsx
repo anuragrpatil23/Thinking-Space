@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { WorkspacePanelBlock, WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 // The month strip: a column per month on one baseline, each thing that
@@ -55,6 +55,14 @@ export default function MonthStripBlock({ title, note, items, className, startAt
     }).filter(month => !startAtFirst || month.key >= [...byMonth.keys()].sort()[0])
   }, [dated, year, startAtFirst])
 
+  // Too narrow for a whole year: it opens on the latest month with anything in it, not on an empty January.
+  const strip = useRef<HTMLDivElement>(null)
+  const latest = months.reduce((last, month, index) => month.items.length > 0 ? index : last, 0)
+  useLayoutEffect(() => {
+    const box = strip.current
+    if (box) box.scrollLeft = (latest + 1) * (box.scrollWidth / months.length) - box.clientWidth
+  }, [latest, months.length, year])
+
   if (dated.length === 0) return null
 
   const dayWord = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -70,7 +78,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
           )}
         </div>
       </div>
-      <div className="flex min-h-[200px] flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
+      <div ref={strip} className="flex min-h-[200px] flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
         <div className="flex w-full items-stretch" style={{ minWidth: months.length * MONTH_MIN_WIDTH_BLOCK }}>
           {months.map((month, index) => (
             <div key={month.key} className={index > 0 ? 'flex flex-1 flex-col border-l-[0.5px] border-border/60' : 'flex flex-1 flex-col'}>

@@ -39,7 +39,7 @@ describe('aiTelemetryOrch', () => {
   it('records and lists telemetry events in descending timestamp order', () => {
     const first = appendAiTelemetryEventBlock({
       useCase: 'steward.metadata.proposal_generation',
-      provider: 'codex-cli',
+      provider: 'openai-codex',
       model: 'gpt-5.3-codex',
       status: 'success',
       requestedAt: '2026-02-17T20:00:00.000Z',
@@ -69,7 +69,7 @@ describe('aiTelemetryOrch', () => {
     sendChatBlockMock.mockResolvedValue({
       role: 'assistant',
       content: 'ok',
-      provider: 'codex-cli',
+      provider: 'openai-codex',
       model: 'gpt-5.3-codex',
       requested_at: '2026-02-17T20:10:00.000Z',
       responded_at: '2026-02-17T20:10:00.900Z',
@@ -80,7 +80,7 @@ describe('aiTelemetryOrch', () => {
     })
 
     const { response, telemetryEvent } = await sendChatWithTelemetryOrch(
-      'codex-cli',
+      'openai-codex',
       [{ role: 'user', content: 'hello telemetry' }],
       undefined,
       { useCase: 'steward.metadata.proposal_generation', metadata: { filePath: 'notes/a.md' } },
@@ -91,7 +91,7 @@ describe('aiTelemetryOrch', () => {
     expect(response.total_tokens).toBe(40)
     expect(telemetryEvent.status).toBe('success')
     expect(telemetryEvent.useCase).toBe('steward.metadata.proposal_generation')
-    expect(telemetryEvent.provider).toBe('codex-cli')
+    expect(telemetryEvent.provider).toBe('openai-codex')
     expect(telemetryEvent.model).toBe('gpt-5.3-codex')
     expect(telemetryEvent.inputTokens).toBe(33)
     expect(telemetryEvent.outputTokens).toBe(7)
@@ -105,7 +105,7 @@ describe('aiTelemetryOrch', () => {
     sendChatBlockMock.mockRejectedValue(new Error('network down'))
 
     await expect(sendChatWithTelemetryOrch(
-      'codex-cli',
+      'openai-codex',
       [{ role: 'user', content: 'hello telemetry' }],
       undefined,
       { useCase: 'steward.metadata.proposal_generation' },
@@ -114,7 +114,7 @@ describe('aiTelemetryOrch', () => {
     const events = listAiTelemetryEventsOrch(10, 'steward.metadata.proposal_generation')
     expect(events).toHaveLength(1)
     expect(events[0].status).toBe('error')
-    expect(events[0].provider).toBe('codex-cli')
+    expect(events[0].provider).toBe('openai-codex')
     expect(events[0].model).toBe('unknown')
     expect(events[0].errorMessage).toContain('network down')
   })

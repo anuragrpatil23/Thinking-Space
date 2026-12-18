@@ -440,6 +440,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** What the site answered for the page in this webview: 'check' is a "verify you are human" page */
   webviewPageAnswer: (guestId: number) => ipcRenderer.invoke('webview:pageAnswer', guestId) as Promise<'check' | 'page' | 'error' | null>,
+  /** Show this one page in its dark or light look, whatever the app's mode; null: follow the app again */
+  webviewColorScheme: (guestId: number, scheme: 'dark' | 'light' | null) => ipcRenderer.invoke('webview:colorScheme', guestId, scheme) as Promise<boolean>,
 
   markdownEditorOnPasteAsTable: (handler: () => void) => {
     const channel = 'markdown-editor:paste-as-table'
@@ -611,8 +613,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('vault:list', vaultRoot, relPath),
   listFileStats: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:listFileStats', vaultRoot, relPath),
-  walkVault: (vaultRoot: string, extensions: string[]) =>
-    ipcRenderer.invoke('vault:walk', vaultRoot, extensions),
+  walkVault: (vaultRoot: string, extensions: string[], under?: string) =>
+    ipcRenderer.invoke('vault:walk', vaultRoot, extensions, under),
   stat: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:stat', vaultRoot, relPath),
   exists: (vaultRoot: string, relPath: string) =>
@@ -648,6 +650,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   }>> => ipcRenderer.invoke('nativeAiSessions:list'),
   nativeAiSessionRead: (source: 'claude' | 'codex', relPath: string): Promise<string> =>
     ipcRenderer.invoke('nativeAiSessions:read', source, relPath),
+  nativeAiSessionReadPiece: (source: 'claude' | 'codex', relPath: string, offset: number): Promise<{ text: string; next: number | null }> =>
+    ipcRenderer.invoke('nativeAiSessions:readPiece', source, relPath, offset),
   nativeAiSessionReadBetween: (source: 'claude' | 'codex', relPath: string, startMs: number, endMs: number): Promise<string> =>
     ipcRenderer.invoke('nativeAiSessions:readBetween', source, relPath, startMs, endMs),
   nativeAiSessionReadSince: (source: 'claude' | 'codex', relPath: string, sinceMs: number): Promise<string> =>

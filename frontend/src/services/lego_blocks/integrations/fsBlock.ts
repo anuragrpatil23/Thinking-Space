@@ -1,7 +1,7 @@
 // Filesystem abstraction for vault operations.
 // API aligned with Obsidian's Vault / DataAdapter where possible.
 // Platform-specific implementations let the same scanner code run
-// on web (via backend), Capacitor (mobile), or Electron (desktop).
+// on the web (a folder picked in the browser), Capacitor (mobile) or Electron (desktop).
 
 import { Capacitor } from '@capacitor/core'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
@@ -394,7 +394,7 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   writeBytesBase64?(vaultRoot: string, relPath: string, base64Data: string): Promise<void>
   list(vaultRoot: string, relPath: string): Promise<ListedFiles>
   listFileStats?(vaultRoot: string, relPath: string): Promise<VaultFileStatBlock[]>
-  walkVault(vaultRoot: string, extensions: string[]): Promise<VaultEntry[]>
+  walkVault(vaultRoot: string, extensions: string[], under?: string): Promise<VaultEntry[]>
   stat(vaultRoot: string, relPath: string): Promise<VaultStat>
   exists(vaultRoot: string, relPath: string): Promise<boolean>
   externalFileRead?(filePath: string): Promise<string>
@@ -565,6 +565,7 @@ export interface VaultFS {
   create(path: string, data: string): Promise<void>
   list(path: string): Promise<ListedFiles>
   walkVault(extensions?: string[]): Promise<VaultEntry[]>
+  walkFolder?(folder: string, extensions?: string[]): Promise<VaultEntry[]> // one folder, as a whole walk lists it (walkVaultFoldersBlock)
   stat(path: string): Promise<VaultStat>
   exists(path: string): Promise<boolean>
   mkdir(path: string): Promise<void>
@@ -572,7 +573,7 @@ export interface VaultFS {
   process(path: string, fn: (data: string) => string): Promise<void>
 }
 
-// ── WebVaultFS (calls Python backend) ──
+// ── Linked code folders on GitHub (every platform) ──
 
 // A linked code folder can be a GitHub repo: always outside the desktop app, and in it when no
 // reachable folder has the repo's name. It is read through githubRepoSourceBlock under the
@@ -601,156 +602,24 @@ const remoteLinkedCodeReadBytesBlock = async (target: { folderId: string; relPat
 const remoteLinkedCodeStatBlock = async (target: { folderId: string; relPath: string }): Promise<VaultStat> =>
   (await remoteLinkedCodeSourceBlock()).stat(target.folderId, target.relPath)
 
-class WebVaultFS implements VaultFS {
-  async read(path: string): Promise<string> {
-    const linked = remoteLinkedCodeTargetBlock(path)
-    if (linked) return remoteLinkedCodeReadBlock(linked)
-    const safePath = assertValidVaultPathBlock('read', path)
-    const res = await fetch(`/api/tools/file-content?path=${encodeURIComponent(safePath)}`)
-    if (!res.ok) {
-      let detail = ''
-      try {
-        const payload = await res.json()
-        if (payload?.detail) detail = String(payload.detail)
-      } catch {
-        // ignore JSON parse errors; fallback to status text
-      }
-      const suffix = detail || res.statusText || `HTTP ${res.status}`
-      throw new Error(`Failed to read file: ${path} (${suffix})`)
-    }
-    const data = await res.json()
-    return data.content
+/** The web app before a folder is picked: it has no other way to reach the vault (the Python
+ *  backend it once read through was removed, 2026-12-18), so everything but `exists` refuses. */
+class NoVaultFolderFS implements VaultFS {
+  private refuse(): Promise<never> {
+    return Promise.reject(new Error('Pick your Thinking Space folder first.'))
   }
-
-  async write(path: string, data: string): Promise<void> {
-    assertValidVaultPathBlock('write', path)
-    const res = await fetch('/api/tools/vault/write', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, content: data }),
-    })
-    if (!res.ok) throw new Error(`Failed to write file: ${path}`)
-    notifyFileChanged(path)
-  }
-
-  async readBytes(path: string): Promise<Uint8Array> {
-    const linked = remoteLinkedCodeTargetBlock(path)
-    if (linked) return remoteLinkedCodeReadBytesBlock(linked)
-    assertValidVaultPathBlock('readBytes', path)
-    const res = await fetch(`/api/tools/vault/read-bytes?path=${encodeURIComponent(path)}`)
-    if (!res.ok) {
-      let detail = ''
-      try {
-        const payload = await res.json()
-        if (payload?.detail) detail = String(payload.detail)
-      } catch {
-        // ignore JSON parse errors
-      }
-      const suffix = detail || res.statusText || `HTTP ${res.status}`
-      throw new Error(`Failed to read bytes: ${path} (${suffix})`)
-    }
-    const payload = await res.json() as { data_base64?: string }
-    return base64ToBytesBlock(payload.data_base64 || '')
-  }
-
-  async writeBytes(path: string, data: Uint8Array): Promise<void> {
-    assertValidVaultPathBlock('writeBytes', path)
-    const res = await fetch('/api/tools/vault/write-bytes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        path,
-        data_base64: bytesToBase64Block(data),
-      }),
-    })
-    if (!res.ok) throw new Error(`Failed to write bytes: ${path}`)
-    notifyFileChanged(path)
-  }
-
-  async create(path: string, data: string): Promise<void> {
-    if (await this.exists(path)) throw new Error(`File already exists: ${path}`)
-    await this.write(path, data)
-  }
-
-  async list(path: string): Promise<ListedFiles> {
-    assertValidVaultPathBlock('list', path, { allowEmpty: true })
-    const res = await fetch(`/api/tools/vault/readdir?path=${encodeURIComponent(path)}`)
-    if (!res.ok) throw new Error(`Failed to list directory: ${path}`)
-    const json = await res.json()
-    // Backend returns { entries: [{ name, isDirectory }] } — transform to ListedFiles
-    const files: string[] = []
-    const folders: string[] = []
-    for (const e of json.entries) {
-      if (e.isDirectory) folders.push(e.name)
-      else files.push(e.name)
-    }
-    return { files, folders }
-  }
-
-  async walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
-    const ext = extensions.join(',')
-    const res = await fetch(`/api/tools/vault/walk?extensions=${encodeURIComponent(ext)}`)
-    if (!res.ok) throw new Error('Failed to walk vault')
-    const data = await res.json()
-    // Backend returns { birthtime } — map to { ctime }
-    return data.files.map((f: any) => ({
-      path: f.path,
-      size: f.size,
-      mtime: f.mtime,
-      ctime: f.birthtime ?? f.ctime ?? f.mtime,
-    }))
-  }
-
-  async stat(path: string): Promise<VaultStat> {
-    const linked = remoteLinkedCodeTargetBlock(path)
-    if (linked) return remoteLinkedCodeStatBlock(linked)
-    assertValidVaultPathBlock('stat', path)
-    const res = await fetch(`/api/tools/vault/stat?path=${encodeURIComponent(path)}`)
-    if (!res.ok) throw new Error(`Failed to stat: ${path}`)
-    const s = await res.json()
-    return {
-      size: s.size,
-      mtime: s.mtime,
-      ctime: s.birthtime ?? s.ctime,
-      isDirectory: Boolean(s.isDirectory),
-    }
-  }
-
-  async exists(path: string): Promise<boolean> {
-    if (isLinkedDocumentPathBlock(path)) return this.stat(path).then(() => true, () => false)
-    if (!isValidVaultPathBlock(path)) return false
-    try {
-      await this.stat(path)
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  async mkdir(path: string): Promise<void> {
-    assertValidVaultPathBlock('mkdir', path, { allowEmpty: true })
-    const res = await fetch('/api/tools/vault/mkdir', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path }),
-    })
-    if (!res.ok) throw new Error(`Failed to mkdir: ${path}`)
-  }
-
-  async delete(path: string): Promise<void> {
-    assertValidVaultPathBlock('delete', path)
-    const res = await fetch('/api/tools/vault/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, recursive: false }),
-    })
-    if (!res.ok) throw new Error(`Failed to delete: ${path}`)
-  }
-
-  async process(path: string, fn: (data: string) => string): Promise<void> {
-    const content = await this.read(path)
-    await this.write(path, fn(content))
-  }
+  read(): Promise<string> { return this.refuse() }
+  write(): Promise<void> { return this.refuse() }
+  readBytes(): Promise<Uint8Array> { return this.refuse() }
+  writeBytes(): Promise<void> { return this.refuse() }
+  create(): Promise<void> { return this.refuse() }
+  list(): Promise<ListedFiles> { return this.refuse() }
+  walkVault(): Promise<VaultEntry[]> { return this.refuse() }
+  stat(): Promise<VaultStat> { return this.refuse() }
+  async exists(): Promise<boolean> { return false }
+  mkdir(): Promise<void> { return this.refuse() }
+  delete(): Promise<void> { return this.refuse() }
+  process(): Promise<void> { return this.refuse() }
 }
 
 // ── ElectronVaultFS (Node.js filesystem via IPC) ──
@@ -847,6 +716,7 @@ class ElectronVaultFS implements VaultFS {
   async walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
     return this.api.walkVault(this.vaultRoot, extensions)
   }
+  async walkFolder(folder: string, extensions: string[] = ['.md']): Promise<VaultEntry[]> { return this.api.walkVault(this.vaultRoot, extensions, folder) }
 
   async stat(path: string): Promise<VaultStat> {
     const linked = this.linkedTarget(path)
@@ -1572,8 +1442,8 @@ function createVaultFS(): VaultFS {
   if (_browserInstance && getStoredVaultRoot() === BROWSER_VAULT_ROOT_BLOCK) {
     return _browserInstance
   }
-  // Web fallback
-  return new WebVaultFS()
+  // Web, before a folder is picked
+  return new NoVaultFolderFS()
 }
 
 export function isElectron(): boolean {

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 // writes with the New Note caret and selection; the other controls stay native.
 
 const CONTROL_CLASS =
-  'w-full rounded-lg border border-input bg-background px-3 text-body text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
+  'w-full rounded-control border border-input bg-background px-3 text-body text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
 
 interface FieldChromeProps {
   label?: string
@@ -31,7 +31,7 @@ interface FieldChromeProps {
 /** The control's frame for a text field: the same box as CONTROL_CLASS, lit
  *  while anything inside it has focus (the editor is not an <input>). */
 const TEXT_CONTROL_CLASS =
-  'w-full cursor-text rounded-lg border border-input bg-background px-3 text-body text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
+  'w-full cursor-text rounded-control border border-input bg-background px-3 text-body text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
 
 /** The label-control-hint wrapper. Use it directly only around a control the kit does not have. */
 export function FieldBlock({ label, hint, error, htmlFor, labelId, onLabelClick, className, children }: FieldChromeProps & {

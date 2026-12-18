@@ -271,7 +271,7 @@ function FeedTopicRowBlock({ entry, sourceOf, onOpenItem, mood }: { entry: FeedT
  * on its own strip, then each subject with its key details, the most articles
  * first. Topics of one article sit folded at the end.
  */
-const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-border px-5 pb-1 pt-3 text-caption font-medium uppercase tracking-[0.04em] text-muted-foreground'
+const STRIP_CLASS_BLOCK = 'border-t-[0.5px] border-border px-5 pb-1 pt-3 text-label font-medium text-muted-foreground'
 
 /** Up to this many topics a theme lists as rows; more go into three columns. */
 const THEME_ROWS_BLOCK = 4

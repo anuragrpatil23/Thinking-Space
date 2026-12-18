@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { FolderOpen, Check, Server } from 'lucide-react'
+import { FolderOpen, Check } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
 import {
@@ -15,7 +15,6 @@ import {
   setVaultRoot,
 } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import { probeBackendConnectionBlock } from '@/services/lego_blocks/units/backendConnectionBlock'
 import {
   deriveUserProfileSymbolBlock,
   readCachedUserProfileBlock,
@@ -41,10 +40,7 @@ export default function VaultSetup({ onComplete }: Props) {
   const isCapacitor = isCapacitorNative()
   const isNativeApp = isElectronApp || isCapacitor
   const hasBrowserFS = !isNativeApp && isBrowserFSAvailable()
-  // The static Pages build has no backend to connect to.
   const isStaticWebBuild = import.meta.env.VITE_HASH_ROUTER === 'true'
-  const hasBackendOption = !isNativeApp && !isStaticWebBuild
-  const isBackendReconnect = getStoredVaultRoot() === 'web-backend'
   // Name of the folder this browser opened before, when it needs a click to
   // get permission back. Null until checked, or when there is none.
   const [reopenFolderName, setReopenFolderName] = useState<string | null>(null)
@@ -167,26 +163,6 @@ export default function VaultSetup({ onComplete }: Props) {
     }
   }
 
-  // Web: connect/refresh FastAPI backend and verify vault access.
-  const handleBackendConnect = async () => {
-    if (!validateProfile()) return
-    setSelecting(true)
-    setError(null)
-    try {
-      const probe = await probeBackendConnectionBlock(true)
-      if (!probe.connected) {
-        throw new Error(probe.error || 'Backend is reachable but Thinking Space folder is unavailable')
-      }
-      setVaultRoot('web-backend')
-      await seedVaultProfile()
-      onComplete('web-backend')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to connect to backend')
-    } finally {
-      setSelecting(false)
-    }
-  }
-
   const handleNativeSelect = isElectronApp ? handleElectronSelect : handleCapacitorSelect
 
   return (
@@ -302,26 +278,6 @@ export default function VaultSetup({ onComplete }: Props) {
             </p>
           )}
 
-          {hasBackendOption && (
-            <div className="space-y-2 text-left">
-              <Button
-                size="lg"
-                variant={hasBrowserFS ? 'outline' : 'default'}
-                onClick={() => { void handleBackendConnect() }}
-                disabled={selecting}
-                className="w-full"
-              >
-                <Server className="mr-2 h-4 w-4" />
-                {selecting
-                  ? (isBackendReconnect ? 'Refreshing Backend...' : 'Connecting Backend...')
-                  : (isBackendReconnect ? 'Refresh Backend Connection' : 'Connect to Backend')}
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Backend mode does not use a browser folder picker. The Thinking Space folder path is configured on the backend via
-                `LTM_VAULT_ROOT` or `THINK_SPACE_VAULT_ROOT`.
-              </p>
-            </div>
-          )}
         </div>
 
         {error && (

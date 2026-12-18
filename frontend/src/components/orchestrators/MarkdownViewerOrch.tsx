@@ -70,7 +70,7 @@ function MarkdownSideSheet({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-background/60 backdrop-blur-sm"
+        className="fixed inset-0 z-50 ltm-scrim"
         onClick={onClose}
       />
 

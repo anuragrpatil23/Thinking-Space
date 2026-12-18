@@ -49,7 +49,7 @@ export default function OverflowMenuButtonBlock({
           setMenuPosition({ x: Math.max(8, rect.right - 228), y: rect.bottom + 6 })
         }}
         className={cn(
-          'rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+          'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
           menuPosition !== null && 'bg-muted text-foreground',
           className,
         )}

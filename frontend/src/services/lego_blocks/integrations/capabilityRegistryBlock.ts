@@ -10,12 +10,9 @@ import type {
 } from '@/services/lego_blocks/units/yamlNoteBlock'
 import type {
   CleanResult,
-  ConvertOptions,
   FormatOptions,
   FormatPreviewData,
   FormatResult,
-  PdfConvertResult,
-  PdfPreviewData,
   TranscriptOptions,
 } from '@/services/lego_blocks/units/typesBlock'
 import type { ExcalidrawHighlightsExtractBlock } from '@/services/lego_blocks/units/excalidrawHighlightExtractBlock'
@@ -67,8 +64,6 @@ export type CapabilityName =
   | 'tools.excalidraw.preview'
   | 'tools.excalidraw.format'
   | 'tools.excalidraw.highlights'
-  | 'tools.pdf.preview'
-  | 'tools.pdf.convert'
   | 'tools.transcript.preview'
   | 'tools.transcript.clean_save'
   | 'skill.list'
@@ -298,14 +293,6 @@ export interface CapabilityInputMap extends DrawingCapabilityInputs {
   }
   'tools.excalidraw.highlights': {
     inputPath: string
-  }
-  'tools.pdf.preview': {
-    inputPath: string
-    options: ConvertOptions
-  }
-  'tools.pdf.convert': {
-    inputPath: string
-    options: ConvertOptions
   }
   'tools.transcript.preview': {
     inputText: string
@@ -574,12 +561,6 @@ export interface CapabilityOutputMap extends DrawingCapabilityOutputs {
   }
   'tools.excalidraw.highlights': {
     result: ExcalidrawHighlightsExtractBlock & { inputPath: string }
-  }
-  'tools.pdf.preview': {
-    preview: PdfPreviewData
-  }
-  'tools.pdf.convert': {
-    result: PdfConvertResult
   }
   'tools.transcript.preview': {
     result: CleanResult
@@ -876,16 +857,6 @@ export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
     name: 'tools.excalidraw.highlights',
     description: 'Extract highlighted text from an Excalidraw mindmap, grouped by tree node and color.',
     readOnly: true,
-  },
-  {
-    name: 'tools.pdf.preview',
-    description: 'Preview PDF to markdown conversion.',
-    readOnly: true,
-  },
-  {
-    name: 'tools.pdf.convert',
-    description: 'Convert PDF to markdown and persist output file.',
-    readOnly: false,
   },
   {
     name: 'tools.transcript.preview',

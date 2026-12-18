@@ -182,7 +182,6 @@ describe('extensionBuilderOrch', () => {
     localStorage.clear()
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: true,
       extension_builder_enabled: true,
       yaml_fields_auto_heal_enabled: false,
@@ -262,7 +261,6 @@ describe('extensionBuilderOrch', () => {
   it('blocks generation when extension builder flag is disabled', async () => {
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: true,
       extension_builder_enabled: false,
       yaml_fields_auto_heal_enabled: false,
@@ -281,7 +279,6 @@ describe('extensionBuilderOrch', () => {
   it('blocks generation when extension host flag is disabled', async () => {
     setCapabilityFeatureFlags({
       agent_capabilities_enabled: false,
-      fastapi_capability_adapter_enabled: false,
       extension_host_enabled: false,
       extension_builder_enabled: true,
       yaml_fields_auto_heal_enabled: false,

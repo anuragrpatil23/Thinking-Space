@@ -103,7 +103,7 @@ export default function KitGalleryTabOrch() {
 function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <TabSectionBlock title={title}>
-      <p className="mx-1 -mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
+      <p className="-mt-0.5 max-w-[80ch] text-label leading-relaxed text-muted-foreground">{note}</p>
       {children}
     </TabSectionBlock>
   )
@@ -209,8 +209,11 @@ function TellView() {
       <Part title="Nothing yet" note="EmptyStateBlock. Nothing here yet: say what would be, and offer the one way to add it.">
         <EmptyStateBlock icon={Leaf} title="No plants yet" description="Add the first one and it will show up here with its watering days." action={{ label: 'Add a plant', onClick: () => showTabNoticeBlock({ text: 'Would open the add panel' }) }} />
       </Part>
-      <Part title="Loading" note="LoadingStateBlock. Stands in for what is loading, so the page does not jump.">
-        <LoadingStateBlock rows={3} />
+      <Part title="All done" note="EmptyStateBlock with done. Empty because everything was dealt with, not because nothing came yet.">
+        <EmptyStateBlock done title="Everything is watered" description="The next one is the fern, on Friday." />
+      </Part>
+      <Part title="Loading" note="LoadingStateBlock. Stands in for what is loading, so the page does not jump. The picture appears only when it takes a while.">
+        <LoadingStateBlock rows={5} />
       </Part>
       <Part title="Something broke" note="ErrorStateBlock. What failed, why in plain words, and a way to try again.">
         <ErrorStateBlock description="The folder could not be read. Check that your vault is still connected." onRetry={() => showTabNoticeBlock({ text: 'Would load again' })} />

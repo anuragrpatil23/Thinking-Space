@@ -1,0 +1,41 @@
+/* How things open (docs/contracts/UI-STYLES.md, "Motion"). Short, once, and only
+   opacity, scale and translate, which the compositor draws without the page. They
+   are the separate `scale` and `translate` properties, so that a surface placed
+   with a transform (-translate-x-1/2) keeps its place. */
+
+:root { --scrim: rgba(20, 24, 44, 0.26); }
+.dark { --scrim: rgba(0, 0, 0, 0.5); }
+
+@keyframes ltm-opens { from { opacity: 0; scale: 0.96; } }
+@keyframes ltm-opens-side { from { opacity: 0; translate: 28px 0; } }
+@keyframes ltm-scrim-in { from { opacity: 0; } }
+
+/* A dialog: out of where it was asked for from (useOpensFromBlock). */
+.ltm-opens { animation: ltm-opens 170ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* A panel at the right edge: from that edge. */
+.ltm-opens-side { animation: ltm-opens-side 190ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* What lies under them: dimmed, not blurred. Blurring the whole window is redone
+   for every frame that changes beneath it. */
+.ltm-scrim {
+  background-color: var(--scrim);
+  animation: ltm-scrim-in 150ms ease-out;
+}
+
+/* A menu: from the corner it hangs on. A card that only follows the pointer does not move. */
+.ltm-popover:not(.pointer-events-none) {
+  animation: ltm-opens 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top left;
+}
+.ltm-popover.right-0, .ltm-popover.right-2 { transform-origin: top right; }
+.ltm-popover.left-1\/2 { transform-origin: top center; }
+.ltm-popover.bottom-full { transform-origin: bottom left; }
+
+/* The picture over a page that is still loading: only once the wait is worth
+   mentioning, so a quick load never flashes it. The delay is the stylesheet's, no timer. */
+.ltm-waiting { animation: ltm-scrim-in 200ms ease-out 900ms backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
+}

@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+// See the web app without a window: screenshots of its pages on the made-up vault, and a
+// comparison of two sets of them. How a change is looked at before it ships (never a development
+// Electron, never the live vault: docs/workflows/verify-a-change.md).
+//
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- compare DIR_A DIR_B
+//   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//
+// A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
+// settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
+// and stops it after. The vault is written into the headless browser's own private folder (OPFS)
+// and handed to the app exactly as a folder picked by hand is, so the app runs its normal web path.
+// Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
+// with the person's own Chrome.
+
+/* global indexedDB, localStorage, Image, OffscreenCanvas, document -- used inside page.evaluate, which runs in the browser */
+import { spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright-core'
+import { makeFixtureVault } from './fixtureVault.mjs'
+import { benchExplorer } from './explorerBench.mjs'
+
+const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
+const OWN_PORT = 5195
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function parseArgs(argv) {
+  const opts = { pages: [], vault: 'small', dark: false, url: null, out: null, wait: 4 }
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a === '--vault') opts.vault = argv[++i]
+    else if (a === '--dark') opts.dark = true
+    else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
+    else if (a === '--out') opts.out = resolve(argv[++i])
+    else if (a === '--wait') opts.wait = Number(argv[++i])
+    else opts.pages.push(a.replace(/^\//, ''))
+  }
+  if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
+  return opts
+}
+
+async function startDevServer() {
+  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true })
+  const url = `http://localhost:${OWN_PORT}/thinking-space`
+  const started = Date.now()
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(`${url}/`)).ok) { console.log(`dev server: up in ${Date.now() - started} ms`); return { url, stop: () => { try { process.kill(-server.pid) } catch { /* gone */ } } } } } catch { /* not up yet */ }
+    await sleep(250)
+  }
+  try { process.kill(-server.pid) } catch { /* gone */ }
+  throw new Error(`The dev server did not come up on port ${OWN_PORT} (is something else on it?)`)
+}
+
+/** Write the vault into the page's private folder and hand it to the app as its picked folder. */
+async function seedVault(page, files) {
+  const BATCH = 400
+  for (let at = 0; at < files.length; at += BATCH) {
+    await page.evaluate(async ({ batch, first }) => {
+      const root = await navigator.storage.getDirectory()
+      if (first) { try { await root.removeEntry('look-vault', { recursive: true }) } catch { /* none yet */ } }
+      const vault = await root.getDirectoryHandle('look-vault', { create: true })
+      for (const file of batch) {
+        const parts = file.path.split('/')
+        let dir = vault
+        for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true })
+        const writable = await (await dir.getFileHandle(parts[parts.length - 1], { create: true })).createWritable()
+        await writable.write(file.text)
+        await writable.close()
+      }
+    }, { batch: files.slice(at, at + BATCH), first: at === 0 })
+  }
+  // The same database, store and key fsBlock.ts keeps a picked folder under.
+  await page.evaluate(async () => {
+    const vault = await (await navigator.storage.getDirectory()).getDirectoryHandle('look-vault')
+    await new Promise((res, rej) => {
+      const req = indexedDB.open('ltm-fs-handles', 1)
+      req.onupgradeneeded = () => req.result.createObjectStore('handles')
+      req.onerror = () => rej(req.error)
+      req.onsuccess = () => {
+        const tx = req.result.transaction('handles', 'readwrite')
+        tx.objectStore('handles').put(vault, 'vault-root')
+        tx.oncomplete = res
+        tx.onerror = () => rej(tx.error)
+      }
+    })
+    localStorage.setItem('ltm-vault-root', 'browser-fs')
+  })
+}
+
+/** A headless page on the made-up vault, set up so two runs of unchanged code look the same. */
+async function openSession(opts) {
+  const own = opts.url ? null : await startDevServer()
+  const base = opts.url ?? own.url
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
+  // seed (Home's stars and moments are random), so `compare` sees only what a change did.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
+  await context.addInitScript(() => {
+    let seed = 42
+    Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    // A fade caught half-way (the explorer's + and ⋯ appear on a transition) is not a change.
+    const still = () => {
+      const style = document.createElement('style')
+      style.textContent = '*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }'
+      document.head.append(style)
+    }
+    if (document.head) still()
+    else document.addEventListener('DOMContentLoaded', still, { once: true })
+  })
+  const page = await context.newPage()
+  await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
+  const close = async () => { await browser.close(); own?.stop() }
+  try {
+    await page.goto(`${base}/`)
+    const files = makeFixtureVault(opts.vault)
+    const started = Date.now()
+    await seedVault(page, files)
+    console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
+  } catch (error) {
+    await close()
+    throw error
+  }
+  const reportErrors = () => console.log(errors.length ? `page errors (${errors.length}):\n  ${[...new Set(errors)].slice(0, 12).join('\n  ')}` : 'page errors: none')
+  return { page, base, close, reportErrors }
+}
+
+async function shoot(opts) {
+  const out = opts.out ?? join(tmpdir(), 'thinking-space-look', new Date().toISOString().replace(/[:.]/g, '-'))
+  mkdirSync(out, { recursive: true })
+  const { page, base, close, reportErrors } = await openSession(opts)
+  try {
+    for (const route of opts.pages) {
+      await page.goto(`${base}/${route}`)
+      await page.waitForTimeout(opts.wait * 1000)
+      const name = (route || 'home').replace(/[^a-z0-9-]+/gi, '_')
+      await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled', caret: 'hide' })
+      console.log(`  ${name}.png`)
+    }
+    console.log(`screenshots: ${out}`)
+    reportErrors()
+  } finally {
+    await close()
+  }
+}
+
+const FAINT = 16
+
+async function compare(dirA, dirB) {
+  const names = readdirSync(dirA).filter((n) => n.endsWith('.png') && !n.endsWith('.diff.png') && existsSync(join(dirB, n)))
+  if (names.length === 0) throw new Error('No screenshots with the same name in both folders.')
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  let changed = 0
+  try {
+    const page = await browser.newPage()
+    for (const name of names) {
+      const a = `data:image/png;base64,${readFileSync(join(dirA, name)).toString('base64')}`
+      const b = `data:image/png;base64,${readFileSync(join(dirB, name)).toString('base64')}`
+      const result = await page.evaluate(async ({ a, b }) => {
+        const load = (src) => new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src })
+        const [ia, ib] = await Promise.all([load(a), load(b)])
+        const w = Math.max(ia.width, ib.width), h = Math.max(ia.height, ib.height)
+        const pixels = (img) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, w, h).data }
+        const pa = pixels(ia), pb = pixels(ib)
+        const diff = new OffscreenCanvas(w, h), dx = diff.getContext('2d'), out = dx.createImageData(w, h)
+        let differ = 0
+        let worst = 0
+        for (let i = 0; i < pa.length; i += 4) {
+          const d = Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2])
+          const grey = (pa[i] + pa[i + 1] + pa[i + 2]) / 3
+          const most = Math.max(Math.abs(pa[i] - pb[i]), Math.abs(pa[i + 1] - pb[i + 1]), Math.abs(pa[i + 2] - pb[i + 2]))
+          if (most > worst) worst = most
+          if (d > 24) { differ++; out.data.set([255, 0, 0, 255], i) } else out.data.set([grey, grey, grey, 70], i)
+        }
+        dx.putImageData(out, 0, 0)
+        const blob = await diff.convertToBlob({ type: 'image/png' })
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+        return { share: differ / (w * h), worst, sameSize: ia.width === ib.width && ia.height === ib.height, png: btoa(bin) }
+      }, { a, b })
+      const pct = (result.share * 100).toFixed(3)
+      // Text and image edges re-rasterise a shade differently now and then (at most a few
+      // levels of 255); a real change to a screen moves pixels much further than FAINT.
+      const faint = result.sameSize && result.worst <= FAINT
+      if (faint && result.share > 0) {
+        console.log(`  ${name}: identical (rendering noise: ${pct}% of pixels, at most ${result.worst}/255)`)
+      } else if (result.share > 0 || !result.sameSize) {
+        changed++
+        const diffPath = join(dirB, name.replace(/\.png$/, '.diff.png'))
+        writeFileSync(diffPath, Buffer.from(result.png, 'base64'))
+        console.log(`  ${name}: ${pct}% of pixels differ${result.sameSize ? '' : ' (sizes differ)'} -> ${diffPath}`)
+      } else {
+        console.log(`  ${name}: identical`)
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+  console.log(changed ? `${changed} of ${names.length} differ` : `all ${names.length} identical`)
+  return changed
+}
+
+const argv = process.argv.slice(2)
+try {
+  if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
+  else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
+  else await shoot(parseArgs(argv))
+} catch (error) {
+  console.error(String(error?.message ?? error))
+  process.exitCode = 2
+}

@@ -61,7 +61,6 @@ cd Thinking-Space
 | Command | What it does |
 |---|---|
 | `./build.sh dev` | start the dev server |
-| `./build.sh electron` | build and open the desktop app |
 | `./build.sh mac` / `win` / `linux` | package an installer |
 | `./build.sh ios` | build for iOS and open Xcode |
 | `cd frontend && npm run check` | type checks, lint and tests in one command |

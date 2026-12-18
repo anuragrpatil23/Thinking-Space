@@ -2,7 +2,7 @@
  * AI chat block — sends messages to configured AI providers.
  *
  * Electron: direct SDK calls from renderer with IPC-sourced credentials.
- * Web: POST to backend /api/ai/chat which proxies the call.
+ * Web: no AI (it ran through the Python backend, removed 2026-12-18).
  */
 
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -434,61 +434,6 @@ async function sendCodexDirectBlock(messages: ChatMessage[], model?: string): Pr
   }
 }
 
-async function sendCodexCliViaBackendBlock(
-  messages: ChatMessage[],
-  options?: ChatSendOptions,
-): Promise<ChatResponse> {
-  const res = await fetch('/api/ai/chat/codex-cli', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages,
-      thread_id: options?.threadId || null,
-      model: options?.model || null,
-    }),
-  })
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`AI chat failed (HTTP ${res.status}): ${detail.slice(0, 300)}`)
-  }
-  return res.json()
-}
-
-// ── Web: backend proxy ──
-
-async function sendViaBackendBlock(
-  provider: AiProvider,
-  messages: ChatMessage[],
-  options?: ChatSendOptions,
-): Promise<ChatResponse> {
-  if (provider === 'codex-cli') return sendCodexCliViaBackendBlock(messages, options)
-  const res = await fetch('/api/ai/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      provider,
-      messages,
-      model: options?.model || null,
-      opensource_ai: provider === 'opensource-ai'
-        ? (() => {
-          const config = resolveOpenSourceAiConfigBlock(options)
-          return {
-            base_url: config.baseUrl,
-            api_key: config.apiKey || null,
-            model: config.model || null,
-            think: config.think,
-          }
-        })()
-        : null,
-    }),
-  })
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`AI chat failed (HTTP ${res.status}): ${detail.slice(0, 300)}`)
-  }
-  return res.json()
-}
-
 // ── Public API ──
 
 export async function sendChatBlock(
@@ -507,7 +452,6 @@ export async function sendChatBlock(
   })
 
   try {
-    if (provider === 'codex-cli') return sendCodexCliViaBackendBlock(messages, options)
     if (runtime === 'electron' || runtime === 'capacitor') {
       if (provider === 'opensource-ai') return sendOpenSourceAiDirectBlock(messages, options?.model, options)
       if (provider === 'claude') return sendClaudeDirectBlock(messages, options?.model)
@@ -515,7 +459,7 @@ export async function sendChatBlock(
       if (provider === 'azure-gpt') return sendAzureDirectBlock(messages, options?.model)
       throw new Error(`Unknown provider: ${provider}`)
     }
-    return sendViaBackendBlock(provider, messages, options)
+    throw new Error('AI runs in the desktop and iPhone apps, not in the web app.')
   } catch (error) {
     aiDebugWarnBlock('chat_send_failed', {
       provider,

@@ -14,14 +14,14 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
   }, [onClose])
   return createPortal(
     <div className="fixed inset-0 z-[80] flex justify-end" role="dialog" aria-label={title}>
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default bg-black/20 dark:bg-black/40" />
-      <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 ltm-scrim cursor-default" />
+      <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal ltm-opens-side">
         <div className="flex items-start justify-between gap-3 border-b border-black/5 px-5 py-3.5 dark:border-white/10">
           <div className="min-w-0">
             <p className="text-title font-semibold text-foreground">{title}</p>
             {subtitle && <p className="mt-0.5 text-label text-muted-foreground">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-foreground/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-control p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-foreground/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50">
             <X className="h-4 w-4" />
           </button>
         </div>

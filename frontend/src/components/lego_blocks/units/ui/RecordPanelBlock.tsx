@@ -76,12 +76,12 @@ function RecordPanelPathBlock({ path, levelWords }: { path: RecordPanelOutlineRo
               <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-body font-semibold tabular-nums text-background">{row.number}</span>
             )}
             <span className="min-w-0 flex-1 text-left">
-              <span className="block text-micro uppercase tracking-wide text-foreground/55">{kicker}</span>
+              <span className="block text-label text-foreground/70 first-letter:uppercase">{kicker}</span>
               <span className="mt-0.5 block break-words text-title font-semibold leading-snug underline-offset-2 first-letter:uppercase group-hover:underline">{row.label.replace(/^\d+\.\s*/, '')}</span>
             </span>
           </div>
         )
-        const look = 'block w-full overflow-hidden rounded-xl bg-sheet shadow-sm'
+        const look = 'block w-full overflow-hidden rounded-panel bg-sheet shadow-sm'
         return row.current
           ? <div key={row.key} className={cn(look, 'ring-2 ring-foreground/40')}><div className={fillClass(row.fill)}>{box}</div></div>
           : <button key={row.key} type="button" onClick={row.onOpen} title={`Open ${row.label}`} className={cn(look, 'group transition-shadow hover:shadow-md')}><div className={fillClass(row.fill)}>{box}</div></button>
@@ -145,7 +145,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
       <header className={cn('shrink-0 border-b border-border/40 px-8 pt-3 transition-[padding] duration-200 ease-out sm:px-14', folded ? 'pb-3' : 'pb-5')}>
         <div className="-mx-1.5 flex min-h-8 items-center gap-3">
           {onBack
-            ? <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-0.5 rounded-md py-1 pl-0.5 pr-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronLeft aria-hidden className="h-4 w-4" />Back</button>
+            ? <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-0.5 rounded-control py-1 pl-0.5 pr-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronLeft aria-hidden className="h-4 w-4" />Back</button>
             : null}
           {/* The folded title: the box's colour and its name, on one line. */}
           <div aria-hidden={!folded} className={cn('flex min-w-0 flex-1 items-center gap-2 px-1.5 transition-opacity duration-200', folded ? 'opacity-100' : 'pointer-events-none opacity-0')}>

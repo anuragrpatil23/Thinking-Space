@@ -7,14 +7,12 @@ set -euo pipefail
 # Commands:
 #   dev              Start frontend dev server (default)
 #   web              Build web/PWA bundle
-#   electron         Build & launch Electron app
 #   electron:pack    Package Electron app (unpacked, for testing)
 #   mac              Package Electron .dmg for macOS
 #   win              Package Electron .nsis for Windows
 #   win-lite         Package Windows x64 without the native rebuild
 #   linux            Package Electron .AppImage for Linux
 #   ios              Build for iOS and open Xcode
-#   backend          Start FastAPI backend dev server
 #   typecheck        Run TypeScript type check only (no build)
 #   test             Run frontend tests
 #   test:watch       Run frontend tests in watch mode
@@ -25,7 +23,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 ELECTRON_DIR="$FRONTEND_DIR/electron"
-BACKEND_DIR="$ROOT_DIR/backend"
 
 # ─── Colors ──────────────────────────────────────────────────────────────────
 R='\033[0;31m'   # red
@@ -138,7 +135,6 @@ _divider() {
 # ─── Dependency checks ────────────────────────────────────────────────────────
 check_node()   { command -v node   &>/dev/null || { err "Node.js not found — https://nodejs.org"; exit 1; }; }
 check_npm()    { command -v npm    &>/dev/null || { err "npm not found — https://nodejs.org"; exit 1; }; }
-check_poetry() { command -v poetry &>/dev/null || { err "Poetry not found — https://python-poetry.org"; exit 1; }; }
 
 ensure_frontend_deps() {
   [ -d "$FRONTEND_DIR/node_modules" ] && return
@@ -214,13 +210,6 @@ cmd_web() {
   _divider
   ok "frontend/dist/  ${DIM}in $(_total_time)${NC}"
   echo ""
-}
-
-cmd_electron() {
-  check_node && check_npm
-  ensure_frontend_deps
-  ensure_electron_deps
-  (cd "$FRONTEND_DIR" && npm run electron:dev)
 }
 
 cmd_electron_pack() {
@@ -323,11 +312,6 @@ cmd_ios() {
   echo ""
 }
 
-cmd_backend() {
-  check_poetry
-  (cd "$BACKEND_DIR" && poetry run uvicorn app.main:app --reload --port 8000)
-}
-
 cmd_typecheck() {
   check_node && check_npm
   ensure_frontend_deps
@@ -372,9 +356,6 @@ cmd_install() {
   echo ""
   do_step "Frontend" npm --prefix "$FRONTEND_DIR" install
   do_step "Electron" npm --prefix "$ELECTRON_DIR" install
-  if [ -d "$BACKEND_DIR" ] && command -v poetry &>/dev/null; then
-    do_step "Backend" bash -c "cd '$BACKEND_DIR' && poetry install"
-  fi
   echo ""
   _divider
   ok "All dependencies installed  ${DIM}in $(_total_time)${NC}"
@@ -391,14 +372,12 @@ cmd_help() {
   _divider
   printf "  %-18s  %s\n" "dev"           "Start frontend dev server"
   printf "  %-18s  %s\n" "web"           "Build web/PWA bundle"
-  printf "  %-18s  %s\n" "electron"      "Build & launch Electron app"
   printf "  %-18s  %s\n" "electron:pack" "Package app unpacked (for testing)"
   printf "  %-18s  %s\n" "mac"           "Package .dmg for macOS"
   printf "  %-18s  %s\n" "win"           "Package .exe for Windows"
   printf "  %-18s  %s\n" "win-lite"      "Package x64 Windows build without native rebuild"
   printf "  %-18s  %s\n" "linux"         "Package .AppImage for Linux"
   printf "  %-18s  %s\n" "ios"           "Build for iOS and open Xcode"
-  printf "  %-18s  %s\n" "backend"       "Start FastAPI backend dev server"
   printf "  %-18s  %s\n" "typecheck"     "Run TypeScript type check (no build)"
   printf "  %-18s  %s\n" "test"          "Run frontend tests"
   printf "  %-18s  %s\n" "test:watch"    "Run tests in watch mode"
@@ -415,14 +394,12 @@ COMMAND="${1:-dev}"
 case "$COMMAND" in
   dev)            cmd_dev ;;
   web)            cmd_web ;;
-  electron)       cmd_electron ;;
   electron:pack)  cmd_electron_pack ;;
   mac)            cmd_mac ;;
   win)            cmd_win ;;
   win-lite)       cmd_win_lite ;;
   linux)          cmd_linux ;;
   ios)            cmd_ios ;;
-  backend)        cmd_backend ;;
   typecheck)      cmd_typecheck ;;
   test)           cmd_test ;;
   test:watch)     cmd_test_watch ;;

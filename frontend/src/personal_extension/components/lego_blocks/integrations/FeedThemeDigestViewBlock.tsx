@@ -32,7 +32,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
     return digest.itemIds.map(id => byId.get(id)).filter((x): x is { item: RssFeedItemBlock; source: string } => Boolean(x))
       .sort((a, b) => Date.parse(b.item.pubDate ?? '') - Date.parse(a.item.pubDate ?? ''))
   }, [feeds, digest.itemIds])
-  const section = 'text-micro font-semibold uppercase tracking-wide text-muted-foreground'
+  const section = 'text-label font-medium text-muted-foreground'
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -96,7 +96,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
-                        {headline && <span className={cn('rounded px-1 py-px text-micro font-medium uppercase tracking-wide', 'bg-muted text-muted-foreground')}>Headline only</span>}
+                        {headline && <span className={cn('rounded px-1 py-px text-micro font-medium', 'bg-muted text-muted-foreground')}>Headline only</span>}
                       </span>
                     </button>
                   </li>

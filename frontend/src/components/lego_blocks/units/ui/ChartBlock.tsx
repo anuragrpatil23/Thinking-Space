@@ -172,7 +172,7 @@ export function ChartBlock<T extends object = ChartRowBlock>({ className, ...pro
       {props.data.length === 0 ? (
         <div {...box} className={cn('flex items-center justify-center text-body text-muted-foreground', box.className)}>Nothing to chart yet</div>
       ) : (
-        <Suspense fallback={<div {...box} className={cn('animate-pulse rounded-lg bg-muted/60', box.className)} />}>
+        <Suspense fallback={<div {...box} className={cn('animate-pulse rounded-control bg-muted/60', box.className)} />}>
           <Canvas {...props} />
         </Suspense>
       )}

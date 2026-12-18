@@ -37,7 +37,7 @@ export function InspectorPanelBlock({
       </div>
       <h2 className="mt-1 text-lead font-semibold leading-snug first-letter:uppercase">{title}</h2>
       {action && (
-        <button type="button" onClick={action.onClick} className="mt-3 rounded-md bg-border/70 px-2.5 py-1 text-xs font-medium hover:bg-muted-foreground/20">{action.label}</button>
+        <button type="button" onClick={action.onClick} className="mt-3 rounded-control bg-border/70 px-2.5 py-1 text-xs font-medium hover:bg-muted-foreground/20">{action.label}</button>
       )}
       {children}
     </aside>
@@ -48,7 +48,7 @@ export function InspectorPanelBlock({
 export function InspectorSectionBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h3 className="mb-1.5 text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{label}</h3>
+      <h3 className="mb-1.5 text-body font-semibold text-foreground">{label}</h3>
       {children}
     </section>
   )

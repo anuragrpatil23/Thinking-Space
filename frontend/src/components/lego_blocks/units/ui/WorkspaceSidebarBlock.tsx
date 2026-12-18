@@ -157,7 +157,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
       aria-current={item.active ? 'page' : undefined}
       {...dragProps(item, dragging)}
       className={cn(
-        'ltm-motion-fast flex w-full items-center rounded-md text-left text-body transition-colors',
+        'ltm-motion-fast flex w-full items-center rounded-control text-left text-body transition-colors',
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         item.detail && 'h-auto py-1.5',
@@ -206,7 +206,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
       )}
     </>
   )
-  const row = 'ltm-motion-fast flex h-7 w-full items-center rounded-md text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70'
+  const row = 'ltm-motion-fast flex h-7 w-full items-center rounded-control text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70'
   // A dragged row resting on a folded group unfolds it, so it can go inside.
   const unfolds = {
     onDragOver: isDragging && !open ? () => { unfolding.current ??= window.setTimeout(() => { unfolding.current = null; onToggle() }, UNFOLD_AFTER_MS) } : undefined,
@@ -361,7 +361,7 @@ export function WorkspaceSidebarBlock({
                         aria-current={group.heading?.current ? 'true' : undefined}
                         title={group.hint}
                         className={cn(
-                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-md px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
+                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-control px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
                           group.heading?.current && 'text-tone-orange',
                         )}
                       >

@@ -71,7 +71,7 @@ export function BoardBlock<T>({
               setOver(null)
             }}
             className={cn(
-              'flex flex-col gap-2 rounded-xl bg-border/50 p-2 transition-colors',
+              'flex flex-col gap-2 rounded-panel bg-border/50 p-2 transition-colors',
               isPhone ? 'w-full' : 'w-[272px] shrink-0',
               over === column.id && 'bg-muted-foreground/25',
             )}
@@ -82,7 +82,7 @@ export function BoardBlock<T>({
                 <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{cards.length}</span>
               </h3>
               {onAdd && (
-                <button type="button" aria-label={`Add to ${column.title}`} onClick={() => onAdd(column.id)} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <button type="button" aria-label={`Add to ${column.title}`} onClick={() => onAdd(column.id)} className="rounded-control p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
                   <Plus className="h-4 w-4" />
                 </button>
               )}
@@ -110,7 +110,7 @@ export function BoardBlock<T>({
                   }}
                   className={cn(
                     WORKSPACE_PANEL_CLASS_BLOCK,
-                    'group flex items-start gap-1 rounded-lg p-2.5',
+                    'group flex items-start gap-1 rounded-control p-2.5',
                     !isPhone && 'cursor-grab active:cursor-grabbing',
                     dragging === key && 'opacity-40',
                   )}

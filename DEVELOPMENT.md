@@ -31,7 +31,7 @@ New to the codebase? Read in this order:
 ## Runtime Architecture
 
 - **Frontend**: React + TypeScript + Vite + Tailwind (`frontend/`)
-- **Backend (web mode)**: FastAPI + Python (`backend/`) — thin proxy only, being phased out for core features
+- **No backend**: the Python/FastAPI proxy (`backend/`) was removed 2026-12-18; the web app opens its folder in the browser and has no AI
 - **Desktop/mobile modes**: Electron + Capacitor (`frontend/electron/`, `frontend/ios/`)
 - **Storage**: Markdown files with YAML frontmatter in the vault (source of truth)
 - **Cache**: IndexedDB via Dexie.js (in-browser fast access layer, rebuildable)
@@ -130,9 +130,7 @@ Organizer operations are exposed through one capability contract in frontend Typ
 
 External agent/curl access uses a thin transport layer:
 - Frontend runner: `frontend/scripts/agent/capabilityRunner.ts`
-- FastAPI proxy endpoints:
-  - `GET /api/capabilities`
-  - `POST /api/capabilities/invoke`
+- The `thinkspc` CLI (the FastAPI proxy that also served `/api/capabilities` was removed 2026-12-18)
 
 Workspace bootstrap/import tool:
 - `frontend/scripts/agent/bootstrapAgentWorkspace.ts`
@@ -142,18 +140,8 @@ Workspace bootstrap/import tool:
 Operational controls:
 - Frontend feature flags:
   - `agent_capabilities_enabled` (default: `false`)
-  - `fastapi_capability_adapter_enabled` (default: `false`)
   - `extension_host_enabled` (default: `false`)
   - `extension_builder_enabled` (default: `false`)
-- FastAPI adapter environment controls:
-  - `LTM_FASTAPI_CAPABILITY_ADAPTER_ENABLED=true`
-  - `LTM_CAPABILITY_BEARER_TOKEN=<token>` (optional)
-  - `LTM_CAPABILITY_RATE_LIMIT_PER_MINUTE=<int>`
-  - `LTM_CAPABILITY_MAX_PAYLOAD_BYTES=<int>`
-
-Important constraint:
-- Python backend does **not** implement duplicate YAML hierarchy services.
-- Backend only proxies requests to the frontend capability runner.
 
 ## Agent Operations Pattern
 
@@ -180,15 +168,6 @@ Quick invocation examples:
 ./thinkspc done --uuid "abc-123"
 ./thinkspc comment --uuid "abc-123" --text-file ./status-update.md
 ./thinkspc run.log --title "Session" --projectRoot lifeblood_systems/thinkingspace.ai --agentName claude-code --result success
-
-# curl via FastAPI proxy (requires backend running)
-curl -s http://127.0.0.1:8000/api/capabilities/invoke \
-  -H "Content-Type: application/json" \
-  -d '{
-    "capability": "organizer.nodes.list_roots",
-    "input": {"typeFilter": "program"},
-    "actor": {"kind": "agent", "id": "curl"}
-  }'
 ```
 
 ## Implementation Phases

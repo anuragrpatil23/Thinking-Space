@@ -20,16 +20,18 @@ export const WORKSPACE_CHART_TOOLTIP_STYLE_BLOCK = {
 export const WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK = { color: 'hsl(var(--muted-foreground))' }
 
 
-export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-xl bg-card shadow-hairline'
+export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-panel bg-card shadow-hairline'
 
 export function WorkspacePanelBlock({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
   return <div id={id} className={cn(WORKSPACE_PANEL_CLASS_BLOCK, className)}>{children}</div>
 }
 
-export function WorkspaceSectionLabelBlock({ children, trailing, className }: { children: ReactNode; trailing?: ReactNode; className?: string }) {
+/** The label over a part of a page, in sentence case. `large` for a page's own sections
+ *  (TabSectionBlock), a step above what is in them; the usual size inside a dense page. */
+export function WorkspaceSectionLabelBlock({ children, trailing, large = false, className }: { children: ReactNode; trailing?: ReactNode; large?: boolean; className?: string }) {
   return (
-    <div className={cn('mx-1 mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
-      <p className="text-caption font-semibold uppercase tracking-[0.02em] text-muted-foreground">{children}</p>
+    <div className={cn('mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
+      <p className={cn('font-semibold text-foreground', large ? 'text-title tracking-tight' : 'text-body')}>{children}</p>
       {trailing}
     </div>
   )
@@ -75,7 +77,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
       aria-label={ariaLabel}
       className={cn(
         'inline-flex shrink-0 gap-0.5 rounded-[7px] bg-border/70 p-0.5',
-        size !== 'sm' && 'rounded-lg',
+        size !== 'sm' && 'rounded-control',
         equalWidths && 'inline-grid auto-cols-fr grid-flow-col',
         className,
       )}
@@ -92,7 +94,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             title={option.title ?? option.label}
             className={cn(
               'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-              size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-md px-3 text-body' : 'h-10 rounded-md px-4 text-title',
+              size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-sm px-3 text-body' : 'h-10 rounded-sm px-4 text-title',
               FOCUS_RING_CLASS_BLOCK,
               value === option.value
                 ? SELECTED_CLASS_BLOCK

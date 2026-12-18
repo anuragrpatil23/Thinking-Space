@@ -1,3 +1,4 @@
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import yaml from 'js-yaml'
 import {
   POSITION_HISTORY_DIR_BLOCK,
@@ -392,13 +393,12 @@ export async function syncWebullExecutionStorageBlock(
       }
       if (marks.length > 0) {
         // Only the positions whose figures moved since their last row
-        const file = webullMarksMonthFileBlock(markedAt)
-        const path = joinPathBlock(companyDir, file)
+        const file = webullMarksMonthFileBlock(markedAt), path = joinPathBlock(companyDir, file)
         const moved = changedMarksBlock((await fs.exists(path)) ? await fs.read(path) : null, marks)
         if (moved.length > 0) await appendTo(file, moved)
       }
     } catch (err) {
-      console.warn('[webull] failed to append position marks', ticker, err)
+      tellFailureBlock(`The position figures of this sync were not recorded for ${ticker}.`, err, 'F9')
     }
 
     // Archive (don't delete): any active position file the sync didn't write

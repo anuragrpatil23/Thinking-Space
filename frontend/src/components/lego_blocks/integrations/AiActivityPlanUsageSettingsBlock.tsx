@@ -6,6 +6,12 @@ import { useAiPlanUsageBlock } from '@/components/lego_blocks/hooks/shared/useAi
 /**
  * The permanent home of the Claude connection: connect it, or take it back out.
  *
+ * Optional since the meters no longer depend on it: without a status line the
+ * app asks Claude Code's `/usage` when the card reads, and transcripts supply
+ * each session's spend. What connecting adds is a reading after every
+ * terminal response, so usage splits more finely between sessions — the copy
+ * says that rather than presenting it as setup.
+ *
  * The Plan usage section offers Connect while there is nothing to show, and an
  * Undo only until the first reading arrives — after that the section is meters
  * and has no room to say "this changed a setting in another program". This row
@@ -36,15 +42,15 @@ export default function AiActivityPlanUsageSettingsBlock() {
   const description = failed
     ? "Thinking Space could not change Claude Code's settings file, so nothing was changed."
     : connected
-      ? "Connected. Claude Code shares your session and weekly limits through its status line, set in ~/.claude/settings.json. Disconnecting puts that setting back as it was before."
+      ? 'Connected. Claude Code now records your limits after every reply in the terminal, so usage is split more precisely between sessions. This is set in ~/.claude/settings.json; disconnecting puts it back as it was, and your limits still show without it.'
       : planUsage.statusLineMode === 'theirs'
-        ? 'Not connected. Connecting adds usage sharing to the status line you already have in Claude Code; what it shows stays exactly as it is.'
-        : "Not connected. Connecting adds a status line to Claude Code's settings so your session and weekly limits show in AI activity."
+        ? 'Optional. Your limits already show in AI activity, read from Claude Code when it opens. Connecting records them after every reply in the terminal too, for a more precise split between sessions. It adds to the status line you already have; what it shows stays exactly as it is.'
+        : "Optional. Your limits already show in AI activity, read from Claude Code when it opens. Connecting records them after every reply in the terminal too, for a more precise split between sessions. It adds a status line to Claude Code's settings."
 
   return (
     <SettingsGroupBlock
       heading="Plan usage"
-      description="Session and weekly limits in the AI activity card. Codex needs no setup."
+      description="Session and weekly limits in the AI activity card. Claude and Codex both work without setup."
     >
       <SettingsRowBlock
         label="Claude Code"

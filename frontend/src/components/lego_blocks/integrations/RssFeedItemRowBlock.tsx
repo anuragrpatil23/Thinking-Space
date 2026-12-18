@@ -101,7 +101,7 @@ function FeedItemRowImpl({
             'mt-0.5 line-clamp-3 text-caption leading-snug',
             isSelected ? 'text-white/85' : 'text-muted-foreground',
           )}>
-            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold uppercase tracking-wide', isSelected ? 'bg-white/20 text-white' : 'bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
+            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold', isSelected ? 'bg-white/20 text-white' : 'bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
             {item.aiSummary.text.replace(/\n/g, ' ')}
           </div>
         ) : item.description && !isPendingDelete && (

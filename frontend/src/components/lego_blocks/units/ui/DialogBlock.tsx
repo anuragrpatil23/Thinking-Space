@@ -1,5 +1,6 @@
-import { useEffect, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -42,15 +43,18 @@ export function DialogBlock({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, busy])
   const Surface = onSubmit ? 'form' : 'div'
+  const surfaceRef = useRef<HTMLElement | null>(null)
+  useOpensFromBlock(surfaceRef)
   return createPortal(
     <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 [-webkit-app-region:no-drag]" data-prevent-sheet-escape="true">
-      <div className="absolute inset-0 bg-background/60 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
+      <div className="absolute inset-0 ltm-scrim" onClick={busy ? undefined : onClose} />
       <Surface
+        ref={(node: HTMLElement | null) => { surfaceRef.current = node }}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         style={{ width: `min(100%, ${width}px)` }}
-        className="relative z-[131] flex max-h-[85vh] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-modal ltm-animate-fade-in"
+        className="relative z-[131] flex max-h-[85vh] flex-col overflow-hidden rounded-dialog border border-border/70 bg-card shadow-modal ltm-opens"
         onSubmit={onSubmit ? (event: FormEvent) => { event.preventDefault(); onSubmit() } : undefined}
       >
         <div className="px-5 pt-5">
