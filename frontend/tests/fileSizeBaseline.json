@@ -27,7 +27,7 @@
  "src/services/lego_blocks/units/nativeAiSessionParserBlock.ts": 1061,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1198,
  "src/services/orchestrators/aiActivityUndertakingOrch.ts": 1622,
- "src/services/orchestrators/capabilityRouterOrch.ts": 1531,
+ "src/services/orchestrators/capabilityRouterOrch.ts": 1526,
  "src/services/orchestrators/fileSystemOrch.ts": 1176,
  "src/services/orchestrators/rssFeedOrch.ts": 1054,
  "electron/src/index.ts": 2639,

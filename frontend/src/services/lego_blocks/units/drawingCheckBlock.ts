@@ -3,7 +3,7 @@
 // run inside the page under check and must suit any page, not only one made
 // with the kit.
 
-import { inflateSync } from 'node:zlib'
+import { crc32, deflateSync, inflateSync } from 'node:zlib'
 
 export interface DrawingTextLineBlock { x0: number; y0: number; x1: number; y1: number }
 export interface DrawingTextBlock { text: string; lines: DrawingTextLineBlock[]; cut: boolean }
@@ -126,6 +126,18 @@ export function readPngBlock(png: Uint8Array): DrawingPixelsBlock {
   return { width, height, channels, data }
 }
 
+/** Pictures one above another, as one PNG. */
+export function stackPngsBlock(parts: DrawingPixelsBlock[]): Uint8Array {
+  const { width, channels } = parts[0], height = parts.reduce((a, p) => a + p.height, 0), row = width * channels
+  const raw = Buffer.alloc((row + 1) * height)
+  let y = 0
+  for (const p of parts) for (let r = 0; r < p.height; r++, y++) raw.set(p.data.subarray(r * row, (r + 1) * row), y * (row + 1) + 1)
+  const chunk = (kind: string, body: Buffer) => { const b = Buffer.concat([Buffer.from(kind), body]), n = Buffer.alloc(4), c = Buffer.alloc(4); n.writeUInt32BE(body.length); c.writeUInt32BE(crc32(b)); return Buffer.concat([n, b, c]) }
+  const head = Buffer.alloc(13)
+  head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head[8] = 8; head[9] = channels === 4 ? 6 : 2
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))])
+}
+
 /** The share of a picture that is not its commonest colour. A dark picture with a few faint lights is not empty. */
 export function drawnShareBlock(p: DrawingPixelsBlock): number {
   const seen = new Map<number, number>(), n = p.width * p.height
@@ -160,7 +172,11 @@ export function drawingReportBlock(f: DrawingCheckFindings): string {
   byFault((s) => s.cut, (what, where) => `text cut off by the edge at ${where}: ${what}`)
   for (const s of f.slow) faults.push(`slow at ${s.at}: ${s.ms} ms a frame, about ${Math.round(1000 / s.ms)} a second`)
   const out = f.network.filter((n) => !n.own), own = f.network.filter((n) => n.own)
-  if (out.length) faults.push(`asks the network for ${some(out.map((n) => n.url), 4)}`)
+  // many files from one place are one fact: say the place
+  const hosts = new Map<string, number>()
+  for (const n of out) { const h = /^[a-z]+:\/\/[^/]+/i.exec(n.url)?.[0] ?? n.url; hosts.set(h, (hosts.get(h) ?? 0) + 1) }
+  const asks = [...hosts].map(([h, k]) => (k > 1 ? `${h} (${k} addresses)` : out.find((n) => n.url.startsWith(h))!.url))
+  if (out.length) faults.push(`asks the network for ${some(asks, 4)}`)
   if (own.length) facts.push(`asked its own server ${own.reduce((a, n) => a + n.times, 0)} times: ${some(own.map((n) => n.url), 4)}`)
   if (f.speed) facts.push(`speed: ${f.speed.ms} ms a frame at its slowest place`)
   if (!f.handshake) facts.push('the page names no moments (window.drawing), so it was taken as it opens')

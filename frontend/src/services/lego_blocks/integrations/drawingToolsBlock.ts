@@ -11,7 +11,7 @@ import { packDrawingBlock, type DrawingPackResult } from '../units/drawingPackBl
 import type { DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
-  drawingReportBlock, drawnShareBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
+  drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
@@ -245,8 +245,13 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         const box = clip ?? { x: 0, y: await js<number>('scrollY'), width: W, height: H }
         // only for a stage larger than the window, because it makes the page lay itself out again
         const y = await js<number>('scrollY'), beyond = box.width > W || box.height > H || box.y < y - 1 || box.y + box.height > y + H + 1
-        const r = await cdp<{ data: string }>('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality: 86 } : {}), clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale }, captureBeyondViewport: beyond })
-        return Buffer.from(r.data, 'base64')
+        const part = async (y0: number, h: number) => Buffer.from((await cdp<{ data: string }>('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality: 86 } : {}), clip: { x: box.x, y: y0, width: box.width, height: h, scale }, captureBeyondViewport: beyond })).data, 'base64')
+        // a large detailed picture is taken in bands: the command line's runtime drops a message of many megabytes from Chrome and never says so
+        const band = Math.ceil(240 / scale)
+        if (format !== 'png' || box.height <= band) return part(box.y, box.height)
+        const bands: Buffer[] = []
+        for (let y0 = 0; y0 < box.height; y0 += band) bands.push(await part(box.y + y0, Math.min(band, box.height - y0)))
+        return Buffer.from(stackPngsBlock(bands.map((b) => readPngBlock(b))))
       }
       /** Wait until the picture stops changing; a drawing that always moves gets a short while. True if it did stop. */
       const settle = async (clip: Clip | null) => {
@@ -306,7 +311,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
           for (const n of wanted) { await open(`step=${n}&theme=${theme}`); await take(`step ${n}`, theme, n) }
         } else {
           const still = await take('as it opens', theme, 0)
-          if (!still) { f.notes.includes('it is always moving, which is not a fault') || f.notes.push('it is always moving, which is not a fault'); await sleep(2500); await take('3 seconds on', theme, 1) }
+          if (!still) { if (!f.notes.includes('it is always moving, which is not a fault')) f.notes.push('it is always moving, which is not a fault'); await sleep(2500); await take('3 seconds on', theme, 1) }
         }
         for (const [i, label] of presses.entries()) {
           say(`${label}, ${theme}`)
@@ -339,7 +344,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
 
       // ---- one sheet with all of them
       say('the contact sheet')
-      const order = [...new Set(f.shots.map((s) => s.at))].flatMap((a) => f.shots.filter((s) => s.at === a)), columns = Math.min(order.length, order.length > 8 ? 6 : themes.length * 2)
+      const order = [...new Set(f.shots.map((s) => s.at))].flatMap((a) => f.shots.filter((s) => s.at === a).sort((x, y) => themes.indexOf(x.theme) - themes.indexOf(y.theme))), columns = Math.min(order.length, order.length > 8 ? 6 : themes.length * 2)
       const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
       const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:12px;background:#888;display:grid;grid-template-columns:repeat(${columns},460px);gap:10px;width:max-content;font:600 15px system-ui}figure{margin:0;background:#fff}img{display:block;width:460px}figcaption{padding:3px 8px}</style>${order.map((s) => `<figure><img src="${path.basename(s.file)}"><figcaption>${esc(s.at)}, ${s.theme}</figcaption></figure>`).join('')}`
       fs.writeFileSync(path.join(folder, 'sheet.html'), html)
