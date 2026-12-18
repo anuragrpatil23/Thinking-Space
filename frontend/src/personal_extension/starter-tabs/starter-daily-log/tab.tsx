@@ -9,5 +9,6 @@ export default definePersonalTabBlock({
   icon: Activity,
   description: 'Starter: a number a day. Headline figures, a chart, the entries, and a goal that follows you.',
   load: () => import('./DailyLogTabOrch'),
+  settings: () => import('./DailyLogSettingsOrch'),
   order: 901,
 })

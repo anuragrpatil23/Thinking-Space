@@ -77,6 +77,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | keep one row a day | `defineTabLogOrch` with `key: 'day'` |
 | keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
 | keep the tab's own choices | `useTabSettingsBlock` |
+| give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
 | remember something for this visit only | `useSessionStateBlock` |
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
@@ -92,8 +93,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. |
-| `personalTabRouteBlock` | The address of a tab, from its id (`/tools/tab/<id>`). Rarely needed. |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
+| `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
@@ -319,6 +320,19 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `toTabCsvOrch` | Rows as CSV text. |
 | `downloadTabTextFileOrch` | Saves text as a file in the person's downloads. |
 | `copyTabTextOrch` | Copies text to the clipboard (falls back where the Clipboard API is missing). |
+
+## The tab's page in Settings
+
+For choices made once and then left alone: a key, which account, how often, a goal. Give
+`settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
+"Your tabs". The app draws its heading (the tab's `label` and `description`); the page draws the rest
+and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
+working (which view, a filter) stay in the tab. The Daily log starter has one.
+
+| Piece | What it does |
+|---|---|
+| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. |
+| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. |
 
 ## Data the tab fetches by itself
 

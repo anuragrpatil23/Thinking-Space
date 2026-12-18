@@ -4,7 +4,8 @@ import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/uni
 
 // Shows one personal tab. A tab is code the app did not ship, so it is kept
 // behind a boundary: a tab that fails to load, or throws while drawing, shows
-// its own error here and the rest of the app carries on.
+// its own error here and the rest of the app carries on. Its Settings page
+// (PersonalTabSettingsBlock) is kept behind the same boundary.
 
 const pages = new Map<string, ComponentType>()
 
@@ -17,7 +18,7 @@ function pageOf(tab: PersonalTabManifestBlock): ComponentType {
   return page
 }
 
-class PersonalTabBoundary extends Component<{ label: string; children: ReactNode }, { error: Error | null }> {
+export class PersonalTabBoundary extends Component<{ label: string; children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
 
   static getDerivedStateFromError(error: Error) {

@@ -62,6 +62,8 @@ export default function Settings({
               ? 'workspace_profiles'
             : requestedTab === 'navigation'
               ? 'navigation'
+            : requestedTab?.startsWith('tab:')
+              ? requestedTab as `tab:${string}`
               : 'theme'
 
   return (

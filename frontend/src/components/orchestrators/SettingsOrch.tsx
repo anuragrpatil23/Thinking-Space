@@ -3,6 +3,8 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { PrivateSiResearchSettingsBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
+import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
 import { cn } from '@/lib/utils'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
@@ -79,7 +81,7 @@ import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared
 // 'activity' is no longer a tab — it folded into 'ai_activity' — but it stays
 // here as the busyAction key for saving the file-activity paths.
 export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'webull' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
-export type SettingsTabWithProfileId = SettingsTabId | 'profile'
+export type SettingsTabWithProfileId = SettingsTabId | 'profile' | `tab:${string}`
 
 interface SettingsOrchProps {
   explorerIconStyle: ExplorerIconStyleBlock
@@ -149,6 +151,11 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
       ...(PrivateSiResearchSettingsBlock ? [{ id: 'si_research' as const, label: 'si-research' }] : []),
     ],
   },
+  // A personal tab's own page, when its tab.tsx gives `settings` (personalTabManifestBlock)
+  {
+    heading: 'Your tabs',
+    items: PERSONAL_TABS_BLOCK.filter(tab => tab.settings).map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label })),
+  },
   {
     heading: 'System',
     items: [
@@ -167,6 +174,7 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
 
 /** A tab the static web build leaves out falls back to the default one. */
 function visibleSettingsTab(tabId: SettingsTabWithProfileId): SettingsTabWithProfileId {
+  if (tabId.startsWith('tab:')) return PERSONAL_TABS_BLOCK.some(tab => `tab:${tab.id}` === tabId && tab.settings) ? tabId : 'theme'
   return isSettingsTabHiddenBlock(tabId) ? 'theme' : tabId
 }
 
@@ -495,6 +503,8 @@ export default function SettingsOrch({
           webullTabLabelInput={webullTabLabelInput}
         />
       )}
+
+      {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
       {activeTab === 'si_research' && PrivateSiResearchSettingsBlock && (
         <Suspense fallback={null}><PrivateSiResearchSettingsBlock /></Suspense>

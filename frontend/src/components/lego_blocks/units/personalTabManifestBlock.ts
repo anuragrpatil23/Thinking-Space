@@ -22,6 +22,12 @@ export interface PersonalTabManifestBlock {
   /** Lower numbers come first in the list; ties go by label. Default 100. */
   order?: number
   /**
+   * `() => import('./…SettingsOrch')`: the tab's page in Settings, under "Your tabs", for
+   * choices made once (a key, which account, how often). Built from SettingsGroupBlock and
+   * SettingsRowBlock, keeping its choices with useTabSettingsBlock. Leave it out when the tab has none.
+   */
+  settings?: () => Promise<{ default: ComponentType }>
+  /**
    * Vault folders the tab keeps files in, besides its own `personal-tabs/<id>`.
    * The kit's file functions (listTabFilesOrch, moveTabFileOrch…) work only
    * inside these. `indexed: false` keeps a folder out of search and the graph,
@@ -61,6 +67,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (typeof manifest.label !== 'string' || !manifest.label.trim()) return 'The tab needs a label.'
   if (typeof manifest.icon !== 'function' && typeof manifest.icon !== 'object') return 'The tab needs an icon from lucide-react.'
   if (typeof manifest.load !== 'function') return "The tab needs load: () => import('./…TabOrch')."
+  if (manifest.settings !== undefined && typeof manifest.settings !== 'function') return "settings, when given, is () => import('./…SettingsOrch')."
   const folders = checkTabDataFoldersBlock(manifest.dataFolders)
   if (folders) return folders
   return manifest as PersonalTabManifestBlock
