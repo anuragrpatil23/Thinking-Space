@@ -221,6 +221,24 @@ export default function PdfPageCanvasBlock({
   const planKey = pdfRasterPlanKeyBlock(plan)
   const cropKey = `${crop.left}:${crop.top}:${crop.right}:${crop.bottom}`
 
+  /* A page leaves the viewer's retained window by unmounting. Then pdf.js is
+     told it may drop the page's decoded images and drawing list, and the
+     bitmap is given back. Without this a scanned book held every decoded
+     page image it had passed: 250 scanned pages scrolled through held
+     2.4 GB, against 0.48 GB with it, at the same speed (measured 2026-12-18,
+     docs/reference/blocks/pdf-reader.md). Pages inside the window keep their
+     pixels exactly as before; a page coming back is drawn again, as it was
+     already, since its canvas was gone. A render still running finishes
+     first: pdf.js cleans up once it is done. */
+  useEffect(() => {
+    const host = canvasHostRef.current
+    return () => {
+      const canvas = host?.querySelector('canvas')
+      if (canvas) { canvas.width = 0; canvas.height = 0 }
+      void doc.getPage(pageNumber).then((page) => { page.cleanup() }).catch(() => undefined)
+    }
+  }, [doc, pageNumber])
+
   /* Raster. Keyed on the bitmap size rather than on the scale, so a pinch that
      stays inside one rung of the quantization ladder never cancels an
      in-flight render or schedules a redundant one. */
