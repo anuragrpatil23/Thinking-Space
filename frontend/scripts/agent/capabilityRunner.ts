@@ -269,9 +269,11 @@ export function resolveCommandShortcut(
     }
   }
 
-  // "drawing new jet-engine" is "drawing.new --name jet-engine"; "skill list" is "skill.list"
-  const joined = args[0] ? `${normalized}.${args[0]}` : ''
-  if (joined && listCapabilitiesOrch().some(capability => capability.name === joined)) return resolveCommandShortcut(joined, args.slice(1))
+  // "drawing new jet-engine" is "drawing.new --name jet-engine"; "skill list" is "skill.list". The word may
+  // also come after flags ("drawing --to x new jet-engine"): it is the first word that names a command of the group.
+  const known = (name: string) => listCapabilitiesOrch().some(capability => capability.name === name)
+  const sub = known(normalized) ? (args[0] && known(`${normalized}.${args[0]}`) ? 0 : -1) : args.findIndex(arg => !arg.startsWith('-') && known(`${normalized}.${arg}`))
+  if (sub >= 0) return resolveCommandShortcut(`${normalized}.${args[sub]}`, [...args.slice(sub + 1), ...args.slice(0, sub)])
   if (isDrawingCapabilityBlock(normalized) && args[0] && !args[0].startsWith('-')) return { command: normalized, args: ['--name', ...args], warnings: [] }
 
   const taskStatusShortcut: Record<string, string> = {
