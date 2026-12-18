@@ -17,6 +17,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules, Tools, the Organizer, F9 or a personal tab |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
+| [drawings.md](drawings.md) | touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it |
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |

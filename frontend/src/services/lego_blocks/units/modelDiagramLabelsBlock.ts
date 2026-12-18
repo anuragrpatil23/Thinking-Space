@@ -14,8 +14,8 @@ export interface ModelDiagramLabelBoxBlock {
   /** The size of the label's short form, when it has one. */
   shortW?: number
   shortH?: number
-  /** 'fixed' shows where it is; 'nudge' shows, moved a little to clear others; 'slide' moves whole lines; the default gives way. */
-  mode?: 'fixed' | 'slide' | 'nudge' | 'dock'
+  /** 'fixed' shows where it is; 'nudge' shows, moved a little to clear others; 'row' is a nudge that keeps its line (a title in a row of titles) and steps sideways before up or down; 'slide' moves whole lines; the default gives way. */
+  mode?: 'fixed' | 'slide' | 'nudge' | 'row' | 'dock'
   /** A fixed label that is one of a run (a row's name, a column's number): dropped when it would sit on its neighbour, like the ticks of an axis. */
   thin?: boolean
   /** In a thinned run, the one that always shows (the row in use). */
@@ -83,7 +83,14 @@ export function placeModelDiagramLabelsBlock(boxes: ModelDiagramLabelBoxBlock[],
     if (b.keep) { take(i, b.w, b.h, 0, 0); continue }
     if (free(b, Math.max(1, b.w - 4), Math.max(1, b.h * 0.7), 0, 0)) take(i, b.w, b.h, 0, 0)
   }
-  for (const i of byRank(of('nudge'))) {
+  // One of a row keeps reading as a row: a short step sideways costs less than a little step up or down, and a whole line costs most.
+  const rowMoves = (b: ModelDiagramLabelBoxBlock): [number, number][] => {
+    const moves: [number, number, number][] = []
+    const reach = Math.max(48, b.w * 0.75)
+    for (const dy of [0, -b.h / 2, b.h / 2, -b.h - 3, b.h + 3]) for (let dx = 0; dx <= reach; dx += 4) for (const sx of dx ? [1, -1] : [1]) moves.push([sx * dx, dy, dx + Math.abs(dy) * 3])
+    return moves.sort((a, c) => a[2] - c[2]).map(([dx, dy]) => [dx, dy])
+  }
+  for (const i of byRank(ids.filter((k) => boxes[k].mode === 'nudge' || boxes[k].mode === 'row'))) {
     // clear of labels and the drawing if it can be; else clear of labels at least: words on a bar read better than words on words
     const b = boxes[i]
     const inside = (dx: number, dy: number) => !!stage && b.x + dx - b.w / 2 >= 8 && b.x + dx + b.w / 2 <= stage.w - 8 && b.y + dy - b.h / 2 >= 8 && b.y + dy + b.h / 2 <= stage.h - 8
@@ -97,7 +104,7 @@ export function placeModelDiagramLabelsBlock(boxes: ModelDiagramLabelBoxBlock[],
       }
       return undefined
     }
-    const d = NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) ?? (b.w * b.h > 40000 ? far : side()) ?? far ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy, false)) ?? NUDGES[0]
+    const d = (b.mode === 'row' ? rowMoves(b).find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) : undefined) ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) ?? (b.w * b.h > 40000 ? far : side()) ?? far ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy, false)) ?? NUDGES[0]
     take(i, b.w, b.h, d[0], d[1])
   }
   for (const i of byRank(of('slide'))) {

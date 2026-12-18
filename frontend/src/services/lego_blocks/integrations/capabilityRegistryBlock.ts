@@ -1,3 +1,4 @@
+import { DRAWING_CAPABILITIES_BLOCK, type DrawingCapabilityInputs, type DrawingCapabilityName, type DrawingCapabilityOutputs } from '@/services/lego_blocks/units/drawingCapabilityBlock'
 import type { SkillCheckBlock, SkillContractBlock } from '@/services/lego_blocks/units/skillContractBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type {
@@ -27,6 +28,7 @@ export interface CapabilityActor {
 }
 
 export type CapabilityName =
+  | DrawingCapabilityName
   | 'read_note'
   | 'write_note'
   | 'patch_note_frontmatter'
@@ -82,7 +84,7 @@ export type CapabilityName =
   | 'ai_activity.chains.list'
   | 'ai_activity.session.set_project'
 
-export interface CapabilityInputMap {
+export interface CapabilityInputMap extends DrawingCapabilityInputs {
   'read_note': {
     path: string
   }
@@ -413,7 +415,7 @@ export interface CapabilityInputMap {
   }
 }
 
-export interface CapabilityOutputMap {
+export interface CapabilityOutputMap extends DrawingCapabilityOutputs {
   'read_note': {
     path: string
     exists: boolean
@@ -680,6 +682,7 @@ export interface CapabilityDefinition {
 }
 
 export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
+  ...DRAWING_CAPABILITIES_BLOCK,
   {
     name: 'read_note',
     description: 'Read a markdown note as structured frontmatter plus body.',

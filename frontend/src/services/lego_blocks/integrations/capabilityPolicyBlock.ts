@@ -25,6 +25,8 @@ const DESTRUCTIVE_CAPABILITIES = new Set<CapabilityName>([
  * One list, exported, used by both.
  */
 export const WRITE_CAPABILITIES = new Set<CapabilityName>([
+  'drawing.new',
+  'drawing.build',
   'daily.log_insight',
   'write_note',
   'patch_note_frontmatter',

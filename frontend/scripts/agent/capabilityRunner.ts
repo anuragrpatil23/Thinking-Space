@@ -27,6 +27,9 @@ import {
   type NodeRecord,
 } from '../../src/services/lego_blocks/integrations/dbBlock'
 import { homedir } from 'node:os'
+import { createDrawingToolsBlock } from '../../src/services/lego_blocks/integrations/drawingToolsBlock'
+import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
+import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
 
 interface InvokePayload {
   vaultRoot: string
@@ -217,7 +220,7 @@ export class NodeVaultFS implements VaultFS {
 
 const NUMBER_FIELDS = new Set(['limit', 'lineNumber', 'buckets'])
 const ARRAY_FIELDS = new Set(['tags', 'items', 'artifacts', 'relatedNodes', 'emotions', 'comments', 'derived_from', 'changed_paths', 'concept_subpath', 'insights', 'files_touched', 'linked_notes', 'add', 'remove', 'accept', 'reject', 'written', 'read', 'undertakings'])
-const BOOLEAN_FIELDS = new Set(['dryRun', 'dry-run', 'date_header', 'text-stdin', 'overwrite', 'deleteClaudeSession', 'allowNew'])
+const BOOLEAN_FIELDS = new Set(['quick', 'again', 'standalone', 'dryRun', 'dry-run', 'date_header', 'text-stdin', 'overwrite', 'deleteClaudeSession', 'allowNew'])
 const JSON_FIELDS = new Set(['frontmatter', 'set', 'append_unique'])
 /** Arrays of *objects*, unlike ARRAY_FIELDS which coerces every element to a
  *  string. A batch of assignment proposals is structured — target, confidence,
@@ -265,6 +268,11 @@ export function resolveCommandShortcut(
       warnings: [`Shortcut "${normalized}" expanded to "${directAlias}".`],
     }
   }
+
+  // "drawing new jet-engine" is "drawing.new --name jet-engine"; "skill list" is "skill.list"
+  const joined = args[0] ? `${normalized}.${args[0]}` : ''
+  if (joined && listCapabilitiesOrch().some(capability => capability.name === joined)) return resolveCommandShortcut(joined, args.slice(1))
+  if (isDrawingCapabilityBlock(normalized) && args[0] && !args[0].startsWith('-')) return { command: normalized, args: ['--name', ...args], warnings: [] }
 
   const taskStatusShortcut: Record<string, string> = {
     done: 'done',
@@ -728,6 +736,7 @@ export function buildCLIInvokePayload(
 }
 
 const CAPABILITY_EXAMPLES: Record<string, string[]> = {
+  ...DRAWING_COMMAND_EXAMPLES,
   'read_note': [
     'thinkspc read_note --path "lifeblood_systems/Understanding Myself/thoughts/2025-12-19.md"',
   ],
@@ -964,6 +973,7 @@ export function renderRunnerHelp(): string {
 }
 
 const CAPABILITY_INPUT_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
+  ...DRAWING_COMMAND_FIELDS,
   'read_note': [{ flag: 'path', required: true }],
   'write_note': [
     { flag: 'path', required: true },
@@ -1552,6 +1562,9 @@ function renderInvokeOutputBrief(payload: unknown): string {
     }
   }
 
+  // what a command says in its own words, or a skill's instructions, is the answer
+  const said = asString(data.report) ?? asString(data.instructions)
+  if (said) return said
   const dataPath = asString(data.path)
   if (dataPath) lines.push(`Path: ${dataPath}`)
   if (Array.isArray(data.likely_impacted)) lines.push(`Likely impacted: ${data.likely_impacted.length}`)
@@ -1689,6 +1702,11 @@ export async function runCapabilityRunnerCommand(
   }
 
   const fs = new NodeVaultFS(payload.vaultRoot)
+  // a drawing and a skill ask nothing of the organizer, so the vault is not read for them
+  if (/^(drawing|skill)\./.test(payload.request.capability)) {
+    registerDrawingToolsBlock(createDrawingToolsBlock(path.resolve(payload.vaultRoot)))
+    return invokeCapabilityOrch(payload.request, { fs })
+  }
   const isWrite = capabilityRequiresVaultSync(payload.request.capability)
   // Hydrate the organizer DB for every capability — reads included. Search,
   // list, and get capabilities query IndexedDB, so skipping sync on reads

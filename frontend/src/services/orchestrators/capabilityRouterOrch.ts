@@ -1,4 +1,4 @@
-import { getSkillFileOrch, getSkillOrch, listSkillsOrch, validateSkillOrch } from '@/services/orchestrators/skillOrch'
+import { getSkillFileOrch, getSkillOrch, listSkillsOrch, requireValidSkillOrch } from '@/services/orchestrators/skillOrch'
 import {
   CAPABILITY_REGISTRY,
   type CapabilityDefinition,
@@ -9,6 +9,7 @@ import {
   type CapabilityOutputMap,
 } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
+import { isDrawingCapabilityBlock, runDrawingCapabilityBlock } from '@/services/lego_blocks/units/drawingCapabilityBlock'
 import { ALLOWED_RECORD_KINDS, NODE_TYPES, type NodeType, type YAMLCommentEntry } from '@/services/lego_blocks/units/yamlNoteBlock'
 import {
   deriveEpicStatusFromTaskStatuses,
@@ -390,6 +391,7 @@ async function executeCapability<Name extends CapabilityName>(
   input: CapabilityInputMap[Name],
   fs?: VaultFS,
 ): Promise<CapabilityOutputMap[Name]> {
+  if (isDrawingCapabilityBlock(capability)) return await runDrawingCapabilityBlock(capability, input) as CapabilityOutputMap[Name]
   switch (capability) {
     case 'read_note': {
       const payload = input as CapabilityInputMap['read_note']
@@ -835,14 +837,7 @@ async function executeCapability<Name extends CapabilityName>(
     case 'skill.validate': {
       const payload = input as CapabilityInputMap['skill.validate']
       assertNonEmptyString(payload.name, 'name')
-      const result = await validateSkillOrch(payload.name, payload.folder)
-      // A folder that fails its contract is an error, so an agent (or a
-      // script) sees a non-zero exit and knows the job is not done
-      if (!result.ok) {
-        const failed = result.checks.filter(c => !c.ok).map(c => `- ${c.label}: ${c.detail}`).join('\n')
-        throw new Error(`${result.folder} does not match the "${result.name}" skill (v${result.version}):\n${failed}`)
-      }
-      return result as CapabilityOutputMap[Name]
+      return await requireValidSkillOrch(payload.name, payload.folder) as CapabilityOutputMap[Name]
     }
     case 'telegram.send_message': {
       const payload = input as CapabilityInputMap['telegram.send_message']

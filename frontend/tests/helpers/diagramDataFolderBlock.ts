@@ -9,8 +9,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// this file is <repos>/<this repo>/frontend/tests/helpers/<file>
-const REPOS = dirname(dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url))))))
+// this file is <repos>/<this repo>/frontend/tests/helpers/<file>, or deeper in a worktree
+// (<repos>/<this repo>/.claude/worktrees/<name>/frontend/...): the repo is looked for in each folder above
+const HERE = dirname(fileURLToPath(import.meta.url))
+const repoFolder = (repo: string, path: string): string => {
+  for (let at = HERE; dirname(at) !== at; at = dirname(at)) if (existsSync(join(at, repo))) return join(at, repo, path)
+  return join(dirname(dirname(dirname(dirname(HERE)))), repo, path)
+}
 
 /** The folder the files of this vault folder are really in; the vault folder itself when its page names no code. */
 export function diagramDataFolderBlock(vaultFolder: string): string {
@@ -19,5 +24,5 @@ export function diagramDataFolderBlock(vaultFolder: string): string {
   const text = readFileSync(page, 'utf8')
   const front = text.startsWith('---\n') ? text.slice(4).split('\n---', 1)[0] : ''
   const line = /^code:\s*["']?([^"'\n:]+):([^"'\n]+)["']?\s*$/m.exec(front)
-  return line ? join(REPOS, line[1].trim(), line[2].trim()) : vaultFolder
+  return line ? repoFolder(line[1].trim(), line[2].trim()) : vaultFolder
 }

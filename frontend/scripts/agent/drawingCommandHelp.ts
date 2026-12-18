@@ -1,0 +1,42 @@
+// What `thinkspc drawing ... --help` says. Kept apart from capabilityRunner.ts,
+// which is long enough.
+
+export const DRAWING_COMMAND_EXAMPLES: Record<string, string[]> = {
+  'drawing.new': ['thinkspc drawing new jet-engine --to "<domain>/AI Synthesis/Reference/Concepts/<Subject>"'],
+  'drawing.check': [
+    'thinkspc drawing check jet-engine',
+    'thinkspc drawing check jet-engine --steps 3-5 --themes dark --cover 4',
+    'thinkspc drawing check some/page.html',
+    'thinkspc drawing check http://127.0.0.1:8130 --press "Structure,Function"',
+  ],
+  'drawing.build': ['thinkspc drawing build jet-engine'],
+}
+
+export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
+  'drawing.new': [
+    { flag: 'name', required: true, note: 'lowercase words joined by hyphens; the flag itself can be left out' },
+    { flag: 'to', required: false, note: 'the subject folder the finished page goes in' },
+    { flag: 'title', required: false },
+    { flag: 'three', required: false, note: 'a whole three.js version; the latest unless given' },
+  ],
+  'drawing.build': [
+    { flag: 'name', required: true },
+    { flag: 'in', required: false, note: 'which Concepts folder, when two drawings share a name' },
+    { flag: 'to', required: false, note: 'another folder for the finished page' },
+    { flag: 'kit', required: false, note: '"latest" replaces the page\'s copy of the kit' },
+    { flag: 'standalone', required: false, note: 'a page with kit.transformer: put the model\'s weights inside it and write it outside the vault (they never go in the vault)' },
+    { flag: 'again', required: false, note: 'a page with kit.answers: record every answer on its list again, from the live source running now' },
+  ],
+  'drawing.check': [
+    { flag: 'name', required: true, note: 'a drawing, the path of a page, or an address' },
+    { flag: 'in', required: false, note: 'which Concepts folder, when two drawings share a name' },
+    { flag: 'steps', required: false, note: 'only these, like 3 or 2-5,9; also visits #step= on a page that names none' },
+    { flag: 'press', required: false, note: 'buttons to press, each with a picture, like "Structure,Function"' },
+    { flag: 'themes', required: false, note: 'light,dark unless given' },
+    { flag: 'size', required: false, note: 'width,height; 1400,900 unless given' },
+    { flag: 'cover', required: false, note: 'a step number or name: writes cover.jpg from it' },
+    { flag: 'quick', required: false, note: 'leaves the speed test out' },
+    { flag: 'out', required: false, note: 'where the pictures go; a temporary folder unless given' },
+    { flag: 'chrome', required: false, note: 'which Chrome to use' },
+  ],
+}

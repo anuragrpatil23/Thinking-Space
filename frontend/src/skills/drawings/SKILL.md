@@ -1,0 +1,189 @@
+---
+name: drawings
+description: Make a 3D drawing of anything as one HTML page that opens offline. Use when asked for a 3D drawing, model or interactive picture, or to change one. Covers starting, checking and building a page, and the optional kit for labels, camera, steps, light and dark.
+---
+
+# Drawings
+
+A drawing is an HTML page. Write it any way you like: any scene, any light, any shader, any interaction, any library. Nothing here limits that. What follows saves you the chores that come back every time, so your thought goes into the picture.
+
+## The three commands
+
+```
+thinkspc drawing new jet-engine --to "<...>/Reference/Concepts/<Subject>"
+thinkspc drawing check jet-engine
+thinkspc drawing build jet-engine
+```
+
+**new** writes a nearly blank page with the latest three.js. It is all yours to change or delete.
+
+**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4, or `--cover <moment name>`; it is the drawing only: the kit's stage, or on a page without the kit its largest canvas). It takes any page: a path, or an address like `http://127.0.0.1:8130`.
+
+**build** packs the page, its three.js, the kit and its data into one file that opens by double-click, offline. It says how large it is and what takes the room. A file over 20 MB is not put in the vault, because the vault syncs to every device.
+
+## Where files go
+
+```
+<...>/Concepts/
+  .html-parts/jet-engine/       the source, kept
+    jet-engine.html             the page you edit
+    drawing-kit.js              this page's own copy of the kit; you may change it
+    data.json, parts.js, ...    anything else it uses
+    cover.jpg                   its picture on the shelf
+  <Subject>/jet-engine.html     the finished page: never edit it, build it
+  <Subject>/_map.md             list it here: - [[jet-engine.html]] — one line on what it shows
+```
+
+- **Libraries** go in the import map as jsDelivr npm links with a whole version. `build` puts the same files inside. Any npm package works, not only three.js. Old pages with `<script src="three.min.js">` still build.
+- **A rebuild keeps the versions** written in the page. Change one on purpose, then check every step: light and colour differ between three.js versions. For a new kit: `build --kit latest`.
+- **Data**: `data.json` beside the page arrives as `window.__DATA__`. Any other file named in quotes (`'rotor.glb'`, `'sky.jpg'`, `'./parts.js'`) goes inside too.
+- **Walls**: things the titles should keep off (a circle, a panel, the controls) go to `kit.labels({ ..., avoid: () => [circle, panelEl] })`, as 3D things or page elements, or as boxes to `kit.placeLabels(boxes, walls, stage)`. Titles that read as a row take `crowded: 'row'`: they step sideways a little before they move to another line.
+- **Fonts**: link the npm package, as in `https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css`, and the font travels with the page. A Google Fonts link stays outside.
+
+## The kit
+
+One script, `kit`. Use all of it, one part, or none (delete its line; check and build work the same). It never touches your scene, materials, lights, colours or render passes.
+
+```js
+const d = kit.drawing({ THREE, scene, camera, renderer, controls })
+```
+
+**Steps.** Adds previous, next, a list, arrow keys and links (`#step=3`). Counted from 1.
+```js
+d.step('Squeeze the air', {
+  look: compressor,            // an object, a list, a box, a point, or { position, target }
+  from: [1, .3, 1], fill: .7,  // which side, and how much of the stage it takes
+  text: '<p>Each row of blades...</p>',
+  enter(quick) { show(compressor); d.animate(1.5, k => shaft.rotation.z = k * 6) },
+  leave() { },
+})
+d.go(3); d.go('Squeeze the air')
+```
+A step can be reached from any other, so `enter` sets the whole state it needs, not a change from the step before.
+
+**Labels** keep off each other and off the controls. Put one on an object, a point, or a function returning a point.
+```js
+d.label(fan, 'Fan')
+d.label([0, 2, 0], 'Air in', { steps: [1, 2], side: 'left' })   // top, bottom, left, right, middle
+d.label(rpm, '3,000 a minute', { crowded: 'hide', className: 'small' })   // move (default), row, stay, hide
+```
+It hides when its object is hidden. Style `.kit-label`, or pass your own element instead of text.
+
+**Camera.** `d.look(thing, { from, fill, seconds })`. A hand on the drawing stops the flight.
+
+**Motion.** Frames are drawn only while something moves, which saves battery. Say what moves:
+```js
+d.onFrame((t, dt) => { blades.rotation.z += dt * speed; return speed > 0 })   // true: still moving
+d.play(); d.pause()      // always moving, until told
+d.draw()                 // one frame, after changing something yourself
+```
+
+**Light and dark.** `d.onTheme(dark => { skin.color.set(dark ? '#8ab' : '#357') })`. Runs now and on every change. In CSS use `:root[data-theme=dark]` with `prefers-color-scheme`, as the new page does.
+
+**The rest.** `d.onTap(thing, hit => ...)` (a tap, not a drag). `d.onResize((w, h) => ...)`. `d.fullScreen()`. `d.setCamera(camera, controls)`. `d.still` is true when the person asked for less motion. Resize, pixel ratio and touch need nothing from you.
+
+**Many things at once**, each returning one ordinary three.js object. You bring the material.
+```js
+scene.add(kit.beads(THREE, { at: points, size: i => r[i], color: i => c[i], material }))   // tens of thousands
+scene.add(kit.rods(THREE, { between: [[a, b], [b, c]], size: .05, material }))
+scene.add(kit.tube(THREE, { through: points, size: t => .1 + t, material }))
+kit.setBeads(THREE, beads, { at: newPoints })
+```
+
+**Turning parts off, or using your own.** `kit.drawing({ ..., bar: false })` no controls, or an element to hold them. `render: () => composer.render()` for your own passes. `loop: false` with your own loop: call `d.update(dt)`, then render. `resize: false`, `keys: false`, `links: false`. The kit's styles sit in a CSS layer, so any rule you write wins.
+
+**One part alone**, with no `kit.drawing`: `kit.fullScreen(el).toggle()`, `kit.theme().on(dark => ...)`, `kit.frames(draw)`, `kit.labels({ THREE, camera, el })` then `.add(...)` and `.layout()` each frame, `kit.camera({ THREE, camera, controls, stage })`, `kit.placeLabels(boxes, walls, stage)` for labels you draw yourself.
+
+## A model as a part of the drawing
+
+A model from the vault's `model-diagrams` folders, drawn by the app's own engine, made with your THREE:
+```js
+const gpt2 = await kit.model('gpt-2', { THREE, input: 'grass' })   // input: one of the model's prompts
+scene.add(gpt2.object)          // a Group: place, scale, turn and light it as you like
+gpt2.steps                      // its steps by id
+gpt2.at('attention')            // where a step or a part is, in your world (a Vector3)
+gpt2.highlight('attention')     // bring a step forward; null for none
+gpt2.set({ t: 3, head: 2 })     // the engine's state: the row at work, the head in front
+gpt2.values                     // its numbers for this input
+```
+Write the name and the input out in the call: build looks for them and packs in only the model and the inputs named (a few hundred KB for GPT-2). The model's files are read where the app reads them: in the vault, or in the linked code folder its page names. Colours follow the kit's theme; give any of them your own as `--model-<token>` (`--model-c1`, `--model-tile`, ...). It runs on three.js 0.128 and later.
+
+Just the numbers, with no three.js (an older page, a chart): `kit.modelNumbers('gpt-2', 'grass')` gives `{ spec, input, values }`. Without the kit they are in the built page as JSON: `document.querySelector('script[data-drawing-model="gpt-2"]')`, holding the spec and each input's values file as it is on disk.
+
+## A model that answers what the reader types
+
+Ask one question and be told where the answer came from. The kit tries the model inside the page, then a server already running on this computer, then the answers recorded at build. It never makes one up.
+```js
+const answers = kit.answers({
+  server: { url: 'http://127.0.0.1:8130', command: 'interp/app/run.sh',        // the one command that starts it
+    ask: async (input, url) => (await fetch(url + '/api/run', { method: 'POST', body: JSON.stringify(input) })).arrayBuffer() },
+  record: [{ a: 'What is 4 + 3?' }, { a: 'What is 6 * 3?' }],                  // build records these, once
+  store: { shrink, grow, lost: 'numbers kept as 16-bit floats: ...' },          // optional: how to keep them smaller, and what that loses
+})
+const { answer, from } = await answers.ask({ a: 'What is 4 + 3?' })            // from: 'page', 'server' or 'recorded'
+```
+- With nothing live, an unrecorded question throws an error whose message names the command and lists what is recorded. A quiet line shows the command to copy (`line: false` to draw your own).
+- The server is looked for when the page opens and when the reader comes back to it, never on a timer. `answers.on(live => ...)` tells you when that changes.
+- `build` records the inputs on `record` that are not recorded yet, from the live source, into `<name>.answers.gz` beside the page, and packs them in. `--again` records them all afresh. It prints the size and what the storage lost. Nothing a drawing puts in the vault may pass 20 MB: which answers to keep is yours to choose.
+
+## A server for a model too big for the page
+
+Thinking Space never starts or stops a server. The page says what it needs (`server.url`, `server.command`), and the person runs it. Make that easy:
+- **One command** that starts it, and opens nothing else. **This computer only**: listen on 127.0.0.1.
+- **Says when it is ready** (a line, and an answer at its address), and is **safe to run twice**: if one already answers, say so and stop.
+- **Stops by itself** after a while unused (say 30 minutes with no request), so nothing runs forgotten.
+- **Says which weights it runs**: an `/about` answer with the model's name and its checkpoint's sha256, and give `server.about` to `kit.answers`, so recordings carry it.
+- **Lets the drawing read it, and nothing else.** A page opened from a file asks with `Origin: null`; in the desktop app with `Origin: ltm-app://page-<letters and digits>`. Answer only those:
+```python
+import re
+OK = re.compile(r"^(null|ltm-app://page-[0-9a-f]+)$")
+def allow(handler):                       # call before end_headers(), and answer OPTIONS with it too
+    origin = handler.headers.get("Origin", "")
+    if OK.match(origin):
+        handler.send_header("Access-Control-Allow-Origin", origin)
+        handler.send_header("Access-Control-Allow-Headers", "content-type")
+        handler.send_header("Vary", "Origin")
+```
+Never `*`: any web page the person visits could then read the server. Inside the app's web version a page cannot reach the computer at all; there it uses its recorded answers.
+
+## A small model inside the page
+
+A plain transformer (LayerNorm blocks, rotary positions, a GELU MLP, tied tables; Learn-AI's `math-world/model.py`) runs in the page, in a worker, so drawing never waits:
+```js
+const net = kit.transformer({ name: 'maths-30m', weights: 'Learn-AI:math-world/data/runs/maths-30m/final.pt' })
+if (await net.ready()) {                                   // false when this page carries no weights
+  const more = await net.generate(ids, { end: 1, max: 100 })  // greedy
+  const t = await net.forward(ids, ['mlp', 'head_out', 'pattern', 'resid', 'lens'])   // everything inside, per layer
+}
+```
+Give it to `kit.answers` as `model: { ready: net.ready, ask, about }` and the page needs no server. The weights never go in the vault: `thinkspc drawing build <name> --standalone` reads the checkpoint from the linked code folder, read only, and writes a page with the model inside outside the vault (Downloads, or `--to` a folder outside it). In the desktop app the same page asks the person once, in the app's own bar, and after a yes the app hands it the weights: write the `weights` line as above and `net.ready` turns true then (a no leaves the page on its server or recordings). They travel as 16-bit floats, half the room; say so where numbers are compared. Work you do on the main thread between steps (sorting, sums over many arrays) should let the page draw: `await new Promise(r => setTimeout(r))` now and then.
+
+## Telling others what is in it
+
+The app and `check` ask the page for its moments: the places worth going to. Steps, views, and points in a timeline are all moments. The kit fills this in from your steps. Without the kit, or with no steps, write it by hand; every field is optional, and a page without it works in full.
+```js
+window.drawing = {
+  moments: [{ name: 'Structure' }, { name: 'Function' }, { name: 'The tour' }],
+  now: 1,                          // the one on now, 0 for none
+  go(moment) { },                  // a number from 1, or a name
+  setTheme(theme) { },             // 'light' or 'dark'
+}
+```
+When the moment changes, tell the app: `dispatchEvent(new Event('drawing-moment'))`, and keep `#step=<n>&theme=<t>` in the address if you can, so a link opens where you were. The kit does both. The app reads only a step and the names, at most 200 names of 80 characters, and shows them as plain text.
+
+## What made the good pages good
+
+- They show one real thing, followed all the way, and the order of the steps is the explanation.
+- The shapes come from real data where it exists (a solved structure, a measured curve, a model's weights), and the page says what is measured and what is drawn by hand.
+- You can see where you are: a way back to the whole, and sizes written beside things.
+- Something can be changed (a gene, a speed, a load), and the change can be followed to its end.
+- Someone looked at every step, in both themes, and fixed what was ugly.
+
+## If it goes wrong
+
+- Blank under its buttons in a person's Chrome: 3D graphics are switched off there after a crash. Quitting Chrome fully and opening it again is the cure.
+- `check` says it drew in software: the computer's display was probably asleep. They are right, only slower, and speed is not measured.
+
+## Send back what you solved
+
+If you solved a chore that the next drawing will have too (not a look, a chore), it can join the kit. Create an organizer task with `thinkspc organizer.node.create --type task --projectRoot lifeblood_systems/thinkingspace.ai --parentKey development-agent-operations --title "Kit: <the chore>" --description "<what it does, and the path of the page that has it>"`.

@@ -11,7 +11,9 @@ The engine draws three things with one renderer and one mount: a model (`<model>
 | read and check the file | `modelDiagramFormatBlock`, `methodDiagramFormatBlock`, `trainingRunFormatBlock` | refuses by name; never repairs |
 | expand used models | `modelDiagramComposeBlock` | see [model-diagram-compose.md](model-diagram-compose.md) |
 | lay out | `modelDiagramLayoutBlock`, `methodDiagramLayoutBlock`, `trainingDiagramLayoutBlock` | pure; all three give the same `ModelDiagramSceneBlock` (plain data) |
-| draw | `src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts` | three.js; decides nothing about placement except where labels move |
+| make the objects | `src/services/lego_blocks/units/modelDiagramObjectsBlock.ts` | the tiles, slabs, rods, lines, surfaces and circles, made with whichever three.js is passed in; shared with a drawing's `kit.model` |
+| draw | `src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts` | owns the canvas, camera, light, ground shadow, labels and clicks; decides nothing about placement except where labels move |
+| find a model | `src/services/orchestrators/modelDiagramsOrch.ts`, `diagramDataSourceOrch.ts` | by name in any `model-diagrams/` folder of the vault, its data where its page's `code:` line says |
 | mount | `src/services/lego_blocks/integrations/modelDiagramMountBlock.ts` | `mountModelDiagram(el, props)`, no framework: strip or navigator, buttons, cards, keys, full screen |
 | show in the app | `src/components/lego_blocks/integrations/ModelDiagramBlock.tsx` | thin React shell; imports the mount on demand |
 | export | `modelDiagramExportBlock`, `integrations/modelDiagramEngineBundleBlock.ts`, `modelDiagramEnginePlugin.ts` (beside `package.json`) | the same mount as one script inside one HTML file |
@@ -20,7 +22,7 @@ The mount picks the layout by what it is given: a method file (`isMethodSpecBloc
 
 ## Decisions
 
-- **The look is a hand-built page's, and three.js is pinned to 0.128.0 because of it.** Newer three.js shades the same scene differently. The camera, the materials and the layout's spacing numbers come from that page. Two departures (2026-12-11), both for depth: colours go to the GPU linear and come back as sRGB with the lights rebalanced, and a soft ground shadow. There is no tone curve: it greyed the data's colours.
+- **The look is a hand-built page's, tuned on three.js 0.128 and kept on 0.187 (2026-12-18, pending Anurag's approval of the pictures).** Newer three.js shades the same scene differently unless told not to: the lights are multiplied by pi (r155 stopped doing it), the background is given linear, and colours are set from numbers (`setRGB`), never colour text, which r152 turns linear on its own. GPT-2, Qwen, a method and a training run, every step in both themes, came out within a few pixels of the 0.128 pictures; the scene hashes did not change. The camera, the materials and the layout's spacing numbers come from that page. Two departures (2026-12-11), both for depth: colours go to the GPU linear and come back as sRGB with the lights rebalanced, and a soft ground shadow. There is no tone curve: it greyed the data's colours.
 - **The ground shadow costs nothing per frame.** It is rendered once per scene into a texture and shown as one plane ([ENERGY.md](../../contracts/ENERGY.md)). Frames are requested only while something moves; `invalidate()` is the one way in.
 - **Batched drawing.** Every tile of every grid is one InstancedMesh, rods are one mesh per opacity, thin lines are one line set. Adding a mesh per shape would undo this.
 - **The theme is read through one probe element.** A colour token may point at the host app's own variables, so the renderer asks the browser what it resolves to. In the app, light or dark follows the page's real background, not the system setting.

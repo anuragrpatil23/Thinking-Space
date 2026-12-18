@@ -15,11 +15,10 @@
 // shot at the same steps and size, for a side-by-side diff
 // (scripts/model-diagram-diff.py). Output goes to frontend/tests/.model-diagram-check/, which is
 // not committed.
-import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -42,19 +41,6 @@ const [W, H] = arg('size', '1500,1000').split(',').map(Number)
 const onlySteps = arg('steps', '') ? arg('steps', '').split(',').map(Number) : null
 const themes = arg('themes', 'dark,light').split(',')
 const quick = process.argv.includes('--quick')
-
-function findChrome() {
-  const given = arg('chrome', process.env.CHROME_BIN ?? '')
-  if (given) return given
-  const cache = join(homedir(), 'Library/Caches/ms-playwright')
-  if (existsSync(cache)) for (const d of readdirSync(cache).filter((x) => /^chromium-\d+$/.test(x)).sort().reverse()) {
-    const p = join(cache, d, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')
-    if (existsSync(p)) return p
-  }
-  const app = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  if (existsSync(app)) return app
-  throw new Error('No Chrome found. Pass --chrome <binary>.')
-}
 
 // ---- the page under test: the engine's mount, bundled with a spec and its values
 const work = mkdtempSync(join(tmpdir(), 'model-diagram-check-'))
@@ -127,39 +113,14 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = `http://127.0.0.1:${server.address().port}`
 
-// ---- Chrome, driven over its debugging socket
-const profile = join(work, 'profile')
-const chrome = spawn(findChrome(), [
-  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${W},${H}`, '--force-device-scale-factor=2',
-  '--hide-scrollbars', '--no-first-run', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc', 'about:blank',
-], { stdio: ['ignore', 'ignore', 'pipe'] })
-const wsUrl = await new Promise((ok, bad) => {
-  let buf = ''
-  chrome.stderr.on('data', (d) => { buf += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf); if (m) ok(m[1]) })
-  chrome.on('exit', () => bad(new Error(`Chrome exited early:\n${buf}`)))
-  setTimeout(() => bad(new Error('Chrome did not start in 20 s')), 20000)
-})
-const port = new URL(wsUrl).port
-// the first page can take a moment to be listed
-let targets = []
-for (let tries = 0; tries < 40 && !targets.some((t) => t.type === 'page'); tries++) { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); if (!targets.some((t) => t.type === 'page')) await new Promise((r) => setTimeout(r, 250)) }
-const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl)
-await new Promise((r) => { ws.onopen = r })
-let seq = 0
-const waiting = new Map()
+// ---- Chrome, driven over its debugging socket: the block `thinkspc drawing check` uses
+await esbuild.build({ entryPoints: [join(frontend, 'src/services/lego_blocks/integrations/headlessChromeBlock.ts')], format: 'esm', platform: 'node', outfile: join(work, 'chrome.mjs'), logLevel: 'warning' })
+const { openHeadlessChromeBlock } = await import(join(work, 'chrome.mjs'))
+const chrome = await openHeadlessChromeBlock({ width: W, height: H, chrome: arg('chrome', undefined) })
+const { cdp, js } = chrome
 const errors = []
-ws.onmessage = (m) => {
-  const msg = JSON.parse(m.data)
-  if (msg.id && waiting.has(msg.id)) { const [ok, bad] = waiting.get(msg.id); waiting.delete(msg.id); msg.error ? bad(new Error(msg.error.message)) : ok(msg.result) }
-  else if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text)
-  else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '))
-}
-const cdp = (method, params = {}) => new Promise((ok, bad) => { const id = ++seq; waiting.set(id, [ok, bad]); ws.send(JSON.stringify({ id, method, params })) })
-const js = async (expression) => {
-  const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-  return r.result.value
-}
+chrome.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text))
+chrome.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') errors.push(p.args.map((a) => a.value ?? a.description).join(' ')) })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const until = async (expression, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js(expression)) return; await sleep(50) } throw new Error(`timed out waiting for ${expression}`) }
 await cdp('Page.enable'); await cdp('Runtime.enable')
@@ -262,10 +223,7 @@ try {
 } catch (e) { if (e !== 'quick') throw e
 } finally {
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
-  const gone = new Promise((done) => { chrome.once('exit', done) })
-  ws.close(); chrome.kill(); server.close()
-  await Promise.race([gone, sleep(5000)]); await sleep(300)
-  // Chrome's helpers may still be writing its profile as it closes: a leftover temporary folder is not a failed check
+  await chrome.close(); server.close()
   try { rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch (error) { console.warn(`left behind: ${work} (${error.code})`) }
 }
 console.log(JSON.stringify(report, null, 2))

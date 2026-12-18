@@ -67,7 +67,7 @@ import {
   describeLinkedCodeBlock,
   watchLinkedCodeFolderBlock,
   readLinkedCodeDataBlock,
-  readLinkedDocumentBytesBlock,
+  readLinkedDocumentBytesBlock, readLinkedWeightsBlock,
   readLinkedDocumentTextBlock,
   statLinkedDocumentBlock,
   writeLinkedFoldersBlock,
@@ -1623,11 +1623,11 @@ ipcMain.handle('linkedFolders:remove', async (_event, id: unknown) => {
 });
 ipcMain.handle('linkedFolders:listDir', async (_event, id: unknown, relPath: unknown) => listLinkedFolderBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:readText', async (_event, id: unknown, relPath: unknown) => readLinkedTextBlock((await linkedPapersFolder(id)).path, relPath));
-ipcMain.handle('linkedFolders:codeDescribe', async (_event, id: unknown, relPath: unknown) => describeLinkedCodeBlock((await linkedFolderOfKind(id, 'code')).path, relPath));
-ipcMain.handle('linkedFolders:codeRead', async (_event, id: unknown, relPath: unknown) => readLinkedCodeTextBlock((await linkedFolderOfKind(id, 'code')).path, relPath));
-ipcMain.handle('linkedFolders:codeReadData', async (_event, id: unknown, relPath: unknown) => readLinkedCodeDataBlock((await linkedFolderOfKind(id, 'code')).path, relPath));
-ipcMain.handle('linkedFolders:codeReadBytes', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentBytesBlock((await linkedFolderOfKind(id, 'code')).path, relPath));
-ipcMain.handle('linkedFolders:codeStat', async (_event, id: unknown, relPath: unknown) => statLinkedDocumentBlock((await linkedFolderOfKind(id, 'code')).path, relPath));
+// Each reads one path inside a linked code folder, after linkedFoldersBlock's realpath and containment checks.
+for (const [channel, read] of Object.entries({
+  'linkedFolders:codeDescribe': describeLinkedCodeBlock, 'linkedFolders:codeRead': readLinkedCodeTextBlock, 'linkedFolders:codeReadData': readLinkedCodeDataBlock, 'linkedFolders:codeStat': statLinkedDocumentBlock,
+  'linkedFolders:codeReadBytes': readLinkedDocumentBytesBlock, 'linkedFolders:codeReadWeights': readLinkedWeightsBlock, // weights: .pt / .safetensors, 512 MB, after the person's yes
+} satisfies Record<string, (root: string, relPath: unknown) => Promise<unknown>>)) ipcMain.handle(channel, async (_event, id: unknown, relPath: unknown) => read((await linkedFolderOfKind(id, 'code')).path, relPath));
 // A page that shows records from a code folder refreshes when the files change.
 // The event carries only the watch id; at most 16 watches at once, closed with
 // their window.

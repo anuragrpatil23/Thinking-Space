@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, Minus, Plus, RotateCw, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
+import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
+import LiveHtmlPageBlock, { type LiveHtmlWebviewBlock } from '@/components/lego_blocks/integrations/LiveHtmlPageBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import MarkdownTableOfContentsBlock from '@/components/lego_blocks/integrations/MarkdownTableOfContentsBlock'
 import {
@@ -36,25 +36,8 @@ interface HtmlDocumentBlockProps {
   className?: string
 }
 
-// Must match VAULT_HTML_PAGE_PARTITION_BLOCK in electron vaultHtmlPageBlock.ts.
-const HTML_PAGE_WEBVIEW_PARTITION = 'persist:thinking-space-html-pages'
+type HtmlPageWebviewElementBlock = FindableWebviewElementBlock & LiveHtmlWebviewBlock
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
-
-interface HtmlPageWebviewElementBlock extends FindableWebviewElementBlock {
-  reload?: () => void
-  setZoomFactor?: (factor: number) => void
-  executeJavaScript?: (code: string) => Promise<unknown>
-  insertCSS?: (css: string) => Promise<string>
-}
-
-function encodeHtmlAsDataUrl(html: string): string {
-  const utf8 = new TextEncoder().encode(html)
-  let binary = ''
-  for (let i = 0; i < utf8.length; i += 1) {
-    binary += String.fromCharCode(utf8[i])
-  }
-  return `data:text/html;charset=utf-8;base64,${btoa(binary)}`
-}
 
 const toolButtonClassName =
   'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
@@ -67,10 +50,10 @@ export default function HtmlDocumentBlock({
   className,
 }: HtmlDocumentBlockProps) {
   const electron = isElectron()
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  // undefined = still asking main; null = unavailable, use the data: fallback.
-  const [pageUrl, setPageUrl] = useState<string | null | undefined>(undefined)
   const webviewRef = useRef<HtmlPageWebviewElementBlock | null>(null)
+  const [webview, setWebview] = useState<HtmlPageWebviewElementBlock | null>(null)
+  const onWebview = useCallback((node: LiveHtmlWebviewBlock | null) => { webviewRef.current = node as HtmlPageWebviewElementBlock | null; setWebview(node as HtmlPageWebviewElementBlock | null) }, [])
+  const { resolvedColorMode } = useUIThemeBlock()
   const guestReadyRef = useRef(false)
   const [zoom, setZoom] = useState(1)
   const [findOpen, setFindOpen] = useState(false)
@@ -78,42 +61,6 @@ export default function HtmlDocumentBlock({
   const [outlineMarkdown, setOutlineMarkdown] = useState('')
   const onChromeHiddenChangeRef = useRef(onChromeHiddenChange)
   onChromeHiddenChangeRef.current = onChromeHiddenChange
-
-  useEffect(() => {
-    if (!electron) return
-    const root = getStoredVaultRoot()
-    const mint = window.electronAPI?.vaultHtmlPageUrl
-    // A linked page gets no served folder: it runs alone from a data: URL and can reach no other file.
-    if (!path || !root || !mint || isLinkedDocumentPathBlock(path)) {
-      setPageUrl(null)
-      return
-    }
-    let cancelled = false
-    setPageUrl(undefined)
-    mint(root, path)
-      .then((url) => { if (!cancelled) setPageUrl(url) })
-      .catch(() => { if (!cancelled) setPageUrl(null) })
-    return () => { cancelled = true }
-  }, [electron, path])
-
-  const dataUrl = useMemo(
-    () => (electron && pageUrl === null ? encodeHtmlAsDataUrl(html) : null),
-    [electron, pageUrl, html],
-  )
-  const webviewSrc = pageUrl ?? dataUrl
-
-  useEffect(() => {
-    if (electron) {
-      setPreviewUrl(null)
-      return
-    }
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-    const objectUrl = URL.createObjectURL(blob)
-    setPreviewUrl(objectUrl)
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }, [electron, html])
 
   const reload = useCallback(() => {
     if (!guestReadyRef.current) return
@@ -125,8 +72,7 @@ export default function HtmlDocumentBlock({
   }, [])
 
   useEffect(() => {
-    const webview = webviewRef.current
-    if (!webview || !webviewSrc) return
+    if (!webview) return
     guestReadyRef.current = false
     // Each page load gets its own generation, so a watch left over from the
     // previous load can never report into this one.
@@ -171,7 +117,7 @@ export default function HtmlDocumentBlock({
       webview.removeEventListener('dom-ready', onReady)
       onChromeHiddenChangeRef.current?.(false)
     }
-  }, [webviewSrc])
+  }, [webview])
 
   const scrollToHeading = useCallback((heading: MarkdownTableOfContentsItemBlock) => {
     if (!guestReadyRef.current) return
@@ -186,8 +132,8 @@ export default function HtmlDocumentBlock({
   useEffect(() => {
     if (loadedHtmlRef.current === html) return
     loadedHtmlRef.current = html
-    if (pageUrl) reload()
-  }, [html, pageUrl, reload])
+    if (path) reload()
+  }, [html, path, reload])
 
   const zoomRef = useRef(zoom)
   zoomRef.current = zoom
@@ -204,7 +150,7 @@ export default function HtmlDocumentBlock({
     }
   }, [])
 
-  const showWebview = electron && Boolean(webviewSrc)
+  const showWebview = electron && Boolean(webview)
   useEffect(() => {
     if (!showWebview || !active) return
     // Pressed inside the page, the shortcut is relayed out and replayed on
@@ -266,38 +212,21 @@ export default function HtmlDocumentBlock({
             />
           </div>
         )}
-        {electron && webviewSrc ? (
-          // <webview> runs in a separate WebContents with its own session, so
-          // the renderer CSP isn't inherited. Required for HTML docs that pull
-          // scripts from CDNs (three.js, etc.). Keyed on the address, not the
-          // content: a content change reloads in place instead of remounting.
-          <webview
-            key={webviewSrc}
-            ref={(node: HTMLElement | null) => {
-              webviewRef.current = node as HtmlPageWebviewElementBlock | null
-            }}
-            src={webviewSrc}
-            partition={HTML_PAGE_WEBVIEW_PARTITION}
-            allowpopups
-            className="h-full w-full bg-white"
-          />
-        ) : !electron && previewUrl ? (
-          <iframe
-            title="HTML preview"
-            src={previewUrl}
-            className="h-full w-full bg-white"
-            // No allow-same-origin: a blob URL inherits the app's origin, so
-            // with it the page's scripts could read the app's IndexedDB,
-            // including a browser vault's folder handle. Page scripts are
-            // untrusted (SECURITY.md); they get an opaque origin instead.
-            sandbox="allow-scripts allow-forms allow-popups"
-          />
-        ) : (
-          <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Loading HTML preview...
-          </div>
-        )}
+        <LiveHtmlPageBlock
+          html={html}
+          path={path}
+          title="HTML page"
+          drawing={{ theme: resolvedColorMode }}
+          onWebview={onWebview}
+          allowPopups
+          className="h-full w-full bg-white"
+          waiting={(
+            <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading HTML preview...
+            </div>
+          )}
+        />
       </div>
     </div>
   )

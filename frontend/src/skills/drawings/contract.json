@@ -1,0 +1,8 @@
+{
+  "name": "drawings",
+  "title": "3D drawings",
+  "summary": "Make a 3D drawing as one HTML page: start it, look at it, pack it into a file that opens offline, and use the kit for the chores every drawing has.",
+  "version": 1,
+  "folder": ".html-parts",
+  "rules": []
+}
