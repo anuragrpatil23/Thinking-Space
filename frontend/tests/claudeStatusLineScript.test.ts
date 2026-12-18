@@ -128,6 +128,45 @@ describe.skipIf(process.platform === 'win32')('claude-statusline.sh', () => {
     ])
   })
 
+  it('an idle session repainting old figures refreshes only its own copy', () => {
+    // Seen 2026-12-18: idle windows repainted weekly 31% and no session window
+    // over a live 16% / 63%, on the card and in the history.
+    const home = makeDir('idle')
+    const transcript = path.join(home, 'transcript.jsonl')
+    fs.writeFileSync(transcript, '{}\n')
+    const run = (sessionId: string, weekly: number): void => {
+      execFileSync('bash', [SCRIPT], {
+        input: JSON.stringify({
+          ...(JSON.parse(PAYLOAD) as Record<string, unknown>),
+          session_id: sessionId,
+          transcript_path: transcript,
+          rate_limits: { seven_day: { used_percentage: weekly, resets_at: 1789239600 } },
+        }),
+        encoding: 'utf8',
+        env: { PATH: process.env.PATH ?? '', HOME: home },
+      })
+    }
+    const live = 'aaaaaaaa-0000-0000-0000-000000000001'
+    const idle = 'bbbbbbbb-0000-0000-0000-000000000002'
+
+    run(live, 63) // its transcript was just written
+    const hourAgo = new Date(Date.now() - 3600_000)
+    fs.utimesSync(transcript, hourAgo, hourAgo)
+    run(idle, 31) // last spoke an hour ago
+
+    const bridge = JSON.parse(fs.readFileSync(bridgeIn(home), 'utf8')) as { session_id: string }
+    expect(bridge.session_id).toBe(live)
+    const logDir = path.join(home, '.thinking-space', 'ai-usage-log', 'claude')
+    const [logFile] = fs.readdirSync(logDir)
+    const rows = fs.readFileSync(path.join(logDir, logFile), 'utf8').trim().split('\n')
+    expect(rows).toHaveLength(1)
+    const sessions = path.join(home, '.thinking-space', 'ai-sessions', 'claude')
+    const idleCopy = JSON.parse(fs.readFileSync(path.join(sessions, `${idle}.json`), 'utf8')) as {
+      rate_limits: { seven_day: { used_percentage: number } }
+    }
+    expect(idleCopy.rate_limits.seven_day.used_percentage).toBe(31)
+  })
+
   it('prefers USERPROFILE over HOME, because that is what os.homedir() reads on Windows', () => {
     // The Windows failure: a Git Bash / MSYS shell hands the script a HOME
     // inside the MSYS root, so the reading lands somewhere the Electron app —
