@@ -2,7 +2,7 @@
 // Source patterns (watchlist now uses a nested folder per ticker):
 //   <executionRoot>/watchlist/*.md                       — legacy flat watchlist records
 //   <executionRoot>/watchlist/<ticker>/<ticker>-study.md — nested watchlist records
-//   <executionRoot>/<TICKER>/<ticker>-study.md           — held company study records
+//   <executionRoot>/companies/<TICKER>/<ticker>-study.md — held company study records
 
 import { f9CompaniesRootBlock, f9CompanyFolderBlock, f9CompanyRelativeFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getFileContent, listFolderEntries } from '@/services/orchestrators/fileSystemOrch'

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Number badges come from a folder's _map.md and, without one, only in the folder the person is
-// in (numberedFolderBlock). There is no switch: a saved state from before 2026-12 can still hold
-// `compactNumbering: true`; it must load and be ignored.
+// in (numberedFolderBlock), and that only when Settings → Explorer turns it on (off by default).
+// A saved state from before 2026-12 can still hold `compactNumbering: true`; it must load and be ignored.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
