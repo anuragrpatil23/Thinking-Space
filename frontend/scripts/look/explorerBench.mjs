@@ -2,7 +2,13 @@
 // 500, 2,000 and 5,000 notes, scrolling through it, and what it leaves on the page. The numbers a
 // change to the explorer is judged by (docs/workflows/verify-a-change.md).
 //
-//   npm run look -- explorer [--url URL]
+//   npm run look -- explorer [--url URL] [--out DIR]
+//
+// With --out it also saves pictures of the 5,000 folder (top, middle, a note picked in the middle),
+// so `npm run look -- compare` can show a change to the explorer moved no pixel.
+
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 /* global document, requestAnimationFrame, performance, getComputedStyle -- used inside page.evaluate */
 
@@ -59,6 +65,37 @@ function scrollThrough(page, label) {
   }, label)
 }
 
+
+/** Scroll the list holding `label` to a fraction of its height; returns false with no list. */
+function scrollTo(page, label, fraction) {
+  return page.evaluate(async ({ label, fraction }) => {
+    const row = [...document.querySelectorAll('*')].find((el) => el.childElementCount === 0 && el.textContent?.trim() === label)
+    let box = row?.parentElement
+    while (box && !(box.scrollHeight > box.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+    if (!box) return false
+    box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * fraction)
+    for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r))
+    return true
+  }, { label, fraction })
+}
+
+async function pictures(page, out) {
+  const shot = async (name) => {
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled', caret: 'hide' })
+    console.log(`  ${name}.png`)
+  }
+  mkdirSync(out, { recursive: true })
+  await shot('explorer-5000-top')
+  await scrollTo(page, 'List of 5000', 0.5)
+  await shot('explorer-5000-middle')
+  await page.getByText('Note 2500', { exact: false }).first().click()
+  await shot('explorer-5000-picked')
+  await scrollTo(page, 'List of 5000', 0)
+  await scrollTo(page, 'List of 5000', 0.5)
+  await shot('explorer-5000-picked-back')
+}
+
 export async function benchExplorer(opts, { openSession }) {
   const { page, base, close, reportErrors } = await openSession({ ...opts, vault: 'big' })
   try {
@@ -77,6 +114,7 @@ export async function benchExplorer(opts, { openSession }) {
       const scroll = await scrollThrough(page, label)
       const s = scroll ? `${scroll.median} / ${scroll.p95} / ${scroll.worst}, ${scroll.slow} of ${scroll.steps}` : 'no scrolling list found'
       console.log(`${label.padEnd(13)} ${String(opened.ms).padStart(7)}   ${String(opened.nodes).padStart(8)}   ${String(heap).padStart(7)}   ${s}`)
+      if (size === 5000 && opts.out) await pictures(page, opts.out)
       await openFolder(page, label) // close it again before the next one
     }
     reportErrors()
