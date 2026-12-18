@@ -31,7 +31,6 @@ const DEFAULT_GIT_SYNC_STATUS_ENTRY_ORCH: GitSyncStatusEntryOrch = {
 }
 
 const UNSUPPORTED_ROOT_MARKERS_ORCH = new Set([
-  'web-backend',
   'browser-fs',
 ])
 

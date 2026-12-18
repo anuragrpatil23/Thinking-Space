@@ -3158,7 +3158,6 @@ function App() {
                   {(() => {
                     const root = getStoredVaultRoot() || ''
                     if (!root) return 'Not configured'
-                    if (root === 'web-backend') return 'web-backend (browser backend)'
                     return root
                   })()}
                 </p>

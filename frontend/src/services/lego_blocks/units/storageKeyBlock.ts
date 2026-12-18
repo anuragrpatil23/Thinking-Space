@@ -216,7 +216,9 @@ export function setJsonStorageItem<T>(key: StorageKey, value: T): void {
 }
 
 export function getStoredVaultRoot(): string | null {
-  return getStorageItem(STORAGE_KEYS.vaultRoot)
+  const root = getStorageItem(STORAGE_KEYS.vaultRoot)
+  // 'web-backend' was the Python backend's vault mode, removed 2026-12-18: a browser that used it picks its folder again.
+  return root === 'web-backend' ? null : root
 }
 
 /**
