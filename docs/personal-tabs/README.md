@@ -48,7 +48,7 @@ frontend/src/personal_extension/
     CLAUDE.md               ← the rules for an agent working on these tabs, and the person's own rules
     README.md               ← one line per tab (the skill keeps it)
     docs/                   ← workflows/, reference/, history/: the same layout as the app's docs
-  starter-tabs/             ← sample tabs that ship with the app; shown by the dev server, or when
+  starter-tabs/             ← sample tabs that ship with the app; shown only when
                               Settings → Developer → "Show sample tabs" is on
 ```
 
