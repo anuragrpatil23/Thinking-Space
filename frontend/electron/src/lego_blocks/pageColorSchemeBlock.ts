@@ -48,14 +48,15 @@ const followed = new Set<number>();
 export function installPageColorSchemeBlock(): void {
   ipcMain.handle('webview:colorScheme', async (event, guestId: unknown, scheme: unknown): Promise<boolean> => {
     if (typeof guestId !== 'number' || !Number.isInteger(guestId)) return false;
-    if (scheme !== 'dark' && scheme !== 'light' && scheme !== null) return false;
+    const asked = scheme === 'dark' || scheme === 'light' ? scheme : scheme === null ? null : undefined;
+    if (asked === undefined) return false;
     const guest = webContents.fromId(guestId);
     if (!guest || guest.getType() !== 'webview' || guest.hostWebContents !== event.sender) return false;
-    if (scheme === null) {
+    if (asked === null) {
       letGoBlock(guest);
       return true;
     }
-    wanted.set(guestId, scheme);
+    wanted.set(guestId, asked);
     if (!followed.has(guestId)) {
       followed.add(guestId);
       followBlock(guest);
