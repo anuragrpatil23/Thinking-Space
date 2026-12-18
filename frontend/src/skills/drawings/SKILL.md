@@ -17,7 +17,7 @@ thinkspc drawing build jet-engine
 
 **new** writes a nearly blank page with the latest three.js. It is all yours to change or delete.
 
-**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4, or `--cover <moment name>`; it is the drawing only: the kit's stage, or on a page without the kit its largest canvas). It takes any page: a path, or an address like `http://127.0.0.1:8130`.
+**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4, or `--cover <moment name>`; it is the drawing only: the kit's stage less its bar and what `avoid` names, or on a page without the kit its largest canvas). It takes any page: a path, or an address like `http://127.0.0.1:8130`.
 
 **build** packs the page, its three.js, the kit and its data into one file that opens by double-click, offline. It says how large it is and what takes the room. A file over 20 MB is not put in the vault, because the vault syncs to every device.
 
@@ -59,7 +59,7 @@ d.step('Squeeze the air', {
 })
 d.go(3); d.go('Squeeze the air')
 ```
-A step can be reached from any other, so `enter` sets the whole state it needs, not a change from the step before.
+A step can be reached from any other, so `enter` sets the whole state it needs, not a change from the step before. `quick` is true when the step should arrive at once: on opening, when the person asked for less motion, and always under `check`, which takes the picture once the stage stops changing (a second at most). A looping animation is pictured wherever it is then, so when `quick`, put it at a moment worth seeing.
 
 **Labels** keep off each other and off the controls. Put one on an object, a point, or a function returning a point.
 ```js
@@ -71,9 +71,11 @@ It hides when its object is hidden. Style `.kit-label`, or pass your own element
 
 **Camera.** `d.look(thing, { from, fill, seconds })`. A hand on the drawing stops the flight.
 
+**Your own things over the stage** (a header, a panel): `kit.drawing({ ..., avoid: () => [header, panel] })`. Titles keep off them, every camera fit uses the part of the stage they leave free, and the cover is that part.
+
 **Motion.** Frames are drawn only while something moves, which saves battery. Say what moves:
 ```js
-d.onFrame((t, dt) => { blades.rotation.z += dt * speed; return speed > 0 })   // true: still moving
+d.onFrame((t, dt) => { blades.rotation.z += dt * speed; return speed > 0 })   // seconds; true: still moving
 d.play(); d.pause()      // always moving, until told
 d.draw()                 // one frame, after changing something yourself
 ```
@@ -89,6 +91,7 @@ scene.add(kit.rods(THREE, { between: [[a, b], [b, c]], size: .05, material }))
 scene.add(kit.tube(THREE, { through: points, size: t => .1 + t, material }))
 kit.setBeads(THREE, beads, { at: newPoints })
 ```
+A point is `[x, y, z]`, a `Vector3` or `{ x, y, z }`; `at` also takes one flat list `x, y, z, x, y, z, ...`.
 
 **Turning parts off, or using your own.** `kit.drawing({ ..., bar: false })` no controls, or an element to hold them. `render: () => composer.render()` for your own passes. `loop: false` with your own loop: call `d.update(dt)`, then render. `resize: false`, `keys: false`, `links: false`. The kit's styles sit in a CSS layer, so any rule you write wins.
 
