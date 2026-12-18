@@ -64,3 +64,39 @@ export function drawingWeightsSliceScriptBlock(name: string, index: number, coun
   if (!NAME.test(name) || !Number.isInteger(index) || !Number.isInteger(count) || index < 0 || index >= count || !/^[A-Za-z0-9+/=]*$/.test(base64)) return null
   return `window.__drawingWeightsIn && window.__drawingWeightsIn(${JSON.stringify(name)}, ${index}, ${count}, "${base64}"); true`
 }
+
+const RUNNABLE = /["'`]((?:\.{1,2}\/)?[\w@.+-]+(?:\/[\w@.+-]+)*\.(?:m?js|wasm|html?))(?:[?#][^"'`]*)?["'`]/g
+
+/**
+ * The files in the page's own folder that a text names and the page could run:
+ * every quoted relative name ending in .js, .mjs, .wasm or .html (a script's
+ * src, an import, an import map, a worker, a frame). Names resolve against
+ * `from` and must stay inside `root`, the folder the app serves; anything
+ * else cannot be served to the page. A name the page builds while it runs is
+ * not seen here: SECURITY.md says so.
+ */
+export function drawingPageRunnablesBlock(text: string, from: string, root: string): string[] {
+  const out = new Set<string>(), dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : ''
+  for (const m of text.matchAll(RUNNABLE)) {
+    const parts = (dir ? dir.split('/') : []), steps = m[1].split('/')
+    let ok = true
+    for (const s of steps) { if (s === '.' || s === '') continue; if (s === '..') { if (!parts.length) { ok = false; break } parts.pop() } else parts.push(s) }
+    const p = parts.join('/')
+    if (ok && (root === '' || p.startsWith(`${root}/`))) out.add(p)
+  }
+  return [...out]
+}
+
+/** Everything the page could run, read from its folder (at most 64 files), in one sorted text to hash with the page. */
+export async function drawingPageRunTextBlock(html: string, pagePath: string, read: (path: string) => Promise<string>): Promise<string> {
+  const root = pagePath.includes('/') ? pagePath.slice(0, pagePath.lastIndexOf('/')) : ''
+  const seen = new Map<string, string>(), queue = drawingPageRunnablesBlock(html, pagePath, root)
+  while (queue.length && seen.size < 64) {
+    const p = queue.shift()!
+    if (seen.has(p) || p === pagePath) continue
+    const text = await read(p).catch(() => '\u0000missing')
+    seen.set(p, text)
+    if (!/\.wasm$/i.test(p)) queue.push(...drawingPageRunnablesBlock(text, p, root))
+  }
+  return [html, ...[...seen].sort(([a], [b]) => a.localeCompare(b)).map(([p, t]) => `\u0000${p}\u0000${t}`)].join('')
+}

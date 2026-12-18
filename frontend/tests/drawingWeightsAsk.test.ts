@@ -7,13 +7,17 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { readLinkedWeightsBlock } from '../electron/src/lego_blocks/linkedFoldersBlock'
-import { drawingWeightsDecisionBlock, drawingWeightsRequestsBlock, drawingWeightsSliceScriptBlock, parseDrawingWeightsGrantBlock } from '../src/services/lego_blocks/units/drawingWeightsAskBlock'
+import { drawingPageRunnablesBlock, drawingPageRunTextBlock, drawingWeightsDecisionBlock, drawingWeightsRequestsBlock, drawingWeightsSliceScriptBlock, parseDrawingWeightsGrantBlock } from '../src/services/lego_blocks/units/drawingWeightsAskBlock'
 
 const rows = vi.hoisted(() => ({ list: [] as { id: string; path: string; kind: 'code' | 'papers'; available: boolean }[] }))
 vi.mock('@/services/orchestrators/linkedFoldersOrch', () => ({ listLinkedFoldersOrch: async () => rows.list }))
 const { useDrawingWeightsBlock } = await import('../src/components/lego_blocks/hooks/integrations/useDrawingWeightsBlock')
 
-const PAGE = `<script>const net = kit.transformer({ name: 'tiny', weights: 'Learn-AI:runs/tiny.pt' })</script>`
+const PAGE_URL = 'ltm-app://page-ab/x.html'
+const files: Record<string, string> = { 'Science/kit.js': 'kit one' }
+const readOf = (f: Record<string, string>) => async (p: string) => { if (!(p in f)) throw new Error('none'); return f[p] }
+const readFiles = readOf(files)
+const PAGE = `<script src="./kit.js"></script><script>const net = kit.transformer({ name: 'tiny', weights: 'Learn-AI:runs/tiny.pt' })</script>`
 const tinyPt = readFileSync(path.join(__dirname, 'fixtures/transformer/tiny.pt'))
 
 describe('the main process reads a checkpoint, and nothing else', () => {
@@ -65,7 +69,7 @@ describe('the app asks, and reads only after a yes', () => {
 
   it('a page asks: the person is asked, and nothing is read before the yes', async () => {
     const a = api(), s = store()
-    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', webview: null, enabled: true, api: a, storage: s }))
+    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readFiles }))
     await waitFor(() => expect(result.current.asks).toHaveLength(1))
     expect(result.current.asks[0]).toMatchObject({ name: 'tiny', file: 'tiny.pt', folder: 'Learn-AI' })
     expect(a.linkedFoldersCodeReadWeights).not.toHaveBeenCalled()
@@ -76,10 +80,10 @@ describe('the app asks, and reads only after a yes', () => {
 
   it('a no is remembered, and the page is not asked about again', async () => {
     const a = api(), s = store()
-    const first = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', webview: null, enabled: true, api: a, storage: s }))
+    const first = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readFiles }))
     await waitFor(() => expect(first.result.current.asks).toHaveLength(1))
     act(() => first.result.current.answer(first.result.current.asks[0], false))
-    const again = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', webview: null, enabled: true, api: a, storage: s }))
+    const again = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readFiles }))
     await new Promise((r) => setTimeout(r, 50))
     expect(again.result.current.asks).toEqual([])
     expect(a.linkedFoldersCodeReadWeights).not.toHaveBeenCalled()
@@ -88,7 +92,7 @@ describe('the app asks, and reads only after a yes', () => {
   it('a folder that is not linked is never asked about or read', async () => {
     rows.list = []
     const a = api(), s = store()
-    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', webview: null, enabled: true, api: a, storage: s }))
+    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readFiles }))
     await new Promise((r) => setTimeout(r, 50))
     expect(result.current.asks).toEqual([])
     expect(a.linkedFoldersCodeStat).not.toHaveBeenCalled()
@@ -99,8 +103,51 @@ describe('the app asks, and reads only after a yes', () => {
     // the page posts what it likes; the app's handshake reads a step and names only
     dispatchEvent(new MessageEvent('message', { data: { tag: 'thinking-space-drawing', allow: true, weights: 'tiny' } }))
     s.setItem('drawing-weights:Science/x.html:Learn-AI:runs/tiny.pt', JSON.stringify({ answer: 'yes', size: 10, mtime: 5, page: 'not this page' }))
-    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', webview: null, enabled: true, api: a, storage: s }))
+    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readFiles }))
     await waitFor(() => expect(result.current.asks).toHaveLength(1))
     expect(a.linkedFoldersCodeReadWeights).not.toHaveBeenCalled()
+  })
+})
+
+describe('the page is what it can run, and only the approved page is given weights', () => {
+  const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } as unknown as Storage }
+  const api = () => ({ linkedFoldersCodeStat: vi.fn(async () => ({ size: 10, mtime: 5 })), linkedFoldersCodeReadWeights: vi.fn(async () => new Uint8Array(tinyPt)), linkedFoldersCodeReadData: vi.fn() })
+  beforeEach(() => { rows.list = [{ id: 'code~1', path: '/Users/x/Learn-AI', kind: 'code', available: true }] })
+
+  it('names in the page and in its scripts, inside its folder only', async () => {
+    expect(drawingPageRunnablesBlock(`<script src="kit.js"></script> import x from './lib/a.mjs'; new Worker("../up.js"); "https://x.org/b.js"`, 'S/p.html', 'S').sort()).toEqual(['S/kit.js', 'S/lib/a.mjs'])
+    const text = await drawingPageRunTextBlock('<script src="a.js">', 'S/p.html', readOf({ 'S/a.js': 'import "./b.js"', 'S/b.js': 'B' }))
+    expect(text).toContain('S/b.js')
+  })
+
+  it('a changed script beside the page asks again', async () => {
+    const a = api(), s = store(), f = { ...files }, readF = readOf(f)
+    const opts = () => ({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview: null, enabled: true, api: a, storage: s, readText: readF })
+    const first = renderHook(() => useDrawingWeightsBlock(opts()))
+    await waitFor(() => expect(first.result.current.asks).toHaveLength(1))
+    act(() => first.result.current.answer(first.result.current.asks[0], true))
+    await waitFor(() => expect(first.result.current.given).toEqual(['tiny']))
+    first.unmount()
+    f['Science/kit.js'] = 'kit two'
+    const again = renderHook(() => useDrawingWeightsBlock(opts()))
+    await waitFor(() => expect(again.result.current.asks).toHaveLength(1))
+  })
+
+  it('weights go only while the webview shows the approved page', async () => {
+    const a = api(), s = store()
+    let url = PAGE_URL + '#step=1'
+    const run = vi.fn(async () => true)
+    const webview = { executeJavaScript: run, getURL: () => url, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+    s.setItem('drawing-weights:Science/x.html:Learn-AI:runs/tiny.pt', JSON.stringify({ answer: 'yes', size: 10, mtime: 5, page: '' }))
+    const { result } = renderHook(() => useDrawingWeightsBlock({ html: PAGE, pagePath: 'Science/x.html', address: PAGE_URL, webview, enabled: true, api: a, storage: s, readText: readFiles }))
+    await waitFor(() => expect(result.current.asks).toHaveLength(1))
+    act(() => result.current.answer(result.current.asks[0], true))
+    await waitFor(() => expect(run).toHaveBeenCalled())
+    const given = run.mock.calls.length
+    url = 'ltm-app://page-ab/other.html'      // the page went somewhere else in its folder
+    const ready = webview.addEventListener.mock.calls.filter(([e]) => e === 'dom-ready').map(([, f]) => f as () => void)
+    ready.forEach((f) => f())
+    await new Promise((r) => setTimeout(r, 30))
+    expect(run.mock.calls.length).toBe(given)
   })
 })

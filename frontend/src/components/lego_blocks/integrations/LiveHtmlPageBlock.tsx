@@ -152,12 +152,15 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
   }, [speaks, electron, webview, theme, step])
 
   // a drawing that names a model's weights: the app asks the person, and only after a yes gives the page float tensors
-  const weights = useDrawingWeightsBlock({ html: html ?? "", pagePath: path, webview: webview as never, enabled: electron && !!drawing })
+  const weights = useDrawingWeightsBlock({ html: html ?? "", pagePath: path, address: webviewSrc ? webviewSrc.split("#")[0] : null, webview: webview as never, enabled: electron && !!drawing })
 
   if (electron) {
-    if (webviewSrc && weights.asks.length) return (
-      <div className={`flex flex-col ${className}`}>
-        <DrawingWeightsAskBlock asks={weights.asks} onAnswer={weights.answer} />
+    // One tree whether or not the app is asking, so the ask bar coming or going never reloads the page.
+    // A separate WebContents with its own session, so the app's CSP and storage are not the page's.
+    // Keyed on the address: a change of step or theme does not reload it.
+    return webviewSrc ? (
+      <div className={`flex flex-col ${className ?? ''}`}>
+        {weights.asks.length > 0 && <DrawingWeightsAskBlock asks={weights.asks} onAnswer={weights.answer} />}
         <webview
           key={webviewSrc.split('#')[0]}
           ref={(node: HTMLElement | null) => setWebview(node as LiveHtmlWebviewBlock | null)}
@@ -167,18 +170,6 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
           className="min-h-0 w-full flex-1"
         />
       </div>
-    )
-    return webviewSrc ? (
-      // A separate WebContents with its own session, so the app's CSP and storage are not the page's.
-      // Keyed on the address: a change of step or theme does not reload it.
-      <webview
-        key={webviewSrc.split('#')[0]}
-        ref={(node: HTMLElement | null) => setWebview(node as LiveHtmlWebviewBlock | null)}
-        src={webviewSrc}
-        partition={HTML_PAGE_WEBVIEW_PARTITION}
-        allowpopups={allowPopups ? true : undefined}
-        className={className}
-      />
     ) : <>{waiting}</>
   }
   return frameUrl ? (

@@ -9,13 +9,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { codeRepoTargetBlock } from '@/services/lego_blocks/units/codeRepoRefBlock'
 import {
-  drawingWeightsDecisionBlock, drawingWeightsGrantKeyBlock, drawingWeightsRequestsBlock, drawingWeightsSliceScriptBlock, parseDrawingWeightsGrantBlock,
+  drawingPageRunTextBlock, drawingWeightsDecisionBlock, drawingWeightsGrantKeyBlock, drawingWeightsRequestsBlock, drawingWeightsSliceScriptBlock, parseDrawingWeightsGrantBlock,
   type DrawingWeightsRequestBlock,
 } from '@/services/lego_blocks/units/drawingWeightsAskBlock'
 import { readSafetensorsBlock, readTorchCheckpointBlock, type TorchTensorBlock } from '@/services/lego_blocks/units/torchCheckpointBlock'
 import { packDrawingWeightsBlock } from '@/services/lego_blocks/units/drawingWeightsBlock'
 import type { TransformerConfigBlock } from '@/services/lego_blocks/units/transformerRunBlock'
 import { listLinkedFoldersOrch } from '@/services/orchestrators/linkedFoldersOrch'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 export interface DrawingWeightsAskItemBlock extends DrawingWeightsRequestBlock { folder: string }
 
@@ -24,7 +25,7 @@ interface Api {
   linkedFoldersCodeReadWeights?: (id: string, rel: string) => Promise<Uint8Array>
   linkedFoldersCodeReadData?: (id: string, rel: string) => Promise<string>
 }
-interface Webview { executeJavaScript?: (code: string) => Promise<unknown>; addEventListener: (e: string, f: () => void) => void; removeEventListener: (e: string, f: () => void) => void }
+interface Webview { executeJavaScript?: (code: string) => Promise<unknown>; getURL?: () => string; addEventListener: (e: string, f: () => void) => void; removeEventListener: (e: string, f: () => void) => void }
 
 const SLICE = 3 * 1024 * 1024
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
@@ -43,7 +44,13 @@ async function tensorsOf(api: Api, folderId: string, r: DrawingWeightsRequestBlo
   return { config: ck.config, model: ck.model }
 }
 
-export function useDrawingWeightsBlock(o: { html: string; pagePath: string | undefined; webview: Webview | null; enabled: boolean; api?: Api; storage?: Storage }) {
+/** The page's own files, read from the vault: what it could run is hashed with it. */
+const readVaultRunnable = async (path: string): Promise<string> => /\.wasm$/i.test(path) ? sha256(await getVaultFS().readBytes(path)) : getVaultFS().read(path)
+const withoutHash = (url: string) => url.split('#')[0]
+
+/** `address` is the webview's approved page, without its #: weights go only while the webview shows it. */
+export function useDrawingWeightsBlock(o: { html: string; pagePath: string | undefined; address: string | null; webview: Webview | null; enabled: boolean; api?: Api; storage?: Storage; readText?: (path: string) => Promise<string> }) {
+  const readText = o.readText ?? readVaultRunnable
   const api = o.api ?? (typeof window !== 'undefined' ? (window as unknown as { electronAPI?: Api }).electronAPI : undefined)
   const storage = o.storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined)
   const requests = useMemo(() => (o.enabled && o.pagePath ? drawingWeightsRequestsBlock(o.html) : []), [o.enabled, o.pagePath, o.html])
@@ -58,7 +65,8 @@ export function useDrawingWeightsBlock(o: { html: string; pagePath: string | und
     setAsks([]); setReady([]); setFound([])
     if (!requests.length || !api?.linkedFoldersCodeStat || !api.linkedFoldersCodeReadWeights || !storage) return
     void (async () => {
-      const page = await sha256(new TextEncoder().encode(o.html))
+      // the page is its HTML and every file of its folder it names to run: a changed script asks again too
+      const page = await sha256(new TextEncoder().encode(await drawingPageRunTextBlock(o.html, o.pagePath!, readText)))
       const rows = (await listLinkedFoldersOrch().catch(() => null)) ?? []
       const all: typeof found = []
       for (const r of requests) {
@@ -73,7 +81,7 @@ export function useDrawingWeightsBlock(o: { html: string; pagePath: string | und
       setAsks(all.filter((f) => drawingWeightsDecisionBlock(parseDrawingWeightsGrantBlock(storage.getItem(drawingWeightsGrantKeyBlock(o.pagePath!, f.r))), page, f.stat) === 'ask').map((f) => ({ ...f.r, folder: f.folder })))
     })()
     return () => { live = false }
-  }, [requests, api, storage, o.html, o.pagePath])
+  }, [requests, api, storage, o.html, o.pagePath, readText])
 
   // read only what is allowed now: a yes for this page and this file
   useEffect(() => {
@@ -99,12 +107,15 @@ export function useDrawingWeightsBlock(o: { html: string; pagePath: string | und
 
   // hand the page its weights, in slices, each time it loads
   useEffect(() => {
-    const w = o.webview
-    if (!w?.executeJavaScript || !ready.length) return
+    const w = o.webview, address = o.address
+    if (!w?.executeJavaScript || !w.getURL || !address || !ready.length) return
+    // only while the webview still shows the approved page: a page it navigated to gets nothing
+    const showing = () => { try { return withoutHash(w.getURL!()) === withoutHash(address) } catch { return false } }
     const give = () => { void (async () => {
       for (const { name, bytes } of ready) {
         const count = Math.ceil(bytes.length / SLICE)
         for (let i = 0; i < count; i++) {
+          if (!showing()) return
           const script = drawingWeightsSliceScriptBlock(name, i, count, toBase64(bytes.subarray(i * SLICE, (i + 1) * SLICE)))
           if (script) await w.executeJavaScript!(script).catch(() => undefined)
         }
@@ -113,7 +124,7 @@ export function useDrawingWeightsBlock(o: { html: string; pagePath: string | und
     give()
     w.addEventListener('dom-ready', give)
     return () => w.removeEventListener('dom-ready', give)
-  }, [o.webview, ready])
+  }, [o.webview, o.address, ready])
 
   const answer = useCallback((r: DrawingWeightsRequestBlock, yes: boolean) => {
     const f = found.find((x) => x.r.name === r.name)
