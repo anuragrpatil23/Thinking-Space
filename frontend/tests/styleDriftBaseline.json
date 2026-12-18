@@ -47,9 +47,6 @@
  "components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx": {
   "capitals": 7
  },
- "components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "capitals": 1
  },

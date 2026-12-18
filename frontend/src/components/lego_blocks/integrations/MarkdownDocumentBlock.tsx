@@ -2468,7 +2468,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
                 {memorizedSessions.length > 0 && (
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-caption font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <span className="text-label font-medium text-muted-foreground">
                       Memorized
                     </span>
                     <span className="flex flex-wrap gap-x-2 gap-y-1">
