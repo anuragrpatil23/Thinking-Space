@@ -162,3 +162,35 @@ describe('figures in a strip, and tables written in a note', () => {
     expect(document.querySelector('table')!.parentElement!.className).toContain('shadow-hairline')
   })
 })
+
+describe('DataTableBlock: long tables', () => {
+  interface Txn { id: string; amount: number }
+  const many: Txn[] = Array.from({ length: 20_000 }, (_, i) => ({ id: `t${String(i).padStart(5, '0')}`, amount: (i * 7919) % 20_000 }))
+  const columns: Array<DataTableColumnBlock<Txn>> = [
+    { key: 'id', header: 'Id' },
+    { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc' },
+  ]
+  const drawnRows = () => [...document.querySelectorAll('tbody tr')].filter(row => !(row as HTMLElement).dataset.standIn)
+
+  it('draws only the rows near the screen, with stand-ins holding the height', () => {
+    render(<DataTableBlock rows={many} columns={columns} rowKey={row => row.id} maxHeight={600} />)
+    expect(drawnRows().length).toBeGreaterThan(0)
+    expect(drawnRows().length).toBeLessThan(200)
+    expect(document.querySelector('[data-stand-in="below"]')).not.toBeNull()
+    expect(names()[0]).toBe('t00000')
+  })
+
+  it('sorts all of them, not only those drawn', () => {
+    render(<DataTableBlock rows={many} columns={columns} rowKey={row => row.id} maxHeight={600} />)
+    fireEvent.click(screen.getByRole('button', { name: /Amount/ }))
+    const top = drawnRows()[0].querySelectorAll('td')
+    expect(top[1].textContent).toBe('19999')
+    expect(top[1].className).toContain('tabular-nums')
+  })
+
+  it('leaves a short table whole', () => {
+    render(<DataTableBlock rows={many.slice(0, 100)} columns={columns} rowKey={row => row.id} />)
+    expect(drawnRows().length).toBe(100)
+    expect(document.querySelector('[data-stand-in]')).toBeNull()
+  })
+})

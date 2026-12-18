@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   ChartBlock,
   DataTableBlock,
+  formatTabDayBlock,
   DonutChartBlock,
   NumberGridBlock,
   StatCellBlock,
@@ -34,6 +35,12 @@ const totals = (year: string) => {
 
 const WEEKS = [2, 4, 7, 6, 9, 12, 8, 5].map((picked, index) => ({ week: index + 1, picked, usual: [3, 4, 5, 6, 8, 9, 8, 6][index] }))
 const NET = [{ year: '2023', net: -40 }, { year: '2024', net: -12 }, { year: '2025', net: 18 }, { year: '2026', net: 31 }]
+
+// Twenty years of daily spending: a long table, drawn only where it is on screen.
+const SPENDING = Array.from({ length: 20_000 }, (_, index) => {
+  const day = new Date(Date.UTC(2006, 0, 1) + index * 86_400_000).toISOString().slice(0, 10)
+  return { id: `s${index}`, day, what: ['Groceries', 'Fuel', 'Rent', 'Books', 'Dinner out'][index % 5], amount: ((index * 7919) % 50_000) / 100 }
+})
 
 const dollars = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(Math.round(value))}`
 
@@ -115,6 +122,21 @@ export default function CompareViewBlock() {
             { key: 'name', header: 'Bed', cell: (bed, place) => <TableTreeCellBlock place={place}>{bed.name}</TableTreeCellBlock> },
             { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc', cell: bed => formatTabMoneyBlock(bed.cost) },
             { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', cell: bed => `${bed.harvest} lb` },
+          ]}
+        />
+      </Part>
+
+      <Part title="A long table" note="DataTableBlock with 20,000 rows: only those on screen are drawn. maxHeight keeps the header in view; click a header to sort them all.">
+        <DataTableBlock
+          rows={SPENDING}
+          rowKey={entry => entry.id}
+          maxHeight={420}
+          dense
+          initialSort={{ key: 'day', direction: 'desc' }}
+          columns={[
+            { key: 'day', header: 'Day', sortFirst: 'desc', cell: entry => formatTabDayBlock(entry.day) },
+            { key: 'what', header: 'What' },
+            { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount) },
           ]}
         />
       </Part>

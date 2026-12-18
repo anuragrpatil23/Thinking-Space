@@ -82,7 +82,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
-| keep original files (PDFs, statements, receipts): list, fingerprint, file them away | `dataFolders` in the manifest + `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
+| keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
@@ -173,6 +173,7 @@ All on `DataTableBlock`; each is off until asked for.
 | put rows under rows | `childrenOf` (only top rows sort); `rowFolds` for ones that fold on a click |
 | keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
 | keep the header in view | `maxHeight` (the table scrolls), or `headerSticksToPage` (the page scrolls; set `tableWidth` and widths) |
+| show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, so 20,000 scroll smoothly and every sort still covers them all. Give it `maxHeight` or `headerSticksToPage` so the header stays in view; numbers with `align: 'right'` line up in tabular figures. |
 | set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
@@ -277,6 +278,8 @@ For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): dro
 | `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
 | `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |
 | `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file, leaving both as they were. If stopped halfway the original stays; running it again finishes the move. |
+| `saveTabFilesOrch` | `saveTabFilesOrch(tabId, folder, [{ name, bytes }])` → a `TabSavedFileBlock` for each (`name, path, outcome, reason`): saves files byte for byte, never over another. The same file already there is `already-there`; a different one with its name makes this one `name (2).pdf` (`renamed`). |
+| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. For an inbox the tab then reads. |
 
 ### Reading documents
 

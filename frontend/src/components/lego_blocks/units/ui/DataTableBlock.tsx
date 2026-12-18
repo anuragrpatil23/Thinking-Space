@@ -4,6 +4,7 @@ import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBloc
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
+import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
@@ -98,6 +99,9 @@ const ROW_TONE_CLASS: Record<DataTableRowToneBlock, string> = {
   quiet: 'text-muted-foreground',
 }
 
+/** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
+const WINDOWED_FROM_LINES = 150
+
 const TIP_CLASS = 'max-w-none border-border bg-card/95 text-foreground shadow-black/10 dark:border-border dark:shadow-black/40'
 
 /**
@@ -151,6 +155,10 @@ type DrawnLine<T> =
  *
  * Rows can be divided into groups that fold, with the group's totals on its
  * line, and can have rows of their own under them, as deep as needed.
+ *
+ * Any number of rows: past 150 lines, only those on screen are drawn, so
+ * 20,000 scroll smoothly. Give a long table `maxHeight` (or
+ * `headerSticksToPage`) so its header stays in view.
  *
  * It is not for a list of things with one name and one detail each: that is a
  * ListGroupBlock. A small grid of figures, years across and measures down, is a
@@ -281,6 +289,7 @@ export function DataTableBlock<T>({
   className?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLTableSectionElement>(null)
   const pageHeadRef = useRef<HTMLDivElement>(null)
   const headCells = useRef<Array<HTMLTableCellElement | null>>([])
   const [measured, setMeasured] = useState<number[]>([0])
@@ -322,43 +331,56 @@ export function DataTableBlock<T>({
     return () => observer.disconnect()
   }, [pins, columnKeys, rows])
 
-  if (rows.length === 0 && empty) return <>{empty}</>
-
-  const isFlipped = (id: string) => flipped.has(id)
-  let position = 0
-  const treeOf = (top: T[]) => tableTreeRowsBlock(top, {
-    rowKey,
-    childrenOf,
-    folds: rowFolds,
-    isOpen: (key, row) => (rowStartsOpen?.(row) ?? false) !== isFlipped(`row:${key}`),
-  }).map((item): DrawnLine<T> => ({ kind: 'row', item, position: (position += 1) }))
-
   const sortedColumn = sort && columns.find(column => column.key === sort.key && column.sortValue !== false)
   const grouped = groups && groupOf && !(sortedColumn && groupSorts && !groupSorts.includes(sortedColumn.key))
-  const lines: Array<DrawnLine<T>> = []
-  if (grouped) {
-    const members = new Map<string, T[]>()
-    for (const row of sorted) {
-      const id = groupOf(row)
-      const list = members.get(id)
-      if (list) list.push(row)
-      else members.set(id, [row])
-    }
-    // Sorted by a column the groups go by, they come in the rows' order; else in their own.
-    const order = sortedColumn && groupSorts ? [...members.keys()].flatMap(id => groups.find(group => group.id === id) ?? []) : groups
-    for (const group of order) {
-      const own = members.get(group.id)
-      if (!own) continue
-      const open = !foldGroups || (groupStartsOpen?.(group.id) ?? true) !== isFlipped(`group:${group.id}`)
-      lines.push({ kind: 'group', group, open, count: own.length })
-      if (open) lines.push(...treeOf(own))
-    }
-  } else lines.push(...treeOf(sorted))
+  // Every line the table has, in order. Kept between renders so that scrolling a
+  // long table (which redraws it) does not rebuild thousands of lines.
+  const { lines, rowCount } = useMemo(() => {
+    const isFlipped = (id: string) => flipped.has(id)
+    let position = 0
+    const treeOf = (top: T[]) => tableTreeRowsBlock(top, {
+      rowKey,
+      childrenOf,
+      folds: rowFolds,
+      isOpen: (key, row) => (rowStartsOpen?.(row) ?? false) !== isFlipped(`row:${key}`),
+    }).map((item): DrawnLine<T> => ({ kind: 'row', item, position: (position += 1) }))
+    const all: Array<DrawnLine<T>> = []
+    if (grouped) {
+      const members = new Map<string, T[]>()
+      for (const row of sorted) {
+        const id = groupOf(row)
+        const list = members.get(id)
+        if (list) list.push(row)
+        else members.set(id, [row])
+      }
+      // Sorted by a column the groups go by, they come in the rows' order; else in their own.
+      const order = sortedColumn && groupSorts ? [...members.keys()].flatMap(id => groups.find(group => group.id === id) ?? []) : groups
+      for (const group of order) {
+        const own = members.get(group.id)
+        if (!own) continue
+        const open = !foldGroups || (groupStartsOpen?.(group.id) ?? true) !== isFlipped(`group:${group.id}`)
+        all.push({ kind: 'group', group, open, count: own.length })
+        if (open) all.push(...treeOf(own))
+      }
+    } else all.push(...treeOf(sorted))
+    return { lines: all, rowCount: all.filter(line => line.kind === 'row').length }
+  }, [sorted, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen])
 
-  const rowCount = lines.filter(line => line.kind === 'row').length
   const over = limit !== undefined && rowCount > limit
-  let left = limit ?? 0
-  const drawn = over && !showAll ? lines.filter(line => (line.kind === 'group' ? left > 0 : left-- > 0)) : lines
+  const drawn = useMemo(() => {
+    if (!over || showAll) return lines
+    let left = limit ?? 0
+    return lines.filter(line => (line.kind === 'group' ? left > 0 : left-- > 0))
+  }, [lines, over, showAll, limit])
+  const windowed = useWindowedRowsBlock({
+    body: bodyRef,
+    clip: maxHeight ? scrollRef : undefined,
+    count: drawn.length,
+    enabled: drawn.length > WINDOWED_FROM_LINES && !scrollsInParent,
+    estimate: dense ? 33 : 49,
+  })
+
+  if (rows.length === 0 && empty) return <>{empty}</>
 
   const width = shown.length + (rowActions ? 1 : 0)
   const pad = dense ? 'px-3.5 py-1.5' : 'px-3.5 py-3'
@@ -444,7 +466,7 @@ export function DataTableBlock<T>({
       </tr>
     )
     return note ? [cells, (
-      <tr key={`${key}:note`} className={cn(tone && ROW_TONE_CLASS[tone])}>
+      <tr key={`${key}:note`} data-continues="true" className={cn(tone && ROW_TONE_CLASS[tone])}>
         <td colSpan={width} className="px-3.5 pb-2.5 pt-0">
           <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
         </td>
@@ -570,8 +592,10 @@ export function DataTableBlock<T>({
       >
         <table {...table}>
           {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}
-          <tbody>
-            {drawn.map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
+          <tbody ref={bodyRef}>
+            {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
+            {drawn.slice(windowed.start, windowed.end).map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
+            {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
             {over && (
               <tr className="border-t border-border/70">
                 <td colSpan={width} className="py-2.5">
