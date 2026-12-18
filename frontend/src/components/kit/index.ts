@@ -182,6 +182,10 @@ export {
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 
+// ── Data the tab fetches by itself: how fresh it is ──
+export { SyncLineBlock, type SyncToneBlock } from '@/components/lego_blocks/units/ui/SyncSheetPartsBlock'
+export { SyncPanelBlock, type SyncRowBlock, type SyncMarkBlock, type SyncRecentGroupBlock } from '@/components/lego_blocks/units/ui/SyncPanelBlock'
+
 // ── Writing numbers and days for people ──
 export {
   formatTabDayBlock,

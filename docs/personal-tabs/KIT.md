@@ -22,6 +22,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | put the page's answer in a few numbers beside it | `SummaryPanelBlock` in the page's `aside` |
 | divide a page into parts | `TabSectionBlock` |
 | put anything on a white panel | `WorkspacePanelBlock` |
+| say how fresh fetched data is, and fetch it again | `SyncLineBlock` in `sidebarFooter`, opening a `SyncPanelBlock` ([Data the tab fetches](#data-the-tab-fetches-by-itself)) |
 | show when things happened, month by month | `MonthStripBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show things to compare across columns | `DataTableBlock` |
@@ -318,6 +319,17 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `toTabCsvOrch` | Rows as CSV text. |
 | `downloadTabTextFileOrch` | Saves text as a file in the person's downloads. |
 | `copyTabTextOrch` | Copies text to the clipboard (falls back where the Clipboard API is missing). |
+
+## Data the tab fetches by itself
+
+F9's sync line and sheet, for any tab that fetches on its own (prices, a feed, an account). The tab
+keeps the fetching and its records; these only show where things stand.
+
+| Piece | What it does |
+|---|---|
+| `SyncLineBlock` | The sidebar's last line (put it in `sidebarFooter` on `TabWorkspaceBlock`): a dot of `tone` (a `SyncToneBlock`: `busy`, `bad`, `due`, `good`, `idle`), a few words (`text`, `title`), one button (`action`: `label`, `title`, `disabled`, `spinning`, `onClick`), a thin progress line (`share`, 0 to 1, or `null`). `open` and `onOpenChange` hold the sheet; `sheet(anchor, close)` draws it, normally a `SyncPanelBlock`. Say the time when all is well ("Synced 5:12 PM"), else what needs doing. |
+| `SyncPanelBlock` | The sheet: `anchor` and `onClose` from the line, a `headline` with its `tone` and a `sub` line, `progress` while a run goes (`null` otherwise) with `stop`, optional `tabs` (`label`, `options`, `value`, `onChange`) and one `action` beside them. Then `rows` (`SyncRowBlock[]`), `notices`, and `recent` (`heading`, `empty`, `groups` as `SyncRecentGroupBlock[]`: what came in, newest first). `children` replaces the rows and recent, for a tab of the sheet with its own content. |
+| `SyncRowBlock` | One kind of data: `label`, `about` (what it is and how often it runs), `status` (a time, or "Fetching AAPL"), `busy`, `spinning`, `failures` (`key`, `label`, `error`; folded under "N failed"), `run` (fetch this one now). Show `marks` (`SyncMarkBlock[]`, one per thing it covers: `key`, `title`, `state` of `fresh`, `due`, `never`, `failed`, `waiting`, `working`) while they are few enough to tell apart, else `share` (`fresh`, `failed`, `total`) as one bar. |
 
 ## Writing numbers and days for people
 
