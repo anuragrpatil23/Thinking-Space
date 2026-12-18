@@ -30,6 +30,8 @@ Thinking Space can give a person their own tab: a workspace with its own icon in
 
 > Thinking Space can have its own tab for this, built just for you. All I need is a git repository where the tab's code will live — I can create a private one for you. Want me to?
 
+Something for one person is never a fork and never an edit to the app's code: it is a personal tab, in a plain clone of the official repository, with the tab's code in the person's own repository at `my-tabs/`. Fork only when they ask to change the app for everyone.
+
 Do not offer one when the thing touches nothing they would want with their notes (say a separate small app is fine), or when the change is to the app for everyone. Full rule: [docs/personal-tabs/README.md](docs/personal-tabs/README.md).
 
 A personal tab is not the EPIC-3 vault extension platform, and it does not live in the Tools tab.

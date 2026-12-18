@@ -46,6 +46,14 @@ The easy way is to let your agent do it. Paste this into Claude Code or any codi
 
 Every agent starts at `CLAUDE.md`. It points the agent to the right guide for whatever you asked for. If you don't code, just say so, and the agent will follow [the guide for that](docs/workflows/README.md).
 
+### Want it to do something just for you?
+
+That's a personal tab: your own page in the app, with its own icon. Don't fork the repository for it. Paste this instead:
+
+> Clone https://github.com/anuragrpatil23/Thinking-Space (a plain clone, not a fork), read CLAUDE.md, and build me a personal tab for …
+
+The tab's code goes in a private repository of your own, inside the clone at `frontend/src/personal_extension/my-tabs/`. The app's code stays exactly as it is, so updating is a plain pull and never fights with your tab.
+
 <details>
 <summary>Doing it by hand</summary>
 
@@ -98,6 +106,8 @@ The code is laid out so an agent can find its way around. There's [one guide for
 It uses React, TypeScript and Vite, Electron on the desktop, Capacitor on iOS, CodeMirror for editing and Excalidraw for drawing.
 
 ## Contributing
+
+This is for changing the app for everyone. For something only you want, build a [personal tab](#want-it-to-do-something-just-for-you) instead; that needs no fork.
 
 Most of this repository was written by an agent, and that's the easiest way to change it too. Fork it, point your agent at `CLAUDE.md`, make the change, and open a pull request.
 
