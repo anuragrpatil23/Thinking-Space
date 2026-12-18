@@ -611,8 +611,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('vault:list', vaultRoot, relPath),
   listFileStats: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:listFileStats', vaultRoot, relPath),
-  walkVault: (vaultRoot: string, extensions: string[]) =>
-    ipcRenderer.invoke('vault:walk', vaultRoot, extensions),
+  walkVault: (vaultRoot: string, extensions: string[], under?: string) =>
+    ipcRenderer.invoke('vault:walk', vaultRoot, extensions, under),
   stat: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:stat', vaultRoot, relPath),
   exists: (vaultRoot: string, relPath: string) =>

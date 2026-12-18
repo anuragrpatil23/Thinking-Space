@@ -2252,8 +2252,8 @@ ipcMain.handle('vault:list', async (_event, vaultRoot: string, relPath: string) 
 });
 
 // -- Walk vault --
-ipcMain.handle('vault:walk', async (_event, vaultRoot: string, extensions: string[]) => (
-  walkVaultBlock(assertAuthorizedVaultRootBlock(vaultRoot), extensions)
+ipcMain.handle('vault:walk', async (_event, vaultRoot: string, extensions: string[], under?: unknown) => (
+  walkVaultBlock(assertAuthorizedVaultRootBlock(vaultRoot), extensions, under as string | undefined)
 ));
 
 // -- Stat --

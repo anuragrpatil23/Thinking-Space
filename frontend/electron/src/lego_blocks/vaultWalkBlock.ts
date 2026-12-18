@@ -5,8 +5,9 @@ import { EXCLUDED_DIRS } from './vaultConstantsBlock';
 
 export interface WalkedVaultFileBlock { path: string; size: number; mtime: number; ctime: number }
 
-/** Every file under the vault root with one of `extensions`, skipping dot folders and EXCLUDED_DIRS. The root must already be authorized. */
-export async function walkVaultBlock(rootResolved: string, extensions: string[]): Promise<WalkedVaultFileBlock[]> {
+/** Every file under the vault root with one of `extensions`, skipping dot folders and EXCLUDED_DIRS. The root must already be authorized.
+ *  `under`: only that folder of the vault, with the same files a whole walk would list there; a folder outside the vault is refused. */
+export async function walkVaultBlock(rootResolved: string, extensions: string[], under?: string): Promise<WalkedVaultFileBlock[]> {
   const extSet = new Set(extensions);
   const results: WalkedVaultFileBlock[] = [];
 
@@ -72,6 +73,16 @@ export async function walkVaultBlock(rootResolved: string, extensions: string[])
     await Promise.all([...subdirPromises, ...fileStatPromises]);
   }
 
-  await walk(rootResolved);
+  if (under === undefined) {
+    await walk(rootResolved);
+    return results;
+  }
+  if (typeof under !== 'string') throw new Error('The folder to walk must be a vault path.');
+  const start = path.resolve(rootResolved, under);
+  const rel = path.relative(rootResolved, start);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('Path traversal detected');
+  // A whole walk never enters these, so neither does this one
+  if (rel.split(path.sep).some(part => part.startsWith('.') || EXCLUDED_DIRS.has(part))) return results;
+  await walk(start);
   return results;
 }

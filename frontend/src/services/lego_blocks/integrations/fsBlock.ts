@@ -394,7 +394,7 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   writeBytesBase64?(vaultRoot: string, relPath: string, base64Data: string): Promise<void>
   list(vaultRoot: string, relPath: string): Promise<ListedFiles>
   listFileStats?(vaultRoot: string, relPath: string): Promise<VaultFileStatBlock[]>
-  walkVault(vaultRoot: string, extensions: string[]): Promise<VaultEntry[]>
+  walkVault(vaultRoot: string, extensions: string[], under?: string): Promise<VaultEntry[]>
   stat(vaultRoot: string, relPath: string): Promise<VaultStat>
   exists(vaultRoot: string, relPath: string): Promise<boolean>
   externalFileRead?(filePath: string): Promise<string>
@@ -565,6 +565,7 @@ export interface VaultFS {
   create(path: string, data: string): Promise<void>
   list(path: string): Promise<ListedFiles>
   walkVault(extensions?: string[]): Promise<VaultEntry[]>
+  walkFolder?(folder: string, extensions?: string[]): Promise<VaultEntry[]> // one folder, as a whole walk lists it (walkVaultFoldersBlock)
   stat(path: string): Promise<VaultStat>
   exists(path: string): Promise<boolean>
   mkdir(path: string): Promise<void>
@@ -691,13 +692,11 @@ class WebVaultFS implements VaultFS {
     const ext = extensions.join(',')
     const res = await fetch(`/api/tools/vault/walk?extensions=${encodeURIComponent(ext)}`)
     if (!res.ok) throw new Error('Failed to walk vault')
-    const data = await res.json()
-    // Backend returns { birthtime } — map to { ctime }
-    return data.files.map((f: any) => ({
+    return (await res.json()).files.map((f: any) => ({
       path: f.path,
       size: f.size,
       mtime: f.mtime,
-      ctime: f.birthtime ?? f.ctime ?? f.mtime,
+      ctime: f.birthtime ?? f.ctime ?? f.mtime, // the backend calls it birthtime
     }))
   }
 
@@ -847,6 +846,7 @@ class ElectronVaultFS implements VaultFS {
   async walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
     return this.api.walkVault(this.vaultRoot, extensions)
   }
+  async walkFolder(folder: string, extensions: string[] = ['.md']): Promise<VaultEntry[]> { return this.api.walkVault(this.vaultRoot, extensions, folder) }
 
   async stat(path: string): Promise<VaultStat> {
     const linked = this.linkedTarget(path)
