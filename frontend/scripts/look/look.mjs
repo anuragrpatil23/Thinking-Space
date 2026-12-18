@@ -5,6 +5,7 @@
 //
 //   npm run look -- [page ...] [--vault small|big] [--dark] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
+//   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
@@ -23,6 +24,7 @@ import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { makeFixtureVault } from './fixtureVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
+import { soak } from './soak.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -37,6 +39,8 @@ function parseArgs(argv) {
     else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
+    else if (a === '--minutes') opts.minutes = Number(argv[++i])
+    else if (a === '--census') opts.census = true
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -224,6 +228,7 @@ async function compare(dirA, dirB) {
 const argv = process.argv.slice(2)
 try {
   if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
+  else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
   else await shoot(parseArgs(argv))
 } catch (error) {

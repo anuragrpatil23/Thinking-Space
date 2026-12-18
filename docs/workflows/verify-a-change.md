@@ -64,6 +64,16 @@ npm run look -- compare /tmp/before /tmp/after              # exits 1 and writes
 one takes to open, the page elements and memory it leaves, and frame times while scrolling it. Run
 it before and after any change to the explorer.
 
+`npm run look -- soak [--minutes N] [--census]` repeats a round of ordinary use (tabs, notes read
+and edited, a folder of 2,000 opened and scrolled, settings) in one page that is never reloaded, and
+measures memory after every round. It fails when the heap, the page's elements or its listeners keep
+climbing over the second half. `--census` also lists what kind of object grew. Run it (3 minutes is
+the default; 30 for a real answer) after a change to anything that stays mounted.
+
+A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A page.pdf`, and an icon
+button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
+to page, so click a folder once.
+
 Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`,
 `--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
