@@ -1,26 +1,16 @@
 import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Bug,
   MoreHorizontal,
-  Compass,
   Loader2,
   Menu,
   Settings as SettingsIcon,
   Sparkles,
-  Waypoints,
-  LibraryBig,
-  FlaskConical,
   X,
 } from 'lucide-react'
-import {
-  MagnifyingGlass as PhosphorMagnifyingGlass,
-  TreeView as PhosphorTreeView,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react'
-import treeOfLifeLogo from './assets/tree-of-life-logo.jpg'
 // The two homes are the first screen, so they are the only pages in the entry.
 import Home from './pages/Home'
 import HomeCanvas from './pages/HomeCanvas'
@@ -235,220 +225,8 @@ import { consumeRecentExcalidrawCrashMarkerBlock } from '@/services/lego_blocks/
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
-
-type NavIcon = ComponentType<{ className?: string }>
-
-// Nav icons stay Phosphor line glyphs in every state — the active pill's
-// color inversion alone marks selection.
-function phosphorNavIcon(Icon: PhosphorIcon): NavIcon {
-  return function PhosphorNavIcon({ className }: { className?: string }) {
-    return <Icon className={className} weight="regular" />
-  }
-}
-
-// Compose glyph — lucide's SquarePen pencil, but on a softer rounded square
-// (corner radius 5 instead of 2) to match the ChatGPT-style compose mark.
-function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3H8a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5v-4" />
-      <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .505-.853z" />
-    </svg>
-  )
-}
-const OrganizerNavIcon = phosphorNavIcon(PhosphorTreeView)
-const SearchNavIcon = phosphorNavIcon(PhosphorMagnifyingGlass)
-const ToolsNavIcon = ToolsShapesNavIcon
-
-interface NavItem {
-  to: string
-  label: string
-  icon: NavIcon
-  /** Rail icon size override — defaults to the standard 17px; the f9/Webull
-   * mark reads smaller than the line glyphs so it keeps 18px. */
-  railIconClassName?: string
-  activePaths?: string[]
-}
-
-const RAIL_ICON_CLASS = 'h-[17px] w-[17px]'
-
-interface GitActionSummary {
-  mode: 'commit' | 'push'
-  finishedAt: number
-  message?: string
-  error?: string
-}
-
-interface SyncPanelAnchor {
-  top: number
-  right: number
-}
-
-function sameRuntimeErrorReport(left: RuntimeErrorReportBlock, right: RuntimeErrorReportBlock): boolean {
-  return left.source === right.source
-    && left.title === right.title
-    && left.message === right.message
-    && left.detail === right.detail
-    && left.stack === right.stack
-    && left.componentStack === right.componentStack
-    && left.location === right.location
-}
-
-function formatRuntimeErrorDebugDetailsBlock(report: RuntimeErrorReportBlock): string {
-  const sections = [
-    `Title: ${report.title}`,
-    report.location ? `Route: ${report.location}` : null,
-    `Captured: ${new Date(report.capturedAt).toLocaleString()}`,
-    '',
-    report.detail,
-    report.stack ? `\nStack:\n${report.stack}` : null,
-    report.componentStack ? `\nComponent Stack:\n${report.componentStack}` : null,
-  ]
-  return sections
-    .filter((part): part is string => typeof part === 'string' && part.length > 0)
-    .join('\n')
-}
-
-function formatSyncTimestamp(value: number | null): string {
-  if (!value) return 'none yet'
-  return new Date(value).toLocaleString()
-}
-
-
-// Schedules is reached from ⌘K, not the Tools list, but it still lights the
-// Tools rail item so the rail never shows nothing selected.
-const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
-  '/tools',
-  '/ai/schedules',
-]
-
-const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/thinking-space', label: 'Thinking Space', icon: Compass },
-  { to: '/new-thought', label: 'New Note', icon: NewNoteNavIcon },
-  { to: '/webull', label: 'Webull', icon: WebullNavIcon, railIconClassName: 'h-[18px] w-[18px]' },
-  {
-    to: '/thinking-organizer',
-    label: 'Thinking Organizer',
-    icon: OrganizerNavIcon,
-    activePaths: ['/file-organizer'],
-  },
-  // Reading holds the highlights and their review; AI Textbooks is one of its
-  // views when the private folder provides it (privatePersonalBlock), and
-  // keeps its own address.
-  { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
-  ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
-  // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
-  ...PERSONAL_TABS_BLOCK.map(tab => ({ to: personalTabRouteBlock(tab.id), label: tab.label, icon: tab.icon })),
-].filter(item => !isHiddenInStaticWebBuildBlock(item.to))
-
-// The native iOS rail is a fixed list (RailView.swift); these two rows show
-// there only when this build has the tab, so it is told which ones exist.
-const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
-  .map(item => item.to)
-  .filter(to => to === '/si-research')
-  .join(',')
-
-const TOOLS_NAV_ITEM: NavItem = {
-  to: '/tools',
-  label: 'Tools',
-  icon: ToolsNavIcon,
-  activePaths: TOOLS_NAV_ACTIVE_PATHS as string[],
-}
-
-// Vault Graph is a primary destination (a place you explore), not a quick
-// utility — so it sits on the main rail right after Tools rather than inside it.
-const VAULT_GRAPH_NAV_ITEM: NavItem = {
-  to: '/vault-graph',
-  label: 'Thinking Space Graph',
-  icon: Waypoints,
-}
-
-// Custom Shapes glyph for Tools — lucide's Shapes layout (triangle top,
-// square bottom-left, circle bottom-right) and stroke weight, but with a
-// true equilateral triangle (side 7.8, height 7.8 × √3⁄2 ≈ 6.75), which the
-// stock glyph doesn't have.
-function ToolsShapesNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="-1 -1 26 26"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3.2 L15.9 9.95 L8.1 9.95 Z" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <circle cx="17.5" cy="17.5" r="3.5" />
-    </svg>
-  )
-}
-
-function WebullNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 70" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M4 8 C4 72 96 72 96 8 C72 52 28 52 4 8 Z" />
-    </svg>
-  )
-}
-
-function WebullTextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {
-  return (
-    <span aria-hidden="true" className={`${className} inline-flex items-center justify-center text-label font-medium leading-none tracking-tight`}>
-      {text}
-    </span>
-  )
-}
-
-function escapeCssAttrValueBlock(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-}
-
-function buildExplorerFolderColorCssBlock(rules: ExplorerFolderColorPreferenceBlock[], scope = ''): string {
-  if (!Array.isArray(rules) || rules.length === 0) return ''
-  const blocks: string[] = []
-  for (const rule of rules) {
-    const path = rule.folderPath.trim()
-    const color = rule.color.trim()
-    if (!path || !color) continue
-    const escapedPath = escapeCssAttrValueBlock(path)
-    const selectors = [
-      `${scope}.ltm-app-shell .ltm-explorer-folder-row[data-path="${escapedPath}"] .ltm-explorer-folder-icon`,
-    ]
-    if (rule.includeDescendants) {
-      selectors.push(
-        `${scope}.ltm-app-shell .ltm-explorer-folder-row[data-path^="${escapedPath}/"] .ltm-explorer-folder-icon`,
-      )
-    }
-    blocks.push(`${selectors.join(',\n')} { color: ${color}; }`)
-  }
-  return blocks.join('\n')
-}
-
-function AppBrandGlyph({ className = 'h-[14px] w-[14px]' }: { className?: string }) {
-  return (
-    <img
-      src={treeOfLifeLogo}
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={`${className} rounded-full object-cover`}
-    />
-  )
-}
+import { type NavItem, RAIL_ICON_CLASS, type GitActionSummary, type SyncPanelAnchor, sameRuntimeErrorReport, formatRuntimeErrorDebugDetailsBlock, formatSyncTimestamp, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { SearchNavIcon, WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
   const location = useLocation()
