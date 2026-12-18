@@ -30,3 +30,7 @@ A box where someone types a few words — a note on a number, a table cell, a re
 - Left native on purpose: numbers and prices (numeric keypad, number-only typing), dates and times, search/filter boxes, pickers with arrow-key lists or autocomplete, and anything holding a secret.
 - Any keyboard handler that decides "is the person typing?" must also count `isContentEditable`, not only `INPUT`/`TEXTAREA`. Otherwise single-key shortcuts fire while someone types in a box (it nearly did in the assignment queue and the EPUB reader, 2026-12-11).
 - CodeMirror stays off the startup path: import `InlineEditorBlock`, never `InlineEditorSurfaceBlock`.
+
+## Themes are made once per look
+
+Never call `EditorView.theme()` where it runs per editor (a component body, a `useMemo`, a factory an editor calls). Each call makes a style module, and its rules stay on the page for good: built per editor, every note opened added another copy (62,000 style rules in a 30-minute `npm run look -- soak`, 2026-12-18). Use `cachedEditorThemeBlock` (`frontend/src/components/lego_blocks/units/editorThemeCacheBlock.ts`), which hands back the same theme for the same spec. A theme at module scope, made once, is fine as it is.
