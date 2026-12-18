@@ -149,6 +149,7 @@ export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Pro
             partition={site.partition}
             hideHeader
             suspended={suspended}
+            pageColorScheme={theme.isDark ? 'dark' : 'light'}
             className="absolute inset-0"
           />
         </div>

@@ -4,4 +4,6 @@ export interface WebPageApiBlock {
   fetchText?(url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }>
   /** What the site answered for the page in this webview: 'check' is a "verify you are human" page */
   webviewPageAnswer?(guestId: number): Promise<'check' | 'page' | 'error' | null>
+  /** Show this one page in its dark or light look, whatever the app's mode; null: follow the app again */
+  webviewColorScheme?(guestId: number, scheme: 'dark' | 'light' | null): Promise<boolean>
 }

@@ -440,6 +440,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** What the site answered for the page in this webview: 'check' is a "verify you are human" page */
   webviewPageAnswer: (guestId: number) => ipcRenderer.invoke('webview:pageAnswer', guestId) as Promise<'check' | 'page' | 'error' | null>,
+  /** Show this one page in its dark or light look, whatever the app's mode; null: follow the app again */
+  webviewColorScheme: (guestId: number, scheme: 'dark' | 'light' | null) => ipcRenderer.invoke('webview:colorScheme', guestId, scheme) as Promise<boolean>,
 
   markdownEditorOnPasteAsTable: (handler: () => void) => {
     const channel = 'markdown-editor:paste-as-table'
