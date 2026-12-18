@@ -1,5 +1,5 @@
 // Keep each tracked company's recent earnings calls in
-// F9-execution/<TICKER>/calls/YYYY-MM.md, from StockAnalysis's public pages.
+// F9-execution/companies/<TICKER>/calls/YYYY-MM.md, from StockAnalysis's public pages.
 //
 // Same shape as webullValueLineOrch: desktop only, one company at a time, run
 // by F9 sync (f9SyncOrch). A company is asked only when

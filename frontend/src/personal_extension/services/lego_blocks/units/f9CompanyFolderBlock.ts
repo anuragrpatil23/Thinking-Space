@@ -1,11 +1,12 @@
-// Where a company tracked in F9 keeps its files: one folder per ticker, under the F9-execution folder.
+// Where a company tracked in F9 keeps its files: one folder per ticker, in F9-execution/companies/.
+// Until 2026-12-18 the 359 company folders sat in F9-execution itself, among its working folders.
 // Every path to a company's folder is made here, so the layout is decided in one place
 // (tests/f9CompanyFolderSeam.test.ts fails when a file builds one by hand).
 //
 // Companies that are only watched for drops live elsewhere, under market/<TICKER>/ (marketVaultBlock).
 
-/** The folder, inside F9-execution, that holds the company folders ('' = F9-execution itself). */
-export const F9_COMPANIES_FOLDER_NAME_BLOCK = ''
+/** The folder, inside F9-execution, that holds the company folders. */
+export const F9_COMPANIES_FOLDER_NAME_BLOCK = 'companies'
 
 const trimRootBlock = (executionRoot: string) => executionRoot.replace(/\/+$/, '')
 const tickerFolderNameBlock = (ticker: string) => ticker.trim().toUpperCase()

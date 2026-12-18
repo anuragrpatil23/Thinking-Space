@@ -106,7 +106,7 @@ export async function scanWebullStudyVaultBlock(executionRoot: string): Promise<
     }
   }
 
-  // 2) Held records: <root>/<TICKER>/<ticker>-study.md
+  // 2) Held records: <root>/companies/<TICKER>/<ticker>-study.md
   const companyEntries = await listFolderEntries(f9CompaniesRootBlock(trimmedRoot)).catch(() => ({ folders: [] as string[], files: [] as string[] }))
   for (const folder of companyEntries.folders) {
     if (!isTickerFolderNameBlock(folder)) continue

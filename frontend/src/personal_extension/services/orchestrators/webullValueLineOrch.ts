@@ -1,5 +1,5 @@
 // Keep each tracked company's newest Value Line report in
-// F9-execution/<TICKER>/valueline/YYYY-MM.pdf, from the library.
+// F9-execution/companies/<TICKER>/valueline/YYYY-MM.pdf, from the library.
 //
 // Runs in the desktop app only, one company at a time: F9 sync (f9SyncOrch)
 // decides when and for whom. The library is asked only for a company with no

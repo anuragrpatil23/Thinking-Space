@@ -156,7 +156,7 @@ export async function loadWebullCompanyDossierBlock(params: {
     prices: pricesText ? parseWebullPriceSeriesBlock(pricesText) : [],
     bands: parsePriceBandsBlock(bandsText),
     researchFolderPath,
-    // Issues in F9-execution/<TICKER>/valueline/ first; any still in an old research folder too
+    // Issues in F9-execution/companies/<TICKER>/valueline/ first; any still in an old research folder too
     valueLineReports: sortResearchFilesBlock([
       ...valueLineFiles.filter(name => /\.pdf$/i.test(name)).map(name => toResearchFileBlock(`${companyFolder}/${VALUE_LINE_FOLDER_NAME_BLOCK}`, name)),
       ...research.valueLineReports,

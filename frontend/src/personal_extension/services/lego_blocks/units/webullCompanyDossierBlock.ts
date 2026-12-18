@@ -78,14 +78,14 @@ export function isValueLineFolderBlock(folderName: string): boolean {
 }
 
 /**
- * Value Line reports live in F9-execution/<TICKER>/valueline/, one PDF per
+ * Value Line reports live in F9-execution/companies/<TICKER>/valueline/, one PDF per
  * issue named by its month ("2026-04.pdf"). Value Line reviews each stock
  * about every 13 weeks, so an issue older than that is due for a new one.
  */
 export const VALUE_LINE_FOLDER_NAME_BLOCK = 'valueline'
 
 /**
- * Earnings call transcripts live in F9-execution/<TICKER>/calls/, one Markdown
+ * Earnings call transcripts live in F9-execution/companies/<TICKER>/calls/, one Markdown
  * file per call named by its quarter's bucket month ("2026-05.md"; the
  * buckets are in kai-workspace/F9/f9-earnings-call-naming-convention.md),
  * plus an optional index.md listing the source pages. Moved there from the

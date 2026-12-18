@@ -1,3 +1,4 @@
+import { f9CompaniesRootBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { clearAll, getAllFilePaths } from '@/services/lego_blocks/integrations/dbBlock'
@@ -8,6 +9,7 @@ import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 import { readWebullExecutionOverviewBlock } from '@/personal_extension/services/lego_blocks/integrations/webullExecutionStorageBlock'
 
 const ROOT = 'exec'
+const COMPANIES = f9CompaniesRootBlock(ROOT)
 
 /** A read-only vault over a path -> text map. Earlier folders answer later, so reading order cannot give the list its order. */
 function vaultBlock(files: Map<string, string>) {
@@ -51,16 +53,16 @@ describe('readWebullExecutionOverviewBlock', () => {
   beforeEach(async () => {
     await clearAll()
     files = new Map([
-      [`${ROOT}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\n---\n'],
-      [`${ROOT}/MMM/MMM-index.md`, '---\nignored: true\n---\n'],
-      [`${ROOT}/NNN/NNN-index.md`, '---\nignored: yes\n---\n'],
-      [`${ROOT}/BBB/prices.csv`, 'date,close\n'],
-      [`${ROOT}/AAA/AAA-index.md`, [
+      [`${COMPANIES}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\n---\n'],
+      [`${COMPANIES}/MMM/MMM-index.md`, '---\nignored: true\n---\n'],
+      [`${COMPANIES}/NNN/NNN-index.md`, '---\nignored: yes\n---\n'],
+      [`${COMPANIES}/BBB/prices.csv`, 'date,close\n'],
+      [`${COMPANIES}/AAA/AAA-index.md`, [
         '---', 'id: AAA-index', 'strategy_notes: hold', 'related_idea_ids: [one, two]', 'program_group: group-a',
         'valuation_note_path: /notes/value.md', 'company_pdf_report_path: reports/a.pdf', '---', 'Body', '',
       ].join('\n')],
-      [`${ROOT}/AAA/positions/p1.md`, position('p1')],
-      [`${ROOT}/AAA/archived_positions/p2.md`, position('p2')],
+      [`${COMPANIES}/AAA/positions/p1.md`, position('p1')],
+      [`${COMPANIES}/AAA/archived_positions/p2.md`, position('p2')],
     ])
   })
 
@@ -70,7 +72,7 @@ describe('readWebullExecutionOverviewBlock', () => {
     const { positions, ...company } = overview.companies[0]
     expect(company).toEqual({
       companyTicker: 'AAA',
-      indexFilePath: `${ROOT}/AAA/AAA-index.md`,
+      indexFilePath: `${COMPANIES}/AAA/AAA-index.md`,
       indexId: 'AAA-index',
       strategyNotes: 'hold',
       relatedIdeaIds: ['one', 'two'],
@@ -86,10 +88,10 @@ describe('readWebullExecutionOverviewBlock', () => {
   it('shows what is on disk now, whatever the cache holds', async () => {
     const { fs } = vaultBlock(files)
     await readWebullExecutionOverviewBlock(ROOT, fs)
-    files.set(`${ROOT}/BBB/BBB-index.md`, '---\nid: BBB-index\n---\n')
-    files.set(`${ROOT}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\nstrategy_notes: changed\n---\n')
-    files.set(`${ROOT}/MMM/MMM-index.md`, '---\nid: MMM-index\n---\n')
-    await cacheBlock(`${ROOT}/ZZZ/ZZZ-index.md`, '---\ntype: epic\nkey: old\ntitle: old\nstrategy_notes: old\n---\n')
+    files.set(`${COMPANIES}/BBB/BBB-index.md`, '---\nid: BBB-index\n---\n')
+    files.set(`${COMPANIES}/ZZZ/ZZZ-index.md`, '---\nid: zzz-own-id\nstrategy_notes: changed\n---\n')
+    files.set(`${COMPANIES}/MMM/MMM-index.md`, '---\nid: MMM-index\n---\n')
+    await cacheBlock(`${COMPANIES}/ZZZ/ZZZ-index.md`, '---\ntype: epic\nkey: old\ntitle: old\nstrategy_notes: old\n---\n')
     const after = await readWebullExecutionOverviewBlock(ROOT, fs)
     expect(after.companies.map(c => c.companyTicker)).toEqual(['AAA', 'BBB', 'MMM', 'ZZZ'])
     expect(after.companies[3].strategyNotes).toBe('changed')
@@ -97,17 +99,17 @@ describe('readWebullExecutionOverviewBlock', () => {
 
   it('lists every position on disk when the cache holds only one of them', async () => {
     const full = (id: string, symbol: string, more = '') => `---\nid: ${id}\nkey: ${id}\ntitle: ${id}\ntype: epic\nstatus: taken\ncompany_ticker: AAA\nsymbol: ${symbol}\nquantity: '3'\ncost: '1.50'\ntags: [one]\n${more}---\nNotes\n`
-    files.delete(`${ROOT}/AAA/positions/p1.md`)
-    files.set(`${ROOT}/AAA/positions/b.md`, full('b', 'SYM10'))
-    files.set(`${ROOT}/AAA/positions/a.md`, full('a', 'SYM2'))
-    files.set(`${ROOT}/AAA/archived_positions/p2.md`, full('p2', 'SYM1'))
-    files.set(`${ROOT}/ZZZ/positions/z.md`, full('z', 'SYM3', 'related_nodes: [x]\n'))
+    files.delete(`${COMPANIES}/AAA/positions/p1.md`)
+    files.set(`${COMPANIES}/AAA/positions/b.md`, full('b', 'SYM10'))
+    files.set(`${COMPANIES}/AAA/positions/a.md`, full('a', 'SYM2'))
+    files.set(`${COMPANIES}/AAA/archived_positions/p2.md`, full('p2', 'SYM1'))
+    files.set(`${COMPANIES}/ZZZ/positions/z.md`, full('z', 'SYM3', 'related_nodes: [x]\n'))
     const { fs } = vaultBlock(files)
     const fromDisk = await readWebullExecutionOverviewBlock(ROOT, fs)
     expect(fromDisk.companies.map(c => c.positions.map(p => p.fileName))).toEqual([['p2.md', 'a.md', 'b.md'], ['z.md']])
 
     // An older copy of one position gets into the cache
-    const path = `${ROOT}/AAA/positions/a.md`
+    const path = `${COMPANIES}/AAA/positions/a.md`
     await cacheBlock(path, full('a', 'SYM2').replace("quantity: '3'", "quantity: '1'"))
     expect([...await getAllFilePaths()]).toEqual([path])
     expect(await readWebullExecutionOverviewBlock(ROOT, fs)).toEqual(fromDisk)
