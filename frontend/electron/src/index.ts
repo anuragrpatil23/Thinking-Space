@@ -176,6 +176,7 @@ import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcr
 import {
   listNativeAiSessionsBlock,
   readNativeAiSessionSinceBlock,
+  readNativeAiSessionPieceBlock,
   readNativeAiSessionBetweenBlock,
   readNativeAiSessionBlock,
   readNativeAiRootsBlock,
@@ -2309,24 +2310,10 @@ ipcMain.handle('vault:exists', async (_event, vaultRoot: string, relPath: string
 ipcMain.handle('nativeAiSessions:list', async () => {
   return listNativeAiSessionsBlock();
 });
-ipcMain.handle(
-  'nativeAiSessions:read',
-  async (_event, source: NativeAiSource, relPath: string) => {
-    return readNativeAiSessionBlock(source, relPath);
-  },
-);
-ipcMain.handle(
-  'nativeAiSessions:readBetween',
-  async (_event, source: NativeAiSource, relPath: string, startMs: number, endMs: number) => {
-    return readNativeAiSessionBetweenBlock(source, relPath, startMs, endMs);
-  },
-);
-ipcMain.handle(
-  'nativeAiSessions:readSince',
-  async (_event, source: NativeAiSource, relPath: string, sinceMs: number) => {
-    return readNativeAiSessionSinceBlock(source, relPath, sinceMs);
-  },
-);
+ipcMain.handle('nativeAiSessions:read', async (_event, source: NativeAiSource, relPath: string) => readNativeAiSessionBlock(source, relPath));
+ipcMain.handle('nativeAiSessions:readPiece', async (_event, source: NativeAiSource, relPath: string, offset: number) => readNativeAiSessionPieceBlock(source, relPath, offset));
+ipcMain.handle('nativeAiSessions:readBetween', async (_event, source: NativeAiSource, relPath: string, startMs: number, endMs: number) => readNativeAiSessionBetweenBlock(source, relPath, startMs, endMs));
+ipcMain.handle('nativeAiSessions:readSince', async (_event, source: NativeAiSource, relPath: string, sinceMs: number) => readNativeAiSessionSinceBlock(source, relPath, sinceMs));
 ipcMain.handle('nativeAiSessions:getRoots', async () => {
   return readNativeAiRootsBlock();
 });

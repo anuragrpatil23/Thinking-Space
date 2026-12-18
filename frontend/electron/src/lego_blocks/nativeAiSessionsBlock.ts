@@ -16,6 +16,8 @@ import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 
+import { readTranscriptPieceBlock } from './transcriptPieceBlock';
+
 export type NativeAiSource = 'claude' | 'codex';
 
 export interface NativeSessionEntry {
@@ -223,6 +225,18 @@ export async function readNativeAiSessionBlock(
   const abs = safeResolveBlock(source, relPath);
   if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
   return fsPromises.readFile(abs, 'utf-8');
+}
+
+/** One piece of a transcript, cut at a line's end (`readTranscriptPieceBlock`): what a full read gives, a
+ *  piece at a time, so neither side holds a large transcript whole. Same root lock as a full read. */
+export async function readNativeAiSessionPieceBlock(
+  source: NativeAiSource,
+  relPath: string,
+  offset: number,
+): Promise<{ text: string; next: number | null }> {
+  const abs = safeResolveBlock(source, relPath);
+  if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
+  return readTranscriptPieceBlock(abs, offset);
 }
 
 /** How far back a read-since may go, whatever the window: a session writing enormous amounts can't fill memory. */
