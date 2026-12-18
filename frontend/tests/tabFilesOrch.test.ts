@@ -133,3 +133,25 @@ describe('tab files', () => {
     await expect(hashTabFileOrch(TAB, 'journal/a.md')).rejects.toThrow(/not in one of this tab's folders/)
   })
 })
+
+describe('saving dropped files', () => {
+  it('saves them unchanged, never over another file, and says what happened to each', async () => {
+    const { saveTabFilesOrch } = await import('@/services/orchestrators/tabFilesOrch')
+    await vault.fs.writeBytes('Money/inbox/note.pdf', pdfLike(10))
+    const saved = await saveTabFilesOrch(TAB, 'Money/inbox', [
+      { name: 'note.pdf', bytes: pdfLike(10) },
+      { name: 'note.pdf', bytes: pdfLike(12) },
+      { name: '../../escape.pdf', bytes: pdfLike(3) },
+      { name: 'statement.xlsx', bytes: pdfLike(20) },
+    ])
+    expect(saved.map(file => [file.path, file.outcome])).toEqual([
+      ['Money/inbox/note.pdf', 'already-there'],
+      ['Money/inbox/note (2).pdf', 'renamed'],
+      ['Money/inbox/escape.pdf', 'saved'],
+      ['Money/inbox/statement.xlsx', 'saved'],
+    ])
+    expect(vault.binary.get('Money/inbox/note.pdf')!.length).toBe(10)
+    expect(sha(vault.binary.get('Money/inbox/note (2).pdf')!)).toBe(sha(pdfLike(12)))
+    await expect(saveTabFilesOrch(TAB, 'journal', [])).rejects.toThrow(/not in one of this tab's folders/)
+  })
+})

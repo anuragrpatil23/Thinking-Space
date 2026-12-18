@@ -129,7 +129,8 @@ export {
   type TabUnreadableFileBlock,
 } from '@/services/orchestrators/tabDataOrch'
 export { useTabRecordsBlock, type UseTabRecordsBlock } from '@/components/lego_blocks/hooks/useTabRecordsBlock'
-export { listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock } from '@/services/orchestrators/tabFilesOrch'
+export { listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, saveTabFilesOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
+export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'
 export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 export {
   readTabPdfTextOrch,

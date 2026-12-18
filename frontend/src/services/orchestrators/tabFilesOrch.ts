@@ -93,3 +93,65 @@ export async function moveTabFileOrch(tab: string, from: string, to: string): Pr
   await fs.delete(source)
   if (await fs.exists(source)) throw new Error(`"${from}" was copied to "${to}", but the original could not be removed.`)
 }
+
+export interface TabSavedFileBlock {
+  /** The name it came with. */
+  name: string
+  /** Where it is now, vault-relative; null when it was not saved. */
+  path: string | null
+  /** `saved`; `renamed` (another file had its name, so it got " (2)"); `already-there` (the same file was); `failed`. */
+  outcome: 'saved' | 'renamed' | 'already-there' | 'failed'
+  reason?: string
+}
+
+const withNumber = (name: string, n: number): string => {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`
+}
+
+/** A file name as it may be kept: no folders, nothing hidden, no characters Windows refuses. */
+function safeFileName(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? ''
+  const clean = [...base].map(char => (char.charCodeAt(0) < 0x20 || '<>:"|?*'.includes(char) ? '_' : char)).join('').replace(/^\.+/, '').trim()
+  return clean || 'file'
+}
+
+/**
+ * Save files the person dropped or picked into one of the tab's folders, byte
+ * for byte. Never writes over anything: a file identical to one already there
+ * is left as it is (`already-there`), and one whose name is taken by a
+ * different file is saved as "name (2).pdf" (`renamed`). Says what happened
+ * to each.
+ */
+export async function saveTabFilesOrch(tab: string, folder: string, files: Array<{ name: string; bytes: Uint8Array }>): Promise<TabSavedFileBlock[]> {
+  const target = inside(tab, folder, 'Folder')
+  const fs = getVaultFS()
+  if (!(await fs.exists(target).catch(() => false))) await fs.mkdir(target)
+  const out: TabSavedFileBlock[] = []
+  for (const file of files) {
+    const name = safeFileName(file.name)
+    try {
+      const hash = await sha256Hex(file.bytes)
+      let path = `${target}/${name}`
+      let n = 1
+      let outcome: TabSavedFileBlock['outcome'] = 'saved'
+      while (await fs.exists(path)) {
+        if (await sha256Hex(await fs.readBytes(path)).catch(() => null) === hash) {
+          outcome = 'already-there'
+          break
+        }
+        n += 1
+        path = `${target}/${withNumber(name, n)}`
+        outcome = 'renamed'
+      }
+      if (outcome !== 'already-there') {
+        await fs.writeBytes(path, file.bytes)
+        if (await sha256Hex(await fs.readBytes(path)) !== hash) throw new Error('the saved copy does not match')
+      }
+      out.push({ name: file.name, path, outcome })
+    } catch (error) {
+      out.push({ name: file.name, path: null, outcome: 'failed', reason: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  return out
+}
