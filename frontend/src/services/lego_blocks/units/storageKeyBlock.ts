@@ -20,6 +20,7 @@ export const STORAGE_KEYS = {
   appShellTabs: 'ltm-app-shell-tabs',
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
   sampleTabsShown: 'ltm-sample-tabs-shown',
+  explorerNumbersShown: 'ltm-explorer-numbers-shown',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
   thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',

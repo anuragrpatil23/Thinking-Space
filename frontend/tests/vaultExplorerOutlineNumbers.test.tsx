@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 import { EXPLORER_PERSISTENCE_PREFIX } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
+import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
 
 const entry = (file: string) => ({ file })
 const LISTINGS = {
@@ -59,7 +60,15 @@ describe('explorer number badges', () => {
     ])
   })
 
-  it.each(['compact', 'tree'] as const)('also numbers the folder someone is in, in the %s view', async viewMode => {
+  it.each(['compact', 'tree'] as const)('leaves the folder someone is in unnumbered by default, in the %s view', async viewMode => {
+    expect((await rowsBlock(viewMode, 'plain')).filter(([path]) => path?.startsWith('plain/'))).toEqual([
+      ['plain/a.md', null],
+      ['plain/b.md', null],
+    ])
+  })
+
+  it.each(['compact', 'tree'] as const)('also numbers the folder someone is in when Settings turns it on, in the %s view', async viewMode => {
+    setExplorerNumbersShownBlock(true)
     expect(await rowsBlock(viewMode, 'plain')).toEqual([
       ['mapped/_map.md', null],
       ['mapped/two.md', '1'],

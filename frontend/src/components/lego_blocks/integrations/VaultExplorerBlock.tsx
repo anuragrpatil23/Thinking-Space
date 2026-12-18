@@ -2,6 +2,7 @@ import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEven
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import ExcalidrawIcon from '@/components/lego_blocks/units/ExcalidrawIconBlock'
 import {
   Captions,
@@ -361,6 +362,7 @@ function VaultExplorerBlockInner({
   const [infoPanelLoading, setInfoPanelLoading] = useState(false)
   // Count-strip toggle: restrict the tree to the latest session's touched files.
   const [telemetryFilterOn, setTelemetryFilterOn] = useState(false)
+  const numbersShown = useExplorerNumbersShownBlock()
   // Which recent AI session the dots/filter describe; null = all of them.
   const [telemetrySessionKey, setTelemetrySessionKey] = useState<string | null>(null)
   const [telemetryListOpen, setTelemetryListOpen] = useState(false)
@@ -1190,7 +1192,7 @@ function VaultExplorerBlockInner({
         )
       }
 
-      const isNumbered = !filterActive && !telemetryFilterOn && path !== '' && path === numberedFolderBlock(
+      const isNumbered = numbersShown && !filterActive && !telemetryFilterOn && path !== '' && path === numberedFolderBlock(
         selectedFolderPath,
         folder => isExpanded(folder),
         folder => {
@@ -1621,6 +1623,7 @@ function VaultExplorerBlockInner({
       activeTelemetry,
       describeTelemetryTouch,
       telemetryFilterOn,
+      numbersShown,
       toggleFolder,
       viewMode,
     ],

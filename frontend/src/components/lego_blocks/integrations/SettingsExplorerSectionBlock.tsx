@@ -1,4 +1,7 @@
 import { cn } from '@/lib/utils'
+import { Switch } from '@/components/lego_blocks/units/ui/switch'
+import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
+import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
@@ -37,6 +40,7 @@ export default function SettingsExplorerSectionBlock({
   onUpdateExplorerColorRule: (ruleId: string, patch: Partial<ExplorerFolderColorPreferenceBlock>) => void
   selectionColor: string
 }) {
+  const numbersShown = useExplorerNumbersShownBlock()
   return (
     <>
     <>
@@ -83,6 +87,18 @@ export default function SettingsExplorerSectionBlock({
                 Reset
               </button>
             </>
+          )}
+        />
+        <SettingsRowBlock
+          as="label"
+          label="Number the open folder's items"
+          description="Puts 1, 2, 3 … on the folders and files inside the folder you have open."
+          control={(
+            <Switch
+              checked={numbersShown}
+              onCheckedChange={setExplorerNumbersShownBlock}
+              aria-label="Number the open folder's items"
+            />
           )}
         />
       </SettingsGroupBlock>
