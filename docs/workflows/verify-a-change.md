@@ -37,3 +37,12 @@ If you changed **any import graph**: `BUILD_TARGET=electron npx vite build` and 
 
 Commits follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`: scoped subject, body = the final
 task output verbatim.
+
+## Seeing it run: the web app or a ship, never a dev Electron
+
+**Never launch a development Electron** (`electron .`, the `Electron.app` under `node_modules`, a contained `run-app` with its own user data). It shows up in the person's Dock as a second Thinking Space, and he cannot tell which one is real (Anurag, 2026-12-18). There are two ways to see a change run:
+
+- **The web app**: the dev server (`./build.sh dev`, `/thinking-space/`), or the same in a headless browser for screenshots and measurements, with no window on his screen.
+- **A ship**: `./scripts/checkpoint-ship.sh`, and only when he says to ship. It replaces the one installed app.
+
+A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). After a config change, restart it.
