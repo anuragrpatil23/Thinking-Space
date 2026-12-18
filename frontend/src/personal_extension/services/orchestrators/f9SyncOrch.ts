@@ -19,6 +19,7 @@
 // Nothing runs on a timer. The app asks for what is due when it comes to the
 // front (useF9AppSyncBlock); everything else is asked for by a person.
 
+import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import { readWebullExecutionSettingsOrch } from './webullExecutionSettingsOrch'
@@ -183,7 +184,7 @@ type QueuedBlock = F9SyncItemBlock & { byHand: boolean; again: boolean }
 export function createF9SyncOrch(deps: F9SyncDepsBlock) {
   const datasets = new Map<string, F9SyncDatasetBlock>()
   let roster: F9SyncRosterBlock = async (root, yours) =>
-    [...yours].sort().map(ticker => ({ ticker, yours: true, folder: `${root}/${ticker}`, pricesRoot: root }))
+    [...yours].sort().map(ticker => ({ ticker, yours: true, folder: f9CompanyFolderBlock(root, ticker), pricesRoot: f9CompaniesRootBlock(root) }))
 
   // -- What is known -----------------------------------------------------------
   let root: string | null = null

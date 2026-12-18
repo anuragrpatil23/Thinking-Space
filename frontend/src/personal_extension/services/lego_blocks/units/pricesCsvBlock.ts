@@ -1,3 +1,4 @@
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 // A company's daily prices, kept by the app: <executionRoot>/<TICKER>/prices.csv,
 // one row per trading day, in the columns the old backfill script wrote (so
 // everything that reads the file keeps working):
@@ -125,5 +126,5 @@ export function lastCloseBlock(csv: string | null): { date: string; close: numbe
 }
 
 export function pricesCsvPathBlock(executionRoot: string, ticker: string): string {
-  return `${executionRoot.replace(/\/+$/, '')}/${ticker.toUpperCase()}/prices.csv`
+  return `${f9CompanyFolderBlock(executionRoot, ticker)}/prices.csv`
 }

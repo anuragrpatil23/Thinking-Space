@@ -12,6 +12,7 @@
 // its newest call is recent. A file is never overwritten: the vault's copy may
 // be a longer transcript.
 
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/orchestrators/storageOrch'
@@ -78,7 +79,7 @@ async function syncBlock(executionRoot: string, ticker: string): Promise<Earning
   if (!earningsCallsAvailableOrch() || !api?.earningsCallsList || !api.earningsCallGet) {
     return { ticker, outcome: 'error', error: 'Earnings calls are fetched from the desktop app only.' }
   }
-  const folder = `${executionRoot}/${ticker}/${EARNINGS_CALLS_FOLDER_NAME_BLOCK}`
+  const folder = `${f9CompanyFolderBlock(executionRoot, ticker)}/${EARNINGS_CALLS_FOLDER_NAME_BLOCK}`
   const names = await listFolderEntries(folder).then(e => e.files).catch(() => [] as string[])
   const saved = new Set(names.filter(n => /^\d{4}-\d{2}\.md$/.test(n)).map(n => n.slice(0, 7)))
   const files: WebullResearchFileBlock[] = [...saved].map(month => ({ path: `${folder}/${month}.md`, name: month, dateKey: parseResearchDateKeyBlock(`${month}.md`) }))

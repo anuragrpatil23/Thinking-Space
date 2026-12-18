@@ -3,6 +3,7 @@
 // (ValueLine reports, earnings calls, launches, thoughts) under
 // "Thoughts, Predictions, launches and Postmortem". Read-only.
 
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { parsePriceBandsBlock, type PriceBandsBlock } from '../units/priceBandsBlock'
 import { getFileContent, listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
 import { parseWebullStudyRecordBlock, type WebullStudyRecordBlock } from '../units/webullStudyRecordBlock'
@@ -58,7 +59,7 @@ async function readTextBlock(path: string): Promise<string | null> {
 
 async function findStudyRecordBlock(executionRoot: string, ticker: string): Promise<WebullStudyRecordBlock | null> {
   // Held companies keep the study in their own folder; watch-only ones under watchlist/<ticker>/.
-  for (const folder of [`${executionRoot}/${ticker}`, `${executionRoot}/watchlist/${ticker.toLowerCase()}`]) {
+  for (const folder of [f9CompanyFolderBlock(executionRoot, ticker), `${executionRoot}/watchlist/${ticker.toLowerCase()}`]) {
     const { files } = await listFolderEntries(folder).catch(() => EMPTY_ENTRIES_BLOCK)
     const expected = `${ticker.toLowerCase()}-study.md`
     const fileName = files.find(f => f.toLowerCase() === expected) ?? files.find(f => f.toLowerCase().endsWith('-study.md'))
@@ -125,7 +126,7 @@ export async function loadWebullCompanyDossierBlock(params: {
 }): Promise<WebullCompanyDossierBlock> {
   const executionRoot = params.executionRoot.trim().replace(/\/+$/, '')
   const ticker = params.ticker.trim().toUpperCase()
-  const companyFolder = `${executionRoot}/${ticker}`
+  const companyFolder = f9CompanyFolderBlock(executionRoot, ticker)
   const researchRoot = `${executionRoot.replace(/\/[^/]+$/, '')}/${WEBULL_RESEARCH_FOLDER_NAME_BLOCK}`
   const warnings: string[] = []
 

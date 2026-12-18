@@ -1,3 +1,4 @@
+import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closedPositionsBlock } from '@/personal_extension/services/lego_blocks/units/webullClosedPositionsBlock'
 import { privateSetCompanyIgnoredBlock as setCompanyIgnoredBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
@@ -1290,7 +1291,7 @@ export default function WebullWorkspaceBlock({
           parentUuid: parentProgramUuid,
           parentType: 'program',
           filePath: executionRoot
-            ? `${executionRoot}/${companyTicker}/${positionsSubdir}/${fileName}`
+            ? `${f9CompanyFolderBlock(executionRoot, companyTicker)}/${positionsSubdir}/${fileName}`
             : `webull/${companyTicker}/${positionsSubdir}/${fileName}`,
           projectRoot: executionRoot ?? 'webull-execution',
           description: undefined,
@@ -1417,7 +1418,7 @@ export default function WebullWorkspaceBlock({
         parent: programUuid,
         parentUuid: programUuid,
         parentType: 'program',
-        filePath: `${root}/${companyTicker}/archived_positions/${row.fileName}`,
+        filePath: `${f9CompanyFolderBlock(root, companyTicker)}/archived_positions/${row.fileName}`,
         projectRoot: executionRoot ?? 'webull-execution',
         tags: normalizeTagListBlock(['webull', 'execution', companyTicker.toLowerCase(), ...(position.tags ?? [])]),
         projectPresetTags: normalizeTagListBlock(position.projectPresetTags ?? []),
@@ -1822,7 +1823,7 @@ export default function WebullWorkspaceBlock({
     // A closed row carries its own file; an open one is found through the table
     const markPath = metadata.webull_position_status === 'archived' && metadata.webull_closed_on !== undefined
       ? node.filePath ?? null
-      : ref && root ? `${root}/${ref.companyTicker}/positions/${ref.fileName}` : null
+      : ref && root ? `${f9CompanyFolderBlock(root, ref.companyTicker)}/positions/${ref.fileName}` : null
     return (
       <>
         <span className="block">
@@ -3295,9 +3296,9 @@ export default function WebullWorkspaceBlock({
         const root = executionRoot?.replace(/\/+$/, '')
         if (!PositionPanel || !root) return null
         const ref = detailPanelPositionRef
-        const path = positionPanelPath ?? (detailPanelNode && ref ? `${root}/${ref.companyTicker}/positions/${ref.fileName}` : null)
+        const path = positionPanelPath ?? (detailPanelNode && ref ? `${f9CompanyFolderBlock(root, ref.companyTicker)}/positions/${ref.fileName}` : null)
         if (!path) return null
-        const ticker = path.slice(root.length + 1).split('/')[0]
+        const ticker = path.slice(f9CompaniesRootBlock(root).length + 1).split('/')[0]
         return (
           <Suspense fallback={null}>
             <PositionPanel

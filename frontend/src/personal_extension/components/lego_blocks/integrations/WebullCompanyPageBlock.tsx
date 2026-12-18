@@ -1,3 +1,4 @@
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { useAppWorkAttentionBlock } from '@/components/lego_blocks/hooks/shared/useAppWorkAttentionBlock'
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
@@ -574,7 +575,7 @@ export default function WebullCompanyPageBlock({
   const { record: trackRecord, reportPath } = useWebullTrackRecordBlock(executionRoot, ticker)
   const syncedPrice = useSyncedPriceBlock(executionRoot, ticker)
   // Time studying the company is filed in its folder.
-  const workRef = useAppWorkAttentionBlock(executionRoot ? `${executionRoot}/${ticker.toUpperCase()}/company` : null, `${ticker.toUpperCase()} company page`)
+  const workRef = useAppWorkAttentionBlock(executionRoot ? `${f9CompanyFolderBlock(executionRoot, ticker)}/company` : null, `${ticker.toUpperCase()} company page`)
   const [privateChartBands, setPrivateChartBands] = useState<TimedPriceBandBlock[]>([])
   const [positionsTab, setPositionsTab] = useState<'open' | 'closed'>('open')
   const [priceWindow, setPriceWindow] = useState<PriceWindowBlock>('2y')
@@ -722,7 +723,7 @@ export default function WebullCompanyPageBlock({
         ) : chartPoints.length > 1 ? (
           <div
             className="flex min-h-[260px] flex-1"
-            onContextMenu={(event) => { if (executionRoot && ticker) openFileCopyMenuBlock(event, { kind: 'file', path: `${executionRoot.replace(/\/+$/, '')}/${ticker}/prices.csv` }) }}
+            onContextMenu={(event) => { if (executionRoot && ticker) openFileCopyMenuBlock(event, { kind: 'file', path: `${f9CompanyFolderBlock(executionRoot, ticker)}/prices.csv` }) }}
           >
             <F9PriceChartBlock points={chartPoints} range={range} bands={dossier?.bands?.bands ?? []} timedBands={privateChartBands} />
           </div>
@@ -861,7 +862,7 @@ export default function WebullCompanyPageBlock({
         )}
 
         {dossier && (dossier.researchFolderPath || reports.length > 0 || dossier.earningsCalls.length > 0 || dossier.filings.length > 0 || dossier.optionMonths.length > 0 || valueLine.available) && (
-          <ResearchPanelBlock reports={reports} calls={dossier.earningsCalls} filings={dossier.filings} annualReports={dossier.annualReports} optionMonths={dossier.optionMonths} companyFolder={executionRoot && ticker ? `${executionRoot.replace(/\/+$/, '')}/${ticker}` : null} ticker={ticker} callsSync={callsSync} groups={dossier.researchGroups} valueLine={valueLine} onOpenFile={onOpenFile} />
+          <ResearchPanelBlock reports={reports} calls={dossier.earningsCalls} filings={dossier.filings} annualReports={dossier.annualReports} optionMonths={dossier.optionMonths} companyFolder={executionRoot && ticker ? f9CompanyFolderBlock(executionRoot, ticker) : null} ticker={ticker} callsSync={callsSync} groups={dossier.researchGroups} valueLine={valueLine} onOpenFile={onOpenFile} />
         )}
       </aside>
     </div>

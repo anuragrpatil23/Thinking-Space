@@ -5,6 +5,7 @@
 // They live in the vault, not in this computer's storage, so every device
 // knows what has already been fetched and none fetches it twice.
 
+import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { F9SyncFactsBlock, F9SyncLedgerBlock } from '../units/f9SyncPlanBlock'
 
@@ -60,8 +61,8 @@ export function writeF9SyncFactsBlock(root: string, facts: Record<string, F9Sync
 /** Companies with a folder of their own in F9-execution that already holds prices. */
 export async function f9TrackedTickersBlock(root: string): Promise<string[]> {
   const fs = getVaultFS()
-  const { folders } = await fs.list(trim(root)).catch(() => ({ folders: [] as string[] }))
+  const { folders } = await fs.list(f9CompaniesRootBlock(root)).catch(() => ({ folders: [] as string[] }))
   const names = folders.filter(n => TICKER.test(n))
-  const has = await Promise.all(names.map(n => fs.exists(`${trim(root)}/${n}/prices.csv`).catch(() => false)))
+  const has = await Promise.all(names.map(n => fs.exists(`${f9CompanyFolderBlock(root, n)}/prices.csv`).catch(() => false)))
   return names.filter((_, i) => has[i])
 }

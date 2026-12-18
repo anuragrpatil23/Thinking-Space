@@ -1,3 +1,4 @@
+import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import yaml from 'js-yaml'
 import {
@@ -317,7 +318,7 @@ export async function syncWebullExecutionStorageBlock(
   let totalPositions = 0
   const companyTickers = [...groupedRows.keys()].sort((a, b) => a.localeCompare(b))
   for (const ticker of companyTickers) {
-    const companyDir = joinPathBlock(executionRoot, ticker)
+    const companyDir = f9CompanyFolderBlock(executionRoot, ticker)
     const positionsDir = joinPathBlock(companyDir, 'positions')
     await ensureDirBlock(fs, companyDir)
     await ensureDirBlock(fs, positionsDir)
@@ -520,16 +521,17 @@ export async function readWebullExecutionOverviewBlock(
     }
   }
 
-  const listedRoot = await fs.list(executionRoot)
+  const companiesRoot = f9CompaniesRootBlock(executionRoot)
+  const listedRoot = await fs.list(companiesRoot).catch(() => ({ folders: [] as string[], files: [] as string[] }))
   const companies: WebullCompanyOverviewBlock[] = []
-  const positionsByCompany = await readPositionSummariesBlock(fs, listedRoot.folders.map(f => joinPathBlock(executionRoot, f)))
+  const positionsByCompany = await readPositionSummariesBlock(fs, listedRoot.folders.map(f => joinPathBlock(companiesRoot, f)))
 
   // The index files are read from disk, all at once: this folder is kept out of the app's cache
   // (webullExecutionSettingsOrch excludes it from indexing), so IndexedDB does not have them.
   const indexes = await Promise.all(listedRoot.folders.map(async (folder) => {
     const ticker = normalizeTickerBlock(folder)
     if (!ticker) return null
-    const companyDir = joinPathBlock(executionRoot, folder)
+    const companyDir = joinPathBlock(companiesRoot, folder)
     const indexFilePath = joinPathBlock(companyDir, `${ticker}-index.md`)
     if (!(await fs.exists(indexFilePath))) return null
     return { ticker, companyDir, indexFilePath, text: await fs.read(indexFilePath) }
@@ -639,7 +641,7 @@ async function readWebullPositionFolderBlock(executionRoot: string, companyTicke
   const fs = fsParam ?? getVaultFS()
   const ticker = normalizeTickerBlock(companyTicker)
   if (!ticker) return []
-  const dir = joinPathBlock(executionRoot, ticker, folder)
+  const dir = joinPathBlock(f9CompanyFolderBlock(executionRoot, ticker), folder)
   if (!(await fs.exists(dir))) return []
   const listed = await fs.list(dir)
   const out: WebullPositionSummaryBlock[] = []
@@ -666,8 +668,8 @@ export async function readWebullPositionDetailBlock(
     throw new Error(`Invalid company ticker: ${input.companyTicker}`)
   }
   const fileName = sanitizeFileNameBlock(input.fileName)
-  const activePath = joinPathBlock(executionRoot, ticker, 'positions', fileName)
-  const archivedPath = joinPathBlock(executionRoot, ticker, ARCHIVED_POSITIONS_DIR_NAME_BLOCK, fileName)
+  const activePath = joinPathBlock(f9CompanyFolderBlock(executionRoot, ticker), 'positions', fileName)
+  const archivedPath = joinPathBlock(f9CompanyFolderBlock(executionRoot, ticker), ARCHIVED_POSITIONS_DIR_NAME_BLOCK, fileName)
   // Try active first; fall back to archived so archived records can still be
   // opened/edited in the UI without separate code paths.
   const filePath = (await fs.exists(activePath)) ? activePath : archivedPath
@@ -689,7 +691,7 @@ export async function createWebullCompanyBlock(
   const executionRoot = resolveWebullExecutionRootForVaultBlock(input.executionFolderPath)
   const ticker = normalizeTickerBlock(input.companyTicker)
   if (!ticker) throw new Error(`Invalid company ticker: ${input.companyTicker}`)
-  const companyDir = joinPathBlock(executionRoot, ticker)
+  const companyDir = f9CompanyFolderBlock(executionRoot, ticker)
   const positionsDir = joinPathBlock(companyDir, 'positions')
   await ensureDirBlock(fs, executionRoot)
   await ensureDirBlock(fs, companyDir)
@@ -722,7 +724,7 @@ export async function createWebullManualPositionBlock(
     fs,
   })
   const executionRoot = resolveWebullExecutionRootForVaultBlock(input.executionFolderPath)
-  const companyDir = joinPathBlock(executionRoot, ticker)
+  const companyDir = f9CompanyFolderBlock(executionRoot, ticker)
   const positionsDir = joinPathBlock(companyDir, 'positions')
   const existingRecords = await readExistingPositionRecordsBlock(fs, positionsDir)
   const existingById = new Map(existingRecords.map((record) => [record.id, record]))
@@ -903,7 +905,7 @@ export async function updateWebullCompanyOverlayBlock(
   const ticker = normalizeTickerBlock(input.companyTicker)
   if (!ticker) throw new Error(`Invalid company ticker: ${input.companyTicker}`)
 
-  const companyDir = joinPathBlock(executionRoot, ticker)
+  const companyDir = f9CompanyFolderBlock(executionRoot, ticker)
   const indexFilePath = joinPathBlock(companyDir, `${ticker}-index.md`)
   if (!(await fs.exists(indexFilePath))) {
     await createWebullCompanyBlock({
@@ -1363,7 +1365,7 @@ async function refreshCompanyIndexFromPositionsBlock(input: {
   const executionRoot = resolveWebullExecutionRootForVaultBlock(input.executionFolderPath)
   const ticker = normalizeTickerBlock(input.companyTicker)
   if (!ticker) return
-  const companyDir = joinPathBlock(executionRoot, ticker)
+  const companyDir = f9CompanyFolderBlock(executionRoot, ticker)
   const positionsDir = joinPathBlock(companyDir, 'positions')
   const records = await readExistingPositionRecordsBlock(fs, positionsDir)
   await upsertCompanyIndexBlock({

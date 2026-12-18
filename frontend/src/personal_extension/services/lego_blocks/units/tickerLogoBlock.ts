@@ -2,6 +2,7 @@
 // otherwise fetch from parqet's CDN and cache once. Parqet serves SVG by
 // default and PNG isn't always honored, so we accept either format.
 
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 const PARQET_BASE_BLOCK = 'https://assets.parqet.com/logos/symbol'
@@ -18,8 +19,7 @@ const failedKeysBlock = new Set<string>()
 
 function tickerLogoDirBlock(executionRoot: string, ticker: string): { dir: string; baseName: string } {
   const upper = ticker.toUpperCase()
-  const root = executionRoot.replace(/\/+$/, '')
-  return { dir: `${root}/${upper}`, baseName: `${upper}-logo` }
+  return { dir: f9CompanyFolderBlock(executionRoot, upper), baseName: `${upper}-logo` }
 }
 
 export function tickerLogoPathBlock(

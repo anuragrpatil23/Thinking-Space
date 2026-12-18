@@ -7,6 +7,7 @@
 // time through main's paced library session. The PDF lands in the vault, so
 // the phone gets it through sync.
 
+import { f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
@@ -85,7 +86,7 @@ export async function fetchValueLineIssueOrch(executionRoot: string, rawTicker: 
   const ticker = rawTicker.toUpperCase()
   const api = window.electronAPI
   if (!valueLineAvailableOrch() || !api?.libraryValueLineReport) throw new Error('Value Line is reached from the desktop app only.')
-  const path = `${executionRoot.replace(/\/+$/, '')}/${ticker}/${VALUE_LINE_FOLDER_NAME_BLOCK}/${valueLineFileNameBlock(issueDate)}`
+  const path = `${f9CompanyFolderBlock(executionRoot, ticker)}/${VALUE_LINE_FOLDER_NAME_BLOCK}/${valueLineFileNameBlock(issueDate)}`
   const { pdfBase64 } = await api.libraryValueLineReport({ ticker, issueDate, interactive: true })
   await getVaultFS().writeBytes(path, base64ToBytesBlock(pdfBase64))
   return path
@@ -108,7 +109,7 @@ async function syncBlock(executionRoot: string, ticker: string): Promise<ValueLi
   if (!valueLineAvailableOrch() || !api?.libraryValueLineIssues || !api.libraryValueLineReport) {
     return { ticker, outcome: 'error', error: 'Value Line is reached from the desktop app only.' }
   }
-  const folder = `${executionRoot}/${ticker}/${VALUE_LINE_FOLDER_NAME_BLOCK}`
+  const folder = `${f9CompanyFolderBlock(executionRoot, ticker)}/${VALUE_LINE_FOLDER_NAME_BLOCK}`
   const names = await listFolderEntries(folder).then(e => e.files).catch(() => [] as string[])
   const latest = latestValueLineFileBlock(folder, names)
   const plan = valueLinePlanBlock(latest, readChecksBlock()[ticker], new Date())
