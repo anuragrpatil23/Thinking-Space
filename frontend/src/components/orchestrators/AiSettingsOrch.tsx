@@ -127,10 +127,10 @@ export default function AiSettingsOrch() {
     return () => window.clearTimeout(t)
   }, [message])
 
-  const loadProviders = useCallback(async (options?: { forceBackendRefresh?: boolean }): Promise<boolean> => {
+  const loadProviders = useCallback(async (): Promise<boolean> => {
     setLoadingProviders(true)
     try {
-      const items = await listProvidersBlock({ forceBackendRefresh: !!options?.forceBackendRefresh })
+      const items = await listProvidersBlock()
       setProviders(items)
       const selection = resolveAiSelectionFromProvidersOrch(items)
       setSelectedProvider(selection?.provider ?? null)
@@ -242,7 +242,7 @@ export default function AiSettingsOrch() {
   const onHardRefreshProviders = async () => {
     setHardRefreshingProviders(true)
     try {
-      if (await loadProviders({ forceBackendRefresh: true })) say('Provider status refreshed from the backend.')
+      if (await loadProviders()) say('Provider status read again.')
     } finally {
       setHardRefreshingProviders(false)
     }
@@ -502,13 +502,13 @@ export default function AiSettingsOrch() {
             </SettingsGroupBlock>
           )}
 
-          <SettingsGroupBlock heading="Backend">
+          <SettingsGroupBlock heading="Providers">
             <SettingsRowBlock
-              label="Hard refresh"
-              description="Ask the backend for every provider's status again, past its cache."
+              label="Check again"
+              description="Read again which AI providers are signed in."
               control={(
                 <Button size="sm" variant="outline" disabled={loadingProviders || hardRefreshingProviders} onClick={() => { void onHardRefreshProviders() }}>
-                  {hardRefreshingProviders ? 'Refreshing…' : 'Hard refresh'}
+                  {hardRefreshingProviders ? 'Checking…' : 'Check again'}
                 </Button>
               )}
             />
