@@ -9,7 +9,6 @@ import {
 import { preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
 import { PRELOADED_PAGES } from '@/components/lego_blocks/units/appPagesBlock'
 
-import { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
 import { isPersonalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
 import { Tooltip, TooltipContent, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
 import VaultSetup from './components/orchestrators/VaultSetupOrch'
@@ -44,11 +43,9 @@ import {
   setNavRailHomePositionBlock,
   type NavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
-import { useNativeTopChromeBlock } from './components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
 import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
 import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
@@ -113,23 +110,7 @@ import {
 import {
   organizerSidebarChromeBlock,
 } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
-import {
-  getTopChromeAppearanceBlock,
-  TOP_CHROME_APPEARANCE_EVENT_BLOCK,
-  type TopChromeAppearanceStateBlock,
-} from '@/services/lego_blocks/units/topChromeAppearanceBlock'
-import {
-  getPageTopInsetBlock,
-  PAGE_TOP_INSET_EVENT_BLOCK,
-  type PageTopInsetModeBlock,
-  type PageTopInsetStateBlock,
-} from '@/services/lego_blocks/units/pageTopInsetBlock'
-import {
-  isNativeChromeImmersedBlock,
-  subscribeNativeChromeImmersionBlock,
-} from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
 import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
-import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import {
   webullSidebarChromeBlock,
 } from '@/personal_extension/services/lego_blocks/units/webullSidebarChromeBlock'
@@ -164,8 +145,9 @@ import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobil
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
 import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
+import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type SidebarChromeButtonConfig, type NavItem, type SyncPanelAnchor, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type SidebarChromeButtonConfig, type NavItem, type SyncPanelAnchor, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
@@ -297,48 +279,6 @@ function App() {
   // something is waiting on it, or a supervisor says it should be up.
   const aiEngineNeedsAttention = (aiEngineTone === 'waiting' || aiEngineTone === 'paused' || aiEngineTone === 'down')
     && (aiEngineStatus.running + aiEngineStatus.queued > 0 || aiEngineStatus.supervised)
-  const [nativeTopBarCollapsed, setNativeTopBarCollapsed] = useState(false)
-  const [nativeBottomBarCollapsed, setNativeBottomBarCollapsed] = useState(false)
-  const [nativeBottomBarHidden, setNativeBottomBarHidden] = useState(false)
-  // Fullscreen web overlays (Excalidraw focus mode etc.) hold an immersion
-  // lease; while one is active the native iOS chrome hides entirely so the
-  // overlay owns the screen, mirroring Electron focus mode.
-  const [nativeChromeImmersed, setNativeChromeImmersed] = useState(() => isNativeChromeImmersedBlock())
-  useEffect(() => subscribeNativeChromeImmersionBlock(setNativeChromeImmersed), [])
-  // Native dark signal = app-level dark theme OR a page-reported dark surface
-  // (Home's time-of-day night backdrop via topChromeAppearanceBlock). Forwarded
-  // to the iOS shell, which flips ONE root trait override — status glyphs,
-  // top scrim, drawer, and bottom chrome all adapt from that single switch.
-  const { resolvedColorMode } = useUIThemeBlock()
-  const [pageReportedDarkSurface, setPageReportedDarkSurface] = useState(() => getTopChromeAppearanceBlock().dark)
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<TopChromeAppearanceStateBlock>).detail
-      setPageReportedDarkSurface(Boolean(detail?.dark))
-    }
-    window.addEventListener(TOP_CHROME_APPEARANCE_EVENT_BLOCK, handler)
-    // Child effects run BEFORE parent effects: the page (e.g. HomeFlatOrch)
-    // dispatches its dark-surface state on mount before this listener exists.
-    // Re-sync from the block's snapshot so the initial dispatch isn't lost.
-    setPageReportedDarkSurface(getTopChromeAppearanceBlock().dark)
-    return () => window.removeEventListener(TOP_CHROME_APPEARANCE_EVENT_BLOCK, handler)
-  }, [])
-  const nativeTopBarDark = pageReportedDarkSurface || resolvedColorMode === 'dark'
-  // Pages that are card-white under the status bar (the document viewer on
-  // iPhone) ask for a paper-colored top inset here; same mount-order re-sync as
-  // the appearance signal above, since the publisher's effect runs before this
-  // listener binds.
-  const [pageTopInsetMode, setPageTopInsetMode] = useState<PageTopInsetModeBlock>(() => getPageTopInsetBlock().mode)
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<PageTopInsetStateBlock>).detail
-      setPageTopInsetMode(detail?.mode === 'paper' || detail?.mode === 'flush' ? detail.mode : 'default')
-    }
-    window.addEventListener(PAGE_TOP_INSET_EVENT_BLOCK, handler)
-    setPageTopInsetMode(getPageTopInsetBlock().mode)
-    return () => window.removeEventListener(PAGE_TOP_INSET_EVENT_BLOCK, handler)
-  }, [])
-  const pageWantsPaperTopInset = pageTopInsetMode === 'paper'
   const schedulerTimeoutRef = useRef<number | null>(null)
   const syncToolsRef = useRef<HTMLDivElement | null>(null)
   const topChromeMenuRef = useRef<HTMLDivElement | null>(null)
@@ -347,8 +287,6 @@ function App() {
   const appShellRef = useRef<HTMLDivElement | null>(null)
   const mainContentRef = useRef<HTMLElement | null>(null)
   const scrollbarActivityTimeoutRef = useRef<number | null>(null)
-  const nativeChromeScrollTargetRef = useRef<EventTarget | null>(null)
-  const nativeChromeLastScrollTopRef = useRef(0)
   const initialWindowContextRef = useRef<WindowContextBlock>(getWindowContextBlock())
   const [windowContext, setWindowContext] = useState<WindowContextBlock>(initialWindowContextRef.current)
   const currentRouteRef = useRef(currentRoute)
@@ -554,30 +492,6 @@ function App() {
     currentRouteRef.current = currentRoute
   }, [currentRoute])
 
-  const nativeTopDrawerActiveNavItemId = useMemo(() => {
-    if (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer') {
-      return '/thinking-organizer'
-    }
-
-    switch (location.pathname) {
-      case '/':
-      case '/thinking-space':
-      case '/new-thought':
-      case '/webull':
-      case '/reading':
-      case '/si-research':
-      case '/settings':
-        return location.pathname
-      case '/textbooks':
-        return '/reading'
-      case '/tools':
-      case '/ai/schedules':
-        return '/tools'
-      default:
-        if (isToolsShellRoute(location.pathname)) return '/tools'
-        return undefined
-    }
-  }, [location.pathname])
   const resolveWorkspaceNavigationRoute = useCallback((route: string) => (
     route === '/thinking-organizer' ? organizerNavRoute : route
   ), [organizerNavRoute])
@@ -592,14 +506,6 @@ function App() {
             : getTabLabel(tab.route, routeLabelByPath, webullTabLabel)),
     })),
     [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs, webullTabLabel],
-  )
-  const nativeTabItems = useMemo(
-    () => workspaceTabItems.map((tab) => ({
-      id: tab.id,
-      label: tab.label,
-      active: tab.id === activeWorkspaceTabId,
-    })),
-    [activeWorkspaceTabId, workspaceTabItems],
   )
 
   const shell = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
@@ -780,122 +686,6 @@ function App() {
     root.setProperty('--ltm-safe-bottom', `${bottomInset}px`)
     root.setProperty('--ltm-safe-left', `${leftInset}px`)
   }, [topInset, rightInset, bottomInset, leftInset])
-  const nativeSidebarControl = useMemo(() => {
-    // `enabled` drives the native iPhone chrome's side-panel button. Pages
-    // whose iPhone layout already handles the panel natively (Thinking Space
-    // explorer, Webull/F9, Thinking Organizer use list/detail mode) keep
-    // their kind for the desktop chrome but hide the native button.
-    if (showGoogleWorkspaceChromeControls) {
-      return {
-        kind: 'thinking-space-sidebar',
-        // iPhone list/detail layouts own the panel (button hidden); iPad
-        // runs the desktop-style split view, so the native chrome button is
-        // the toggle there.
-        enabled: layout.mode !== 'phone',
-        active: !thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-        label: thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showOrganizerSidebarChromeControl) {
-      return {
-        kind: 'organizer-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !organizerSidebarChromeState.collapsed,
-        label: organizerSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showWebullSidebarChromeControl) {
-      return {
-        kind: 'webull-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !webullSidebarChromeState.collapsed,
-        label: webullSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showSiResearchSidebarChromeControl) {
-      return {
-        kind: 'si-research-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !siResearchSidebarChromeState.collapsed,
-        label: siResearchSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showWorkspaceTabSidebarChromeControl) {
-      return {
-        kind: 'workspace-tab-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !workspaceTabSidebarChromeState.collapsed,
-        label: workspaceTabSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showSettingsSidebarChromeControl) {
-      return {
-        kind: 'settings-sidebar',
-        enabled: true,
-        active: !settingsSidebarChromeState.collapsed,
-        label: settingsSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (compactNav) {
-      return {
-        kind: 'drawer',
-        // On Capacitor iOS the SwiftUI native drawer handles navigation;
-        // setting enabled=false causes the native sidebar button to open
-        // the SwiftUI drawer instead of the React web nav menu.
-        enabled: !isCapacitorSurface,
-        active: drawerOpen,
-        label: drawerOpen ? 'Hide navigation' : 'Show navigation',
-      }
-    }
-    return {
-      kind: 'none',
-      enabled: false,
-      active: false,
-      label: 'Side panel',
-    }
-  }, [
-    compactNav,
-    drawerOpen,
-    layout.mode,
-    organizerSidebarChromeState.collapsed,
-    showGoogleWorkspaceChromeControls,
-    showOrganizerSidebarChromeControl,
-    showSettingsSidebarChromeControl,
-    showWebullSidebarChromeControl,
-    showSiResearchSidebarChromeControl,
-    siResearchSidebarChromeState.collapsed,
-    showWorkspaceTabSidebarChromeControl,
-    workspaceTabSidebarChromeState.collapsed,
-    settingsSidebarChromeState.collapsed,
-    thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-    webullSidebarChromeState.collapsed,
-  ])
-  const nativeHeaderToolControl = useMemo(() => {
-    if (showThinkingSpaceHeaderToggle) {
-      return {
-        kind: 'thinking-space-header',
-        enabled: true,
-        label: thinkingSpaceGoogleWorkspaceChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
-      }
-    }
-    if (showOrganizerHeaderToggle) {
-      return {
-        kind: 'organizer-header',
-        enabled: true,
-        label: organizerSidebarChromeState.headerVisible ? 'Hide document headers' : 'Show document headers',
-      }
-    }
-    return {
-      kind: 'none',
-      enabled: false,
-      label: 'Toggle Header',
-    }
-  }, [
-    organizerSidebarChromeState.headerVisible,
-    showOrganizerHeaderToggle,
-    showThinkingSpaceHeaderToggle,
-    thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
-  ])
 
 
   useEffect(() => {
@@ -1109,69 +899,6 @@ function App() {
     }
   }, [handleCreateWorkspaceTab, iPhoneMode, navigate])
 
-  const handleNativeTopDrawerNavItemTap = useCallback((navItemId: string) => {
-    switch (navItemId) {
-      case '/':
-      case '/thinking-space':
-      case '/new-thought':
-      case '/webull':
-      case '/thinking-organizer':
-      case '/settings':
-      case '/tools':
-      case '/vault-graph':
-      case '/reading':
-      case '/textbooks':
-      case '/si-research':
-        navigate(resolveWorkspaceNavigationRoute(navItemId))
-        return
-      case 'search':
-        openCommandPalette()
-        return
-      default:
-        console.warn('[App] Unhandled native top drawer nav item:', navItemId)
-    }
-  }, [navigate, openCommandPalette, resolveWorkspaceNavigationRoute])
-
-  const handleNativeSidebarToggle = useCallback(() => {
-    switch (nativeSidebarControl.kind) {
-      case 'thinking-space-sidebar':
-        thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggle()
-        return
-      case 'organizer-sidebar':
-        organizerSidebarChromeBlock.dispatchToggle()
-        return
-      case 'webull-sidebar':
-        webullSidebarChromeBlock.dispatchToggle()
-        return
-      case 'si-research-sidebar':
-        siResearchSidebarChromeBlock.dispatchToggle()
-        return
-      case 'workspace-tab-sidebar':
-        workspaceTabSidebarChromeBlock.dispatchToggle()
-        return
-      case 'settings-sidebar':
-        settingsSidebarChromeBlock.dispatchToggle()
-        return
-      case 'drawer':
-        setDrawerOpen(prev => !prev)
-        return
-      default:
-        return
-    }
-  }, [nativeSidebarControl.kind])
-
-  const handleNativeHeaderToggle = useCallback(() => {
-    switch (nativeHeaderToolControl.kind) {
-      case 'thinking-space-header':
-        thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggleHeader()
-        return
-      case 'organizer-header':
-        organizerSidebarChromeBlock.dispatchToggleHeader()
-        return
-      default:
-        return
-    }
-  }, [nativeHeaderToolControl.kind])
 
   // Tab-switch perf tracing. Fires on ANY pathname change (catches tab
   // strip, sidebar nav, command palette). Logged via perfTraceBlock — gated
@@ -1352,31 +1079,6 @@ function App() {
     }
   }, [keyboardVisible])
 
-  useEffect(() => {
-    if (!useNativeTopChrome) {
-      setNativeTopBarCollapsed(false)
-      setNativeBottomBarCollapsed(false)
-      setNativeBottomBarHidden(false)
-      nativeChromeScrollTargetRef.current = null
-      nativeChromeLastScrollTopRef.current = 0
-      return
-    }
-
-    if (keyboardVisible) {
-      setNativeTopBarCollapsed(false)
-      setNativeBottomBarCollapsed(false)
-      setNativeBottomBarHidden(true)
-      nativeChromeScrollTargetRef.current = null
-      nativeChromeLastScrollTopRef.current = 0
-      return
-    }
-
-    setNativeTopBarCollapsed(false)
-    setNativeBottomBarCollapsed(false)
-    setNativeBottomBarHidden(false)
-    nativeChromeScrollTargetRef.current = null
-    nativeChromeLastScrollTopRef.current = 0
-  }, [currentRoute, keyboardVisible, useNativeTopChrome])
 
 
   useEffect(() => {
@@ -1408,75 +1110,8 @@ function App() {
   useF9AppSyncBlock()
   // The research tab's cluster sync, the same way (private folder; nothing without it)
   useAppFrontTriggerBlock(privateResearchSyncDueBlock)
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, webullSidebarChromeState, webullTabIconText, webullTabLabel, workspaceTabItems, workspaceTabSidebarChromeState })
 
-  useNativeTopChromeBlock({
-    enabled: useNativeTopChrome && !needsVaultSetup,
-    visible: !nativeChromeImmersed,
-    title: activeWorkspaceTabLabel,
-    activeNavItemId: nativeTopDrawerActiveNavItemId,
-    topBarCollapsed: nativeTopBarCollapsed,
-    topBarDark: nativeTopBarDark,
-    // New Note paints its own opaque strip under the status bar and the
-    // document viewer asks for a paper one, so the native scrim has nothing to
-    // refract over either and shows as a grey feathered band. The reels deck
-    // (`flush`) runs a photo under the clock and darkens it itself.
-    topScrimHidden: isNewThoughtRoute || pageWantsPaperTopInset || pageTopInsetMode === 'flush',
-    bottomBarCollapsed: nativeBottomBarCollapsed,
-    showSearch: true,
-    showTools: true,
-    toolsBadgeCount: debugUnreadCount,
-    canToggleSidebar: nativeSidebarControl.enabled,
-    sidebarToggleActive: nativeSidebarControl.active,
-    sidebarToggleLabel: nativeSidebarControl.label,
-    canToggleHeader: nativeHeaderToolControl.enabled,
-    headerToggleLabel: nativeHeaderToolControl.label,
-    tabs: nativeTabItems,
-    bottomBarHidden: nativeBottomBarHidden || keyboardVisible,
-    canRefresh: !refreshRunning && !needsVaultSetup,
-    syncActive: ambientSyncRunning || refreshRunning,
-    syncCompleted: ambientSyncCompleted ?? 0,
-    syncTotal: ambientSyncTotal ?? 0,
-    canSync: !syncActionRunning && !gitActionRunning && !needsVaultSetup,
-    canRebuild: !syncActionRunning && !gitActionRunning && !needsVaultSetup,
-    canGitCommit: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
-    canGitPush: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
-    webullTabLabel,
-    webullTabIconText,
-    optionalNavItemIds: NATIVE_OPTIONAL_NAV_ITEM_IDS,
-    onMenuTap: () => {
-      // The mobile drawer is intentionally disabled on iPhone; iPad still
-      // opens it from the native menu button. iPhone uses the bottom tab
-      // bar + per-page sidebars for navigation instead.
-      if (iPhoneMode) return
-      setDrawerOpen(true)
-    },
-    onNavItemTap: handleNativeTopDrawerNavItemTap,
-    onSearchTap: openCommandPalette,
-    onOpenDebugTap: openDebugPanel,
-    onRefreshTap: handleGlobalRefresh,
-    onSyncTap: handleNativeSync,
-    onRebuildTap: handleNativeRebuild,
-    onGitCommitTap: openGitCommitDialog,
-    onGitPushTap: handleNativeGitPush,
-    onHeaderToggleTap: handleNativeHeaderToggle,
-    onSidebarToggleTap: handleNativeSidebarToggle,
-    onCreateTap: openNativeCreateSurface,
-    onExpandBottomTap: () => setNativeBottomBarCollapsed(false),
-    onSelectTab: handleSelectWorkspaceTab,
-    onCloseTab: handleCloseWorkspaceTab,
-  })
-
-  // Native push transition bridge (iPhone shell). On non-Capacitor runtimes
-  // this is a no-op subscription; the bridge calls just reject and never fire.
-  // onRequestRender is what Swift asks for when it starts a push animation —
-  // we delegate to react-router so the URL changes, ThinkingSpaceOrch (or any
-  // other route consumer) updates, and the hook auto-commits to unblock Swift.
-  useNativePushNavigationBlock({
-    enabled: useNativeTopChrome,
-    onRequestRender: (path) => {
-      navigate(path)
-    },
-  })
 
   // Keeps the vault-shared full-text index current (desktop only, one window).
   // Loaded on demand: its first pass waits a minute anyway, so it has no
@@ -1655,53 +1290,6 @@ function App() {
     }
   }, [])
 
-  useEffect(() => {
-    const appShellNode = appShellRef.current
-    if (!appShellNode || !useNativeTopChrome || keyboardVisible) return
-
-    const handleNativeChromeScroll = (event: Event) => {
-      const target = event.target
-      if (!(target instanceof HTMLElement)) return
-      if (target.scrollHeight <= target.clientHeight + 24) return
-
-      const nextTop = Math.max(0, target.scrollTop)
-      if (nativeChromeScrollTargetRef.current !== target) {
-        nativeChromeScrollTargetRef.current = target
-        nativeChromeLastScrollTopRef.current = nextTop
-        if (nextTop < 24) {
-          setNativeTopBarCollapsed(false)
-          setNativeBottomBarCollapsed(false)
-          setNativeBottomBarHidden(false)
-        }
-        return
-      }
-
-      const delta = nextTop - nativeChromeLastScrollTopRef.current
-      nativeChromeLastScrollTopRef.current = nextTop
-
-      if (nextTop < 24) {
-        setNativeTopBarCollapsed(false)
-        setNativeBottomBarCollapsed(false)
-        setNativeBottomBarHidden(false)
-        return
-      }
-
-      if (delta > 10 && nextTop > 72) {
-        setNativeTopBarCollapsed(true)
-        setNativeBottomBarCollapsed(true)
-        setNativeBottomBarHidden(false)
-      } else if (delta < -8) {
-        setNativeTopBarCollapsed(false)
-        setNativeBottomBarCollapsed(false)
-        setNativeBottomBarHidden(false)
-      }
-    }
-
-    appShellNode.addEventListener('scroll', handleNativeChromeScroll, { capture: true, passive: true })
-    return () => {
-      appShellNode.removeEventListener('scroll', handleNativeChromeScroll, true)
-    }
-  }, [keyboardVisible, useNativeTopChrome])
 
   const appContent = needsVaultSetup ? (
       <VaultSetup
