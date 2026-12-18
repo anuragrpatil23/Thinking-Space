@@ -58,11 +58,18 @@ export function writeF9SyncFactsBlock(root: string, facts: Record<string, F9Sync
   return writeJsonBlock(root, 'companies.json', Object.fromEntries(Object.entries(facts).sort(([a], [b]) => a.localeCompare(b))))
 }
 
-/** Companies with a folder of their own in F9-execution that already holds prices. */
+/**
+ * Companies with an index note of their own that already hold prices. Only watched companies
+ * have folders in companies/ too, with prices but no index, so a folder or prices alone is not enough.
+ */
 export async function f9TrackedTickersBlock(root: string): Promise<string[]> {
   const fs = getVaultFS()
   const { folders } = await fs.list(f9CompaniesRootBlock(root)).catch(() => ({ folders: [] as string[] }))
   const names = folders.filter(n => TICKER.test(n))
-  const has = await Promise.all(names.map(n => fs.exists(`${f9CompanyFolderBlock(root, n)}/prices.csv`).catch(() => false)))
+  const has = await Promise.all(names.map(async n => {
+    const folder = f9CompanyFolderBlock(root, n)
+    const [index, prices] = await Promise.all([`${folder}/${n}-index.md`, `${folder}/prices.csv`].map(p => fs.exists(p).catch(() => false)))
+    return index && prices
+  }))
   return names.filter((_, i) => has[i])
 }

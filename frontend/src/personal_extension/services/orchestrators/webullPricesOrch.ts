@@ -95,7 +95,7 @@ export interface SyncedPriceBlock {
 
 /**
  * Each company's latest price as F9 sync keeps it, without fetching: the last
- * close in its prices.csv (its own folder, or market/<TICKER>/), and a quote of
+ * close in its prices.csv (companies/<TICKER>/), and a quote of
  * the day laid over it when one was taken after that close.
  */
 export async function readSyncedPricesOrch(executionRoot: string, tickers: string[]): Promise<Map<string, SyncedPriceBlock>> {
@@ -108,7 +108,7 @@ export async function readSyncedPricesOrch(executionRoot: string, tickers: strin
   } catch { /* no quotes taken */ }
   const out = new Map<string, SyncedPriceBlock>()
   await Promise.all([...new Set(tickers.map(t => t.toUpperCase()))].map(async (ticker) => {
-    const close = lastCloseBlock(await read(pricesCsvPathBlock(root, ticker)) ?? await read(`${root}/market/${ticker}/prices.csv`))
+    const close = lastCloseBlock(await read(pricesCsvPathBlock(root, ticker)))
     const quote = quotes[ticker]
     if (quote && typeof quote.price === 'number' && typeof quote.day === 'string' && (!close || quote.day > close.date)) {
       out.set(ticker, { price: quote.price, day: quote.day, live: true, at: quote.at ?? null })

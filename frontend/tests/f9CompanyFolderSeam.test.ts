@@ -17,6 +17,10 @@ const TICKER = String.raw`(?:ticker|symbol|t|T|key|n|upper|companyTicker)`
 const BY_HAND = [
   new RegExp(String.raw`\$\{[^}]*\b${ROOT}\b[^}]*\}/\$\{[^}]*\b${TICKER}\b`),
   new RegExp(String.raw`join[A-Za-z]*\(\s*(?:params\.|input\.)?${ROOT}\s*,\s*[a-zA-Z.]*\b${TICKER}\b`),
+  // Watched companies had folders under market/ until they joined the rest (2026-12-18)
+  /\/market\/\$\{/,
+  /\(\s*marketRootBlock\([^)]*\)\s*,\s*[a-zA-Z.]*\b(?:ticker|symbol|t|T|MARKET_TICKER)\b/,
+  /\$\{marketRootBlock\([^)]*\)\}\/\$\{/,
 ]
 
 function sourceFiles(dir: string): string[] {
