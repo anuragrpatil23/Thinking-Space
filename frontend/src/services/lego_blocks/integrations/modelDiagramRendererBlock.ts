@@ -1,7 +1,7 @@
 // The three.js renderer for model diagrams. It draws exactly what the layout
 // engine hands it and decides nothing about placement. Ported from the
-// hand-built gpt-with-sparse-network.html (same camera, materials and three.js
-// r128; the light and the ground shadow have since moved on from it, below), with the drawing batched: every
+// hand-built gpt-with-sparse-network.html (same camera and materials, and the
+// look of three.js r128 kept on a current three.js; the light and the ground shadow have since moved on from it, below), with the drawing batched: every
 // tile in the scene is one instanced mesh, every rod another, every thin line
 // one line set. A frame is drawn only when something changed.
 //
@@ -71,7 +71,7 @@ export function createModelDiagramRendererBlock(
   const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-  renderer.outputEncoding = THREE.sRGBEncoding
+  renderer.outputColorSpace = THREE.SRGBColorSpace
   stage.appendChild(renderer.domElement)
   const scene3 = new THREE.Scene()
   const TILT = new THREE.Vector3(-0.15, 0.17, 1).normalize()
@@ -82,8 +82,9 @@ export function createModelDiagramRendererBlock(
   // Faces turned to the viewer come out a little lighter than their colour (the pale look the drawings have
   // always had); faces turned from the light fall to about four-fifths of it. No tone curve: one would pull
   // the data's colours toward grey.
-  scene3.add(new THREE.AmbientLight(0xffffff, 0.62))
-  const sun = new THREE.DirectionalLight(0xffffff, 0.95); sun.position.set(-6, 9, 12); scene3.add(sun)
+  // (three.js r155 and later no longer multiply a light by pi themselves, so these do: the same light as under r128)
+  scene3.add(new THREE.AmbientLight(0xffffff, 0.62 * Math.PI))
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95 * Math.PI); sun.position.set(-6, 9, 12); scene3.add(sun)
   // the drawing itself is made by the objects part, with this three.js; this part owns the canvas
   const objs = createModelDiagramObjectsBlock(THREE)
   const { root, detail, state, K } = objs
@@ -189,7 +190,8 @@ export function createModelDiagramRendererBlock(
     dropGround()
     objs.build(scene)
     if (!scene) return
-    scene3.background = K.bg
+    // the background is drawn as a linear colour and written out as sRGB, like everything else
+    scene3.background = K.bg.clone().convertSRGBToLinear()
     buildLabels(); buildDetail(); buildGround()
   }
 
