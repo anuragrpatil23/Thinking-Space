@@ -29,6 +29,8 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **The tools live only in the command line.** `capabilityRunner.ts` registers them in a port; in the app, and so for an extension, the port is empty and the call is refused.
 - **20 MB is the most a drawing may put in the vault** (Anurag, 2026-12-18), because the vault syncs to every device. `build` writes a larger page to Downloads and says why. It never drops anything by itself.
 
+- **One placer for the kit and the model engine** (`modelDiagramLabelsBlock`). The kit's `crowded: 'row'` is a mode only the kit uses: a short step sideways costs less than a small step up or down, and a whole line most, then it falls back to the nudge. The engine never asks for it, so its pictures and scene hashes stay as they are.
+
 ## The checker
 
 - It opens the page with the network off, so what it sees is what an offline reader sees. A page given by address keeps its network, and requests to its own server are reported as a fact.

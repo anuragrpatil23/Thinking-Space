@@ -37,6 +37,7 @@ thinkspc drawing build jet-engine
 - **Libraries** go in the import map as jsDelivr npm links with a whole version. `build` puts the same files inside. Any npm package works, not only three.js. Old pages with `<script src="three.min.js">` still build.
 - **A rebuild keeps the versions** written in the page. Change one on purpose, then check every step: light and colour differ between three.js versions. For a new kit: `build --kit latest`.
 - **Data**: `data.json` beside the page arrives as `window.__DATA__`. Any other file named in quotes (`'rotor.glb'`, `'sky.jpg'`, `'./parts.js'`) goes inside too.
+- **Walls**: things the titles should keep off (a circle, a panel, the controls) go to `kit.labels({ ..., avoid: () => [circle, panelEl] })`, as 3D things or page elements, or as boxes to `kit.placeLabels(boxes, walls, stage)`. Titles that read as a row take `crowded: 'row'`: they step sideways a little before they move to another line.
 - **Fonts**: link the npm package, as in `https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css`, and the font travels with the page. A Google Fonts link stays outside.
 
 ## The kit
@@ -64,7 +65,7 @@ A step can be reached from any other, so `enter` sets the whole state it needs, 
 ```js
 d.label(fan, 'Fan')
 d.label([0, 2, 0], 'Air in', { steps: [1, 2], side: 'left' })   // top, bottom, left, right, middle
-d.label(rpm, '3,000 a minute', { crowded: 'hide', className: 'small' })   // move (default), stay, hide
+d.label(rpm, '3,000 a minute', { crowded: 'hide', className: 'small' })   // move (default), row, stay, hide
 ```
 It hides when its object is hidden. Style `.kit-label`, or pass your own element instead of text.
 

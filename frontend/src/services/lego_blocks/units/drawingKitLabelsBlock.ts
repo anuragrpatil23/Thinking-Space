@@ -13,8 +13,8 @@ export interface DrawingLabelOptions {
   steps?: number | string | (number | string)[]
   /** Which side of the thing the words sit on. Default 'top'. */
   side?: 'top' | 'bottom' | 'left' | 'right' | 'middle'
-  /** What gives when labels would meet: 'move' steps aside (default), 'stay' never moves, 'hide' gives way. */
-  crowded?: 'move' | 'stay' | 'hide'
+  /** What gives when labels would meet: 'move' steps aside (default), 'row' steps aside but keeps its line when it can (one of a row of titles), 'stay' never moves, 'hide' gives way. */
+  crowded?: 'move' | 'row' | 'stay' | 'hide'
   /** Higher is placed first. */
   rank?: number
   /** Extra offset in pixels. */
@@ -55,8 +55,8 @@ export interface DrawingLabelsSetup {
   camera: ThreeNS.Camera
   /** The element the labels are laid over; the canvas fills it. */
   el: HTMLElement
-  /** Page elements the labels keep off. */
-  avoid?: () => Element[]
+  /** What the labels keep off: page elements, and things in the drawing (a circle, a bar) by their box on screen. */
+  avoid?: () => (Element | ThreeNS.Object3D)[]
   /** Is this label part of what is on now? */
   during?: (steps: DrawingLabelOptions['steps']) => boolean
   still?: () => boolean
@@ -120,6 +120,23 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
     return { x, y, ax, ay }
   }
 
+  // a thing in the drawing that labels keep off, as the box it covers on screen
+  const wallBoxes = new WeakMap<ThreeNS.Object3D, ThreeNS.Box3>()
+  const onScreen = (o: ThreeNS.Object3D, W: number, H: number) => {
+    for (let p: ThreeNS.Object3D | null = o; p; p = p.parent) if (!p.visible) return null
+    let box = wallBoxes.get(o)
+    if (!box) { box = drawingLocalBoxBlock(THREE, o); wallBoxes.set(o, box) }
+    o.updateWorldMatrix(true, false)
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    for (const p of drawingCornersBlock(THREE, box, o.matrixWorld)) {
+      v.copy(p).project(camera)
+      if (v.z > 1 || !Number.isFinite(v.x)) continue
+      const x = ((v.x + 1) / 2) * W, y = ((1 - v.y) / 2) * H
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+    }
+    return x0 < x1 && y0 < y1 ? { x0, y0, x1, y1 } : null
+  }
+
   const layout = (): boolean => {
     const W = el.clientWidth, H = el.clientHeight
     if (!W || !H || !all.length) return false
@@ -133,13 +150,16 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
     }
     const boxes: ModelDiagramLabelBoxBlock[] = live.map(({ l, x, y }) => ({
       x, y, w: l.w, h: l.h, rank: l.options.rank ?? 0,
-      mode: l.options.crowded === 'stay' ? 'fixed' : l.options.crowded === 'hide' ? undefined : 'nudge',
+      mode: l.options.crowded === 'stay' ? 'fixed' : l.options.crowded === 'hide' ? undefined : l.options.crowded === 'row' ? 'row' : 'nudge',
     }))
     // the four edges of the stage, and what is laid over it, are ground a label keeps off
     const far = 1e5
     const walls = [{ x0: -far, y0: -far, x1: 0, y1: far }, { x0: W, y0: -far, x1: far, y1: far }, { x0: -far, y0: -far, x1: far, y1: 0 }, { x0: -far, y0: H, x1: far, y1: far }]
     const own = el.getBoundingClientRect()
-    for (const e of setup.avoid?.() ?? []) { const r = e.getBoundingClientRect(); if (r.width && r.height) walls.push({ x0: r.left - own.left, y0: r.top - own.top, x1: r.right - own.left, y1: r.bottom - own.top }) }
+    for (const e of setup.avoid?.() ?? []) {
+      if ((e as ThreeNS.Object3D).isObject3D) { const r = onScreen(e as ThreeNS.Object3D, W, H); if (r) walls.push(r); continue }
+      const r = (e as Element).getBoundingClientRect(); if (r.width && r.height) walls.push({ x0: r.left - own.left, y0: r.top - own.top, x1: r.right - own.left, y1: r.bottom - own.top })
+    }
     const places = placeModelDiagramLabelsBlock(boxes, walls, { w: W, h: H })
     let moving = false
     live.forEach(({ l, x, y, ax, ay }, i) => {
