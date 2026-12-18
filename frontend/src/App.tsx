@@ -55,7 +55,6 @@ import {
   perfReport,
   perfTraceEnabled,
 } from './services/lego_blocks/units/perfTraceBlock'
-import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { Button } from './components/lego_blocks/units/ui/button'
 import { DialogBlock } from './components/lego_blocks/units/ui/DialogBlock'
 import RuntimeErrorBoundaryBlock from './components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
@@ -73,10 +72,7 @@ import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useA
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
 import {
-  addDebugLogListenerBlock,
-  dispatchDebugLogBlock,
-  installConsoleInterceptBlock, popsUpBlock, tellFailureBlock,
-  type DebugLogEntryBlock,
+  tellFailureBlock,
 } from './services/lego_blocks/units/debugLogBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
 import { isNavItemActiveBlock } from './services/lego_blocks/units/navItemActiveBlock'
@@ -93,7 +89,6 @@ import {
   type NavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
 import { REFRESH_ALL_EVENT_BLOCK } from './services/lego_blocks/units/refreshAllEventBlock'
-import { useChromeStateEventBlock } from './components/lego_blocks/hooks/shared/useChromeStateEventBlock'
 import { useNativeTopChromeBlock } from './components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
 import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
@@ -107,10 +102,7 @@ import { startProjectsMirrorOrch } from './services/orchestrators/projectsMirror
 import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
-  gitCommitAllOrch,
-  gitPushOrch,
   isGitSyncToolsSupportedOrch,
-  readGitSyncStatusOrch,
 } from '@/services/orchestrators/gitSyncToolsOrch'
 import {
   getStoredVaultRoot,
@@ -163,11 +155,9 @@ import {
 } from '@/services/lego_blocks/units/uiGestureBlock'
 import {
   thinkingSpaceGoogleWorkspaceChromeBlock,
-  type ThinkingSpaceGoogleWorkspaceChromeStateBlock,
 } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import {
   organizerSidebarChromeBlock,
-  type OrganizerSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import {
   getTopChromeAppearanceBlock,
@@ -188,44 +178,36 @@ import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUi
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import {
   webullSidebarChromeBlock,
-  type WebullSidebarChromeStateBlock,
 } from '@/personal_extension/services/lego_blocks/units/webullSidebarChromeBlock'
 import {
   siResearchSidebarChromeBlock,
-  type SiResearchSidebarChromeStateBlock,
 } from '@/personal_extension/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import {
   workspaceTabSidebarChromeBlock,
-  type WorkspaceTabSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import {
   toolsSidebarChromeBlock,
-  type ToolsSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import {
   readingSidebarChromeBlock,
-  type ReadingSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import {
   settingsSidebarChromeBlock,
-  type SettingsSidebarChromeStateBlock,
 } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
 import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChromeButtonBlock'
 import {
-  captureUnhandledRejectionReportBlock,
-  captureWindowErrorReportBlock,
-  isBenignWindowErrorBlock,
-  createRuntimeErrorReportBlock,
   formatRuntimeErrorReportForClipboardBlock,
   formatRuntimeErrorReportsForClipboardBlock,
-  type RuntimeErrorReportBlock,
 } from '@/services/lego_blocks/units/runtimeErrorBlock'
-import { consumeRecentExcalidrawCrashMarkerBlock } from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
-import { type NavItem, RAIL_ICON_CLASS, type GitActionSummary, type SyncPanelAnchor, sameRuntimeErrorReport, formatRuntimeErrorDebugDetailsBlock, formatSyncTimestamp, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { useRuntimeErrorsAndDebugLogBlock } from '@/components/lego_blocks/hooks/shared/useRuntimeErrorsAndDebugLogBlock'
+import { useGitActionsBlock } from '@/components/lego_blocks/hooks/shared/useGitActionsBlock'
+import { useSidebarChromeStatesBlock } from '@/components/lego_blocks/hooks/shared/useSidebarChromeStatesBlock'
+import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
+import { type NavItem, RAIL_ICON_CLASS, type SyncPanelAnchor, sameRuntimeErrorReport, formatSyncTimestamp, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { SearchNavIcon, WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
@@ -336,52 +318,10 @@ function App() {
   const [explorerFolderColorRules, setExplorerFolderColorRules] = useState<ExplorerFolderColorPreferenceBlock[]>([])
   const [explorerSelectedColor, setExplorerSelectedColor] = useState<string>(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const [thinkingSpaceGoogleWorkspaceChromeState, setThinkingSpaceGoogleWorkspaceChromeState] = useState<ThinkingSpaceGoogleWorkspaceChromeStateBlock>({
-    enabled: false,
-    explorerCollapsed: false,
-    headerVisible: true,
-    showHeaderToggle: false,
-  })
+  const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, webullSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
   const [webullTabLabel, setWebullTabLabel] = useState('Webull')
   const [webullTabIconText, setWebullTabIconText] = useState('')
-  const [organizerSidebarChromeState, setOrganizerSidebarChromeState] = useState<OrganizerSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'Organizer',
-    headerVisible: true,
-    showHeaderToggle: false,
-  })
-  const [webullSidebarChromeState, setWebullSidebarChromeState] = useState<WebullSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'webull',
-  })
-  const [siResearchSidebarChromeState, setSiResearchSidebarChromeState] = useState<SiResearchSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'si-research',
-  })
-  const [workspaceTabSidebarChromeState, setWorkspaceTabSidebarChromeState] = useState<WorkspaceTabSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-  })
-  const [toolsSidebarChromeState, setToolsSidebarChromeState] = useState<ToolsSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'Tools',
-  })
-  const [readingSidebarChromeState, setReadingSidebarChromeState] = useState<ReadingSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'Reading',
-  })
-  const [settingsSidebarChromeState, setSettingsSidebarChromeState] = useState<SettingsSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'Settings',
-  })
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
-  const [gitActionRunning, setGitActionRunning] = useState<'commit' | 'push' | null>(null)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
   )
@@ -390,14 +330,7 @@ function App() {
   const [topChromeLeftContentWidth, setTopChromeLeftContentWidth] = useState(0)
   const topChromeLeftContentRef = useRef<HTMLDivElement | null>(null)
   const [syncPanelAnchor, setSyncPanelAnchor] = useState<SyncPanelAnchor>({ top: 52, right: 12 })
-  const [lastGitCommitAt, setLastGitCommitAt] = useState<number | null>(null)
-  const [lastGitPushAt, setLastGitPushAt] = useState<number | null>(null)
-  const [lastGitActionSummary, setLastGitActionSummary] = useState<GitActionSummary | null>(null)
-  const [gitCommitDialogOpen, setGitCommitDialogOpen] = useState(false)
-  const [gitCommitMessageDraft, setGitCommitMessageDraft] = useState('')
-  const [runtimeErrorReports, setRuntimeErrorReports] = useState<RuntimeErrorReportBlock[]>([])
-  const [runtimeErrorCopiedToken, setRuntimeErrorCopiedToken] = useState<string | null>(null)
-  const [debugPanelOpen, setDebugPanelOpen] = useState(false)
+  const { runtimeErrorReports, runtimeErrorCopiedToken, debugPanelOpen, setDebugPanelOpen, debugLogEntries, setDebugLogEntries, debugToast, setDebugToast, debugUnreadCount, setDebugUnreadCount, debugToastTimerRef, copyRuntimeErrorText, handleCopyRuntimeErrorReport, handleCopyAllRuntimeErrors, handleDismissRuntimeErrorReport, handleClearRuntimeErrors, handleFatalRuntimeError, openDebugPanel } = useRuntimeErrorsAndDebugLogBlock({ currentRoute })
   const [aiRunsOpen, setAiRunsOpen] = useState(false)
   // Probed once each time the ⋯ menu opens; otherwise only listening.
   const aiEngineStatus = useAiEngineStatusBlock(syncPanelOpen)
@@ -406,9 +339,6 @@ function App() {
   // something is waiting on it, or a supervisor says it should be up.
   const aiEngineNeedsAttention = (aiEngineTone === 'waiting' || aiEngineTone === 'paused' || aiEngineTone === 'down')
     && (aiEngineStatus.running + aiEngineStatus.queued > 0 || aiEngineStatus.supervised)
-  const [debugLogEntries, setDebugLogEntries] = useState<DebugLogEntryBlock[]>([])
-  const [debugToast, setDebugToast] = useState<DebugLogEntryBlock | null>(null)
-  const [debugUnreadCount, setDebugUnreadCount] = useState(0)
   const [nativeTopBarCollapsed, setNativeTopBarCollapsed] = useState(false)
   const [nativeBottomBarCollapsed, setNativeBottomBarCollapsed] = useState(false)
   const [nativeBottomBarHidden, setNativeBottomBarHidden] = useState(false)
@@ -451,8 +381,6 @@ function App() {
     return () => window.removeEventListener(PAGE_TOP_INSET_EVENT_BLOCK, handler)
   }, [])
   const pageWantsPaperTopInset = pageTopInsetMode === 'paper'
-  const debugToastTimerRef = useRef<number | null>(null)
-  const gitCommitMessageInputRef = useRef<HTMLInputElement | null>(null)
   const schedulerTimeoutRef = useRef<number | null>(null)
   const syncToolsRef = useRef<HTMLDivElement | null>(null)
   const topChromeMenuRef = useRef<HTMLDivElement | null>(null)
@@ -468,7 +396,6 @@ function App() {
   const currentRouteRef = useRef(currentRoute)
   const drawerEdgeSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
   const drawerPanelSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
-  const runtimeErrorCopyResetTimeoutRef = useRef<number | null>(null)
   const [vaultSwitchHardRefreshPending, setVaultSwitchHardRefreshPending] = useState(false)
   const [needsVaultSetup, setNeedsVaultSetup] = useState(() => {
     const stored = getStoredVaultRoot()
@@ -1025,64 +952,6 @@ function App() {
     thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
   ])
 
-  const pushRuntimeErrorReport = useCallback((report: RuntimeErrorReportBlock) => {
-    setRuntimeErrorReports((prev) => {
-      if (prev.some(existing => sameRuntimeErrorReport(existing, report))) return prev
-      dispatchDebugLogBlock({
-        level: 'error',
-        message: report.message,
-        details: formatRuntimeErrorDebugDetailsBlock(report),
-        stack: report.stack ?? report.componentStack ?? undefined,
-        source: `runtime:${report.source}`,
-      })
-      return [report, ...prev].slice(0, 12)
-    })
-  }, [])
-
-  const copyRuntimeErrorText = useCallback(async (text: string, token: string) => {
-    try {
-      await copyTextToClipboardBlock(text)
-      setRuntimeErrorCopiedToken(token)
-      if (runtimeErrorCopyResetTimeoutRef.current !== null) {
-        window.clearTimeout(runtimeErrorCopyResetTimeoutRef.current)
-      }
-      runtimeErrorCopyResetTimeoutRef.current = window.setTimeout(() => {
-        setRuntimeErrorCopiedToken((current) => (current === token ? null : current))
-        runtimeErrorCopyResetTimeoutRef.current = null
-      }, 2200)
-    } catch (error) {
-      pushRuntimeErrorReport(createRuntimeErrorReportBlock(error, {
-        source: 'clipboard',
-        title: 'Failed to copy runtime error',
-        location: currentRoute,
-      }))
-    }
-  }, [currentRoute, pushRuntimeErrorReport])
-
-  const handleCopyRuntimeErrorReport = useCallback((reportId: string) => {
-    const report = runtimeErrorReports.find((candidate) => candidate.id === reportId)
-    if (!report) return
-    void copyRuntimeErrorText(formatRuntimeErrorReportForClipboardBlock(report), report.id)
-  }, [copyRuntimeErrorText, runtimeErrorReports])
-
-  const handleCopyAllRuntimeErrors = useCallback(() => {
-    if (runtimeErrorReports.length === 0) return
-    void copyRuntimeErrorText(formatRuntimeErrorReportsForClipboardBlock(runtimeErrorReports), 'all')
-  }, [copyRuntimeErrorText, runtimeErrorReports])
-
-  const handleDismissRuntimeErrorReport = useCallback((reportId: string) => {
-    setRuntimeErrorReports(prev => prev.filter(report => report.id !== reportId))
-    setRuntimeErrorCopiedToken(prev => (prev === reportId ? null : prev))
-  }, [])
-
-  const handleClearRuntimeErrors = useCallback(() => {
-    setRuntimeErrorReports([])
-    setRuntimeErrorCopiedToken(null)
-  }, [])
-
-  const handleFatalRuntimeError = useCallback((report: RuntimeErrorReportBlock) => {
-    pushRuntimeErrorReport(report)
-  }, [pushRuntimeErrorReport])
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -1126,80 +995,6 @@ function App() {
     }
   }, [isElectronDesktopSurface])
 
-  useEffect(() => {
-    return () => {
-      if (runtimeErrorCopyResetTimeoutRef.current !== null) {
-        window.clearTimeout(runtimeErrorCopyResetTimeoutRef.current)
-        runtimeErrorCopyResetTimeoutRef.current = null
-      }
-      if (debugToastTimerRef.current !== null) {
-        window.clearTimeout(debugToastTimerRef.current)
-        debugToastTimerRef.current = null
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    const handleWindowError = (event: Event) => {
-      if (isBenignWindowErrorBlock(event)) return
-      pushRuntimeErrorReport(captureWindowErrorReportBlock(event, currentRoute))
-    }
-
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      pushRuntimeErrorReport(captureUnhandledRejectionReportBlock(event, currentRoute))
-    }
-
-    window.addEventListener('error', handleWindowError)
-    window.addEventListener('unhandledrejection', handleUnhandledRejection)
-
-    return () => {
-      window.removeEventListener('error', handleWindowError)
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection)
-    }
-  }, [currentRoute, pushRuntimeErrorReport])
-
-  useEffect(() => {
-    const marker = consumeRecentExcalidrawCrashMarkerBlock()
-    if (!marker) return
-    pushRuntimeErrorReport(createRuntimeErrorReportBlock(
-      new Error(
-        `Excalidraw edit mode exited unexpectedly while opening "${marker.path}" during stage "${marker.stage}". ` +
-        'The app appears to have restarted before the editor finished stabilizing.'
-      ),
-      {
-        source: 'session-recovery',
-        title: 'Excalidraw edit mode exited unexpectedly',
-        location: marker.path,
-      },
-    ))
-  }, [pushRuntimeErrorReport])
-
-  // Install console intercept + subscribe to debug log events
-  useEffect(() => {
-    installConsoleInterceptBlock()
-    return addDebugLogListenerBlock((entry) => {
-      setDebugLogEntries(prev => [...prev, entry].slice(-500))
-      if (entry.level === 'error' || entry.level === 'warn') setDebugUnreadCount(prev => prev + 1)
-      if (popsUpBlock(entry)) {
-        setDebugToast(entry)
-        if (debugToastTimerRef.current !== null) window.clearTimeout(debugToastTimerRef.current)
-        debugToastTimerRef.current = window.setTimeout(() => {
-          setDebugToast(null)
-          debugToastTimerRef.current = null
-        }, 5000)
-      }
-    })
-  }, [])
-
-  const openDebugPanel = useCallback(() => {
-    setDebugPanelOpen(true)
-    setDebugUnreadCount(0)
-    setDebugToast(null)
-    if (debugToastTimerRef.current !== null) {
-      window.clearTimeout(debugToastTimerRef.current)
-      debugToastTimerRef.current = null
-    }
-  }, [])
 
   const openCommandPalette = useCallback(() => {
     setCommandPaletteOpenCount(count => count + 1)
@@ -1272,18 +1067,6 @@ function App() {
     setNeedsVaultSetup(false)
   }, [needsVaultSetup, vaultSwitchHardRefreshPending])
 
-  useEffect(() => {
-    if (needsVaultSetup) {
-      setLastGitCommitAt(null)
-      setLastGitPushAt(null)
-      return
-    }
-
-    const root = getStoredVaultRoot()
-    const status = readGitSyncStatusOrch(root)
-    setLastGitCommitAt(status.lastCommitAt)
-    setLastGitPushAt(status.lastPushAt)
-  }, [needsVaultSetup])
 
   const handleGlobalRefresh = useCallback(() => {
     if (refreshRunning) return
@@ -1369,84 +1152,8 @@ function App() {
     void setSchedulerTasksPreferenceOrch(saved.tasks)
   }, [])
 
-  const openGitCommitDialog = useCallback(() => {
-    if (needsVaultSetup || gitActionRunning || !gitSyncToolsSupported) return
-    setGitCommitMessageDraft(`chore: sync checkpoint ${new Date().toLocaleString()}`)
-    setGitCommitDialogOpen(true)
-  }, [gitActionRunning, gitSyncToolsSupported, needsVaultSetup])
 
-  useEffect(() => {
-    if (!gitCommitDialogOpen) return
-    const timeout = window.setTimeout(() => {
-      gitCommitMessageInputRef.current?.focus()
-      gitCommitMessageInputRef.current?.select()
-    }, 0)
-    return () => window.clearTimeout(timeout)
-  }, [gitCommitDialogOpen])
-
-  const runGitAction = useCallback(async (
-    mode: 'commit' | 'push',
-    commitMessageInput?: string | null,
-  ) => {
-    if (needsVaultSetup || gitActionRunning || !gitSyncToolsSupported) return
-
-    let commitMessage: string | null = null
-    if (mode === 'commit') {
-      const trimmed = (commitMessageInput ?? '').trim()
-      if (!trimmed) {
-        setLastGitActionSummary({
-          mode,
-          finishedAt: Date.now(),
-          error: 'Commit message cannot be empty.',
-        })
-        return
-      }
-      commitMessage = trimmed
-    }
-
-    setGitActionRunning(mode)
-    setLastGitActionSummary(null)
-    try {
-      if (mode === 'commit') {
-        if (!commitMessage) {
-          throw new Error('Commit message cannot be empty.')
-        }
-        const result = await gitCommitAllOrch(commitMessage)
-        if (result.committed) {
-          setLastGitCommitAt(result.finishedAt)
-        }
-        setLastGitActionSummary({
-          mode,
-          finishedAt: result.finishedAt,
-          message: result.message,
-        })
-        setGitCommitDialogOpen(false)
-        return
-      }
-
-      const result = await gitPushOrch()
-      setLastGitPushAt(result.finishedAt)
-      setLastGitActionSummary({
-        mode,
-        finishedAt: result.finishedAt,
-        message: result.message,
-      })
-    } catch (error) {
-      const message = error instanceof Error ? error.message : `Git ${mode} failed.`
-      setLastGitActionSummary({
-        mode,
-        finishedAt: Date.now(),
-        error: message,
-      })
-      console.error(`Git ${mode} failed`, error)
-    } finally {
-      setGitActionRunning(null)
-    }
-  }, [gitActionRunning, gitSyncToolsSupported, needsVaultSetup])
-
-  const handleNativeGitPush = useCallback(() => {
-    void runGitAction('push')
-  }, [runGitAction])
+  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
   const openNativeCreateSurface = useCallback(() => {
     handleCreateWorkspaceTab()
@@ -1731,77 +1438,20 @@ function App() {
     if (commandPaletteOpen) setDrawerOpen(false)
   }, [commandPaletteOpen])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const withMeta = event.metaKey || event.ctrlKey
-      if (withMeta && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        openCommandPalette()
-        return
-      }
-      if (withMeta && event.key.toLowerCase() === 't') {
-        event.preventDefault()
-        handleCreateWorkspaceTab()
-        return
-      }
-      if (withMeta && event.key.toLowerCase() === 'w') {
-        event.preventDefault()
-        if (activeWorkspaceTab) {
-          handleCloseWorkspaceTab(activeWorkspaceTab.id)
-        }
-        return
-      }
-      if (withMeta && event.key.toLowerCase() === 'r') {
-        event.preventDefault()
-        handleGlobalRefresh()
-        return
-      }
-      // A held key repeats, and each repeat would flip these toggles again —
-      // an even number of repeats looks like the shortcut did nothing.
-      if (withMeta && event.code === 'Backslash' && event.repeat) {
-        event.preventDefault()
-        return
-      }
-      if (withMeta && event.shiftKey && !event.altKey && event.code === 'Backslash') {
-        if (activeHeaderChromeBlock) {
-          event.preventDefault()
-          activeHeaderChromeBlock.dispatchToggleHeader()
-        }
-        return
-      }
-      if (withMeta && !event.shiftKey && !event.altKey && event.code === 'Backslash') {
-        if (activeSidebarChromeBlock) {
-          event.preventDefault()
-          activeSidebarChromeBlock.dispatchToggle()
-        }
-        return
-      }
-      // Cmd/Ctrl + <digit> jumps to a side-rail tab: 1..N follow rail order
-      // (primary nav + Tools), 0 is Home. Driven by the same nav source as the
-      // rail so they stay in sync. Works cleanly in Electron; on web the
-      // browser may reserve these (tab switching / zoom reset).
-      if (withMeta && /^Digit[0-9]$/.test(event.code)) {
-        const digit = Number(event.code.slice(5))
-        if (digit === 0) {
-          event.preventDefault()
-          navigate('/')
-          return
-        }
-        const railTab = [...primaryNavItems, ...toolsNavItems][digit - 1]
-        if (railTab) {
-          event.preventDefault()
-          navigate(resolveWorkspaceNavigationRoute(railTab.to))
-        }
-        return
-      }
-      if (event.key === 'Escape') {
-        setCommandPaletteOpen(false)
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeHeaderChromeBlock, activeSidebarChromeBlock, activeWorkspaceTab, compactNav, handleCloseWorkspaceTab, handleCreateWorkspaceTab, handleGlobalRefresh, navigate, openCommandPalette, primaryNavItems, toolsNavItems])
+  useAppShortcutsBlock({
+    activeHeaderChromeBlock,
+    activeSidebarChromeBlock,
+    activeWorkspaceTab,
+    handleCloseWorkspaceTab,
+    handleCreateWorkspaceTab,
+    handleGlobalRefresh,
+    navigate,
+    openCommandPalette,
+    primaryNavItems,
+    resolveWorkspaceNavigationRoute,
+    setCommandPaletteOpen,
+    toolsNavItems,
+  })
 
   const {
     running: ambientSyncRunning,
@@ -2032,95 +1682,6 @@ function App() {
     }
   }, [needsVaultSetup])
 
-  useChromeStateEventBlock<ThinkingSpaceGoogleWorkspaceChromeStateBlock>(
-    thinkingSpaceGoogleWorkspaceChromeBlock.stateEvent,
-    (detail) => {
-      setThinkingSpaceGoogleWorkspaceChromeState({
-        enabled: Boolean(detail.enabled),
-        explorerCollapsed: Boolean(detail.explorerCollapsed),
-        headerVisible: Boolean(detail.headerVisible),
-        showHeaderToggle: Boolean(detail.showHeaderToggle),
-      })
-    },
-  )
-
-  useChromeStateEventBlock<OrganizerSidebarChromeStateBlock>(
-    organizerSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setOrganizerSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'Organizer',
-        headerVisible: detail.headerVisible !== false,
-        showHeaderToggle: Boolean(detail.showHeaderToggle),
-      })
-    },
-  )
-
-  useChromeStateEventBlock<WebullSidebarChromeStateBlock>(
-    webullSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setWebullSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'webull',
-      })
-    },
-  )
-
-  useChromeStateEventBlock<SiResearchSidebarChromeStateBlock>(
-    siResearchSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setSiResearchSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'si-research',
-      })
-    },
-  )
-
-  useChromeStateEventBlock<WorkspaceTabSidebarChromeStateBlock>(
-    workspaceTabSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setWorkspaceTabSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-      })
-    },
-  )
-
-  useChromeStateEventBlock<ReadingSidebarChromeStateBlock>(
-    readingSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setReadingSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'Reading',
-      })
-    },
-  )
-
-  useChromeStateEventBlock<ToolsSidebarChromeStateBlock>(
-    toolsSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setToolsSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'Tools',
-      })
-    },
-  )
-
-  useChromeStateEventBlock<SettingsSidebarChromeStateBlock>(
-    settingsSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setSettingsSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'Settings',
-      })
-    },
-  )
 
   useEffect(() => {
     const appShellNode = appShellRef.current
