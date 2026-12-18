@@ -1,5 +1,5 @@
 {
- "src/App.tsx": 3474,
+ "src/App.tsx": 3473,
  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx": 1336,
  "src/components/lego_blocks/integrations/AssignmentQueueBlock.tsx": 1092,
  "src/components/lego_blocks/integrations/BacklogListBlock.tsx": 1418,
@@ -21,13 +21,13 @@
  "src/pages/NewThought.tsx": 1021,
  "src/personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": 3382,
  "src/personal_extension/services/lego_blocks/integrations/webullExecutionStorageBlock.ts": 1908,
- "src/services/lego_blocks/integrations/fsBlock.ts": 1668,
+ "src/services/lego_blocks/integrations/fsBlock.ts": 1538,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1198,
  "src/services/orchestrators/aiActivityUndertakingOrch.ts": 1622,
- "src/services/orchestrators/capabilityRouterOrch.ts": 1531,
- "src/services/orchestrators/fileSystemOrch.ts": 1176,
+ "src/services/orchestrators/capabilityRouterOrch.ts": 1514,
+ "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1045,
  "electron/src/index.ts": 2560,
  "electron/src/setup.ts": 1198

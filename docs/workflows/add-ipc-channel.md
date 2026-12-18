@@ -17,7 +17,7 @@
 4. Type the new method on the `electronAPI` interface in
    `frontend/src/services/lego_blocks/integrations/fsBlock.ts`.
 5. Consume it from a service block/orchestrator (never directly from components).
-6. `cd frontend/electron && npx tsc --noEmit`, then test in `npm run electron:dev`.
+6. `cd frontend/electron && npx tsc --noEmit`, then see it run by shipping (`./scripts/checkpoint-ship.sh`, when told to). Never a development Electron ([verify-a-change.md](verify-a-change.md)).
 
 Rules: no handler may read outside the authorized vault root + explicit allowlisted dirs
 (`~/.thinking-space`, `~/.claude/projects`, `~/.codex/sessions`, `userData`). Network-touching

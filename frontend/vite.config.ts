@@ -74,12 +74,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-    },
   },
   build: {
     // Skip gzip size computation — saves ~3s per build and removes the size wall in output

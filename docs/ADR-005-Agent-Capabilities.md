@@ -52,10 +52,7 @@ Audit + safety requirements:
 
 Transport adapters:
 - Frontend runner (Node): `frontend/scripts/agent/capabilityRunner.ts`
-- FastAPI thin proxy:
-  - `GET /api/capabilities`
-  - `POST /api/capabilities/invoke`
-- Backend transport must not implement duplicate YAML hierarchy/domain services.
+- The `thinkspc` CLI. (A FastAPI thin proxy serving `/api/capabilities` was removed with the Python backend, 2026-12-18.)
 
 Operational tool usage pattern:
 1. Sync first (`Sync Vault Now` / sync capability path) before reads or writes.

@@ -36,7 +36,6 @@ Sidecar runtimes (same codebase, different entry points):
                     capability calls against the vault (no app needed)
   launchd jobs    — scheduled agent runs (schedulerProvisionBlock,
                     scheduleRunnerBlock); can notify via Telegram bot
-  FastAPI backend — legacy web-mode proxy only; being phased out
 ```
 
 Key consequences:
@@ -121,7 +120,7 @@ force-directed map (`/vault-graph`). The force-graph vendor is dynamically impor
 ### Agent capabilities
 Typed operation registry (`capabilityRegistryBlock.ts`, 55+ ops) routed through
 `capabilityRouterOrch.ts` with policy, audit logging, and dry-run. Reached from: the app UI,
-the `thinkspc` CLI, and (legacy) the FastAPI proxy. Contract: [ADR-005](ADR-005-Agent-Capabilities.md);
+and the `thinkspc` CLI. Contract: [ADR-005](ADR-005-Agent-Capabilities.md);
 workspace schema: [ADR-006](ADR-006-Agent-Workspace-Schema.md). Feature-flagged
 (`agent_capabilities_enabled`, default off).
 
@@ -171,7 +170,6 @@ reachable from the entry. They load only through `MarkdownDocumentLazyBlock`,
 
 | Target | Command | Notes |
 |---|---|---|
-| Electron dev | `cd frontend && npm run electron:dev` | full build + cap sync + launch |
 | Web dev | `cd frontend && npm run dev` | Vite dev server |
 | macOS package | `npm run package:mac` | see [BUILD-macOS-LOCAL.md](workflows/build-macos-local.md) |
 | Windows/Linux | `npm run package:win` / `package:linux` | |

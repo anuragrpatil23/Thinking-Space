@@ -16,7 +16,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "electron:sync": "npm run build:electron && npx cap sync @capacitor-community/electron",
-    "electron:dev": "npm run electron:sync && cd electron && npm run electron:start",
     "package:mac": "npm run electron:sync && cd electron && npm run electron:make:mac",
     "package:win": "npm run electron:sync && cd electron && npm run electron:make:win",
     "package:linux": "npm run electron:sync && cd electron && npm run electron:make:linux",

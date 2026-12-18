@@ -15,7 +15,7 @@ Paths are under `frontend/src/`.
   | `ElectronVaultFS` | the desktop app | `window.electronAPI`, main process |
   | `CapacitorVaultFS` | iPhone and iPad | the Capacitor Filesystem plugin |
   | `BrowserVaultFS` | a browser where the person opened a folder | the File System Access API |
-  | `WebVaultFS` | any other browser | the Python backend, `/api/tools/vault/…` |
+  | `NoVaultFolderFS` | a browser before a folder is opened | nothing: every call but `exists` refuses (the Python backend that served this was removed 2026-12-18) |
 
   Do not ask which platform it is in order to read or write a file. If one platform needs something special, it belongs in that class.
 - **The vault root is read once, when the instance is made.** `setVaultRoot` drops the instance so the next call makes a new one. Code that stores a new root by hand keeps writing to the old vault. Tests put their own in with `setVaultFSInstance`; `tests/helpers/memoryVaultFsBlock.ts` is a ready one that lives in memory.
@@ -36,7 +36,7 @@ Paths are under `frontend/src/`.
 `services/orchestrators/fileSystemOrch.ts`.
 
 - **Renaming or moving also repairs links.** `rewriteMovedPathReferencesOrch` asks the link index which notes point at the old path, and rewrites wikilinks, markdown links and paths held in frontmatter. A move waits for it. A rename does not, because it can be slow and the row should answer at once; a failure there is logged and the rename stands. Never move a vault file with `fs.write` and `fs.delete`: the links would break with no error.
-- **Rename, move, recursive delete and copy have two roads only:** Electron's API, or the Python backend. There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
+- **Rename, move, recursive delete and copy run only in the desktop app**, through Electron's API; elsewhere they say so (the Python backend that once did them in a browser was removed, 2026-12-18). There is no version for `CapacitorVaultFS` or `BrowserVaultFS`, and the explorer does not hide the actions there. `fs.delete` removes one file or an empty folder; `deleteVaultPathOrch` removes a folder with what is in it.
 - **A new file never takes an existing name.** Create and duplicate add " (2)", " (3)" and so on, compared without regard to capitals, because a Mac disk treats `Note.md` and `note.md` as one file. A rename or a move onto an existing name is refused instead.
 - **To list the notes, call `listMarkdownPaths` or `listMarkdownFileIndexEntries`.** They answer from the IndexedDB cache and walk the disk only if it is empty. `listMarkdownEntries` always walks.
 - **Resting on a file shows nothing.** A card with the file's summary, its map reason and its dates used to open there; it covered the note being read and was removed (2026-12-17). `readFileSummaryOrch` stays for the graph's detail card, one file at a time.

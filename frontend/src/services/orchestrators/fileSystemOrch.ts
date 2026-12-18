@@ -639,23 +639,9 @@ function resolveAbsoluteVaultRoot(rawRoot: string | null): string | null {
   return null
 }
 
-async function postVaultApi<T = unknown>(path: string, payload: Record<string, unknown>): Promise<T> {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!response.ok) {
-    let detail = ''
-    try {
-      const body = await response.json()
-      detail = typeof body?.detail === 'string' ? body.detail : ''
-    } catch {
-      detail = ''
-    }
-    throw new Error(detail || `Request failed (${response.status})`)
-  }
-  return response.json() as Promise<T>
+/** Rename, move, delete and copy run in the desktop app. Elsewhere they went to the Python backend, removed 2026-12-18. */
+function desktopOnlyBlock(action: string): never {
+  throw new Error(`${action} works in the desktop app.`)
 }
 
 async function nextAvailableSiblingName(parentPath: string, preferredName: string): Promise<string> {
@@ -973,7 +959,7 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
     return targetPath
   }
 
-  await postVaultApi('/api/tools/vault/rename', { from_path: currentPath, to_path: targetPath })
+  desktopOnlyBlock('Rename')
   // Link rewriting is best-effort and expensive — run in background, don't block rename
   rewriteMovedPathReferencesOrch(currentPath, targetPath)
     .catch(err => console.error('[rename] link rewrite failed (non-fatal):', err))
@@ -1012,7 +998,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
     return targetPath
   }
 
-  await postVaultApi('/api/tools/vault/rename', { from_path: currentPath, to_path: targetPath })
+  desktopOnlyBlock('Move')
   await rewriteMovedPathReferencesOrch(currentPath, targetPath)
   return targetPath
 }
@@ -1028,7 +1014,7 @@ export async function deleteVaultPathOrch(path: string): Promise<void> {
     return
   }
 
-  await postVaultApi('/api/tools/vault/delete', { path: targetPath, recursive: true })
+  desktopOnlyBlock('Delete')
 }
 
 export async function copyVaultPathOrch(sourcePath: string, targetPath: string): Promise<void> {
@@ -1043,7 +1029,7 @@ export async function copyVaultPathOrch(sourcePath: string, targetPath: string):
     return
   }
 
-  await postVaultApi('/api/tools/vault/copy', { from_path: fromPath, to_path: toPath })
+  desktopOnlyBlock('Copy')
 }
 
 export async function duplicateFileOrch(filePath: string): Promise<string> {

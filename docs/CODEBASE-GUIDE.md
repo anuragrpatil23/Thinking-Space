@@ -17,7 +17,6 @@ Thinking-Space/
 │   ├── tests/                 # vitest tests (*.test.ts, node environment)
 │   ├── scripts/               # build + agent tooling (bundle-cli.mjs, capabilityRunner)
 │   └── package.json           # all build/test/package scripts live here
-├── backend/                   # legacy FastAPI proxy (web mode only, being phased out)
 ├── docs/                      # this folder — architecture, ADRs, build guides
 ├── agents/                    # multi-agent protocol + required templates
 ├── thinkspc / ltm             # agent capability CLI wrappers (repo root)
