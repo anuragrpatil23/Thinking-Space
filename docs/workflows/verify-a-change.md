@@ -60,6 +60,10 @@ npm run look -- home thinking-space --out /tmp/after       # after it
 npm run look -- compare /tmp/before /tmp/after              # exits 1 and writes *.diff.png if any differ
 ```
 
+`npm run look -- explorer` times the file list on folders of 500, 2,000 and 5,000 notes: how long
+one takes to open, the page elements and memory it leaves, and frame times while scrolling it. Run
+it before and after any change to the explorer.
+
 Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`,
 `--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random

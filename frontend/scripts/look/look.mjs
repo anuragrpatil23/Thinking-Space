@@ -5,6 +5,7 @@
 //
 //   npm run look -- [page ...] [--vault small|big] [--dark] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
+//   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
@@ -20,6 +21,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import { makeFixtureVault } from './fixtureVault.mjs'
+import { benchExplorer } from './explorerBench.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -43,8 +45,9 @@ function parseArgs(argv) {
 async function startDevServer() {
   const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true })
   const url = `http://localhost:${OWN_PORT}/thinking-space`
+  const started = Date.now()
   for (let i = 0; i < 120; i++) {
-    try { if ((await fetch(`${url}/`)).ok) return { url, stop: () => { try { process.kill(-server.pid) } catch { /* gone */ } } } } catch { /* not up yet */ }
+    try { if ((await fetch(`${url}/`)).ok) { console.log(`dev server: up in ${Date.now() - started} ms`); return { url, stop: () => { try { process.kill(-server.pid) } catch { /* gone */ } } } } } catch { /* not up yet */ }
     await sleep(250)
   }
   try { process.kill(-server.pid) } catch { /* gone */ }
@@ -87,30 +90,43 @@ async function seedVault(page, files) {
   })
 }
 
-async function shoot(opts) {
+/** A headless page on the made-up vault, set up so two runs of unchanged code look the same. */
+async function openSession(opts) {
   const own = opts.url ? null : await startDevServer()
   const base = opts.url ?? own.url
-  const out = opts.out ?? join(tmpdir(), 'thinking-space-look', new Date().toISOString().replace(/[:.]/g, '-'))
-  mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
+  // seed (Home's stars and moments are random), so `compare` sees only what a change did.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
+  await context.addInitScript(() => {
+    let seed = 42
+    Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+  })
+  const page = await context.newPage()
+  await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
+  const errors = []
+  page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
+  const close = async () => { await browser.close(); own?.stop() }
   try {
-    // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
-    // seed (Home's stars and moments are random), so `compare` sees only what a change did.
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
-    await context.addInitScript(() => {
-      let seed = 42
-      Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-    })
-    const page = await context.newPage()
-    await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
-    const errors = []
-    page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
     await page.goto(`${base}/`)
     const files = makeFixtureVault(opts.vault)
     const started = Date.now()
     await seedVault(page, files)
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
+  } catch (error) {
+    await close()
+    throw error
+  }
+  const reportErrors = () => console.log(errors.length ? `page errors (${errors.length}):\n  ${[...new Set(errors)].slice(0, 12).join('\n  ')}` : 'page errors: none')
+  return { page, base, close, reportErrors }
+}
+
+async function shoot(opts) {
+  const out = opts.out ?? join(tmpdir(), 'thinking-space-look', new Date().toISOString().replace(/[:.]/g, '-'))
+  mkdirSync(out, { recursive: true })
+  const { page, base, close, reportErrors } = await openSession(opts)
+  try {
     for (const route of opts.pages) {
       await page.goto(`${base}/${route}`)
       await page.waitForTimeout(opts.wait * 1000)
@@ -119,14 +135,12 @@ async function shoot(opts) {
       console.log(`  ${name}.png`)
     }
     console.log(`screenshots: ${out}`)
-    console.log(errors.length ? `page errors (${errors.length}):\n  ${[...new Set(errors)].slice(0, 12).join('\n  ')}` : 'page errors: none')
+    reportErrors()
   } finally {
-    await browser.close()
-    own?.stop()
+    await close()
   }
 }
 
-/** Compare two folders of screenshots by name: the share of pixels that differ, and a picture of where. */
 async function compare(dirA, dirB) {
   const names = readdirSync(dirA).filter((n) => n.endsWith('.png') && !n.endsWith('.diff.png') && existsSync(join(dirB, n)))
   if (names.length === 0) throw new Error('No screenshots with the same name in both folders.')
@@ -176,6 +190,7 @@ async function compare(dirA, dirB) {
 const argv = process.argv.slice(2)
 try {
   if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
+  else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
   else await shoot(parseArgs(argv))
 } catch (error) {
   console.error(String(error?.message ?? error))
