@@ -8,7 +8,7 @@
  "src/components/lego_blocks/integrations/NodeDetailPanelBlock.tsx": 1095,
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 2098,
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1325,
- "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2211,
+ "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2194,
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1182,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1411,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1168,

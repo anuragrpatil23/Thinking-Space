@@ -2,27 +2,7 @@ import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEven
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
-import excalidrawLogo from '@/assets/excalidraw-logo.svg'
-
-function ExcalidrawIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block ${className}`}
-      style={{
-        backgroundColor: 'currentColor',
-        maskImage: `url(${excalidrawLogo})`,
-        maskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        maskSize: 'contain',
-        WebkitMaskImage: `url(${excalidrawLogo})`,
-        WebkitMaskRepeat: 'no-repeat',
-        WebkitMaskPosition: 'center',
-        WebkitMaskSize: 'contain',
-      }}
-    />
-  )
-}
+import ExcalidrawIcon from '@/components/lego_blocks/units/ExcalidrawIconBlock'
 import {
   Captions,
   ChevronRight,
