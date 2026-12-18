@@ -54,6 +54,12 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **A file page cannot read a server on this computer** unless the server allows it. While recording, and only for the address the page names, build's own Chrome adds that permission header. The app's rules are not touched.
 - The scanner (1 MB an answer as float32) came to about 0.5 MB an answer with its numbers stored as 16-bit floats and gzipped. A neuron's brightness moves by under half a step in 255.
 
+## What a page may reach on this computer (4c)
+
+- **Opened from a file:** a page asks a server on 127.0.0.1 with `Origin: null`, and reads the answer only when the server allows that origin (tested in Chrome: GET and a JSON POST, `127.0.0.1` and `localhost`; no further private-network step was asked for). The guide gives a server pattern that allows `null` and the desktop page origin only, never `*`.
+- **In the desktop app:** a page is served from `ltm-app://page-<hash of its folder>`, one origin per folder, and nothing in its partition filters requests; a server allowing that origin can be read. Seen only in code: check in the desktop app.
+- **In the web build:** the page is a sandboxed blob frame and inherits the app's `connect-src 'self' data: blob:`, so it reaches nothing on the computer and uses its recorded answers. That is not loosened for drawings.
+
 ## kit.transformer: the model inside the page
 
 - **A plain transformer in JavaScript** (`transformerRunBlock`): float32, one sequence, a key/value cache for greedy answers, and every inner number on request (neurons after GELU, each head's output and what it adds, attention, the stream, the per-layer readout). Checked against PyTorch on a tiny model saved by Learn-AI's own `model.py` (`tests/fixtures/transformer`). Plain JavaScript was measured first and is enough for the 30M model: about 0.7 s a question.

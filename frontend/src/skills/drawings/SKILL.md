@@ -126,6 +126,26 @@ const { answer, from } = await answers.ask({ a: 'What is 4 + 3?' })            /
 - The server is looked for when the page opens and when the reader comes back to it, never on a timer. `answers.on(live => ...)` tells you when that changes.
 - `build` records the inputs on `record` that are not recorded yet, from the live source, into `<name>.answers.gz` beside the page, and packs them in. `--again` records them all afresh. It prints the size and what the storage lost. Nothing a drawing puts in the vault may pass 20 MB: which answers to keep is yours to choose.
 
+## A server for a model too big for the page
+
+Thinking Space never starts or stops a server. The page says what it needs (`server.url`, `server.command`), and the person runs it. Make that easy:
+- **One command** that starts it, and opens nothing else. **This computer only**: listen on 127.0.0.1.
+- **Says when it is ready** (a line, and an answer at its address), and is **safe to run twice**: if one already answers, say so and stop.
+- **Stops by itself** after a while unused (say 30 minutes with no request), so nothing runs forgotten.
+- **Says which weights it runs**: an `/about` answer with the model's name and its checkpoint's sha256, and give `server.about` to `kit.answers`, so recordings carry it.
+- **Lets the drawing read it, and nothing else.** A page opened from a file asks with `Origin: null`; in the desktop app with `Origin: ltm-app://page-<letters and digits>`. Answer only those:
+```python
+import re
+OK = re.compile(r"^(null|ltm-app://page-[0-9a-f]+)$")
+def allow(handler):                       # call before end_headers(), and answer OPTIONS with it too
+    origin = handler.headers.get("Origin", "")
+    if OK.match(origin):
+        handler.send_header("Access-Control-Allow-Origin", origin)
+        handler.send_header("Access-Control-Allow-Headers", "content-type")
+        handler.send_header("Vary", "Origin")
+```
+Never `*`: any web page the person visits could then read the server. Inside the app's web version a page cannot reach the computer at all; there it uses its recorded answers.
+
 ## A small model inside the page
 
 A plain transformer (LayerNorm blocks, rotary positions, a GELU MLP, tied tables; Learn-AI's `math-world/model.py`) runs in the page, in a worker, so drawing never waits:
