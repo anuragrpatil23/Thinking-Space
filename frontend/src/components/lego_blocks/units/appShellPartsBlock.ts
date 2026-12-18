@@ -8,6 +8,7 @@ import { PrivateSiResearchBlock } from '@/personal_extension/components/lego_blo
 import { isHiddenInStaticWebBuildBlock } from '@/services/lego_blocks/units/staticWebBuildBlock'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
+import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
 
 // Nav icons stay Phosphor line glyphs in every state — the active pill's
 
@@ -158,4 +159,19 @@ export function buildExplorerFolderColorCssBlock(rules: ExplorerFolderColorPrefe
     blocks.push(`${selectors.join(',\n')} { color: ${color}; }`)
   }
   return blocks.join('\n')
+}
+
+/** One side-panel or header toggle in the top bar, and which tab it speaks for. */
+export interface SidebarChromeButtonConfig {
+  id: string
+  show: boolean
+  block: SidebarChromeBlock<any>
+  collapsed: boolean
+  headerVisible?: boolean
+  showHeaderToggle?: boolean
+  toggleLabels: { show: string; hide: string }
+  headerToggleLabels?: { show: string; hide: string }
+  variant?: 'default' | 'soft'
+  /** Where the button is rendered in the top toolbar. */
+  position?: 'inline' | 'capacitor-menu' | 'left-aligned'
 }

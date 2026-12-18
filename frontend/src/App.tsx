@@ -1,72 +1,32 @@
-import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
-  Bug,
-  MoreHorizontal,
-  Loader2,
   Menu,
   Settings as SettingsIcon,
-  Sparkles,
-  X,
 } from 'lucide-react'
 // The two homes are the first screen, so they are the only pages in the entry.
-import Home from './pages/Home'
-import HomeCanvas from './pages/HomeCanvas'
-import { preloadableComponentBlock, preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
+import { preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
+import { PRELOADED_PAGES } from '@/components/lego_blocks/units/appPagesBlock'
 
-// Everyday pages the first screen never shows. Out of the startup bundle (see
-// docs/contracts/STARTUP-PERFORMANCE.md), and fetched as soon as the app is
-// idle after first paint, so opening one is still immediate.
-const ThinkingSpace = preloadableComponentBlock(() => import('./pages/ThinkingSpace'))
-const NewThought = preloadableComponentBlock(() => import('./pages/NewThought'))
-const ThinkingOrganizer = preloadableComponentBlock(() => import('./pages/ThinkingOrganizer'))
-const Settings = preloadableComponentBlock(() => import('./pages/Settings'))
-const Schedules = preloadableComponentBlock(() => import('./pages/Schedules'))
-const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules]
-
-// The assignment queue's entry point, next to the organizer's sidebar toggle.
-// Lazy without exception: it reaches chain derivation and the markdown
-// transcript reader, neither of which may be statically reachable from the
-// entry (see docs/contracts/STARTUP-PERFORMANCE.md).
-const AssignmentQueueDockBlock = lazy(
-  () => import('./components/lego_blocks/integrations/AssignmentQueueDockBlock'),
-)
-
-// Heavy / rarely-used pages — lazy loaded (code-split into separate chunks)
-const ReadingPage = lazy(() => import('./components/orchestrators/ReadingOrch'))
-const VaultGraph = lazy(() => import('./pages/VaultGraph'))
-const HomeSection = lazy(() => import('./pages/HomeSection'))
-const WebullPage = lazy(() => import('./personal_extension/pages/WebullPage'))
-import ToolsShellBlock, { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
-import ToolsLandingBlock from './components/lego_blocks/units/ui/ToolsLandingBlock'
-import PersonalTabHostBlock from './components/lego_blocks/integrations/PersonalTabHostBlock'
-import { isPersonalTabRouteBlock, personalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
-import { PERSONAL_TABS_BLOCK } from './components/lego_blocks/units/personalTabsBlock'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
-import { FrozenRouteBlock } from './components/lego_blocks/units/FrozenRouteBlock'
-import RouteActivityProviderBlock from './components/lego_blocks/units/RouteActivityProviderBlock'
+import { isToolsShellRoute } from './components/lego_blocks/integrations/ToolsShellBlock'
+import { isPersonalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
+import { Tooltip, TooltipContent, TooltipTrigger } from './components/lego_blocks/units/ui/tooltip'
 import VaultSetup from './components/orchestrators/VaultSetupOrch'
-import AppTabsBlock, { type AppWorkspaceTabBlockModel } from './components/lego_blocks/units/AppTabsBlock'
+import { type AppWorkspaceTabBlockModel } from './components/lego_blocks/units/AppTabsBlock'
 import {
   logPerfTraceBootBanner,
   measureFrameAndSettle,
   perfReport,
   perfTraceEnabled,
 } from './services/lego_blocks/units/perfTraceBlock'
-import { Button } from './components/lego_blocks/units/ui/button'
-import { DialogBlock } from './components/lego_blocks/units/ui/DialogBlock'
 import RuntimeErrorBoundaryBlock from './components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
 import RuntimeErrorSurfaceBlock from './components/lego_blocks/integrations/RuntimeErrorSurfaceBlock'
 import DebugPanelBlock from './components/lego_blocks/integrations/DebugPanelBlock'
 import AiRunsPanelBlock from './components/lego_blocks/integrations/AiRunsPanelBlock'
-import AiEngineStatusCardBlock from './components/lego_blocks/units/AiEngineStatusCardBlock'
 import { useAiEngineStatusBlock } from './components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
-import { describeEngineStateBlock, ENGINE_DOT_CLASS } from './services/lego_blocks/units/intelligence/engineStatusBlock'
+import { describeEngineStateBlock } from './services/lego_blocks/units/intelligence/engineStatusBlock'
 import BackgroundActivityBannerBlock from './components/lego_blocks/integrations/BackgroundActivityBannerBlock'
-import SyncRefreshButtonBlock from './components/lego_blocks/units/SyncRefreshButtonBlock'
-import NavigationHistoryButtonsBlock from './components/lego_blocks/units/ui/NavigationHistoryButtonsBlock'
 import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
@@ -75,25 +35,19 @@ import {
   tellFailureBlock,
 } from './services/lego_blocks/units/debugLogBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
-import { isNavItemActiveBlock } from './services/lego_blocks/units/navItemActiveBlock'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceProfileBlock } from './components/lego_blocks/hooks/useWorkspaceProfileBlock'
-import { ProfileSwitcherBlock } from './components/lego_blocks/integrations/ProfileSwitcherBlock'
 import {
   applyNavRailPrefsBlock,
   getNavRailPrefsBlock,
-  hideNavRailItemBlock,
   NAV_RAIL_PREFS_EVENT,
-  reorderNavRailItemBlock,
   setNavRailHomePositionBlock,
   type NavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
-import { REFRESH_ALL_EVENT_BLOCK } from './services/lego_blocks/units/refreshAllEventBlock'
 import { useNativeTopChromeBlock } from './components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
 import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
 import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { PrivateSiResearchBlock, PrivateTextbooksBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useNativePushNavigationBlock } from './components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
@@ -194,8 +148,6 @@ import {
 import {
   settingsSidebarChromeBlock,
 } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
-import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
-import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChromeButtonBlock'
 import {
   formatRuntimeErrorReportForClipboardBlock,
   formatRuntimeErrorReportsForClipboardBlock,
@@ -206,9 +158,15 @@ import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProje
 import { useRuntimeErrorsAndDebugLogBlock } from '@/components/lego_blocks/hooks/shared/useRuntimeErrorsAndDebugLogBlock'
 import { useGitActionsBlock } from '@/components/lego_blocks/hooks/shared/useGitActionsBlock'
 import { useSidebarChromeStatesBlock } from '@/components/lego_blocks/hooks/shared/useSidebarChromeStatesBlock'
+import AppSyncPanelBlock from '@/components/lego_blocks/integrations/AppSyncPanelBlock'
+import AppGitCommitDialogBlock from '@/components/lego_blocks/integrations/AppGitCommitDialogBlock'
+import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobileDrawerBlock'
+import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
+import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
+import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, RAIL_ICON_CLASS, type SyncPanelAnchor, sameRuntimeErrorReport, formatSyncTimestamp, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { SearchNavIcon, WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { type SidebarChromeButtonConfig, type NavItem, type SyncPanelAnchor, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, NATIVE_OPTIONAL_NAV_ITEM_IDS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { WebullNavIcon, WebullTextNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
   const location = useLocation()
@@ -662,19 +620,6 @@ function App() {
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
   const googleWorkspaceChromeLeftOffsetPx = isMacDesktopSurface ? 88 : 8
 
-  interface SidebarChromeButtonConfig {
-    id: string
-    show: boolean
-    block: SidebarChromeBlock<any>
-    collapsed: boolean
-    headerVisible?: boolean
-    showHeaderToggle?: boolean
-    toggleLabels: { show: string; hide: string }
-    headerToggleLabels?: { show: string; hide: string }
-    variant?: 'default' | 'soft'
-    /** Where the button is rendered in the top toolbar. */
-    position?: 'inline' | 'capacitor-menu' | 'left-aligned'
-  }
   const sidebarChromeButtons: SidebarChromeButtonConfig[] = ([
     {
       id: 'thinking-space-explorer-capacitor',
@@ -1794,496 +1739,97 @@ function App() {
           style={topInset && !useNativeTopChrome ? { paddingTop: `calc(${topInset}px + var(--ltm-shell-inset))` } : undefined}
         >
         <section className="ltm-shell-main-stage">
-          {!useNativeTopChrome && (
-          <header className="ltm-shell-top-chrome ltm-shell-motion-chrome relative">
-            <div
-              className={`absolute left-0 top-0 z-20 flex h-full items-center justify-start [-webkit-app-region:drag] ${
-                iPhoneMode ? 'pl-2' : 'pl-0.5'
-              }`}
-              style={{ width: `${phoneMode ? topChromeLeftWidth : topChromeBalancedWidth}px` }}
-            >
-              <div ref={topChromeLeftContentRef} className="inline-flex shrink-0 items-center">
-              {showCapacitorTopChromeMenu && (
-                <div ref={topChromeMenuRef} className="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(true)}
-                    className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-label font-medium text-foreground shadow-sm ${
-                      phoneMode ? 'w-8 px-0' : 'min-w-[5.5rem] gap-1.5 px-3'
-                    }`}
-                    aria-label="Open navigation"
-                  >
-                    <Menu className="h-3 w-3" />
-                    {!phoneMode && <span>Menu</span>}
-                  </button>
-
-                  {capacitorMenuSidebarChromeButtons.map(cfg => cfg.show && (
-                    <SidebarChromeButtonBlock
-                      key={cfg.id}
-                      block={cfg.block}
-                      collapsed={cfg.collapsed}
-                      headerVisible={cfg.headerVisible}
-                      showHeaderToggle={cfg.showHeaderToggle}
-                      toggleLabels={cfg.toggleLabels}
-                      toggleShortcutHint={sidebarToggleShortcutHint}
-                      headerToggleShortcutHint={headerToggleShortcutHint}
-                      headerToggleLabels={cfg.headerToggleLabels}
-                      variant={cfg.variant}
-                      wrap={false}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {!phoneMode && (
-                <div className="inline-flex items-center" style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}>
-                  <NavigationHistoryButtonsBlock
-                    canGoBack={navigationHistory.canGoBack}
-                    canGoForward={navigationHistory.canGoForward}
-                    onBack={navigationHistory.goBack}
-                    onForward={navigationHistory.goForward}
-                    isMac={isMacPlatform}
-                  />
-                </div>
-              )}
-
-              {inlineSidebarChromeButtons.map(cfg => cfg.show && (
-                <div
-                  key={cfg.id}
-                  className="inline-flex items-center gap-2"
-                  style={{ marginLeft: `${sidebarToggleLeftMarginPx}px` }}
-                >
-                  <SidebarChromeButtonBlock
-                    block={cfg.block}
-                    collapsed={cfg.collapsed}
-                    headerVisible={cfg.headerVisible}
-                    showHeaderToggle={cfg.showHeaderToggle}
-                    toggleLabels={cfg.toggleLabels}
-                    toggleShortcutHint={sidebarToggleShortcutHint}
-                    headerToggleShortcutHint={headerToggleShortcutHint}
-                    headerToggleLabels={cfg.headerToggleLabels}
-                    variant={cfg.variant}
-                    wrap={false}
-                  />
-                  {/* The assignment queue rides next to the organizer's sidebar
-                      toggle, and only there. It is unscoped by design — chains
-                      land under project keys nothing has adopted yet — so it
-                      cannot hang off a project page, but it also has no meaning
-                      outside the organizer. `/file-organizer` shares the
-                      sidebar control and is deliberately excluded. */}
-                  {cfg.id === 'organizer' && location.pathname === '/thinking-organizer' && (
-                    <Suspense fallback={null}>
-                      <AssignmentQueueDockBlock />
-                    </Suspense>
-                  )}
-                </div>
-              ))}
-
-              {leftAlignedSidebarChromeButtons.map(cfg => cfg.show && (
-                <div
-                  key={cfg.id}
-                  className="inline-flex items-center gap-2"
-                  style={{ marginLeft: `${sidebarToggleLeftMarginPx}px` }}
-                >
-                  <SidebarChromeButtonBlock
-                    block={cfg.block}
-                    collapsed={cfg.collapsed}
-                    headerVisible={cfg.headerVisible}
-                    showHeaderToggle={cfg.showHeaderToggle}
-                    toggleLabels={cfg.toggleLabels}
-                    toggleShortcutHint={sidebarToggleShortcutHint}
-                    headerToggleShortcutHint={headerToggleShortcutHint}
-                    headerToggleLabels={cfg.headerToggleLabels}
-                    variant={cfg.variant}
-                    wrap={false}
-                  />
-                </div>
-              ))}
-              </div>
-            </div>
-
-            <div
-              className="min-w-0 w-full"
-              style={{
-                paddingLeft: `${topChromePaddingLeft}px`,
-                paddingRight: `${topChromePaddingRight}px`,
-              }}
-            >
-              <AppTabsBlock
-                tabs={workspaceTabItems}
-                activeTabId={activeWorkspaceTabId}
-                onSelectTab={handleSelectWorkspaceTab}
-                onCreateTab={handleCreateWorkspaceTab}
-                onCloseTab={handleCloseWorkspaceTab}
-                className="ltm-shell-top-tab-capsule"
-              />
-            </div>
-
-            <div
-              className="absolute top-0 z-20 flex h-full items-center justify-end gap-2 [-webkit-app-region:drag]"
-              style={{
-                right: `${topChromeRightAnchorInset}px`,
-                width: `${phoneMode ? topChromeRightWidth : topChromeBalancedWidth}px`,
-              }}
-            >
-              <div ref={syncToolsRef} className="inline-flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openCommandPalette}
-                  className="ltm-top-chrome-capsule ltm-motion-fast inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="Open quick search"
-                  title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}
-                >
-                  <SearchNavIcon className="h-3.5 w-3.5" />
-                </button>
-
-                <SyncRefreshButtonBlock
-                  onClick={handleGlobalRefresh}
-                  disabled={refreshRunning || needsVaultSetup}
-                  busy={refreshRunning}
-                  className="ltm-top-chrome-capsule ltm-motion-fast inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-                  ariaLabel="Refresh current workspace"
-                  title={`Refresh current workspace (${isMacPlatform ? '⌘R' : 'Ctrl+R'})`}
-                />
-
-                <button
-                  type="button"
-                  ref={syncToggleButtonRef}
-                  onClick={() => {
-                    updateSyncPanelAnchor()
-                    setSyncPanelOpen(prev => !prev)
-                  }}
-                  className="ltm-top-chrome-capsule ltm-motion-fast relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="More tools"
-                  title="More tools"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                  {debugUnreadCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
-                  )}
-                  {aiEngineNeedsAttention && (
-                    <span
-                      className={`absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full ${ENGINE_DOT_CLASS[aiEngineTone]}`}
-                      title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
-                    />
-                  )}
-                </button>
-              </div>
-            </div>
-          </header>
-          )}
+          <AppTopBarBlock
+            activeWorkspaceTabId={activeWorkspaceTabId}
+            aiEngineNeedsAttention={aiEngineNeedsAttention}
+            aiEngineStatus={aiEngineStatus}
+            aiEngineTone={aiEngineTone}
+            capacitorMenuSidebarChromeButtons={capacitorMenuSidebarChromeButtons}
+            debugUnreadCount={debugUnreadCount}
+            googleWorkspaceChromeLeftOffsetPx={googleWorkspaceChromeLeftOffsetPx}
+            handleCloseWorkspaceTab={handleCloseWorkspaceTab}
+            handleCreateWorkspaceTab={handleCreateWorkspaceTab}
+            handleGlobalRefresh={handleGlobalRefresh}
+            handleSelectWorkspaceTab={handleSelectWorkspaceTab}
+            headerToggleShortcutHint={headerToggleShortcutHint}
+            iPhoneMode={iPhoneMode}
+            inlineSidebarChromeButtons={inlineSidebarChromeButtons}
+            isMacPlatform={isMacPlatform}
+            leftAlignedSidebarChromeButtons={leftAlignedSidebarChromeButtons}
+            location={location}
+            navigationHistory={navigationHistory}
+            needsVaultSetup={needsVaultSetup}
+            openCommandPalette={openCommandPalette}
+            phoneMode={phoneMode}
+            refreshRunning={refreshRunning}
+            setDrawerOpen={setDrawerOpen}
+            setSyncPanelOpen={setSyncPanelOpen}
+            showCapacitorTopChromeMenu={showCapacitorTopChromeMenu}
+            sidebarToggleLeftMarginPx={sidebarToggleLeftMarginPx}
+            sidebarToggleShortcutHint={sidebarToggleShortcutHint}
+            syncToggleButtonRef={syncToggleButtonRef}
+            syncToolsRef={syncToolsRef}
+            topChromeBalancedWidth={topChromeBalancedWidth}
+            topChromeLeftContentRef={topChromeLeftContentRef}
+            topChromeLeftWidth={topChromeLeftWidth}
+            topChromeMenuRef={topChromeMenuRef}
+            topChromePaddingLeft={topChromePaddingLeft}
+            topChromePaddingRight={topChromePaddingRight}
+            topChromeRightAnchorInset={topChromeRightAnchorInset}
+            topChromeRightWidth={topChromeRightWidth}
+            updateSyncPanelAnchor={updateSyncPanelAnchor}
+            useNativeTopChrome={useNativeTopChrome}
+            workspaceTabItems={workspaceTabItems}
+          />
           <div className="ltm-shell-body-stage">
-            {!compactNav && (
-              <aside
-                className={`ltm-shell-sidebar ltm-shell-nav-surface ltm-sidebar-collapsed hidden w-16 shrink-0 lg:block ${railEditMode ? 'ltm-rail-edit-mode' : ''}`}
-                data-ltm-nav-region="rail"
-                onClick={() => {
-                  // Click anywhere in the rail finishes edit mode — except the
-                  // × hide buttons (they stopPropagation) and the press that
-                  // just entered it (suppressed above).
-                  if (!railEditMode) return
-                  if (suppressRailExitClickRef.current) { suppressRailExitClickRef.current = false; return }
-                  setRailEditMode(false)
-                }}
-              >
-                <TooltipProvider delayDuration={0}>
-                <div className="flex h-full flex-col px-2 py-3">
-                <div
-                  className="ltm-nav-scroll ltm-sidebar-nav-scroll -mx-1.5 -my-1 min-h-0 flex-1 overflow-y-auto px-1.5 py-1"
-                  onDragOver={allowHomeRailDrop}
-                  onDrop={dropHomeRailAt('top')}
-                >
-                  <div className="ltm-sidebar-nav-group space-y-1">
-                    {navRailPrefs.homePosition !== 'bottom' && renderHomeRailItem()}
-                    {primaryNavItems.map((item, index) => {
-                      const Icon = item.icon
-                      const active = isNavItemActiveBlock(location.pathname, item)
-                      return (
-                        <Tooltip key={item.to}>
-                          <TooltipTrigger asChild>
-                            <Link
-                              to={resolveWorkspaceNavigationRoute(item.to)}
-                              draggable={railEditMode}
-                              onPointerDown={startRailLongPress}
-                              onPointerUp={cancelRailLongPress}
-                              onPointerLeave={cancelRailLongPress}
-                              onClick={(event) => { if (railEditMode) event.preventDefault() }}
-                              onContextMenu={item.to === '/webull' ? (event) => { event.preventDefault(); setRailMenu({ x: event.clientX, y: event.clientY }) } : undefined}
-                              onDragStart={() => { railDraggedIdRef.current = item.to }}
-                              onDragEnd={clearRailDraggedId}
-                              onDragOver={(event) => { if (railEditMode) event.preventDefault() }}
-                              onDrop={(event) => {
-                                event.preventDefault()
-                                const dragged = railDraggedIdRef.current
-                                if (dragged && dragged !== '/') reorderNavRailItemBlock(primaryNavItems.map(entry => entry.to), dragged, item.to)
-                              }}
-                              className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                              }`}
-                            >
-                              <span className="relative inline-flex">
-                                <Icon className={item.railIconClassName ?? RAIL_ICON_CLASS} />
-                                {railEditMode && (
-                                  <button
-                                    type="button"
-                                    aria-label={`Hide ${item.label} from this profile`}
-                                    onClick={(event) => {
-                                      event.preventDefault()
-                                      event.stopPropagation()
-                                      hideNavRailItemBlock(item.to)
-                                    }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-ink/80 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
-                                  >
-                                    ×
-                                  </button>
-                                )}
-                              </span>
-                            </Link>
-                          </TooltipTrigger>
-                          <TooltipContent side="right">{railEditMode ? 'Drag to reorder · × to hide · click away to finish' : `${item.label}${shortcutHint(index + 1)}`}</TooltipContent>
-                        </Tooltip>
-                      )
-                    })}
-                  </div>
-
-                  <div className="ltm-sidebar-nav-group space-y-1">
-                    {toolsNavItems.map((item, index) => {
-                      const Icon = item.icon
-                      const active = isNavItemActiveBlock(location.pathname, item)
-                      return (
-                        <Tooltip key={item.to}>
-                          <TooltipTrigger asChild>
-                            <Link
-                              to={item.to}
-                              draggable={railEditMode}
-                              onPointerDown={startRailLongPress}
-                              onPointerUp={cancelRailLongPress}
-                              onPointerLeave={cancelRailLongPress}
-                              onClick={(event) => { if (railEditMode) event.preventDefault() }}
-                              onDragStart={() => { railDraggedIdRef.current = item.to }}
-                              onDragEnd={clearRailDraggedId}
-                              onDragOver={(event) => { if (railEditMode) event.preventDefault() }}
-                              onDrop={(event) => {
-                                event.preventDefault()
-                                const dragged = railDraggedIdRef.current
-                                if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
-                              }}
-                              className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                              }`}
-                            >
-                              <span className="relative inline-flex">
-                                <Icon className="h-[18px] w-[18px]" />
-                                {railEditMode && (
-                                  <button
-                                    type="button"
-                                    aria-label={`Hide ${item.label} from this profile`}
-                                    onClick={(event) => {
-                                      event.preventDefault()
-                                      event.stopPropagation()
-                                      hideNavRailItemBlock(item.to)
-                                    }}
-                                    className="absolute -right-2.5 -top-2.5 z-10 flex h-[17px] w-[17px] items-center justify-center rounded-full bg-ink/80 text-caption font-bold leading-none text-white shadow-md ring-2 ring-[hsl(var(--background))]"
-                                  >
-                                    ×
-                                  </button>
-                                )}
-                              </span>
-                            </Link>
-                          </TooltipTrigger>
-                          <TooltipContent side="right">{railEditMode ? 'Drag to reorder · × to hide · click away to finish' : `${item.label}${shortcutHint(primaryNavItems.length + 1 + index)}`}</TooltipContent>
-                        </Tooltip>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div
-                  className="ltm-sidebar-actions"
-                  onDragOver={allowHomeRailDrop}
-                  onDrop={dropHomeRailAt('bottom')}
-                >
-                  <div className="ltm-sidebar-actions-group space-y-1">
-                    {utilityNavItems.map((item) => {
-                      const Icon = item.icon
-                      const active = isNavItemActiveBlock(location.pathname, item)
-                      return (
-                        <Tooltip key={item.to}>
-                          <TooltipTrigger asChild>
-                            <Link
-                              to={item.to}
-                              className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
-                                active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                              }`}
-                            >
-                              <Icon className={item.railIconClassName ?? RAIL_ICON_CLASS} />
-                            </Link>
-                          </TooltipTrigger>
-                          <TooltipContent side="right">{item.label}</TooltipContent>
-                        </Tooltip>
-                      )
-                    })}
-                    <div className="mt-2">
-                      <ProfileSwitcherBlock />
-                    </div>
-                    {navRailPrefs.homePosition === 'bottom' && renderHomeRailItem()}
-                    {railMenu && (
-                      <div
-                        role="menu"
-                        style={{ left: railMenu.x, top: railMenu.y }}
-                        className="ltm-popover fixed z-50 min-w-[180px] rounded-md p-1 text-sm text-foreground"
-                        onPointerDown={(event) => event.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="w-full rounded px-2 py-1.5 text-left hover:bg-accent"
-                          onClick={() => { window.dispatchEvent(new CustomEvent(REFRESH_ALL_EVENT_BLOCK)); setRailMenu(null) }}
-                        >
-                          Refresh everything
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                </div>
-                </TooltipProvider>
-              </aside>
-            )}
-          <main
-            ref={mainContentRef}
-            className="ltm-app-main ltm-shell-main ltm-shell-content-stage"
-            style={mainStageStyle}
-          >
-            <div className="relative h-full min-h-0">
-              {persistentRouteMounts.organizer && (
-                <div
-                  className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
-                  style={{ visibility: isOrganizerRoute ? 'visible' : 'hidden', pointerEvents: isOrganizerRoute ? 'auto' : 'none' }}
-                  aria-hidden={!isOrganizerRoute}
-                >
-                  <RouteActivityProviderBlock active={isOrganizerRoute}>
-                    <FrozenRouteBlock active={isOrganizerRoute}>
-                      <Suspense fallback={null}>
-                        <ThinkingOrganizer active={isOrganizerRoute} />
-                      </Suspense>
-                    </FrozenRouteBlock>
-                  </RouteActivityProviderBlock>
-                </div>
-              )}
-              {persistentRouteMounts.newThought && (
-                <div
-                  // `overflow-hidden`, not `overflow-y-auto`: since the iA
-                  // layout (2026-07-31) New Note is a fixed full-bleed surface
-                  // and CodeMirror owns the only scroller. An outer scroller
-                  // here just showed an inert scrollbar on an empty note.
-                  className="absolute inset-0 min-h-0 overflow-hidden"
-                  style={{ visibility: isNewThoughtRoute ? 'visible' : 'hidden', pointerEvents: isNewThoughtRoute ? 'auto' : 'none' }}
-                  aria-hidden={!isNewThoughtRoute}
-                >
-                  <RouteActivityProviderBlock active={isNewThoughtRoute}>
-                    <FrozenRouteBlock active={isNewThoughtRoute}>
-                      <Suspense fallback={null}>
-                        <NewThought />
-                      </Suspense>
-                    </FrozenRouteBlock>
-                  </RouteActivityProviderBlock>
-                </div>
-              )}
-              {renderedPersistentThinkingSpaceTabIds.map((tabId) => {
-                const thinkingSpaceTabMounted = mountedTabIdSet.has(tabId)
-                if (!thinkingSpaceTabMounted) return null
-                const thinkingSpaceSurfaceActive = isThinkingSpaceRoute && activeWorkspaceTabId === tabId
-                const thinkingSpaceTabRoute = workspaceTabs.find((tab) => tab.id === tabId)?.route ?? '/thinking-space'
-                return (
-                  <div
-                    key={`thinking-space-surface:${tabId}`}
-                    className="absolute inset-0 min-h-0 overflow-hidden"
-                    style={{ visibility: thinkingSpaceSurfaceActive ? 'visible' : 'hidden', pointerEvents: thinkingSpaceSurfaceActive ? 'auto' : 'none' }}
-                    aria-hidden={!thinkingSpaceSurfaceActive}
-                  >
-                    <RouteActivityProviderBlock active={thinkingSpaceSurfaceActive}>
-                      <FrozenRouteBlock active={thinkingSpaceSurfaceActive}>
-                        <Suspense fallback={null}>
-                          <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
-                        </Suspense>
-                      </FrozenRouteBlock>
-                    </RouteActivityProviderBlock>
-                  </div>
-                )
-              })}
-              {persistentRouteMounts.webull && (
-                <div
-                  className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
-                  style={{ visibility: isWebullRoute ? 'visible' : 'hidden', pointerEvents: isWebullRoute ? 'auto' : 'none' }}
-                  aria-hidden={!isWebullRoute}
-                >
-                  <RouteActivityProviderBlock active={isWebullRoute}>
-                    <FrozenRouteBlock active={isWebullRoute}>
-                      <Suspense fallback={null}>
-                        <WebullPage pageLabel={webullTabLabel} />
-                      </Suspense>
-                    </FrozenRouteBlock>
-                  </RouteActivityProviderBlock>
-                </div>
-              )}
-              {!usesPersistentRouteSurface && (
-                <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}>
-                <Routes>
-                  {/* Electron uses the canvas home; web + iPhone keep
-                      the classic dashboard home.
-                      The /home-canvas route stays accessible on all platforms
-                      so the canvas can be tested from any client. */}
-                  <Route path="/" element={isElectron() ? <HomeCanvas /> : <Home />} />
-                  <Route path="/home-canvas" element={<HomeCanvas />} />
-                  {/* The AI Chat and Web pages were removed; old links land on Home. */}
-                  <Route path="/ai" element={<Navigate to="/" replace />} />
-                  <Route path="/ai/chat" element={<Navigate to="/" replace />} />
-                  <Route path="/web" element={<Navigate to="/" replace />} />
-                  <Route path="/ai/schedules/*" element={<Schedules />} />
-                  <Route path="/chat" element={<Navigate to="/" replace />} />
-                  <Route path="/thinking-space" element={<ThinkingSpace />} />
-                  {/* Vault Graph is a top-level rail destination — standalone,
-                      outside the Tools shell so it carries no tools subtab bar. */}
-                  <Route path="/vault-graph" element={<VaultGraph />} />
-                  <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
-                  {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
-                  {PERSONAL_TABS_BLOCK.map(tab => (
-                    <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabHostBlock tab={tab} /></div>} />
-                  ))}
-                  {PrivateSiResearchBlock && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchBlock /></div>} />}
-                  <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
-                  <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
-                  <Route path="/board" element={<HomeSection section="board" />} />
-                  <Route element={<ToolsShellBlock />}>
-                    <Route path="/tools" element={<ToolsLandingBlock />} />
-                  </Route>
-                  <Route path="/webull" element={<WebullPage pageLabel={webullTabLabel} />} />
-                  <Route
-                    path="/settings"
-                    element={
-                      <Settings
-                        explorerIconStyle={explorerIconStyle}
-                        onExplorerIconStyleChange={handleExplorerIconStyleChange}
-                        explorerFolderColorRules={explorerFolderColorRules}
-                        onExplorerFolderColorRulesChange={handleExplorerFolderColorRulesChange}
-                        explorerSelectedColor={explorerSelectedColor}
-                        onExplorerSelectedColorChange={handleExplorerSelectedColorChange}
-                        schedulerSettings={schedulerSettings}
-                        onSchedulerSettingsChange={handleSchedulerSettingsChange}
-                        onRequestVaultSwitch={handleRequestVaultSwitch}
-                        webullTabLabel={webullTabLabel}
-                        webullTabIconText={webullTabIconText}
-                        onWebullTabPreferencesChange={handleWebullTabPreferencesChange}
-                      />
-                    }
-                  />
-                  <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
-                </Routes>
-                </Suspense>
-              )}
-            </div>
-          </main>
+            <AppDesktopRailBlock
+              allowHomeRailDrop={allowHomeRailDrop}
+              cancelRailLongPress={cancelRailLongPress}
+              clearRailDraggedId={clearRailDraggedId}
+              compactNav={compactNav}
+              dropHomeRailAt={dropHomeRailAt}
+              location={location}
+              navRailPrefs={navRailPrefs}
+              primaryNavItems={primaryNavItems}
+              railDraggedIdRef={railDraggedIdRef}
+              railEditMode={railEditMode}
+              railMenu={railMenu}
+              renderHomeRailItem={renderHomeRailItem}
+              resolveWorkspaceNavigationRoute={resolveWorkspaceNavigationRoute}
+              setRailEditMode={setRailEditMode}
+              setRailMenu={setRailMenu}
+              shortcutHint={shortcutHint}
+              startRailLongPress={startRailLongPress}
+              suppressRailExitClickRef={suppressRailExitClickRef}
+              toolsNavItems={toolsNavItems}
+              utilityNavItems={utilityNavItems}
+            />
+          <AppRoutesBlock
+            activeWorkspaceTabId={activeWorkspaceTabId}
+            explorerFolderColorRules={explorerFolderColorRules}
+            explorerIconStyle={explorerIconStyle}
+            explorerSelectedColor={explorerSelectedColor}
+            handleExplorerFolderColorRulesChange={handleExplorerFolderColorRulesChange}
+            handleExplorerIconStyleChange={handleExplorerIconStyleChange}
+            handleExplorerSelectedColorChange={handleExplorerSelectedColorChange}
+            handleRequestVaultSwitch={handleRequestVaultSwitch}
+            handleSchedulerSettingsChange={handleSchedulerSettingsChange}
+            handleWebullTabPreferencesChange={handleWebullTabPreferencesChange}
+            isNewThoughtRoute={isNewThoughtRoute}
+            isOrganizerRoute={isOrganizerRoute}
+            isThinkingSpaceRoute={isThinkingSpaceRoute}
+            isWebullRoute={isWebullRoute}
+                mainContentRef={mainContentRef}
+            mainStageStyle={mainStageStyle}
+            mountedTabIdSet={mountedTabIdSet}
+            persistentRouteMounts={persistentRouteMounts}
+            renderedPersistentThinkingSpaceTabIds={renderedPersistentThinkingSpaceTabIds}
+            schedulerSettings={schedulerSettings}
+                usesPersistentRouteSurface={usesPersistentRouteSurface}
+            webullTabIconText={webullTabIconText}
+            webullTabLabel={webullTabLabel}
+            workspaceTabs={workspaceTabs}
+          />
           </div>
           </section>
         </div>
@@ -2301,384 +1847,44 @@ function App() {
         </button>
       )}
 
-      {compactNav && drawerOpen && !iPhoneMode && (
-        <>
-          <div
-            className="ltm-mobile-drawer-overlay ltm-shell-motion-overlay fixed inset-0 z-40 bg-background/65 backdrop-blur-sm"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside
-            className="ltm-mobile-drawer ltm-shell-mobile-drawer ltm-shell-drawer-surface ltm-shell-motion-drawer fixed inset-y-0 left-0 z-50 flex flex-col"
-            onTouchStart={handleDrawerTouchStart}
-            onTouchMove={handleDrawerTouchMove}
-            onTouchEnd={handleDrawerTouchEnd}
-            onTouchCancel={handleDrawerTouchEnd}
-          >
-            <div className="ltm-mobile-drawer-header ltm-shell-segment-header flex h-14 items-center justify-between px-3">
-              <Link
-                to="/"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight"
-              >
-                <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full">
-                  <AppBrandGlyph />
-                </span>
-                Home
-              </Link>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="ltm-shell-action ltm-touch-target inline-flex h-8 w-8 items-center justify-center rounded-md"
-                aria-label="Close navigation"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div
-              className="ltm-mobile-drawer-content flex min-h-0 flex-1 flex-col p-3"
-              style={drawerBottomInset ? { paddingBottom: `${drawerBottomInset + 12}px` } : undefined}
-            >
-              <div className="ltm-nav-scroll -mx-1.5 -my-1 min-h-0 flex-1 overflow-y-auto px-1.5 py-1">
-                <div className="space-y-1">
-                  <div className="px-2 pb-1 text-label font-medium text-muted-foreground">
-                    Core
-                  </div>
-                  {primaryNavItems.map((item) => {
-                    const Icon = item.icon
-                    const active = isNavItemActiveBlock(location.pathname, item)
-                    return (
-                      <Link
-                        key={item.to}
-                        to={resolveWorkspaceNavigationRoute(item.to)}
-                        onClick={() => setDrawerOpen(false)}
-                        className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
-                    )
-                  })}
-                </div>
-
-                <div className="mt-5 space-y-1 border-t border-border/60 pt-3">
-                  {(() => {
-                    const Icon = TOOLS_NAV_ITEM.icon
-                    const active = isNavItemActiveBlock(location.pathname, TOOLS_NAV_ITEM)
-                    return (
-                      <Link
-                        to={TOOLS_NAV_ITEM.to}
-                        onClick={() => setDrawerOpen(false)}
-                        className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="truncate">{TOOLS_NAV_ITEM.label}</span>
-                      </Link>
-                    )
-                  })()}
-                  {(() => {
-                    const Icon = VAULT_GRAPH_NAV_ITEM.icon
-                    const active = isNavItemActiveBlock(location.pathname, VAULT_GRAPH_NAV_ITEM)
-                    return (
-                      <Link
-                        to={VAULT_GRAPH_NAV_ITEM.to}
-                        onClick={() => setDrawerOpen(false)}
-                        className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="truncate">{VAULT_GRAPH_NAV_ITEM.label}</span>
-                      </Link>
-                    )
-                  })()}
-                </div>
-
-                <div className="mt-5 space-y-1">
-                  <div className="px-2 pb-1 text-label font-medium text-muted-foreground">
-                    Workspace
-                  </div>
-                  {utilityNavItems.map((item) => {
-                    const Icon = item.icon
-                    const active = isNavItemActiveBlock(location.pathname, item)
-                    return (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setDrawerOpen(false)}
-                        className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                          active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                        <span className="truncate">{item.label}</span>
-                      </Link>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="ltm-shell-segment-footer mt-3 space-y-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerOpen(false)
-                    openCommandPalette()
-                  }}
-                  className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="Open quick search"
-                >
-                  <SearchNavIcon className="h-4 w-4" />
-                  <span className="truncate">Search</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="Collapse drawer"
-                >
-                  <X className="h-4 w-4" />
-                  <span className="truncate">Collapse drawer</span>
-                </button>
-              </div>
-            </div>
-          </aside>
-        </>
-      )}
-
-      {syncPanelOpen && createPortal(
-        <div
-          ref={syncPanelRef}
-          className="ltm-popover fixed z-[80] w-[380px] rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
-          style={{
-            top: `${syncPanelAnchor.top}px`,
-            right: `${syncPanelAnchor.right}px`,
-            backgroundColor: 'hsl(var(--card))',
-            opacity: 1,
-            filter: 'none',
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none',
-            mixBlendMode: 'normal',
-          }}
-        >
-          <p className="text-label font-medium text-muted-foreground">Sync</p>
-          <div className="mt-3 space-y-3">
-            <div className="space-y-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup}
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-                onClick={() => { void runSyncAction('sync') }}
-              >
-                {syncActionRunning === 'sync' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                Sync Folder
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup}
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-                onClick={() => { void runSyncAction('rebuild') }}
-              >
-                {syncActionRunning === 'rebuild' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                Rebuild Index + Cache
-              </Button>
-
-              <div className="rounded-lg bg-muted/40 p-2 text-caption">
-                <p className="text-muted-foreground">Sync Folder Root</p>
-                <p className="truncate font-mono text-foreground">
-                  {(() => {
-                    const root = getStoredVaultRoot() || ''
-                    if (!root) return 'Not configured'
-                    return root
-                  })()}
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  Last Successful Sync:{' '}
-                  <span className="text-foreground">
-                    {lastSyncedAt
-                      ? new Date(lastSyncedAt * 1000).toLocaleString()
-                      : (lastSyncSummary?.result?.errors.length ?? 0) > 0
-                        ? 'No successful sync yet (latest sync had errors)'
-                        : 'No successful sync yet'}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  Last Sync Attempt: <span className="text-foreground">{formatSyncTimestamp(lastSyncAttemptAt)}</span>
-                </p>
-                {lastSyncSummary && (
-                  <>
-                    <p className="mt-1 text-muted-foreground">
-                      Last Action: <span className="text-foreground">{lastSyncSummary.mode === 'sync' ? 'Sync Folder' : 'Rebuild Index + Cache'}</span>
-                    </p>
-                    {lastSyncSummary.result ? (
-                      <>
-                        <p className="text-muted-foreground">
-                          Files: <span className="text-foreground">{lastSyncSummary.result.totalFiles}</span> · Parsed:{' '}
-                          <span className="text-foreground">{lastSyncSummary.result.parsedNodes}</span> · Errors:{' '}
-                          <span className="text-foreground">{lastSyncSummary.result.errors.length}</span>
-                        </p>
-                      </>
-                    ) : null}
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="my-1 h-px bg-border" />
-
-            <div className="space-y-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup || !gitSyncToolsSupported}
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-                onClick={openGitCommitDialog}
-              >
-                {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                Git Commit
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup || !gitSyncToolsSupported}
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-                onClick={() => { void runGitAction('push') }}
-              >
-                {gitActionRunning === 'push' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                Git Push
-              </Button>
-              {!gitSyncToolsSupported && (
-                <p className="px-1 text-caption text-muted-foreground">Git only supported in Electron desktop app.</p>
-              )}
-
-              <div className="rounded-lg bg-muted/40 p-2 text-caption">
-                <p className="text-muted-foreground">
-                  Last Git Commit: <span className="text-foreground">{formatSyncTimestamp(lastGitCommitAt)}</span>
-                </p>
-                <p className="text-muted-foreground">
-                  Last Git Push: <span className="text-foreground">{formatSyncTimestamp(lastGitPushAt)}</span>
-                </p>
-                {lastGitActionSummary && (
-                  <p className="mt-1 text-muted-foreground">
-                    Last Git Action:{' '}
-                    <span className="text-foreground">
-                      {lastGitActionSummary.mode === 'commit' ? 'Commit' : 'Push'}
-                    </span>
-                    {' · '}
-                    <span className="text-foreground">
-                      {formatSyncTimestamp(lastGitActionSummary.finishedAt)}
-                    </span>
-                    {lastGitActionSummary.message ? (
-                      <>
-                        {' · '}
-                        <span>{lastGitActionSummary.message}</span>
-                      </>
-                    ) : null}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="my-1 h-px bg-border" />
-
-            <div className="space-y-2">
-              <p className="text-label font-medium text-muted-foreground">AI</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
-                onClick={() => {
-                  setSyncPanelOpen(false)
-                  setAiRunsOpen(true)
-                }}
-              >
-                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                AI Runs
-                {aiEngineStatus.running + aiEngineStatus.queued > 0 && (
-                  <span className="ml-auto text-micro tabular-nums text-muted-foreground">
-                    {aiEngineStatus.running} ▸ {aiEngineStatus.queued}
-                  </span>
-                )}
-              </Button>
-              <AiEngineStatusCardBlock status={aiEngineStatus} />
-            </div>
-
-            <div className="my-1 h-px bg-border" />
-
-            <div className="space-y-2">
-              <p className="text-label font-medium text-muted-foreground">Developer</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
-                onClick={() => {
-                  setSyncPanelOpen(false)
-                  openDebugPanel()
-                }}
-              >
-                <Bug className="mr-1.5 h-3.5 w-3.5" />
-                Debug Console
-                {debugUnreadCount > 0 && (
-                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive-vivid px-1 text-nano font-bold text-white">
-                    {debugUnreadCount > 99 ? '99+' : debugUnreadCount}
-                  </span>
-                )}
-              </Button>
-            </div>
-
-            {(() => {
-              const syncActionError = lastSyncSummary?.error?.trim()
-              const syncEntryErrors = lastSyncSummary?.result?.errors ?? []
-              const gitError = lastGitActionSummary?.error?.trim()
-              const hasAnyError = Boolean(syncActionError || gitError || syncEntryErrors.length > 0)
-              if (!hasAnyError) return null
-
-              return (
-                <div className="rounded-md bg-destructive-vivid/10 p-2 text-micro text-destructive-strong">
-                  {(syncActionError || syncEntryErrors.length > 0) && (
-                    <div>
-                      <p className="font-medium">Sync errors</p>
-                      <div className="mt-1 space-y-1">
-                        {syncActionError ? <p>{syncActionError}</p> : null}
-                        {syncEntryErrors.slice(0, 5).map((entry, idx) => (
-                          <p key={`${entry.path}-${idx}`} className="leading-tight">
-                            <span className="font-mono">{entry.path}</span>: {entry.error}
-                          </p>
-                        ))}
-                        {syncEntryErrors.length > 5 ? (
-                          <p>+{syncEntryErrors.length - 5} more sync errors</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  )}
-                  {gitError && (
-                    <div className="mt-2">
-                      <p className="font-medium">Git errors</p>
-                      <div className="mt-1 space-y-1">
-                        <p>{gitError}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })()}
-          </div>
-        </div>,
-        document.body,
-      )}
-
+      <AppMobileDrawerBlock
+        compactNav={compactNav}
+        drawerBottomInset={drawerBottomInset}
+        drawerOpen={drawerOpen}
+        handleDrawerTouchEnd={handleDrawerTouchEnd}
+        handleDrawerTouchMove={handleDrawerTouchMove}
+        handleDrawerTouchStart={handleDrawerTouchStart}
+        iPhoneMode={iPhoneMode}
+        location={location}
+        openCommandPalette={openCommandPalette}
+        primaryNavItems={primaryNavItems}
+        resolveWorkspaceNavigationRoute={resolveWorkspaceNavigationRoute}
+        setDrawerOpen={setDrawerOpen}
+        utilityNavItems={utilityNavItems}
+      />
+      <AppSyncPanelBlock
+        aiEngineStatus={aiEngineStatus}
+        debugUnreadCount={debugUnreadCount}
+        gitActionRunning={gitActionRunning}
+        gitSyncToolsSupported={gitSyncToolsSupported}
+        lastGitActionSummary={lastGitActionSummary}
+        lastGitCommitAt={lastGitCommitAt}
+        lastGitPushAt={lastGitPushAt}
+        lastSyncAttemptAt={lastSyncAttemptAt}
+        lastSyncSummary={lastSyncSummary}
+        lastSyncedAt={lastSyncedAt}
+        needsVaultSetup={needsVaultSetup}
+        openDebugPanel={openDebugPanel}
+        openGitCommitDialog={openGitCommitDialog}
+        runGitAction={runGitAction}
+        runSyncAction={runSyncAction}
+        setAiRunsOpen={setAiRunsOpen}
+        setSyncPanelOpen={setSyncPanelOpen}
+        syncActionRunning={syncActionRunning}
+        syncPanelAnchor={syncPanelAnchor}
+        syncPanelOpen={syncPanelOpen}
+        syncPanelRef={syncPanelRef}
+      />
       <CommandPaletteOrch
         open={commandPaletteOpen}
         openCount={commandPaletteOpenCount}
@@ -2693,47 +1899,15 @@ function App() {
         phone={iPhoneMode}
       />
 
-      {gitCommitDialogOpen && (
-        <DialogBlock
-          title="Git Commit"
-          description="Enter a commit message for all pending changes in the current vault."
-          width={512}
-          busy={Boolean(gitActionRunning)}
-          onClose={() => setGitCommitDialogOpen(false)}
-          onSubmit={() => { void runGitAction('commit', gitCommitMessageDraft) }}
-          footer={(
-            <>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={gitActionRunning === 'commit'}
-                onClick={() => setGitCommitDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={gitActionRunning === 'commit'}
-              >
-                {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-                Commit
-              </Button>
-            </>
-          )}
-        >
-          <input
-            ref={gitCommitMessageInputRef}
-            type="text"
-            value={gitCommitMessageDraft}
-            onChange={(event) => setGitCommitMessageDraft(event.target.value)}
-            disabled={gitActionRunning === 'commit'}
-            placeholder="Commit message"
-            className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-muted-foreground/70 focus:ring-2 focus:ring-muted-foreground/25 disabled:cursor-not-allowed disabled:opacity-50"
-          />
-        </DialogBlock>
-      )}
+      <AppGitCommitDialogBlock
+        gitActionRunning={gitActionRunning}
+        gitCommitDialogOpen={gitCommitDialogOpen}
+        gitCommitMessageDraft={gitCommitMessageDraft}
+        gitCommitMessageInputRef={gitCommitMessageInputRef}
+        runGitAction={runGitAction}
+        setGitCommitDialogOpen={setGitCommitDialogOpen}
+        setGitCommitMessageDraft={setGitCommitMessageDraft}
+      />
 
     </div>
   )
