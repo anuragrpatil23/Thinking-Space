@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
@@ -68,11 +68,21 @@ function openSourceOrch(
   navigate(`/thinking-space?file=${encodeURIComponent(source.path)}`)
 }
 
-export default function ReadingOrch({ textbooksAvailable = false, children }: {
+type ReadingPropsOrch = {
   textbooksAvailable?: boolean
   /** The AI Textbooks view, when the address is its own. */
   children?: ReactNode
-}) {
+}
+
+/* The tab opens on AI Textbooks when this build has them, and on Review when it does not. Review then has its
+   own address (/reading?view=review), as Highlights does. */
+export default function ReadingOrch(props: ReadingPropsOrch) {
+  const [params] = useSearchParams()
+  if (props.textbooksAvailable && !props.children && !params.get(VIEW_PARAM_ORCH)) return <Navigate to="/textbooks" replace />
+  return <ReadingViewsOrch {...props} />
+}
+
+function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingPropsOrch) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const view: ReadingViewOrch = children
@@ -119,14 +129,14 @@ export default function ReadingOrch({ textbooksAvailable = false, children }: {
   }, [loadOrch])
 
   const items = useMemo<ReadingSidebarItemBlock[]>(() => [
+    ...(textbooksAvailable ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
     { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
     { id: 'highlights', label: 'Highlights', icon: Highlighter, count: library?.total },
-    ...(textbooksAvailable ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
   ], [answered, library?.total, review, textbooksAvailable])
 
   const selectViewOrch = useCallback((id: string) => {
     if (id === 'textbooks') navigate('/textbooks')
-    else navigate(id === 'highlights' ? `/reading?${VIEW_PARAM_ORCH}=highlights` : '/reading')
+    else navigate(`/reading?${VIEW_PARAM_ORCH}=${id === 'highlights' ? 'highlights' : 'review'}`)
   }, [navigate])
 
   const current = review?.items[answered] ?? null
