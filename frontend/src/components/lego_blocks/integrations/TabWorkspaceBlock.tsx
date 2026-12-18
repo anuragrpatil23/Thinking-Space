@@ -18,7 +18,7 @@ import { workspaceTabSidebarChromeBlock } from '@/services/lego_blocks/units/wor
  *     {the page for whatever is selected: a TabPageBlock}
  *   </TabWorkspaceBlock>
  *
- * The tab keeps "what is selected" itself (useSessionStateBlock) and marks the
+ * The tab keeps "what is selected" itself (useTabPlaceBlock, so Back steps through it) and marks the
  * matching sidebar item `active`. Folding the sidebar, the top bar's button,
  * the iPad's swipe and the iPhone's list-then-page flow all come with it.
  *

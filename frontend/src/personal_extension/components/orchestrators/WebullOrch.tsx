@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { IGNORED_COMPANIES_CHANGED_EVENT_BLOCK } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
-import { useSearchParams } from 'react-router-dom'
+import { useRouteStateBlock } from '@/components/lego_blocks/hooks/shared/useRouteStateBlock'
 import { loadF9SyncEngineBlock } from '../lego_blocks/hooks/useF9AppSyncBlock'
 import { subscribeWebullPullOrch } from '@/personal_extension/services/orchestrators/webullAccountSyncOrch'
 import WebullWorkspaceBlock from '../lego_blocks/integrations/WebullWorkspaceBlock'
@@ -55,6 +55,7 @@ const Webull_SIM_SUBTAB: { id: WebullSubtabId; label: string } = { id: 'sim', la
 
 /** Where F9 opens: Study when it is there, else the Feed. */
 const DEFAULT_SUBTAB_BLOCK: WebullSubtabId = STUDY_TAB_AVAILABLE ? 'study' : 'feed'
+const WEBULL_PLACE_DEFAULTS = { subtab: DEFAULT_SUBTAB_BLOCK, company: null } as Record<'subtab' | 'company', string | null>
 
 const WEBULL_AUTO_REFRESH_STALENESS_MS = 30 * 60_000
 
@@ -186,13 +187,11 @@ interface WebullOrchProps {
 
 export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
   const { openFile } = useMarkdownViewer()
-  const [activeSubtabId, setActiveSubtabId] = useState<WebullSubtabId>(DEFAULT_SUBTAB_BLOCK)
   const [simTabEnabled, setSimTabEnabled] = useState(false)
   const [snapshot, setSnapshot] = useState<WebullOverallSnapshotOrch | null>(null)
   const [executionOverview, setExecutionOverview] = useState<WebullExecutionOverviewBlock | null>(null)
   const [executionSync, setExecutionSync] = useState<SyncWebullExecutionResultBlock | null>(null)
   const [, setExecutionOverviewLoading] = useState(false)
-  const [activeCompanyTicker, setActiveCompanyTicker] = useState<string | null>(null)
   const [activePositionFileName, setActivePositionFileName] = useState<string | null>(null)
   const [activePositionDetail, setActivePositionDetail] = useState<WebullPositionDetailBlock | null>(null)
   const [positionDetailLoading, setPositionDetailLoading] = useState(false)
@@ -205,20 +204,14 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // `/webull?subtab=<id>` opens that subtab (links from other pages). The
-  // param is removed once read; any other params are left for the subtab.
-  const [searchParams, setSearchParams] = useSearchParams()
-  const subtabFromRoute = searchParams.get('subtab')
-  useEffect(() => {
-    if (!subtabFromRoute) return
-    const known = Webull_BASE_SUBTABS.some((t) => t.id === subtabFromRoute) || (subtabFromRoute === 'sim' && SIM_TAB_AVAILABLE)
-    if (known) setActiveSubtabId(subtabFromRoute as WebullSubtabId)
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.delete('subtab')
-      return next
-    }, { replace: true })
-  }, [setSearchParams, subtabFromRoute])
+  // The open subtab and company live in the address (`/webull?subtab=study&company=AAPL`), so Back
+  // steps through them like any other place; `/webull?subtab=<id>` from another page opens that subtab.
+  const [place, setPlace] = useRouteStateBlock('/webull', WEBULL_PLACE_DEFAULTS)
+  const routeSubtab = place.subtab as WebullSubtabId
+  const activeSubtabId: WebullSubtabId = Webull_BASE_SUBTABS.some((t) => t.id === routeSubtab) || (routeSubtab === 'sim' && SIM_TAB_AVAILABLE && simTabEnabled) ? routeSubtab : DEFAULT_SUBTAB_BLOCK
+  const activeCompanyTicker = place.company
+  const setActiveSubtabId = useCallback((subtab: WebullSubtabId) => setPlace({ subtab }), [setPlace])
+  const setActiveCompanyTicker = useCallback((company: string | null) => setPlace({ company }), [setPlace])
 
   const subtabs = useMemo(() => (
     simTabEnabled && SIM_TAB_AVAILABLE
@@ -226,17 +219,14 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
       : Webull_BASE_SUBTABS
   ), [simTabEnabled])
 
-  // Read the Sim-subtab gate from vault UI preferences. When it flips off while
-  // Sim is active, fall back to the opening tab so the workspace never shows a dead tab.
+  // Read the Sim-subtab gate from vault UI preferences. While it is off, an address on Sim shows
+  // the opening tab (activeSubtabId), so the workspace never shows a dead tab.
   useEffect(() => {
     let cancelled = false
     void readVaultUiPreferencesOrch()
       .then((prefs) => {
         if (cancelled) return
         setSimTabEnabled(prefs.webullSimTabEnabled)
-        if (!prefs.webullSimTabEnabled) {
-          setActiveSubtabId((current) => (current === 'sim' ? DEFAULT_SUBTAB_BLOCK : current))
-        }
       })
       .catch(() => { /* leave default (disabled) */ })
     return () => {
@@ -381,16 +371,11 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
   }, [activeSubtabId])
 
   useEffect(() => {
-    if (!executionOverview || executionOverview.companies.length === 0) {
-      setActiveCompanyTicker(null)
-      return
-    }
-    if (!activeCompanyTicker) return
+    // Only once the companies are known: an address with a company must survive the first load
+    if (!executionOverview || !activeCompanyTicker) return
     const exists = executionOverview.companies.some((company) => company.companyTicker === activeCompanyTicker)
-    if (!exists) {
-      setActiveCompanyTicker(null)
-    }
-  }, [activeCompanyTicker, executionOverview])
+    if (!exists) setPlace({ company: null }, { replace: true })
+  }, [activeCompanyTicker, executionOverview, setPlace])
 
   useEffect(() => {
     if (!activeCompany) {
@@ -456,7 +441,7 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
     } finally {
       setWorkspaceBusy(false)
     }
-  }, [loadExecutionOverview])
+  }, [loadExecutionOverview, setActiveCompanyTicker])
 
   const onCreateManualPosition = useCallback(async (input: {
     title?: string
@@ -554,7 +539,7 @@ export default function WebullOrch({ pageTitle }: WebullOrchProps = {}) {
     } finally {
       setWorkspaceBusy(false)
     }
-  }, [activeCompanyTicker, loadExecutionOverview])
+  }, [activeCompanyTicker, loadExecutionOverview, setActiveCompanyTicker])
 
   const onSavePositionBody = useCallback(async (body: string) => {
     if (!activeCompanyTicker || !activePositionFileName) return

@@ -70,7 +70,8 @@ Ask: **what is one of them, and what gathers around it?**
 | what was planned, judged or noticed at the time (a plan, a decision, a care note) | **journal** | `<home>/<journal>.md`, dated entries only ever added to | `useTabJournalBlock` |
 | several kinds of record that point at each other (ideas → experiments → results) | **records, one collection per kind**, linked by a field holding the other's `id` | `<home>/<kind>/<id>.md` | `useTabRecordsBlock`, once per kind |
 | a choice about how the tab behaves (a goal, a unit) | **settings** | `personal-tabs/<tab>/settings.json` | `useTabSettingsBlock` |
-| something only this visit needs (which view is open) | — | not saved | `useSessionStateBlock` / `useState` |
+| where the tab is (which view is open, the thing selected) | — | in the tab's address, so Back steps through it | `useTabPlaceBlock` |
+| something else only this visit needs (a draft, what is folded) | — | not saved | `useSessionStateBlock` / `useState` |
 
 Rules of thumb:
 

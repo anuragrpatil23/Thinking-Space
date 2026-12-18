@@ -5,7 +5,7 @@ import {
   DialogBlock,
   NumberFieldBlock,
   TabWorkspaceBlock,
-  useSessionStateBlock,
+  useTabPlaceBlock,
   useTabLogBlock,
   useTabSettingsBlock,
   type WorkspaceNavSectionBlock,
@@ -33,7 +33,7 @@ type View = 'overview' | 'entries'
 export default function DailyLogTabOrch() {
   const log = useTabLogBlock(weightLog)
   const [settings, setSettings] = useTabSettingsBlock('starter-daily-log', WEIGHT_SETTINGS_DEFAULTS)
-  const [view, setView] = useSessionStateBlock<View>('starter-daily-log:view', 'overview')
+  const [view, setView] = useTabPlaceBlock<View>('starter-daily-log', 'overview')
   const [goalOpen, setGoalOpen] = useState(false)
   const entries = useMemo(() => usableEntries(log.rows), [log.rows])
 

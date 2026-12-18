@@ -45,7 +45,7 @@ The sidebar answers "where am I and where can I go" for the whole tab.
 
 A tab about one stream of numbers (a daily log) has views and no things. A tab with a single page has no sidebar: pass no `sections`.
 
-Selecting a view shows that view's page. Selecting a thing shows **that thing's own page**. Keep which is selected in `useSessionStateBlock`, so it survives leaving and coming back.
+Selecting a view shows that view's page. Selecting a thing shows **that thing's own page**. Keep which is selected in `useTabPlaceBlock`: it survives leaving and coming back, and the top bar's Back steps through it.
 
 ## 3. Lay out each page
 

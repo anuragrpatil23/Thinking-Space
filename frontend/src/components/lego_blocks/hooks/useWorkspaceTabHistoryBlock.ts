@@ -49,6 +49,13 @@ export interface WorkspaceTabHistoryBlockApi {
  */
 export const SWIPE_NAVIGATE_EVENT_BLOCK = 'ltm:swipe-navigate'
 
+// An address a page rewrites in place (useRouteStateBlock: filling in where it is, or correcting a
+// choice that is gone): it replaces the tab's current step instead of adding one.
+let replaceNextRoute: string | null = null
+export function noteRouteReplaceBlock(route: string): void {
+  replaceNextRoute = route
+}
+
 const IS_MAC = typeof navigator !== 'undefined'
   && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
 
@@ -78,7 +85,10 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
     const history = historiesRef.current.get(activeTabId) ?? emptyNavigationHistoryBlock()
     const expected = expectedStepRef.current
     let next: NavigationHistoryBlock
-    if (expected && expected.tabId === activeTabId) {
+    if (replaceNextRoute !== null && normalizeTabRoute(replaceNextRoute) === route) {
+      replaceNextRoute = null
+      next = replaceNavigationCurrentBlock(history, route)
+    } else if (expected && expected.tabId === activeTabId) {
       expectedStepRef.current = null
       next = route === expected.route ? history : replaceNavigationCurrentBlock(history, route)
     } else {

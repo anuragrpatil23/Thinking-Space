@@ -5,7 +5,7 @@ import {
   TabWorkspaceBlock,
   loadTabLogRowsOrch,
   toTabDayBlock,
-  useSessionStateBlock,
+  useTabPlaceBlock,
   useTabThingsBlock,
   type WorkspaceNavSectionBlock,
 } from '@/components/kit'
@@ -33,7 +33,7 @@ type Selection = { kind: 'today' } | { kind: 'plant'; id: string }
 
 export default function PlantsTabOrch() {
   const garden = useTabThingsBlock(plants)
-  const [selection, setSelection] = useSessionStateBlock<Selection>('starter-plants:selection', { kind: 'today' })
+  const [selection, setSelection] = useTabPlaceBlock<Selection>('starter-plants', { kind: 'today' })
   const [adding, setAdding] = useState(false)
 
   // The last watering day of every plant, read from each plant's own log. Read

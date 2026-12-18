@@ -37,7 +37,7 @@ import {
   toTabDayBlock,
   useOpenVaultFileBlock,
   useTabSecretBlock,
-  useSessionStateBlock,
+  useTabPlaceBlock,
   useTabTaskBlock,
   type WorkspaceNavSectionBlock,
 } from '@/components/kit'
@@ -79,7 +79,7 @@ const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; d
 ]
 
 export default function KitGalleryTabOrch() {
-  const [view, setView] = useSessionStateBlock<View>('starter-kit-gallery:view', 'show')
+  const [view, setView] = useTabPlaceBlock<View>('starter-kit-gallery', 'show')
   const current = VIEWS.find(entry => entry.id === view) ?? VIEWS[0]
   const sections: WorkspaceNavSectionBlock[] = [{
     id: 'views',

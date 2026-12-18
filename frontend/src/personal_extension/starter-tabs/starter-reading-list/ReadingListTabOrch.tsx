@@ -11,7 +11,7 @@ import {
   TabWorkspaceBlock,
   formatTabDayBlock,
   useOpenVaultFileBlock,
-  useSessionStateBlock,
+  useTabPlaceBlock,
   useTabRecordsBlock,
   type WorkspaceNavSectionBlock,
 } from '@/components/kit'
@@ -51,7 +51,7 @@ export default function ReadingListTabOrch() {
   const { records, add, update, remove } = library
   const openFile = useOpenVaultFileBlock()
   // Where you are survives leaving the tab and coming back.
-  const [selection, setSelection] = useSessionStateBlock<Selection>('starter-reading-list:selection', { kind: 'view', view: 'library' })
+  const [selection, setSelection] = useTabPlaceBlock<Selection>('starter-reading-list', { kind: 'view', view: 'library' })
   const [panel, setPanel] = useState<Panel>({ mode: 'closed' })
   // On the Map: the book selected on the board (shown in the inspector), and the one being read in the panel.
   const [mapSelectedId, setMapSelectedId] = useState<string | null>(null)

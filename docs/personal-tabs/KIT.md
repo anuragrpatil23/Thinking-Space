@@ -78,7 +78,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
 | keep the tab's own choices | `useTabSettingsBlock` |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
-| remember something for this visit only | `useSessionStateBlock` |
+| keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
+| remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
@@ -267,7 +268,8 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
-| `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For which view is open, not for the person's data. |
+| `useTabPlaceBlock` | Where the tab is: `const [place, setPlace] = useTabPlaceBlock(tabId, { kind: 'today' })`. Like `useState`, but kept in the tab's address, so the top bar's Back and Forward step through every view and thing opened, and it survives leaving the tab and coming back. One value per tab: put everything that says where the tab is in one object. An old address gives what it held then, so read it as possibly out of date (a thing since deleted). |
+| `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
