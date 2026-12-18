@@ -1534,7 +1534,7 @@ export default function PdfDocumentBlock({
      The pill stays put while you scroll (2026-12-13; it used to hide): it is
      the only chrome left, and reaching for it should never first require a
      scroll-up. Only the page scrubber along the bottom comes and goes. */
-  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock()
+  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ darkPage: paperTheme === 'night' })
   const { chromeVisible: scrubberVisible, toggleChrome: toggleScrubber } = useReaderChromeVisibilityBlock({
     scrollRef: viewportRef,
     enabled: focusMode && !loading && error === null,

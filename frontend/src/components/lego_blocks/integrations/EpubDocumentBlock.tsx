@@ -280,7 +280,7 @@ export default function EpubDocumentBlock({
   const signalPresenceRef = useRef(signalPresenceBlock)
   signalPresenceRef.current = signalPresenceBlock
   const positionSampler = useCallback(() => placeRef.current.fraction, [])
-  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock()
+  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ darkPage: look === 'night' })
 
   const flowRef = useRef(prefs.flow)
   flowRef.current = prefs.flow
