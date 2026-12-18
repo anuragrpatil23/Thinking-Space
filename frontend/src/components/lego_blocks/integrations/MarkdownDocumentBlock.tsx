@@ -1,5 +1,4 @@
 import {
-  lazy,
   memo,
   Suspense,
   useCallback,
@@ -9,25 +8,11 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ComponentPropsWithoutRef,
-  type MouseEvent as ReactMouseEvent,
 } from 'react'
-import MarkdownRenderedBodyBlock from '@/components/lego_blocks/units/MarkdownRenderedBodyBlock'
-import remarkGfm from 'remark-gfm'
-import {
-  markdownMathRehypePluginsBlock,
-  markdownMathRemarkPluginsBlock,
-} from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
-import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
-import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import {
   ensureMarkdownFenceRenderersBlock,
-  markdownFenceRendererBlock,
-  markdownFenceRenderersVersionBlock,
-  subscribeMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { Loader2, X, FileText, ExternalLink, Pencil, FolderOpen, Workflow, BookOpenText, Minimize2, Maximize2 } from 'lucide-react'
-import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
+import { Loader2 } from 'lucide-react'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError,
@@ -57,21 +42,11 @@ import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integratio
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
-import {
-  resolveWikilinkAssetTargetOrch,
-  remarkObsidianWikilinksOrch,
-  resolveWikilinkTargetOrch,
-} from '@/services/orchestrators/obsidianLinkOrch'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
-import {
-  isThinkingSpaceWikilinkHrefBlock,
-  parseThinkingSpaceWikilinkHrefBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import {
   getAbsolutePathForClipboardOrch,
   getOpenInSystemLabelOrch,
   openFileInNewTabOrch,
-  openExternalUrlOrch,
   openFileInNewWindowOrch,
   openVaultPathWithDefaultAppOrch,
   openVaultPathInSystemOrch,
@@ -80,38 +55,26 @@ import {
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
-import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/ReadingTextMarksBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
-import ImageDocumentBlock from '@/components/lego_blocks/integrations/ImageDocumentBlock'
 import HtmlDocumentBlock from '@/components/lego_blocks/integrations/HtmlDocumentBlock'
-import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/MarkdownMindmapPanelBlock'
-import DocumentAiReadSlotBlock from '@/components/lego_blocks/units/DocumentAiReadSlotBlock'
 import MarkdownMiniNavBlock from '@/components/lego_blocks/integrations/MarkdownMiniNavBlock'
-import MarkdownSectionContentsBlock from '@/components/lego_blocks/integrations/MarkdownSectionContentsBlock'
-import MarkdownRichEditorBlock, {
+import {
   preloadMarkdownRichEditorBlock,
   type MarkdownRichEditorBlockHandle,
 } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
-import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { cn } from '@/lib/utils'
-import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
-import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
 import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
-import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import {
-  DOCUMENT_FONT_STACKS_BLOCK,
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
@@ -125,15 +88,11 @@ import { type StewardMetadataSuggestion } from '@/services/orchestrators/steward
 import {
   DEFERRED_RENDER_CHARS,
   buildFrontmatterMetaState,
-  extractTextFromNode,
   formatUnixTimestampForMeta,
   formatBytes,
   frontmatterSourceBlock,
   frontmatterObjectToBlock,
-  isBlankLineMarkerText,
   parseFrontmatterObject,
-  preserveExtraBlankLinesInMarkdown,
-  rehypeTrimBlockWhitespaceBlock,
   scheduleDeferredWork,
   splitFrontmatter,
   stripFrontmatter,
@@ -161,7 +120,6 @@ import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInse
 import { isHtmlDocumentPathBlock } from '@/services/lego_blocks/units/htmlDocumentPathBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedCodeDocumentPathBlock, isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
-import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useScreenWakeLockBlock } from '@/components/lego_blocks/hooks/useScreenWakeLockBlock'
 import {
@@ -182,26 +140,21 @@ import {
   shouldNumberMarkdownHeadingsBlock,
   tagMarkdownHeadingElementsBlock,
 } from '@/services/lego_blocks/units/markdownSectionOutlineBlock'
+import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
+import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
+import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
+import MarkdownDocumentEditPaneBlock from '@/components/lego_blocks/integrations/MarkdownDocumentEditPaneBlock'
+import ExcalidrawImmersiveEditBlock from '@/components/lego_blocks/integrations/ExcalidrawImmersiveEditBlock'
+import MarkdownDocumentHeaderBlock from '@/components/lego_blocks/integrations/MarkdownDocumentHeaderBlock'
+import { ExcalidrawDocumentBlock, ExcalidrawDocumentLazyBlock } from '@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock'
+import MarkdownDocumentViewPaneBlock from '@/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock'
+import { useMarkdownViewRenderingBlock } from '@/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock'
 
 /* Opening a note must not load the machinery of every other kind of file
    (docs/reference/blocks/document-viewer-and-saving.md): each kind arrives when a file of
    that kind is opened, and the rich editor once the first note has settled. */
-const ExcalidrawDocumentLazyBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/ExcalidrawDocumentBlock'))
 const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
 const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/TableDocumentBlock'))
-const PdfDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/PdfDocumentBlock'))
-/* The EPUB reader and foliate-js load only when a book is opened. */
-const EpubDocumentBlock = lazy(() => import('@/components/lego_blocks/integrations/EpubDocumentBlock'))
-
-/* An empty box of the same size until the code is here; the canvas then shows its
-   own loading line, so the two loads do not flash the same words twice. */
-function ExcalidrawDocumentBlock(props: ComponentPropsWithoutRef<typeof ExcalidrawDocumentLazyBlock>) {
-  return (
-    <Suspense fallback={<div className={props.className} />}>
-      <ExcalidrawDocumentLazyBlock {...props} />
-    </Suspense>
-  )
-}
 
 /* The spinner the whole viewer shows while it loads (MarkdownDocumentLazyBlock),
    for a kind whose own code is still on its way. */
@@ -213,15 +166,10 @@ function DocumentKindLoadingBlock({ className }: { className?: string }) {
   )
 }
 
-function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  return `${fmt(startedIso)}–${fmt(endedIso)}`
-}
 
 export type MarkdownViewerMode = 'view' | 'edit'
 
-interface MarkdownDocumentBlockProps {
+export interface MarkdownDocumentBlockProps {
   path: string
   /** 'focus' edits with New Note's writing surface: its typography, and the
    *  phone keyboard inset. Used when a sheet is opened for writing. */
@@ -271,99 +219,6 @@ function isUnsupportedFilePathBlock(path: string): boolean {
   return !SUPPORTED_TEXT_EXTENSIONS_BLOCK.has(extension)
 }
 
-interface MarkdownWikilinkImageBlockProps {
-  src: string | undefined
-  alt: string | undefined
-  currentPath: string
-}
-
-function MarkdownWikilinkImageBlock({
-  src,
-  alt,
-  currentPath,
-}: MarkdownWikilinkImageBlockProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
-      setImageUrl(null)
-      setError(null)
-      return
-    }
-
-    const parsed = parseThinkingSpaceWikilinkHrefBlock(src)
-    if (!parsed?.target) {
-      setImageUrl(null)
-      setError('Invalid embedded image target.')
-      return
-    }
-
-    let cancelled = false
-    let objectUrl: string | null = null
-
-    const load = async () => {
-      setImageUrl(null)
-      setError(null)
-      try {
-        const resolvedPath = await resolveWikilinkAssetTargetOrch({
-          currentPath,
-          target: parsed.target,
-        })
-        if (!resolvedPath) {
-          if (!cancelled) setError(`Embedded file not found: [[${parsed.target}]]`)
-          return
-        }
-        const doc = await readImageDocumentOrch(resolvedPath)
-        // Already a Uint8Array — `Uint8Array.from` takes the element-wise path
-        // and doubles peak memory, which matters on iOS for large photos.
-        const blob = new Blob([doc.bytes as BlobPart], { type: doc.mime })
-        objectUrl = URL.createObjectURL(blob)
-        if (!cancelled) setImageUrl(objectUrl)
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load embedded image.')
-        }
-      }
-    }
-
-    void load()
-
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [currentPath, src])
-
-  if (!src || !isThinkingSpaceWikilinkHrefBlock(src)) {
-    return <img src={src} alt={alt ?? ''} />
-  }
-
-  if (error) {
-    return (
-      <span className="inline-flex rounded border border-destructive-vivid/40 bg-destructive-vivid/10 px-2 py-1 text-xs text-destructive-strong">
-        {error}
-      </span>
-    )
-  }
-
-  if (!imageUrl) {
-    return (
-      <span className="inline-flex rounded border border-border/50 bg-muted/20 px-2 py-1 text-xs text-muted-foreground">
-        Loading image...
-      </span>
-    )
-  }
-
-  return (
-    <img
-      src={imageUrl}
-      alt={alt ?? ''}
-      className="max-w-full rounded-md border border-border/40"
-      loading="lazy"
-    />
-  )
-}
 
 function MarkdownTextDocumentRuntimeBlock({
   path,
@@ -1172,210 +1027,9 @@ function MarkdownTextDocumentRuntimeBlock({
     }
     applyStewardSuggestionToDraft(suggestion)
   }, [applyStewardSuggestionToDraft, frontmatterMeta.parseError])
-  const markdownRemarkPlugins = useMemo(
-    () => [
-      // Single ~ is "approximately" in notes (~$224B), not strikethrough.
-      [remarkGfm, { singleTilde: false }] as [typeof remarkGfm, { singleTilde: boolean }],
-      ...markdownMathRemarkPluginsBlock, remarkObsidianWikilinksOrch],
-    [],
-  )
-  const markdownRehypePlugins = useMemo(
-    () => [rehypeTrimBlockWhitespaceBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
-    [],
-  )
-  const renderedViewMarkdown = useMemo(
-    () => (
-      editorSettings.preserveNewlinesInViewMode
-        ? preserveExtraBlankLinesInMarkdown(viewMarkdown)
-        : viewMarkdown
-    ),
-    [editorSettings.preserveNewlinesInViewMode, viewMarkdown],
-  )
-  const shouldRelaxWhitespacePreservation = useMemo(
-    () => /```tikz\b|(^|[^\\])\$\$|(^|[^\\])\$[^$\n]+\$/m.test(renderedViewMarkdown),
-    [renderedViewMarkdown],
-  )
-
-  type MarkdownAnchorProps = ComponentPropsWithoutRef<'a'> & { node?: unknown }
-  type MarkdownParagraphProps = ComponentPropsWithoutRef<'p'> & { node?: unknown }
-  type MarkdownImageProps = ComponentPropsWithoutRef<'img'> & { node?: unknown }
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
-  const fenceRenderersVersion = useSyncExternalStore(subscribeMarkdownFenceRenderersBlock, markdownFenceRenderersVersionBlock)
-
-  // Which note a link points at, for its hover card: the same resolution a click uses.
-  const resolveLinkPreviewPath = useCallback(async (href: string): Promise<string | null> => {
-    if (isThinkingSpaceWikilinkHrefBlock(href)) {
-      const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
-      if (!parsed) return null
-      const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target: parsed.target })
-      const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target: parsed.target })
-      return resolvedPath && resolvedPath !== path ? resolvedPath : null
-    }
-    const linkTarget = classifyMarkdownLinkTargetBlock(href)
-    if (linkTarget.kind !== 'vault') return null
-    const resolvedPath = await resolveWikilinkAssetTargetOrch({ currentPath: path, target: linkTarget.path })
-      ?? (await resolveWikilinkTargetOrch({ currentPath: path, target: linkTarget.path })).path
-    return resolvedPath && resolvedPath !== path ? resolvedPath : null
-  }, [path])
-  const linkPreview = useLinkPreviewBlock(resolveLinkPreviewPath)
-  const { show: showLinkPreview, hide: hideLinkPreview } = linkPreview
-
-  const markdownComponents = useMemo(() => {
-    return {
-      a: ({ href, children, ...props }: MarkdownAnchorProps) => {
-        const isWikilink = isThinkingSpaceWikilinkHrefBlock(href)
-
-        const onClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
-          if (!isWikilink || !href) {
-            props.onClick?.(event)
-            if (event.defaultPrevented) return
-            // Plain markdown links are routed here: the browser default would
-            // navigate the app document itself to the href.
-            const linkTarget = classifyMarkdownLinkTargetBlock(href)
-            if (linkTarget.kind === 'other') return
-            event.preventDefault()
-            setNavigationError(null)
-
-            if (linkTarget.kind === 'anchor') {
-              document.getElementById(linkTarget.fragment)?.scrollIntoView({ block: 'start' })
-              return
-            }
-            if (linkTarget.kind === 'external') {
-              void openExternalUrlOrch(linkTarget.url).catch((err) => {
-                setNavigationError(err instanceof Error ? err.message : 'Failed to open link')
-              })
-              return
-            }
-
-            const openPlace = linkOpenPlaceBlock(event)
-            void (async () => {
-              try {
-                const resolvedPath = await resolveWikilinkAssetTargetOrch({
-                  currentPath: path,
-                  target: linkTarget.path,
-                }) ?? (await resolveWikilinkTargetOrch({
-                  currentPath: path,
-                  target: linkTarget.path,
-                })).path
-
-                if (!resolvedPath) {
-                  setNavigationError(`Linked file not found: ${linkTarget.path}`)
-                  return
-                }
-                if (resolvedPath === path) return
-                if (openPlace === 'window') {
-                  openFileInNewWindowOrch(resolvedPath)
-                  return
-                }
-                // A view with nowhere to navigate (no open-path handler) keeps the old new-tab behaviour.
-                if (openPlace === 'tab' || !openLinkedPath) {
-                  openFileInNewTabOrch(resolvedPath)
-                  return
-                }
-                openLinkedPath(resolvedPath)
-              } catch (err) {
-                setNavigationError(err instanceof Error ? err.message : 'Failed to open linked file')
-              }
-            })()
-            return
-          }
-          event.preventDefault()
-          setNavigationError(null)
-          const openPlace = linkOpenPlaceBlock(event)
-
-          const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
-          if (!parsed) {
-            setNavigationError('Invalid wikilink target.')
-            return
-          }
-
-          void (async () => {
-            try {
-              const resolved = await resolveWikilinkTargetOrch({
-                currentPath: path,
-                target: parsed.target,
-              })
-
-              const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({
-                currentPath: path,
-                target: parsed.target,
-              })
-
-              if (!resolvedPath) {
-                setNavigationError(`Linked file not found: [[${parsed.target}]]`)
-                return
-              }
-
-              if (resolvedPath === path) return
-              if (openPlace === 'window') {
-                openFileInNewWindowOrch(resolvedPath)
-                setNavigationError(null)
-                return
-              }
-              if (openPlace === 'tab') {
-                openFileInNewTabOrch(resolvedPath)
-                setNavigationError(null)
-                return
-              }
-
-              if (!openLinkedPath) {
-                setNavigationError('Linked file navigation is unavailable in this view.')
-                return
-              }
-
-              openLinkedPath(resolvedPath)
-              setNavigationError(null)
-            } catch (err) {
-              setNavigationError(err instanceof Error ? err.message : 'Failed to open linked file')
-            }
-          })()
-        }
-
-        return (
-          <a
-            {...props}
-            href={href}
-            onClick={(event) => { hideLinkPreview(); onClick(event) }}
-            onMouseEnter={(event) => { if (href) showLinkPreview(href, event.currentTarget) }}
-            onMouseLeave={hideLinkPreview}
-            className={cn(props.className, isWikilink && 'cursor-pointer')}
-          >
-            {children}
-          </a>
-        )
-      },
-      p: ({ children, ...props }: MarkdownParagraphProps) => {
-        const text = extractTextFromNode(children).replace(/\u00a0/g, ' ').trim()
-        if (isBlankLineMarkerText(text)) {
-          return <div className="ltm-markdown-blank-line" aria-hidden="true" />
-        }
-        return <p {...props}>{children}</p>
-      },
-      img: ({ src, alt }: MarkdownImageProps) => (
-        <MarkdownWikilinkImageBlock
-          src={src}
-          alt={alt}
-          currentPath={path}
-        />
-      ),
-      code: ({ className, children, ...props }: any) => {
-        const lang = /language-(\w+)/.exec(className || '')?.[1]
-        if (lang === 'tikz') {
-          const source = Array.isArray(children) ? children.join('') : String(children ?? '')
-          return <TikzDiagramBlock source={source.replace(/\n$/, '')} />
-        }
-        const fence = lang ? markdownFenceRendererBlock(lang) : undefined
-        if (fence) {
-          const source = Array.isArray(children) ? children.join('') : String(children ?? '')
-          return <>{fence.render(source.replace(/\n$/, ''), path)}</>
-        }
-        return <code className={className} {...props}>{children}</code>
-      },
-    }
-  // fenceRenderersVersion: a renderer that loads later redraws the fences
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openLinkedPath, path, fenceRenderersVersion, showLinkPreview, hideLinkPreview])
+  const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
 
   const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
     if (pendingFullRender) {
@@ -2194,359 +1848,58 @@ function MarkdownTextDocumentRuntimeBlock({
             (isExcalidrawDoc || isHtmlDoc) && !isEditing ? 'flex flex-col overflow-hidden' : (isExcalidrawDoc ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden [touch-action:pan-y]'),
           )}
         >
-          <div
-            ref={chromeContainerRef}
-            className={cn(
-              'z-40 bg-card',
-              // An HTML page scrolls inside its own webview, so the header is
-              // not in the scrolled flow: sliding it away would leave its gap
-              // behind. Pull it out of the layout instead and let the page
-              // take the room. It must not be sticky here — sticky pins it
-              // back to the top edge, over the page, whatever its margin. And
-              // it must not animate: each frame of a margin transition resizes
-              // the webview and re-lays-out the whole page mid-scroll. The
-              // page keeps its content still across the one resize instead
-              // (htmlPageGuestBlock).
-              htmlHeaderCollapses
-                ? 'relative shrink-0'
-                // The PDF reader's motion: iOS's sheet curve, and the title fades
-                // as it slides, rather than a 200ms ease-out shove.
-                : 'sticky top-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-              // Top inset only: the header's rule must span the pane like the
-              // strip under it, so the side inset moves inside the header.
-              htmlRunsToEdges && 'pt-2',
-              isHeaderHidden && !htmlHeaderCollapses && '-translate-y-full opacity-0',
-              // Hidden header: out of the layout (zero height), but still
-              // mounted so a hover at the top edge can slide it back in over
-              // the content — see useHeaderPeekBlock.
-              hideTopBarInView && 'h-0 overflow-visible',
-            )}
-            style={htmlHeaderCollapses && isHeaderHidden ? { marginTop: -headerHeight } : undefined}
-            {...(hideTopBarInView ? headerPeek.regionProps : {})}
-          >
-            <div
-              className={cn(
-                hideTopBarInView && 'bg-card shadow-float transition-[transform,opacity] duration-200 ease-out',
-                hideTopBarInView && !headerPeek.peeking && 'pointer-events-none -translate-y-full opacity-0',
-              )}
-            >
-            <div
-              className={cn(
-                'ts-md-header ts-doc-header flex items-start justify-between gap-3 border-b border-border/50',
-                isIosPhone ? 'flex-col items-stretch px-4 py-3.5' : 'px-6 py-5',
-                htmlRunsToEdges && (isIosPhone ? 'pr-6' : 'pr-8'),
-                htmlRunsToEdges && !besideSidebar && (isIosPhone ? 'pl-6' : 'pl-8'),
-              )}
-            >
-              <div className={cn('min-w-0 flex-1', isIosPhone && 'w-full')}>
-                <div className="flex w-full min-w-0 items-center gap-2">
-                  <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-                    <input
-                      ref={headerRenameInputRef}
-                      type="text"
-                      value={filenameDraft}
-                      onChange={(event) => {
-                        setFilenameDraft(event.target.value)
-                        if (renameError) setRenameError(null)
-                      }}
-                      onBlur={() => { void commitHeaderRename() }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault()
-                          void commitHeaderRename()
-                          return
-                        }
-                        if (event.key === 'Escape') {
-                          event.preventDefault()
-                          setFilenameDraft(filename)
-                          setRenameError(null)
-                          setIsHeaderRenameActive(false)
-                        }
-                      }}
-                      disabled={renaming || saving}
-                      className="h-8 min-w-0 flex-1 appearance-none border-0 bg-transparent px-0 text-sm font-medium shadow-none outline-none ring-0 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 disabled:opacity-60"
-                      aria-label="File name"
-                    />
-                  ) : isEditing && canRenameInHeader ? (
-                    <button
-                      type="button"
-                      onClick={startHeaderRename}
-                      className="min-w-0 flex-1 truncate text-left font-medium"
-                      title="Rename file"
-                    >
-                      {filename}
-                    </button>
-                  ) : showCloseButton && onClose && !isExternalDocument ? (
-                    // In a sheet, the name is the way out to the vault: it opens the
-                    // file in Thinking Space in its own tab and closes the sheet.
-                    <button
-                      type="button"
-                      onClick={() => { openFileInNewTabOrch(path); onClose() }}
-                      className="min-w-0 truncate text-left font-medium underline-offset-4 hover:underline"
-                      title="Open in vault"
-                    >
-                      {filename}
-                    </button>
-                  ) : (
-                    <span className="truncate font-medium">{filename}</span>
-                  )}
-                  {isLinkedDocument && (
-                    <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-micro font-medium text-muted-foreground" title="From a linked folder. It can be read here and is never changed.">
-                      Read only
-                    </span>
-                  )}
-                  {isExternalDocument && (
-                    <span
-                      className="shrink-0 rounded-full border border-warning-vivid/40 bg-warning-vivid/10 px-1.5 py-0.5 text-micro font-medium text-warning-strong"
-                      title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search."
-                    >
-                      Outside vault
-                    </span>
-                  )}
-                </div>
-                {breadcrumb && (
-                  <div className="mt-0.5 truncate text-xs text-muted-foreground" title={isExternalDocument ? breadcrumb : undefined}>{breadcrumb}</div>
-                )}
-                {renameError && (
-                  <div className="mt-1 truncate text-xs text-destructive">{renameError}</div>
-                )}
-              </div>
-
-              <div className={cn(
-                'flex shrink-0 items-center gap-1',
-                isIosPhone && 'w-full min-w-0 flex-wrap justify-start gap-1.5',
-              )}>
-                <TooltipProvider delayDuration={200}>
-                {/* First, so its reserved width opens into the empty space on
-                    its left (see SaveStatusBlock) instead of between controls. */}
-                {isEditing && <SaveStatusBlock status={saveStatus} savedAt={lastSavedAt} compact={isIosPhone} confirmToken={saveConfirmToken} onSaveNow={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }} />}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
-                      <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Metadata</TooltipContent>
-                </Tooltip>
-
-                {!isEditing && onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        onClick={() => onOpenAsNotebook(path)}
-                        disabled={loading || !!error}
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                        aria-label="Notebook view"
-                      >
-                        <BookOpenText className="h-4 w-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Notebook view</TooltipContent>
-                  </Tooltip>
-                )}
-
-                {!isEditing && !isLinkedDocument && (
-                  longPressToEditActive ? (
-                    <TooltipProvider delayDuration={200}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() => startEditing()}
-                            disabled={loading || !!error}
-                            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                            aria-label="Edit file"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" className="max-w-[15rem] text-center leading-snug">
-                          Click to edit — or press &amp; hold anywhere on the page to edit right where you tap.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          onClick={() => startEditing()}
-                          disabled={loading || !!error}
-                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                          aria-label="Edit file"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">Edit file</TooltipContent>
-                    </Tooltip>
-                  )
-                )}
-
-                {isEditing && !isExcalidrawDoc && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => { void finishEditing() }}
-                      disabled={saving}
-                      title="Back to reading (Esc)"
-                      className={cn(
-                        'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                        isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-                      )}
-                    >
-                      Done
-                    </button>
-                  </>
-                )}
-
-                {isEditing && isExcalidrawDoc && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => { void finishEditing() }}
-                      disabled={saving}
-                      title="Back to reading (Esc)"
-                      className={cn(
-                        'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                        isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-                      )}
-                    >
-                      Done
-                    </button>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          onClick={() => setExcalidrawImmersive(true)}
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          aria-label="Focus canvas"
-                        >
-                          <Maximize2 className="h-4 w-4" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom">Focus canvas</TooltipContent>
-                    </Tooltip>
-                  </>
-                )}
-
-                <OverflowMenuButtonBlock entries={headerMenuEntries} title="More actions" />
-
-                {showCloseButton && onClose && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        onClick={() => { void closeDocument() }}
-                        className={cn(
-                          'transition-colors hover:bg-muted',
-                          isIosPhone ? 'rounded-md p-1.5' : 'rounded-lg p-1.5',
-                        )}
-                        aria-label="Close"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Close</TooltipContent>
-                  </Tooltip>
-                )}
-                </TooltipProvider>
-              </div>
-            </div>
-
-            {showMeta && meta && (
-              <div className={cn(
-                'space-y-2 border-b border-border/30 bg-muted/30 py-4 text-xs text-muted-foreground',
-                isIosPhone ? 'px-5' : 'px-7',
-              )}>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span><strong className="text-foreground/70">{meta.lines ?? '…'}</strong> lines</span>
-                  <span><strong className="text-foreground/70">{meta.words ?? '…'}</strong> words</span>
-                  <span><strong className="text-foreground/70">{meta.headings ?? '…'}</strong> headings</span>
-                  <span>{meta.size}</span>
-                  <span>Created: <strong className="text-foreground/70">{meta.createdAt ?? '—'}</strong></span>
-                  <span>Updated: <strong className="text-foreground/70">{meta.updatedAt ?? '—'}</strong></span>
-                </div>
-
-                {memorizedSessions.length > 0 && (
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-label font-medium text-muted-foreground">
-                      Memorized
-                    </span>
-                    <span className="flex flex-wrap gap-x-2 gap-y-1">
-                      {memorizedSessions.map((session, i) => (
-                        <strong key={`${session.date}-${session.startedAt ?? i}`} className="text-foreground/70">
-                          {session.date}
-                          {session.startedAt && session.endedAt && (
-                            <span className="font-normal text-muted-foreground">
-                              {' '}
-                              {formatMemorizedTimeRange(session.startedAt, session.endedAt)}
-                            </span>
-                          )}
-                        </strong>
-                      ))}
-                    </span>
-                  </div>
-                )}
-
-                {!isExcalidrawDoc && (
-                  <div className="space-y-1.5 border-t border-border/30 pt-2">
-                    <div className="text-caption font-medium text-muted-foreground">Properties</div>
-
-                    {isEditing ? (
-                      <div className="space-y-1">
-                        {/* Edited as raw YAML so the file stays byte-identical (EDITOR contract), but
-                            as YAML: highlighted, compact, and as tall as its lines (up to a cap). */}
-                        <div style={{ height: Math.min(360, Math.max(88, frontmatterMeta.yamlText.split('\n').length * 21 + 16)) }}>
-                          <MarkdownRichEditorBlock
-                            value={frontmatterMeta.yamlText}
-                            onChange={setDraftFrontmatterYaml}
-                            currentPath={path}
-                            languagePath="frontmatter.yaml"
-                            enableFormattingToolbar={false}
-                            className="h-full w-full"
-                            editorClassName="rounded-lg border border-border/50 bg-background text-body"
-                            placeholder={'title: My note\ntype: thought\nparent: project-root'}
-                            compactMobile={isIosPhone}
-                          />
-                        </div>
-                        {frontmatterMeta.parseError ? (
-                          <div className="text-caption text-destructive-strong">
-                            YAML parse error: {frontmatterMeta.parseError}
-                          </div>
-                        ) : !frontmatterMeta.hasFrontmatter && (
-                          <div className="text-caption text-muted-foreground">Add YAML above to create properties.</div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        {frontmatterMeta.parseError && (
-                          <div className="text-caption text-destructive-strong">
-                            YAML parse error: {frontmatterMeta.parseError}
-                          </div>
-                        )}
-                        {!frontmatterMeta.hasFrontmatter && (
-                          <div className="text-caption text-muted-foreground">No YAML frontmatter.</div>
-                        )}
-                        {frontmatterMeta.hasFrontmatter && !frontmatterMeta.parseError && frontmatterMeta.entries.length === 0 && (
-                          <div className="text-caption text-muted-foreground">YAML frontmatter is empty.</div>
-                        )}
-                        {frontmatterMeta.entries.length > 0 && (
-                          <dl className="grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 text-label">
-                            {frontmatterMeta.entries.map((entry) => (
-                              <div key={entry.key} className="contents [&>*]:border-b-[0.5px] [&>*]:border-border/40 [&>*]:py-1 last:[&>*]:border-b-0">
-                                <dt className="text-muted-foreground">{entry.key}</dt>
-                                <dd className="break-words text-foreground/90">{entry.value || <span className="text-muted-foreground/60">empty</span>}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            </div>
-          </div>
+          <MarkdownDocumentHeaderBlock
+            headerHeight={headerHeight}
+            besideSidebar={besideSidebar}
+            breadcrumb={breadcrumb}
+            canRenameInHeader={canRenameInHeader}
+            chromeContainerRef={chromeContainerRef}
+            closeDocument={closeDocument}
+            commitHeaderRename={commitHeaderRename}
+            error={error}
+            filename={filename}
+            filenameDraft={filenameDraft}
+            finishEditing={finishEditing}
+            frontmatterMeta={frontmatterMeta}
+            handleSave={handleSave}
+            headerMenuEntries={headerMenuEntries}
+            headerPeek={headerPeek}
+            headerRenameInputRef={headerRenameInputRef}
+            hideTopBarInView={hideTopBarInView}
+            htmlHeaderCollapses={htmlHeaderCollapses}
+            htmlRunsToEdges={htmlRunsToEdges}
+            isEditing={isEditing}
+            isExcalidrawDoc={isExcalidrawDoc}
+            isExternalDocument={isExternalDocument}
+            isHeaderHidden={isHeaderHidden}
+            isHeaderRenameActive={isHeaderRenameActive}
+            isIosPhone={isIosPhone}
+            isLinkedDocument={isLinkedDocument}
+            lastSavedAt={lastSavedAt}
+            loading={loading}
+            longPressToEditActive={longPressToEditActive}
+            memorizedSessions={memorizedSessions}
+            meta={meta}
+            onClose={onClose}
+            onOpenAsNotebook={onOpenAsNotebook}
+            path={path}
+            renameError={renameError}
+            renaming={renaming}
+            saveConfirmToken={saveConfirmToken}
+            saveStatus={saveStatus}
+            saving={saving}
+            setDraftFrontmatterYaml={setDraftFrontmatterYaml}
+            setExcalidrawImmersive={setExcalidrawImmersive}
+            setFilenameDraft={setFilenameDraft}
+            setIsHeaderRenameActive={setIsHeaderRenameActive}
+            setRenameError={setRenameError}
+            setSaveConfirmToken={setSaveConfirmToken}
+            setShowMeta={setShowMeta}
+            showCloseButton={showCloseButton}
+            showMeta={showMeta}
+            startEditing={startEditing}
+            startHeaderRename={startHeaderRename}
+          />
 
           {loading && (
             <div className={cn(shouldPadViewerContent && 'px-6 py-5')}>{loadingLines}</div>
@@ -2590,111 +1943,35 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
 
           {!loading && !error && content !== null && !isEditing && !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc && (
-            <div>
-              <div
-                // The PDF reader's controls row, left-aligned (centred read as
-                // lost on a wide pane with one or two buttons), under the title on a
-                // card-white strip with a rule. Reading never slides the title
-                // away; when the header is hidden from the nav toggle the strip
-                // becomes the floating pill in place — the
-                // strip's surface and rule fade out, the controls take on the
-                // pill's, and the contents hang under it as a sheet of their own.
-                ref={viewerStripRef}
-                className={cn(
-                  'sticky z-30 flex border-b px-2 py-2 [container-type:inline-size]',
-                  'transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-                  '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
-                  '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-                  hideTopBarInView || isHeaderHidden
-                    ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-                    : 'border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
-                )}
-                style={{
-                  top: headerHeight,
-                  transform: isHeaderHidden ? `translateY(-${headerHeight}px)` : undefined,
-                }}
-              >
-                <div className="flex min-w-0 items-center gap-0.5 [&>button]:rounded-full [&>div>button]:rounded-full">
-                  {/* Mindmap first: the Contents button grows and shrinks with the
-                      section being read, and would push anything after it around. */}
-                  {supportsMindmap && (
-                    <button
-                      type="button"
-                      onClick={() => setViewMindmapPanelOpen(prev => !prev)}
-                      className={cn(
-                        'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                        viewMindmapPanelOpen && 'bg-muted text-foreground',
-                      )}
-                      title={viewMindmapPanelOpen ? 'Hide mindmap preview' : 'Show mindmap preview'}
-                    >
-                      <Workflow className="h-3.5 w-3.5" />
-                      Mindmap
-                    </button>
-                  )}
-                  <MarkdownSectionContentsBlock
-                    content={displayContent}
-                    container={contentScrollRef.current}
-                    stripRef={viewerStripRef}
-                    floating={hideTopBarInView || isHeaderHidden}
-                    onSelectHeading={scrollViewToHeading}
-                  />
-                </div>
-              </div>
-              <MarkdownMindmapPanelBlock
-                inputPath={path}
-                content={displayContent}
-                open={supportsMindmap && viewMindmapPanelOpen}
-              />
-              {/* What an AI read in this document, when an extension has a reading for it */}
-              <DocumentAiReadSlotBlock path={path} className={cn(isIosPhone ? 'px-5 pt-4' : 'px-8 pt-6')} />
-
-              <div
-                className={cn('space-y-2', isIosPhone ? 'px-5 py-5' : 'px-8 py-7')}
-                onPointerDown={handleViewPointerDown}
-                onPointerMove={handleViewPointerMove}
-                onPointerUp={clearLongPressTimer}
-                onPointerCancel={clearLongPressTimer}
-                onPointerLeave={clearLongPressTimer}
-              >
-                {pendingFullRender && (
-                  <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                    Rendering full document...
-                  </div>
-                )}
-                <div
-                  ref={setReadingTextElement}
-                  className={cn(
-                    'prose',
-                    editorSettings.preserveSpacesInViewMode && !shouldRelaxWhitespacePreservation && 'ltm-markdown-preserve-spaces',
-                    editorSettings.preserveNewlinesInViewMode && !shouldRelaxWhitespacePreservation && 'ltm-markdown-preserve-newlines',
-                  )}
-                  style={{
-                    fontFamily: DOCUMENT_FONT_STACKS_BLOCK[editorSettings.documentFontFamily],
-                    fontSize: `${editorSettings.documentFontSizePx}px`,
-                  }}
-                  data-markdown-nav-root
-                >
-                  <MarkdownRenderedBodyBlock
-                    remarkPlugins={markdownRemarkPlugins}
-                    rehypePlugins={markdownRehypePlugins as any}
-                    components={markdownComponents}
-                    urlTransform={thinkingSpaceMarkdownUrlTransformBlock}
-                  >
-                    {renderedViewMarkdown}
-                  </MarkdownRenderedBodyBlock>
-                </div>
-                {/* Highlights on what is being read. Only for a document that
-                    counts as reading (not a preview or a tile) and lives in
-                    the vault. Nothing is written into the note itself. */}
-                {countsAsReading && !isLinkedDocument && !pendingFullRender && (
-                  <ReadingTextMarksBlock
-                    containerRef={readingTextRef}
-                    source={readingTextSource}
-                    contentKey={renderedViewMarkdown}
-                  />
-                )}
-              </div>
-            </div>
+            <MarkdownDocumentViewPaneBlock
+              editorSettings={editorSettings}
+              clearLongPressTimer={clearLongPressTimer}
+              contentScrollRef={contentScrollRef}
+              countsAsReading={countsAsReading}
+              displayContent={displayContent}
+              handleViewPointerDown={handleViewPointerDown}
+              handleViewPointerMove={handleViewPointerMove}
+              headerHeight={headerHeight}
+              hideTopBarInView={hideTopBarInView}
+              isHeaderHidden={isHeaderHidden}
+              isIosPhone={isIosPhone}
+              isLinkedDocument={isLinkedDocument}
+              markdownComponents={markdownComponents}
+              markdownRehypePlugins={markdownRehypePlugins}
+              markdownRemarkPlugins={markdownRemarkPlugins}
+              path={path}
+              pendingFullRender={pendingFullRender}
+              readingTextRef={readingTextRef}
+              readingTextSource={readingTextSource}
+              renderedViewMarkdown={renderedViewMarkdown}
+              scrollViewToHeading={scrollViewToHeading}
+              setReadingTextElement={setReadingTextElement}
+              setViewMindmapPanelOpen={setViewMindmapPanelOpen}
+              shouldRelaxWhitespacePreservation={shouldRelaxWhitespacePreservation}
+              supportsMindmap={supportsMindmap}
+              viewMindmapPanelOpen={viewMindmapPanelOpen}
+              viewerStripRef={viewerStripRef}
+            />
           )}
 
         {!loading && !error && content !== null && isEditing && isExcalidrawDoc && !excalidrawImmersive && (
@@ -2731,148 +2008,56 @@ function MarkdownTextDocumentRuntimeBlock({
         )}
 
         {!loading && !error && content !== null && isEditing && isExcalidrawDoc && excalidrawImmersive && (
-          <div className="fixed inset-0 z-[70] flex flex-col bg-background">
-            <div
-              className="relative z-20 flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-background/95 px-3 py-2 backdrop-blur"
-              style={{
-                paddingTop: isElectronSurface ? '2.25rem' : isIosSurface ? 'calc(var(--ltm-safe-top, 0px) + 0.5rem)' : '0.5rem',
-                ...isElectronSurface && { WebkitAppRegion: 'drag' } as React.CSSProperties,
-              }}
-            >
-              <div className="min-w-0 flex flex-1 items-center gap-2">
-                <span className="truncate text-sm font-medium text-foreground" title={filename}>
-                  {filename}
-                </span>
-              </div>
-              <TooltipProvider delayDuration={200}>
-                <div className="flex shrink-0 items-center gap-1" style={isElectronSurface ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : undefined}>
-                  <SaveStatusBlock status={saveStatus} savedAt={lastSavedAt} />
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => setExcalidrawImmersive(false)}
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                        aria-label="Exit focus mode"
-                      >
-                        <Minimize2 className="h-4 w-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Exit focus mode</TooltipContent>
-                  </Tooltip>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => { void finishEditing() }}
-                        disabled={saving}
-                        className="rounded-lg px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                      >
-                        Done
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Save and stop editing</TooltipContent>
-                  </Tooltip>
-                </div>
-              </TooltipProvider>
-            </div>
-            {annotationRecoveryBlock && (
-              <div className="shrink-0 px-3 pb-2">{annotationRecoveryBlock}</div>
-            )}
-            <div className="min-h-0 flex-1">
-              <ExcalidrawDocumentBlock
-                content={excalidrawEditorContent}
-                editable
-                onSceneChange={handleExcalidrawSceneChange}
-                onApiChange={handleExcalidrawApiChange}
-                filePath={path}
-                onOpenPath={openLinkedPath}
-                onViewportSamplerChange={handleCanvasViewportSampler}
-                className="h-full"
-              />
-            </div>
-          </div>
+          <ExcalidrawImmersiveEditBlock
+            annotationRecoveryBlock={annotationRecoveryBlock}
+            excalidrawEditorContent={excalidrawEditorContent}
+            filename={filename}
+            finishEditing={finishEditing}
+            handleCanvasViewportSampler={handleCanvasViewportSampler}
+            handleExcalidrawApiChange={handleExcalidrawApiChange}
+            handleExcalidrawSceneChange={handleExcalidrawSceneChange}
+            isElectronSurface={isElectronSurface}
+            isIosSurface={isIosSurface}
+            lastSavedAt={lastSavedAt}
+            openLinkedPath={openLinkedPath}
+            path={path}
+            saveStatus={saveStatus}
+            saving={saving}
+            setExcalidrawImmersive={setExcalidrawImmersive}
+          />
         )}
 
         {!loading && !error && content !== null && isEditing && !isExcalidrawDoc && (
-          <div className={cn('space-y-4', isIosPhone && 'px-3 pb-[calc(var(--ltm-safe-bottom,0px)+0.4rem)]')}>
-            <div data-ltm-edge-swipe-ignore="true">
-              <MarkdownRichEditorBlock
-                ref={bodyEditorRef}
-                onSaveRequest={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }}
-                findQuery={findCapable ? findQuery : undefined}
-                onFindMatches={reportEditFindMatches}
-                onFindRequest={openFind}
-                initialCursorHint={pendingEditCaretHintRef.current}
-                onOpenWikilink={(target, openInNewTab) => {
-                  void (async () => {
-                    try {
-                      const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target })
-                      const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target })
-                      if (!resolvedPath || resolvedPath === path) return
-                      if (openInNewTab) {
-                        openFileInNewTabOrch(resolvedPath)
-                        return
-                      }
-                      openLinkedPath?.(resolvedPath)
-                    } catch {
-                      // Unresolvable target — ignore; the raw text stays editable.
-                    }
-                  })()
-                }}
-                value={displayDraft}
-                currentPath={path}
-                compactMobile={isIosPhone}
-                typographyProfile={typographyProfile}
-                focusKeyboardInsetPx={typographyProfile === 'focus' ? layout.keyboardInset : undefined}
-                toolbarAlwaysVisible
-                aiPanelOpen={showAiPanel}
-                onAiPanelOpenChange={setShowAiPanel}
-                aiAssistDisabled={loading || isExcalidrawDoc}
-                aiAssistScope="markdown_editor"
-                aiAssistUseCase="markdown.assist"
-                aiAssistHelperText="Suggestions apply inline. Auto-save is enabled by default; use Save for immediate commit. Configure provider/model in AI Settings."
-                onAiStewardApplySuggestion={handleApplyStewardSuggestion}
-                onRelatedThoughtOpenPath={(relatedPath) => {
-                  if (!openRelatedThoughtPath) return
-                  if (normalizePathForCompare(relatedPath) === normalizePathForCompare(path)) return
-                  openRelatedThoughtPath(relatedPath)
-                }}
-                onRelatedThoughtOpenPathInNewTab={(relatedPath) => {
-                  if (normalizePathForCompare(relatedPath) === normalizePathForCompare(path)) return
-                  openFileInNewTabOrch(relatedPath)
-                }}
-                onChange={(next) => {
-                  setDraft(`${draftFrontmatter}${next}`)
-                }}
-                className={cn(
-                  'min-h-[44vh] sm:min-h-[52vh] lg:min-h-[62vh]',
-                  isIosPhone && 'min-h-0 h-full',
-                )}
-              />
-            </div>
-
-            {autoSaving && !saving && (
-              <div className="text-xs text-muted-foreground">Auto-saving…</div>
-            )}
-
-            {saveError && (
-              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-                {saveError}
-              </div>
-            )}
-
-            {conflict && (
-              <button
-                onClick={useLatestConflictVersion}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
-              >
-                Load latest file version
-              </button>
-            )}
-          </div>
+          <MarkdownDocumentEditPaneBlock
+            autoSaving={autoSaving}
+            bodyEditorRef={bodyEditorRef}
+            conflict={conflict}
+            displayDraft={displayDraft}
+            draftFrontmatter={draftFrontmatter}
+            findCapable={findCapable}
+            findQuery={findQuery}
+            handleApplyStewardSuggestion={handleApplyStewardSuggestion}
+            handleSave={handleSave}
+            isExcalidrawDoc={isExcalidrawDoc}
+            isIosPhone={isIosPhone}
+            layout={layout}
+            loading={loading}
+            normalizePathForCompare={normalizePathForCompare}
+            openFind={openFind}
+            openLinkedPath={openLinkedPath}
+            openRelatedThoughtPath={openRelatedThoughtPath}
+            path={path}
+            pendingEditCaretHintRef={pendingEditCaretHintRef}
+            reportEditFindMatches={reportEditFindMatches}
+            saveError={saveError}
+            saving={saving}
+            setDraft={setDraft}
+            setSaveConfirmToken={setSaveConfirmToken}
+            setShowAiPanel={setShowAiPanel}
+            showAiPanel={showAiPanel}
+            typographyProfile={typographyProfile}
+            useLatestConflictVersion={useLatestConflictVersion}
+          />
         )}
 
         </div>
@@ -2892,389 +2077,8 @@ function MarkdownTextDocumentRuntimeBlock({
   )
 }
 
-/* PDF and EPUB share one reader shell: the header, its hover peek, the
-   docked/floating controls and the overlay that lets the title slide away.
-   Only the body differs. */
-function ReaderDocumentRuntimeBlock({
-  path,
-  format,
-  active = true,
-  countsAsReading = false,
-  topBarHidden = false,
-  onOpenPath,
-  onClose,
-  showCloseButton = false,
-  className,
-}: MarkdownDocumentBlockProps & { format: 'pdf' | 'epub' }) {
-  const filename = path.split('/').pop() || path
-  const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
-  const openInSystemLabel = getOpenInSystemLabelOrch()
-  const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
-  const openInSystemButtonLabel = openInSystemLabel ?? 'System'
-  const [openInSystemError, setOpenInSystemError] = useState<string | null>(null)
 
-  const handleOpenInSystem = useCallback(() => {
-    if (!canOpenInSystem) return
-    setOpenInSystemError(null)
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, path])
 
-  const pdfHeaderMenuEntries = useMemo<ContextMenuEntryBlock[]>(() => [
-    {
-      key: 'open-system',
-      label: `Open in ${openInSystemButtonLabel}`,
-      disabled: !canOpenInSystem,
-      onClick: handleOpenInSystem,
-    },
-    {
-      key: 'open-default-app',
-      label: 'Open With Default App',
-      disabled: !canOpenInSystem,
-      onClick: () => {
-        setOpenInSystemError(null)
-        void openVaultPathWithDefaultAppOrch(path).catch((err) => {
-          setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in default app')
-        })
-      },
-    },
-    ...(onOpenPath ? [{ key: 'sep-open', kind: 'separator' as const }, {
-      key: 'reveal',
-      label: 'Reveal in Explorer',
-      onClick: () => { onOpenPath(path) },
-    }] : []),
-    { key: 'sep-copy', kind: 'separator' },
-    {
-      key: 'copy-abs',
-      label: 'Copy Absolute Path',
-      disabled: getAbsolutePathForClipboardOrch(path) === null,
-      onClick: () => {
-        const absolute = getAbsolutePathForClipboardOrch(path)
-        if (absolute) void navigator.clipboard.writeText(absolute)
-      },
-    },
-    {
-      key: 'copy-rel',
-      label: 'Copy Relative Path',
-      onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
-    },
-  ], [canOpenInSystem, handleOpenInSystem, onOpenPath, openInSystemButtonLabel, path])
-
-  /* A hidden header leaves the layout entirely, so the page gets the pixels;
-     hovering the top edge slides it back in over the page. */
-  const { peeking, zoneProps, regionProps } = useHeaderPeekBlock(topBarHidden)
-  /* The header hosts the PDF toolbar as its second row while it is on
-     screen. Hidden header: the toolbar floats as a pill instead. */
-  const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
-
-  /* Title and controls sit over the page rather than above it, like the
-     markdown header sitting sticky inside its scroller: scrolling down slides
-     the title away and leaves the controls row at the top edge; scrolling up
-     brings it back. Being an overlay is what lets this be a transform — taking
-     the title out of the flow instead would resize the page viewport on every
-     toggle and jump the text under the reader's eyes. */
-  const [scrolledAway, setScrolledAway] = useState(false)
-  const chromeRef = useRef<HTMLDivElement | null>(null)
-  const titleRef = useRef<HTMLDivElement | null>(null)
-  const [chromeHeight, setChromeHeight] = useState(0)
-  const [titleHeight, setTitleHeight] = useState(0)
-
-  useLayoutEffect(() => {
-    const chrome = chromeRef.current
-    const title = titleRef.current
-    if (!chrome || !title) return
-    const measure = () => {
-      setChromeHeight(chrome.offsetHeight)
-      setTitleHeight(title.offsetHeight)
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(chrome)
-    ro.observe(title)
-    return () => ro.disconnect()
-  }, [topBarHidden])
-
-  /* The extra 0.5rem is the pane's own inset, so no sliver of the title
-     shows above the controls row once it has slid away. */
-  const titleAway = !topBarHidden && scrolledAway
-
-  return (
-    <div className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-card p-2', className)}>
-      {topBarHidden && !peeking && (
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 z-40 h-2" {...zoneProps} />
-      )}
-      <div
-        ref={chromeRef}
-        /* iOS's sheet curve: quick off the mark, soft landing. The stock
-           ease-out over 200ms read as a block being shoved. */
-        className="pointer-events-none absolute inset-x-2 top-2 z-30 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        style={titleAway ? { transform: `translateY(-${titleHeight + 8}px)` } : undefined}
-      >
-        <div
-          ref={titleRef}
-          {...(topBarHidden ? regionProps : {})}
-          className={cn(
-            'ts-doc-header border-b border-border/50 bg-card px-6 py-5',
-            !(topBarHidden && !peeking) && !titleAway && 'pointer-events-auto',
-            !topBarHidden && 'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-            titleAway && 'opacity-0',
-            topBarHidden && 'rounded-t-lg shadow-float transition-[transform,opacity] duration-200 ease-out',
-            topBarHidden && !peeking && 'pointer-events-none -translate-y-[calc(100%+0.5rem)] opacity-0',
-          )}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                {format === 'epub'
-                  ? <BookOpenText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                <span className="truncate font-medium">{filename}</span>
-              </div>
-              {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {/* One overflow menu, exactly as the markdown header does it. A row
-                  of individually surfaced file actions is a different vocabulary
-                  from every other document surface in the app, and none of these
-                  is used often enough to earn a permanent button. */}
-              <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" />
-              {showCloseButton && onClose && (
-                <button
-                  onClick={onClose}
-                  className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                  title="Close"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-        {/* The reader's controls get a row of their own under the header, with
-            its own rule, centred over the page. */}
-        {!topBarHidden && (
-          /* Once the title has slid away the row becomes the floating pill in
-             place: the full-width strip and its rule fade out, and the
-             controls take on the pill surface. Their box never changes, so
-             nothing moves sideways — only the surface around them does. The
-             empty strip stops catching clicks meant for the page, and stops
-             clipping: an overflow box would cut the pill's shadow into a
-             visible rectangle. */
-          <div
-            ref={setToolbarHost}
-            data-pill={titleAway ? 'true' : 'false'}
-            className={cn(
-              /* Centred by margins, not justify-center, which in a narrow pane
-                 pushes the first controls out past the edge it scrolls from. */
-              'flex border-b px-6 py-2 [scrollbar-width:none] [&>div]:mx-auto [&>div]:shrink-0',
-              'transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-              '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
-              '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-              titleAway
-                ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/85 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-                : 'pointer-events-auto overflow-x-auto border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
-            )}
-          />
-        )}
-        {openInSystemError && (
-          <div className="pointer-events-auto mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-            {openInSystemError}
-          </div>
-        )}
-      </div>
-
-      <div className="min-h-0 flex-1">
-        {format === 'epub' ? (
-          <Suspense fallback={null}>
-            <EpubDocumentBlock
-              path={path}
-              active={active}
-              countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
-              toolbarHost={topBarHidden ? null : toolbarHost}
-              topInset={topBarHidden ? 0 : chromeHeight}
-              className="h-full"
-            />
-          </Suspense>
-        ) : (
-          <PdfDocumentBlock
-            path={path}
-            active={active}
-            countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
-            toolbarHost={topBarHidden ? null : toolbarHost}
-            topInset={topBarHidden ? 0 : chromeHeight}
-            onChromeHiddenChange={setScrolledAway}
-            className="h-full"
-          />
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ImageDocumentRuntimeBlock({
-  path,
-  onOpenPath,
-  onClose,
-  showCloseButton = false,
-  className,
-}: MarkdownDocumentBlockProps) {
-  const filename = path.split('/').pop() || path
-  const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
-  const openInSystemLabel = getOpenInSystemLabelOrch()
-  const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
-  const openInSystemButtonLabel = openInSystemLabel ?? 'System'
-  const [openInSystemError, setOpenInSystemError] = useState<string | null>(null)
-
-  const handleOpenInSystem = useCallback(() => {
-    if (!canOpenInSystem) return
-    setOpenInSystemError(null)
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, path])
-
-  return (
-    <div className={cn('flex h-full min-h-0 flex-col bg-card p-2', className)}>
-      <div className="ts-doc-header border-b border-border/50 px-6 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate font-medium">{filename}</span>
-            </div>
-            {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={handleOpenInSystem}
-              disabled={!canOpenInSystem}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-              title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
-            >
-              <FolderOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
-            </button>
-            {onOpenPath && (
-              <button
-                type="button"
-                onClick={() => onOpenPath(path)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Thinking Space explorer"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </button>
-            )}
-            {showCloseButton && onClose && (
-              <button
-                onClick={onClose}
-                className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {openInSystemError}
-        </div>
-      )}
-
-      <div className="min-h-0 flex-1 px-6 py-5">
-        <ImageDocumentBlock path={path} className="h-full" />
-      </div>
-    </div>
-  )
-}
-
-function UnsupportedFileDocumentRuntimeBlock({
-  path,
-  onOpenPath,
-  onClose,
-  showCloseButton = false,
-  className,
-}: MarkdownDocumentBlockProps) {
-  const filename = path.split('/').pop() || path
-  const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
-  const openInSystemLabel = getOpenInSystemLabelOrch()
-  const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
-  const [openInSystemError, setOpenInSystemError] = useState<string | null>(null)
-
-  const handleOpenInDefaultApp = useCallback(() => {
-    if (!canOpenInSystem) return
-    setOpenInSystemError(null)
-    void openVaultPathWithDefaultAppOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in default app')
-    })
-  }, [canOpenInSystem, path])
-
-  return (
-    <div className={cn('flex h-full min-h-0 flex-col bg-card p-2', className)}>
-      <div className="ts-doc-header border-b border-border/50 px-6 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="truncate font-medium">{filename}</span>
-            </div>
-            {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {onOpenPath && (
-              <button
-                type="button"
-                onClick={() => onOpenPath(path)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Thinking Space explorer"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </button>
-            )}
-            {showCloseButton && onClose && (
-              <button
-                onClick={onClose}
-                className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {openInSystemError}
-        </div>
-      )}
-
-      <div className="min-h-0 flex-1 px-6 py-5">
-        <div className="flex h-full min-h-[220px] items-center justify-center">
-          <div className="w-full max-w-xl rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
-            <button
-              type="button"
-              onClick={handleOpenInDefaultApp}
-              disabled={!canOpenInSystem}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-background/95 px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background"
-              title={canOpenInSystem ? 'Open file in default app' : 'Opening files directly is unavailable on web'}
-            >
-              <ExternalLink className="h-4 w-4" />
-              Open in Default App
-            </button>
-            <p className="mt-4 text-sm text-muted-foreground">
-              This file type is not supported in-app right now. Please open it in your default app.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   if (isUrlShortcutPathBlock(props.path)) {

@@ -1,0 +1,239 @@
+import { useCallback, useMemo, useSyncExternalStore, type ComponentPropsWithoutRef, type Dispatch, type MouseEvent as ReactMouseEvent, type SetStateAction } from 'react'
+import remarkGfm from 'remark-gfm'
+import { markdownMathRehypePluginsBlock, markdownMathRemarkPluginsBlock } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
+import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/integrations/markdownCodeHighlightPluginBlock'
+import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
+import { markdownFenceRendererBlock, markdownFenceRenderersVersionBlock, subscribeMarkdownFenceRenderersBlock } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
+import { resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { openFileInNewTabOrch, openExternalUrlOrch, openFileInNewWindowOrch } from '@/services/orchestrators/fileSystemOrch'
+import { cn } from '@/lib/utils'
+import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
+import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
+import { type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+import { extractTextFromNode, isBlankLineMarkerText, preserveExtraBlankLinesInMarkdown, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
+
+/**
+ * How a markdown document is rendered for reading: the remark and rehype plugins, the text as
+ * shown, the link preview, and the elements links, paragraphs and images become. Moved out of
+ * MarkdownDocumentBlock.tsx unchanged (2026-12-18).
+ */
+export function useMarkdownViewRenderingBlock({
+  editorSettings,
+  openLinkedPath,
+  path,
+  setNavigationError,
+  viewMarkdown,
+}: {
+  editorSettings: MarkdownEditorSettingsBlock
+  openLinkedPath: ((path: string) => void) | undefined
+  path: string
+  setNavigationError: Dispatch<SetStateAction<string | null>>
+  viewMarkdown: string
+}) {
+  const markdownRemarkPlugins = useMemo(
+    () => [
+      // Single ~ is "approximately" in notes (~$224B), not strikethrough.
+      [remarkGfm, { singleTilde: false }] as [typeof remarkGfm, { singleTilde: boolean }],
+      ...markdownMathRemarkPluginsBlock, remarkObsidianWikilinksOrch],
+    [],
+  )
+  const markdownRehypePlugins = useMemo(
+    () => [rehypeTrimBlockWhitespaceBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
+    [],
+  )
+  const renderedViewMarkdown = useMemo(
+    () => (
+      editorSettings.preserveNewlinesInViewMode
+        ? preserveExtraBlankLinesInMarkdown(viewMarkdown)
+        : viewMarkdown
+    ),
+    [editorSettings.preserveNewlinesInViewMode, viewMarkdown],
+  )
+  const shouldRelaxWhitespacePreservation = useMemo(
+    () => /```tikz\b|(^|[^\\])\$\$|(^|[^\\])\$[^$\n]+\$/m.test(renderedViewMarkdown),
+    [renderedViewMarkdown],
+  )
+
+  type MarkdownAnchorProps = ComponentPropsWithoutRef<'a'> & { node?: unknown }
+  type MarkdownParagraphProps = ComponentPropsWithoutRef<'p'> & { node?: unknown }
+  type MarkdownImageProps = ComponentPropsWithoutRef<'img'> & { node?: unknown }
+  const fenceRenderersVersion = useSyncExternalStore(subscribeMarkdownFenceRenderersBlock, markdownFenceRenderersVersionBlock)
+
+  // Which note a link points at, for its hover card: the same resolution a click uses.
+  const resolveLinkPreviewPath = useCallback(async (href: string): Promise<string | null> => {
+    if (isThinkingSpaceWikilinkHrefBlock(href)) {
+      const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
+      if (!parsed) return null
+      const resolved = await resolveWikilinkTargetOrch({ currentPath: path, target: parsed.target })
+      const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({ currentPath: path, target: parsed.target })
+      return resolvedPath && resolvedPath !== path ? resolvedPath : null
+    }
+    const linkTarget = classifyMarkdownLinkTargetBlock(href)
+    if (linkTarget.kind !== 'vault') return null
+    const resolvedPath = await resolveWikilinkAssetTargetOrch({ currentPath: path, target: linkTarget.path })
+      ?? (await resolveWikilinkTargetOrch({ currentPath: path, target: linkTarget.path })).path
+    return resolvedPath && resolvedPath !== path ? resolvedPath : null
+  }, [path])
+  const linkPreview = useLinkPreviewBlock(resolveLinkPreviewPath)
+  const { show: showLinkPreview, hide: hideLinkPreview } = linkPreview
+
+  const markdownComponents = useMemo(() => {
+    return {
+      a: ({ href, children, ...props }: MarkdownAnchorProps) => {
+        const isWikilink = isThinkingSpaceWikilinkHrefBlock(href)
+
+        const onClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+          if (!isWikilink || !href) {
+            props.onClick?.(event)
+            if (event.defaultPrevented) return
+            // Plain markdown links are routed here: the browser default would
+            // navigate the app document itself to the href.
+            const linkTarget = classifyMarkdownLinkTargetBlock(href)
+            if (linkTarget.kind === 'other') return
+            event.preventDefault()
+            setNavigationError(null)
+
+            if (linkTarget.kind === 'anchor') {
+              document.getElementById(linkTarget.fragment)?.scrollIntoView({ block: 'start' })
+              return
+            }
+            if (linkTarget.kind === 'external') {
+              void openExternalUrlOrch(linkTarget.url).catch((err) => {
+                setNavigationError(err instanceof Error ? err.message : 'Failed to open link')
+              })
+              return
+            }
+
+            const openPlace = linkOpenPlaceBlock(event)
+            void (async () => {
+              try {
+                const resolvedPath = await resolveWikilinkAssetTargetOrch({
+                  currentPath: path,
+                  target: linkTarget.path,
+                }) ?? (await resolveWikilinkTargetOrch({
+                  currentPath: path,
+                  target: linkTarget.path,
+                })).path
+
+                if (!resolvedPath) {
+                  setNavigationError(`Linked file not found: ${linkTarget.path}`)
+                  return
+                }
+                if (resolvedPath === path) return
+                if (openPlace === 'window') {
+                  openFileInNewWindowOrch(resolvedPath)
+                  return
+                }
+                // A view with nowhere to navigate (no open-path handler) keeps the old new-tab behaviour.
+                if (openPlace === 'tab' || !openLinkedPath) {
+                  openFileInNewTabOrch(resolvedPath)
+                  return
+                }
+                openLinkedPath(resolvedPath)
+              } catch (err) {
+                setNavigationError(err instanceof Error ? err.message : 'Failed to open linked file')
+              }
+            })()
+            return
+          }
+          event.preventDefault()
+          setNavigationError(null)
+          const openPlace = linkOpenPlaceBlock(event)
+
+          const parsed = parseThinkingSpaceWikilinkHrefBlock(href)
+          if (!parsed) {
+            setNavigationError('Invalid wikilink target.')
+            return
+          }
+
+          void (async () => {
+            try {
+              const resolved = await resolveWikilinkTargetOrch({
+                currentPath: path,
+                target: parsed.target,
+              })
+
+              const resolvedPath = resolved.path ?? await resolveWikilinkAssetTargetOrch({
+                currentPath: path,
+                target: parsed.target,
+              })
+
+              if (!resolvedPath) {
+                setNavigationError(`Linked file not found: [[${parsed.target}]]`)
+                return
+              }
+
+              if (resolvedPath === path) return
+              if (openPlace === 'window') {
+                openFileInNewWindowOrch(resolvedPath)
+                setNavigationError(null)
+                return
+              }
+              if (openPlace === 'tab') {
+                openFileInNewTabOrch(resolvedPath)
+                setNavigationError(null)
+                return
+              }
+
+              if (!openLinkedPath) {
+                setNavigationError('Linked file navigation is unavailable in this view.')
+                return
+              }
+
+              openLinkedPath(resolvedPath)
+              setNavigationError(null)
+            } catch (err) {
+              setNavigationError(err instanceof Error ? err.message : 'Failed to open linked file')
+            }
+          })()
+        }
+
+        return (
+          <a
+            {...props}
+            href={href}
+            onClick={(event) => { hideLinkPreview(); onClick(event) }}
+            onMouseEnter={(event) => { if (href) showLinkPreview(href, event.currentTarget) }}
+            onMouseLeave={hideLinkPreview}
+            className={cn(props.className, isWikilink && 'cursor-pointer')}
+          >
+            {children}
+          </a>
+        )
+      },
+      p: ({ children, ...props }: MarkdownParagraphProps) => {
+        const text = extractTextFromNode(children).replace(/\u00a0/g, ' ').trim()
+        if (isBlankLineMarkerText(text)) {
+          return <div className="ltm-markdown-blank-line" aria-hidden="true" />
+        }
+        return <p {...props}>{children}</p>
+      },
+      img: ({ src, alt }: MarkdownImageProps) => (
+        <MarkdownWikilinkImageBlock
+          src={src}
+          alt={alt}
+          currentPath={path}
+        />
+      ),
+      code: ({ className, children, ...props }: any) => {
+        const lang = /language-(\w+)/.exec(className || '')?.[1]
+        if (lang === 'tikz') {
+          const source = Array.isArray(children) ? children.join('') : String(children ?? '')
+          return <TikzDiagramBlock source={source.replace(/\n$/, '')} />
+        }
+        const fence = lang ? markdownFenceRendererBlock(lang) : undefined
+        if (fence) {
+          const source = Array.isArray(children) ? children.join('') : String(children ?? '')
+          return <>{fence.render(source.replace(/\n$/, ''), path)}</>
+        }
+        return <code className={className} {...props}>{children}</code>
+      },
+    }
+  // fenceRenderersVersion: a renderer that loads later redraws the fences
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openLinkedPath, path, fenceRenderersVersion, showLinkPreview, hideLinkPreview])
+
+  return { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents }
+}
