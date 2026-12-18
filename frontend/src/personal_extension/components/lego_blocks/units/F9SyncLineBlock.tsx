@@ -13,7 +13,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronRight, RefreshCw, Square, X } from 'lucide-react'
 import { WorkspaceSegmentedBlock, type WorkspaceSegmentedOptionBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
-import { SYNC_ACTION as ACTION, SYNC_INK as INK, SYNC_TONE_DOT as DOT, SyncLineBlock, SyncSheetFrameBlock, syncWhenBlock as whenBlock } from './SyncSheetPartsBlock'
+import { SYNC_ACTION as ACTION, SYNC_INK as INK, SYNC_TONE_DOT as DOT, SyncLineBlock, SyncSheetFrameBlock, syncWhenBlock as whenBlock } from '@/components/lego_blocks/units/ui/SyncSheetPartsBlock'
 import { useF9SyncBlock } from '../hooks/useF9AppSyncBlock'
 import { WebullApiAccessCheckBlock } from '../integrations/WebullApiAccessCheckBlock'
 import type {
