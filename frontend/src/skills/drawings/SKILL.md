@@ -110,6 +110,22 @@ Write the name and the input out in the call: build looks for them and packs in 
 
 Just the numbers, with no three.js (an older page, a chart): `kit.modelNumbers('gpt-2', 'grass')` gives `{ spec, input, values }`. Without the kit they are in the built page as JSON: `document.querySelector('script[data-drawing-model="gpt-2"]')`, holding the spec and each input's values file as it is on disk.
 
+## A model that answers what the reader types
+
+Ask one question and be told where the answer came from. The kit tries the model inside the page, then a server already running on this computer, then the answers recorded at build. It never makes one up.
+```js
+const answers = kit.answers({
+  server: { url: 'http://127.0.0.1:8130', command: 'interp/app/run.sh',        // the one command that starts it
+    ask: async (input, url) => (await fetch(url + '/api/run', { method: 'POST', body: JSON.stringify(input) })).arrayBuffer() },
+  record: [{ a: 'What is 4 + 3?' }, { a: 'What is 6 * 3?' }],                  // build records these, once
+  store: { shrink, grow, lost: 'numbers kept as 16-bit floats: ...' },          // optional: how to keep them smaller, and what that loses
+})
+const { answer, from } = await answers.ask({ a: 'What is 4 + 3?' })            // from: 'page', 'server' or 'recorded'
+```
+- With nothing live, an unrecorded question throws an error whose message names the command and lists what is recorded. A quiet line shows the command to copy (`line: false` to draw your own).
+- The server is looked for when the page opens and when the reader comes back to it, never on a timer. `answers.on(live => ...)` tells you when that changes.
+- `build` records the inputs on `record` that are not recorded yet, from the live source, into `<name>.answers.gz` beside the page, and packs them in. `--again` records them all afresh. It prints the size and what the storage lost. Nothing a drawing puts in the vault may pass 20 MB: which answers to keep is yours to choose.
+
 ## Telling others what is in it
 
 The app and `check` ask the page for its moments: the places worth going to. Steps, views, and points in a timeline are all moments. The kit fills this in from your steps. Without the kit, or with no steps, write it by hand; every field is optional, and a page without it works in full.

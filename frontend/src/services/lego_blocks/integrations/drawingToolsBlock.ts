@@ -7,7 +7,8 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { drawingModelCallsBlock, packDrawingBlock, withDrawingModelsBlock, type DrawingPackResult } from '../units/drawingPackBlock'
+import { drawingModelCallsBlock, packDrawingBlock, withDrawingAnswersBlock, withDrawingModelsBlock, type DrawingPackResult } from '../units/drawingPackBlock'
+import { recordDrawingAnswersBlock } from './drawingRecordBlock'
 import type { DrawingModelDataBlock } from '../units/drawingModelBlock'
 import { readDiagramTextOrch, resolveDiagramFolderOrch, setDiagramCodeReposBlock } from '@/services/orchestrators/diagramDataSourceOrch'
 import { loadModelDiagramOrch, resolveModelOrch } from '@/services/orchestrators/modelDiagramsOrch'
@@ -58,7 +59,8 @@ function modelPagesBlock(vaultRoot: string): string[] {
 
 /** The models a page names, read where the app would find them, as the data build packs in. */
 async function drawingModelsBlock(vaultRoot: string, html: string, notes: string[]): Promise<{ name: string; json: string }[]> {
-  const calls = drawingModelCallsBlock(html)
+  // the page's own code only: the kit's copy shows kit.model in its notes
+  const calls = drawingModelCallsBlock(html.replace(/<script>\s*\/\/ The drawing kit\. Sets `kit`\.[\s\S]*?<\/script>/g, ''))
   if (!calls.size) return []
   setDiagramCodeReposBlock(createDiskCodeReposBlock())
   const pages = modelPagesBlock(vaultRoot)
@@ -141,6 +143,13 @@ export function createDrawingToolsBlock(vaultRoot: string): DrawingToolsBlock {
       if (typeof __THINKSPC_DRAWING_MODEL__ === 'undefined' || !__THINKSPC_DRAWING_MODEL__) throw new Error('This build of thinkspc carries no model part for kit.model.')
       got.html = withDrawingModelsBlock(got.html, models, __THINKSPC_DRAWING_MODEL__)
     }
+    // the recorded answers of a page that uses kit.answers (made by build, kept beside the page)
+    const answers = path.join(d.folder, `${d.name}.answers.gz`)
+    if (isFile(answers)) {
+      const gz = fs.readFileSync(answers)
+      got.html = withDrawingAnswersBlock(got.html, gz.toString('base64'))
+      got.parts.push({ name: 'recorded answers', bytes: Math.ceil(gz.length * 4 / 3) })
+    }
     return { ...got, notes: [...notes, ...got.notes] }
   }
 
@@ -219,7 +228,17 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       out = path.join(d.concepts, folder)
       if (path.relative(d.concepts, out).startsWith('..')) throw new Error(`drawing-folder must be a folder inside ${d.concepts}.`)
     }
+    const notes: string[] = []
+    if (/\bkit\.answers\(/.test(html)) {
+      // record what the page's list has and the data file does not, from the live source, in a page packed for it
+      const first = await pack(d, input.kit === 'latest')
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'thinkspc-record-')), page = path.join(tmp, `${d.name}.html`)
+      fs.writeFileSync(page, first.html)
+      try { notes.push(...await recordDrawingAnswersBlock(page, path.join(d.folder, `${d.name}.answers.gz`), { chrome: input.chrome, again: input.again, limit: VAULT_LIMIT, outside: path.join(os.homedir(), 'Downloads') })) }
+      finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+    }
     const got = await pack(d, input.kit === 'latest'), bytes = Buffer.byteLength(got.html)
+    got.notes.push(...notes)
     const inVault = !path.relative(vaultRoot, path.resolve(out)).startsWith('..'), over = inVault && bytes > VAULT_LIMIT
     if (over) out = path.join(os.homedir(), 'Downloads')
     const file = path.join(out, `${d.name}.html`)

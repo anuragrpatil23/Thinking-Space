@@ -24,6 +24,7 @@ export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; requir
     { flag: 'in', required: false, note: 'which Concepts folder, when two drawings share a name' },
     { flag: 'to', required: false, note: 'another folder for the finished page' },
     { flag: 'kit', required: false, note: '"latest" replaces the page\'s copy of the kit' },
+    { flag: 'again', required: false, note: 'a page with kit.answers: record every answer on its list again, from the live source running now' },
   ],
   'drawing.check': [
     { flag: 'name', required: true, note: 'a drawing, the path of a page, or an address' },

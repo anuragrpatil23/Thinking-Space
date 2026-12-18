@@ -9,6 +9,7 @@ import { drawingBeadsBlock, drawingLocalBoxBlock, drawingRodsBlock, drawingTubeB
 import { drawingFramesBlock, drawingFullScreenBlock, drawingStylesBlock, drawingThemeBlock } from '../units/drawingKitStageBlock'
 import { placeModelDiagramLabelsBlock } from '../units/modelDiagramLabelsBlock'
 import type { DrawingModelPart } from './drawingModelEntryBlock'
+import { createDrawingAnswersBlock } from '../units/drawingAnswersBlock'
 
 // kit.model lives in its own script, which build puts in only a page that uses it
 const modelPart = (): DrawingModelPart => {
@@ -34,6 +35,8 @@ const kit = {
   placeLabels: placeModelDiagramLabelsBlock,
   /** A model from the vault as a part of the drawing, made with the page's THREE: `await kit.model('gpt-2', { THREE, input: 'grass' })`. */
   model: async (...a: Parameters<DrawingModelPart['model']>) => modelPart().model(...a),
+  /** One question, answered by the model in the page, a server already running, or the recorded answers, and told which. */
+  answers: createDrawingAnswersBlock,
   /** A model's numbers for one input, as plain data: no three.js needed. */
   modelNumbers: (...a: Parameters<DrawingModelPart['numbers']>) => modelPart().numbers(...a),
 }

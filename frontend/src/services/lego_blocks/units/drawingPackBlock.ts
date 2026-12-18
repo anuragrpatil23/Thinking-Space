@@ -255,7 +255,15 @@ export function drawingModelCallsBlock(html: string): Map<string, string[]> {
 export function withDrawingModelsBlock(html: string, models: { name: string; json: string }[], part: string): string {
   if (!models.length) return html
   const data = models.map((m) => `<script type="application/json" data-drawing-model="${m.name}">${m.json.replace(/</g, '\\u003c')}</script>`).join('\n')
-  const tags = `${data}\n<script>${part.replace(/<\/script/gi, '<\\/script')}</script>\n`
+  return beforeFirstScript(html, `${data}\n<script>${part.replace(/<\/script/gi, '<\\/script')}</script>\n`)
+}
+
+/** The recorded answers (the gzipped data file, as base64) put in the page for kit.answers. */
+export function withDrawingAnswersBlock(html: string, base64: string): string {
+  return beforeFirstScript(html, `<script type="application/octet-stream" data-drawing-answers>${base64}</script>\n`)
+}
+
+function beforeFirstScript(html: string, tags: string): string {
   const at = html.search(/<script\b/i)
   if (at >= 0) return html.slice(0, at) + tags + html.slice(at)
   const end = html.search(/<\/body>|<\/html>/i)

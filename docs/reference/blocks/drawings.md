@@ -46,6 +46,14 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **Build packs what the page names, written out** (`drawingModelCallsBlock`): the expanded spec, each named input's values file as text, and `weights.json`. A call with no input gets the model's first. The page parses them with the app's own format checks, so its numbers are the files' numbers.
 - **The command line finds a model where the app does.** `modelDiagramsOrch` and `diagramDataSourceOrch` are public for this. A model's data in a code repo is read through `drawingCodeReposBlock`: the app's own list of linked folders (`linked-folders.json` in its data folder, never written; `THINKSPC_LINKED_FOLDERS` names another) and the main process's own readers, so the linked-code rules hold.
 
+## kit.answers: live and recorded answers
+
+- **One question, three sources, in a fixed order** (`drawingAnswersBlock`): the model inside the page, a server the person already runs, the recorded answers. The page is told which. With none of them, the error names the command and the recorded inputs; nothing is made up.
+- **No timer.** The server is looked for when the page opens, when it is shown again, and when an ask fails; when it has gone, ask falls back to the recordings and says so (docs/contracts/ENERGY.md).
+- **Recording is part of build** (`drawingRecordBlock`). It opens the packed page in headless Chrome and lets the page ask its own live source, so the kit never knows a server's protocol. Only inputs missing from `<name>.answers.gz` are asked. The container is a small header (the source, model, weights, date, what was lost) and the bytes, gzipped, and travels in the page as base64.
+- **A file page cannot read a server on this computer** unless the server allows it. While recording, and only for the address the page names, build's own Chrome adds that permission header. The app's rules are not touched.
+- The scanner (1 MB an answer as float32) came to about 0.5 MB an answer with its numbers stored as 16-bit floats and gzipped. A neuron's brightness moves by under half a step in 255.
+
 ## In the app: one live page, and the handshake
 
 - **`LiveHtmlPageBlock` is the one way the app shows a vault HTML page that runs.** The file view (`HtmlDocumentBlock`) and the Textbooks tab both use it. Desktop: a webview in its own partition, served from the page's folder, or a `data:` copy when no folder can be served. Web: a blob frame with `sandbox="allow-scripts allow-forms allow-popups"`, never the app's origin.
