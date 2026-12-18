@@ -36,3 +36,10 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **Words on each other** are found line by line, and so are words hidden under another label's box: the gene page's overlaps were of the second kind, where no letters meet.
 - **An empty stage** means almost every pixel is one colour with the words hidden. A dark picture with faint lights passes; constant motion is not a fault.
 - **A Mac that falls asleep during a check** (a closed lid does it every minute or so) is not a page that hangs: time limits count only time awake. After 12 waking seconds without a picture, which a sleeping display can cause, the check starts again in software and says so.
+
+## In the app: one live page, and the handshake
+
+- **`LiveHtmlPageBlock` is the one way the app shows a vault HTML page that runs.** The file view (`HtmlDocumentBlock`) and the Textbooks tab both use it. Desktop: a webview in its own partition, served from the page's folder, or a `data:` copy when no folder can be served. Web: a blob frame with `sandbox="allow-scripts allow-forms allow-popups"`, never the app's origin.
+- **The handshake is optional and checked as data** (`drawingHandshakeBlock`). Only a page that names `window.drawing` or `kit.drawing(` is given a start address (`#step=n&theme=`). The app sends a script built only from a theme in its list and a whole step; the desktop runs it with `executeJavaScript`, the web frame gets it by `postMessage` through a small bridge added to the shown copy. What the page sends back is parsed by `parseDrawingReportBlock`: a string under 32 KB, a step within its moments, at most 200 names cut to 80 characters, shown as text. Anything else is dropped whole. A message from any window but the page's own frame is ignored. The rule is in `docs/contracts/SECURITY.md`.
+- **Steps count from 1 in the app too.** The desktop waits for the page's next moment with a long wait script, not a timer.
+- Only the desktop app shows the webview path, the served folder and `executeJavaScript`. The browser build shows the frame path; `tests/drawingHandshake.test.tsx` checks both the parsing and the frame.

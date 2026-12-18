@@ -104,6 +104,7 @@ window.drawing = {
   setTheme(theme) { },             // 'light' or 'dark'
 }
 ```
+When the moment changes, tell the app: `dispatchEvent(new Event('drawing-moment'))`, and keep `#step=<n>&theme=<t>` in the address if you can, so a link opens where you were. The kit does both. The app reads only a step and the names, at most 200 names of 80 characters, and shows them as plain text.
 
 ## What made the good pages good
 
