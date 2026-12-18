@@ -83,6 +83,7 @@ export function createDrawingBlock(o: DrawingOptions) {
   const canvas = renderer.domElement
   if (!canvas.parentElement) (o.el ?? document.body).appendChild(canvas)
   const el = o.el ?? canvas.parentElement!
+  el.dataset.drawingStage = ''   // so check and the cover take this, not the page around it
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
   const theme = drawingThemeBlock(), full = drawingFullScreenBlock(el, () => paintBar())
   const calm = matchMedia('(prefers-reduced-motion: reduce)')

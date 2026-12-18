@@ -78,8 +78,10 @@ export const DRAWING_TEXT_SCRIPT_BLOCK = `(() => {
   return { under, texts: list.map(([, t]) => ({ ...t, text: t.text.replace(/\\s+/g, ' ').slice(0, 40) })), inside }
 })()`
 
-/** Where the drawing itself is: the largest canvas or svg, else the window. */
+/** Where the drawing itself is: the stage the kit marks, else the largest canvas or svg, else the window. */
 export const DRAWING_STAGE_SCRIPT_BLOCK = `(() => {
+  const kit = document.querySelector('[data-drawing-stage]'), k = kit && kit.getBoundingClientRect()
+  if (k && k.width * k.height > 0 && kit.checkVisibility()) return { x: k.left + scrollX, y: k.top + scrollY, width: k.width, height: k.height, top: k.top }
   const all = [...document.querySelectorAll('canvas,svg')].map((e) => [e, e.getBoundingClientRect()]).filter(([e, r]) => r.width * r.height > innerWidth * innerHeight * .05 && e.checkVisibility()).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height)
   if (!all.length) return null
   const r = all[0][1]

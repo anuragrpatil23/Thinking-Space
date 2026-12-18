@@ -446,6 +446,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         await settle(stage)
         const box = stage ?? { x: 0, y: 0, width: W, height: H }
         fs.writeFileSync(path.join(coverTo, 'cover.jpg'), await shoot(box, 600 / box.width, 'jpeg'))
+        fs.writeFileSync(path.join(coverTo, 'cover.json'), JSON.stringify({ title: (await js<string>('document.title').catch(() => '')).trim().slice(0, 200) }) + '\n')   // the shelf shows it over the map's line
         f.notes.push(`cover: ${path.join(coverTo, 'cover.jpg')}`)
       }
 
