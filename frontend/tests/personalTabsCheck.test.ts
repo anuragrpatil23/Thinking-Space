@@ -106,4 +106,12 @@ const tint = '#ff0000'
     expect(result.problems).toEqual([])
     expect(result.notes).toEqual([{ kind: 'candidate', file: 'RatingStarsBlock.tsx', line: 1, text: 'a five-star rating input' }])
   })
+
+  it('lets a tests/ file read local files with Node, and nothing else may', () => {
+    const test = "import { readFileSync } from 'node:fs'\nimport { join } from 'node:path'\nimport { it } from 'vitest'\nimport { plants } from '../plantsBlock'\n"
+    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'tests/plants.test.ts': test }
+    expect(check('plants', files).problems).toEqual([])
+    const leaky = { ...files, 'plantsBlock.ts': "import { readFileSync } from 'node:fs'\n", 'tests/other.test.ts': "import { spawn } from 'node:child_process'\n" }
+    expect(check('plants', leaky).problems.map(problem => problem.file).sort()).toEqual(['plantsBlock.ts', 'tests/other.test.ts'])
+  })
 })

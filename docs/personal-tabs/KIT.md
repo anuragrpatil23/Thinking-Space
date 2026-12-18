@@ -82,6 +82,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
+| keep original files (PDFs, statements, receipts): list, fingerprint, file them away | `dataFolders` in the manifest + `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 
@@ -89,9 +90,10 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tools/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
+| `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
 ## The tab's frame and its pages
 
@@ -264,6 +266,16 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For which view is open, not for the person's data. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
+
+### Files of any kind
+
+For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. Works wherever the vault opens. There is no delete.
+
+| Piece | What it does |
+|---|---|
+| `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
+| `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |
+| `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file, leaving both as they were. If stopped halfway the original stays; running it again finishes the move. |
 
 ## Doing things beyond the tab
 

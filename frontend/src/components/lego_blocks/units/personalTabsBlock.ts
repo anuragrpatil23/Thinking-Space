@@ -1,5 +1,6 @@
 import { collectPersonalTabsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { areSampleTabsShownBlock } from '@/services/lego_blocks/units/sampleTabsSettingBlock'
+import { registerTabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // Finds the personal tabs present in this checkout. Three folders are looked in:
 //
@@ -26,6 +27,11 @@ const PRIVATE_TAB_MODULES = import.meta.glob('../../../personal_extension/thinki
 const SAMPLE_TAB_MODULES = import.meta.glob('../../../personal_extension/starter-tabs/*/tab.{ts,tsx}', { eager: true })
 
 const collected = collectPersonalTabsBlock({ ...(areSampleTabsShownBlock() ? SAMPLE_TAB_MODULES : {}), ...OWN_TAB_MODULES, ...PRIVATE_TAB_MODULES })
+
+// Each tab's declared data folders are known from here on: the file functions
+// check against them, and the unindexed ones are left out of the vault index.
+// This runs when the app shell loads, before the first vault sync.
+for (const tab of collected.tabs) registerTabDataFoldersBlock(tab.id, tab.dataFolders)
 
 /** Every usable tab, in list order. */
 export const PERSONAL_TABS_BLOCK = collected.tabs

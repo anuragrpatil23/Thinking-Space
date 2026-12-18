@@ -7,7 +7,15 @@
 // snapshots) where the data belongs in the vault for cross-device access
 // but has no business being a first-class hierarchy node.
 
+//
+// Two sources: the prefixes stored on this device (extensions such as Webull
+// add them), and the data folders personal tabs declare `indexed: false`
+// (tabDataFoldersBlock.ts), which come with the tab's code on every device.
+// Only the stored ones go into the vault's managed .gitignore: a tab's data
+// stays in the vault's history unless the person says otherwise.
+
 import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from './storageKeyBlock'
+import { unindexedTabDataFoldersBlock } from './tabDataFoldersBlock'
 
 function normalizePrefix(value: string): string | null {
   if (typeof value !== 'string') return null
@@ -37,7 +45,15 @@ function writeRaw(prefixes: string[]): void {
   setJsonStorageItem(STORAGE_KEYS.vaultSyncExcludedPrefixes, prefixes)
 }
 
+/** Every prefix the indexer skips: the stored ones and the tabs' unindexed data folders. */
 export function getSyncExcludedPathPrefixes(): string[] {
+  const stored = readRaw()
+  const fromTabs = unindexedTabDataFoldersBlock().filter(prefix => !stored.includes(prefix))
+  return fromTabs.length > 0 ? [...stored, ...fromTabs] : stored
+}
+
+/** Only the prefixes stored on this device: what the managed .gitignore lists. */
+export function getStoredSyncExcludedPathPrefixes(): string[] {
   return readRaw()
 }
 
@@ -64,7 +80,7 @@ export function removeSyncExcludedPathPrefix(prefix: string): boolean {
 }
 
 export function isPathSyncExcluded(path: string, prefixes?: string[]): boolean {
-  const list = prefixes ?? readRaw()
+  const list = prefixes ?? getSyncExcludedPathPrefixes()
   if (list.length === 0) return false
   const normalized = normalizePrefix(path)
   if (!normalized) return false

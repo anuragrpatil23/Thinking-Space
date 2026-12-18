@@ -11,6 +11,7 @@ This folder is everything an agent needs to build one.
 | [DESIGN.md](DESIGN.md) | how to decide what goes on the page, and the checks before calling it done |
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
 | [STARTERS.md](STARTERS.md) | the working tabs to copy from |
+| [TESTS.md](TESTS.md) | how a tab tests its own code, against real documents kept out of every repository |
 
 To build one, follow the skill: `.claude/skills/build-personal-tab/SKILL.md`. It is the step-by-step version of these files. An agent that cannot load skills reads that file directly.
 

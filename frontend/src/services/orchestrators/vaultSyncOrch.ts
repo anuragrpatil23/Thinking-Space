@@ -273,17 +273,25 @@ async function runIncrementalSync(
   }
 
   // Detect deleted files — batch delete instead of N individual queries.
-  // Excluded paths are ignored on both sides: if a cached entry sits under an
-  // excluded prefix (e.g. an older webull node from before exclusion was set)
-  // we leave it alone here and rely on the registration-time purge to clear
-  // it. Skipping it from "deleted" detection just prevents churn.
+  // A cached entry under an excluded prefix is not a delete: it was indexed
+  // before the exclusion existed (an older webull node, or a folder a
+  // personal tab has since declared `indexed: false`). It leaves the cache
+  // here, quietly, without going through move reconciliation or the count.
   const currentPaths = new Set(allEntries.map(e => e.path))
   const cachedPaths = await getAllFilePaths()
   const suspectedDeletes: string[] = []
+  const cachedButExcluded: string[] = []
   for (const cachedPath of cachedPaths) {
     if (currentPaths.has(cachedPath)) continue
-    if (isPathSyncExcluded(cachedPath, excludedPrefixes)) continue
+    if (isPathSyncExcluded(cachedPath, excludedPrefixes)) {
+      cachedButExcluded.push(cachedPath)
+      continue
+    }
     suspectedDeletes.push(cachedPath)
+  }
+  if (cachedButExcluded.length > 0) {
+    await bulkDeleteNodesByPaths(cachedButExcluded)
+    await bulkDeleteLinksForFiles(cachedButExcluded)
   }
 
   // Hybrid reconciliation (uuid-keyed for YAML files, path-keyed otherwise).

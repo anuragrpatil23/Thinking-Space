@@ -26,6 +26,11 @@ const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/starter-tabs']
 const KIT_IMPORT = '@/components/kit'
 const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
+// A tab's tests/ folder runs in Node under vitest, never in the app, and must
+// read local documents that cannot be in any repository (TAB_FIXTURES_DIR,
+// docs/personal-tabs/TESTS.md). Its files may also import these.
+const TEST_PACKAGES = new Set(['vitest', 'node:fs', 'node:path', 'fs', 'path'])
+const isTestFile = file => file.startsWith('tests/')
 const TAB_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 
 // A hand-built element, and the kit piece that already does its job.
@@ -108,7 +113,7 @@ export function checkTabBlock(folderName, files) {
 
   for (const [file, text] of Object.entries(files)) {
     const base = file.split('/').pop()
-    if (file !== manifestPath && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
+    if (file !== manifestPath && !isTestFile(file) && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
       add(file, 1, `"${base}" does not follow the naming rule`, 'name files …Block.ts(x), use….ts or …Orch.tsx (docs/contracts/CODE-ARCHITECTURE.md)')
     }
     const rawLines = text.split('\n')
@@ -135,7 +140,7 @@ export function checkTabBlock(folderName, files) {
         if (source.startsWith('.')) {
           const target = relative('.', join(dirname(file), source)).split('\\').join('/')
           if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
-        } else if (!ALLOWED_PACKAGES.has(source)) {
+        } else if (!ALLOWED_PACKAGES.has(source) && !(isTestFile(file) && TEST_PACKAGES.has(source))) {
           add(file, index + 1, `an import from "${source}"`, `import from '${KIT_IMPORT}'. If the kit has no such piece, build it in this folder and mark it "// kit-candidate: …"`)
         }
       }

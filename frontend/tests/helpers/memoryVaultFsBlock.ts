@@ -4,6 +4,8 @@ import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
   const files = new Map<string, string>(Object.entries(initial))
   const folders = new Set<string>()
+  // Files written as bytes keep their bytes here; `files` holds '' for them so listing and existence work.
+  const binary = new Map<string, Uint8Array>()
   let clock = 1000
   const mtimes = new Map<string, number>()
   for (const path of files.keys()) mtimes.set(path, clock)
@@ -15,12 +17,24 @@ export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
       return text
     },
     async write(path, data) {
+      binary.delete(path)
       files.set(path, data)
       clock += 1
       mtimes.set(path, clock)
     },
-    async readBytes() { throw new Error('not used') },
-    async writeBytes() { throw new Error('not used') },
+    async readBytes(path) {
+      const bytes = binary.get(path)
+      if (bytes) return bytes.slice()
+      const text = files.get(path)
+      if (text === undefined) throw new Error(`No such file: ${path}`)
+      return new TextEncoder().encode(text)
+    },
+    async writeBytes(path, data) {
+      files.set(path, '')
+      binary.set(path, data.slice())
+      clock += 1
+      mtimes.set(path, clock)
+    },
     async create(path, data) { await fs.write(path, data) },
     async list(folder) {
       return {
@@ -34,15 +48,15 @@ export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
       return [...files.keys()].filter(path => under(folder, path)).map(path => ({
         name: path.slice(folder.length + 1),
         mtimeMs: mtimes.get(path) ?? 0,
-        size: files.get(path)!.length,
+        size: binary.get(path)?.length ?? files.get(path)!.length,
       }))
     },
     async walkVault() { return [] },
     async stat(path) { return { size: files.get(path)?.length ?? 0, mtime: mtimes.get(path) ?? 0 } },
     async exists(path) { return files.has(path) || folders.has(path) || [...files.keys()].some(file => file.startsWith(`${path}/`)) },
     async mkdir(path) { folders.add(path) },
-    async delete(path) { files.delete(path) },
+    async delete(path) { files.delete(path); binary.delete(path) },
     async process(path, fn) { await fs.write(path, fn(await fs.read(path))) },
   }
-  return { fs, files }
+  return { fs, files, binary }
 }

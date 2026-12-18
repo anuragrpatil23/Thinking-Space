@@ -24,7 +24,7 @@ import { smartSync } from './vaultSyncOrch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { toVaultRelative } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/units/vaultGitignoreBlock'
-import { getSyncExcludedPathPrefixes } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
+import { getStoredSyncExcludedPathPrefixes } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
 type Trigger = 'focus' | 'visibility' | 'fs'
 
@@ -136,7 +136,7 @@ export function startVaultLiveRefresh(
       // like Webull. Fire-and-forget: this is best-effort — a missing entry
       // in .gitignore doesn't stop the app, and any writer error is already
       // swallowed inside setManagedVaultGitignorePrefixes.
-      void setManagedVaultGitignorePrefixes(getSyncExcludedPathPrefixes()).catch(() => undefined)
+      void setManagedVaultGitignorePrefixes(getStoredSyncExcludedPathPrefixes()).catch(() => undefined)
       unsubscribeFsWatch = window.electronAPI.onVaultWatchEvent((event) => {
         const path = toVaultRelative(event.path, root)
         if (path === null) {
