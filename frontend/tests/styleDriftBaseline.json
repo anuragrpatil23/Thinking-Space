@@ -1,7 +1,4 @@
 {
- "App.tsx": {
-  "capitals": 8
- },
  "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
   "capitals": 3
  },

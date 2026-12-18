@@ -1808,7 +1808,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(true)}
-                    className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-micro font-semibold uppercase tracking-[0.13em] text-foreground shadow-sm ${
+                    className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-label font-medium text-foreground shadow-sm ${
                       phoneMode ? 'w-8 px-0' : 'min-w-[5.5rem] gap-1.5 px-3'
                     }`}
                     aria-label="Open navigation"
@@ -2341,7 +2341,7 @@ function App() {
             >
               <div className="ltm-nav-scroll -mx-1.5 -my-1 min-h-0 flex-1 overflow-y-auto px-1.5 py-1">
                 <div className="space-y-1">
-                  <div className="px-2 pb-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="px-2 pb-1 text-label font-medium text-muted-foreground">
                     Core
                   </div>
                   {primaryNavItems.map((item) => {
@@ -2399,7 +2399,7 @@ function App() {
                 </div>
 
                 <div className="mt-5 space-y-1">
-                  <div className="px-2 pb-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <div className="px-2 pb-1 text-label font-medium text-muted-foreground">
                     Workspace
                   </div>
                   {utilityNavItems.map((item) => {
@@ -2465,7 +2465,7 @@ function App() {
             mixBlendMode: 'normal',
           }}
         >
-          <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sync</p>
+          <p className="text-label font-medium text-muted-foreground">Sync</p>
           <div className="mt-3 space-y-3">
             <div className="space-y-2">
               <Button
@@ -2592,7 +2592,7 @@ function App() {
             <div className="my-1 h-px bg-border" />
 
             <div className="space-y-2">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">AI</p>
+              <p className="text-label font-medium text-muted-foreground">AI</p>
               <Button
                 type="button"
                 size="sm"
@@ -2617,7 +2617,7 @@ function App() {
             <div className="my-1 h-px bg-border" />
 
             <div className="space-y-2">
-              <p className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">Developer</p>
+              <p className="text-label font-medium text-muted-foreground">Developer</p>
               <Button
                 type="button"
                 size="sm"
@@ -2649,7 +2649,7 @@ function App() {
                 <div className="rounded-md bg-destructive-vivid/10 p-2 text-micro text-destructive-strong">
                   {(syncActionError || syncEntryErrors.length > 0) && (
                     <div>
-                      <p className="font-semibold uppercase tracking-[0.12em]">Sync Errors</p>
+                      <p className="font-medium">Sync errors</p>
                       <div className="mt-1 space-y-1">
                         {syncActionError ? <p>{syncActionError}</p> : null}
                         {syncEntryErrors.slice(0, 5).map((entry, idx) => (
@@ -2665,7 +2665,7 @@ function App() {
                   )}
                   {gitError && (
                     <div className="mt-2">
-                      <p className="font-semibold uppercase tracking-[0.12em]">Git Errors</p>
+                      <p className="font-medium">Git errors</p>
                       <div className="mt-1 space-y-1">
                         <p>{gitError}</p>
                       </div>
