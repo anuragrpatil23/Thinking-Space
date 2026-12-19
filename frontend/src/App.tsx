@@ -829,6 +829,8 @@ function App() {
         lastSyncSummary={lastSyncSummary}
         lastSyncedAt={lastSyncedAt}
         needsVaultSetup={needsVaultSetup}
+        onNewTab={handleCreateWorkspaceTab}
+        onSearch={openCommandPalette}
         openDebugPanel={openDebugPanel}
         openGitCommitDialog={openGitCommitDialog}
         runGitAction={runGitAction}
