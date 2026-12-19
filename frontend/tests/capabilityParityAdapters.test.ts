@@ -1,3 +1,6 @@
+// First, so Dexie finds an IndexedDB when it loads.
+import 'fake-indexeddb/auto'
+import * as fakeIdbModule from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
@@ -6,6 +9,8 @@ import fs from 'node:fs/promises'
 
 import { NodeVaultFS, runCapabilityRunnerCommand } from '../scripts/agent/capabilityRunner'
 import { fullSync } from '@/services/orchestrators/vaultSyncOrch'
+// Loaded once with the file, not inside a test's setup, which has 10 seconds on a busy machine.
+import * as capabilityRouterModule from '@/services/orchestrators/capabilityRouterOrch'
 
 interface ParityFixture {
   id: string
@@ -20,11 +25,10 @@ interface ParityFixture {
 
 let capabilityOrch: typeof import('@/services/orchestrators/capabilityRouterOrch') | null = null
 
-beforeEach(async () => {
-  const fakeIdb = await import('fake-indexeddb')
-  globalThis.indexedDB = fakeIdb.default
-  globalThis.IDBKeyRange = fakeIdb.IDBKeyRange as any
-  capabilityOrch = await import('@/services/orchestrators/capabilityRouterOrch')
+beforeEach(() => {
+  globalThis.indexedDB = fakeIdbModule.default
+  globalThis.IDBKeyRange = fakeIdbModule.IDBKeyRange as any
+  capabilityOrch = capabilityRouterModule
 })
 
 afterEach(async () => {
