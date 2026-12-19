@@ -1,3 +1,5 @@
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // What this file pins: the local two-stage range pipeline used to degrade

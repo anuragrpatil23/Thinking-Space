@@ -1,3 +1,5 @@
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/intelligenceOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IntelligenceRequest } from '@/services/lego_blocks/units/intelligence/intelligenceRequestBlock'
 import type { EngineStateBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'

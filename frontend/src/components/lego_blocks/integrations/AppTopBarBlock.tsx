@@ -267,8 +267,8 @@ export default function AppTopBarBlock({
               setSyncPanelOpen(prev => !prev)
             }}
             className="ltm-top-chrome-capsule ltm-motion-fast relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
-            aria-label="More tools"
-            title="More tools"
+            aria-label="Menu"
+            title="Menu"
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
             {debugUnreadCount > 0 && (

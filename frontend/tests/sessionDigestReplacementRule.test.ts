@@ -1,3 +1,5 @@
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/aiActivitySessionDigestOrch'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import type { ProjectSessionDigest } from '@/services/lego_blocks/units/aiActivitySessionDigestBlock'
@@ -12,8 +14,11 @@ import type { ProjectSessionDigest } from '@/services/lego_blocks/units/aiActivi
 // notice until it had happened. The rule decouples *identifying* a stale record
 // from *paying* to rebuild it.
 
-const stored = new Map<string, ProjectSessionDigest>()
-const runContract = vi.fn()
+// Hoisted with the mocks, which use them while the file is still loading.
+const { stored, runContract } = vi.hoisted(() => ({
+  stored: new Map<string, ProjectSessionDigest>(),
+  runContract: vi.fn(),
+}))
 
 vi.mock('@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock', () => ({
   getProjectSessionDigestBlock: vi.fn(async (p: string, s: string) => stored.get(`${p}/${s}`) ?? null),

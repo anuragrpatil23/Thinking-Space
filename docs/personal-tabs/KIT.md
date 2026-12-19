@@ -80,6 +80,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
 | keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
 | remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
+| keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
+| read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
@@ -270,6 +272,8 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
 | `useTabPlaceBlock` | Where the tab is: `const [place, setPlace] = useTabPlaceBlock(tabId, { kind: 'today' })`. Like `useState`, but kept in the tab's address, so the top bar's Back and Forward step through every view and thing opened, and it survives leaving the tab and coming back. One value per tab: put everything that says where the tab is in one object. An old address gives what it held then, so read it as possibly out of date (a thing since deleted). |
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
+| `useTabCachedBlock` | Something slow worked out from the tab's data, kept on this device: `const { status, value } = useTabCachedBlock({ tab, name: 'totals', version: 1, inputs: status === 'ready' ? records : undefined, compute: totalsOf })`. Worked out again only when `inputs` or `version` change; raise `version` whenever `compute` changes what it gives back. `inputs` is everything the answer depends on, and `compute` gives back plain data. The options are a `TabCachedOptionsBlock`; `status` is `waiting`, `working`, `ready` or `error` (a `TabCachedStatusBlock`; the result is a `TabCachedBlock`). Only for what is slow: a quick sum is worked out when shown. |
+| `defineTabReadCacheBlock` | A read kept for a while, outside a component: `const fills = defineTabReadCacheBlock<Fill[]>({ tab, name: 'fills', maxAgeMs: 60_000 })` at the top of a file, then `fills.get(path, () => readFills(path))`. Asks made while a read is under way share it; a failed read is not kept; `keepWhen` refuses an answer not worth keeping (a file not there yet); `forget(key)` after writing what it reads, `clear()` after a sync. `keep: 'device'` (with `maxAgeMs`, and `version` to raise when the shape changes) also keeps it between visits, for slow downloads that change seldom. Options: a `TabReadCacheOptionsBlock`; the result: a `TabReadCacheBlock`. The kit's own data hooks need none of this. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 

@@ -48,7 +48,7 @@ const HAND_BUILT = [
 
 // Things a tab must reach through the kit, and why.
 const OFF_LIMITS = [
-  [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault), or useSessionStateBlock for what only this visit needs'],
+  [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault; they already open from a device cache), useTabCachedBlock to keep something slow to work out, or useSessionStateBlock for what only this visit needs'],
   [/(?<![\w.])fetch\s*\(/, 'a direct fetch()', 'fetchTabWebTextOrch / fetchTabWebJsonOrch, or requestWithTabSecretOrch when a key is needed'],
   [/window\.electronAPI/, 'the desktop bridge used directly', 'the kit function for that job; if there is none, mark a kit-candidate'],
   [/\bsetInterval\s*\(/, 'a repeating timer', 'nothing: tabs reload when their data changes and when the window returns (docs/contracts/ENERGY.md)'],

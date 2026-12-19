@@ -1,3 +1,5 @@
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/tableDocumentsOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The save path only: a snapshot of what was on disk lands before the new table.

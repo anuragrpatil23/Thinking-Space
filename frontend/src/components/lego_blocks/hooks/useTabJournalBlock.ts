@@ -31,7 +31,7 @@ export function useTabJournalBlock(journal: TabJournalBlock): UseTabJournalBlock
   const loaded = useTabLoadedBlock(journal.tab, empty, async () => {
     const { entries, unreadable } = await loadTabJournalOrch(journal)
     return { value: entries, unreadable }
-  }, journal.path)
+  }, journal.path, 'journal')
 
   const append = useCallback(async (text: string, day?: string) => {
     try {

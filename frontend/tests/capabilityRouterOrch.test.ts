@@ -1,4 +1,10 @@
+// First, so Dexie finds an IndexedDB when it loads.
+import 'fake-indexeddb/auto'
+import * as fakeIdbModule from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// Loaded once with the file, not inside a test's setup: its 136 modules take more than a
+// setup's 10 seconds to load on a busy machine.
+import * as capabilityRouterModule from '@/services/orchestrators/capabilityRouterOrch'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 
 class FakeVaultFS implements VaultFS {
@@ -175,11 +181,11 @@ const ACTOR = { kind: 'human', id: 'test-suite' } as const
 let fakeIdb: typeof import('fake-indexeddb') | null = null
 let capabilityOrch: typeof import('@/services/orchestrators/capabilityRouterOrch') | null = null
 
-beforeEach(async () => {
-  fakeIdb = await import('fake-indexeddb')
+beforeEach(() => {
+  fakeIdb = fakeIdbModule
   globalThis.indexedDB = fakeIdb.default
   globalThis.IDBKeyRange = fakeIdb.IDBKeyRange as any
-  capabilityOrch = await import('@/services/orchestrators/capabilityRouterOrch')
+  capabilityOrch = capabilityRouterModule
 })
 
 afterEach(async () => {

@@ -1,4 +1,5 @@
 import { deleteDb } from '@/services/lego_blocks/integrations/dbBlock'
+import { clearTabCacheBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
 import { STORAGE_KEYS, getStoredVaultRoot } from './storageOrch'
 
 const LAST_SYNC_STORAGE_KEY_ORCH = 'thinkingspace:lastSyncTimestamp'
@@ -52,6 +53,8 @@ export async function clearAppCacheOrch(options: ClearAppCacheOptionsOrch = {}):
   await Promise.all([
     deleteDb().catch(() => {}),
     deleteIndexedDbOrch(FS_HANDLE_DB_NAME_ORCH).catch(() => {}),
+    // What personal tabs kept to open fast; the vault holds the truth.
+    clearTabCacheBlock().catch(() => {}),
   ])
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTabLoadedBlock, type TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { loadTabSettingsOrch, saveTabSettingsOrch } from '@/services/orchestrators/tabDataOrch'
@@ -20,7 +20,7 @@ export function useTabSettingsBlock<S extends Record<string, unknown>>(
   const loaded = useTabLoadedBlock(tab, defaultsRef.current, async () => {
     const { settings, unreadable } = await loadTabSettingsOrch(tab, defaultsRef.current)
     return { value: settings, unreadable }
-  })
+  }, '', 'settings')
   const { setValue, reload } = loaded
 
   const setSettings = useCallback((patch: Partial<S>) => {
@@ -31,5 +31,7 @@ export function useTabSettingsBlock<S extends Record<string, unknown>>(
     })
   }, [reload, setValue, tab])
 
-  return [loaded.value, setSettings, loaded.status]
+  // A kept answer may be from before a setting was added: the defaults fill the gaps.
+  const settings = useMemo(() => ({ ...defaultsRef.current, ...loaded.value }), [loaded.value])
+  return [settings, setSettings, loaded.status]
 }

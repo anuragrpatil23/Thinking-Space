@@ -1,14 +1,37 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
-import { Bug, Loader2, Sparkles } from 'lucide-react'
+import { AppWindow, Bug, Loader2, Plus, Search, Sparkles, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import AiEngineStatusCardBlock from '@/components/lego_blocks/units/AiEngineStatusCardBlock'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { type SyncPanelAnchor, formatSyncTimestamp, type GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type SyncRunSummary } from '@/components/lego_blocks/hooks/useVaultSyncBlock'
 
-/** The shell's Sync panel (vault sync, git, AI engine, debug), moved out of App.tsx unchanged (2026-12-18). */
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
+/** A row of the menu's top part: what it does, and the keys that do the same, so people learn them. */
+function MenuActionRowBlock({ icon: Icon, label, keys, onClick }: { icon: LucideIcon; label: string; keys?: string; onClick: () => void }) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
+      onClick={onClick}
+    >
+      <Icon className="mr-1.5 h-3.5 w-3.5" />
+      {label}
+      {keys && <kbd className="ml-auto font-sans text-label tabular-nums text-muted-foreground">{keys}</kbd>}
+    </Button>
+  )
+}
+
+/**
+ * The shell's menu behind the top bar's ⋯ button, like a browser's: window and tab actions with
+ * their shortcuts first, then vault sync, git, the AI engine and debug.
+ */
 export default function AppSyncPanelBlock({
   aiEngineStatus,
   debugUnreadCount,
@@ -21,6 +44,8 @@ export default function AppSyncPanelBlock({
   lastSyncSummary,
   lastSyncedAt,
   needsVaultSetup,
+  onNewTab,
+  onSearch,
   openDebugPanel,
   openGitCommitDialog,
   runGitAction,
@@ -43,6 +68,8 @@ export default function AppSyncPanelBlock({
   lastSyncSummary: SyncRunSummary | null
   lastSyncedAt: number
   needsVaultSetup: boolean
+  onNewTab: () => void
+  onSearch: () => void
   openDebugPanel: () => void
   openGitCommitDialog: () => void
   runGitAction: (mode: "commit" | "push", commitMessageInput?: string | null) => Promise<void>
@@ -54,6 +81,11 @@ export default function AppSyncPanelBlock({
   syncPanelOpen: boolean
   syncPanelRef: MutableRefObject<HTMLDivElement | null>
 }) {
+  // Shortcuts are shown only where the app gets them: a browser keeps ⌘T and ⌘N for itself.
+  const mod = IS_MAC ? '⌘' : 'Ctrl+'
+  const desktop = isElectron()
+  const newWindow = desktop && window.electronAPI?.newWindow ? window.electronAPI.newWindow : null
+  const run = (action: () => void) => () => { setSyncPanelOpen(false); action() }
   return (
     <>
     {syncPanelOpen && createPortal(
@@ -71,6 +103,12 @@ export default function AppSyncPanelBlock({
           mixBlendMode: 'normal',
         }}
       >
+        <div className="space-y-1">
+          <MenuActionRowBlock icon={Plus} label="New tab" keys={desktop ? `${mod}T` : undefined} onClick={run(onNewTab)} />
+          {newWindow && <MenuActionRowBlock icon={AppWindow} label="New window" keys={`${mod}N`} onClick={run(() => { void newWindow() })} />}
+          <MenuActionRowBlock icon={Search} label="Search" keys={`${mod}K`} onClick={run(onSearch)} />
+        </div>
+        <div className="my-3 h-px bg-border" />
         <p className="text-label font-medium text-muted-foreground">Sync</p>
         <div className="mt-3 space-y-3">
           <div className="space-y-2">

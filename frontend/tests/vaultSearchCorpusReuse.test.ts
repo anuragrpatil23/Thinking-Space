@@ -2,6 +2,10 @@
 // keep the corpus it built (three whole-table reads), and must still drop it
 // when anything it was built from changed, whoever changed it.
 
+import 'fake-indexeddb/auto'
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/vaultSearchOrch'
+import '@/services/orchestrators/vaultSyncOrch'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VaultEntry, VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 

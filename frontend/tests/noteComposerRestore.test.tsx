@@ -3,6 +3,9 @@
 // editor, not what the note's file holds. See docs/contracts/DURABILITY.md.
 
 import 'fake-indexeddb/auto'
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/components/orchestrators/useNoteComposerOrch'
+import 'fake-indexeddb/auto'
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

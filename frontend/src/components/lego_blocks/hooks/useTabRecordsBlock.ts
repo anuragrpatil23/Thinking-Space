@@ -37,7 +37,7 @@ export function useTabRecordsBlock<F extends TabFieldsBlock>(collection: TabColl
   const loaded = useTabLoadedBlock(collection.tab, empty, async () => {
     const { records, unreadable } = await loadTabRecordsOrch(collection)
     return { value: records, unreadable }
-  }, collection.folder)
+  }, collection.folder, 'records')
   const { setValue, reload } = loaded
 
   const add = useCallback<UseTabRecordsBlock<F>['add']>(async (values) => {
