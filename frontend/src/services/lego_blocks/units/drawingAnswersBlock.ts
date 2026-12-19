@@ -131,18 +131,27 @@ export function createDrawingAnswersBlock(o: DrawingAnswersOptions, doc: Documen
     if (o.line === false || !o.server || !doc.body) return
     if (!lineEl) {
       if (o.line instanceof HTMLElement) lineEl = o.line
-      else { lineEl = doc.createElement('div'); lineEl.className = 'kit-answers-line'; lineEl.style.cssText = 'position:fixed;left:12px;bottom:12px;font:13px/1.4 system-ui,sans-serif;opacity:.75;z-index:5'; doc.body.appendChild(lineEl) }
+      else { lineEl = doc.createElement('div'); doc.body.appendChild(lineEl) }
+      lineEl.classList.add('kit-answers-line')
+      // where it sits is the page's to say: these rules weigh nothing (:where) and come before the page's own
+      if (!doc.getElementById('kit-answers-style')) {
+        const st = doc.createElement('style'); st.id = 'kit-answers-style'
+        st.textContent = ':where(body>.kit-answers-line){position:fixed;left:12px;bottom:12px;z-index:5}:where(.kit-answers-line){font:13px/1.4 system-ui,sans-serif;opacity:.75}:where(.kit-answers-line) button{margin-left:8px}'
+        doc.head.prepend(st)
+      }
     }
     if (live) { lineEl.hidden = true; return }
     const command = o.server.command
     lineEl.hidden = false
     lineEl.textContent = 'Live needs the model running: '
     const code = doc.createElement('code'); code.textContent = command; lineEl.appendChild(code)
-    const copy = doc.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy'; copy.style.marginLeft = '8px'
+    const copy = doc.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy'
     copy.onclick = () => { void navigator.clipboard?.writeText(command); copy.textContent = 'Copied' }
     lineEl.appendChild(copy)
   }
 
+  // check reads this, to say once that the kit asked, instead of listing it as the page's request
+  if (o.server) { const w = globalThis as { __drawingLiveSources?: string[]; location?: Location }; try { (w.__drawingLiveSources ??= []).push(new URL(o.server.url, w.location?.href).href) } catch { /* not an address */ } }
   const serverUp = async () => {
     const s = o.server
     if (!s) return false
