@@ -5,7 +5,7 @@ import {
   drawingCommandScriptBlock, drawingStartHashBlock, pageSpeaksDrawingBlock, parseDrawingReportBlock, parseDrawingStepPointerBlock, withDrawingFrameBridgeBlock,
 } from '@/services/lego_blocks/units/drawingHandshakeBlock'
 
-vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => false }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async (real) => ({ ...(await real<object>()), isElectron: () => false }))
 vi.mock('@/components/lego_blocks/units/UIThemeBlock', () => ({ useUIThemeBlock: () => ({ resolvedColorMode: 'light' }) }))
 URL.createObjectURL = () => 'blob:page'
 URL.revokeObjectURL = () => {}

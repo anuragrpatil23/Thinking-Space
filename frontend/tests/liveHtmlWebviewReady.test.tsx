@@ -4,7 +4,7 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => true, getVaultFS: () => ({}) }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async (real) => ({ ...(await real<object>()), isElectron: () => true, getVaultFS: () => ({}) }))
 vi.mock('@/components/lego_blocks/units/UIThemeBlock', () => ({ useUIThemeBlock: () => ({ resolvedColorMode: 'light' }) }))
 const { default: LiveHtmlPageBlock } = await import('@/components/lego_blocks/integrations/LiveHtmlPageBlock')
 

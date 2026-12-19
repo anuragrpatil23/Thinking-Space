@@ -29,12 +29,30 @@ const COMPONENTS: Components = {
     : <span>{children}</span>),
 }
 
-export default function MarkdownTextBlock({ text, openLink = null }: {
+/** What one link may do, when the caller decides every link (see `linkFor`). */
+export interface MarkdownLinkActionBlock { onClick: () => void; onHover?: () => void }
+
+export default function MarkdownTextBlock({ text, openLink = null, linkFor }: {
   text: string
   /** Opens a vault page a link points to, by the link as written; null to leave such links plain. */
   openLink?: ((href: string) => void) | null
+  /**
+   * For text from somewhere untrusted (a drawing's details): every link goes
+   * through this, web links included, and one it returns null for is plain words.
+   */
+  linkFor?: (href: string | undefined) => MarkdownLinkActionBlock | null
 }) {
-  const components: Components = openLink
+  const components: Components = linkFor
+    ? {
+        ...COMPONENTS,
+        a: ({ href, children }) => {
+          const act = linkFor(href)
+          return act
+            ? <button type="button" onClick={act.onClick} onMouseEnter={act.onHover} onFocus={act.onHover} className="text-left text-link underline-offset-2 hover:underline">{children}</button>
+            : <span>{children}</span>
+        },
+      }
+    : openLink
     ? {
         ...COMPONENTS,
         a: ({ href, children }) => (href && /^https?:\/\//i.test(href)
@@ -44,5 +62,6 @@ export default function MarkdownTextBlock({ text, openLink = null }: {
             : <span>{children}</span>),
       }
     : COMPONENTS
-  return <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{endMarkdownTablesBlock(text)}</ReactMarkdown>
+  // untrusted text: raw HTML in it is left out entirely, never drawn
+  return <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml={!!linkFor}>{endMarkdownTablesBlock(text)}</ReactMarkdown>
 }
