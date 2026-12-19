@@ -141,6 +141,12 @@ export async function trimTabCacheBlock(limit = TAB_CACHE_TOTAL_LIMIT_BYTES_BLOC
   await getDb().entries.bulkDelete(drop).catch(() => undefined)
 }
 
+/** Forget one entry. */
+export async function deleteTabCacheBlock(key: string): Promise<void> {
+  memory.delete(key)
+  await getDb().entries.delete(key).catch(() => undefined)
+}
+
 /** Forget what one tab kept, or what every tab kept. */
 export async function clearTabCacheBlock(tab?: string): Promise<void> {
   if (tab === undefined) {
