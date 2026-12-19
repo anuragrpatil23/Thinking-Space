@@ -176,6 +176,14 @@ window.drawing = {
 ```
 When the moment changes, tell the app: `dispatchEvent(new Event('drawing-moment'))`, and keep `#step=<n>&theme=<t>` in the address if you can, so a link opens where you were. The kit does both. The app reads only a step and the names, at most 200 names of 80 characters, and shows them as plain text.
 
+**Details: the words, beside the drawing.** Instead of text under the canvas, a page can give its words as data, and whoever shows it lays them out: the app in its side panel (desktop), the kit in a panel of its own in the page (a file, the web app). The drawing keeps the whole page until a thing is tapped or Details is pressed. With the kit:
+```js
+d.step('The cell', { look: cell, detail: 'Red cells carry **oxygen**. See [the protein](#thing=hb), or [step 9](#step=9).' })
+d.detail(hemoglobin, { id: 'hb', title: 'Hemoglobin', text: 'Four chains...' })   // tapping it shows this
+d.details([{ title: 'Overview', text: '...' }, { title: 'Words', text: '| plain | standard |\n|---|---|\n| spool | nucleosome |' }])
+```
+By hand: put `detail` on your moments and `details: { things: [{ id, title, text }], sections: [{ title, text }] }` on `window.drawing`, set `shown` to a thing's id and dispatch `drawing-detail` when one is tapped, then call `kit.panel()` (load `drawing-kit.js` before your own scripts) for the panel in the page; it sets `--drawing-panel` to its width, so `padding-right: var(--drawing-panel, 0px)` keeps your drawing beside it. The text is Markdown: paragraphs, bold, lists, tables. No HTML, no pictures; the only links that work are `#step=N` and `#thing=id` (a hovered thing link calls your `show(id)`). Limits: 300 things, 40 sections, 8000 characters a text, 200 000 in all; past one, no details are shown.
+
 ## What made the good pages good
 
 - They show one real thing, followed all the way, and the order of the steps is the explanation.

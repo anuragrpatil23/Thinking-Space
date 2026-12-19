@@ -10,6 +10,7 @@ import { createDrawingFlightBlock, drawingFreeInsetsBlock, type DrawingControls,
 import { createDrawingLabelsBlock, type DrawingLabel, type DrawingLabelAt, type DrawingLabelOptions } from './drawingKitLabelsBlock'
 import type { DrawingThree } from './drawingKitShapesBlock'
 import { drawingFramesBlock, drawingFullScreenBlock, drawingHashBlock, drawingStylesBlock, drawingThemeBlock } from './drawingKitStageBlock'
+import { createDrawingDetailsPanelBlock } from './drawingKitDetailsBlock'
 
 /** The part of a renderer the kit uses; WebGLRenderer, WebGPURenderer and anything alike fit. */
 export interface DrawingRenderer {
@@ -31,6 +32,8 @@ export interface DrawingMomentOptions {
   seconds?: number
   /** Words for it, as HTML of the page's own. */
   text?: string
+  /** Its details, as Markdown: shown in the app's side panel, or the kit's own (links: [step 9](#step=9), [the heart](#thing=heart)). */
+  detail?: string
   /** Put the drawing in this moment's whole state: it can be reached from any other. `quick` means arrive at once. */
   enter?: (quick: boolean) => void
   leave?: () => void
@@ -39,7 +42,15 @@ export interface DrawingMoment extends DrawingMomentOptions { name: string }
 
 /** What a page may offer whoever shows it, at `window.drawing`. Every field is optional; a page can write it by hand. */
 export interface DrawingHandshake {
-  moments?: { name: string; text?: string }[]
+  moments?: { name: string; text?: string; detail?: string }[]
+  /** The words that go with the drawing, as Markdown (drawingDetailsBlock). */
+  details?: { things?: { id: string; title: string; text: string }[]; sections?: { title: string; text: string }[] }
+  /** The thing tapped last ('' for none); say a change with a `drawing-detail` event. */
+  shown?: string
+  /** Point at a thing (a word in the details naming it was hovered or tapped). */
+  show?: (id: string) => unknown
+  /** The app shows the details in its own panel: the page need not draw one. */
+  hostDetails?: (yes: boolean) => unknown
   /** The moment on now, counted from 1; 0 when between them. */
   now?: number
   /** Counted from 1, or by name. */
@@ -95,6 +106,9 @@ export function createDrawingBlock(o: DrawingOptions) {
 
   const moments: DrawingMoment[] = [], tweens: Tween[] = [], each: ((t: number, dt: number) => boolean | void)[] = [], sized: ((w: number, h: number) => void)[] = []
   let now = 0, touched = false
+  // details (below, by `d`): declared here because the stage's size reads the panel
+  const things = new Map<string, { title: string; text: string; at: ThreeNS.Object3D }>(), sections: { title: string; text: string }[] = []
+  let shown = '', hosted = false, panel: ReturnType<typeof createDrawingDetailsPanelBlock> | null = null, mark: ThreeNS.Object3D | null = null, markTimer = 0
   const indexOf = (m: number | string): number => {
     if (typeof m === 'number' || /^\d+$/.test(m)) return Math.trunc(+m)
     return moments.findIndex((x) => x.name === m || slug(x.name) === slug(m)) + 1
@@ -124,7 +138,7 @@ export function createDrawingBlock(o: DrawingOptions) {
 
   const stage = (): DrawingStageBlock => {
     const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, foot = overStage && moments.length ? Math.min(bar.offsetHeight + 24, el.clientHeight * 0.45) : 0
-    const walls = (o.avoid?.() ?? []).filter((x): x is Element => x instanceof Element)
+    const walls = [...(o.avoid?.() ?? []), ...(panel?.open ? [panel.el] : [])].filter((x): x is Element => x instanceof Element)
     if (!walls.length) { el.dataset.drawingFree = `0 0 ${foot} 0`; return { w, h, foot } }
     const at = el.getBoundingClientRect()
     const free = drawingFreeInsetsBlock(w, h, walls.filter((x) => x.checkVisibility?.() ?? true).map((x) => { const r = x.getBoundingClientRect(); return { left: r.left - at.left, top: r.top - at.top, right: r.right - at.left, bottom: r.bottom - at.top } }), foot)
@@ -199,6 +213,7 @@ export function createDrawingBlock(o: DrawingOptions) {
   const step = (name: string, options: DrawingMomentOptions = {}): DrawingMoment => {
     const m: DrawingMoment = { ...options, name }
     moments.push(m)
+    if (m.detail) panelOf()
     paintBar()
     // the first picture is drawn once the page has said what is in it
     if (!begun) { begun = true; requestAnimationFrame(() => { if (waiting && !go(waiting, { quick: true })) go(1, { quick: true }) }) }
@@ -252,6 +267,19 @@ export function createDrawingBlock(o: DrawingOptions) {
   size()
   if (renderer.isWebGPURenderer && renderer.init) void renderer.init().then(() => frames.draw())
 
+  // ---- details: the words that go with the drawing, as data (drawingDetailsBlock); laid out by the app, or by the kit's panel
+  const handshake = (): DrawingHandshake => (window as unknown as { drawing?: DrawingHandshake }).drawing ?? {}
+  const panelOf = () => { if (!panel) { panel = createDrawingDetailsPanelBlock(handshake(), { onRoom: () => size() }); if (hosted) panel.host(true) } return panel }
+  const show = (id: string) => {
+    const t = things.get(id)
+    if (!t) return
+    // a box round the thing for a moment, in the page's own three.js
+    if (mark) scene.remove(mark)
+    const helper = new (THREE as unknown as { BoxHelper: new (o: ThreeNS.Object3D, c: number) => ThreeNS.Object3D }).BoxHelper(t.at, theme.dark ? 0xffd24a : 0xd9480f)
+    scene.add(helper); mark = helper; frames.draw()
+    clearTimeout(markTimer); markTimer = window.setTimeout(() => { if (mark === helper) { scene.remove(helper); mark = null; frames.draw() } }, 1800)
+  }
+
   const d = {
     /** Add a step: a moment that is also in the bar and on the arrow keys. */
     step,
@@ -271,6 +299,18 @@ export function createDrawingBlock(o: DrawingOptions) {
     onResize: (f: (w: number, h: number) => void) => { sized.push(f); if (el.clientWidth) f(el.clientWidth, el.clientHeight) },
     /** A tap or click on an object, not a drag that began there. */
     onTap: (at: ThreeNS.Object3D, press: (hit: ThreeNS.Intersection) => void) => { tappable.push({ at, press }) },
+    /** Words for a thing in the drawing, as Markdown; tapping it shows them. Returns its id, for [links](#thing=id). */
+    detail: (at: ThreeNS.Object3D, words: { title: string; text: string; id?: string }): string => {
+      const id = words.id ?? (slug(words.title).replace(/[^\w.-]/g, '').slice(0, 64) || `thing-${things.size + 1}`)
+      things.set(id, { title: words.title, text: words.text, at })
+      tappable.push({ at, press: () => { shown = id; show(id); dispatchEvent(new CustomEvent('drawing-detail', { detail: { id } })) } })
+      panelOf()
+      return id
+    },
+    /** Page-wide details, in order: an overview, the words, each Markdown. */
+    details: (list: { title: string; text: string }[]) => { sections.push(...list); panelOf().refresh() },
+    /** Point at a thing that has details. */
+    show,
     /** Ask for one more frame after changing something yourself. */
     draw: frames.draw,
     /** The drawing always moves from here on, until `pause()`. */
@@ -293,9 +333,13 @@ export function createDrawingBlock(o: DrawingOptions) {
   // ---- the handshake, unless the page wrote its own
   const w = window as unknown as { drawing?: DrawingHandshake }
   w.drawing ??= {
-    get moments() { return moments.map((m) => ({ name: m.name, ...(m.text ? { text: m.text } : {}) })) },
+    get moments() { return moments.map((m) => ({ name: m.name, ...(m.text ? { text: m.text } : {}), ...(m.detail ? { detail: m.detail } : {}) })) },
     get now() { return now },
     go, setTheme: theme.set,
+    get details() { return things.size || sections.length ? { things: [...things].map(([id, t]) => ({ id, title: t.title, text: t.text })), sections } : undefined },
+    get shown() { return shown },
+    show,
+    hostDetails: (yes: boolean) => { hosted = !!yes; panel?.host(hosted) },
   }
   return d
 }
