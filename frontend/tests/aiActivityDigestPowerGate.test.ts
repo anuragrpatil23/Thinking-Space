@@ -1,3 +1,5 @@
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/aiActivitySessionDigestOrch'
 import { describe, expect, it, afterAll, beforeEach, vi, afterEach } from 'vitest'
 import {
   getPowerStateBlock,

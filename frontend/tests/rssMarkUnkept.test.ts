@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/rssFeedOrch'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 

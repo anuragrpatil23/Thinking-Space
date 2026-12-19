@@ -1,3 +1,6 @@
+import 'fake-indexeddb/auto'
+// Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
+import '@/services/orchestrators/vaultSyncOrch'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VaultFS, ListedFiles, VaultStat, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import {

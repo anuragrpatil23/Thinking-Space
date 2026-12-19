@@ -30,6 +30,14 @@ time either way. What it buys is every failure in one run.
 `npx vitest run tests/<name>.test.ts` runs one test file. The "after that" times come from
 `frontend/.cache/` (git-ignored, one per working copy); it is safe to delete.
 
+**A test must not be fragile.** A test that passes alone and fails in the check is broken, not
+unlucky: find what it waits on. The usual cause is loading a big module inside a test or a setup
+hook, which counts against that step's time limit when the machine is busy. An orchestrator a test
+loads with `await import(...)` is also imported at the top of the file (with
+`import 'fake-indexeddb/auto'` first when it uses Dexie, and `vi.hoisted` for values a `vi.mock`
+factory uses); `tests/testsLoadModulesUpFront.test.ts` fails otherwise. Never raise a time limit
+to get past one.
+
 **When lint fails**, fix the problem you added. Older ones are counted per file and rule in
 `frontend/eslint-suppressions.json`; one more than the count makes lint print every one in that
 file, so look for yours. Do not add to that file to get past lint, except to move a count when you
