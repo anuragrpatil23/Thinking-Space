@@ -153,6 +153,8 @@ export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettin
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
+export { useTabCachedBlock } from '@/components/lego_blocks/hooks/useTabCachedBlock'
+export type { TabCachedBlock, TabCachedOptionsBlock, TabCachedStatusBlock } from '@/components/lego_blocks/hooks/useTabCachedBlock'
 
 // ── Doing things beyond the tab ──
 export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSessionsBlock'

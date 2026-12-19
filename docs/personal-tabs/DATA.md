@@ -247,11 +247,12 @@ You do not write any of this; it is listed so you do not write it again.
 - **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback.
 - **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically.
 - **It stays fresh without a timer.** Data reloads after any save and when the window comes back to the front.
+- **It opens fast.** Every data hook shows the last answer kept on this device at once, then reads the vault and shows what it says. The kept copy is only a cache: the vault always wins, it can be thrown away at any time (Settings → Index & Cache), and two vaults never share one. For something slow the tab works out from its data, use `useTabCachedBlock` ([KIT.md](KIT.md)).
 - **Failures are said.** A failed save undoes itself on screen and shows a notice.
 
 ## Rules
 
-1. Data goes through the kit. No `localStorage`, `indexedDB`, direct file calls or `fetch` to a server of your own. `npm run tabs:check` fails on these.
+1. Data goes through the kit. No `localStorage`, `indexedDB`, direct file calls or `fetch` to a server of your own. `npm run tabs:check` fails on these. Speed comes from the kit's cache (above), not from a store of the tab's own.
 2. Declare collections, things, logs and journals at the top level of a file, never inside a component. The per-thing ones (`tabThing…Orch`) are made from a thing's id, so wrap them in `useMemo`.
 3. Do not rename a field, a collection or a tab id once it holds data: the files on disk keep the old name. To rename what the person sees, change the label.
 4. To add a field, add it. Existing files read it as the fallback until they are next saved.

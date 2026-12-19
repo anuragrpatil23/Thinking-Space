@@ -35,7 +35,7 @@ export function useTabLogBlock<F extends TabFieldsBlock>(log: TabLogBlock<F>): U
   const loaded = useTabLoadedBlock(log.tab, empty, async () => {
     const { rows, unreadable } = await loadTabLogOrch(log)
     return { value: rows, unreadable }
-  }, log.path)
+  }, log.path, 'log')
   const { setValue, reload } = loaded
 
   const append = useCallback<UseTabLogBlock<F>['append']>(async (values) => {
