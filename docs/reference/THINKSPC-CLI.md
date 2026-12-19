@@ -83,9 +83,10 @@ thinkspc skill get --name drawings                      # the author's guide; re
 thinkspc drawing new jet-engine --to "<subject folder>" # a nearly blank page
 thinkspc drawing check jet-engine                       # pictures of every step, light and dark, and what went wrong
 thinkspc drawing build jet-engine                       # one offline HTML file
+thinkspc drawing adopt transistor-3d                    # a finished page with no source gets one
 ```
 
-These are the capabilities `drawing.new`, `drawing.check` and `drawing.build`. The spaced form works for every capability (`skill list` is `skill.list`). `drawing.*` and `skill.*` do not read the vault's index, so they start at once. How they work: [blocks/drawings.md](blocks/drawings.md).
+These are the capabilities `drawing.new`, `drawing.check`, `drawing.build` and `drawing.adopt`. The spaced form works for every capability (`skill list` is `skill.list`). `drawing.*` and `skill.*` do not read the vault's index, so they start at once. How they work: [blocks/drawings.md](blocks/drawings.md).
 - A page that uses `kit.transformer` gets the runner; `build --standalone` also puts in the model's weights, read from the linked code folder, and writes the page outside the vault (weights never go in it).
 - A page that uses `kit.answers` gets its `record` list answered once, from the live source, into `<name>.answers.gz` beside it, at build; `--again` records all of it afresh.
 - A page that calls `kit.model('<model>', { THREE, input: '<input>' })` gets that model packed in at build and check. Its files are found as the app finds them, including a linked code folder, read from the app's own list of linked folders and never written.

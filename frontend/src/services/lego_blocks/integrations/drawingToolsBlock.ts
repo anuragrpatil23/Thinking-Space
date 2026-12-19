@@ -6,17 +6,18 @@
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { drawingModelCallsBlock, packDrawingBlock, withDrawingAnswersBlock, withDrawingModelsBlock, type DrawingPackResult } from '../units/drawingPackBlock'
 import { recordDrawingAnswersBlock } from './drawingRecordBlock'
 import type { DrawingModelDataBlock } from '../units/drawingModelBlock'
 import { readDiagramTextOrch, resolveDiagramFolderOrch, setDiagramCodeReposBlock } from '@/services/orchestrators/diagramDataSourceOrch'
 import { loadModelDiagramOrch, resolveModelOrch } from '@/services/orchestrators/modelDiagramsOrch'
 import { createDiskCodeReposBlock, drawingWeightsFromRepoBlock } from './drawingCodeReposBlock'
-import type { DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
+import type { DrawingAdoptInput, DrawingBuildInput, DrawingCheckInput, DrawingNewInput, DrawingToolResult, DrawingToolsBlock } from '../units/drawingCapabilityBlock'
+import { drawingRecoverScriptsBlock, drawingRuntimeAddressesBlock } from '../units/drawingAdoptBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
-  drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
+  drawingCoverPlanBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
@@ -92,6 +93,11 @@ async function drawingModelsBlock(vaultRoot: string, html: string, notes: string
 const isFolder = (p: string) => { try { return fs.statSync(p).isDirectory() } catch { return false } }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`)
+/** Every part of a built page, largest first; the ones under a kilobyte together. */
+const partsLine = (parts: { name: string; bytes: number }[]) => {
+  const all = [...parts].sort((a, b) => b.bytes - a.bytes), big = all.filter((p) => p.bytes >= 1024), small = all.filter((p) => p.bytes < 1024)
+  return [...big.map((p) => `${p.name} ${kb(p.bytes)}`), ...(small.length ? [`${small.length === 1 ? small[0].name : `${small.length} smaller parts`} ${kb(small.reduce((a, p) => a + p.bytes, 0))}`] : [])].join(', ')
+}
 
 interface Found { name: string; folder: string; source: string; concepts: string }
 
@@ -260,7 +266,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       const file = path.join(away, `${d.name}.html`), part = path.join(away, `.${d.name}.${process.pid}.part`)
       fs.writeFileSync(part, got.html); fs.renameSync(part, file)
       return { path: file, report: [`Built ${file}, with the model inside, outside the vault (a page that carries weights never goes in it)`,
-        `${kb(bytes)}: ${got.parts.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((p) => `${p.name} ${kb(p.bytes)}`).join(', ')}`,
+        `${kb(bytes)}: ${partsLine(got.parts)}`,
         ...got.notes.map((n) => `- ${n}`), ...notes.map((n) => `- ${n}`)].join('\n') }
     }
     got.notes.push(...notes)
@@ -272,8 +278,94 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     fs.writeFileSync(part, got.html); fs.renameSync(part, file)
     return { path: file, report: [
       over ? `The page is ${kb(bytes)}, and no file a drawing puts in the vault may be over 20 MB, because the vault syncs to every device. So it was written outside the vault: ${file}\nTo keep it in the vault, carry less: see what takes the room below.` : `Built ${file}`,
-      `${kb(bytes)}: ${got.parts.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((p) => `${p.name} ${kb(p.bytes)}`).join(', ')}`,
+      `${kb(bytes)}: ${partsLine(got.parts)}`,
       ...got.notes.map((n) => `- ${n}`)].join('\n') }
+  }
+
+  /** A finished page: its path, or its name, found in the vault outside every .html-parts folder. */
+  const finishedPage = (given: string, inside?: string): string => {
+    if (/\.html?$/i.test(given)) {
+      const p = [path.resolve(given), path.join(vaultRoot, given)].find(isFile)
+      if (!p) throw new Error(`There is no page ${given}.`)
+      return p
+    }
+    const hits: string[] = [], top = inside ? folderOf(inside) : vaultRoot
+    const walk = (dir: string, depth: number) => {
+      let entries: fs.Dirent[] = []
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+      for (const e of entries) {
+        if (e.isFile() && e.name === `${given}.html`) hits.push(path.join(dir, e.name))
+        else if (e.isDirectory() && depth < 12 && !e.name.startsWith('.') && e.name !== 'node_modules') walk(path.join(dir, e.name), depth + 1)
+      }
+    }
+    walk(top, 0)
+    if (!hits.length) throw new Error(`No page ${given}.html in ${top}.`)
+    if (hits.length > 1) throw new Error(`There are ${hits.length} pages called ${given}.html. Give the one you mean by its path:\n${hits.map((h) => `  thinkspc drawing adopt "${h}"`).join('\n')}`)
+    return hits[0]
+  }
+  /** Pack without writing anything, reading files from `folder` and nothing above `within`. */
+  const dryPack = (html: string, folder: string, within: string, read?: string[]) => packDrawingBlock({
+    html,
+    readLocal: async (rel) => {
+      const p = path.resolve(folder, rel)
+      if (p !== within && !p.startsWith(within + path.sep)) return null
+      if (!isFile(p)) return null
+      read?.push(path.relative(folder, p))
+      return new Uint8Array(fs.readFileSync(p))
+    },
+    readPackage: readPackageFileBlock,
+  })
+  const isAddress = (s: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(s)
+  const fonts = (s: string) => /fonts\.(googleapis|gstatic)\.com/.test(s)
+
+  const adopt = async (input: DrawingAdoptInput): Promise<DrawingToolResult> => {
+    const page = finishedPage(input.name.trim(), input.in)
+    const name = path.basename(page).replace(/\.html?$/i, ''), subject = path.dirname(page), concepts = path.dirname(subject)
+    const refuse = (why: string[]): never => { throw new Error([`${page} was not adopted, and nothing was changed:`, ...why.map((w) => `- ${w}`)].join('\n')) }
+    if (page.split(path.sep).includes(PARTS)) refuse(['it is inside a .html-parts folder, so it is a source already'])
+    if (!NAME.test(name)) refuse([`a drawing is named in lowercase words joined by hyphens, and this page is ${path.basename(page)}`])
+    const folder = path.join(concepts, PARTS, name), source = path.join(folder, `${name}.html`)
+    const finished = fs.readFileSync(page, 'utf8')
+    const next = `Next: thinkspc drawing check ${name} (it builds a copy and opens it with no network), then thinkspc drawing build ${name}, which writes the packed page over ${page}.`
+
+    // ---- a source there already: it builds, or it lost files the finished page still holds
+    if (isFile(source)) {
+      const html = fs.readFileSync(source, 'utf8')
+      const got = await dryPack(html, folder, path.dirname(folder)).catch((e: Error) => refuse([e.message]))
+      const lost = got.outside.filter((a) => !isAddress(a) && a !== KIT_FILE && a !== 'a module named while the page runs')
+      const away = got.outside.filter((a) => isAddress(a) && !fonts(a))
+      if (!lost.length) return { path: source, report: [`${name} has its source already, at ${source}, and it builds as it is. Nothing was changed.`, ...away.map((a) => `- it still loads ${a} from the network`), next].join('\n') }
+      let back: Map<string, string>
+      try { back = drawingRecoverScriptsBlock(html, finished) } catch (e) { return refuse([`its source names ${lost.join(', ')}, which are not beside it`, (e as Error).message]) }
+      const missing = lost.filter((f) => !back.has(f) || path.resolve(folder, f).startsWith(folder + path.sep) === false)
+      if (missing.length) refuse([`its source names ${missing.join(', ')}, and neither its folder nor the finished page holds a copy`])
+      for (const f of lost) { const to = path.resolve(folder, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, back.get(f)!) }
+      return { path: source, report: [`${name} has its source at ${source}, which names ${lost.join(', ')} without holding ${lost.length > 1 ? 'them' : 'it'}.`,
+        `Put back from the finished page, as build had packed ${lost.length > 1 ? 'them' : 'it'}: ${lost.map((f) => path.join(folder, f)).join(', ')}`, next].join('\n') }
+    }
+
+    // ---- no source: the finished page becomes it, if everything it loads can be packed
+    if (fs.existsSync(folder)) refuse([`${folder} is there without ${name}.html in it; move it aside first`])
+    const read: string[] = []
+    const got = await dryPack(finished, subject, subject, read).catch((e: Error) => refuse([e.message]))
+    const why = got.outside.filter((a) => !fonts(a)).map((a) => (a === 'a module named while the page runs' ? 'it imports a module by a name it works out while it runs'
+      : isAddress(a) ? `it loads ${a}, which is not an npm address with a whole version (like https://unpkg.com/three@0.160.0/...), so which file it is cannot be told` : `it names ${a}, and there is no such file beside it`))
+    for (const a of drawingRuntimeAddressesBlock(finished)) why.push(`its code names ${a}, which it may fetch while it runs; build cannot pack that`)
+    if (why.length) refuse(why)
+    fs.mkdirSync(folder, { recursive: true })
+    fs.copyFileSync(page, source)
+    const copied = [...new Set(read)].filter((f) => f !== path.basename(page))
+    for (const f of copied) { const to = path.join(folder, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(subject, f), to) }
+    const beside = fs.readdirSync(concepts, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && isFile(path.join(concepts, e.name, `${name}.html`)))
+    return { path: source, report: [
+      `Adopted ${page}`,
+      `Its source is ${source}: the page as it was, letter for letter.`,
+      got.packages.length ? `It loads ${got.packages.join(', ')}, at the version${got.packages.length > 1 ? 's' : ''} it names; build packs ${got.packages.length > 1 ? 'them' : 'it'} inside, so the built page opens with no network.` : 'It loads nothing from the network.',
+      ...(copied.length ? [`Files beside it that it uses, copied in: ${copied.join(', ')}`] : []),
+      ...(got.outside.some(fonts) ? ['It links Google Fonts, which stay outside: with no network it uses the next font in its list.'] : []),
+      `Built now, it would be ${kb(Buffer.byteLength(got.html))}: ${partsLine(got.parts)}`,
+      ...(beside.length > 1 ? [`Other folders beside ${path.basename(subject)} hold a ${name}.html too, so build it with --to "${subject}".`] : []),
+      next].join('\n') }
   }
 
   const check = async (input: DrawingCheckInput): Promise<DrawingToolResult> => {
@@ -285,7 +377,13 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
 
   const inspect = async (input: DrawingCheckInput, software: boolean): Promise<DrawingToolResult> => {
     // ---- what to look at: a drawing by name, a page by path, or an address
-    const given = input.name, notes: string[] = software ? ['Chrome gave no pictures with the graphics chip (a sleeping display can do that), so this was drawn in software; speed was not measured'] : []
+    // an address may say where to look: page.html#step=16 (and anything else after the # goes to the page on every opening)
+    const cut = input.name.indexOf('#'), said = new URLSearchParams(cut >= 0 ? input.name.slice(cut + 1) : '')
+    const bare = cut >= 0 ? input.name.slice(0, cut) : input.name, given = /^file:\/\//i.test(bare) ? fileURLToPath(bare) : bare
+    const saidStep = said.get('step'); said.delete('step'); said.delete('theme')
+    const extra = said.toString(), liveSources = new Set<string>()
+    let momentNames: string[] = []
+    const notes: string[] = software ? ['Chrome gave no pictures with the graphics chip (a sleeping display can do that), so this was drawn in software; speed was not measured'] : []
     const asFile = [path.resolve(given), path.join(vaultRoot, given)].find((p) => /\.html?$/i.test(given) && isFile(p))
     let url: string, name: string, coverTo: string
     const folderFor = (n: string) => path.resolve(input.out ?? path.join(os.tmpdir(), 'thinking-space-drawings', n))
@@ -306,7 +404,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     if (!(W > 100 && H > 100 && W < 6000 && H < 6000)) throw new Error('--size is width,height in pixels, like 1400,900')
     const themes = (input.themes ?? 'light,dark').split(',').map((t) => t.trim()).filter((t): t is 'light' | 'dark' => t === 'light' || t === 'dark')
     const served = /^https?:/.test(url), own = served ? new URL(url).origin : ''
-    const wanted = input.steps?.split(',').flatMap((s) => { const [a, b] = s.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a] }).filter((n) => n > 0) ?? null
+    const wanted = (input.steps ?? saidStep ?? undefined)?.split(',').flatMap((s) => { const [a, b] = s.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a] }).filter((n) => n > 0) ?? null
 
     const f: DrawingCheckFindings = { name, size: `${W} x ${H}`, folder, sheet: path.join(folder, 'sheet.png'), moments: 0, handshake: false, shots: [], errors: [], network: [], slow: [], speed: null, notes, gpu: '' }
     /** One Chrome, and how to look at the page with it. Light and dark are looked at side by side, each in its own. */
@@ -340,12 +438,15 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       const media = (theme: string, calm: boolean) => cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }, { name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }] })
       const open = async (hash: string) => {
         await cdp('Page.navigate', { url: 'about:blank' })
-        await cdp('Page.navigate', { url: `${page()}${hash ? `#${hash}` : ''}` })
+        const all = [hash, extra].filter(Boolean).join('&')
+        await cdp('Page.navigate', { url: `${page()}${all ? `#${all}` : ''}` })
         const t = Date.now()
         while (Date.now() - t < 30000) { if (await js('location.href !== "about:blank" && document.readyState === "complete"').catch(() => false)) break; await sleep(60) }
         await js('Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]).then(() => new Promise((r) => setTimeout(r, 300)))').catch((e: Error) => fault(e.message))
         // a page that loads its scene or starts its renderer late has not named its moments yet
         for (let i = 0; i < 12 && !(await js('!!window.drawing || !!document.querySelector("canvas,svg")')); i++) await sleep(250)
+        // the kit's own question to a live source (kit.answers): said once in the report, not listed as the page's
+        for (const u of await js<string[]>('[...(window.__drawingLiveSources ?? [])]').catch(() => [] as string[])) liveSources.add(u)
       }
       type Clip = { x: number; y: number; width: number; height: number }
       const shoot = async (clip: Clip | null, scale: number, format = 'png') => {
@@ -404,7 +505,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         await open(`theme=${theme}`)
         if (await has('drawing.setTheme')) await js(`drawing.setTheme(${JSON.stringify(theme)})`).catch((e: Error) => fault(e.message))
         const names = (await has('drawing.go')) ? await js<string[]>('[...(drawing.moments ?? [])].map((m, i) => String(m?.name ?? m ?? i + 1))') : []
-        f.moments = names.length; f.handshake = names.length > 0
+        f.moments = names.length; f.handshake = names.length > 0; momentNames = names
         if (names.length) {
           for (const n of wanted ?? names.map((_, i) => i + 1)) {
             if (n > names.length) continue
@@ -437,23 +538,51 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
 
       // ---- the cover: one moment as a person would see it, without the kit's bar
       if (input.cover) {
-        await media('light', true)
-        const n = Number(input.cover)
-        await open(`theme=light${!f.handshake && n ? `&step=${n}` : ''}`)
-        if (f.handshake) await js(`Promise.resolve(drawing.go(${n ? n : JSON.stringify(input.cover)})).then(() => 1)`)
-        await js(`(() => { const s = document.createElement('style'); s.textContent = '.kit-bar{display:none!important}'; document.head.append(s) })()`)
-        const stage = await stageOf()
-        await settle(stage)
-        let box = stage ?? { x: 0, y: 0, width: W, height: H }
-        // the drawing only: the kit records which bands of its stage are covered (its bar, the page's walls)
-        const free = (await js<string | null>(`document.querySelector('[data-drawing-stage]')?.dataset.drawingFree ?? null`).catch(() => null))?.split(' ').map(Number)
-        if (stage && free?.length === 4 && free.every((n) => n >= 0)) {
-          const [top, right, foot, left] = free, cut = { x: box.x + left, y: box.y + top, width: box.width - left - right, height: box.height - top - foot }
-          if (cut.width >= box.width * 0.3 && cut.height >= box.height * 0.3) box = cut
+        const plan = drawingCoverPlanBlock(input.cover), moving = plan.some((i) => i.kind === 'wait')
+        await media('light', !moving)
+        const first = plan.find((i) => i.kind === 'step'), n = first?.kind === 'step' ? Number(first.step) : 0
+        let why = ''
+        if (first?.kind === 'step' && !f.handshake) {
+          // a page that names no steps may still answer to #step=: it counts only if the picture changes
+          if (!n) why = `the page names no steps, so it has no step "${first.step}"`
+          else {
+            await open('theme=light'); const s0 = await stageOf(); await settle(s0)
+            const plain = await shoot(s0, 0.12)
+            await open(`theme=light&step=${n}`); const s1 = await stageOf(); await settle(s1)
+            if ((await shoot(s1, 0.12)).equals(plain)) why = `the page names no steps, and opened at #step=${n} it looks just as it does opened plainly`
+          }
+        } else await open('theme=light')
+        for (const item of plan) {
+          if (why) break
+          say(`the cover, ${item.kind === 'step' ? `step ${item.step}` : item.kind === 'wait' ? `${item.ms / 1000} seconds` : `pressing ${item.label}`}`)
+          if (item.kind === 'wait') await sleep(item.ms)
+          else if (item.kind === 'press') {
+            for (let k = 0; k < item.times && !why; k++) { if (!(await js<boolean>(press(item.label)))) why = `there is no button "${item.label}"`; else await sleep(k + 1 < item.times ? 350 : 900) }
+          } else if (f.handshake) {
+            const k = Number(item.step), at = k ? k : momentNames.indexOf(item.step) + 1
+            if (at < 1 || at > momentNames.length) why = `there is no step "${item.step}"; the page's steps are ${momentNames.map((m, i) => `${i + 1} ${m}`).join(', ')}`
+            else await js(`Promise.resolve(drawing.go(${at})).then(() => 1)`)
+          } else if (item !== first) why = 'a page that names no steps can be opened at one #step= only'
         }
-        fs.writeFileSync(path.join(coverTo, 'cover.jpg'), await shoot(box, 600 / box.width, 'jpeg'))
-        fs.writeFileSync(path.join(coverTo, 'cover.json'), JSON.stringify({ title: (await js<string>('document.title').catch(() => '')).trim().slice(0, 200) }) + '\n')   // the shelf shows it over the map's line
-        f.notes.push(`cover: ${path.join(coverTo, 'cover.jpg')}`)
+        if (why) f.notes.unshift(`No cover was written: ${why}. To say where the cover is: a time after it opens (--cover "3s"), buttons pressed in order (--cover "press Next x15"), both (--cover "press Run, 4s"), or a step the page names through window.drawing.`)
+        else {
+          await js(`(() => { const s = document.createElement('style'); s.textContent = '.kit-bar{display:none!important}'; document.head.append(s) })()`)
+          const hide = input.hide?.trim()
+          if (hide && hide !== 'all' && !(await js<boolean>(`(() => { try { return document.querySelectorAll(${JSON.stringify(hide)}).length > 0 } catch { return false } })()`))) f.notes.push(`--hide "${hide}" names nothing in the page (or is not CSS), so nothing was hidden`)
+          if (hide) await js(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(hide === 'all' ? '*{visibility:hidden!important}canvas,svg,svg *{visibility:visible!important}' : `${hide}{visibility:hidden!important}`)}; document.head.append(s) })()`).catch(() => undefined)
+          const stage = await stageOf()
+          if (!moving) await settle(stage)
+          let box = stage ?? { x: 0, y: 0, width: W, height: H }
+          // the drawing only: the kit records which bands of its stage are covered (its bar, the page's walls)
+          const free = (await js<string | null>(`document.querySelector('[data-drawing-stage]')?.dataset.drawingFree ?? null`).catch(() => null))?.split(' ').map(Number)
+          if (stage && free?.length === 4 && free.every((n) => n >= 0)) {
+            const [top, right, foot, left] = free, cut = { x: box.x + left, y: box.y + top, width: box.width - left - right, height: box.height - top - foot }
+            if (cut.width >= box.width * 0.3 && cut.height >= box.height * 0.3) box = cut
+          } else if (stage && !hide) f.notes.push('the cover is the largest picture with whatever the page lays over it; --hide all leaves only the drawing, --hide "<selectors>" leaves out just those')
+          fs.writeFileSync(path.join(coverTo, 'cover.jpg'), await shoot(box, 600 / box.width, 'jpeg'))
+          fs.writeFileSync(path.join(coverTo, 'cover.json'), JSON.stringify({ title: (await js<string>('document.title').catch(() => '')).trim().slice(0, 200) }) + '\n')   // the shelf shows it over the map's line
+          f.notes.push(`cover: ${path.join(coverTo, 'cover.jpg')}`)
+        }
       }
 
       // ---- one sheet with all of them
@@ -470,8 +599,14 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       f.network.length = seen.network; f.errors.length = seen.errors
       fs.rmSync(path.join(folder, 'sheet.html'))
       })
+    if (liveSources.size) {
+      // the source's address and anything under it (a page's own ready() may ask /api/labels there)
+      const asked = [...liveSources].map((u) => u.split('?')[0].slice(0, 120)), probed = f.network.filter((n) => asked.some((u) => n.url.startsWith(u)))
+      if (probed.length) f.network = f.network.filter((n) => !probed.includes(n))
+      f.notes.push(`kit.answers asked ${probed.length ? probed.map((n) => n.url).join(', ') : asked.join(', ')} whether its live source is running; that is the question live answers need, not a fault`)
+    }
     return { path: f.sheet, report: drawingReportBlock(f) }
   }
 
-  return { create, build, check }
+  return { create, build, check, adopt }
 }

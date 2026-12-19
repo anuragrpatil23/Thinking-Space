@@ -17,9 +17,11 @@ thinkspc drawing build jet-engine
 
 **new** writes a nearly blank page with the latest three.js. It is all yours to change or delete.
 
-**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4, or `--cover <moment name>`; it is the drawing only: the kit's stage less its bar and what `avoid` names, or on a page without the kit its largest canvas). It takes any page: a path, or an address like `http://127.0.0.1:8130`.
+**check** opens the page in a hidden Chrome with no network, goes to every step in light and dark, and writes one picture each and a contact sheet with all of them. It reports script errors, words on top of each other, an empty stage, slow steps and network requests. It only reports. **Look at the sheet, then at single pictures, after every real change**: it is how you see your own work. Useful flags: `--steps 3-5`, `--themes dark`, `--size 390,844` (a phone), `--quick` (no speed test), `--press "Structure,Slices"` (press those buttons and take a picture of each), `--cover 4` (write `cover.jpg` from step 4, or `--cover <moment name>`; it is the drawing only: the kit's stage less its bar and what `avoid` names, or on a page without the kit its largest canvas). A page that names no steps: `--cover "3s"` (a time after it opens), `--cover "press Next x15"` (buttons, by their words or aria-label), or both, `"press Run, 4s"`; a cover it cannot find is said, not guessed. `--hide all` leaves only the canvas and svg in the cover, `--hide "#panel,.card"` leaves out just those. It takes any page: a path, `file://`, or an address like `http://127.0.0.1:8130`, and an address may carry its step: `page.html#step=16`.
 
 **build** packs the page, its three.js, the kit and its data into one file that opens by double-click, offline. It says how large it is and what takes the room. A file over 20 MB is not put in the vault, because the vault syncs to every device.
+
+**adopt** (`thinkspc drawing adopt <name or path>`) takes a finished page with no source folder and makes one, the page letter for letter, so `check` and `build` work for it; build then packs what it loads from a CDN at the version it names. It refuses, changing nothing, when it cannot tell what a page loads (a CDN link with no version, an address fetched while it runs). For a source that lost files it names, it reads them back out of the finished page.
 
 ## Where files go
 
@@ -125,7 +127,7 @@ const answers = kit.answers({
 })
 const { answer, from } = await answers.ask({ a: 'What is 4 + 3?' })            // from: 'page', 'server' or 'recorded'
 ```
-- With nothing live, an unrecorded question throws an error whose message names the command and lists what is recorded. A quiet line shows the command to copy (`line: false` to draw your own).
+- With nothing live, an unrecorded question throws an error whose message names the command and lists what is recorded. A quiet line shows the command to copy (`line: false` to draw your own, `line: element` to put it there). It is `.kit-answers-line`, and any rule of yours moves or restyles it.
 - The server is looked for when the page opens and when the reader comes back to it, never on a timer. `answers.on(live => ...)` tells you when that changes.
 - `build` records the inputs on `record` that are not recorded yet, from the live source, into `<name>.answers.gz` beside the page, and packs them in. `--again` records them all afresh. It prints the size and what the storage lost. Nothing a drawing puts in the vault may pass 20 MB: which answers to keep is yours to choose.
 
