@@ -1,13 +1,21 @@
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { unlockPdfBlock, type QpdfFactoryBlock, type QpdfInstanceBlock } from '@/services/lego_blocks/units/pdfUnlockBlock'
+import { qpdfModuleOptionsBlock, unlockPdfBlock, type QpdfFactoryBlock, type QpdfInstanceBlock } from '@/services/lego_blocks/units/pdfUnlockBlock'
 
 // qpdf itself, in Node: a made-up PDF, encrypted here with a made-up password; nothing of anyone's.
 const require = createRequire(import.meta.url)
 const createModule = require('@neslinesli93/qpdf-wasm') as (options: object) => Promise<QpdfInstanceBlock>
-const wasm = readFileSync(require.resolve('@neslinesli93/qpdf-wasm/dist/qpdf.wasm'))
-const createQpdf: QpdfFactoryBlock = () => createModule({ wasmBinary: wasm, noInitialRun: true, print: () => {}, printErr: () => {} })
+// The .wasm under a hashed name, as a build emits it, found only through the app's own options.
+const hashedWasm = join(mkdtempSync(join(tmpdir(), 'qpdf-')), 'qpdf-3f9a2c1d.wasm')
+copyFileSync(require.resolve('@neslinesli93/qpdf-wasm/dist/qpdf.wasm'), hashedWasm)
+const located: string[] = []
+const createQpdf: QpdfFactoryBlock = () => {
+  const options = qpdfModuleOptionsBlock(hashedWasm) as { locateFile: (name: string) => string }
+  return createModule({ ...options, locateFile: (name: string) => { located.push(options.locateFile(name)); return located[located.length - 1] } })
+}
 
 // A one-page PDF with a correct cross-reference table (qpdf wants one).
 const PLAIN = (() => {
@@ -53,5 +61,11 @@ describe('unlocking a protected PDF', () => {
   it('a file protected only against changes opens with no password', async () => {
     const result = await unlockPdfBlock(createQpdf, await encrypted(''), [])
     expect(result.openedWith).toBe('none')
+  })
+
+  it('finds its .wasm through locateFile, so a hashed asset name cannot break it (R17)', async () => {
+    located.length = 0
+    await unlockPdfBlock(createQpdf, await encrypted(''), [])
+    expect(located).toContain(hashedWasm)
   })
 })

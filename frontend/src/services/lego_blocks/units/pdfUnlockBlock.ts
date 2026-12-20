@@ -16,6 +16,14 @@ export interface QpdfInstanceBlock {
 
 export type QpdfFactoryBlock = () => Promise<QpdfInstanceBlock>
 
+// The options qpdf's module is made with. qpdf-wasm 0.3.1 has no instantiateWasm
+// hook: it fetches its own binary, from locateFile('qpdf.wasm') or else
+// '<script dir>/qpdf.wasm'. A build gives the file a hashed name, so locateFile
+// must name it, or the fetch finds nothing.
+export function qpdfModuleOptionsBlock(wasmUrl: string): object {
+  return { noInitialRun: true, print: () => {}, printErr: () => {}, locateFile: () => wasmUrl }
+}
+
 const IN = '/in.pdf'
 const OUT = '/out.pdf'
 

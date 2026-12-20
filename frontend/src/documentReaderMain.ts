@@ -6,7 +6,7 @@ import { readSheetRowsBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
 import { readZipMembersBlock } from '@/services/lego_blocks/units/zipMembersBlock'
 import createQpdfModule from '@neslinesli93/qpdf-wasm'
 import qpdfWasmUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
-import { unlockPdfBlock, type QpdfInstanceBlock } from '@/services/lego_blocks/units/pdfUnlockBlock'
+import { qpdfModuleOptionsBlock, unlockPdfBlock, type QpdfInstanceBlock } from '@/services/lego_blocks/units/pdfUnlockBlock'
 
 // The entry of document-reader.html: the page inside the desktop app's hidden,
 // sandboxed document reader window (electron/src/lego_blocks/documentReaderWindowBlock.ts).
@@ -16,20 +16,9 @@ import { unlockPdfBlock, type QpdfInstanceBlock } from '@/services/lego_blocks/u
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerSrc
 
-// qpdf, for `pdf-unlock`: its .wasm is one of this page's own files (assets/), compiled once.
-let qpdfWasm: Promise<WebAssembly.Module> | null = null
-const createQpdf = async (): Promise<QpdfInstanceBlock> => {
-  const module = await (qpdfWasm ??= WebAssembly.compileStreaming(fetch(qpdfWasmUrl)))
-  return (createQpdfModule as unknown as (options: object) => Promise<QpdfInstanceBlock>)({
-    noInitialRun: true,
-    print: () => {},
-    printErr: () => {},
-    instantiateWasm: (imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance) => void) => {
-      void WebAssembly.instantiate(module, imports).then(done)
-      return {}
-    },
-  })
-}
+// qpdf, for `pdf-unlock`: its .wasm is one of this page's own files (assets/, hashed name).
+const createQpdf = (): Promise<QpdfInstanceBlock> =>
+  (createQpdfModule as unknown as (options: object) => Promise<QpdfInstanceBlock>)(qpdfModuleOptionsBlock(qpdfWasmUrl))
 
 interface ReadRequest {
   kind: 'pdf' | 'sheet' | 'zip' | 'pdf-unlock'
