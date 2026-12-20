@@ -1,0 +1,5 @@
+# Scripts keep Unix line endings on every clone: on Windows, core.autocrlf would give them
+# CRLF, and a "#!" line ending in CR breaks the script (personal-tabs-check.mjs, 2026-12-20).
+*.sh  text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
