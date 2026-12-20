@@ -118,7 +118,7 @@ import {
 } from './lego_blocks/profileRegistryBlock';
 import {
   readPersistedOpensourceAiBaseUrlBlock,
-  writePersistedOpensourceAiBaseUrlBlock,
+  registerOpensourceAiBaseUrlIpcBlock,
 } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import {
   writeVaultWritePrefForVaultBlock,
@@ -1790,12 +1790,7 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
   setProfileVaultRootBlock(profileId, trimmed);
 });
 
-ipcMain.handle('opensource-ai:base-url:setPersisted', async (_event, baseUrl: string | null) => {
-  if (baseUrl !== null && typeof baseUrl !== 'string') {
-    throw new Error('Persisted Open Source AI base URL must be a string or null.');
-  }
-  writePersistedOpensourceAiBaseUrlBlock(baseUrl);
-});
+registerOpensourceAiBaseUrlIpcBlock();
 
 // -- Vault write prefs (gate what the app may write into a vault) --
 // Async getters — the settings UI reads these on mount, not on the critical
