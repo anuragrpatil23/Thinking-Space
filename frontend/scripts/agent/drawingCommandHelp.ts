@@ -10,6 +10,7 @@ export const DRAWING_COMMAND_EXAMPLES: Record<string, string[]> = {
     'thinkspc drawing check http://127.0.0.1:8130 --press "Structure,Function"',
   ],
   'drawing.build': ['thinkspc drawing build jet-engine'],
+  'drawing.adopt': ['thinkspc drawing adopt transistor-3d', 'thinkspc drawing adopt "<folder>/transistor-3d.html"'],
 }
 
 export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
@@ -34,9 +35,14 @@ export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; requir
     { flag: 'press', required: false, note: 'buttons to press, each with a picture, like "Structure,Function"' },
     { flag: 'themes', required: false, note: 'light,dark unless given' },
     { flag: 'size', required: false, note: 'width,height; 1400,900 unless given' },
-    { flag: 'cover', required: false, note: 'a step number or name: writes cover.jpg from it' },
+    { flag: 'cover', required: false, note: 'writes cover.jpg: a step number or name, a time ("3s"), buttons ("press Run"), or several in order ("press Next x5, 2s")' },
+    { flag: 'hide', required: false, note: 'for the cover: "all" (only the drawing\'s canvas and svg) or CSS selectors, like "#panel,.card"' },
     { flag: 'quick', required: false, note: 'leaves the speed test out' },
     { flag: 'out', required: false, note: 'where the pictures go; a temporary folder unless given' },
     { flag: 'chrome', required: false, note: 'which Chrome to use' },
+  ],
+  'drawing.adopt': [
+    { flag: 'name', required: true, note: 'a finished page by name, or its path' },
+    { flag: 'in', required: false, note: 'the folder to look in, when two pages share a name' },
   ],
 }

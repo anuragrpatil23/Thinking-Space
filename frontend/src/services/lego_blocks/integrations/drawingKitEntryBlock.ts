@@ -10,6 +10,7 @@ import { drawingFramesBlock, drawingFullScreenBlock, drawingStylesBlock, drawing
 import { placeModelDiagramLabelsBlock } from '../units/modelDiagramLabelsBlock'
 import type { DrawingModelPart } from './drawingModelEntryBlock'
 import { createDrawingAnswersBlock } from '../units/drawingAnswersBlock'
+import { createDrawingDetailsPanelBlock, type DrawingDetailsHandshake } from '../units/drawingKitDetailsBlock'
 import type { DrawingTransformerPart } from './drawingTransformerEntryBlock'
 
 const transformerPart = (): DrawingTransformerPart => {
@@ -38,6 +39,17 @@ const kit = {
   rods: drawingRodsBlock,
   tube: drawingTubeBlock,
   boxOf: drawingLocalBoxBlock,
+  /**
+   * The details panel for a page that writes its own window.drawing (with
+   * `details`, and `detail` on its moments): drawn in the page unless the app
+   * shows them, and it answers `hostDetails` if the page has not.
+   */
+  panel: (h?: DrawingDetailsHandshake, o?: { onRoom?: (width: number) => void }) => {
+    const w = window as unknown as { drawing?: DrawingDetailsHandshake }, at = h ?? (w.drawing ??= {})
+    const p = createDrawingDetailsPanelBlock(at, o)
+    at.hostDetails ??= (yes: boolean) => p.host(yes)
+    return p
+  },
   /** The bare placement, in pixels: boxes in, a fate and an offset for each out. */
   placeLabels: placeModelDiagramLabelsBlock,
   /** A model from the vault as a part of the drawing, made with the page's THREE: `await kit.model('gpt-2', { THREE, input: 'grass' })`. */

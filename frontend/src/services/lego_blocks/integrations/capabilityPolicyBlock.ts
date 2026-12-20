@@ -27,6 +27,7 @@ const DESTRUCTIVE_CAPABILITIES = new Set<CapabilityName>([
 export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'drawing.new',
   'drawing.build',
+  'drawing.adopt',
   'daily.log_insight',
   'write_note',
   'patch_note_frontmatter',

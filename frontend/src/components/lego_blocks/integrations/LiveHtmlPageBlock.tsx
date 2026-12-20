@@ -15,6 +15,9 @@ import {
 } from '@/services/lego_blocks/units/drawingHandshakeBlock'
 import { useDrawingWeightsBlock } from '@/components/lego_blocks/hooks/integrations/useDrawingWeightsBlock'
 import DrawingWeightsAskBlock from '@/components/lego_blocks/units/DrawingWeightsAskBlock'
+import { DrawingDetailsPaneBlock } from '@/components/lego_blocks/units/DrawingDetailsPaneBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { PanelRight } from 'lucide-react'
 
 // A vault HTML page, running. The one way the app shows one: the file viewer
 // (HtmlDocumentBlock) and a personal tab's live page both use it.
@@ -102,12 +105,22 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
 
   useEffect(() => { onWebview?.(webview) }, [webview, onWebview])
 
+  // ---- the page's details, in the app's side panel (desktop): what it reported last, and what is in focus
+  const [seen, setSeen] = useState<DrawingMomentReportBlock | null>(null)
+  const [paneOpen, setPaneOpen] = useState(false), [thing, setThing] = useState('')
+  const ask = useCallback((o: { step?: number; host?: boolean; point?: string }) => {
+    const script = drawingCommandScriptBlock(o)
+    if (!script || !webview || !guestReady.current) return
+    try { webview.executeJavaScript?.(script).catch(() => undefined) } catch { /* not ready: nothing to ask yet */ }
+  }, [webview])
+
   // ---- the page tells: in the webview by a script that waits on the page's own events; in a frame by a message
   useEffect(() => {
     if (!speaks || !webview) return
     let generation = 0
     const listen = async (mine: number) => {
-      let last = ''
+      let last = '', hosted = false, lastShown = '', lastNow = -1
+      setSeen(null)
       while (mine === generation) {
         const raw = await webview.executeJavaScript?.(drawingWaitScriptBlock(last))
         if (mine !== generation) return
@@ -116,6 +129,13 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
         last = raw
         lastStep.current = report.now
         told.current?.(report)
+        setSeen(report)
+        // the app shows the details, so the page need not draw its own panel
+        if (report.details && !hosted) { hosted = true; ask({ host: true }) }
+        // a thing tapped in the drawing opens the panel on it; moving to another step puts the step in focus
+        if (report.shown && report.shown !== lastShown) { setThing(report.shown); setPaneOpen(true) }
+        else if (report.now !== lastNow) setThing('')
+        lastShown = report.shown ?? ''; lastNow = report.now
         // a page that reports without end is not answered faster than this
         await new Promise(r => setTimeout(r, 100))
       }
@@ -123,7 +143,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
     const onReady = () => { generation += 1; listen(generation).catch(() => { /* the page navigated or went away; the next load listens again */ }) }
     webview.addEventListener('dom-ready', onReady)
     return () => { generation = -1; webview.removeEventListener('dom-ready', onReady) }
-  }, [speaks, webview])
+  }, [speaks, webview, ask])
 
   useEffect(() => {
     if (!speaks || electron) return
@@ -178,14 +198,31 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
     return webviewSrc ? (
       <div className={`flex flex-col ${className ?? ''}`}>
         {weights.asks.length > 0 && <DrawingWeightsAskBlock asks={weights.asks} onAnswer={weights.answer} />}
-        <webview
-          key={webviewSrc.split('#')[0]}
-          ref={(node: HTMLElement | null) => setWebview(node as LiveHtmlWebviewBlock | null)}
-          src={webviewSrc}
-          partition={HTML_PAGE_WEBVIEW_PARTITION}
-          allowpopups={allowPopups ? true : undefined}
-          className="min-h-0 w-full flex-1"
-        />
+        <div className="relative flex min-h-0 flex-1">
+          <webview
+            key={webviewSrc.split('#')[0]}
+            ref={(node: HTMLElement | null) => setWebview(node as LiveHtmlWebviewBlock | null)}
+            src={webviewSrc}
+            partition={HTML_PAGE_WEBVIEW_PARTITION}
+            allowpopups={allowPopups ? true : undefined}
+            className="h-full min-w-0 flex-1"
+          />
+          {seen?.details && !paneOpen && (
+            <div className="absolute right-3 top-3"><IconButtonBlock icon={PanelRight} label="Details" onClick={() => setPaneOpen(true)} className="bg-card shadow-sm" /></div>
+          )}
+          {seen?.details && paneOpen && (
+            <DrawingDetailsPaneBlock
+              details={seen.details}
+              moments={seen.moments}
+              now={seen.now}
+              thing={thing}
+              onStep={(n) => { setThing(''); ask({ step: n }) }}
+              onThing={(id) => { setThing(id); if (id) ask({ point: id }) }}
+              onPoint={(id) => ask({ point: id })}
+              onClose={() => setPaneOpen(false)}
+            />
+          )}
+        </div>
       </div>
     ) : <>{waiting}</>
   }

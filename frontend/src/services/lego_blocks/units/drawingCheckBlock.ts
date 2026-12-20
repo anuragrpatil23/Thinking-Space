@@ -193,3 +193,19 @@ export function drawingReportBlock(f: DrawingCheckFindings): string {
     ...[...facts, ...f.notes].map((x) => `  ${x}`),
   ].join('\n')
 }
+
+export type DrawingCoverItem = { kind: 'step'; step: string } | { kind: 'wait'; ms: number } | { kind: 'press'; label: string; times: number }
+/**
+ * Where `check --cover` takes its picture, read in order: a step ("4", "Assembly"),
+ * a time after opening ("3s", "3 seconds on"), or buttons ("press Next", "press Next x15"),
+ * one after another: "press Run, 4s".
+ */
+export function drawingCoverPlanBlock(said: string): DrawingCoverItem[] {
+  return said.split(',').map((x) => x.trim()).filter(Boolean).map((x): DrawingCoverItem => {
+    const t = /^(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)(?:\s+on)?$/i.exec(x)
+    if (t) return { kind: 'wait', ms: Math.round(Number(t[1]) * 1000) }
+    const p = /^press\s+(.+?)(?:\s+x\s*(\d+))?$/i.exec(x)
+    if (p) return { kind: 'press', label: p[1], times: Math.max(1, Number(p[2] ?? 1)) }
+    return { kind: 'step', step: x }
+  })
+}

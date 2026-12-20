@@ -28,6 +28,8 @@ export interface DrawingPackResult {
   packages: string[]
   /** What stayed outside or is worth knowing. */
   notes: string[]
+  /** Every address the page loads that stayed outside, as the page wrote it. */
+  outside: string[]
 }
 
 type Place = { kind: 'local'; path: string } | ({ kind: 'package' } & DrawingPackageFile)
@@ -87,7 +89,7 @@ const m=document.createElement('script');m.type='importmap';m.textContent=JSON.s
 
 export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPackResult> {
   await readLexer
-  const notes: string[] = [], packages = new Set<string>(), modules = new Map<string, string>()
+  const notes: string[] = [], packages = new Set<string>(), modules = new Map<string, string>(), outside = new Set<string>()
   const sizes = new Map<string, number>(), count = (name: string, n: number) => { sizes.set(name, (sizes.get(name) ?? 0) + n) }
   const note = (s: string) => { if (!notes.includes(s)) notes.push(s) }
   const usesData = o.html.includes('__DATA__') ? await o.readLocal(DATA_FILE) : null
@@ -142,9 +144,9 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
   const rewriteImports = async (code: string, from: Place): Promise<string> => {
     let out = '', last = 0
     for (const i of readImports(code)[0]) {
-      if (i.n === undefined) { if (i.d >= 0) note('A module is imported by a name worked out while the page runs; that one is not inside the file.'); continue }
+      if (i.n === undefined) { if (i.d >= 0) { outside.add('a module named while the page runs'); note('A module is imported by a name worked out while the page runs; that one is not inside the file.') } continue }
       const place = placeOf(i.n, from)
-      if (!place) { if (isUrl(i.n) && !/^(data|blob):/.test(i.n)) note(`${i.n} is not an npm address, so it stays outside and needs the network. A jsDelivr npm link can be packed.`); continue }
+      if (!place) { if (isUrl(i.n) && !/^(data|blob):/.test(i.n)) { outside.add(i.n); note(`${i.n} is not an npm address, so it stays outside and needs the network. A jsDelivr npm link can be packed.`) } continue }
       const id = await addModule(place, i.n)
       // a dynamic import's span holds the quotes, a static one's does not
       out += code.slice(last, i.s) + (i.d >= 0 ? JSON.stringify(id) : id); last = i.e
@@ -176,7 +178,7 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
       hasModules = true
       if (!src) return `<script type="module">${safeScript(await fillFiles(await rewriteImports(m[2], here)))}</script>`
       const place = isUrl(src) ? placeOfUrl(src) : ({ kind: 'local', path: join('', src) } as Place)
-      if (!place) { note(`${src} stays outside and needs the network.`); return m[0] }
+      if (!place) { outside.add(src); note(`${src} stays outside and needs the network.`); return m[0] }
       return `<script type="module">import ${JSON.stringify(await addModule(place, src))}</script>`
     }
     if (type && !/javascript|ecmascript/.test(type)) return m[0]
@@ -189,7 +191,7 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
     // as build.py did: a CDN link or a neighbour, either way the copy kept in shared/ if there is one
     body ??= await o.readLocal(`../shared/${file}`)
     if (!body && isUrl(src)) { const place = placeOfUrl(src); if (place) body = (await readPlace(place))!.bytes }
-    if (!body) { note(`${src} is not beside the page and is not an npm link, so it stays outside.`); return m[0] }
+    if (!body) { outside.add(src); note(`${src} is not beside the page and is not an npm link, so it stays outside.`); return m[0] }
     count(file, body.length)
     const inline = `<script>\n${safeScript(text(body))}\n</script>`
     if (hasAttr(open, 'defer')) { late += inline + '\n'; return '' }
@@ -209,6 +211,7 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
     const place = isUrl(url) ? placeOfUrl(url) : ({ kind: 'local', path: join('', url) } as Place)
     const got = place && (await readPlace(place))
     if (!got) {
+      outside.add(url)
       if (/fonts\.googleapis\.com/.test(url)) note('Google Fonts stay outside: offline the page uses the next font in its list. To carry a font inside, link its npm package, like https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css')
       else note(`${url} ${isUrl(url) ? 'stays outside and needs the network' : 'is named by the page but is not beside it'}.`)
       return tag
@@ -232,7 +235,7 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
   if (usesData) count(DATA_FILE, usesData.length)
   const whole = new TextEncoder().encode(html).length, parts = [...sizes].map(([name, bytes]) => ({ name, bytes }))
   parts.push({ name: 'the page itself', bytes: Math.max(0, whole - parts.reduce((a, p) => a + p.bytes, 0)) })
-  return { html, parts, packages: [...packages], notes }
+  return { html, parts, packages: [...packages], notes, outside: [...outside] }
 }
 
 /**

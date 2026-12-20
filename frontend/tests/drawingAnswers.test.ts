@@ -53,6 +53,19 @@ describe('kit.answers', () => {
     expect(document.querySelector('.kit-answers-line')!.textContent).toContain('Live needs the model running: interp/app/run.sh')
   })
 
+  it('places its line by stylesheet the page can override, never by inline style', async () => {
+    const a = createDrawingAnswersBlock({ server: { url: 'http://127.0.0.1:8130/', command: 'run.sh', ready: async () => false, ask: async () => 'x' } })
+    await a.ask('q').catch(() => undefined)
+    const line = document.querySelector<HTMLElement>('.kit-answers-line')!
+    expect(line.getAttribute('style')).toBeNull()
+    expect(line.querySelector('button')!.getAttribute('style')).toBeNull()
+    const sheet = document.getElementById('kit-answers-style')!
+    expect(document.head.firstElementChild).toBe(sheet)
+    expect(sheet.textContent).toMatch(/^:where\(body>\.kit-answers-line\)/)
+    // so check can say once that the kit asked, instead of listing it as the page's request
+    expect((globalThis as { __drawingLiveSources?: string[] }).__drawingLiveSources).toContain('http://127.0.0.1:8130/')
+  })
+
   it('looks for the server when the page opens and when the reader comes back, with no timer', async () => {
     const ready = vi.fn(async () => false)
     const timers = vi.spyOn(globalThis, 'setInterval')
