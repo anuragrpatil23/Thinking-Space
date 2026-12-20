@@ -87,7 +87,9 @@ whenever the cache is cleared:
 
 - **Sign**, from 3 days before expiry, only while the Mac is in use. The built
   app is re-signed with that device's profile into `~/.thinking-space/ios-ready/`.
-  A failed build waits 3 hours.
+  A failed build waits 3 hours. The ship script passes xcodebuild
+  `-destination id=<udid>` for the device that needs a profile: with a generic
+  destination Xcode chose the device itself and kept leaving the iPad out.
 - **Deliver**, whenever the device is reachable, Mac locked or not, retried every
   run with no rebuild. The copy is deleted once installed. A ship records its own
   installs in the same state file and drops a waiting copy, so an older build

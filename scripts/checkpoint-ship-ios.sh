@@ -300,11 +300,21 @@ APP_VERSION="$($JQ -r '.version // empty' "$FRONTEND_DIR/package.json")"
 # a ship can complete.
 BUILD_NUMBER="$(date +%Y%m%d.%H%M)"
 # caffeinate -d: the idle timer must not lock the screen while this signs.
+# Name the device that needs a profile. With a generic destination Xcode picks
+# which device the new profile covers itself, and it kept picking the iPhone
+# while the iPad's copy ran out (2026-12-20). A profile covers one device, so
+# when several are due the first is named and ios-auto-renew.sh, which builds
+# per device, renews the rest on its own runs.
+DESTINATION='generic/platform=iOS'
+if [ -n "${UDID_CSV:-}" ]; then
+  DESTINATION="id=${UDID_CSV%%,*}"
+  case "$UDID_CSV" in *,*) say "several devices need a profile — this build renews ${UDID_CSV%%,*}; the renewal job does the others" ;; esac
+fi
 caffeinate -dis xcodebuild \
   -project "$IOS_PROJ" \
   -scheme App \
   -configuration Release \
-  -destination 'generic/platform=iOS' \
+  -destination "$DESTINATION" \
   -derivedDataPath "$DERIVED_DIR" \
   -allowProvisioningUpdates \
   MARKETING_VERSION="$APP_VERSION" \
