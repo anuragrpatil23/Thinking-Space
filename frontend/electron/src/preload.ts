@@ -530,6 +530,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   tabSecretSave: (tab: string, name: string, value: string, host: string) => ipcRenderer.invoke('tabSecrets:save', tab, name, value, host),
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),
   tabSecretRequest: (input: { tab: string; name: string; url: string; method?: string; headers?: Record<string, string>; body?: string }) => ipcRenderer.invoke('tabSecrets:request', input),
+  // A tab's mail, over IMAP in main (tabMailBlock.ts): the password goes in once, never comes out.
+  tabMailStatus: (tab: string) => ipcRenderer.invoke('tabMail:status', tab),
+  tabMailLogin: (tab: string, input: { address: string; password: string; host?: string }) => ipcRenderer.invoke('tabMail:login', tab, input),
+  tabMailForget: (tab: string) => ipcRenderer.invoke('tabMail:forget', tab),
+  tabMailFetch: (tab: string, input: object) => ipcRenderer.invoke('tabMail:fetch', tab, input),
+  tabMailMark: (tab: string, input: object) => ipcRenderer.invoke('tabMail:mark', tab, input),
   // A tab's documents, read in main's sandboxed reader window. Passwords go in, never come out.
   tabFilesTrash: (input: { vaultRoot?: string; folder: string; paths: string[] }) => ipcRenderer.invoke('tabFiles:trash', input),
   documentUnlockPdf: (input: { vaultRoot?: string; path: string; tab?: string }) => ipcRenderer.invoke('documents:unlockPdf', input) as Promise<{ bytes: Uint8Array; openedWith: 'none' | { label: string } }>,

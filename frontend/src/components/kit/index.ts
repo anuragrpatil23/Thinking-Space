@@ -174,6 +174,14 @@ export { default as SessionTranscriptBlock } from '@/components/lego_blocks/inte
 export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
 export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
+export { useTabMailLoginBlock, type UseTabMailLoginBlock } from '@/components/lego_blocks/hooks/useTabMailLoginBlock'
+export {
+  fetchTabMailOrch,
+  markTabMailOrch,
+  type TabMailQueryBlock,
+  type TabMailMessageBlock,
+  type TabMailFetchBlock,
+} from '@/services/orchestrators/tabMailOrch'
 export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 export {
   askTabAiOrch,
