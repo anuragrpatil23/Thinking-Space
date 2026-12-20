@@ -90,6 +90,22 @@ export async function documentPasswordsForReaderBlock(tab: unknown): Promise<Doc
   return Object.keys(saved).sort((a, b) => a.localeCompare(b)).map((label) => ({ label, value: saved[label].value }));
 }
 
+/** Every tab's passwords, for unlocking a PDF that belongs to no tab (Explorer). Main-only, like the one above. */
+export async function documentPasswordsOfEveryTabBlock(): Promise<DocumentPasswordBlock[]> {
+  const state = await readState();
+  const seen = new Set<string>();
+  const out: DocumentPasswordBlock[] = [];
+  for (const tab of Object.keys(state).sort()) {
+    for (const label of Object.keys(state[tab]).sort((a, b) => a.localeCompare(b))) {
+      const value = state[tab][label].value;
+      if (seen.has(value)) continue;
+      seen.add(value);
+      out.push({ label, value });
+    }
+  }
+  return out;
+}
+
 /** Save a password under a label (replacing one with the same label). Returns whether it was new. */
 export async function saveDocumentPasswordBlock(tab: unknown, label: unknown, value: unknown, options: { onlyIfNew?: boolean } = {}): Promise<boolean> {
   const id = assertTab(tab);

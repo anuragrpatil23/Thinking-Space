@@ -531,6 +531,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),
   tabSecretRequest: (input: { tab: string; name: string; url: string; method?: string; headers?: Record<string, string>; body?: string }) => ipcRenderer.invoke('tabSecrets:request', input),
   // A tab's documents, read in main's sandboxed reader window. Passwords go in, never come out.
+  documentUnlockPdf: (input: { vaultRoot?: string; path: string; tab?: string }) => ipcRenderer.invoke('documents:unlockPdf', input) as Promise<{ bytes: Uint8Array; openedWith: 'none' | { label: string } }>,
   tabDocumentRead: (input: { tab: string; kind: 'pdf' | 'sheet' | 'zip'; vaultRoot?: string; path?: string; bytes?: Uint8Array; passwords?: 'saved' }) => ipcRenderer.invoke('tabDocuments:read', input),
   tabDocumentPasswords: (tab: string) => ipcRenderer.invoke('tabDocuments:passwords', tab),
   tabDocumentPasswordAdd: (tab: string, label: string, value: string, verify?: { vaultRoot: string; path: string }) => ipcRenderer.invoke('tabDocuments:passwordAdd', tab, label, value, verify),

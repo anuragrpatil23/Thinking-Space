@@ -220,6 +220,7 @@ export default function PdfDocumentBlock({
   const pendingPageAnchorRef = useRef<{ page: number; fx: number; fy: number; focalX: number; focalY: number } | null>(null)
   const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null)
   const [fileSizeBytes, setFileSizeBytes] = useState<number | null>(null)
+  const [unlockedWith, setUnlockedWith] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [numPages, setNumPages] = useState(0)
@@ -297,6 +298,7 @@ export default function PdfDocumentBlock({
         if (cancelled) return
         setFileBytes(doc.bytes)
         setFileSizeBytes(doc.size)
+        setUnlockedWith(doc.unlockedWith && doc.unlockedWith !== 'none' ? doc.unlockedWith.label : null)
       })
       .catch((err) => {
         if (cancelled) return
@@ -1910,6 +1912,9 @@ export default function PdfDocumentBlock({
             </Document>
           </div>
           </div>
+        )}
+        {!loading && !error && unlockedWith && (
+          <p className="mx-auto mt-2 max-w-[40rem] text-center text-caption text-muted-foreground">Opened with the saved password {unlockedWith}.</p>
         )}
         {!loading && !error && electronRuntime && fileSizeBytes !== null && fileSizeBytes >= LARGE_PDF_BYTES_THRESHOLD_BLOCK && (
           <p className="mx-auto mt-2 max-w-[40rem] text-center text-caption text-muted-foreground">

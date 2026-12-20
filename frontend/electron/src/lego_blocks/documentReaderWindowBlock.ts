@@ -19,7 +19,8 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import type { DocumentPasswordBlock } from './tabDocumentPasswordStoreBlock';
 
-export type DocumentReaderKindBlock = 'pdf' | 'sheet' | 'zip';
+/** `pdf-unlock` answers with the PDF's unlocked bytes and the label that worked, never a password. */
+export type DocumentReaderKindBlock = 'pdf' | 'sheet' | 'zip' | 'pdf-unlock';
 
 const PARTITION = 'document-reader';
 const HOST = 'reader';

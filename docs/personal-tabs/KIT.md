@@ -89,6 +89,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
+| show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 
@@ -296,6 +297,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | Piece | What it does |
 |---|---|
 | `readTabPdfTextOrch` | `readTabPdfTextOrch(tabId, source, options?)` → a `PdfTextPagesBlock`: `{ pages: [{ width, height, items }], openedWith }`. Each item (`PdfTextItemBlock`) is `{ text, x, y, width, height, fontName }`, raw from pdf.js in page order (nothing merged or reordered, no OCR), in PDF points with `y` from the top as pdfplumber's `top`. Rebuild rows and columns from the positions. |
+| `TabPdfViewBlock` | The app's own PDF reader in a pane: `<TabPdfViewBlock tab={TAB_ID} path="Money/notes/a.pdf" />`, the real pages with zoom and marks, as Explorer opens them. A protected PDF opens with the saved document passwords, unlocked by the desktop app; it says which label opened it, or that none does. Only a file in one of the tab's folders. Give it a sized parent. Not for reading the text: that is `readTabPdfTextOrch`. |
 | `readTabSheetOrch` | `readTabSheetOrch(tabId, source, options?)` → a `SheetRowsBlock`: `{ sheets: [{ name, rows }], openedWith }`. Cells (`SheetCellBlock`) as stored: a number is a number, a date is `"YYYY-MM-DD"`, empty is `null`, a merged block's value is in its top-left cell. Rows start at A1, as openpyxl and xlrd count. Reads `.xlsx` (encrypted too), `.xls` and CSV (every cell text). |
 | `readTabZipOrch` | `readTabZipOrch(tabId, path, options?)` → `[{ name, bytes }]`, unpacked in memory; nothing is written. Pass a member's `bytes` to the readers above. |
 | `DocumentProblemBlock` | What the readers throw: an `Error` with `problem` (a `DocumentProblemKindBlock`): `'needs-password'` (none of the saved passwords opens it), `'unreadable'` (damaged), `'not-pdf'`, `'not-sheet'`, `'not-zip'`, `'too-large'`, `'not-desktop'`, `'outside-tab'`. Say it to the person in words. |
