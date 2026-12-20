@@ -2,6 +2,7 @@
 // (SiResearchSyncLineBlock): a sidebar's last line that says in a few words how fresh things
 // are, with one button, and a sheet that opens above it. Lifted out of F9's panel on
 // 2026-12-10 so the two look and behave alike.
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { RefreshCw } from 'lucide-react'
@@ -12,8 +13,8 @@ export function syncWhenBlock(iso: string): string {
   const d = new Date(iso)
   const now = new Date()
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleString(appLocaleBlock(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 export const SYNC_INK = 'text-tone-blue'

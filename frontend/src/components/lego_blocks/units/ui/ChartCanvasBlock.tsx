@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useId, type ReactNode } from 'react'
 import {
   Area,
@@ -81,7 +82,7 @@ export default function ChartCanvasBlock({
   xKey,
   series,
   height = 220,
-  formatValue = value => value.toLocaleString(),
+  formatValue = value => value.toLocaleString(appLocaleBlock()),
   formatX = value => String(value),
   formatXTitle = formatX,
   band,

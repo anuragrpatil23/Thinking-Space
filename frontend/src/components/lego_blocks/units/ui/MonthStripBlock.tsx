@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { WorkspacePanelBlock, WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
@@ -65,7 +66,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
 
   if (dated.length === 0) return null
 
-  const dayWord = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const dayWord = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString(appLocaleBlock() ?? 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
   return (
     <WorkspacePanelBlock className={`flex flex-col px-5 pb-3 pt-4 text-body ${className ?? ''}`}>

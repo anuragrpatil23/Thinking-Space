@@ -354,6 +354,9 @@ keeps the fetching and its records; these only show where things stand.
 ## Writing numbers and days for people
 
 Never show a stored value raw. `2026-12-10` is for the file; the person reads "Dec 10".
+These, the calendars, boards and charts write dates and numbers in the region the person chose in
+Settings → Theme → Dates and numbers (India gives "10 Dec" and "12,34,567.5"), the device's own until
+they choose. Do not pass a locale of your own; a format the region does not give is the tab's to write.
 
 | Piece | Gives |
 |---|---|

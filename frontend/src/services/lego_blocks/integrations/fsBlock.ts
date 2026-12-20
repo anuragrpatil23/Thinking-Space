@@ -369,9 +369,9 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
       error?: string
     }
   }>
-  // Write-through of the open-source AI base URL into main-process persistence,
-  // so setupContentSecurityPolicy can allow this origin in connect-src next launch.
+  // Write-throughs into main, read at the next launch: the AI base URL (CSP connect-src), the region (--lang).
   opensourceAiBaseUrlSetPersisted?(baseUrl: string | null): Promise<void>
+  regionFormatSetPersisted?(locale: string | null): Promise<void>
   // Vault write prefs — gates the raw-signal harvesters (Apple Screen Time,
   // GoodNotes reading log) that dump under `ai-activity/raw-sessions/` and the
   // `ai-activity/` digests mirror. Keyed per vault root (one vault per

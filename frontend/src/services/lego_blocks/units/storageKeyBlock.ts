@@ -22,6 +22,7 @@ export const STORAGE_KEYS = {
   sampleTabsShown: 'ltm-sample-tabs-shown',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',
+  regionFormat: 'ltm-region-format',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
   thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',

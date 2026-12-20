@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -67,13 +68,13 @@ export function CalendarMonthBlock<T>({
     byDay.set(day, [...(byDay.get(day) ?? []), item])
   }
   const weekdays = Array.from({ length: 7 }, (_, index) =>
-    new Date(2024, 0, 7 + weekStart + index).toLocaleDateString(undefined, { weekday: 'short' }))
+    new Date(2024, 0, 7 + weekStart + index).toLocaleDateString(appLocaleBlock(), { weekday: 'short' }))
 
   return (
     <div className={cn('overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>
       <header className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
         <h3 className="text-reading font-semibold text-foreground">
-          {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          {first.toLocaleDateString(appLocaleBlock(), { month: 'long', year: 'numeric' })}
         </h3>
         <div className="flex items-center gap-0.5">
           <button type="button" onClick={() => onMonthChange(monthOfTabDayBlock())} className="mr-1 min-h-9 rounded-control px-2.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground">

@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo } from 'react'
 import { BOARD_FILL_BLOCK, BOARD_HAND_FONT_STYLE_BLOCK, BOARD_HAND_ORANGE_BLOCK } from '@/components/lego_blocks/units/ui/boardPaletteBlock'
 import {
@@ -37,7 +38,7 @@ export interface LinkedBoardBoxBlock {
 
 function dayWord(day: string): string {
   if (!day) return 'no date'
-  return new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock() ?? 'en-US', { month: 'short', day: 'numeric' })
 }
 
 export function LinkedBoardBlock({

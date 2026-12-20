@@ -1,6 +1,8 @@
+import { appLocaleBlock } from './regionFormatBlock'
+
 // How a personal tab writes numbers, money and days for a person to read.
 // One place, so every tab says "Dec 10" and "1,240" the same way. All of it
-// uses the device's own language and region.
+// follows the region chosen in Settings → Theme (the device's own unless one was chosen).
 
 const DAY_MS = 86_400_000
 
@@ -22,7 +24,7 @@ export function toTabDayBlock(date: Date = new Date()): string {
 export function formatTabDayBlock(day: string | null | undefined, now: Date = new Date()): string {
   const date = parseTabDayBlock(day)
   if (!date) return ''
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(appLocaleBlock(), {
     month: 'short',
     day: 'numeric',
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
@@ -60,22 +62,22 @@ export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date 
  */
 export function formatTabNumberBlock(value: number | null | undefined, maxDecimals = 2, minDecimals = 0): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return value.toLocaleString(undefined, { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
+  return value.toLocaleString(appLocaleBlock(), { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
 }
 
 /** "$1,240.50"; "—" for nothing. */
 export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD'): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return value.toLocaleString(undefined, { style: 'currency', currency })
+  return value.toLocaleString(appLocaleBlock(), { style: 'currency', currency })
 }
 
 /** 0.42 as "42%"; "—" for nothing. */
 export function formatTabPercentBlock(fraction: number | null | undefined, maxDecimals = 0): string {
   if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return '—'
-  return fraction.toLocaleString(undefined, { style: 'percent', maximumFractionDigits: maxDecimals })
+  return fraction.toLocaleString(appLocaleBlock(), { style: 'percent', maximumFractionDigits: maxDecimals })
 }
 
 /** "1 book", "3 books". */
 export function formatTabCountBlock(count: number, one: string, many: string = `${one}s`): string {
-  return `${count.toLocaleString()} ${count === 1 ? one : many}`
+  return `${count.toLocaleString(appLocaleBlock())} ${count === 1 ? one : many}`
 }

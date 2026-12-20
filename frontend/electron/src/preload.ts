@@ -575,6 +575,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     await ipcRenderer.invoke('opensource-ai:base-url:setPersisted', normalized)
   },
 
+  // The region for dates and numbers, mirrored to main so it can start Chromium in it (--lang).
+  regionFormatSetPersisted: async (locale: string | null) => {
+    await ipcRenderer.invoke('region-format:setPersisted', locale)
+  },
+
   // Vault write prefs — gate for the raw-signal harvesters that dump under
   // `ai-activity/raw-sessions/` (Apple Screen Time, GoodNotes reading log).
   // Keyed per vault root (one vault per profile), so both getters and setters

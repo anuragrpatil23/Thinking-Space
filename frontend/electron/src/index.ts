@@ -120,6 +120,7 @@ import {
   readPersistedOpensourceAiBaseUrlBlock,
   registerOpensourceAiBaseUrlIpcBlock,
 } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
+import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
 import {
   writeVaultWritePrefForVaultBlock,
   resolveWriteAiRawEnabledBlock,
@@ -285,6 +286,7 @@ const appMenuBarMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [
 // Must be set before app.whenReady(). The React app is unaffected because
 // index.css already sets overscroll-behavior: none on html/body/#root.
 app.commandLine.appendSwitch('enable-features', 'OverscrollHistoryNavigation');
+setupRegionFormatBlock();
 
 // Register Widevine CDM from the system Chrome installation so that
 // DRM-protected audio (Spotify, etc.) plays in <webview> tags.

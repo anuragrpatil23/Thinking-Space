@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { DonutChartBlockProps, DonutSliceBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 
@@ -20,7 +21,7 @@ export default function DonutCanvasBlock({
   inner = 66,
   outer = 100,
   labelOf,
-  formatValue = value => value.toLocaleString(),
+  formatValue = value => value.toLocaleString(appLocaleBlock()),
   tooltip,
   onPick,
 }: Omit<DonutChartBlockProps, 'className' | 'children'>) {

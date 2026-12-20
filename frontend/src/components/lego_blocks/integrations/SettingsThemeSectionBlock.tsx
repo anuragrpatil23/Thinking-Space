@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction } from 'react'
+import { type Dispatch, type SetStateAction, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -7,6 +7,7 @@ import { MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations
 import { HOME_PAGE_CHOICES_BLOCK, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { setReadingKeepScreenAwake } from '@/services/lego_blocks/units/storageKeyBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
@@ -35,6 +36,8 @@ export default function SettingsThemeSectionBlock({
   updateShowDailyHighlights: (next: boolean) => void
 }) {
   const homePageChoice = useHomePageChoiceBlock()
+  const [regionFormat, setRegionFormatState] = useState(readRegionFormatBlock)
+  const regionExample = REGION_FORMAT_CHOICES_BLOCK.find(choice => choice.id === regionFormat)?.example
   return (
     <>
     <>
@@ -94,6 +97,25 @@ export default function SettingsThemeSectionBlock({
               aria-label="Home page"
             >
               {HOME_PAGE_CHOICES_BLOCK.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
+        />
+        <SettingsRowBlock
+          label="Dates and numbers"
+          description={`How dates and numbers are written${regionExample ? `: ${regionExample}` : ', as this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
+          control={(
+            <select
+              id="ltm-settings-region-format-select"
+              value={regionFormat}
+              onChange={(event) => { setRegionFormatBlock(event.target.value); setRegionFormatState(event.target.value) }}
+              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
+              aria-label="Dates and numbers"
+            >
+              {REGION_FORMAT_CHOICES_BLOCK.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
                 </option>
