@@ -75,6 +75,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "dexie": "^4.3.0",
+    "exceljs": "^4.4.0",
     "feedsmith": "^2.9.0",
     "force-graph": "^1.51.4",
     "heic2any": "^0.0.4",
