@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import type { PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ensureTabFolderGrantsOrch } from '@/services/orchestrators/tabFolderGrantsOrch'
 
 // Shows one personal tab. A tab is code the app did not ship, so it is kept
 // behind a boundary: a tab that fails to load, or throws while drawing, shows
@@ -12,7 +13,8 @@ const pages = new Map<string, ComponentType>()
 function pageOf(tab: PersonalTabManifestBlock): ComponentType {
   let page = pages.get(tab.id)
   if (!page) {
-    page = lazy(tab.load)
+    // The folders the person gave the tab are known before its code runs.
+    page = lazy(() => ensureTabFolderGrantsOrch().then(tab.load))
     pages.set(tab.id, page)
   }
   return page

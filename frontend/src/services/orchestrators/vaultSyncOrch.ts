@@ -48,6 +48,7 @@ import {
   getSyncExcludedPathPrefixes,
   isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
+import { loadTabFolderGrantsOrch } from '@/services/orchestrators/tabFolderGrantsOrch'
 import { notifyVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 
 // ── Vault-index trust marker ──
@@ -174,6 +175,8 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       await clearNodesAndLinksUnderPath(rootPath)
     }
 
+    // The folders the person gave tabs may be kept out of the index too: read them first.
+    await loadTabFolderGrantsOrch(vaultFs).catch(() => undefined)
     const allEntries = await walkVaultForSyncBlock(vaultFs, getSyncExcludedPathPrefixes())
     const entries = rootPath
       ? allEntries.filter(e => e.path === rootPath || e.path.startsWith(`${rootPath}/`))
@@ -246,6 +249,7 @@ async function runIncrementalSync(
   })
   try {
   const indexTrusted = consumeVaultIndexTrustMarker()
+  await loadTabFolderGrantsOrch(vaultFs).catch(() => undefined)
   const excludedPrefixes = getSyncExcludedPathPrefixes()
   const allEntries = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
 

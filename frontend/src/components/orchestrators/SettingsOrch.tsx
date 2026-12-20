@@ -151,10 +151,10 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
       ...(PrivateSiResearchSettingsBlock ? [{ id: 'si_research' as const, label: 'si-research' }] : []),
     ],
   },
-  // A personal tab's own page, when its tab.tsx gives `settings` (personalTabManifestBlock)
+  // Every personal tab: its folders, and its own page when its tab.tsx gives `settings`
   {
     heading: 'Your tabs',
-    items: PERSONAL_TABS_BLOCK.filter(tab => tab.settings).map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label })),
+    items: PERSONAL_TABS_BLOCK.map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label })),
   },
   {
     heading: 'System',
@@ -174,7 +174,7 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
 
 /** A tab the static web build leaves out falls back to the default one. */
 function visibleSettingsTab(tabId: SettingsTabWithProfileId): SettingsTabWithProfileId {
-  if (tabId.startsWith('tab:')) return PERSONAL_TABS_BLOCK.some(tab => `tab:${tab.id}` === tabId && tab.settings) ? tabId : 'theme'
+  if (tabId.startsWith('tab:')) return PERSONAL_TABS_BLOCK.some(tab => `tab:${tab.id}` === tabId) ? tabId : 'theme'
   return isSettingsTabHiddenBlock(tabId) ? 'theme' : tabId
 }
 
