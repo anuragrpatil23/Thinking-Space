@@ -300,11 +300,16 @@ APP_VERSION="$($JQ -r '.version // empty' "$FRONTEND_DIR/package.json")"
 # a ship can complete.
 BUILD_NUMBER="$(date +%Y%m%d.%H%M)"
 # caffeinate -d: the idle timer must not lock the screen while this signs.
+# One device needs a profile: name it. With a generic destination Xcode picks
+# which device the new profile covers itself, and it kept picking the iPhone
+# while the iPad's copy ran out (2026-12-20).
+DESTINATION='generic/platform=iOS'
+case "${UDID_CSV:-}" in ''|*,*) ;; *) DESTINATION="id=$UDID_CSV" ;; esac
 caffeinate -dis xcodebuild \
   -project "$IOS_PROJ" \
   -scheme App \
   -configuration Release \
-  -destination 'generic/platform=iOS' \
+  -destination "$DESTINATION" \
   -derivedDataPath "$DERIVED_DIR" \
   -allowProvisioningUpdates \
   MARKETING_VERSION="$APP_VERSION" \
