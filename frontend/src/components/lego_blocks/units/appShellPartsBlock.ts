@@ -25,8 +25,13 @@ export interface NavItem {
   /** Rail icon size override — defaults to the standard 17px; the f9/Webull
    * mark reads smaller than the line glyphs so it keeps 18px. */
   railIconClassName?: string
+  /** The word under the icon when the rail shows names (Settings → Navigation); `label` when left out. */
+  railLabel?: string
   activePaths?: string[]
 }
+
+/** What the rail writes under an item's icon: short enough for its 64 px. */
+export const railLabelOfBlock = (item: NavItem): string => item.railLabel ?? item.label
 
 export const RAIL_ICON_CLASS = 'h-[17px] w-[17px]'
 
@@ -82,12 +87,13 @@ export const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
 ]
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/thinking-space', label: 'Thinking Space', icon: Compass },
-  { to: '/new-thought', label: 'New Note', icon: NewNoteNavIcon },
+  { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: Compass },
+  { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: NewNoteNavIcon },
   { to: '/webull', label: 'Webull', icon: WebullNavIcon, railIconClassName: 'h-[18px] w-[18px]' },
   {
     to: '/thinking-organizer',
     label: 'Thinking Organizer',
+    railLabel: 'Organizer',
     icon: OrganizerNavIcon,
     activePaths: ['/file-organizer'],
   },
@@ -123,6 +129,7 @@ export const TOOLS_NAV_ITEM: NavItem = {
 export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   to: '/vault-graph',
   label: 'Thinking Space Graph',
+  railLabel: 'Graph',
   icon: Waypoints,
 }
 

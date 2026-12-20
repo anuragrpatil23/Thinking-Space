@@ -5,7 +5,9 @@ import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActive
 import { ProfileSwitcherBlock } from '@/components/lego_blocks/integrations/ProfileSwitcherBlock'
 import { hideNavRailItemBlock, reorderNavRailItemBlock, type NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { REFRESH_ALL_EVENT_BLOCK } from '@/services/lego_blocks/units/refreshAllEventBlock'
-import { type NavItem, RAIL_ICON_CLASS } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, RAIL_ICON_CLASS, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
+import { RailLabelBlock, railItemShapeBlock } from '@/components/lego_blocks/units/RailLabelBlock'
 
 /** The side rail on wide screens (tabs, Home, edit mode, settings), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppDesktopRailBlock({
@@ -51,6 +53,7 @@ export default function AppDesktopRailBlock({
   toolsNavItems: NavItem[]
   utilityNavItems: NavItem[]
 }) {
+  const labelsShown = useNavRailLabelsShownBlock()
   return (
     <>
     {!compactNav && (
@@ -97,7 +100,7 @@ export default function AppDesktopRailBlock({
                         const dragged = railDraggedIdRef.current
                         if (dragged && dragged !== '/') reorderNavRailItemBlock(primaryNavItems.map(entry => entry.to), dragged, item.to)
                       }}
-                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
@@ -118,6 +121,7 @@ export default function AppDesktopRailBlock({
                           </button>
                         )}
                       </span>
+                      {labelsShown && <RailLabelBlock text={railLabelOfBlock(item)} />}
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side="right">{railEditMode ? 'Drag to reorder · × to hide · click away to finish' : `${item.label}${shortcutHint(index + 1)}`}</TooltipContent>
@@ -148,7 +152,7 @@ export default function AppDesktopRailBlock({
                         const dragged = railDraggedIdRef.current
                         if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
                       }}
-                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
@@ -169,6 +173,7 @@ export default function AppDesktopRailBlock({
                           </button>
                         )}
                       </span>
+                      {labelsShown && <RailLabelBlock text={railLabelOfBlock(item)} />}
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side="right">{railEditMode ? 'Drag to reorder · × to hide · click away to finish' : `${item.label}${shortcutHint(primaryNavItems.length + 1 + index)}`}</TooltipContent>
@@ -192,11 +197,12 @@ export default function AppDesktopRailBlock({
                   <TooltipTrigger asChild>
                     <Link
                       to={item.to}
-                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg px-2 py-2 transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
                       <Icon className={item.railIconClassName ?? RAIL_ICON_CLASS} />
+                      {labelsShown && <RailLabelBlock text={railLabelOfBlock(item)} />}
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side="right">{item.label}</TooltipContent>

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { Switch } from '@/components/lego_blocks/units/ui/switch'
+import { setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
+import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
 import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
@@ -25,6 +28,7 @@ import {
 // Hidden pages stay routable and in the ⌘K palette — this only shapes the rail.
 
 export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) {
+  const labelsShown = useNavRailLabelsShownBlock()
   const [prefs, setPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
 
   useEffect(() => {
@@ -111,6 +115,14 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
           </>
         )}
       />
+
+      <SettingsGroupBlock heading="Look">
+        <SettingsRowBlock
+          label="Show names under the icons"
+          description="Writes each page's name under its icon in the side rail."
+          control={<Switch checked={labelsShown} onCheckedChange={setNavRailLabelsShownBlock} aria-label="Show names under the icons" />}
+        />
+      </SettingsGroupBlock>
 
       <SettingsGroupBlock heading="Home glyph">
         <SettingsRowBlock

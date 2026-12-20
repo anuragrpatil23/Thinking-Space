@@ -23,6 +23,7 @@ export const STORAGE_KEYS = {
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',
+  navRailLabelsShown: 'ltm-nav-rail-labels-shown',
   appTheme: 'ltm-app-theme',
   appColorMode: 'ltm-app-color-mode',
   thinkingSpaceExplorerCollapsed: 'ltm-thinking-space-explorer-collapsed',

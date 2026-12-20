@@ -1,3 +1,5 @@
+import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
+import { RailLabelBlock } from '@/components/lego_blocks/units/RailLabelBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, type Location } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
@@ -98,6 +100,7 @@ export function useNavRailEditBlock({
   // Home glyph as a rail item — draggable in jiggle-edit mode so it can anchor
   // at the top of the rail or the bottom corner (default). Rendered in exactly
   // one of the two slots depending on navRailPrefs.homePosition.
+  const labelsShown = useNavRailLabelsShownBlock()
   const renderHomeRailItem = () => (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -112,11 +115,12 @@ export function useNavRailEditBlock({
           onClick={(event) => { if (railEditMode) event.preventDefault() }}
           onDragStart={() => { railDraggedIdRef.current = '/' }}
           onDragEnd={clearRailDraggedId}
-          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors`}
+          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex w-full items-center justify-center rounded-lg transition-colors ${labelsShown ? 'flex-col gap-0.5 py-1.5' : 'h-10'}`}
         >
           <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full">
             <AppBrandGlyph className="h-full w-full" />
           </span>
+          {labelsShown && <RailLabelBlock text="Home" />}
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">{railEditMode ? 'Drag to the top or bottom · click away to finish' : `Home${shortcutHint(0)}`}</TooltipContent>
