@@ -12,7 +12,7 @@ beforeEach(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   window.matchMedia = ((query: string) => ({ matches: query.includes('hover: hover') || query.includes('pointer: fine'), addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
 })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 const icon = () => screen.getByRole('button', { name: 'icon' })
@@ -101,6 +101,11 @@ describe('a label does not open by itself', () => {
   })
 
   it('but does for Tab, and goes when Tab moves on', () => {
+    // "Focus came by Tab" allows 100 ms after the key, on the real clock; a busy machine once took
+    // longer than that between two lines here. Held still at now (not at a fixed number: earlier
+    // tests left "the window was left" at real times, which a fixed number may be before).
+    const now = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(now)
     rail()
     fireEvent.keyDown(document.body, { key: 'Tab' })
     act(() => icon().focus())

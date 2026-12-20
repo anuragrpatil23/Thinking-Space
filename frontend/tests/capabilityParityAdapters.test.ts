@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url'
 import os from 'node:os'
 import path from 'node:path'
 import fs from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 
 import { NodeVaultFS, runCapabilityRunnerCommand } from '../scripts/agent/capabilityRunner'
 import { fullSync } from '@/services/orchestrators/vaultSyncOrch'
+import { deleteDb } from '@/services/lego_blocks/integrations/dbBlock'
 // Loaded once with the file, not inside a test's setup, which has 10 seconds on a busy machine.
 import * as capabilityRouterModule from '@/services/orchestrators/capabilityRouterOrch'
 
@@ -36,42 +38,40 @@ afterEach(async () => {
   await deleteDb()
 })
 
+// One test per fixture: each copies the vault twice and syncs it twice, so all of them in one test
+// passed its time limit on a busy machine, and a failure did not say which fixture.
+const FIXTURES = loadFixtures()
+const FIXTURE_VAULT_ROOT = path.resolve(fileURLToPath(new URL('../../test-fixtures/vault', import.meta.url)))
+
 describe('capability parity across frontend router and runner adapter', () => {
-  it('keeps fixture responses equivalent', async () => {
-    const fixtures = await loadFixtures()
-    const fixtureVaultRoot = path.resolve(fileURLToPath(new URL('../../test-fixtures/vault', import.meta.url)))
-    const { deleteDb } = await import('@/services/lego_blocks/integrations/dbBlock')
+  it.each(FIXTURES.map(fixture => [fixture.id, fixture] as const))('keeps fixture responses equivalent: %s', async (_id, fixture) => {
+    const routerVaultRoot = await cloneFixtureVault(FIXTURE_VAULT_ROOT)
+    const runnerVaultRoot = await cloneFixtureVault(FIXTURE_VAULT_ROOT)
+    try {
+      const localFs = new NodeVaultFS(routerVaultRoot)
+      await deleteDb()
+      await fullSync(localFs)
+      const routerResponse = await capabilityOrch!.invokeCapabilityOrch(fixture.request as any, { fs: localFs })
 
-    for (const fixture of fixtures) {
-      const routerVaultRoot = await cloneFixtureVault(fixtureVaultRoot)
-      const runnerVaultRoot = await cloneFixtureVault(fixtureVaultRoot)
-      try {
-        const localFs = new NodeVaultFS(routerVaultRoot)
-        await deleteDb()
-        await fullSync(localFs)
-        const routerResponse = await capabilityOrch!.invokeCapabilityOrch(fixture.request as any, { fs: localFs })
+      await deleteDb()
+      const runnerResponse = await runCapabilityRunnerCommand('invoke', {
+        vaultRoot: runnerVaultRoot,
+        request: fixture.request as any,
+      }) as any
 
-        await deleteDb()
-        const runnerResponse = await runCapabilityRunnerCommand('invoke', {
-          vaultRoot: runnerVaultRoot,
-          request: fixture.request as any,
-        }) as any
-
-        expect(normalizeResponse(runnerResponse), fixture.id).toEqual(normalizeResponse(routerResponse))
-      } finally {
-        await fs.rm(routerVaultRoot, { recursive: true, force: true })
-        await fs.rm(runnerVaultRoot, { recursive: true, force: true })
-      }
+      expect(normalizeResponse(runnerResponse), fixture.id).toEqual(normalizeResponse(routerResponse))
+    } finally {
+      await fs.rm(routerVaultRoot, { recursive: true, force: true })
+      await fs.rm(runnerVaultRoot, { recursive: true, force: true })
     }
   })
 })
 
-async function loadFixtures(): Promise<ParityFixture[]> {
+function loadFixtures(): ParityFixture[] {
   const fixturePath = path.resolve(
     fileURLToPath(new URL('../../tests/fixtures/capability_parity_fixtures.json', import.meta.url)),
   )
-  const raw = await fs.readFile(fixturePath, 'utf-8')
-  return JSON.parse(raw) as ParityFixture[]
+  return JSON.parse(readFileSync(fixturePath, 'utf-8')) as ParityFixture[]
 }
 
 function normalizeResponse(value: unknown): unknown {
