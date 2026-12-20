@@ -246,7 +246,7 @@ You do not write any of this; it is listed so you do not write it again.
 - **Fields the tab does not know are kept**, and handed to the page as `extra`.
 - **A file that cannot be read is reported, never overwritten.** It arrives in `unreadable`; `DataStateBlock` shows it with a link to open it.
 - **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback.
-- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically.
+- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically. The one exception is the person's own: `trashTabFilesOrch` ([KIT.md](KIT.md)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
 - **It stays fresh without a timer.** Data reloads after any save and when the window comes back to the front.
 - **It opens fast.** Every data hook shows the last answer kept on this device at once, then reads the vault and shows what it says. The kept copy is only a cache: the vault always wins, it can be thrown away at any time (Settings → Index & Cache), and two vaults never share one. For something slow the tab works out from its data, use `useTabCachedBlock` ([KIT.md](KIT.md)).
 - **Failures are said.** A failed save undoes itself on screen and shows a notice.

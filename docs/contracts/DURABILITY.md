@@ -258,6 +258,13 @@ Reaping rules:
 - Journal drafts are themselves litter: empty ones GC immediately; non-empty
   unresolved ones are **never** aged out silently. That is what they are for.
 
+**A file leaves the vault only by the person's hand, to the Trash** (2026-12-20). The app deletes no
+file of its own accord. The one way a personal tab removes files is `trashTabFilesOrch`
+(`tabFileTrashBlock.ts`): files the person ticked, directly in one folder the tab names, only from
+a click (`navigator.userActivation`), only after main's own native dialog names how many and how
+much, and only to the system's Trash or Recycle Bin (`shell.trashItem`), never deleted outright.
+Do not add another path that removes a file, or call this one from a timer, a load or a run.
+
 ## Testing: crash safety is not claimable by inspection
 
 Fault injection or it isn't true. A test seam aborts between any two file

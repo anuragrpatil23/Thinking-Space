@@ -7,8 +7,9 @@ import { insideTabDataFoldersBlock, tabDataFoldersBlock } from '@/services/lego_
 //
 // Every path is vault-relative and must sit inside one of the tab's folders
 // (its own `personal-tabs/<id>`, plus the `dataFolders` its manifest
-// declares; tabDataFoldersBlock.ts). There is no delete: a tab never needs
-// one, and a move never loses the original (docs/contracts/DURABILITY.md).
+// declares; tabDataFoldersBlock.ts). There is no delete here, and a move never
+// loses the original (docs/contracts/DURABILITY.md). The one way out is
+// trashTabFilesOrch: the person's click, the app's own dialog, the Trash.
 
 export interface TabFileBlock {
   /** Vault-relative. */

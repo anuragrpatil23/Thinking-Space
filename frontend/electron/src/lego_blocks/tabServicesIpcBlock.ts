@@ -18,6 +18,7 @@ import {
 } from './tabDocumentPasswordStoreBlock';
 import { clearTabSecretBlock, readTabSecretStatusBlock, requestWithTabSecretBlock, saveTabSecretBlock, type TabSecretRequestBlock } from './tabSecretStoreBlock';
 import { resolveInsideVaultBlock } from './vaultPathGuardBlock';
+import { registerTabFileTrashIpcBlock } from './tabFileTrashBlock';
 
 const MAX_DOCUMENT_BYTES = 200 * 1024 * 1024;
 const KINDS: DocumentReaderKindBlock[] = ['pdf', 'sheet', 'zip'];
@@ -79,6 +80,9 @@ export function registerTabServicesIpcBlock(options: { scheme: string; appDir: s
 
   // Documents: read in the sandboxed reader window, with the tab's saved passwords.
   // A password's value never crosses back to the renderer.
+  // Marked files to the Trash, after main's own dialog (tabFileTrashBlock.ts).
+  registerTabFileTrashIpcBlock();
+
   const reader = createDocumentReaderBlock(options.scheme, options.appDir);
   const read = async (kind: DocumentReaderKindBlock, bytes: Uint8Array, passwords: DocumentPasswordBlock[]) => withBytes(kind, await reader.read(kind, bytes, passwords));
 

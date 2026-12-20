@@ -146,6 +146,8 @@ export { DocumentProblemBlock, type DocumentProblemKindBlock } from '@/services/
 export type { PdfTextPagesBlock, PdfTextItemBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
 export { TabPdfViewBlock } from '@/components/lego_blocks/integrations/TabPdfViewBlock'
 export { saveTabWorkbookOrch } from '@/services/orchestrators/tabWorkbookOrch'
+export { trashTabFilesOrch } from '@/services/orchestrators/tabFileTrashOrch'
+export type { TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 export { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK } from '@/services/lego_blocks/units/tabWorkbookBlock'
 export type { TabWorkbookCellBlock, TabWorkbookColumnBlock, TabWorkbookSheetBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
 export type { SheetRowsBlock, SheetCellBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
