@@ -17,7 +17,7 @@ import type { DrawingAdoptInput, DrawingBuildInput, DrawingCheckInput, DrawingNe
 import { drawingRecoverScriptsBlock, drawingRuntimeAddressesBlock } from '../units/drawingAdoptBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
-  drawingCoverPlanBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
+  DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
@@ -270,6 +270,8 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         ...got.notes.map((n) => `- ${n}`), ...notes.map((n) => `- ${n}`)].join('\n') }
     }
     got.notes.push(...notes)
+    // a page that loads nothing from elsewhere is built as it is: say so, so silence is not taken for a fault
+    if (got.html === html) got.notes.push('nothing to pack: the page loads nothing from elsewhere, so the built page is the page as it was')
     const inVault = !path.relative(vaultRoot, path.resolve(out)).startsWith('..'), over = inVault && bytes > VAULT_LIMIT
     if (over) out = path.join(os.homedir(), 'Downloads')
     const file = path.join(out, `${d.name}.html`)
@@ -404,9 +406,12 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     if (!(W > 100 && H > 100 && W < 6000 && H < 6000)) throw new Error('--size is width,height in pixels, like 1400,900')
     const themes = (input.themes ?? 'light,dark').split(',').map((t) => t.trim()).filter((t): t is 'light' | 'dark' => t === 'light' || t === 'dark')
     const served = /^https?:/.test(url), own = served ? new URL(url).origin : ''
-    const wanted = (input.steps ?? saidStep ?? undefined)?.split(',').flatMap((s) => { const [a, b] = s.split('-').map(Number); return b ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a] }).filter((n) => n > 0) ?? null
+    const asked = drawingStepsBlock(input.steps ?? saidStep)
+    // a cover alone needs no picture of every step: one look at the page, then the cover (--steps all for the full run)
+    const coverOnly = !!input.cover && asked === null && !input.press
+    const wanted = coverOnly ? [] : asked === 'all' ? null : asked
 
-    const f: DrawingCheckFindings = { name, size: `${W} x ${H}`, folder, sheet: path.join(folder, 'sheet.png'), moments: 0, handshake: false, shots: [], errors: [], network: [], slow: [], speed: null, notes, gpu: '' }
+    const f: DrawingCheckFindings = { name, size: `${W} x ${H}`, folder, sheet: path.join(folder, 'sheet.png'), moments: 0, handshake: false, stepsAsked: (Array.isArray(asked) && asked.some((n) => n > 0)) || (!!input.cover && !drawingCoverPlanBlock(input.cover).every((i) => i.kind !== 'step' || isDrawingOpeningBlock(i.step))), shots: [], errors: [], network: [], slow: [], speed: null, notes, gpu: '' }
     /** One Chrome, and how to look at the page with it. Light and dark are looked at side by side, each in its own. */
     const look = async (work: (s: Awaited<ReturnType<typeof session>>) => Promise<void>) => {
       const chrome = await openHeadlessChromeBlock({ width: W, height: H, chrome: input.chrome, software, args: ['--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required'] })
@@ -498,17 +503,24 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     }
 
       const presses = input.press?.split(',').map((s) => s.trim()).filter(Boolean) ?? []
-      const press = (label: string) => `(() => { const want = ${JSON.stringify(label.toLowerCase())}, b = [...document.querySelectorAll('button,a,[role=button],[role=tab],summary')].find((e) => [e.textContent, e.getAttribute('aria-label')].some((t) => (t ?? '').trim().toLowerCase() === want)); b?.click(); return !!b })()`
-      await Promise.all(themes.map((theme) => look(async ({ js, fault, media, open, has, take, say }) => {
+      /** Press the button a label means; '' when it was pressed, else why not. */
+      const pressing = async (js: <T>(code: string) => Promise<T>, label: string): Promise<string> => {
+        const got = await js<{ pressed: boolean; many: string[] }>(drawingPressScriptBlock(label))
+        return got.pressed ? '' : got.many.length ? `"${label}" could be any of ${got.many.slice(0, 6).map((m) => `"${m}"`).join(', ')}, so none was pressed; give more of its words` : `there is no button "${label}"`
+      }
+      await Promise.all((coverOnly ? themes.slice(0, 1) : themes).map((theme) => look(async ({ js, fault, media, open, has, take, say }) => {
         say(`opening, ${theme}`)
         await media(theme, true)
         await open(`theme=${theme}`)
         if (await has('drawing.setTheme')) await js(`drawing.setTheme(${JSON.stringify(theme)})`).catch((e: Error) => fault(e.message))
         const names = (await has('drawing.go')) ? await js<string[]>('[...(drawing.moments ?? [])].map((m, i) => String(m?.name ?? m ?? i + 1))') : []
         f.moments = names.length; f.handshake = names.length > 0; momentNames = names
-        if (names.length) {
+        if (coverOnly) await take('as it opens', theme, 0)
+        else if (names.length) {
           for (const n of wanted ?? names.map((_, i) => i + 1)) {
             if (n > names.length) continue
+            // 0: the page before any step, as it opens (a page's own "whole drawing")
+            if (n === 0) { say(`as it opens, ${theme}`); await take('as it opens', theme, 0); continue }
             say(`step ${n}, ${theme}`)
             await js(`Promise.resolve(drawing.go(${n})).then(() => 1)`).catch((e: Error) => fault(e.message))
             await take(`step ${n}`, theme, n)
@@ -516,22 +528,23 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         } else if (wanted) {
           // a page that answers to #step= without naming its steps
           await take('as it opens', theme, 0)
-          for (const n of wanted) { await open(`step=${n}&theme=${theme}`); await take(`step ${n}`, theme, n) }
+          for (const n of wanted.filter((k) => k > 0)) { await open(`step=${n}&theme=${theme}`); await take(`step ${n}`, theme, n) }
         } else {
           const still = await take('as it opens', theme, 0)
           if (!still) { if (!f.notes.includes('it is always moving, which is not a fault')) f.notes.push('it is always moving, which is not a fault'); await sleep(2500); await take('3 seconds on', theme, 1) }
         }
         for (const [i, label] of presses.entries()) {
           say(`${label}, ${theme}`)
-          if (await js<boolean>(press(label))) { await sleep(900); await take(label, theme, 100 + i) } else if (theme === themes[0]) f.notes.push(`there is no button "${label}"`)
+          const why = await pressing(js, label)
+          if (!why) { await sleep(900); await take(label, theme, 100 + i) } else if (theme === themes[0]) f.notes.push(why)
         }
       })))
       await look(async ({ cdp, js, media, open, stageOf, settle, shoot, speedOf, say }) => {
       // ---- speed, with motion allowed, once
-      if (!input.quick && !software) {
+      if (!input.quick && !software && !coverOnly) {
         await media(themes[0] ?? 'light', false)
         await open(`theme=${themes[0] ?? 'light'}`)
-        if (f.handshake) for (const n of wanted ?? Array.from({ length: f.moments }, (_, i) => i + 1)) await speedOf(`step ${n}`, `try { drawing.go(${n}) } catch {}`)
+        if (f.handshake) for (const n of wanted ?? Array.from({ length: f.moments }, (_, i) => i + 1)) await speedOf(n ? `step ${n}` : 'as it opens', n ? `try { drawing.go(${n}) } catch {}` : '')
         else await speedOf('as it opens')
       }
       f.gpu = await js<string>(`(async () => { const c = [...document.querySelectorAll('canvas')].some((e) => { try { return !!e.getContext('webgpu') } catch { return false } }); if (!c) return ''; const a = await navigator.gpu?.requestAdapter(); return a ? 'drawn with WebGPU' : 'the page asked for WebGPU and this Chrome has none' })()`).catch(() => '')
@@ -540,7 +553,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       if (input.cover) {
         const plan = drawingCoverPlanBlock(input.cover), moving = plan.some((i) => i.kind === 'wait')
         await media('light', !moving)
-        const first = plan.find((i) => i.kind === 'step'), n = first?.kind === 'step' ? Number(first.step) : 0
+        const first = plan.find((i) => i.kind === 'step' && !isDrawingOpeningBlock(i.step)), n = first?.kind === 'step' ? Number(first.step) : 0
         let why = ''
         if (first?.kind === 'step' && !f.handshake) {
           // a page that names no steps may still answer to #step=: it counts only if the picture changes
@@ -557,7 +570,9 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
           say(`the cover, ${item.kind === 'step' ? `step ${item.step}` : item.kind === 'wait' ? `${item.ms / 1000} seconds` : `pressing ${item.label}`}`)
           if (item.kind === 'wait') await sleep(item.ms)
           else if (item.kind === 'press') {
-            for (let k = 0; k < item.times && !why; k++) { if (!(await js<boolean>(press(item.label)))) why = `there is no button "${item.label}"`; else await sleep(k + 1 < item.times ? 350 : 900) }
+            for (let k = 0; k < item.times && !why; k++) { why = await pressing(js, item.label); if (!why) await sleep(k + 1 < item.times ? 350 : 900) }
+          } else if (isDrawingOpeningBlock(item.step)) {
+            // as it opens: the page was just opened and sent to no step
           } else if (f.handshake) {
             const k = Number(item.step), at = k ? k : momentNames.indexOf(item.step) + 1
             if (at < 1 || at > momentNames.length) why = `there is no step "${item.step}"; the page's steps are ${momentNames.map((m, i) => `${i + 1} ${m}`).join(', ')}`
@@ -568,8 +583,9 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         else {
           await js(`(() => { const s = document.createElement('style'); s.textContent = '.kit-bar{display:none!important}'; document.head.append(s) })()`)
           const hide = input.hide?.trim()
-          if (hide && hide !== 'all' && !(await js<boolean>(`(() => { try { return document.querySelectorAll(${JSON.stringify(hide)}).length > 0 } catch { return false } })()`))) f.notes.push(`--hide "${hide}" names nothing in the page (or is not CSS), so nothing was hidden`)
-          if (hide) await js(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(hide === 'all' ? '*{visibility:hidden!important}canvas,svg,svg *{visibility:visible!important}' : `${hide}{visibility:hidden!important}`)}; document.head.append(s) })()`).catch(() => undefined)
+          if (hide && hide !== 'all' && hide !== 'stage' && !(await js<boolean>(`(() => { try { return document.querySelectorAll(${JSON.stringify(hide)}).length > 0 } catch { return false } })()`))) f.notes.push(`--hide "${hide}" names nothing in the page (or is not CSS), so nothing was hidden`)
+          if (hide === 'stage' && !(await js<boolean>(DRAWING_KEEP_STAGE_SCRIPT_BLOCK).catch(() => false))) f.notes.push('--hide stage found no canvas or svg to keep')
+          if (hide) await js(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(drawingHideCssBlock(hide))}; document.head.append(s) })()`).catch(() => undefined)
           const stage = await stageOf()
           if (!moving) await settle(stage)
           let box = stage ?? { x: 0, y: 0, width: W, height: H }
@@ -578,7 +594,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
           if (stage && free?.length === 4 && free.every((n) => n >= 0)) {
             const [top, right, foot, left] = free, cut = { x: box.x + left, y: box.y + top, width: box.width - left - right, height: box.height - top - foot }
             if (cut.width >= box.width * 0.3 && cut.height >= box.height * 0.3) box = cut
-          } else if (stage && !hide) f.notes.push('the cover is the largest picture with whatever the page lays over it; --hide all leaves only the drawing, --hide "<selectors>" leaves out just those')
+          } else if (stage && !hide) f.notes.push('the cover is the largest picture with whatever the page lays over it; --hide stage leaves only that picture, --hide all every canvas and svg, --hide "<selectors>" leaves out just those')
           fs.writeFileSync(path.join(coverTo, 'cover.jpg'), await shoot(box, 600 / box.width, 'jpeg'))
           fs.writeFileSync(path.join(coverTo, 'cover.json'), JSON.stringify({ title: (await js<string>('document.title').catch(() => '')).trim().slice(0, 200) }) + '\n')   // the shelf shows it over the map's line
           f.notes.push(`cover: ${path.join(coverTo, 'cover.jpg')}`)

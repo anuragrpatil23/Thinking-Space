@@ -24,6 +24,8 @@ export interface DrawingCheckFindings {
   sheet: string
   moments: number
   handshake: boolean
+  /** A step was asked for (by --steps, the address or --cover), so the page's moments matter to the report. */
+  stepsAsked?: boolean
   shots: DrawingShotBlock[]
   errors: { text: string; at: string; times: number }[]
   /** Addresses asked for, with how often. */
@@ -181,7 +183,7 @@ export function drawingReportBlock(f: DrawingCheckFindings): string {
   if (out.length) faults.push(`asks the network for ${some(asks, 4)}`)
   if (own.length) facts.push(`asked its own server ${own.reduce((a, n) => a + n.times, 0)} times: ${some(own.map((n) => n.url), 4)}`)
   if (f.speed) facts.push(`speed: ${f.speed.ms} ms a frame at its slowest place`)
-  if (!f.handshake) facts.push('the page names no moments (window.drawing), so it was taken as it opens')
+  if (!f.handshake && f.stepsAsked) facts.push('the page names no moments (window.drawing), so steps were reached by #step= in its address')
   if (f.gpu) facts.push(f.gpu)
   const themes = [...new Set(f.shots.map((s) => s.theme))]
   return [
@@ -209,3 +211,87 @@ export function drawingCoverPlanBlock(said: string): DrawingCoverItem[] {
     return { kind: 'step', step: x }
   })
 }
+
+/**
+ * The steps `--steps` (or an address's #step=) asks for: "3", "2-5,9", "0" for
+ * the page as it opens, before any step; "all" for every step. Null for none given.
+ */
+export function drawingStepsBlock(said: string | null | undefined): number[] | 'all' | null {
+  if (said === null || said === undefined || !said.trim()) return null
+  if (said.trim() === 'all') return 'all'
+  return said.split(',').flatMap((s) => {
+    const m = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(s)
+    if (!m) return []
+    const a = Number(m[1]), b = m[2] === undefined ? a : Number(m[2])
+    return b >= a ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : [a]
+  })
+}
+
+/** "0" or "as it opens": the page before any step. */
+export const isDrawingOpeningBlock = (step: string) => /^(0|as it opens|opening)$/i.test(step.trim())
+
+export interface DrawingButtonBlock { text: string; aria: string; words: string }
+/**
+ * Which button `--press "<label>"` means. Its whole text or aria-label first;
+ * then its words with a leading or trailing number or badge left off ("2 Set it
+ * moving" is "Set it moving"); then the one whose words contain it. Two at the
+ * same stage are not guessed between: `many` names them and none is pressed.
+ * Self-contained, because check runs it inside the page.
+ */
+// Written as text, not as a function of this file: the bundler wraps named functions
+// (keepNames), and the wrapper does not exist inside the page it runs in.
+const PICK_BUTTON_SOURCE = `(label, buttons) => {
+  const norm = (t) => (t || '').replace(/\\s+/g, ' ').trim().toLowerCase()
+  const bare = (t) => norm(t).replace(/^(\\d+|[•·#]\\S*)[.):]?\\s+/, '').replace(/\\s+(\\d+|\\(\\d+\\))$/, '')
+  const want = norm(label)
+  if (!want) return null
+  const stages = [
+    (b) => norm(b.text) === want || norm(b.aria) === want || norm(b.words) === want,
+    (b) => bare(b.words) === want || bare(b.aria) === want,
+    (b) => norm(b.words).includes(want) || norm(b.aria).includes(want),
+  ]
+  for (const stage of stages) {
+    const hits = []
+    buttons.forEach((b, i) => { if (stage(b)) hits.push(i) })
+    if (hits.length === 1) return { at: hits[0] }
+    if (hits.length > 1) return { many: hits.map((i) => norm(buttons[i].words) || norm(buttons[i].aria)) }
+  }
+  return null
+}`
+type Pick = (label: string, buttons: DrawingButtonBlock[]) => { at: number } | { many: string[] } | null
+let pick: Pick | null = null
+/** The same text, run here (check is Node only; nothing in the app imports this file). */
+export function drawingPickButtonBlock(label: string, buttons: DrawingButtonBlock[]): ReturnType<Pick> {
+  pick ??= new Function(`return ${PICK_BUTTON_SOURCE}`)() as Pick
+  return pick(label, buttons)
+}
+
+/** Run in the page: press the button `label` means. Returns what happened. */
+export function drawingPressScriptBlock(label: string): string {
+  return `(() => { const pick = ${PICK_BUTTON_SOURCE}
+  const all = [...document.querySelectorAll('button,a,[role=button],[role=tab],summary')].filter((e) => e.checkVisibility ? e.checkVisibility() : true)
+  const words = (e) => { const out = []; const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = walk.nextNode())) out.push(n.data); return out.join(' ') }
+  const got = pick(${JSON.stringify(label)}, all.map((e) => ({ text: e.textContent || '', aria: e.getAttribute('aria-label') || '', words: words(e) })))
+  if (got && 'at' in got) { all[got.at].click(); return { pressed: true } }
+  return { pressed: false, many: got ? got.many : [] } })()`
+}
+
+/**
+ * The style `--hide` puts on the cover. "all": only canvas and svg stay;
+ * "stage": only the drawing's own stage (the kit's, or the largest canvas or
+ * svg), which check marks with data-check-keep; else CSS selectors to hide.
+ */
+export function drawingHideCssBlock(hide: string): string {
+  const h = hide.trim()
+  if (h === 'all') return '*{visibility:hidden!important}canvas,svg,svg *{visibility:visible!important}'
+  if (h === 'stage') return '*{visibility:hidden!important}[data-check-keep],[data-check-keep] *{visibility:visible!important}'
+  return `${h}{visibility:hidden!important}`
+}
+
+/** Run in the page: mark the stage --hide stage keeps. */
+export const DRAWING_KEEP_STAGE_SCRIPT_BLOCK = `(() => {
+  const kit = document.querySelector('[data-drawing-stage]')
+  const el = kit && kit.checkVisibility() ? (kit.querySelector('canvas') || kit) : [...document.querySelectorAll('canvas,svg')].filter((e) => e.checkVisibility()).map((e) => [e, e.getBoundingClientRect()]).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height).map(([e]) => e)[0]
+  if (el) el.setAttribute('data-check-keep', '')
+  return !!el
+})()`
