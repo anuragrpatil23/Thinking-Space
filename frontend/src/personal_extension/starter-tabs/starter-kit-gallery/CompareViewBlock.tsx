@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import GallerySqlBlock from './GallerySqlBlock'
 import {
   ChartBlock,
   DataTableBlock,
@@ -140,6 +141,10 @@ export default function CompareViewBlock() {
             { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount) },
           ]}
         />
+      </Part>
+
+      <Part title="Ask the table in SQL" note="useTabSqlBlock + SqlQueryFieldBlock: the same 20,000 rows as a table called spending, and a saved query called rent. Only queries that read; amounts exact to the cent. Ctrl+Enter runs. Desktop app only.">
+        <GallerySqlBlock spending={SPENDING} />
       </Part>
 
       <Part title="A grid of figures" note="NumberGridBlock. Read by its two headings; nothing in it sorts or opens.">

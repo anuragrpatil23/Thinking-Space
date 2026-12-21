@@ -84,7 +84,7 @@ These are architecture constraints, not optional positioning variants:
 1. Electron-first runtime for near-term milestones.
 2. **YAML frontmatter in Markdown files** as source of truth for hierarchy and metadata.
 3. **IndexedDB (Dexie.js)** as rebuildable in-browser cache for fast hierarchy queries.
-4. **No SQLite / native DB** — removed in favor of YAML + IndexedDB.
+4. **No SQLite / native DB as a store** — files are the only truth (YAML + IndexedDB). An engine rebuilt from the files and kept only in memory is a cache like IndexedDB and is allowed: a tab's SQL box runs DuckDB over the rows the tab read, writes nothing, and lets it go when the tab closes (2026-12-21).
 5. **No backend.** The Python/FastAPI proxy was removed (2026-12-18); nothing runs a server. The web app opens its folder in the browser and has no AI.
 6. **Folders are arbitrary** — hierarchy lives in YAML `parent` fields, not folder structure.
 7. Related retrieval starts with lexical search via IndexedDB full-text.

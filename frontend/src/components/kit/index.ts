@@ -175,6 +175,18 @@ export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
 export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 export { useTabMailLoginBlock, type UseTabMailLoginBlock } from '@/components/lego_blocks/hooks/useTabMailLoginBlock'
+export { useTabSqlBlock, type UseTabSqlBlock } from '@/components/lego_blocks/hooks/useTabSqlBlock'
+export { SqlQueryFieldBlock, type SqlQueryFieldBlockProps } from '@/components/lego_blocks/units/ui/SqlQueryFieldBlock'
+export {
+  TabSqlProblemBlock,
+  type TabSqlTableBlock,
+  type TabSqlColumnBlock,
+  type TabSqlColumnTypeBlock,
+  type TabSqlViewBlock,
+  type TabSqlResultBlock,
+  type TabSqlValueBlock,
+  type TabSqlKindBlock,
+} from '@/services/lego_blocks/units/tabSqlRulesBlock'
 export {
   fetchTabMailOrch,
   listTabMailLabelsOrch,

@@ -39,6 +39,8 @@ export default defineConfig({
   base: isLocalBuild || isPagesBuild ? './' : '/thinking-space/',
   define: {
     'import.meta.env.VITE_HASH_ROUTER': JSON.stringify(isPagesBuild ? 'true' : ''),
+    // A tab's SQL engine (DuckDB, 36 MB of wasm) ships in the desktop build only; elsewhere the code that loads it is dropped.
+    'import.meta.env.VITE_TAB_SQL': JSON.stringify(buildTarget === 'electron' ? 'true' : ''),
   },
   plugins: [
     react(),
