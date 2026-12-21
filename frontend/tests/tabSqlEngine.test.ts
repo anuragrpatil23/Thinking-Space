@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { arrowTextTableBlock } from '@/services/lego_blocks/integrations/arrowTextTableBlock'
 import { createTabSqlEngineBlock, type TabSqlConnectionBlock } from '@/services/lego_blocks/integrations/tabSqlEngineBlock'
 import { checkReadOnlyTabSqlBlock, TabSqlProblemBlock, type TabSqlTableBlock } from '@/services/lego_blocks/units/tabSqlRulesBlock'
 
@@ -12,8 +13,9 @@ const duck = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs') as {
   VoidLogger: new () => object
   NODE_RUNTIME: object
 }
-// DuckDB's own copy of Arrow (its CommonJS build): a Table from another copy is not recognised.
-const { Table, Utf8, vectorFromArray } = require('apache-arrow') as typeof import('apache-arrow')
+// DuckDB's own copy of Arrow (its CommonJS build): a Table from another copy is
+// not recognised, so the app's staging block is given that copy here.
+vi.mock('apache-arrow', async () => (await import('node:module')).createRequire(import.meta.url)('apache-arrow'))
 type Table = import('apache-arrow').Table
 interface NodeConnection {
   query(sql: string): { toArray(): Array<{ toJSON(): Record<string, unknown> }> }
@@ -35,7 +37,7 @@ const openNode = async (): Promise<TabSqlConnectionBlock> => {
   return {
     exec: async sql => rows(c.query(sql)),
     queryPrepared: async (sql) => { const statement = c.prepare(sql); try { return rows(statement.query()) } finally { statement.close() } },
-    loadStage: async (name, columns) => { c.insertArrowTable(new Table(Object.fromEntries(columns.map(column => [column.name, vectorFromArray(column.values, new Utf8())]))), { name, create: true }) },
+    loadStage: async (name, columns, rowCount) => { c.insertArrowTable(arrowTextTableBlock(columns, rowCount), { name, create: true }) },
     terminate: async () => { terminated += 1 },
   }
 }
@@ -114,6 +116,29 @@ describe('a tab\'s SQL, on DuckDB', () => {
     expect(problem?.line).toBe(2)
   })
 
+  it('stages rows where code built from text is refused, as the desktop window\'s CSP refuses it', async () => {
+    const big: TabSqlTableBlock = {
+      name: 'big',
+      columns: [{ name: 'k', type: 'text' }, { name: 'amount', type: 'decimal' }],
+      rows: Array.from({ length: 20000 }, (_, index) => ({ k: index % 3 === 0 ? '' : index % 3 === 1 ? `räksmörgås ₹${index}` : null, amount: index % 5 ? (index / 100).toFixed(2) : null })),
+    }
+    const real = { Function: globalThis.Function, eval: globalThis.eval }
+    const refused = function refused() { throw new EvalError('refused by CSP') }
+    Object.assign(globalThis, { Function: refused, eval: refused })
+    try {
+      // Arrow's own builder (the cause in the installed app) is refused here too.
+      const arrow = require('apache-arrow') as typeof import('apache-arrow')
+      expect(() => arrow.vectorFromArray(['a', null], new arrow.Utf8())).toThrow('refused by CSP')
+      const result = await engine.run([big], [], `SELECT count(*) AS n, count(k) AS with_k, count(*) FILTER (WHERE k = '') AS blank_k, count(amount) AS with_amount, max(k) AS top FROM big`)
+      // A blank cell is NULL by the engine's rule, before staging.
+      expect(result.rows).toEqual([{ n: 20000, with_k: 6667, blank_k: 0, with_amount: 16000, top: 'räksmörgås ₹9997' }])
+      const table = arrowTextTableBlock([{ name: 'v', values: ['', null, 'ä€', 'x'] }], 4)
+      expect(table.getChild('v')?.toArray()).toEqual(['', null, 'ä€', 'x'])
+      expect(arrowTextTableBlock([], 3).numRows).toBe(3)
+    } finally {
+      Object.assign(globalThis, real)
+    }
+  })
   it('caps the rows it gives, and says so', async () => {
     const result = await engine.run([NOTES], [], 'SELECT * FROM range(50) t', { maxRows: 10 })
     expect(result.rows).toHaveLength(10)
