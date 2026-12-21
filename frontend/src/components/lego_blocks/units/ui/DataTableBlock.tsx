@@ -1,8 +1,9 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Filter } from 'lucide-react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+import DataTableFilterMenuBlock from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
@@ -16,6 +17,13 @@ import {
   type TableSortDirectionBlock,
   type TableTreeRowBlock,
 } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import {
+  filterTableRowsBlock,
+  setTableFilterBlock,
+  tableFilterChoicesBlock,
+  type TableFilterColumnBlock,
+  type TableFiltersBlock,
+} from '@/services/lego_blocks/units/tableFiltersBlock'
 import { cn } from '@/lib/utils'
 
 /** Where a row stands in a table whose rows sit under one another. */
@@ -62,6 +70,12 @@ export interface DataTableColumnBlock<T> {
   span?: (row: T) => number
   /** Clicking this cell does something of its own; `undefined` where it does not. */
   onCellClick?: (row: T) => (() => void) | undefined
+  /** With the table's `filterable`: the value this column filters by, as stored ('' or null is a blank). Its heading gets a filter menu. */
+  filterValue?: (row: T) => string | null | undefined
+  /** How a stored value reads in the filter menu: a YYYY-MM-DD day as dd/mm/yyyy, a code as its name. Matching uses the stored value. */
+  filterLabel?: (value: string) => string
+  /** The column's name in the "Filtered:" line, when its `header` is not plain text. */
+  filterName?: string
 }
 
 export interface DataTableGroupBlock {
@@ -139,6 +153,11 @@ export function TableTreeCellBlock({ place, indent = place.depth * 28, children 
   )
 }
 
+/** A column's name where words are needed: the filter line, the menu's label. */
+function filterNameOf<T>(column: DataTableColumnBlock<T>): string {
+  return column.filterName ?? (typeof column.header === 'string' ? column.header : column.headerTitle ?? column.key)
+}
+
 function rawValue<T>(row: T, key: string): unknown {
   return (row as Record<string, unknown>)[key]
 }
@@ -201,6 +220,9 @@ export function DataTableBlock<T>({
   tableWidth,
   naturalWidth = false,
   groupStyle = 'heading',
+  filterable = false,
+  initialFilters,
+  onFiltersChange,
   className,
 }: {
   rows: T[]
@@ -286,6 +308,12 @@ export function DataTableBlock<T>({
   naturalWidth?: boolean
   /** `heading`: a label with a dot and a count. `band`: a quiet full-width strip, for runs of rows by day. */
   groupStyle?: 'heading' | 'band'
+  /** Headings of columns with a `filterValue` open a filter menu, as Excel's AutoFilter. */
+  filterable?: boolean
+  /** Filters to start with, by column key: the values shown. */
+  initialFilters?: TableFiltersBlock
+  /** Each change of the filters, with the rows they leave (for a summary that counts what is shown). */
+  onFiltersChange?: (filters: TableFiltersBlock, shownRows: T[]) => void
   className?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -307,12 +335,27 @@ export function DataTableBlock<T>({
   const shown = useMemo(() => columns.filter(column => !(isPhone && column.hideOnPhone)), [columns, isPhone])
   useWheelScrollCaptureBlock(scrollRef, captureWheel ?? 'both', Boolean(captureWheel))
 
+  const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
+  const [filterMenu, setFilterMenu] = useState<{ key: string; anchor: DOMRect } | null>(null)
+  const filterColumns = useMemo(() => (filterable ? columns.filter((column): column is DataTableColumnBlock<T> & TableFilterColumnBlock<T> => Boolean(column.filterValue)) : []), [columns, filterable])
+  const filtered = useMemo(() => filterTableRowsBlock(rows, filterColumns, filters), [rows, filterColumns, filters])
+  const onFiltersChangeRef = useRef(onFiltersChange)
+  onFiltersChangeRef.current = onFiltersChange
+  const lastTold = useRef<T[] | null>(null)
+  useEffect(() => {
+    if (!onFiltersChangeRef.current || lastTold.current === filtered) return
+    lastTold.current = filtered
+    onFiltersChangeRef.current(filters, filtered)
+  }, [filters, filtered])
+  const closeFilterMenu = useCallback(() => setFilterMenu(null), [])
+  const activeFilters = filterColumns.filter(column => filters[column.key])
+
   const sorted = useMemo(() => {
     const column = sort ? columns.find(entry => entry.key === sort.key) : null
-    if (!sort || !column || column.sortValue === false) return rows
+    if (!sort || !column || column.sortValue === false) return filtered
     const read = column.sortValue
-    return sortTableRowsBlock(rows, row => (read ? read(row) : rawValue(row, column.key)), sort.direction)
-  }, [rows, columns, sort])
+    return sortTableRowsBlock(filtered, row => (read ? read(row) : rawValue(row, column.key)), sort.direction)
+  }, [filtered, columns, sort])
 
   const pins = Math.min(pinColumns, shown.length)
   const lefts = pins === 0 ? [] : pins === 1 ? [0] : measured
@@ -528,6 +571,26 @@ export function DataTableBlock<T>({
         {shown.map((column, index) => {
           const canSort = sortable && column.sortValue !== false
           const active = canSort && sort?.key === column.key
+          const canFilter = filterable && Boolean(column.filterValue)
+          const filterOn = canFilter && Boolean(filters[column.key])
+          const filterButton = canFilter && (
+            <button
+              type="button"
+              aria-label={`Filter by ${filterNameOf(column)}${filterOn ? ' (on)' : ''}`}
+              aria-haspopup="dialog"
+              aria-expanded={filterMenu?.key === column.key}
+              onClick={(event) => {
+                const anchor = (event.currentTarget.closest('th') ?? event.currentTarget).getBoundingClientRect()
+                setFilterMenu(current => (current?.key === column.key ? null : { key: column.key, anchor }))
+              }}
+              className={cn(
+                'ml-1 inline-flex h-5 w-5 items-center justify-center rounded align-middle hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                filterOn ? 'text-foreground' : 'text-muted-foreground/60',
+              )}
+            >
+              <Filter aria-hidden className="h-3 w-3" fill={filterOn ? 'currentColor' : 'none'} />
+            </button>
+          )
           return (
             <th
               key={column.key}
@@ -558,6 +621,7 @@ export function DataTableBlock<T>({
                     : <ArrowUpDown className="h-3 w-3 opacity-40" />}
                 </button>
               ) : column.header}
+              {filterButton}
             </th>
           )
         })}
@@ -573,8 +637,34 @@ export function DataTableBlock<T>({
   // Nothing may clip a header that sticks to the page, so the corners are rounded where they are drawn.
   const clips = !scrollsInParent && !headerSticksToPage && !bare
 
+  const menuColumn = filterMenu ? filterColumns.find(column => column.key === filterMenu.key) : undefined
+  const filterMenuDrawn = filterMenu && menuColumn && (
+    <DataTableFilterMenuBlock
+      title={filterNameOf(menuColumn)}
+      anchor={filterMenu.anchor}
+      choices={tableFilterChoicesBlock(rows, filterColumns, filters, menuColumn.key)}
+      ticked={filters[menuColumn.key] ?? null}
+      label={menuColumn.filterLabel ?? (value => value)}
+      onTick={next => setFilters(before => setTableFilterBlock(before, menuColumn.key, next, tableFilterChoicesBlock(rows, filterColumns, before, menuColumn.key).map(choice => choice.value)))}
+      onSort={sortable && menuColumn.sortValue !== false ? direction => setSort({ key: menuColumn.key, direction }) : undefined}
+      onClose={closeFilterMenu}
+      asSheet={isPhone}
+    />
+  )
+  const filterLine = activeFilters.length > 0 && (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/70 px-3.5 py-2 text-label text-muted-foreground">
+      <span>Filtered: <span className="text-foreground">{activeFilters.map(filterNameOf).join(', ')}</span></span>
+      <span aria-hidden>·</span>
+      <span className="tabular-nums">{filtered.length.toLocaleString()} of {rows.length.toLocaleString()} rows</span>
+      <span aria-hidden>·</span>
+      <button type="button" onClick={() => setFilters({})} className="font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Clear all</button>
+    </div>
+  )
+
   return (
     <div className={cn(clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK, className)}>
+      {filterLine}
+      {filterMenuDrawn}
       {headerSticksToPage && (
         <div ref={pageHeadRef} className="sticky top-0 z-[4] overflow-hidden rounded-t-panel border-b border-border/70 bg-card">
           <table {...table}>{head}</table>
@@ -596,6 +686,9 @@ export function DataTableBlock<T>({
             {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
             {drawn.slice(windowed.start, windowed.end).map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
             {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
+            {filtered.length === 0 && activeFilters.length > 0 && (
+              <tr className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match these filters.</td></tr>
+            )}
             {over && (
               <tr className="border-t border-border/70">
                 <td colSpan={width} className="py-2.5">

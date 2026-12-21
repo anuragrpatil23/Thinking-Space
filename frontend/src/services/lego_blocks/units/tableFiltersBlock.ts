@@ -1,0 +1,66 @@
+// A table's filters by column heading, as Excel's AutoFilter: for each filtered
+// column, the values whose rows are shown. A column with no entry is not
+// filtered. An empty value is '' and is listed as (Blanks). Pure, so the table
+// and its tests share it (DataTableBlock).
+
+/** By column key, the values ticked. A column absent here shows every row. */
+export type TableFiltersBlock = Readonly<Record<string, readonly string[]>>
+
+export interface TableFilterColumnBlock<T> {
+  key: string
+  filterValue: (row: T) => string | null | undefined
+}
+
+export interface TableFilterChoiceBlock {
+  /** The stored value; '' for an empty one. */
+  value: string
+  count: number
+}
+
+/** The blank value, listed as (Blanks). */
+export const TABLE_FILTER_BLANK_BLOCK = ''
+
+const valueOf = <T,>(column: TableFilterColumnBlock<T>, row: T): string => {
+  const value = column.filterValue(row)
+  return value === null || value === undefined ? TABLE_FILTER_BLANK_BLOCK : String(value).trim()
+}
+
+/** The rows every filter keeps; `except` leaves one column's filter out (for that column's own list). */
+export function filterTableRowsBlock<T>(rows: readonly T[], columns: ReadonlyArray<TableFilterColumnBlock<T>>, filters: TableFiltersBlock, except?: string): T[] {
+  const active = columns
+    .filter(column => column.key !== except && filters[column.key])
+    .map(column => ({ column, keep: new Set(filters[column.key]) }))
+  if (!active.length) return rows as T[]
+  return rows.filter(row => active.every(({ column, keep }) => keep.has(valueOf(column, row))))
+}
+
+const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+/**
+ * The values a column's list offers, with how many rows have each: only what the
+ * other columns' filters leave, as Excel does. Sorted by the stored value (so a
+ * YYYY-MM-DD day runs in date order), (Blanks) last.
+ */
+export function tableFilterChoicesBlock<T>(rows: readonly T[], columns: ReadonlyArray<TableFilterColumnBlock<T>>, filters: TableFiltersBlock, key: string): TableFilterChoiceBlock[] {
+  const column = columns.find(entry => entry.key === key)
+  if (!column) return []
+  const counts = new Map<string, number>()
+  for (const row of filterTableRowsBlock(rows, columns, filters, key)) {
+    const value = valueOf(column, row)
+    counts.set(value, (counts.get(value) ?? 0) + 1)
+  }
+  return [...counts]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => (a.value === '' ? 1 : b.value === '' ? -1 : order.compare(a.value, b.value)))
+}
+
+/**
+ * The filters after ticking or unticking in one column's list. `ticked` is what is
+ * ticked now out of `offered`; everything ticked takes the column's filter away.
+ */
+export function setTableFilterBlock(filters: TableFiltersBlock, key: string, ticked: readonly string[] | null, offered: readonly string[]): TableFiltersBlock {
+  const next = { ...filters }
+  if (ticked === null || offered.every(value => ticked.includes(value))) delete next[key]
+  else next[key] = [...ticked]
+  return next
+}

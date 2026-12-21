@@ -126,16 +126,17 @@ export default function CompareViewBlock() {
         />
       </Part>
 
-      <Part title="A long table" note="DataTableBlock with 20,000 rows: only those on screen are drawn. maxHeight keeps the header in view; click a header to sort them all.">
+      <Part title="A long table" note="DataTableBlock with 20,000 rows: only those on screen are drawn. maxHeight keeps the header in view; click a header to sort them all; filterable puts a filter in the headings with a filterValue.">
         <DataTableBlock
           rows={SPENDING}
           rowKey={entry => entry.id}
           maxHeight={420}
           dense
+          filterable
           initialSort={{ key: 'day', direction: 'desc' }}
           columns={[
-            { key: 'day', header: 'Day', sortFirst: 'desc', cell: entry => formatTabDayBlock(entry.day) },
-            { key: 'what', header: 'What' },
+            { key: 'day', header: 'Day', sortFirst: 'desc', cell: entry => formatTabDayBlock(entry.day), filterValue: entry => entry.day, filterLabel: day => formatTabDayBlock(day) },
+            { key: 'what', header: 'What', filterValue: entry => entry.what },
             { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount) },
           ]}
         />

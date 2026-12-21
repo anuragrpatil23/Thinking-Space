@@ -187,6 +187,7 @@ All on `DataTableBlock`; each is off until asked for.
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
 | change what a cell does | on the column: `onCellClick`, `span` (runs across the next ones), `blank` (in place of "—"), `sortFirst: 'desc'` |
+| filter by the headings, as Excel's AutoFilter | `filterable`, and on each column to filter by `filterValue` (the stored value; `''` or `null` is (Blanks)), `filterLabel` (how a value reads in the menu: a YYYY-MM-DD day as dd/mm/yyyy; matching stays on the stored value), `filterName` (when `header` is not plain text). The heading's filter mark opens sort, a search, (Select all) and each value with its count, listing only what the other filters leave. A line above says "Filtered: Broker · 42 of 1,617 rows · Clear all". `initialFilters` to start with; `onFiltersChange(filters, shownRows)` for a summary of what is shown. Filters are not kept when the page closes unless the tab keeps them. Only the top rows are filtered. |
 | show only the first few | `limit`, with a "Show 12 more" line |
 | set it inside a panel or sheet of your own | `bare` |
 | put runs of rows under day strips | `groupStyle="band"` |
