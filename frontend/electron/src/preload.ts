@@ -536,6 +536,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   tabMailForget: (tab: string) => ipcRenderer.invoke('tabMail:forget', tab),
   tabMailFetch: (tab: string, input: object) => ipcRenderer.invoke('tabMail:fetch', tab, input),
   tabMailMark: (tab: string, input: object) => ipcRenderer.invoke('tabMail:mark', tab, input),
+  tabMailLabels: (tab: string) => ipcRenderer.invoke('tabMail:labels', tab),
   // A tab's documents, read in main's sandboxed reader window. Passwords go in, never come out.
   tabFilesTrash: (input: { vaultRoot?: string; folder: string; paths: string[] }) => ipcRenderer.invoke('tabFiles:trash', input),
   documentUnlockPdf: (input: { vaultRoot?: string; path: string; tab?: string }) => ipcRenderer.invoke('documents:unlockPdf', input) as Promise<{ bytes: Uint8Array; openedWith: 'none' | { label: string } }>,

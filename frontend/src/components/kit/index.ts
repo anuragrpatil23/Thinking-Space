@@ -177,6 +177,7 @@ export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blo
 export { useTabMailLoginBlock, type UseTabMailLoginBlock } from '@/components/lego_blocks/hooks/useTabMailLoginBlock'
 export {
   fetchTabMailOrch,
+  listTabMailLabelsOrch,
   markTabMailOrch,
   type TabMailQueryBlock,
   type TabMailMessageBlock,

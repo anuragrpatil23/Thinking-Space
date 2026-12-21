@@ -14,6 +14,7 @@
 // Contract: docs/contracts/SECURITY.md, "A personal tab's mail".
 import { ipcMain } from 'electron';
 import { ImapFlow, type FetchMessageObject, type SearchObject } from 'imapflow';
+import { convert as htmlToText } from 'html-to-text';
 import { simpleParser } from 'mailparser';
 import {
   cleanTabMailLoginBlock,
@@ -33,7 +34,7 @@ export interface TabMailClientBlock {
   capabilities: Map<string, boolean | number>;
   connect(): Promise<void>;
   logout(): Promise<void>;
-  list(): Promise<Array<{ path: string; specialUse?: string }>>;
+  list(): Promise<Array<{ path: string; specialUse?: string; flags?: Set<string> }>>;
   mailboxOpen(path: string, options: { readOnly: boolean }): Promise<unknown>;
   search(query: SearchObject, options: { uid: true }): Promise<number[] | false | undefined>;
   fetchAll(range: number[], query: Record<string, boolean>, options: { uid: true }): Promise<FetchMessageObject[]>;
@@ -64,6 +65,8 @@ export interface TabMailFetchInputBlock {
   extensions?: string[];
   withText?: boolean;
   limit?: number;
+  /** Message ids the tab already holds: left out before anything is downloaded. */
+  skipIds?: string[];
 }
 
 export interface TabMailMessageBlock {
@@ -75,6 +78,8 @@ export interface TabMailMessageBlock {
   read: boolean;
   attachments: Array<{ name: string; type: string; bytes: Uint8Array }>;
   text?: string;
+  /** The HTML part as plain text (cells apart, rows on lines); '' when there is none. */
+  htmlText?: string;
 }
 
 export interface TabMailFetchResultBlock {
@@ -119,6 +124,24 @@ async function openMailbox(client: TabMailClientBlock, readOnly: boolean): Promi
   await client.mailboxOpen(path, { readOnly });
 }
 
+const MESSAGE_ID = /^(\d{1,25}|uid-\d{1,12})$/;
+
+/**
+ * The HTML part as text only: tables as rows and cells, no scripts, styles,
+ * images or link addresses. Some senders print a figure only here.
+ */
+export function mailHtmlAsTextBlock(html: string | false | undefined): string {
+  if (!html) return '';
+  return htmlToText(html, {
+    wordwrap: false,
+    selectors: [
+      { selector: 'a', options: { ignoreHref: true } },
+      { selector: 'img', format: 'skip' },
+      { selector: 'table', format: 'dataTable' },
+    ],
+  }).trim();
+}
+
 export function cleanTabMailFetchBlock(input: unknown): Required<Omit<TabMailFetchInputBlock, 'since'>> & { since: string | null } {
   const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const search = typeof raw.search === 'string' ? raw.search.trim() : '';
@@ -129,7 +152,9 @@ export function cleanTabMailFetchBlock(input: unknown): Required<Omit<TabMailFet
   if (extensions.length > 30 || extensions.some((ext) => !/^[a-z0-9]{1,10}$/.test(ext))) throw refuse('Extensions are short words such as "pdf".');
   const limit = raw.limit === undefined ? 200 : Number(raw.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_MESSAGES) throw refuse(`"limit" is a whole number from 1 to ${MAX_MESSAGES}.`);
-  return { search, since, unreadOnly: raw.unreadOnly === true, extensions, withText: raw.withText === true, limit };
+  const skipIds = Array.isArray(raw.skipIds) ? raw.skipIds.map(String) : [];
+  if (skipIds.length > 20_000 || skipIds.some((id) => !MESSAGE_ID.test(id))) throw refuse('"skipIds" are ids a fetch gave.');
+  return { search, since, unreadOnly: raw.unreadOnly === true, extensions, withText: raw.withText === true, limit, skipIds };
 }
 
 const idOf = (message: FetchMessageObject) => message.emailId ?? `uid-${message.uid}`;
@@ -148,9 +173,17 @@ export async function fetchTabMailBlock(login: TabMailLoginBlock, input: unknown
     if (query.unreadOnly) search.seen = false;
     if (!Object.keys(search).length) search.all = true;
     const uids = [...((await client.search(search, { uid: true })) || [])].sort((a, b) => a - b);
-    const result: TabMailFetchResultBlock = { messages: [], more: uids.length > query.limit, tooLarge: [] };
+    const result: TabMailFetchResultBlock = { messages: [], more: false, tooLarge: [] };
     if (!uids.length) return result;
-    const heads = await client.fetchAll(uids.slice(0, query.limit), { uid: true, envelope: true, internalDate: true, size: true, flags: true, labels: true, emailId: true }, { uid: true });
+    const skip = new Set(query.skipIds);
+    const headQuery = { uid: true, envelope: true, internalDate: true, size: true, flags: true, labels: true, emailId: true };
+    // Heads are small: read them all to leave out the ones the tab holds, then take the limit.
+    const fresh = skip.size ? (await client.fetchAll(uids, headQuery, { uid: true })).filter((head) => !skip.has(idOf(head))) : null;
+    const remaining = fresh ? fresh.length : uids.length;
+    result.more = remaining > query.limit;
+    const heads = fresh
+      ? fresh.sort((a, b) => a.uid - b.uid).slice(0, query.limit)
+      : await client.fetchAll(uids.slice(0, query.limit), headQuery, { uid: true });
     let total = 0;
     let filled = false;
     for (const head of heads.sort((a, b) => a.uid - b.uid)) {
@@ -177,7 +210,7 @@ export async function fetchTabMailBlock(login: TabMailLoginBlock, input: unknown
         attachments: parsed.attachments
           .filter((part) => part.filename && (!query.extensions.length || query.extensions.includes(part.filename.split('.').pop()?.toLowerCase() ?? '')))
           .map((part) => ({ name: part.filename!, type: part.contentType, bytes: new Uint8Array(part.content) })),
-        ...(query.withText ? { text: parsed.text ?? '' } : {}),
+        ...(query.withText ? { text: parsed.text ?? '', htmlText: mailHtmlAsTextBlock(parsed.html) } : {}),
       });
     }
     return result;
@@ -201,7 +234,7 @@ export function cleanTabMailLabelBlock(label: unknown): string {
 export function cleanTabMailMarkBlock(input: unknown): { ids: string[]; read: boolean | null; label: string | null } {
   const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const ids = Array.isArray(raw.ids) ? raw.ids.map(String) : [];
-  if (!ids.length || ids.length > MAX_MESSAGES || ids.some((id) => !/^(\d{1,25}|uid-\d{1,12})$/.test(id))) throw refuse('Name the messages by the ids a fetch gave.');
+  if (!ids.length || ids.length > MAX_MESSAGES || ids.some((id) => !MESSAGE_ID.test(id))) throw refuse('Name the messages by the ids a fetch gave.');
   const read = typeof raw.read === 'boolean' ? raw.read : null;
   const label = raw.label === undefined || raw.label === null ? null : cleanTabMailLabelBlock(raw.label);
   if (read === null && label === null) throw refuse('Say what to mark: read, a label, or both.');
@@ -234,6 +267,14 @@ export async function markTabMailBlock(login: TabMailLoginBlock, input: unknown,
   });
 }
 
+/** The person's own labels (or folders elsewhere): not INBOX, not the server's system ones. */
+export async function listTabMailLabelsBlock(login: TabMailLoginBlock, connect: TabMailConnectBlock = connectImap): Promise<string[]> {
+  return withClient(login, connect, async (client) => (await client.list())
+    .filter((box) => !box.specialUse && !box.flags?.has('\\Noselect') && box.path.toUpperCase() !== 'INBOX' && !/^\[gmail\]/i.test(box.path))
+    .map((box) => box.path)
+    .sort((a, b) => a.localeCompare(b)));
+}
+
 /** Proves a login by connecting with it, and keeps it only then. */
 export async function loginTabMailBlock(tab: unknown, input: unknown, connect: TabMailConnectBlock = connectImap) {
   const login = cleanTabMailLoginBlock(input);
@@ -252,5 +293,6 @@ export function registerTabMailIpcBlock(): void {
   ipcMain.handle('tabMail:login', async (_event, tab: unknown, input: unknown) => loginTabMailBlock(tab, input));
   ipcMain.handle('tabMail:forget', async (_event, tab: unknown) => forgetTabMailLoginBlock(tab));
   ipcMain.handle('tabMail:fetch', async (_event, tab: unknown, input: unknown) => fetchTabMailBlock(await savedLogin(tab), input));
+  ipcMain.handle('tabMail:labels', async (_event, tab: unknown) => listTabMailLabelsBlock(await savedLogin(tab)));
   ipcMain.handle('tabMail:mark', async (_event, tab: unknown, input: unknown) => markTabMailBlock(await savedLogin(tab), input));
 }

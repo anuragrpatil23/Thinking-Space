@@ -26,6 +26,7 @@ vi.mock('../electron/node_modules/electron/index.js', electronMock)
 import {
   cleanTabMailLabelBlock,
   fetchTabMailBlock,
+  listTabMailLabelsBlock,
   loginTabMailBlock,
   markTabMailBlock,
   type TabMailClientBlock,
@@ -53,12 +54,33 @@ const rawMail = (subject: string, attachment?: { name: string; text: string }) =
   '',
 ].join('\r\n'))
 
+// A mail whose plain part says less than its HTML part, as Amazon Pay's does.
+const htmlMail = () => Buffer.from([
+  'From: Pay <no-reply@pay.example>',
+  'Subject: Reward points added',
+  'MIME-Version: 1.0',
+  'Content-Type: multipart/alternative; boundary="a"',
+  '',
+  '--a',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  'Reward points were added to your balance.',
+  '--a',
+  'Content-Type: text/html; charset=utf-8',
+  '',
+  '<html><head><style>.x{color:red}</style><script>steal()</script></head><body><p>Reward points were added.</p>',
+  '<table><tr><td>Received:</td><td>eGift Card</td></tr><tr><td>Amount</td><td>₹54.00</td></tr></table>',
+  '<a href="https://track.example/?id=1">See details</a><img src="https://pixel.example/p.gif"></body></html>',
+  '--a--',
+  '',
+].join('\r\n'))
+
 interface FakeMessage { uid: number; emailId: string; subject: string; source: Buffer; flags: Set<string>; labels: Set<string>; size?: number }
 
 function fakeServer(options: { gmail?: boolean; refuseLogin?: boolean; messages?: FakeMessage[] } = {}) {
   const calls: string[] = []
   const messages = options.messages ?? []
-  const boxes = [{ path: 'INBOX' }, { path: '[Gmail]/All Mail', specialUse: '\\All' }, { path: 'Work/BKR' }]
+  const boxes: Array<{ path: string; specialUse?: string; flags?: Set<string> }> = [{ path: 'INBOX' }, { path: '[Gmail]', flags: new Set(['\\Noselect']) }, { path: '[Gmail]/All Mail', specialUse: '\\All' }, { path: '[Gmail]/Trash', specialUse: '\\Trash' }, { path: 'Work/BKR' }, { path: 'Work' }, { path: 'Personal/BILLS' }]
   let readOnly = true
   const client: TabMailClientBlock = {
     capabilities: new Map(options.gmail === false ? [] : [['X-GM-EXT-1', true]]),
@@ -216,5 +238,33 @@ describe('a tab\'s mail login', () => {
     for (const host of ['localhost', '127.0.0.1', 'mail.local', 'imap.gmail.com:143']) expect(() => cleanTabMailLoginBlock({ ...LOGIN, host }), host).toThrow()
     expect(() => cleanTabMailLoginBlock({ ...LOGIN, address: 'not an address' })).toThrow()
     expect(cleanTabMailLoginBlock({ address: 'a@b.co', password: 'x' }).host).toBe('imap.gmail.com')
+  })
+})
+
+describe('a mail\'s text, and what the tab already holds', () => {
+  it('gives the HTML part as text, with a figure the plain part leaves out, and no script, style or links', async () => {
+    const server = fakeServer({ messages: [{ uid: 3, emailId: '3003', subject: 'Reward points added', source: htmlMail(), flags: new Set(), labels: new Set() }] })
+    const [message] = (await fetchTabMailBlock(LOGIN, { withText: true }, server.connect)).messages
+    expect(message.text).not.toContain('54.00')
+    expect(message.htmlText).toMatch(/Amount\s+₹54\.00/)
+    expect(message.htmlText).toMatch(/Received:\s+eGift Card/)
+    for (const left of ['steal', 'color:red', 'track.example', 'pixel.example']) expect(message.htmlText).not.toContain(left)
+  })
+
+  it('gives htmlText blank for a mail with only a plain part', async () => {
+    const [message] = (await fetchTabMailBlock(LOGIN, { withText: true }, fakeServer({ messages: mailbox() }).connect)).messages
+    expect(message.htmlText).toBe('')
+  })
+
+  it('leaves out messages the tab holds before downloading, and counts more from what is left', async () => {
+    const server = fakeServer({ messages: mailbox() })
+    const result = await fetchTabMailBlock(LOGIN, { skipIds: ['1001', '1003'], limit: 1 }, server.connect)
+    expect(result.messages.map(m => m.id)).toEqual(['1002'])
+    expect(result.more).toBe(false)
+    await expect(fetchTabMailBlock(LOGIN, { skipIds: ['1 OR ALL'] }, server.connect)).rejects.toThrow('skipIds')
+  })
+
+  it('lists the person\'s own labels, not INBOX or the system ones', async () => {
+    expect(await listTabMailLabelsBlock(LOGIN, fakeServer().connect)).toEqual(['Personal/BILLS', 'Work', 'Work/BKR'])
   })
 })

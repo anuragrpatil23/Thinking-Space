@@ -25,6 +25,8 @@ export interface TabMailQueryBlock {
   withText?: boolean
   /** At most this many messages, oldest first (default 200, at most 500). */
   limit?: number
+  /** Ids of messages the tab already holds: left out before anything is downloaded, so a mail two searches find comes once. */
+  skipIds?: string[]
 }
 
 export interface TabMailMessageBlock {
@@ -39,6 +41,8 @@ export interface TabMailMessageBlock {
   read: boolean
   attachments: Array<{ name: string; type: string; bytes: Uint8Array }>
   text?: string
+  /** With `withText`: the HTML part as plain text (cells apart, rows on lines), for figures some senders print only there. '' when there is none. */
+  htmlText?: string
 }
 
 export interface TabMailFetchBlock {
@@ -54,6 +58,7 @@ interface MailBridge {
   tabMailLogin?(tab: string, input: { address: string; password: string; host?: string }): Promise<TabMailStatusBlock>
   tabMailForget?(tab: string): Promise<TabMailStatusBlock>
   tabMailFetch?(tab: string, input: TabMailQueryBlock): Promise<TabMailFetchBlock>
+  tabMailLabels?(tab: string): Promise<string[]>
   tabMailMark?(tab: string, input: { ids: string[]; read?: boolean; label?: string }): Promise<{ marked: string[]; missing: string[] }>
 }
 
@@ -100,6 +105,15 @@ export async function fetchTabMailOrch(tab: string, query: TabMailQueryBlock = {
       attachments: message.attachments.map(file => ({ ...file, bytes: file.bytes instanceof Uint8Array ? file.bytes : new Uint8Array(file.bytes) })),
     })),
   }
+}
+
+/**
+ * The mailbox's labels the person made (folders, on a server that is not Gmail), sorted: not
+ * INBOX, not the system ones. Ask at each fetch to search every label under a parent
+ * (`Work/…`), so a label the person adds is found with no change anywhere.
+ */
+export async function listTabMailLabelsOrch(tab: string): Promise<string[]> {
+  return needBridge().tabMailLabels(tab)
 }
 
 /**
