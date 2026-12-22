@@ -11,8 +11,8 @@ export default definePersonalTabBlock({
   order: 900,
   example: {
     who: 'For anyone who learns by asking people: a student, a journalist, a researcher. See who stands behind every sentence you write.',
-    folder: 'Examples/Interviews',
+    folder: 'Example-tabs/Interviews',
     files: () => import('./exampleFilesBlock'),
   },
-  dataFolders: [{ path: 'Examples/Interviews', indexed: false }],
+  dataFolders: [{ path: 'Example-tabs/Interviews', indexed: false }],
 })

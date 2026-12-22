@@ -2,7 +2,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 
 // What is kept, and where:
 //
-//   Examples/Past papers/
+//   Example-tabs/Past papers/
 //     courses/….md      one note per exam: when it is, the mark you want, how long an evening is
 //     topics/….md       one note per topic, with your own notes on it as its text
 //     papers/….md       one note per past paper: its year and its PDF
@@ -14,7 +14,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 // November is what tells you, in January, that you no longer do.
 
 export const TAB = 'example-past-papers'
-export const FOLDER = 'Examples/Past papers'
+export const FOLDER = 'Example-tabs/Past papers'
 export const FILES = `${FOLDER}/files`
 
 export const courses = defineTabCollectionOrch({

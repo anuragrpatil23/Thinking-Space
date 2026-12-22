@@ -12,7 +12,7 @@ They are in `frontend/src/personal_extension/example-tabs/`. To build a tab, cop
 
 ## What trying one does
 
-- **Try it** writes the example's made-up files into its own vault folder, such as `Examples/Interviews/`, then puts the tab on this device's side rail. A file already there is left as it is. The folder is kept out of search.
+- **Try it** writes the example's made-up files into its own vault folder, such as `Example-tabs/Interviews/`, then puts the tab on this device's side rail. A file already there is left as it is. The folder is kept out of search.
 - **Remove** takes the tab off the rail and asks about the files. It deletes only files that are still exactly as they were written (it keeps a fingerprint of each in the folder's `example-files.json`). A file the person changed or added stays, and the question says so before anything goes.
 - On an iPhone or iPad the emptied folders are left, because there a folder that looks empty may hold files iCloud has not brought down.
 - Which examples are shown is this device's own choice. The app loads again after either button: its list of tabs is put together once, at the start.
@@ -35,10 +35,10 @@ A folder in `example-tabs/` whose id begins with `example-`, with this in `tab.t
 ```ts
 example: {
   who: 'For a founder with customers. It remembers who asked for what…', // the card's one line
-  folder: 'Examples/Asked for',                                          // always inside Examples/
+  folder: 'Example-tabs/Asked for',                                          // always inside Example-tabs/
   files: () => import('./exampleFilesBlock'),                            // default export: (today) => ExampleFileBlock[]
 },
-dataFolders: [{ path: 'Examples/Asked for', indexed: false }],
+dataFolders: [{ path: 'Example-tabs/Asked for', indexed: false }],
 ```
 
 Then its two pictures, `picture.webp` and `picture-dark.webp` (1060 × 639, the tab itself without the app's rail and top bar). To see it while building, `npm run look -- tab/example-… --samples` ([verify-a-change.md](../workflows/verify-a-change.md)).

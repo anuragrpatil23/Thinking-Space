@@ -30,6 +30,18 @@ describe('deleting a path in the vault', () => {
     await deletePathBlock(join(dir, 'one.md'), false)
     expect(existsSync(join(dir, 'empty')) || existsSync(join(dir, 'one.md'))).toBe(false)
   })
+  it("without `recursive`, a folder holding only Finder's .DS_Store is empty; with anything beside it, it is not", async () => {
+    mkdirSync(join(dir, 'shown'))
+    writeFileSync(join(dir, 'shown', '.DS_Store'), 'finder')
+    await deletePathBlock(join(dir, 'shown'), false)
+    expect(existsSync(join(dir, 'shown'))).toBe(false)
+    mkdirSync(join(dir, 'kept'))
+    writeFileSync(join(dir, 'kept', '.DS_Store'), 'finder')
+    writeFileSync(join(dir, 'kept', 'mine.md'), 'mine')
+    await expect(deletePathBlock(join(dir, 'kept'), false)).rejects.toThrow()
+    expect(readFileSync(join(dir, 'kept', 'mine.md'), 'utf8')).toBe('mine')
+    expect(existsSync(join(dir, 'kept', '.DS_Store'))).toBe(true)
+  })
   it('of a link removes the link, never what it points at', async () => {
     mkdirSync(join(dir, 'real'))
     writeFileSync(join(dir, 'real', 'mine.md'), 'mine')

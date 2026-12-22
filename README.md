@@ -18,10 +18,23 @@ You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy
 
 - **Your own copy.** The app is built from source on your computer. You can change any part of it, and go back to the previous build if you don't like the change. It can have [its own name and icon](docs/reference/APP-IDENTITY.md) too: "Maya's Desk, built on Thinking Space platform".
 - **Your files.** Your notes are plain Markdown files in a folder you choose, which the app calls your vault. Any editor can open them, with or without this app.
+
+  <p align="center">
+    <img src="docs/screenshots/new-note.jpg" alt="The new note screen, with a note half written" width="900" />
+    <br />
+    <em>Writing a new note. It is a Markdown file, saved to your folder as you type.</em>
+  </p>
+
 - **Tabs made for you.** A personal tab is a page built for one thing you do, with its own icon on the side: a reading list, a training log, a research project. You or your agent build it from [the kit](docs/personal-tabs/README.md), the same pieces the app is made of. What you put in it is saved as files in your vault.
 - **A space for each part of your life.** Thinking Space profiles keep work and home apart in the desktop app. Each has its own folder, windows and sign-ins.
 - **AI on your own computer.** Connect a model running on your machine, with Ollama, LM Studio or MLX, and what you ask it stays there. You can also use Claude or OpenAI with your own account or key.
 - **Mac, iPhone and iPad.** The same app and the same tabs, on the same files. There is a Windows app too.
+
+<p align="center">
+  <img src="docs/screenshots/home-canvas.jpg" alt="The Home canvas: a drawing, a note, a web page and a few short notes laid out on a board" width="900" />
+  <br />
+  <em>Home is a canvas. Put notes, drawings and web pages on it, next to what you are thinking.</em>
+</p>
 
 ## Personal tabs
 

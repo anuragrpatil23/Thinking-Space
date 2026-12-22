@@ -2,7 +2,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 
 // What is kept, and where:
 //
-//   Examples/Asked for/
+//   Example-tabs/Asked for/
 //     requests/….md     one note per thing people asked for: where it stands, and what you think of it
 //     people/….md       one note per person: where they work, how to reach them, whether they left
 //     voices.csv        a line each time somebody asked: who, when, where, in their own words, and
@@ -11,7 +11,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 // Counts are never kept. Forty-one requests from fourteen people is read from the lines each time.
 
 export const TAB = 'example-asked-for'
-export const FOLDER = 'Examples/Asked for'
+export const FOLDER = 'Example-tabs/Asked for'
 
 export const STATES = ['open', 'building', 'shipped', 'not-now'] as const
 export const STATE_NAMES: Record<(typeof STATES)[number], string> = { open: 'Not decided', building: 'Being built', shipped: 'Shipped', 'not-now': 'Not now' }

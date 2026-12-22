@@ -14,8 +14,8 @@ export default definePersonalTabBlock({
   order: 901,
   example: {
     who: 'For a founder with customers. It remembers who asked for what, in their own words, and tells you whom to write to on the day you ship it.',
-    folder: 'Examples/Asked for',
+    folder: 'Example-tabs/Asked for',
     files: () => import('./exampleFilesBlock'),
   },
-  dataFolders: [{ path: 'Examples/Asked for', indexed: false }],
+  dataFolders: [{ path: 'Example-tabs/Asked for', indexed: false }],
 })
