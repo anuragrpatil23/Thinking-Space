@@ -107,10 +107,12 @@ If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings 
    ```tsx
    // kit-candidate: a five-star rating input
    ```
-   `npm run tabs:check` lists every candidate at the end of its run.
+   `npm run tabs:check` lists every candidate at the end of its run. Once the tab works, follow
+   [request-a-kit-piece.md](../workflows/request-a-kit-piece.md): it decides whether other people's
+   tabs could use the piece, and how to ask for it in the app's public issues.
 5. If a rule must be broken on one line (the piece needs a raw `<canvas>`, say), put `// kit-exception: <why>` on that line or the one above. An exception without a reason fails the check.
 
-Working in the app's own repository (not a person's tabs)? When two tabs carry the same candidate, move it into the kit: [KIT.md](KIT.md#adding-a-piece-to-the-kit). That is how the kit grows from what tabs actually needed.
+Working in the app's own repository (not a person's tabs)? Move a candidate into the kit when it is general ([KIT.md](KIT.md#adding-a-piece-to-the-kit)); do not wait for a second tab to carry it, because other people's tabs cannot be seen from here. That is how the kit grows from what tabs actually needed.
 
 ## Starting from an artifact or another app
 
@@ -128,4 +130,4 @@ Two things an artifact has that a tab does differently:
 - Run a timer in the background ([ENERGY.md](../contracts/ENERGY.md)).
 - Appear in the iPhone app's own rail yet: that list is fixed in the native code. On the iPhone a tab is reached from search until the rail is made to take them.
 
-If the person needs one of these, say so plainly; it is a change to the app, not a tab.
+If the person needs one of these, say so plainly; it is a change to the app, not a tab. If other people would need it too, [ask for it](../workflows/request-a-kit-piece.md).
