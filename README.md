@@ -1,61 +1,74 @@
 # Thinking Space
 
-A good base that your AI agent turns into your own tool.
+A place to think, that you make your own.
 
 [![License: AGPL-3.0 (non-commercial)](https://img.shields.io/badge/License-AGPL--3.0%20(non--commercial)-blue.svg)](LICENSE)
 
-## What this is
+Thinking Space is an app for writing, reading, drawing and connecting ideas, over a folder of plain files that belong to you.
 
-Everyone goes about work and creative thinking differently, and the tools that can support people are just as different too. Nobody could guess them all and ship them in one app. The usual solution to this problem is a lot of plugins and extensions, and waiting for features in a product you love. But your agent can build the ones you want, as long as it has something good to start from.
+Everyone thinks differently, so it is also a platform. You start with a good app and build the rest: you say what you want in plain words, and your AI agent makes it in your own copy, on your own computer.
 
-Thinking Space is a good base for that. It's an app that sits on a folder of plain files that you own, and comes with a good set of core functions: a robust file layer, optimized cache and search, a strong editor and a set of readers, a UI kit and data hooks, a CLI, a model layer, the ability to show what you worked on with your agents, and a secure runtime. It's written so that an agent can change it. You can tell your agent what you want and it can build that tool in the app for you.
+You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy), or [download the app](#download) and try it first.
 
-## Making it yours
+<p align="center">
+  <img src="docs/screenshots/personal-tab.jpg" alt="A reading list built as a personal tab" width="900" />
+  <br />
+  <em>A personal tab: a reading list, one of the samples that come with the app. Each book is a plain file.</em>
+</p>
 
-You need the app's source on your computer, and [your agent can set that up](#start-from-source). Then open that folder in Claude Code, or whichever coding agent you use, and tell it what you want. Something like the language you're learning, built from the sentences you actually got wrong, or a workflow that could benefit from a UI rather than a bunch of different files all over the place.
+## What you get
 
-The agent follows a guide that comes with the app. It asks you a question or two, builds the tab, and shows it to you on screen before it says it's done. You never have to look at the code.
+- **Your own copy.** The app is built from source on your computer. You can change any part of it, and go back to the previous build if you don't like the change.
+- **Your files.** Your notes are plain Markdown files in a folder you choose, which the app calls your vault. Any editor can open them, with or without this app.
+- **Tabs made for you.** A personal tab is a page built for one thing you do, with its own icon on the side: a reading list, a training log, a research project. You or your agent build it from [the kit](docs/personal-tabs/README.md), the same pieces the app is made of. What you put in it is saved as files in your vault.
+- **A space for each part of your life.** Thinking Space profiles keep work and home apart in the desktop app. Each has its own folder, windows and sign-ins.
+- **AI on your own computer.** Connect a model running on your machine, with Ollama, LM Studio or MLX, and what you ask it stays there. You can also use Claude or OpenAI with your own account or key.
+- **Mac, iPhone and iPad.** The same app and the same tabs, on the same files. There is a Windows app too.
 
-Your tab gets its own icon on the side, and it's made from the same pieces as the rest of the app, so it looks like it belongs there. What you put in it is saved as Markdown and CSV files in your folder, and any editor can open them, with or without this app. The code for your tab goes in a git repository of your own, which means updating the app never touches what you built.
+Coming next: your copy will be able to have its own name and icon.
 
-There are four small sample tabs if you want to look at some first. Turn them on in Settings, Developer, Show sample tabs.
+## Where AI fits
 
-You can change the app itself too. Your agent makes a copy of the source that belongs to you, changes it, and installs the new build in a couple of minutes. The previous build is kept, so if you don't like the change you can go back.
+Thinking Space is a place to think. AI is not the point of it, and you can use it with none.
 
-## Why plain files
+But everything in it is a plain file, so any AI can read what you wrote and write next to it. Working together needs no special feature. What you work out is kept in your files, so the next session starts where the last one ended.
 
-You can read a file and so can your agent, and neither of you needs anything in between. The files are yours, they sync with whatever you already use, and a text file you save today will still open long after this app is gone.
+Anything more is a tab you can build. If you run several AI agents, for example, a page to keep an eye on them is a personal tab like any other.
 
-The other reason is that what you and your agent work out gets kept. The notes, the decisions, and which session touched what are all in the folder, so the next session can start from where the last one ended.
+<p align="center">
+  <img src="docs/screenshots/note.jpg" alt="A folder of notes, with one open" width="900" />
+  <br />
+  <em>Your folder on the left, a note on the right</em>
+</p>
+
+## Set up your own copy
+
+You need a Mac and a coding agent, such as Claude Code. Paste this to it:
+
+> Clone https://github.com/anuragrpatil23/Thinking-Space (a plain clone, not a fork) and read CLAUDE.md. I don't code. Set up my own copy of the app, then build me a personal tab for …
+
+Finish the sentence with something you actually do. The first setup takes about 15 to 30 minutes and a few GB of space. Your agent does the work, asks you a question or two, and tells you before anything needs your password. After that, a change takes a few minutes.
+
+The app builds for Windows and Linux too, but these steps are written for a Mac.
+
+Your tab's code goes in a private repository of your own, so updating the app never touches what you built.
+
+The steps your agent follows are in [Set up a person's own copy](docs/workflows/set-up-a-persons-copy.md) and [Build a personal tab](docs/workflows/build-a-personal-tab.md).
+
+**Want ideas first?** See [the example tabs](docs/personal-tabs/STARTERS.md). To try them in the app, open Settings, Advanced, and turn on Show sample tabs. A gallery of fuller examples is being made.
 
 ## Download
 
 - macOS (Apple Silicon): [Thinking Space 2.10.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-arm64.dmg)
 - macOS (Intel): [Thinking Space 2.10.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-x64.dmg)
 - Windows (x64): [Thinking Space 2.10.0 x64 Setup](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space.Setup.2.10.0-x64.exe)
-- iPhone and iPad: there is an iOS app, but it is not distributed yet. It builds from source with Xcode.
+- iPhone and iPad: not in the App Store yet. [Build it from your own copy](docs/workflows/build-ios.md) with Xcode, on a Mac.
 - Everything else: [GitHub Releases](https://github.com/anuragrpatil23/Thinking-Space/releases)
 
-The download is enough to use what's already there. To build tabs or change the app, your agent needs the source.
-
-## Start from source
-
-The easy way is to let your agent do it. Paste this into Claude Code or any coding agent:
-
-> Clone https://github.com/anuragrpatil23/Thinking-Space, read CLAUDE.md, then run `./build.sh install` and `./build.sh dev` and tell me when it is up.
-
-Every agent starts at `CLAUDE.md`. It points the agent to the right guide for whatever you asked for. If you don't code, just say so, and the agent will follow [the guide for that](docs/workflows/README.md).
-
-### Want it to do something just for you?
-
-That's a personal tab: your own page in the app, with its own icon. Don't fork the repository for it. Paste this instead:
-
-> Clone https://github.com/anuragrpatil23/Thinking-Space (a plain clone, not a fork), read CLAUDE.md, and build me a personal tab for …
-
-The tab's code goes in a private repository of your own, inside the clone at `frontend/src/personal_extension/my-tabs/`. The app's code stays exactly as it is, so updating is a plain pull and never fights with your tab.
+The download is the app as it comes. To add tabs or change it, [set up your own copy](#set-up-your-own-copy).
 
 <details>
-<summary>Doing it by hand</summary>
+<summary>Setting it up by hand</summary>
 
 You need [Node.js](https://nodejs.org/) 22 or newer.
 
@@ -75,33 +88,19 @@ cd Thinking-Space
 
 </details>
 
-## What it looks like
-
-<p align="center">
-  <img src="docs/screenshots/home-dashboard.jpg" alt="The home canvas" width="900" />
-  <br />
-  <em>Home, with what you and your agents did by project and by day</em>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/explorer-workspace.jpg" alt="The explorer and a note" width="900" />
-  <br />
-  <em>The folder on the left, a note on the right</em>
-</p>
-
 ## How it's built
 
-Your notes are Markdown files with a few lines of metadata at the top. There's no database and no server. The app keeps a cache so it's fast, and it can always rebuild that cache from your files.
+Your notes are Markdown files with a few lines of metadata at the top. There's no database, and no server of ours: nothing you write goes through one. The app keeps a cache so it's fast, and it can always rebuild that cache from your files.
 
 The app can only touch the folder you chose. The part that shows your notes is sandboxed, and every file operation goes through a guarded process. On a Mac it asks for permission to that one folder.
 
-The code is laid out so an agent can find its way around. There's [one guide for each kind of job](docs/workflows/README.md) and [a short file for each area](docs/reference/blocks/README.md) on why the code is the way it is. Checks fail when the docs and the code stop matching. Tabs are built from [one shared kit](docs/personal-tabs/README.md) and nothing else, and that's why they look and behave like the rest of the app.
+The code is laid out so an agent can find its way around. There's [one guide for each kind of job](docs/workflows/README.md) and [a short file for each area](docs/reference/blocks/README.md) on why the code is the way it is. Checks fail when the docs and the code stop matching. Tabs are built from [one shared kit](docs/personal-tabs/README.md), so they look and behave like the rest of the app.
 
 It uses React, TypeScript and Vite, Electron on the desktop, Capacitor on iOS, CodeMirror for editing and Excalidraw for drawing.
 
 ## Contributing
 
-This is for changing the app for everyone. For something only you want, build a [personal tab](#want-it-to-do-something-just-for-you) instead; that needs no fork.
+This is for changing the app for everyone. For something only you want, build a [personal tab](#set-up-your-own-copy) instead; that needs no fork.
 
 Most of this repository was written by an agent, and that's the easiest way to change it too. Fork it, point your agent at `CLAUDE.md`, make the change, and open a pull request.
 

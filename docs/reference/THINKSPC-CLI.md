@@ -109,7 +109,7 @@ Active multi-agent operations run in the vault-native organizer workspace at `li
 
 **After work:** mark task state in the organizer; handoffs (`handoff.create`) are recommended when work is incomplete at session end.
 
-**Every task completion should answer:** which pillar(s) improved, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
+**Every task completion should answer:** how it makes this a better place to think or a better base to build on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
 Node pattern:
 - Program `development (agent operations)` — active implementation tasks/plans/runs.
