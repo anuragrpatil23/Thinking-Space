@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties, type MutableRefObject } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import { Loader2 } from 'lucide-react'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
@@ -179,6 +180,7 @@ export default function AppRoutesBlock({
               }
             />
             <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
+            <Route path="*" element={<UnknownAddressBlock />} />
           </Routes>
           </Suspense>
         )}
