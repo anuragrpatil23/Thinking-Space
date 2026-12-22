@@ -4,7 +4,7 @@ final class DrawerHeaderState: ObservableObject {
     @Published var sectionLabel: String
     @Published var title: String
 
-    init(sectionLabel: String = "Menu", title: String = "Thinking Space") {
+    init(sectionLabel: String = "Menu", title: String = TopChromeState.appDisplayName) {
         self.sectionLabel = sectionLabel
         self.title = title
     }

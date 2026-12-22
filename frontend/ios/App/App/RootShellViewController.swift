@@ -29,7 +29,7 @@ final class RootShellViewController: UIViewController {
     // MARK: - Rail / drawer state
 
     private let railState = RailState()
-    private let railHeaderState = DrawerHeaderState(sectionLabel: "Menu", title: "Thinking Space")
+    private let railHeaderState = DrawerHeaderState(sectionLabel: "Menu", title: TopChromeState.appDisplayName)
 
     private lazy var railHostingVC = UIHostingController(
         rootView: RailView(

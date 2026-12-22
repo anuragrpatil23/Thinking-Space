@@ -219,6 +219,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'advanced', label: 'Change the app itself', words: 'developer edit mode source build' },
   { page: 'advanced', label: 'Reset this device', words: 'clear cache sign out start over' },
   { page: 'about', label: 'Version', words: 'versions about build electron' },
+  { page: 'about', label: 'Name and icon', words: 'rename app name logo dock home screen' },
 ]
 
 function foldBlock(text: string): string {

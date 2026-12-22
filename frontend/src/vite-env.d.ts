@@ -9,6 +9,9 @@ declare module 'virtual:model-diagram-engine' {
 interface ImportMetaEnv {
   /** 'true' in the static GitHub Pages build (vite.config.ts). */
   readonly VITE_HASH_ROUTER?: string
+  /** This copy's own name and icon file, '' without them (appIdentityPlugin.ts). */
+  readonly VITE_APP_NAME?: string
+  readonly VITE_APP_ICON?: string
 }
 
 // File System Access API types (Chromium-only, not in lib.dom yet)

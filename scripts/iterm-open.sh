@@ -10,6 +10,8 @@ set -euo pipefail
 file="${1:-}"
 [ -n "$file" ] && [ -e "$file" ] || exit 0
 
+# This copy's bundle id, written down by the ship scripts (docs/reference/APP-IDENTITY.md).
+BUNDLE_ID="$(plutil -extract bundleId raw -o - "$HOME/.thinking-space/app-identity.json" 2>/dev/null || echo com.anurag.thinking-space)"
 VAULT_ROOT_FILE="$HOME/Library/Application Support/thinking-space/state/vault-root.json"
 vault_root="$(plutil -extract vaultRoot raw -o - "$VAULT_ROOT_FILE" 2>/dev/null || true)"
 
@@ -19,13 +21,13 @@ if [ -n "$vault_root" ] && [ -d "$vault_root" ] && [ -f "$file" ]; then
   rel="${real_file#"$real_root"/}"
   # Inside the vault, and not under a dot-folder (.git, .obsidian, …).
   if [ "$rel" != "$real_file" ] && [[ "/$rel" != */.* ]]; then
-    exec open -b com.anurag.thinking-space "$real_file"
+    exec open -b "$BUNDLE_ID" "$real_file"
   fi
 fi
 
 # Markdown outside the vault opens in the app as a single granted file.
 case "$file" in
-  *.md|*.MD|*.markdown) [ -f "$file" ] && exec open -b com.anurag.thinking-space "$file" ;;
+  *.md|*.MD|*.markdown) [ -f "$file" ] && exec open -b "$BUNDLE_ID" "$file" ;;
 esac
 
 exec open "$file"

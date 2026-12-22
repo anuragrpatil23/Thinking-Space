@@ -4,6 +4,7 @@ import {
   useCanvasThemeBlock,
   type CanvasThemeTokens,
 } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
+import { APP_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { quoteForDay } from '@/services/lego_blocks/units/breakQuotesBlock'
 
 interface HomeWelcomeBlockProps {
@@ -66,7 +67,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
           margin: 0,
         }}
       >
-        Thinking Space
+        {APP_NAME_BLOCK}
       </p>
       <h1
         className={stage ? 'ltm-home-title' : undefined}

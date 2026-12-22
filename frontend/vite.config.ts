@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { appIdentityPlugin } from './appIdentityPlugin'
 import { modelDiagramEnginePlugin } from './modelDiagramEnginePlugin'
 
 // Electron and Capacitor builds use relative paths so assets load from the app dir.
@@ -65,6 +66,7 @@ export default defineConfig({
       },
     },
     modelDiagramEnginePlugin(),
+    appIdentityPlugin({ off: isPagesBuild }),
     isPagesBuild && {
       name: 'thinking-space-pages-csp',
       transformIndexHtml: () => [
