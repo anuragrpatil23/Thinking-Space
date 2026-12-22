@@ -80,6 +80,7 @@ export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/unit
 // ── Marking words, writing by hand ──
 export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'
 export { findTextPassageBlock, type TextRangeBlock } from '@/services/lego_blocks/units/textMarksBlock'
+export { nearestTextBlock, type NearestTextChoiceBlock } from '@/services/lego_blocks/units/nearestTextBlock'
 export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
 export { InkSheetBlock } from '@/components/lego_blocks/integrations/InkSheetBlock'
 export type { InkSheetStrokeBlock } from '@/services/lego_blocks/units/inkSheetBlock'
@@ -158,6 +159,7 @@ export {
   appendTabLogRowsOrch,
   loadTabRecordsOrch,
   loadTabThingsOrch,
+  addTabRecordOrch,
   updateTabRecordOrch,
   updateTabLogRowOrch,
   loadTabSettingsOrch,

@@ -1,4 +1,4 @@
-import { formatTabDayBlock } from '@/components/kit'
+import { formatTabDayBlock, nearestTextBlock } from '@/components/kit'
 import type { Person, Request, Voice } from './askedBlock'
 
 // What the pages work out from the lines: who asked, who still has to be told, and what to say.
@@ -67,22 +67,8 @@ export function replyFor(voice: Voice, name: string, request: Request): string {
   return `Hi ${firstName(name)},\n\n${when}: “${voice.quote.trim()}”\n\n${request.title} went live${request.shipped ? ` on ${formatTabDayBlock(request.shipped)}` : ''}. Tell me if it does not do what you needed.`
 }
 
-const WORD = /[\p{L}\p{N}]{3,}/gu
-const COMMON = new Set('the and for you your our can could would have has had with from that this they them are was were but not any all one two there when ask need want only able show say time new what who how get got just like into out about please thanks hello app gym members member'.split(' '))
-const stem = (word: string) => word.replace(/(ing|ed|es|s)$/, '')
-const wordsOf = (text: string) => new Set((text.toLowerCase().match(WORD) ?? []).filter(word => !COMMON.has(word)).map(stem))
-
 /** The request its words are nearest to, judged by what everybody else who asked for it wrote. */
 export function nearest(text: string, requests: Request[], voices: Voice[]): Request | null {
-  const said = wordsOf(text)
-  // A word that is in every request tells nothing; one that is in a single request tells most.
-  const held = requests.map(request => ({ request, title: wordsOf(request.title), words: wordsOf([request.title, ...asksFor(request.id, voices).map(voice => voice.quote)].join(' ')) }))
-  const weight = (word: string) => 1 / Math.max(1, held.filter(entry => entry.words.has(word)).length)
-  const scored = held.map(({ request, title, words }) => ({
-    request,
-    shared: [...said].filter(word => words.has(word)).length,
-    score: [...said].reduce((sum, word) => sum + (title.has(word) ? 2 * weight(word) : words.has(word) ? weight(word) : 0), 0),
-  })).sort((a, b) => b.score - a.score)
-  // One word in common is a coincidence, and two requests as near as each other are no answer.
-  return scored[0] && scored[0].shared >= 2 && scored[0].score > (scored[1]?.score ?? 0) * 1.2 ? scored[0].request : null
+  const id = nearestTextBlock(text, requests.map(request => ({ id: request.id, title: request.title, texts: asksFor(request.id, voices).map(voice => voice.quote) })))
+  return requests.find(request => request.id === id) ?? null
 }

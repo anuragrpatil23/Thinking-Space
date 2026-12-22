@@ -168,15 +168,17 @@ async function openSession(opts) {
   const close = async () => { await browser.close(); own?.stop() }
   try {
     await page.goto(`${base}/`)
-    // --add-files FILE.json: more made-up files ({ "path": "text", ... }) on top of the fixture, such as a
+    // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a
     // private tab's folder, which the public fixture must not name.
-    const extra = opts.addFiles ? Object.entries(JSON.parse(readFileSync(opts.addFiles, 'utf8'))).map(([path, text]) => ({ path, text })) : []
+    const extra = opts.addFiles ? Object.entries(JSON.parse(readFileSync(opts.addFiles, 'utf8'))).map(([path, text]) => (typeof text === 'string' ? { path, text } : { path, ...text })) : []
     const files = [...makeFixtureVault(opts.vault), ...extra]
     const started = Date.now()
     await seedVault(page, files)
     // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
     // --references: those, and the reference tabs, which no build lists at all.
     if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-kit-gallery'])))
+    // The app follows the hour of the day, not the system, unless told.
+    if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
   } catch (error) {
     await close()
