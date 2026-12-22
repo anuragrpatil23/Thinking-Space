@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import {
   Reply,
   ThumbsDown,
@@ -286,15 +286,6 @@ export default function NodeDetailPanelBlock({
     setNoteBodyDraft(sourceNoteBody)
     setNoteBodySaving(false)
   }, [node.uuid, sourceNoteBody])
-
-  // Close on Escape
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [onClose])
 
   const commitRename = useCallback(async () => {
     const next = titleDraft.replace(/\s+/g, ' ').trim()
@@ -604,8 +595,8 @@ export default function NodeDetailPanelBlock({
 
   if (typeof document === 'undefined') return null
 
-  return createPortal(
-    <>
+  return (
+    <OverlaySurfaceBlock layer={121} onClose={onClose}>
       {/* Backdrop */}
       <div
         className="fixed inset-0 z-[120] ltm-scrim"
@@ -1087,7 +1078,6 @@ export default function NodeDetailPanelBlock({
 
         </div>
       </div>
-    </>,
-    document.body,
+    </OverlaySurfaceBlock>
   )
 }

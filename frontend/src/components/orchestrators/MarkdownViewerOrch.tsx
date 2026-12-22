@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
 import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -68,7 +69,7 @@ function MarkdownSideSheet({
   )
 
   return (
-    <>
+    <OverlaySurfaceBlock layer={50} onClose={onClose} inPlace>
       <div
         className="fixed inset-0 z-50 ltm-scrim"
         onClick={onClose}
@@ -93,7 +94,7 @@ function MarkdownSideSheet({
           className="h-full"
         />
       </div>
-    </>
+    </OverlaySurfaceBlock>
   )
 }
 
@@ -123,18 +124,6 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     setOnSaved(undefined)
     setWriting(false)
   }, [])
-
-  useEffect(() => {
-    if (!currentPath) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const target = e.target
-      if (target instanceof Element && target.closest('[data-prevent-sheet-escape="true"]')) return
-      closeFile()
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [closeFile, currentPath])
 
   useEffect(() => {
     if (!currentPath) return

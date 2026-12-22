@@ -60,7 +60,6 @@ export default function AppTopBarBlock({
   topChromePaddingRight,
   topChromeRightAnchorInset,
   topChromeRightWidth,
-  updateSyncPanelAnchor,
   useNativeTopChrome,
   workspaceTabItems,
 }: {
@@ -101,7 +100,6 @@ export default function AppTopBarBlock({
   topChromePaddingRight: number
   topChromeRightAnchorInset: number
   topChromeRightWidth: number
-  updateSyncPanelAnchor: () => void
   useNativeTopChrome: boolean
   workspaceTabItems: AppWorkspaceTabBlockModel[]
 }) {
@@ -262,10 +260,7 @@ export default function AppTopBarBlock({
           <button
             type="button"
             ref={syncToggleButtonRef}
-            onClick={() => {
-              updateSyncPanelAnchor()
-              setSyncPanelOpen(prev => !prev)
-            }}
+            onClick={() => setSyncPanelOpen(prev => !prev)}
             className="ltm-top-chrome-capsule ltm-motion-fast relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
             aria-label="Menu"
             title="Menu"

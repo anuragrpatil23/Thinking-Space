@@ -115,7 +115,7 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
 
 export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline, sub, progress, stop, tabs, action, rows = [], notices = [], recent, children }: {
   /** From SyncLineBlock's `sheet` */
-  anchor: DOMRect
+  anchor: Element
   onClose: () => void
   label?: string
   tone: SyncToneBlock

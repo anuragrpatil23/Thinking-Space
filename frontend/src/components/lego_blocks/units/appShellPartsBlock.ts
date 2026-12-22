@@ -46,11 +46,6 @@ export interface GitActionSummary {
   error?: string
 }
 
-export interface SyncPanelAnchor {
-  top: number
-  right: number
-}
-
 export function sameRuntimeErrorReport(left: RuntimeErrorReportBlock, right: RuntimeErrorReportBlock): boolean {
   return left.source === right.source
     && left.title === right.title

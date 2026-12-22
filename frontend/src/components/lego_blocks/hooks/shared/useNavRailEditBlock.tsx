@@ -24,14 +24,6 @@ export function useNavRailEditBlock({
   const [navRailPrefs, setNavRailPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
   // Right-click menu on a rail icon (Refresh everything, on a tab that fetches things).
   const [railMenu, setRailMenu] = useState<{ x: number; y: number } | null>(null)
-  useEffect(() => {
-    if (!railMenu) return
-    const close = () => setRailMenu(null)
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
-    window.addEventListener('pointerdown', close)
-    window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', onKey) }
-  }, [railMenu])
   const [railEditMode, setRailEditMode] = useState(false)
   const railLongPressTimerRef = useRef<number | null>(null)
   const railDraggedIdRef = useRef<string | null>(null)

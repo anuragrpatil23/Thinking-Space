@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useMemo, useState } from 'react'
 import { ArrowDownAZ, ArrowUpAZ } from 'lucide-react'
 import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { TableFilterChoiceBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { cn } from '@/lib/utils'
-import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * The menu a table's heading opens to filter by that column, as Excel's
@@ -25,8 +24,8 @@ export default function DataTableFilterMenuBlock({
   asSheet,
 }: {
   title: string
-  /** The heading's box, for where the menu opens. */
-  anchor: DOMRect
+  /** The heading it hangs under. */
+  anchor: Element
   choices: TableFilterChoiceBlock[]
   /** The values ticked; `null` when the column is not filtered (everything ticked). */
   ticked: readonly string[] | null
@@ -37,7 +36,6 @@ export default function DataTableFilterMenuBlock({
   onClose: () => void
   asSheet: boolean
 }) {
-  const menuRef = useRef<HTMLDivElement>(null)
   const [words, setWords] = useState('')
   const isTicked = (value: string) => ticked === null || ticked.includes(value)
   const named = (value: string) => (value === '' ? '(Blanks)' : label(value))
@@ -45,33 +43,6 @@ export default function DataTableFilterMenuBlock({
     const find = words.trim().toLowerCase()
     return find ? choices.filter(choice => named(choice.value).toLowerCase().includes(find)) : choices
   }, [choices, words]) // eslint-disable-line react-hooks/exhaustive-deps -- `named` follows `label`, given once per open
-
-  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
-  const shownRef = useRouteActivityListenerBlock(() => {})
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || !menuRef.current?.contains(event.target)) onClose()
-    }
-    const onKeyDown = (event: KeyboardEvent) => { if (!shownRef.current) return; if (event.key === 'Escape') { event.stopPropagation(); onClose() } }
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [onClose, shownRef])
-
-  // Kept inside the window: moved left, or above the heading, when there is no room.
-  useLayoutEffect(() => {
-    const menu = menuRef.current
-    if (!menu || asSheet) return
-    const box = menu.getBoundingClientRect()
-    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - box.width - 8))
-    const below = anchor.bottom + 4
-    const top = below + box.height > window.innerHeight - 8 ? Math.max(8, anchor.top - box.height - 4) : below
-    menu.style.left = `${left}px`
-    menu.style.top = `${top}px`
-  }, [anchor, asSheet, visible.length])
 
   const all = choices.map(choice => choice.value)
   const allVisibleTicked = visible.length > 0 && visible.every(choice => isTicked(choice.value))
@@ -99,16 +70,16 @@ export default function DataTableFilterMenuBlock({
     )
   }
 
-  return createPortal(
-    <div
-      ref={menuRef}
-      role="dialog"
-      aria-label={`Filter by ${title}`}
-      className={cn(
-        'ltm-popover fixed z-[90] flex flex-col p-1.5',
-        asSheet ? 'inset-x-0 bottom-0 max-h-[75vh] rounded-t-panel pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'w-[280px] max-h-[min(480px,80vh)] rounded-control',
-      )}
-      style={asSheet ? undefined : { left: anchor.left, top: anchor.bottom + 4 }}
+  return (
+    <PopoverBlock
+      anchor={anchor}
+      onClose={onClose}
+      label={`Filter by ${title}`}
+      width={280}
+      maxHeight={() => Math.min(480, window.innerHeight * 0.8)}
+      scroll={false}
+      asSheet={asSheet}
+      className={cn('p-1.5', asSheet ? 'rounded-t-panel' : 'rounded-control')}
     >
       {onSort && (
         <div className="border-b border-border/70 pb-1">
@@ -148,7 +119,6 @@ export default function DataTableFilterMenuBlock({
           Clear filter
         </button>
       </div>
-    </div>,
-    document.body,
+    </PopoverBlock>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import VaultGraphCanvasBlock, {
@@ -106,8 +106,9 @@ export default function PathGraphSlideOverBlock({ target, onClose }: PathGraphSl
         ? `this note + ${litCount - 1} linked note${litCount - 1 === 1 ? '' : 's'}`
         : 'this note is not in the graph yet')
 
-  return createPortal(
-    <div ref={hostRef} className="fixed inset-0 z-[100]">
+  return (
+    <OverlaySurfaceBlock layer={100} onClose={onClose}>
+    <div ref={hostRef} className="fixed inset-0">
       <style>{`
         @keyframes ltm-path-graph-slideover-in {
           from { transform: translateX(100%); }
@@ -167,7 +168,7 @@ export default function PathGraphSlideOverBlock({ target, onClose }: PathGraphSl
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
+    </OverlaySurfaceBlock>
   )
 }

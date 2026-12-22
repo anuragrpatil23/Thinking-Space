@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   isWorkspaceProfilesSupportedBlock,
@@ -8,6 +7,7 @@ import {
   type WorkspaceProfileBlock,
 } from '@/services/lego_blocks/units/profileContextBlock'
 import { useWorkspaceProfileBlock } from '@/components/lego_blocks/hooks/useWorkspaceProfileBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAvatarIconBlock'
 
 // Chrome-style profile avatar for the sidebar rail bottom: shows the current
@@ -48,42 +48,15 @@ export function ProfileSwitcherBlock() {
   const supported = isWorkspaceProfilesSupportedBlock()
   const [open, setOpen] = useState(false)
   const [profiles, setProfiles] = useState<WorkspaceProfileBlock[]>([])
-  const [menuPosition, setMenuPosition] = useState<{ left: number; bottom: number }>({ left: 72, bottom: 16 })
   const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const menuRef = useRef<HTMLDivElement | null>(null)
 
   const toggleMenu = useCallback(() => {
     setOpen((prev) => {
       if (prev) return false
-      const rect = triggerRef.current?.getBoundingClientRect()
-      if (rect) {
-        setMenuPosition({
-          left: Math.round(rect.right + 10),
-          bottom: Math.round(Math.max(12, window.innerHeight - rect.bottom)),
-        })
-      }
       void listWorkspaceProfilesBlock().then(setProfiles).catch(() => setProfiles([]))
       return true
     })
   }, [])
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
 
   const switchTo = useCallback(async (profile: WorkspaceProfileBlock) => {
     setOpen(false)
@@ -116,12 +89,17 @@ export function ProfileSwitcherBlock() {
         <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" />
       </button>
 
-      {open && createPortal(
-        <div
-          ref={menuRef}
-          className="ltm-popover fixed z-[80] w-[240px] rounded-xl p-1.5 text-sm [-webkit-app-region:no-drag]"
-          style={{ left: `${menuPosition.left}px`, bottom: `${menuPosition.bottom}px` }}
+      {open && (
+        <PopoverBlock
+          anchor={triggerRef}
+          onClose={() => setOpen(false)}
           role="menu"
+          side="right"
+          align="end"
+          gap={10}
+          width={240}
+          layer={80}
+          className="rounded-xl p-1.5 text-sm"
         >
           <p className="px-2 pb-1 pt-1.5 text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Thinking Space Profiles
@@ -155,8 +133,7 @@ export function ProfileSwitcherBlock() {
           >
             Manage Thinking Space Profiles…
           </Link>
-        </div>,
-        document.body,
+        </PopoverBlock>
       )}
     </>
   )

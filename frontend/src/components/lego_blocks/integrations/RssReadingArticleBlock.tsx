@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
@@ -29,18 +30,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
   onMove: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  useEffect(() => {
-    if (!menuOpen) return
-    // Before the reader's own Escape, which closes the story
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      event.preventDefault()
-      setMenuOpen(false)
-    }
-    window.addEventListener('keydown', escape, true)
-    return () => window.removeEventListener('keydown', escape, true)
-  }, [menuOpen])
+  const tagButtonRef = useRef<HTMLButtonElement | null>(null)
   return (
     <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-border py-2 pl-5 pr-3">
       <IconButtonBlock className={cn(ICON_CLASS, keep && 'text-warning-vivid hover:text-warning-vivid [&_svg]:fill-warning-vivid')} icon={Bookmark} active={keep} label={keep ? 'Kept, click to unkeep' : 'Keep forever'} onClick={onToggleKeep} />
@@ -48,6 +38,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
       {presetTags.length > 0 && (
         <div className="relative shrink-0">
           <button
+            ref={tagButtonRef}
             type="button"
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
@@ -57,9 +48,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
             <Tag className="h-4 w-4" /> Tag
           </button>
           {menuOpen && (
-            <>
-              <button type="button" aria-label="Close tags" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setMenuOpen(false)} />
-              <div className="ltm-popover absolute left-0 top-full z-50 mt-1 max-h-72 w-52 overflow-y-auto rounded-lg p-1">
+            <PopoverBlock anchor={tagButtonRef} onClose={() => setMenuOpen(false)} label="Tags" width="13rem" maxHeight={288} className="rounded-lg p-1">
                 {presetTags.map(tag => {
                   const on = hasTagBlock(tags, tag)
                   return (
@@ -75,8 +64,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
                     </button>
                   )
                 })}
-              </div>
-            </>
+            </PopoverBlock>
           )}
         </div>
       )}

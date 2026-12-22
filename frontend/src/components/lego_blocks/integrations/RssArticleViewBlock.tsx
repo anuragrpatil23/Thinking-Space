@@ -28,6 +28,7 @@ import CascadingFolderPicker, {
 } from './CascadingFolderPickerBlock'
 import UrlDocumentBlock, { type UrlDocumentScrollerBlock } from './UrlDocumentBlock'
 import { RssReadingArticleBarBlock, RssReadingArticleHeadBlock } from './RssReadingArticleBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 
@@ -147,6 +148,7 @@ export default function RssArticleViewBlock({
   }, [item.link])
   const onPageLoaded = useCallback(() => { forgetSiteCheckBlock(item.link) }, [item.link])
   const [tagMenuOpen, setTagMenuOpen] = useState(false)
+  const tagButtonRef = useRef<HTMLButtonElement | null>(null)
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const [tags, setTags] = useState<string[]>(item.tags ?? [])
@@ -391,6 +393,7 @@ export default function RssArticleViewBlock({
         {native && presetTags.length > 0 && (
           <div className="relative shrink-0">
             <button
+              ref={tagButtonRef}
               type="button"
               onClick={() => setTagMenuOpen(v => !v)}
               aria-expanded={tagMenuOpen}
@@ -399,9 +402,7 @@ export default function RssArticleViewBlock({
               <Tag className="h-3.5 w-3.5" /> Tag
             </button>
             {tagMenuOpen && (
-              <>
-                <button type="button" aria-label="Close tags" className="fixed inset-0 z-40 cursor-default" onClick={() => setTagMenuOpen(false)} />
-                <div className="ltm-popover absolute left-0 top-full z-50 mt-1 w-52 rounded-lg p-1">
+              <PopoverBlock anchor={tagButtonRef} onClose={() => setTagMenuOpen(false)} label="Tags" width="13rem" className="rounded-lg p-1">
                   {presetTags.map(tag => {
                     const selected = hasTagBlock(tags, tag)
                     return (
@@ -416,8 +417,7 @@ export default function RssArticleViewBlock({
                       </button>
                     )
                   })}
-                </div>
-              </>
+              </PopoverBlock>
             )}
           </div>
         )}

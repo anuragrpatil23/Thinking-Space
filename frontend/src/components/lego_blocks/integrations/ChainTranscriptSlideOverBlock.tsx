@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { X, History, FileText } from 'lucide-react'
@@ -21,7 +21,7 @@ import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBl
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -278,23 +278,12 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
 
   // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
   const shownRef = useRouteActivityListenerBlock(() => {})
-  const placeShown = useRouteActivityBlock() // hidden with its place, kept as it is
   useEffect(() => {
     if (!chain) return
     const onKey = (e: KeyboardEvent) => {
       if (!shownRef.current) return
       const typing = e.target instanceof HTMLElement
         && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
-      if (e.key === 'Escape') {
-        // First Escape leaves the search; the next one closes the drawer.
-        if (e.target === searchRef.current) {
-          setQuery('')
-          searchRef.current?.blur()
-          return
-        }
-        onClose()
-        return
-      }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'j') stepPrompt(1)
       else if (e.key === 'k') stepPrompt(-1)
@@ -308,7 +297,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chain, onClose, stepPrompt, stepHit, shownRef])
+  }, [chain, stepPrompt, stepHit, shownRef])
 
   const readable = parts ? countReadableSessionsBlock(parts) : 0
   const missing = parts ? parts.length - readable : 0
@@ -329,8 +318,17 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
   // Portal to <body>: this block mounts inside the home-canvas anchor panel,
   // whose transformed ancestors turn `position: fixed` into local positioning
   // (and overflow:hidden would clip the panel).
-  return createPortal(
-    <div className="fixed inset-0 z-[100]" style={placeShown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={placeShown ? undefined : true}>
+  return (
+    <OverlaySurfaceBlock
+      layer={100}
+      onClose={() => {
+        // First Escape leaves the search; the next one closes the drawer.
+        if (document.activeElement !== searchRef.current) { onClose(); return }
+        setQuery('')
+        searchRef.current?.blur()
+      }}
+    >
+    <div className="fixed inset-0">
       <style>{`
         ::highlight(${SEARCH_HIGHLIGHT}) { background-color: rgb(251 191 36 / 0.4); color: inherit; }
         @keyframes ltm-transcript-slideover-in {
@@ -531,7 +529,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <TranscriptRailBlock scrollRef={paneRef} version={`${parts?.length}-${selected}-${deferredQuery}`} />
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
+    </OverlaySurfaceBlock>
   )
 }

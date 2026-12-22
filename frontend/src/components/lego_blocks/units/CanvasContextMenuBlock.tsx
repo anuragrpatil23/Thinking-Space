@@ -1,54 +1,31 @@
-import { useEffect, useRef } from 'react'
 import { FilePlus2, AppWindow } from 'lucide-react'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 
 interface Props {
-  screenX: number
-  screenY: number
+  /** Where on the window the right-click was. */
+  position: { x: number; y: number }
   onAddNote: () => void
   onAddWidget: () => void
   onClose: () => void
 }
 
 export default function CanvasContextMenuBlock({
-  screenX,
-  screenY,
+  position,
   onAddNote,
   onAddWidget,
   onClose,
 }: Props) {
   const theme = useCanvasThemeBlock()
-  const ref = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
-
   return (
+    <PopoverBlock anchor={position} onClose={onClose} role="menu" layer={150} className="rounded-lg">
     <div
-      ref={ref}
       style={{
-        position: 'absolute',
-        left: screenX,
-        top: screenY,
         minWidth: 160,
         padding: 4,
         background: theme.popoverBg,
         border: `1px solid ${theme.popoverBorder}`,
         borderRadius: 8,
-        boxShadow: theme.isDark ? '0 12px 32px rgba(0,0,0,0.5)' : '0 12px 32px rgba(20,20,24,0.18)',
-        zIndex: 150,
       }}
     >
       <button
@@ -96,5 +73,6 @@ export default function CanvasContextMenuBlock({
         <span>Add web widget</span>
       </button>
     </div>
+    </PopoverBlock>
   )
 }

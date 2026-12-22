@@ -332,7 +332,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
+  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -718,7 +718,6 @@ function App() {
             topChromePaddingRight={topChromePaddingRight}
             topChromeRightAnchorInset={topChromeRightAnchorInset}
             topChromeRightWidth={topChromeRightWidth}
-            updateSyncPanelAnchor={updateSyncPanelAnchor}
             useNativeTopChrome={useNativeTopChrome}
             workspaceTabItems={workspaceTabItems}
           />
@@ -822,9 +821,8 @@ function App() {
         setAiRunsOpen={setAiRunsOpen}
         setSyncPanelOpen={setSyncPanelOpen}
         syncActionRunning={syncActionRunning}
-        syncPanelAnchor={syncPanelAnchor}
+        menuButtonRef={syncToggleButtonRef}
         syncPanelOpen={syncPanelOpen}
-        syncPanelRef={syncPanelRef}
       />
       <CommandPaletteOrch
         open={commandPaletteOpen}

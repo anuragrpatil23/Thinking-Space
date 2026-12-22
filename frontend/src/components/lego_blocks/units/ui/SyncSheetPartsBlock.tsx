@@ -3,9 +3,9 @@
 // are, with one button, and a sheet that opens above it. Lifted out of F9's panel on
 // 2026-12-10 so the two look and behave alike.
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, type ReactNode } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 
 /** "5:12 PM" today, "Mon 5:12 PM" this week, else "Nov 3" */
@@ -32,30 +32,27 @@ export const SYNC_TONE_DOT: Record<SyncToneBlock, string> = {
 
 /** The sheet: a dialog above the line it opened from, closed by Escape or a click outside. */
 export function SyncSheetFrameBlock({ anchor, label, onClose, className, children }: {
-  anchor: DOMRect
+  /** The line it opened from. */
+  anchor: Element
   label: string
   onClose: () => void
   className?: string
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose() }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('mousedown', onDown)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onDown) }
-  }, [onClose])
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={label}
-      className={cn('fixed z-[90] flex max-h-[min(760px,82vh)] min-h-[380px] w-[min(940px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-modal dark:border-white/10', className)}
-      style={{ left: Math.max(16, Math.min(anchor.left + 8, window.innerWidth - 956)), bottom: window.innerHeight - anchor.top + 6 }}
+    <PopoverBlock
+      anchor={anchor}
+      onClose={onClose}
+      label={label}
+      side="top"
+      gap={6}
+      width={940}
+      maxHeight={() => Math.min(760, window.innerHeight * 0.82)}
+      scroll={false}
+      className={cn('min-h-[min(380px,60vh)] rounded-2xl border border-black/[0.06] !bg-card !shadow-modal dark:border-white/10', className)}
     >
       {children}
-    </div>
+    </PopoverBlock>
   )
 }
 
@@ -72,13 +69,11 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
   action: { label: string; title: string; disabled: boolean; spinning: boolean; onClick: () => void }
   open: boolean
   onOpenChange: (open: boolean) => void
-  sheet: (anchor: DOMRect, close: () => void) => ReactNode
+  sheet: (anchor: Element, close: () => void) => ReactNode
 }) {
-  const lineRef = useRef<HTMLDivElement>(null)
-  const [anchor, setAnchor] = useState<DOMRect | null>(null)
-  useLayoutEffect(() => { if (open && lineRef.current) setAnchor(lineRef.current.getBoundingClientRect()) }, [open])
+  const [line, setLine] = useState<HTMLDivElement | null>(null)
   return (
-    <div ref={lineRef} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-caption">
+    <div ref={setLine} className="relative flex items-center gap-1 border-t border-border/60 px-2 py-1.5 text-caption">
       {share !== null && (
         <div className="absolute inset-x-0 top-[-1px] h-px">
           <div className="h-full bg-tone-blue transition-[width] duration-300" style={{ width: `${Math.round(share * 100)}%` }} />
@@ -87,8 +82,6 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
-        // The sheet closes on a click outside it; this button toggles it instead
-        onMouseDown={e => e.stopPropagation()}
         aria-expanded={open}
         title={title}
         className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-muted-foreground/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"
@@ -105,7 +98,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
       >
         <APP_ICONS.refresh className={cn('h-3 w-3', action.spinning && 'animate-spin motion-reduce:animate-none')} />{action.label}
       </button>
-      {open && anchor && createPortal(sheet(anchor, () => onOpenChange(false)), document.body)}
+      {open && line && sheet(line, () => onOpenChange(false))}
     </div>
   )
 }

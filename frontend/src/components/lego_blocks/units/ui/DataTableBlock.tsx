@@ -336,7 +336,7 @@ export function DataTableBlock<T>({
   useWheelScrollCaptureBlock(scrollRef, captureWheel ?? 'both', Boolean(captureWheel))
 
   const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
-  const [filterMenu, setFilterMenu] = useState<{ key: string; anchor: DOMRect } | null>(null)
+  const [filterMenu, setFilterMenu] = useState<{ key: string; anchor: Element } | null>(null)
   const filterColumns = useMemo(() => (filterable ? columns.filter((column): column is DataTableColumnBlock<T> & TableFilterColumnBlock<T> => Boolean(column.filterValue)) : []), [columns, filterable])
   const filtered = useMemo(() => filterTableRowsBlock(rows, filterColumns, filters), [rows, filterColumns, filters])
   const onFiltersChangeRef = useRef(onFiltersChange)
@@ -580,7 +580,7 @@ export function DataTableBlock<T>({
               aria-haspopup="dialog"
               aria-expanded={filterMenu?.key === column.key}
               onClick={(event) => {
-                const anchor = (event.currentTarget.closest('th') ?? event.currentTarget).getBoundingClientRect()
+                const anchor = event.currentTarget.closest('th') ?? event.currentTarget
                 setFilterMenu(current => (current?.key === column.key ? null : { key: column.key, anchor }))
               }}
               className={cn(

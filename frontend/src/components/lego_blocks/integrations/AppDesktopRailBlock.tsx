@@ -2,6 +2,7 @@ import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react
 import { Link, type Location } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
+import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { ProfileSwitcherBlock } from '@/components/lego_blocks/integrations/ProfileSwitcherBlock'
 import { hideNavRailItemBlock, reorderNavRailItemBlock, type NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { REFRESH_ALL_EVENT_BLOCK } from '@/services/lego_blocks/units/refreshAllEventBlock'
@@ -214,21 +215,11 @@ export default function AppDesktopRailBlock({
             </div>
             {navRailPrefs.homePosition === 'bottom' && renderHomeRailItem()}
             {railMenu && (
-              <div
-                role="menu"
-                style={{ left: railMenu.x, top: railMenu.y }}
-                className="ltm-popover fixed z-50 min-w-[180px] rounded-md p-1 text-sm text-foreground"
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="w-full rounded px-2 py-1.5 text-left hover:bg-accent"
-                  onClick={() => { window.dispatchEvent(new CustomEvent(REFRESH_ALL_EVENT_BLOCK)); setRailMenu(null) }}
-                >
-                  Refresh everything
-                </button>
-              </div>
+              <ContextMenuBlock
+                position={railMenu}
+                onClose={() => setRailMenu(null)}
+                entries={[{ key: 'refresh', label: 'Refresh everything', onClick: () => { window.dispatchEvent(new CustomEvent(REFRESH_ALL_EVENT_BLOCK)) } }]}
+              />
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
@@ -6,7 +6,7 @@ import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBloc
 import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
-import { SidebarChromeButtonConfig, SyncPanelAnchor } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 /**
  * How the top bar lays itself out, moved out of App.tsx unchanged (2026-12-18): which side-panel
@@ -21,7 +21,6 @@ export function useTopBarLayoutBlock({
   organizerSidebarChromeState,
   phoneMode,
   readingSidebarChromeState,
-  setSyncPanelOpen,
   settingsSidebarChromeState,
   showCapacitorTopChromeMenu,
   showGoogleWorkspaceChromeControls,
@@ -33,7 +32,6 @@ export function useTopBarLayoutBlock({
   showToolsSidebarChromeControl,
   showWorkspaceTabSidebarChromeControl,
   siResearchSidebarChromeState,
-  syncPanelOpen,
   thinkingSpaceGoogleWorkspaceChromeState,
   toolsSidebarChromeState,
   useNativeTopChrome,
@@ -46,7 +44,6 @@ export function useTopBarLayoutBlock({
   organizerSidebarChromeState: OrganizerSidebarChromeStateBlock
   phoneMode: boolean
   readingSidebarChromeState: ReadingSidebarChromeStateBlock
-  setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
   settingsSidebarChromeState: SettingsSidebarChromeStateBlock
   showCapacitorTopChromeMenu: boolean
   showGoogleWorkspaceChromeControls: boolean
@@ -58,7 +55,6 @@ export function useTopBarLayoutBlock({
   showToolsSidebarChromeControl: boolean
   showWorkspaceTabSidebarChromeControl: boolean
   siResearchSidebarChromeState: SiResearchSidebarChromeStateBlock
-  syncPanelOpen: boolean
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   toolsSidebarChromeState: ToolsSidebarChromeStateBlock
   useNativeTopChrome: boolean
@@ -68,10 +64,8 @@ export function useTopBarLayoutBlock({
   const [topChromeMenuWidth, setTopChromeMenuWidth] = useState(0)
   const [topChromeLeftContentWidth, setTopChromeLeftContentWidth] = useState(0)
   const topChromeLeftContentRef = useRef<HTMLDivElement | null>(null)
-  const [syncPanelAnchor, setSyncPanelAnchor] = useState<SyncPanelAnchor>({ top: 52, right: 12 })
   const syncToolsRef = useRef<HTMLDivElement | null>(null)
   const topChromeMenuRef = useRef<HTMLDivElement | null>(null)
-  const syncPanelRef = useRef<HTMLDivElement | null>(null)
   const syncToggleButtonRef = useRef<HTMLButtonElement | null>(null)
   const googleWorkspaceChromeLeftOffsetPx = isMacDesktopSurface ? 88 : 8
 
@@ -173,16 +167,6 @@ export function useTopBarLayoutBlock({
   const topChromeRightAnchorInset = iPhoneMode ? 4 : 32
   const topChromePaddingLeft = phoneMode ? topChromeLeftWidth : topChromeBalancedWidth
   const topChromePaddingRight = (phoneMode ? topChromeRightWidth : topChromeBalancedWidth) + topChromeRightAnchorInset
-  const updateSyncPanelAnchor = useCallback(() => {
-    const trigger = syncToggleButtonRef.current
-    if (!trigger) return
-    const rect = trigger.getBoundingClientRect()
-    setSyncPanelAnchor({
-      top: Math.round(rect.bottom + 8),
-      right: Math.max(10, Math.round(window.innerWidth - rect.right)),
-    })
-  }, [])
-
   useEffect(() => {
     const leftNode = topChromeLeftContentRef.current
     if (!leftNode || typeof ResizeObserver === 'undefined') return
@@ -237,30 +221,6 @@ export function useTopBarLayoutBlock({
     window.addEventListener('resize', updateMenuWidth)
     return () => window.removeEventListener('resize', updateMenuWidth)
   }, [showCapacitorTopChromeMenu])
-  useEffect(() => {
-    if (!syncPanelOpen) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node | null
-      if (!target) return
-      if (syncToolsRef.current?.contains(target)) return
-      if (syncPanelRef.current?.contains(target)) return
-      setSyncPanelOpen(false)
-    }
-    window.addEventListener('mousedown', onPointerDown)
-    return () => window.removeEventListener('mousedown', onPointerDown)
-  }, [setSyncPanelOpen, syncPanelOpen])
 
-  useEffect(() => {
-    if (!syncPanelOpen) return
-    updateSyncPanelAnchor()
-    const reposition = () => updateSyncPanelAnchor()
-    window.addEventListener('resize', reposition)
-    window.addEventListener('scroll', reposition, true)
-    return () => {
-      window.removeEventListener('resize', reposition)
-      window.removeEventListener('scroll', reposition, true)
-    }
-  }, [syncPanelOpen, updateSyncPanelAnchor])
-
-  return { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor }
+  return { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight }
 }

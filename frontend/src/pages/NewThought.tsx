@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { Loader2, X, ChevronDown, Save, Tag, MoreHorizontal, Info, Plus, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -87,29 +88,23 @@ function CreateTab() {
   // the filename (2026-08-01).
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false)
 
-  // Title-bar popovers (mood, tags, metadata) hang off their own button, which
-  // assumes there is room to the left of it. On a phone there is not: the mood
-  // picker is a near-full-width panel anchored to a button three quarters of
-  // the way across the bar, so `right-0` put its whole left half — the search
-  // field, the quadrant labels, every feeling word — off the screen
-  // (2026-08-01). On phone they stop being anchored to the trigger and centre
-  // under the bar instead: dropping `relative` from the wrapper leaves the
-  // title bar itself as the positioning ancestor, and it spans the viewport.
-  const popoverAnchorClass = isPhoneSurface ? undefined : 'relative'
-  const popoverPositionClass = isPhoneSurface
-    ? 'absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2'
-    : 'absolute right-0 top-full z-50 mt-1.5'
+  // Title-bar popovers (mood, tags, metadata) hang off their own button. On a
+  // phone they centre under the bar instead: the mood picker is nearly as wide
+  // as the screen, and hung from a button it read as belonging to that button's
+  // corner (2026-08-01).
+  const titleBarRef = useRef<HTMLDivElement | null>(null)
+  const pathRef = useRef<HTMLDivElement | null>(null)
+  const hangFrom = (trigger: RefObject<HTMLElement | null>) => ({
+    anchor: isPhoneSurface ? titleBarRef : trigger,
+    opener: trigger,
+    align: isPhoneSurface ? 'center' as const : 'end' as const,
+    gap: 6,
+    layer: 50,
+  })
 
-  const panelTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const panelRef = useRef<HTMLDivElement | null>(null)
-  const projectMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const projectMenuRef = useRef<HTMLDivElement | null>(null)
   const tagsTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const tagsPopoverRef = useRef<HTMLDivElement | null>(null)
   const metaTriggerRef = useRef<HTMLDivElement | null>(null)
-  const metaPanelRef = useRef<HTMLDivElement | null>(null)
   const moodTriggerRef = useRef<HTMLButtonElement | null>(null)
-  const moodPopoverRef = useRef<HTMLDivElement | null>(null)
   const overflowTriggerRef = useRef<HTMLButtonElement | null>(null)
   const overflowMenuRef = useRef<HTMLDivElement | null>(null)
   // Portal target for the editor's own AI / Mindmap / formatting buttons, so
@@ -117,19 +112,17 @@ function CreateTab() {
   // State, not a ref: the editor must re-render once the node exists.
   const [editorControlsSlot, setEditorControlsSlot] = useState<HTMLDivElement | null>(null)
 
-  // Dismiss the settings popover the way every other popover behaves: Escape,
-  // or a click anywhere that isn't the panel or the button that opened it.
-  // (Phone uses a sheet with its own scrim, so this only matters on desktop.)
+  // The phone's … menu stays mounted while closed (the editor's controls live in
+  // it), so it closes itself; the popovers close themselves (PopoverBlock).
   useEffect(() => {
-    if (!composerPanelOpen || isPhoneSurface) return
+    if (!overflowMenuOpen) return
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node
-      if (panelRef.current?.contains(target)) return
-      if (panelTriggerRef.current?.contains(target)) return
-      setComposerPanelOpen(false)
+      if (overflowMenuRef.current?.contains(target) || overflowTriggerRef.current?.contains(target)) return
+      setOverflowMenuOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setComposerPanelOpen(false)
+      if (event.key === 'Escape') setOverflowMenuOpen(false)
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -137,67 +130,7 @@ function CreateTab() {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [composerPanelOpen, isPhoneSurface])
-
-  // Same contract for the project menu. It is a peer of the settings panel, not
-  // a child, so it dismisses on its own terms — opening one closes the other
-  // (below), which keeps two popovers from overlapping in the same bar.
-  useEffect(() => {
-    if (!projectMenuOpen) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (projectMenuRef.current?.contains(target)) return
-      if (projectMenuTriggerRef.current?.contains(target)) return
-      setProjectMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setProjectMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [projectMenuOpen])
-
-  // One dismissal contract for the three title-bar popovers: a click inside a
-  // popover (or on its own trigger) leaves it alone and closes the other two,
-  // so they can never stack; a click anywhere else closes all of them.
-  // Escape is owned by whichever popover has an input to clear first — mood and
-  // tags handle their own — so only metadata needs it here.
-  useEffect(() => {
-    if (!tagsPopoverOpen && !showMetaPanel && !moodPickerOpen && !overflowMenuOpen) return
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      const inside = (
-        popover: React.RefObject<HTMLElement | null>,
-        trigger: React.RefObject<HTMLElement | null>,
-      ) => Boolean(popover.current?.contains(target) || trigger.current?.contains(target))
-
-      const hitTags = inside(tagsPopoverRef, tagsTriggerRef)
-      const hitMeta = inside(metaPanelRef, metaTriggerRef)
-      const hitMood = inside(moodPopoverRef, moodTriggerRef)
-      const hitOverflow = inside(overflowMenuRef, overflowTriggerRef)
-
-      if (!hitTags) setTagsPopoverOpen(false)
-      if (!hitMeta) setShowMetaPanel(false)
-      if (!hitMood) setMoodPickerOpen(false)
-      if (!hitOverflow) setOverflowMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowMetaPanel(false)
-        setOverflowMenuOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [tagsPopoverOpen, showMetaPanel, moodPickerOpen, overflowMenuOpen])
+  }, [overflowMenuOpen])
 
   const handleRelatedThoughtOpenPath = (relatedPath: string) => {
     openFileInNewTabOrch(relatedPath)
@@ -245,7 +178,7 @@ function CreateTab() {
   const titleBarIconSizeClass = isPhoneSurface ? 'h-[18px] w-[18px]' : 'h-4 w-4'
 
   const moodButtonBlock = !isTodoMode ? (
-    <div className={popoverAnchorClass}>
+    <div>
       <TitleBarTipBlock
         label={composer.emotions.length > 0
           ? `Feeling ${composer.emotions.join(', ')}`
@@ -275,13 +208,7 @@ function CreateTab() {
         </button>
       </TitleBarTipBlock>
       {moodPickerOpen && (
-        <div
-          ref={moodPopoverRef}
-          className={cn(
-            'ltm-popover ltm-animate-fade-in overflow-hidden rounded-xl',
-            popoverPositionClass,
-          )}
-        >
+        <PopoverBlock {...hangFrom(moodTriggerRef)} onClose={() => setMoodPickerOpen(false)} label="How do you feel?" scroll={false} className="rounded-xl">
           <MoodPickerBlock
             selected={composer.emotions}
             onChange={composer.setEmotions}
@@ -293,13 +220,13 @@ function CreateTab() {
               ? 'max-h-[min(38rem,calc(100vh-7rem))]'
               : undefined}
           />
-        </div>
+        </PopoverBlock>
       )}
     </div>
   ) : null
 
   const tagsButtonBlock = (
-    <div className={popoverAnchorClass}>
+    <div>
       {/* Phone: the trigger moves into the … menu and only the popover stays
           here, so it keeps hanging off the title bar rather than off a menu row
           that vanishes when you tap it (same split as metadata below). Losing
@@ -327,19 +254,13 @@ function CreateTab() {
       </TitleBarTipBlock>
       )}
       {tagsPopoverOpen && (
-        <div
-          ref={tagsPopoverRef}
-          className={cn(
-            'ltm-popover ltm-animate-fade-in rounded-xl',
-            popoverPositionClass,
-          )}
-        >
+        <PopoverBlock {...hangFrom(tagsTriggerRef)} onClose={() => setTagsPopoverOpen(false)} label="Tags" className="rounded-xl">
           <NoteTagsPopoverBlock
             tags={composer.tags}
             onChange={composer.setTags}
             onClose={() => setTagsPopoverOpen(false)}
           />
-        </div>
+        </PopoverBlock>
       )}
     </div>
   )
@@ -347,7 +268,7 @@ function CreateTab() {
   // Counts and the YAML preview, anchored to the (i) button. Read-only, so it
   // dismisses on any outside click without anything to reconcile.
   const metaPanelBlock = (
-    <div className={popoverAnchorClass}>
+    <div>
       {/* On phone the (i) button lives in the … menu instead — only the panel
           itself renders here, still anchored to the title bar. */}
       {!isPhoneSurface && (
@@ -365,13 +286,7 @@ function CreateTab() {
         </TitleBarTipBlock>
       )}
       {showMetaPanel && (
-        <div
-          ref={metaPanelRef}
-          className={cn(
-            'ltm-popover ltm-animate-fade-in w-[min(24rem,calc(100vw-2rem))] space-y-2 rounded-xl p-3',
-            popoverPositionClass,
-          )}
-        >
+        <PopoverBlock {...hangFrom(metaTriggerRef)} onClose={() => setShowMetaPanel(false)} label="Metadata" width="24rem" className="space-y-2 rounded-xl p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span><strong className="text-foreground/70">{composer.contentMeta.lines}</strong> lines</span>
             <span><strong className="text-foreground/70">{composer.contentMeta.words}</strong> words</span>
@@ -389,7 +304,7 @@ function CreateTab() {
           <div className="text-caption text-muted-foreground">
             Preview only. Final metadata is generated on save.
           </div>
-        </div>
+        </PopoverBlock>
       )}
     </div>
   )
@@ -684,6 +599,7 @@ function CreateTab() {
         from the top edge down. Paying for it in padding also buys the height
         that makes 44pt tap targets fit. */}
     <div
+      ref={titleBarRef}
       className={cn(
         'absolute inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-card px-2 dark:bg-background sm:gap-2',
         isPhoneSurface
@@ -695,7 +611,7 @@ function CreateTab() {
         {isPhoneSurface && newNoteButtonBlock}
       </div>
 
-      <div className="relative flex min-w-0 items-center justify-center">
+      <div ref={pathRef} className="flex min-w-0 items-center justify-center">
         {/* The project segment is its own control (desktop only — the phone bar
             has no room, and its sheet lists projects already). Clicking the part
             of the path that names the project opens the project list right
@@ -704,7 +620,6 @@ function CreateTab() {
         {!isPhoneSurface && (
           <TitleBarTipBlock label="Change project">
             <button
-              ref={projectMenuTriggerRef}
               type="button"
               onClick={() => {
                 setComposerPanelOpen(false)
@@ -742,7 +657,6 @@ function CreateTab() {
             hover said nothing; what the button *does* was the missing part. */}
         <TitleBarTipBlock label="Pick a destination">
         <button
-          ref={panelTriggerRef}
           type="button"
           onClick={() => {
             setProjectMenuOpen(false)
@@ -789,10 +703,7 @@ function CreateTab() {
           // Anchored to the bar, not to the trigger: the trigger is inside a
           // grid track that shrinks with the path, and a popover pinned to it
           // slid around as the folder name changed length.
-          <div
-            ref={projectMenuRef}
-            className="ltm-popover absolute left-1/2 top-full z-50 mt-1.5 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl p-2"
-          >
+          <PopoverBlock anchor={pathRef} onClose={() => setProjectMenuOpen(false)} label="Change project" align="center" gap={6} width="22rem" layer={50} className="rounded-xl p-2">
             <ProjectDestinationListBlock
               destinations={composer.projectDestinations}
               activeKey={composer.activeProjectKey}
@@ -802,31 +713,26 @@ function CreateTab() {
               }}
               listClassName="max-h-[16rem]"
             />
-          </div>
+          </PopoverBlock>
         )}
 
         {composerPanelOpen && !isPhoneSurface && (
-          <div
-            ref={panelRef}
-            className={cn(
-              // Deliberately NOT `ltm-motion-fast`. That utility carries a
-              // press-feedback rule — `.ltm-motion-fast:active { opacity: .7 }`
-              // (index.css) — and `:active` matches ancestors, so pressing any
-              // chip or toggle inside the panel dimmed the *whole panel* to 70%
-              // for the length of the click, showing the editor through it
-              // (2026-07-31, finally traced). `ltm-motion-fast` is for leaf tap
-              // targets only; a container that wraps buttons must never wear it.
-              // No entry animation either, for the same reason: opacity on a
-              // panel you interact with has no upside worth the risk.
-              // One width for both views, so pushing to the folder picker
-              // slides rather than resizes. Scales with the window — a fixed
-              // 34rem read as a chip in a full-screen app — inside a floor and
-              // a ceiling, and never wider than the window allows.
-              'ltm-popover absolute left-1/2 top-full z-50 mt-2 w-[min(clamp(24rem,40vw,46rem),calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl',
-            )}
+          <PopoverBlock
+            anchor={pathRef}
+            onClose={() => setComposerPanelOpen(false)}
+            label="Note settings"
+            align="center"
+            gap={8}
+            // One width for both views, so pushing to the folder picker slides
+            // rather than resizes. It scales with the window, inside a floor and
+            // a ceiling; PopoverBlock keeps it inside a narrow one.
+            width="clamp(24rem, 40vw, 46rem)"
+            layer={50}
+            scroll={false}
+            className="rounded-xl"
           >
             {noteConfigBlock}
-          </div>
+          </PopoverBlock>
         )}
       </div>
 

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Eraser, Highlighter, type LucideIcon } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -10,6 +9,7 @@ import {
   type PdfNibBlock,
   type PdfPenToolBlock,
 } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 
 /** Ink is the pen's own colour: a near-black highlight hides the words. */
@@ -47,51 +47,18 @@ export default function PdfMarkSettingsBlock({
   className?: string
 }) {
   const dotRef = useRef<HTMLButtonElement | null>(null)
-  const capsuleRef = useRef<HTMLDivElement | null>(null)
-  const [open, setOpen] = useState<{ x: number; y: number } | null>(null)
+  const [open, setOpen] = useState(false)
 
   const tool = style.penTool
   const highlighting = tool === 'highlighter'
   const erasing = tool === 'eraser'
   const activeKey = highlighting ? style.highlightColorKey : style.penColorKey
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDownBlock = (event: PointerEvent) => {
-      const target = event.target instanceof Node ? event.target : null
-      if (target && (capsuleRef.current?.contains(target) || dotRef.current?.contains(target))) return
-      setOpen(null)
-    }
-    const onKeyDownBlock = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(null)
-    }
-    const onResizeBlock = () => setOpen(null)
-    window.addEventListener('pointerdown', onPointerDownBlock, true)
-    window.addEventListener('keydown', onKeyDownBlock)
-    window.addEventListener('resize', onResizeBlock)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDownBlock, true)
-      window.removeEventListener('keydown', onKeyDownBlock)
-      window.removeEventListener('resize', onResizeBlock)
-    }
-  }, [open])
-
-  /* Centred under the dot, kept on screen. The capsule's width is known from
-     what it holds, so it is placed without measuring after render. */
-  const openCapsuleBlock = () => {
-    if (erasing) return
-    if (open) { setOpen(null); return }
-    const rect = dotRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const count = (highlighting ? HIGHLIGHT_COLOURS.length : PDF_MARK_PALETTE_BLOCK.length) + (highlighting ? 0 : NIBS.length)
-    const width = count * 34 + (highlighting ? 0 : 17) + 12
-    const x = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8))
-    setOpen({ x, y: rect.bottom + 8 })
-  }
+  const openCapsuleBlock = () => { if (!erasing) setOpen((was) => !was) }
 
   const chooseToolBlock = (next: PdfPenToolBlock) => {
     if (next === tool) { openCapsuleBlock(); return }
-    setOpen(null)
+    setOpen(false)
     onChange({ ...style, penTool: next })
   }
 
@@ -131,7 +98,7 @@ export default function PdfMarkSettingsBlock({
         title={erasing ? undefined : highlighting ? 'Highlight colour' : 'Pen colour and width'}
         aria-label={highlighting ? 'Highlight colour' : 'Pen colour and width'}
         aria-haspopup="dialog"
-        aria-expanded={open !== null}
+        aria-expanded={open}
         disabled={erasing}
         onClick={openCapsuleBlock}
         className={cn(
@@ -145,13 +112,14 @@ export default function PdfMarkSettingsBlock({
         />
       </button>
 
-      {open && createPortal(
-        <div
-          ref={capsuleRef}
-          role="dialog"
-          aria-label={highlighting ? 'Highlight colour' : 'Pen colour and width'}
-          className="fixed z-[90] flex items-center rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150"
-          style={{ left: open.x, top: open.y }}
+      {open && (
+        <PopoverBlock
+          anchor={dotRef}
+          onClose={() => setOpen(false)}
+          label={highlighting ? 'Highlight colour' : 'Pen colour and width'}
+          align="center"
+          gap={8}
+          className="flex items-center !rounded-full border border-border/60 !bg-glass/85 px-1.5 py-1 !shadow-float backdrop-blur-xl"
         >
           {(highlighting ? HIGHLIGHT_COLOURS : PDF_MARK_PALETTE_BLOCK).map((color) => {
             const chosen = color.key === activeKey
@@ -164,7 +132,7 @@ export default function PdfMarkSettingsBlock({
                 aria-pressed={chosen}
                 onClick={() => {
                   onChange(highlighting ? { ...style, highlightColorKey: color.key } : { ...style, penColorKey: color.key })
-                  setOpen(null)
+                  setOpen(false)
                 }}
                 className="flex h-[34px] w-[34px] items-center justify-center rounded-full"
               >
@@ -195,7 +163,7 @@ export default function PdfMarkSettingsBlock({
                     aria-pressed={chosen}
                     onClick={() => {
                       onChange({ ...style, nib })
-                      setOpen(null)
+                      setOpen(false)
                     }}
                     className={cn(
                       'flex h-[34px] w-[34px] items-center justify-center rounded-full transition-colors duration-150',
@@ -215,8 +183,7 @@ export default function PdfMarkSettingsBlock({
               })}
             </>
           )}
-        </div>,
-        document.body,
+        </PopoverBlock>
       )}
     </div>
   )

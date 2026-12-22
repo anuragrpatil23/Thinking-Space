@@ -1,9 +1,9 @@
 import { RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import ColorPaletteGridBlock from '@/components/lego_blocks/units/ColorPaletteGridBlock'
 import { cn } from '@/lib/utils'
 import { normalizeHexColorBlock } from '@/services/lego_blocks/units/tagBlock'
-import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 
 export interface ColorPickerBlockProps {
   value?: string | null
@@ -27,35 +27,12 @@ export default function ColorPickerBlock({
   const normalized = normalizeHexColorBlock(value)
   const resolvedColor = normalized ?? DEFAULT_COLOR
   const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement | null>(null)
-
-  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
-  const shownRef = useRouteActivityListenerBlock(() => {})
-  useEffect(() => {
-    if (!open) return undefined
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!shownRef.current) return
-      if (event.key === 'Escape') setOpen(false)
-    }
-
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open, shownRef])
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
 
   return (
-    <div ref={rootRef} className={cn('relative inline-flex items-center', className)}>
+    <div className={cn('relative inline-flex items-center', className)}>
       <button
+        ref={buttonRef}
         type="button"
         title={title}
         className={cn(
@@ -75,7 +52,7 @@ export default function ColorPickerBlock({
         />
       </button>
       {open && !disabled && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border border-border/70 bg-background/95 p-2 shadow-sm backdrop-blur">
+        <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} label={title} width="12rem" className="rounded-lg p-2">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="truncate text-caption font-medium text-foreground">{title}</span>
             {onReset && normalized && (
@@ -100,7 +77,7 @@ export default function ColorPickerBlock({
               setOpen(false)
             }}
           />
-        </div>
+        </PopoverBlock>
       )}
     </div>
   )

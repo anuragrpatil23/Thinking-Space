@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -6,6 +6,7 @@ import {
   type MarkdownTableOfContentsItemBlock,
 } from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
 import { assignSectionOutlineLabelsBlock } from '@/services/lego_blocks/units/outlineCounterBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import DocumentOutlinePanelBlock, {
   type DocumentOutlineRowBlock,
 } from '@/components/lego_blocks/units/DocumentOutlinePanelBlock'
@@ -24,7 +25,7 @@ export default function MarkdownTableOfContentsBlock({
   onSelectHeading,
 }: MarkdownTableOfContentsBlockProps) {
   const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const items = useMemo(() => parseMarkdownTableOfContentsBlock(content), [content])
   const activeItem = useMemo(() => {
     let lastMatch: MarkdownTableOfContentsItemBlock | null = null
@@ -34,24 +35,6 @@ export default function MarkdownTableOfContentsBlock({
     }
     return lastMatch
   }, [currentLine, items])
-
-  useEffect(() => {
-    if (!open) return
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', handlePointerDown)
-    document.addEventListener('keydown', handleEscape)
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [open])
 
   const panelRows = useMemo<DocumentOutlineRowBlock[]>(() => {
     const { titleIndex, labels } = assignSectionOutlineLabelsBlock(items.map((item) => item.level))
@@ -72,8 +55,9 @@ export default function MarkdownTableOfContentsBlock({
   const headingCountLabel = items.length === 1 ? '1 heading' : `${items.length} headings`
 
   return (
-    <div className="relative" ref={rootRef}>
+    <div className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(prev => !prev)}
         className={cn(
@@ -91,8 +75,8 @@ export default function MarkdownTableOfContentsBlock({
       </button>
 
       {open && (
-        <div className="ltm-popover absolute left-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl">
-          <div className="border-b border-border/50 px-3 py-2.5">
+        <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} label="Table of contents" gap={8} width="22rem" scroll={false} className="rounded-xl">
+          <div className="shrink-0 border-b border-border/50 px-3 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-foreground">Table of Contents</div>
@@ -123,7 +107,7 @@ export default function MarkdownTableOfContentsBlock({
               No headings yet. Add `#`, `##`, or deeper heading levels and they will appear here.
             </div>
           )}
-        </div>
+        </PopoverBlock>
       )}
     </div>
   )

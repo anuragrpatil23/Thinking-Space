@@ -1,12 +1,12 @@
-import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { createPortal } from 'react-dom'
+import { type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { AppWindow, Bug, Plus, Sparkles, type LucideIcon } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import AiEngineStatusCardBlock from '@/components/lego_blocks/units/AiEngineStatusCardBlock'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
-import { type SyncPanelAnchor, formatSyncTimestamp, type GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { formatSyncTimestamp, type GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type SyncRunSummary } from '@/components/lego_blocks/hooks/useVaultSyncBlock'
 
@@ -54,9 +54,8 @@ export default function AppSyncPanelBlock({
   setAiRunsOpen,
   setSyncPanelOpen,
   syncActionRunning,
-  syncPanelAnchor,
+  menuButtonRef,
   syncPanelOpen,
-  syncPanelRef,
 }: {
   aiEngineStatus: AiEngineStatusBlock
   debugUnreadCount: number
@@ -78,9 +77,8 @@ export default function AppSyncPanelBlock({
   setAiRunsOpen: Dispatch<SetStateAction<boolean>>
   setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
   syncActionRunning: "sync" | "rebuild" | null
-  syncPanelAnchor: SyncPanelAnchor
+  menuButtonRef: RefObject<HTMLButtonElement | null>
   syncPanelOpen: boolean
-  syncPanelRef: MutableRefObject<HTMLDivElement | null>
 }) {
   // Shortcuts are shown only where the app gets them: a browser keeps ⌘T and ⌘N for itself.
   const mod = IS_MAC ? '⌘' : 'Ctrl+'
@@ -89,23 +87,16 @@ export default function AppSyncPanelBlock({
   const run = (action: () => void) => () => { setSyncPanelOpen(false); action() }
   return (
     <>
-    {syncPanelOpen && createPortal(
-      <div
-        ref={syncPanelRef}
-        className="ltm-popover fixed z-[80] w-[380px] overflow-y-auto overscroll-contain rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
-        style={{
-          top: `${syncPanelAnchor.top}px`,
-          right: `${syncPanelAnchor.right}px`,
-          // It grows with what it reports: past the window's bottom it scrolls
-          // inside itself instead of running off screen.
-          maxHeight: `calc(100dvh - ${syncPanelAnchor.top}px - 12px - var(--ltm-safe-bottom, 0px))`,
-          backgroundColor: 'hsl(var(--card))',
-          opacity: 1,
-          filter: 'none',
-          backdropFilter: 'none',
-          WebkitBackdropFilter: 'none',
-          mixBlendMode: 'normal',
-        }}
+    {syncPanelOpen && (
+      <PopoverBlock
+        anchor={menuButtonRef}
+        onClose={() => setSyncPanelOpen(false)}
+        label="Menu"
+        align="end"
+        gap={8}
+        width={380}
+        layer={80}
+        className="rounded-xl !bg-card p-3 text-sm text-card-foreground"
       >
         <div className="space-y-1">
           <MenuActionRowBlock icon={Plus} label="New tab" keys={desktop ? `${mod}T` : undefined} onClick={run(onNewTab)} />
@@ -323,8 +314,7 @@ export default function AppSyncPanelBlock({
             )
           })()}
         </div>
-      </div>,
-      document.body,
+      </PopoverBlock>
     )}
     </>
   )

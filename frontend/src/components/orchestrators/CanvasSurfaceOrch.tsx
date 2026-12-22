@@ -167,8 +167,8 @@ export default function CanvasSurfaceOrch({
   const [loaded, setLoaded] = useState(false)
 
   type CanvasPopover =
-    | { kind: 'menu'; screenX: number; screenY: number; worldX: number; worldY: number }
-    | { kind: 'search'; screenX: number; screenY: number; worldX: number; worldY: number }
+    | { kind: 'menu'; at: { x: number; y: number }; worldX: number; worldY: number }
+    | { kind: 'search'; at: { x: number; y: number }; worldX: number; worldY: number }
     | { kind: 'widget-picker'; worldX: number; worldY: number }
     | { kind: 'save-to-vault'; tileId: string }
     | { kind: 'sort-note'; tileId: string }
@@ -345,12 +345,8 @@ export default function CanvasSurfaceOrch({
     const target = e.target as HTMLElement
     if (target !== e.currentTarget && !target.dataset.canvasBackdrop) return
     e.preventDefault()
-    const rect = containerRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const screenX = e.clientX - rect.left
-    const screenY = e.clientY - rect.top
     const { x: worldX, y: worldY } = screenToWorld(e.clientX, e.clientY)
-    setPopover({ kind: 'menu', screenX, screenY, worldX, worldY })
+    setPopover({ kind: 'menu', at: { x: e.clientX, y: e.clientY }, worldX, worldY })
   }
 
   const handlePickNote = (filePath: string) => {
@@ -616,13 +612,11 @@ export default function CanvasSurfaceOrch({
 
       {popover?.kind === 'menu' && (
         <CanvasContextMenuBlock
-          screenX={popover.screenX}
-          screenY={popover.screenY}
+          position={popover.at}
           onAddNote={() =>
             setPopover({
               kind: 'search',
-              screenX: popover.screenX,
-              screenY: popover.screenY,
+              at: popover.at,
               worldX: popover.worldX,
               worldY: popover.worldY,
             })
@@ -639,8 +633,7 @@ export default function CanvasSurfaceOrch({
       )}
       {popover?.kind === 'search' && (
         <CanvasSearchBarBlock
-          screenX={popover.screenX}
-          screenY={popover.screenY}
+          position={popover.at}
           onClose={() => setPopover(null)}
           onPick={handlePickNote}
         />
