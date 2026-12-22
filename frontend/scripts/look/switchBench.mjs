@@ -12,7 +12,7 @@ const LIMIT_MS = 20000
 
 /** Counters installed in the page before any app code runs. */
 export function installSwitchProbe() {
-  const probe = { rendered: 0, byName: {}, byRegion: {}, reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
+  const probe = { rendered: 0, byName: {}, byRegion: {}, hiddenNames: {}, roots: {}, why: [], reads: 0, lists: 0, commits: 0, longTasks: [], lastMutation: 0, chunks: 0 }
   window.__switchProbe = probe
   const getFile = FileSystemFileHandle.prototype.getFile
   FileSystemFileHandle.prototype.getFile = function (...args) { probe.reads++; return getFile.apply(this, args) }
@@ -27,10 +27,14 @@ export function installSwitchProbe() {
     onCommitFiberRoot(_id, root) {
       probe.commits++
       probe.lastMutation = Math.max(probe.lastMutation, performance.now())
-      // Components that ran this commit: mounted now, or did work (React's PerformedWork flag).
-      const stack = [[root.current, 'shell']]
+      // Components that ran this commit, found as React DevTools does: from the root, compare each
+      // fiber with its previous version and go down only where the children were re-created (a
+      // subtree that bailed out keeps the same child pointer). A fiber ran if it is new or carries
+      // React's PerformedWork flag (reset whenever a fiber is cloned without running).
+      const stack = [[root.current, root.current.alternate, 'shell', false]]
       while (stack.length) {
-        const [f, at] = stack.pop()
+        const [f, prev, at, parentRan] = stack.pop()
+        let ran = parentRan
         let region = at
         if (f.tag === 5 && f.memoizedProps) {
           const pr = f.memoizedProps
@@ -38,21 +42,32 @@ export function installSwitchProbe() {
           else if (pr['data-ltm-nav-region']) region = String(pr['data-ltm-nav-region'])
           else if (typeof pr.className === 'string' && pr.className.includes('ltm-app-main')) region = 'main'
         }
-        if ((f.tag === 0 || f.tag === 1 || f.tag === 11 || f.tag === 15) && (f.alternate === null || (f.flags & 1))) {
+        if ((f.tag === 0 || f.tag === 1 || f.tag === 11 || f.tag === 15) && (prev === null || (f.flags & 1))) {
           probe.rendered++
           probe.byRegion[region] = (probe.byRegion[region] || 0) + 1
           const t = f.type
           const name = (t && (t.displayName || t.name || (t.render && (t.render.displayName || t.render.name)))) || 'anon'
           probe.byName[name] = (probe.byName[name] || 0) + 1
-        }
-        if (f.sibling) stack.push([f.sibling, at])
-        if (f.child) stack.push([f.child, region])
+          if (region === 'hidden' && prev !== null) probe.hiddenNames[name] = (probe.hiddenNames[name] || 0) + 1
+          // Where a redraw started: a component that ran under one that did not.
+          if (!parentRan && prev !== null) {
+            probe.roots[`${region}/${name}`] = (probe.roots[`${region}/${name}`] || 0) + 1
+            if (window.__switchProbeWhy && window.__switchProbeWhy.split(",").includes(name)) {
+              const changed = []
+              for (let a = f.memoizedState, b = prev.memoizedState, i = 0; a && b; a = a.next, b = b.next, i++) if (a.memoizedState !== b.memoizedState) { const v = a.memoizedState; changed.push(`${i}=${v === null ? 'null' : Array.isArray(v) ? 'deps[' + (v[1] ? v[1].length : '') + ']' : typeof v === 'object' ? Object.keys(v).slice(0, 4).join('/') : typeof v === 'function' ? 'fn' : String(v).slice(0, 20)}`) }
+              probe.why.push(`${name}:${changed.join(",")}`)
+            }
+          }
+          ran = true
+        } else if (f.tag === 0 || f.tag === 1 || f.tag === 11 || f.tag === 15) ran = false
+        if (prev && f.child === prev.child) continue
+        for (let c = f.child; c; c = c.sibling) stack.push([c, prev ? c.alternate : null, region, ran])
       }
     },
   }
   try {
     new PerformanceObserver((list) => { for (const e of list.getEntries()) probe.longTasks.push([e.startTime, e.duration]) }).observe({ type: 'longtask', buffered: true })
-    new PerformanceObserver((list) => { for (const e of list.getEntries()) if (/\.(m?js|tsx?)(\?|$)/.test(e.name)) probe.chunks++ }).observe({ type: 'resource', buffered: false })
+    new PerformanceObserver((list) => { for (const e of list.getEntries()) { probe.lastMutation = Math.max(probe.lastMutation, e.responseEnd); if (/\.(m?js|tsx?)(\?|$)/.test(e.name)) probe.chunks++ } }).observe({ type: 'resource', buffered: false })
   } catch { /* not supported */ }
   const watch = () => new MutationObserver(() => { probe.lastMutation = performance.now() })
     .observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true })
@@ -63,7 +78,7 @@ export function installSwitchProbe() {
 async function timeSwitch(page, href) {
   await page.evaluate((h) => {
     const p = window.__switchProbe
-    p.byName = {}; p.byRegion = {}; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
+    p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
     const link = document.querySelector(`[data-ltm-nav-region="rail"] a[href="${h}"]`)
     p.clickAt = performance.now()
     p.firstFrame = null
@@ -93,11 +108,15 @@ async function timeSwitch(page, href) {
       blocked: Math.round(tasks.reduce((sum, [, d]) => sum + d, 0)),
       rendered: p.rendered - p.mark.rendered,
       where: Object.entries(p.byRegion).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}:${c}`).join(' '),
-      top: Object.entries(p.byName).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, c]) => `${n}:${c}`).join(' '),
+      why: p.why.join(' | '),
+      roots: Object.entries(p.roots).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([n, c]) => `${n}:${c}`).join(' '),
+      hiddenTop: Object.entries(p.hiddenNames).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([n, c]) => `${n}:${c}`).join(' '),
+      top: Object.entries(p.byName).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([n, c]) => `${n}:${c}`).join(' '),
       reads: p.reads - p.mark.reads,
       lists: p.lists - p.mark.lists,
       commits: p.commits - p.mark.commits,
       chunks: p.chunks - p.mark.chunks,
+      kept: [...document.querySelectorAll('[data-ltm-kept-place]')].map((el) => el.getAttribute('data-ltm-kept-place')).join(' '),
     }
   })
 }
@@ -110,6 +129,7 @@ export async function benchSwitches(opts, { openSession }) {
     await page.goto(`${base}/`)
     await page.waitForSelector('[data-ltm-nav-region="rail"] a[href]', { timeout: 30000 })
     await page.waitForTimeout(opts.wait * 1000)
+    if (opts.why) await page.evaluate((n) => { window.__switchProbeWhy = n }, opts.why)
     const hrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
     const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
@@ -117,7 +137,18 @@ export async function benchSwitches(opts, { openSession }) {
     const rows = []
     for (const round of ['first', 'return']) {
       for (const href of places) {
+        const profiling = opts.profile && round === 'return' && href.endsWith(opts.profile)
+        let cdp = null
+        if (profiling) { cdp = await page.context().newCDPSession(page); await cdp.send('Profiler.enable'); await cdp.send('Profiler.start') }
         const r = await timeSwitch(page, href)
+        if (cdp) {
+          const { profile } = await cdp.send('Profiler.stop')
+          const self = new Map()
+          const byId = new Map(profile.nodes.map((n) => [n.id, n]))
+          const dt = profile.timeDeltas
+          profile.samples.forEach((id, i) => { const n = byId.get(id); const k = `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`; self.set(k, (self.get(k) || 0) + (dt[i] || 0) / 1000) })
+          console.log(`profile ${href}:\n  ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${v.toFixed(0)}ms ${k}`).join('\n  ')}`)
+        }
         rows.push({ round, href, ...r })
         if (round === 'first' && opts.shots) await page.screenshot({ path: `${opts.shots}/${href.replace(/[^a-z0-9]+/gi, '_')}.png` })
       }

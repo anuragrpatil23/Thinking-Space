@@ -45,6 +45,8 @@ function parseArgs(argv) {
     else if (a === '--census') opts.census = true
     else if (a === '--shots') opts.shots = resolve(argv[++i])
     else if (a === '--extra') opts.extra = resolve(argv[++i])
+    else if (a === '--profile') opts.profile = argv[++i]
+    else if (a === '--why') opts.why = argv[++i]
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
