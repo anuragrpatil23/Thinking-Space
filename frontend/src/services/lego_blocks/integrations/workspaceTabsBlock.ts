@@ -1,3 +1,4 @@
+import { HOME_SECTION_PAGES_BLOCK } from '@/services/lego_blocks/units/homeSectionPagesBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import {
   STORAGE_KEYS,
@@ -182,4 +183,22 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>, web
 
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
   return cachedLabel?.trim() || derivedLabel
+}
+
+/**
+ * The name of the place a route shows, for the iPhone's one tab pill, which names what is on
+ * screen rather than the tab: the Feed even when the owner's build shows it inside F9's tab
+ * (feedAddressBlock), and a note by its own name, without the desktop strip's "Space ·".
+ */
+export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, webullLabel?: string): string {
+  const { pathname, search } = parseTabRoute(route)
+  if (pathname === '/webull' && search.get('subtab') === 'feed') return labelByPath.get('/feed') ?? 'Feed'
+  const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
+  if (homeSection) return homeSection.title
+  const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
+  if (filePath) {
+    const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'
+    return name.replace(/(\.excalidraw)?\.md$/i, '') || name
+  }
+  return getTabLabel(route, labelByPath, webullLabel)
 }

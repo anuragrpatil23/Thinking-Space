@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { getPlaceLabelBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+
+const labels = new Map([['/feed', 'Feed'], ['/reading', 'Reading']])
+
+describe('getPlaceLabelBlock names what is on screen', () => {
+  it('names the Feed, not F9, when the Feed is shown inside F9', () => {
+    expect(getPlaceLabelBlock('/webull?subtab=feed&rss=abc', labels, 'Acme')).toBe('Feed')
+    expect(getPlaceLabelBlock('/webull?subtab=study', labels, 'Acme')).toBe('Acme')
+  })
+  it('names a note by its own name', () => {
+    expect(getPlaceLabelBlock(`/thinking-space?file=${encodeURIComponent('notes/My plan.md')}`, labels)).toBe('My plan')
+    expect(getPlaceLabelBlock(`/thinking-space?file=${encodeURIComponent('d/Sketch.excalidraw.md')}`, labels)).toBe('Sketch')
+  })
+  it('names any other place as the tab strip does', () => {
+    expect(getPlaceLabelBlock('/reading', labels)).toBe('Reading')
+  })
+})

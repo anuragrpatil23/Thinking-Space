@@ -48,6 +48,7 @@ import {
 } from './services/orchestrators/storageOrch'
 import {
   getTabLabel,
+  getPlaceLabelBlock,
 } from './services/lego_blocks/integrations/workspaceTabsBlock'
 import { useWorkspaceTabsOrch } from './components/orchestrators/useWorkspaceTabsOrch'
 import {
@@ -90,7 +91,7 @@ import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { WebullNavIcon, WebullTextNavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 function App() {
@@ -319,16 +320,23 @@ function App() {
     route === '/thinking-organizer' ? organizerNavRoute : route
   ), [organizerNavRoute])
 
+  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
+  // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).
+  const placeLabelByPath = useMemo(() => (() => {
+    const items = [...PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM].filter(item => item.to !== '/webull')
+    return new Map([...items.flatMap(item => (item.activePaths ?? []).map(path => [path, railLabelOfBlock(item)] as const)), ...routeLabelByPath, ...items.map(item => [item.to, railLabelOfBlock(item)] as const)])
+  })(), [routeLabelByPath])
+  const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath, webullTabLabel) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
       id: tab.id,
       label: tab.id === activeWorkspaceTabId
-        ? activeWorkspaceTabLabel
+        ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
             ? tab.label
             : getTabLabel(tab.route, routeLabelByPath, webullTabLabel)),
     })),
-    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs, webullTabLabel],
+    [activeWorkspaceTabId, shellTabLabel, routeLabelByPath, workspaceTabs, webullTabLabel],
   )
 
   const shell = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
@@ -603,7 +611,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock()
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, webullSidebarChromeState, webullTabIconText, webullTabLabel, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, webullSidebarChromeState, webullTabIconText, webullTabLabel, workspaceTabItems, workspaceTabSidebarChromeState })
 
 
   // Keeps the vault-shared full-text index current (desktop only, one window).
