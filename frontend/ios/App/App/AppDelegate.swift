@@ -114,6 +114,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         bridge?.registerPluginInstance(PencilEventsPlugin())
         bridge?.registerPluginInstance(VaultWalkPlugin())
         bridge?.registerPluginInstance(IdleTimerPlugin())
+        bridge?.registerPluginInstance(SecretStorePlugin())
         let webViewPlugin = InlineWebViewPlugin()
         inlineWebViewPlugin = webViewPlugin
         bridge?.registerPluginInstance(webViewPlugin)
