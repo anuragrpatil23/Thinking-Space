@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Settings2 } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
 import RssArticleViewBlock from '@/components/lego_blocks/integrations/RssArticleViewBlock'
 import RssFeedPanelBlock from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
@@ -126,7 +126,7 @@ export default function FeedOrch() {
       {!(phone && reelsFullScreen) && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="ghost" size="sm" onClick={() => navigate('/settings?tab=rss')}>
-          <Settings2 className="mr-1.5 h-4 w-4" />
+          <SlidersHorizontal className="mr-1.5 h-4 w-4" />
           Sources
         </Button>
       </header>}

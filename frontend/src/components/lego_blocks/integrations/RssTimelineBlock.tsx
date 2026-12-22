@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { AlertCircle, Bookmark, CalendarDays, Check, Circle, ListChecks, Loader2, Rss, X } from 'lucide-react'
+import { AlertCircle, Bookmark, CalendarDays, Check, Circle, Loader2, Rss, X } from 'lucide-react'
 import {
   buildRssTimelineDayGroupsBlock,
   collapseDuplicateRssEntriesBlock,
@@ -391,9 +391,10 @@ export default function RssTimelineBlock({
               onClick={() => setSelectionMode(true)}
               aria-label="Select articles"
               title="Select articles"
-              className="ltm-touch-target -mt-0.5 shrink-0 self-start rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              // The word, as in iOS Mail: a list-and-ticks icon means a task elsewhere in the app
+              className="ltm-touch-target -mt-0.5 shrink-0 self-start rounded-md px-2 py-1 text-body font-medium text-link hover:text-info-strong"
             >
-              <ListChecks className="h-4 w-4" />
+              Select
             </button>
           </div>
         )}
