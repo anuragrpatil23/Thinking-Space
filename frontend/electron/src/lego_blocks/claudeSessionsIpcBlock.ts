@@ -2,13 +2,24 @@
 // What is passed in is checked in claudeSessionTabsBlock.ts and claudeShownFilesBlock.ts.
 
 import { execFile } from 'child_process';
-import { ipcMain } from 'electron';
+import { BrowserWindow, dialog, ipcMain } from 'electron';
+import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { planClaudeSessionStartBlock } from './claudeSessionStartBlock';
 import { createClaudeSessionTabsBlock } from './claudeSessionTabsBlock';
 import { createClaudeShownFilesBlock } from './claudeShownFilesBlock';
 import { readNativeAiRootsBlock } from './nativeAiSessionsBlock';
+
+/** The vault the command line uses as well, which is written at every launch (cliProvisionBlock.ts). */
+function readVaultRoot(): string {
+  try {
+    const { vaultRoot } = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.thinking-space', 'config.json'), 'utf-8')) as { vaultRoot?: unknown };
+    if (typeof vaultRoot === 'string' && path.isAbsolute(vaultRoot)) return vaultRoot;
+  } catch { /* said below */ }
+  throw new Error('Which folder your projects are in is not known yet. Open the app again.');
+}
 
 export function registerClaudeSessionsIpcBlock(): void {
   const transcriptsDir = () => readNativeAiRootsBlock().claude;
@@ -30,6 +41,30 @@ export function registerClaudeSessionsIpcBlock(): void {
   });
   ipcMain.handle('claudeSessions:list', async () => tabs.list());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
+
+  // Start one. A page asks; main makes what it starts with, and the person says yes to it, folder and first message in full.
+  ipcMain.handle('claudeSessions:start', async (event, input: unknown) => {
+    try {
+      const plan = planClaudeSessionStartBlock(input, readVaultRoot());
+      const open = await tabs.named(plan.name);
+      if (open) return await tabs.show(open);
+      const options = {
+        type: 'question' as const,
+        buttons: [...(plan.folders.length === 1 ? ['Start'] : plan.folders.map(folder => `Start in ${path.basename(folder)}`)), 'Cancel'],
+        // A key pressed as it appears starts nothing.
+        defaultId: plan.folders.length,
+        cancelId: plan.folders.length,
+        message: `Start a Claude Code session for ${plan.project}?`,
+        detail: `It opens in a new iTerm tab as ${plan.name}, ${plan.folders.length === 1 ? 'in' : 'in one of'}\n${plan.folders.join('\n')}\n\nIts first message:\n${plan.words}`,
+      };
+      const owner = BrowserWindow.fromWebContents(event.sender);
+      const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+      const folder = plan.folders[response];
+      return folder ? await tabs.start({ name: plan.name, folder, words: plan.words }) : { ok: true, value: 'cancelled' };
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : 'That could not be done.' };
+    }
+  });
 
   // The pictures a session showed the person, by session id and key alone.
   const shown = createClaudeShownFilesBlock({ transcriptsDir, tempDir: path.join('/tmp', `claude-${process.getuid?.() ?? 'none'}`) });

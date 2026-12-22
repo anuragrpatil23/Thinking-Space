@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
-import type { ClaudeSessionShownBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
+import type { ClaudeSessionShownBlock, ClaudeSessionStartedBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 
 const LOOK_AGAIN_MS = 10_000
 // Fetched when asked for: the AI-activity layer is not part of the app's start.
@@ -24,6 +25,8 @@ export interface UseOpenSessionsBlock {
   searchClosed: (query: string) => Promise<ClosedSessionBlock[]>
   /** Bring one on screen in iTerm: its tab, or a new one that resumes it. Throws a plain sentence. */
   show: (id: string) => Promise<ClaudeSessionShownBlock>
+  /** Start one for a project, to coordinate it or for one of its topics in Threads. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
+  start: (input: ClaudeSessionStartInputBlock) => Promise<ClaudeSessionStartedBlock>
 }
 
 /**
@@ -63,5 +66,11 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     return shown
   }, [reload])
 
-  return { available, sessions, error, reload, searchClosed, show }
+  const start = useCallback(async (input: ClaudeSessionStartInputBlock) => {
+    const started = await (await orch()).startSessionOrch(input)
+    void reload()
+    return started
+  }, [reload])
+
+  return { available, sessions, error, reload, searchClosed, show, start }
 }

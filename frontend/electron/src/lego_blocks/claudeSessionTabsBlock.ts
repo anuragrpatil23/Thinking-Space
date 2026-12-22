@@ -1,12 +1,14 @@
 // ⚠ SECURITY-CRITICAL: the one place the app drives the person's terminal.
 //
-// Two things and no other: say which Claude Code sessions are open on this Mac,
-// and bring one on screen in iTerm. See docs/contracts/SECURITY.md.
+// Three things and no other: say which Claude Code sessions are open on this Mac,
+// bring one on screen in iTerm, and open a new one that the person has just said
+// yes to. See docs/contracts/SECURITY.md.
 //
-// The caller passes a session id and nothing else. Folder, terminal, name and
+// To go to one, the caller passes a session id and nothing else. Folder, terminal, name and
 // command are looked up here, in Claude Code's own files, and each is checked
 // before use. A tab is selected, or a new one is opened that resumes the
-// session; nothing is ever typed into a tab, read from one, or closed.
+// session. What a new one starts with is made in claudeSessionStartBlock.ts, not
+// by a page. Nothing is ever typed into a tab, read from one, or closed.
 //
 // The AppleScripts are fixed texts that take their values as arguments, so no
 // value becomes script. The one shell line runs from a file made here, in which
@@ -369,12 +371,16 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     if (name) words.push('-n', quoted(name));
     if (model) words.push('--model', quoted(model));
     if (mode) words.push('--permission-mode', mode);
-    // Workers are kept in a window of their own; one that comes back joins the workers of the same folder.
+    await runInNewTab(`cd ${quoted(folder)} && ${words.join(' ')}`, await terminalsNear(folder, name, all));
+    return 'opened-tab';
+  }
+
+  /** Beside the sessions of its own kind in that folder: workers have a window of their own. */
+  async function terminalsNear(folder: string, name: string | null, all: OpenRecord[]): Promise<string[]> {
     const isWorker = (value: string | null) => value?.startsWith('w-') ?? false;
     const near = all.filter(entry => !entry.isBackground && entry.folder === folder && isWorker(entry.name) === isWorker(name));
     const running = near.length > 0 ? await processes() : [];
-    await runInNewTab(`cd ${quoted(folder)} && ${words.join(' ')}`, near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []));
-    return 'opened-tab';
+    return near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
   }
 
   async function answer<T>(work: () => Promise<T>): Promise<ClaudeSessionTabsAnswerBlock<T>> {
@@ -407,6 +413,23 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
         return shown;
       } catch (error) {
         opening.delete(id);
+        throw error;
+      }
+    }),
+
+    /** The open session of a name, or null: starting it again would make two that answer to one name. */
+    named: async (name: string): Promise<string | null> => (await openRecords()).find(record => !record.isHost && record.name === name)?.id ?? null,
+
+    /** Not a door for a page: `plan` is made by claudeSessionStartBlock.ts and the person has said yes to it. Model and permission mode are their own defaults. */
+    start: (plan: { name: string; folder: string; words: string }) => answer(async (): Promise<ClaudeSessionShownBlock> => {
+      if (!isLine(plan.name, 200) || !/^[a-z0-9]/.test(plan.name) || !isLine(plan.words, 2000) || !isLine(plan.folder, 4096)) throw new Problem('That session could not be started.');
+      if (now() - (opening.get(plan.name) ?? 0) < OPENING_MS) throw new Problem('That session is opening. Give it a moment.');
+      opening.set(plan.name, now());
+      try {
+        await runInNewTab(`cd ${quoted(plan.folder)} && claude -n ${quoted(plan.name)} ${quoted(plan.words)}`, await terminalsNear(plan.folder, plan.name, await openRecords()));
+        return 'opened-tab';
+      } catch (error) {
+        opening.delete(plan.name);
         throw error;
       }
     }),

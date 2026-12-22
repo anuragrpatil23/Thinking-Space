@@ -18,7 +18,7 @@ const WAITING = 'waiting for Ada'
 
 interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; listening?: string[] } = {}) {
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; listening?: string[] } = {}) {
   const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
@@ -54,7 +54,8 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
   const tools = createThreadsToolsBlock({
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
     projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
-    listeners: { register, isListening: name => more.listening?.includes(name) ?? false },
+    usageLog: async () => more.usage ?? '', now: () => Date.UTC(2026, 11, 22, 11),
+    listeners: { register, isListening: name => more.listening?.includes(name) ?? false, idsOf: name => (name === 'my-app-coordinator' ? ['c'] : []) },
   })
   return { tools, issues, at, writes, register, github }
 }
@@ -174,6 +175,28 @@ describe('thinkspc threads', () => {
     expect(at(7).open).toBe(false)
     expect(readThreadPostBlock(at(7).comments.slice(-1)[0]).text).toBe('Settled: Yes')
     expect(readThreadPostBlock(at(3).comments[0]).text).toBe('#7 A canvas, settled: Yes')
+  })
+
+  it('says how much of the given share is used, by the coordinator and whoever worked on its topics', async () => {
+    const at = Date.UTC(2026, 11, 22, 10) / 1000
+    const row = (minute: number, sid: string, weekly: number, cost: number) => JSON.stringify({ t: at + minute * 60, sid, sd: weekly, sdr: at + 86_400, cost, model: 'm' })
+    const usage = [row(0, 'c', 10, 1), row(5, 'c', 11, 2), row(5.1, ID, 11, 1), row(10, ID, 13, 3), row(10.1, 'zz', 13, 1), row(20, 'zz', 18, 6)].join('\n')
+    const { tools, at: issue } = setUp({ usage })
+    expect((await tools['threads.share']({ where: 'my-app' })).report).toContain('No share of the week is given')
+    issue(2).comments.push('@my-app-coordinator Work through #ideas with 4% of this week.')
+    await tools['threads.work']({ as: 'w-a', where: '7' })
+    const said = (await tools['threads.share']({ where: 'my-app' })).report
+    expect(said).toContain('3.0% of the week used, of the 4% Ada gave my-app')
+    expect(said).toContain('There is room')
+    issue(2).comments.push('@my-app-coordinator Work through #ideas with 3% of this week.')
+    expect((await tools['threads.share']({ where: 'my-app' })).report).toContain('used up')
+  })
+
+  it('answers to a name without posting', async () => {
+    const { tools, register, writes } = setUp()
+    await tools['threads.join']({ as: 'my-app-coordinator' })
+    expect(register).toHaveBeenCalledWith('my-app-coordinator')
+    expect(writes).toEqual([])
   })
 
   it('lists what is open as a tree', async () => {

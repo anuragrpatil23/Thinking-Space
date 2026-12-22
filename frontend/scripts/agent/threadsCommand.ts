@@ -3,6 +3,7 @@
 // capabilityRunner.ts, which is long enough.
 
 import * as fs from 'node:fs'
+import { homedir } from 'node:os'
 import * as path from 'node:path'
 import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
@@ -19,6 +20,14 @@ export function readProjectNames(vaultRoot: string): string[][] {
     .filter(names => names.length > 0)
 }
 
+/** The status line's readings, this month's and the last one's: a week can begin in either. */
+async function readUsageLog(): Promise<string> {
+  const folder = path.join(homedir(), '.thinking-space', 'ai-usage-log', 'claude')
+  try {
+    return fs.readdirSync(folder).filter(name => /^\d{4}-\d{2}\.jsonl$/.test(name)).sort().slice(-2).map(name => fs.readFileSync(path.join(folder, name), 'utf-8')).join('\n')
+  } catch { return '' }
+}
+
 export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
   const settings = readThreadsSettingsBlock()
   const repo = threadsRepoBlock(settings.repo)
@@ -30,6 +39,7 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     sessionId,
     github: async (method, below, body) => askGithubBlock(fetch, await threadsBotTokenBlock(settings.botFolder, repo, fetch), method, below, body),
     projects: async () => readProjectNames(vaultRoot),
+    usageLog: readUsageLog,
     listeners: threadsListenersBlock(settings.botFolder, sessionId),
   })
 }
@@ -44,6 +54,8 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.channel': ['thinkspc threads channel my-project/design'],
   'threads.work': ['thinkspc threads work 12 --as my-session --brief briefs/sidebar.md'],
   'threads.stop': ['thinkspc threads stop 12 --as my-session'],
+  'threads.join': ['thinkspc threads join --as my-project-coordinator'],
+  'threads.share': ['thinkspc threads share my-project'],
   'threads.result': ['thinkspc threads result 12 "It folds away." --as my-session --checks "All pass" --link https://github.com/me/app/pull/7'],
 }
 
@@ -64,6 +76,8 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.channel': [{ flag: 'where', required: true, note: '<project>/<channel>. general and ideas appear by themselves at their first post' }],
   'threads.work': [TOPIC, AS, { flag: 'brief', required: false, note: 'the file the session works from' }],
   'threads.stop': [TOPIC, AS],
+  'threads.join': [AS],
+  'threads.share': [{ flag: 'where', required: true, note: 'a project; the flag itself can be left out' }],
   'threads.result': [
     TOPIC, text('what came of it'), AS,
     { flag: 'checks', required: false, note: 'what was checked, and how it went' },

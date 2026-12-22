@@ -1,0 +1,8 @@
+{
+  "name": "threads",
+  "title": "Threads: coordinating a project and working on a topic",
+  "summary": "Talk with the person and other sessions in topics kept on GitHub: coordinate a project, work on one topic, or work through a project's ideas with a share of the week.",
+  "version": 1,
+  "folder": "threads",
+  "rules": []
+}
