@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { useContext, useEffect, useRef } from 'react'
+import { RouteActivityStoreContextBlock } from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 
 /**
  * `setInterval` that only runs while the document is visible.
@@ -35,22 +35,13 @@ export function useVisibleIntervalBlock(
   callbackRef.current = callback
 
   const runOnResume = options?.runOnResume ?? true
-  const routeActive = useRouteActivityBlock()
-  const wasHiddenRef = useRef(false)
+  // Listened to, not read: reading the context would redraw the page holding this timer on
+  // every switch (RouteActivityProviderBlock).
+  const routeActivity = useContext(RouteActivityStoreContextBlock)
   const lastTickRef = useRef(Date.now())
 
   useEffect(() => {
     if (intervalMs === null) return
-    if (!routeActive) { wasHiddenRef.current = true; return }
-    if (wasHiddenRef.current) {
-      // Back on screen: tick only if a tick was missed. A tick that changes nothing still redraws
-      // its page (Home's charts animated every bar again on each return).
-      wasHiddenRef.current = false
-      if (runOnResume && Date.now() - lastTickRef.current >= intervalMs) {
-        lastTickRef.current = Date.now()
-        callbackRef.current()
-      }
-    }
 
     let id: number | null = null
 
@@ -61,12 +52,13 @@ export function useVisibleIntervalBlock(
     }
 
     const start = () => {
-      if (id !== null) return
+      if (id !== null || !routeActivity.active || document.visibilityState !== 'visible') return
       id = window.setInterval(() => { lastTickRef.current = Date.now(); callbackRef.current() }, intervalMs)
     }
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
+        if (!routeActivity.active) return
         lastTickRef.current = Date.now()
         if (runOnResume) callbackRef.current()
         start()
@@ -75,12 +67,25 @@ export function useVisibleIntervalBlock(
       }
     }
 
-    if (document.visibilityState === 'visible') start()
+    // Back on screen: tick only if a tick was missed. A tick that changes nothing still redraws
+    // its page (Home's charts animated every bar again on each return).
+    const onRouteActivity = () => {
+      if (!routeActivity.active) { stop(); return }
+      if (runOnResume && Date.now() - lastTickRef.current >= intervalMs) {
+        lastTickRef.current = Date.now()
+        callbackRef.current()
+      }
+      start()
+    }
+
+    start()
     document.addEventListener('visibilitychange', onVisibilityChange)
+    const unsubscribe = routeActivity.subscribe(onRouteActivity)
 
     return () => {
       stop()
+      unsubscribe()
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [intervalMs, runOnResume, routeActive])
+  }, [intervalMs, runOnResume, routeActivity])
 }
