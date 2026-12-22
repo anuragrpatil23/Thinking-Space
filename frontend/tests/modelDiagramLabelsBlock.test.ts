@@ -27,6 +27,12 @@ describe('placeModelDiagramLabelsBlock', () => {
     expect(place[1].dy).toBe(-23)
   })
 
+  it('sends a block of words that may go far past what a caption reaches', () => {
+    const wall = [{ x0: 0, y0: 0, x1: 1000, y1: 500 }], at = (far: boolean) => placeModelDiagramLabelsBlock([box(500, 250, { mode: 'nudge', far })], wall, { w: 1000, h: 800 })[0]
+    expect(250 + at(true).dy - 10).toBeGreaterThanOrEqual(500)
+    expect(at(false).dy).toBeLessThan(250)
+  })
+
   it('moves a title half its width sideways when no line above or below is free', () => {
     const wall = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map((k) => box(0, k * 23, { mode: 'fixed', w: 60 }))
     const place = placeModelDiagramLabelsBlock([...wall, box(75, 0, { mode: 'slide', shortW: 20, shortH: 20 })])

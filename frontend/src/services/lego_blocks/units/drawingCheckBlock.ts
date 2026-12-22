@@ -30,6 +30,10 @@ export interface DrawingCheckFindings {
   errors: { text: string; at: string; times: number }[]
   /** Addresses asked for, with how often. */
   network: { url: string; times: number; own: boolean }[]
+  /** Scripts that never arrived: what the page draws with them is missing. */
+  missing?: string[]
+  /** On a page that names no moments: its buttons, when none was pressed. Views behind them were not looked at. */
+  unseen?: string[]
   slow: { at: string; ms: number }[]
   speed: { ms: number } | null
   notes: string[]
@@ -78,6 +82,19 @@ export const DRAWING_TEXT_SCRIPT_BLOCK = `(() => {
     under.push('"' + t.text.slice(0, 40) + '" is partly under "' + g.textContent.trim().replace(/\\s+/g, ' ').slice(0, 24) + '"')
   } }
   return { under, texts: list.map(([, t]) => ({ ...t, text: t.text.replace(/\\s+/g, ' ').slice(0, 40) })), inside }
+})()`
+
+/** The words of the page's buttons that --press could press, each once; none when there is only one. */
+export const DRAWING_BUTTONS_SCRIPT_BLOCK = `(() => {
+  const all = [...document.querySelectorAll('button,[role=button],[role=tab]')].filter((e) => !e.disabled && !e.closest('.kit-bar') && e.checkVisibility())
+  const words = [...new Set(all.map((e) => ((e.innerText || '').trim() || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim()).filter((t) => t && t.length < 60 && !t.includes(',')))]
+  return words.length > 1 ? words : []
+})()`
+
+/** Before the page's own scripts: remember a canvas asked for WebGPU. Asking a canvas afterwards would give it one. */
+export const DRAWING_WATCH_GPU_SCRIPT_BLOCK = `(() => {
+  const own = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { if (kind === 'webgpu') window.__checkWebGPU = true; return own.call(this, kind, ...rest) }
 })()`
 
 /** Where the drawing itself is: the stage the kit marks, else the largest canvas or svg, else the window. */
@@ -144,8 +161,10 @@ export function stackPngsBlock(parts: DrawingPixelsBlock[]): Uint8Array {
 
 /** The share of a picture that is not its commonest colour. A dark picture with a few faint lights is not empty. */
 export function drawnShareBlock(p: DrawingPixelsBlock): number {
-  const seen = new Map<number, number>(), n = p.width * p.height
-  for (let i = 0; i < n; i++) { const k = i * p.channels, c = (p.data[k] << 16) | (p.data[k + 1] << 8) | p.data[k + 2]; seen.set(c, (seen.get(c) ?? 0) + 1) }
+  // the outermost pixels are half the page's own border, which is not something drawn
+  const edge = Math.min(p.width, p.height) > 40 ? 2 : 0, n = (p.width - 2 * edge) * (p.height - 2 * edge)
+  const seen = new Map<number, number>()
+  for (let y = edge; y < p.height - edge; y++) for (let x = edge; x < p.width - edge; x++) { const k = (y * p.width + x) * p.channels, c = (p.data[k] << 16) | (p.data[k + 1] << 8) | p.data[k + 2]; seen.set(c, (seen.get(c) ?? 0) + 1) }
   let ground = 0, most = 0
   for (const [c, k] of seen) if (k > most) { most = k; ground = c }
   const r = ground >> 16, g = (ground >> 8) & 255, b = ground & 255
@@ -171,6 +190,7 @@ export function drawingReportBlock(f: DrawingCheckFindings): string {
   }
   for (const e of f.errors.slice(0, 6)) faults.push(`script error at ${e.at}${e.times > 1 ? `, ${e.times} times` : ''}: ${e.text}`)
   if (f.errors.length > 6) faults.push(`and ${f.errors.length - 6} other script errors`)
+  if (f.missing?.length) faults.push(`the drawing is missing or part missing: with no network, ${f.missing.length > 1 ? 'these scripts' : 'this script'} did not load: ${some(f.missing, 3)}. thinkspc drawing adopt packs them in`)
   byFault((s) => (s.blank ? ['x'] : []), (_, where) => `nothing is drawn on the stage: ${where}`)
   byFault((s) => s.overlaps, (what, where) => `words on each other at ${where}: ${what}`)
   byFault((s) => s.cut, (what, where) => `text cut off by the edge at ${where}: ${what}`)
@@ -185,6 +205,7 @@ export function drawingReportBlock(f: DrawingCheckFindings): string {
   if (f.speed) facts.push(`speed: ${f.speed.ms} ms a frame at its slowest place`)
   if (!f.handshake && f.stepsAsked) facts.push('the page names no moments (window.drawing), so steps were reached by #step= in its address')
   if (f.gpu) facts.push(f.gpu)
+  if (f.unseen?.length) facts.push(`the page names no steps, so only what it opens on was looked at. Its buttons: ${f.unseen.slice(0, 12).join(', ')}${f.unseen.length > 12 ? `, and ${f.unseen.length - 12} more` : ''}. See what they do with --press ${JSON.stringify(f.unseen.slice(0, 3).join(','))}`)
   const themes = [...new Set(f.shots.map((s) => s.theme))]
   return [
     `${f.name}: ${f.moments ? `${f.moments} moments, ` : ''}${f.shots.length} pictures, ${themes.join(' and ')}, ${f.size}`,

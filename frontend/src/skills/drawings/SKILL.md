@@ -74,7 +74,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
 **Steps.** Adds previous, next, a list, arrow keys and links (`#step=3`). Counted from 1.
 ```js
 d.step('Squeeze the air', {
-  look: compressor,            // an object, a list, a box, a point, or { position, target }
+  look: compressor,            // an object, a list, a box, a point, { position, target }, or a function giving one, asked after enter
   from: [1, .3, 1], fill: .7,  // which side, and how much of the stage it takes
   text: '<p>Each row of blades...</p>',
   enter(quick) { show(compressor); d.animate(1.5, k => shaft.rotation.z = k * 6) },
@@ -89,6 +89,9 @@ A step can be reached from any other, so `enter` sets the whole state it needs, 
 d.label(fan, 'Fan')
 d.label([0, 2, 0], 'Air in', { steps: [1, 2], side: 'left' })   // top, bottom, left, right, middle
 d.label(rpm, '3,000 a minute', { crowded: 'hide', className: 'small' })   // move (default), row, stay, hide
+d.label([0, 1, 0], 'Rotor', { in: group })     // a point in a group: moves and hides with it (three.js's CSS2D labels do not)
+const sum = d.label(cell, 'z = 0.2 + 0.4', { far: true })   // may go a long way for clear ground, with a line back
+sum.move([1, 0, 0]); sum.show(false)
 ```
 It hides when its object is hidden. Style `.kit-label`, or pass your own element instead of text.
 
@@ -105,7 +108,7 @@ d.draw()                 // one frame, after changing something yourself
 
 **Light and dark.** `d.onTheme(dark => { skin.color.set(dark ? '#8ab' : '#357') })`. Runs now and on every change. In CSS use `:root[data-theme=dark]` with `prefers-color-scheme`, as the new page does.
 
-**The rest.** `d.onTap(thing, hit => ...)` (a tap, not a drag). `d.onResize((w, h) => ...)`. `d.fullScreen()`. `d.setCamera(camera, controls)`. `d.still` is true when the person asked for less motion. Resize, pixel ratio and touch need nothing from you.
+**The rest.** `d.onTap(thing, hit => ...)` (a tap, not a drag). `d.onResize((w, h) => ...)`. `d.fullScreen()`. `d.setCamera(camera, controls)`. `d.still` is true when the person asked for less motion. Resize, pixel ratio and touch need nothing from you. A press or an input anywhere in the page draws one frame; a change from elsewhere needs `d.draw()`. Nothing is drawn while the stage is scrolled out of sight.
 
 **Many things at once**, each returning one ordinary three.js object. You bring the material.
 ```js
@@ -116,7 +119,7 @@ kit.setBeads(THREE, beads, { at: newPoints })
 ```
 A point is `[x, y, z]`, a `Vector3` or `{ x, y, z }`; `at` also takes one flat list `x, y, z, x, y, z, ...`.
 
-**Turning parts off, or using your own.** `kit.drawing({ ..., bar: false })` no controls, or an element to hold them. `render: () => composer.render()` for your own passes. `loop: false` with your own loop: call `d.update(dt)`, then render. `resize: false`, `keys: false`, `links: false`. The kit's styles sit in a CSS layer, so any rule you write wins.
+**Turning parts off, or using your own.** `kit.drawing({ ..., bar: false })` no controls, or an element to hold them. `render: () => composer.render()` for your own passes. `loop: false` with your own loop: call `d.update(dt)`, then render. `resize: false`, `keys: false`, `links: false`. `full: element` is what full screen shows, when your buttons sit beside the stage. The kit's styles sit in a CSS layer, so any rule you write wins.
 
 **One part alone**, with no `kit.drawing`: `kit.fullScreen(el).toggle()`, `kit.theme().on(dark => ...)`, `kit.frames(draw)`, `kit.labels({ THREE, camera, el })` then `.add(...)` and `.layout()` each frame, `kit.camera({ THREE, camera, controls, stage })`, `kit.placeLabels(boxes, walls, stage)` for labels you draw yourself.
 

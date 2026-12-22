@@ -25,6 +25,8 @@ describe('what counts as a fault', () => {
     expect(drawnShareBlock(readPngBlock(png(200, 100, () => [4, 4, 8])))).toBe(0)
     const faint = drawnShareBlock(readPngBlock(png(200, 100, (x, y) => (x % 40 === 0 && y % 25 === 0 ? [20, 24, 40] : [4, 4, 8]))))
     expect(faint).toBeGreaterThan(DRAWING_BLANK_BELOW_BLOCK)
+    // a border round an empty stage is the page's, not something drawn
+    expect(drawnShareBlock(readPngBlock(png(200, 100, (x, y) => (x === 0 || y === 0 || x === 199 || y === 99 ? [90, 90, 90] : [4, 4, 8]))))).toBe(0)
   })
   it('says a fault once, with every place it was seen, and own-server requests as a fact', () => {
     const shot = (at: string, theme: 'light' | 'dark') => ({ at, theme, file: '', overlaps: ['"a" and "b"'], cut: [], blank: false })
@@ -32,6 +34,9 @@ describe('what counts as a fault', () => {
     const said = drawingReportBlock(f)
     expect(said).toContain('Found 1:\n- words on each other at step 1; step 2: "a" and "b"')
     expect(said).toContain('asked its own server 3 times')
+    const less = drawingReportBlock({ ...f, missing: ['https://x/three.js'], unseen: ['Next step', 'Run'] })
+    expect(less).toContain('https://x/three.js')
+    expect(less).toContain('Next step, Run')
   })
 })
 
