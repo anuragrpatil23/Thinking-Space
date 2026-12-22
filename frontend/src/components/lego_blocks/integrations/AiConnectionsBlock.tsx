@@ -257,6 +257,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           removeWarning="Anything set to use the local server stops until you add it again."
           savedNotice="Local model server saved."
           keptWhere={device}
+          testedId="server"
           onClose={() => setOpen(null)}
         />
       )}
@@ -296,6 +297,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           removeWarning="Chat and writing that use the Claude API stop until you add a key again. Claude Code is not affected."
           savedNotice="Claude API key saved."
           keptWhere={device}
+          testedId="claude"
           onClose={() => setOpen(null)}
         />
       )}
@@ -315,6 +317,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           removeWarning="Anything set to use OpenAI stops until you add a key again."
           savedNotice="OpenAI key saved."
           keptWhere={device}
+          testedId="openai"
           onClose={() => setOpen(null)}
         />
       )}
@@ -349,6 +352,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           removeWarning="Anything set to use Azure OpenAI stops until you add it again."
           savedNotice="Azure OpenAI saved."
           keptWhere={device}
+          testedId="azure"
           onClose={() => setOpen(null)}
         />
       )}

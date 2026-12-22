@@ -7,6 +7,7 @@ import { PasswordInputBlock } from '@/components/lego_blocks/units/ui/ControlsBl
 import { ConnectionMarkBlock, type ConnectionMarkIdBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
 import { ConnectionStatusBlock, type ConnectionStatusBlock as Status } from '@/components/lego_blocks/units/ConnectionRowBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock, testedAgoBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
 
 // A connection's sheet in Settings ▸ Connections: everything you can do to one key.
 // Six states: empty, typing (Paste and Show in the field, a check of its shape),
@@ -40,6 +41,7 @@ export function ConnectionKeySheetBlock({
   removeWarning,
   savedNotice,
   keptWhere,
+  testedId,
   onClose,
 }: {
   mark: ConnectionMarkIdBlock
@@ -70,6 +72,8 @@ export function ConnectionKeySheetBlock({
   savedNotice: string
   /** Where the key is kept, as in "Kept on this Mac": "this Mac", "this iPhone". */
   keptWhere: string
+  /** Remember when this connection last answered, on this device only ("Last tested 5 minutes ago"). */
+  testedId?: string
   onClose: () => void
 }) {
   const saved = savedHint !== null
@@ -91,6 +95,7 @@ export function ConnectionKeySheetBlock({
       setWrong(result.message ?? `${name} did not accept this key.`)
       return
     }
+    if (testedId) noteConnectionTestedBlock(testedId)
     setKey('')
     showTabNoticeBlock({ text: savedNotice })
     onClose()
@@ -99,19 +104,23 @@ export function ConnectionKeySheetBlock({
     if (!test) return
     setWorking('testing')
     setTested(null)
-    setTested(await test().catch((err: unknown) => ({ ok: false, message: err instanceof Error ? err.message : 'No answer.' })))
+    const result = await test().catch((err: unknown) => ({ ok: false, message: err instanceof Error ? err.message : 'No answer.' }))
+    if (result.ok && testedId) noteConnectionTestedBlock(testedId)
+    setTested(result)
     setWorking(null)
   }
   const onRemove = async () => {
     if (!remove) return
     setWorking('removing')
     await remove()
+    if (testedId) forgetConnectionTestedBlock(testedId)
     setWorking(null)
     showTabNoticeBlock({ text: `${name} removed.` })
     onClose()
   }
 
   const shownStatus: Status = wrong ? 'refused' : status
+  const testedAt = testedId && saved ? readConnectionTestedAtBlock(testedId) : null
   const header = (
     <span className="flex items-center gap-3">
       <ConnectionMarkBlock id={mark} size={40} />
@@ -201,6 +210,7 @@ export function ConnectionKeySheetBlock({
       <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
         {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
         {facts.map(([label, value]) => factRow(label, value))}
+        {testedAt !== null && factRow('Last tested', testedAgoBlock(testedAt))}
         {factRow('Kept', `On ${keptWhere} only`)}
       </div>
       {tested && (

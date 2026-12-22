@@ -115,6 +115,7 @@ export default function AccountConnectionsBlock() {
           removeWarning="Removing it also deletes what was downloaded with it. Code folders that are not on this device stop opening until you add a token again."
           savedNotice="GitHub token saved."
           keptWhere={device}
+          testedId="github"
           onClose={() => setOpen(null)}
         />
       )}
