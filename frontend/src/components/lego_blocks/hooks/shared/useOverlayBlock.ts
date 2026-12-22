@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { nextOverlayLayerBlock, openOverlayBlock, overlayStopsBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 
+/** Drawn while its place is hidden. Opacity too: something inside may set itself visible again, but cannot undo this. */
+export const HIDDEN_OVERLAY_STYLE = { visibility: 'hidden', opacity: 0, pointerEvents: 'none' } as const
+
 export interface OverlayBlock {
   /** Its z-index: its usual one, or just above what it was opened from. */
   layer: number
@@ -39,17 +42,27 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
     return openOverlayBlock({ scope: () => scope.current, anchor: () => latest.current.anchor?.() ?? null, layer, modal, onEscape: close, onPressOutside: close })
   }, [shown, scope, layer, modal])
 
+  // As the place itself is hidden (KeptLayerBlock): nothing in it can be focused or pressed,
+  // whatever its own styles say. React 18 does not know the attribute.
+  useLayoutEffect(() => {
+    if (scope.current instanceof HTMLElement) scope.current.inert = !shown
+  }, [scope, shown])
+
+  const shownNow = useRef(shown)
+  shownNow.current = shown
   const last = useRef<Element | null>(null)
   useLayoutEffect(() => {
     const element = scope.current
     if (!element) return
     const byKeyboard = () => document.documentElement.hasAttribute('data-keyboard-nav')
-    if (focusIn !== 'never' && !element.contains(document.activeElement) && (last.current || focusIn === 'always' || byKeyboard())) {
+    // One that opens behind another place (its work finished late) takes nothing from the place in front
+    if (shownNow.current && focusIn !== 'never' && !element.contains(document.activeElement) && (last.current || focusIn === 'always' || byKeyboard())) {
       const surface = element.matches('[role="dialog"]') ? element : element.querySelector('[role="dialog"]')
       const target = last.current ?? (modal ? surface : overlayStopsBlock(element)[0])
       if (target instanceof HTMLElement) target.focus({ preventScroll: true })
     }
     return () => {
+      if (!shownNow.current) return
       const at = document.activeElement
       if (at && at !== document.body && !element.contains(at)) return
       last.current = element.contains(at) ? at : null

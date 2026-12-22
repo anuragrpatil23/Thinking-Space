@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
+import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
 
 // The kit's overlays at the window's edges and over one another. The page is a made-up one with
@@ -45,11 +46,11 @@ afterEach(() => {
 
 const settle = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve() })
 
-function Hung({ at, onClose = () => {}, children = 'words', ...place }: Partial<PopoverBlockProps> & { at: string; children?: ReactNode }) {
+function Hung({ at, gone = false, onClose = () => {}, children = 'words', ...place }: Partial<PopoverBlockProps> & { at: string; gone?: boolean; children?: ReactNode }) {
   const button = useRef<HTMLButtonElement | null>(null)
   return (
     <>
-      <button ref={button} data-at={at}>open</button>
+      {!gone && <button ref={button} data-at={at}>open</button>}
       <PopoverBlock anchor={button} onClose={onClose} label="panel" {...place}>{children}</PopoverBlock>
     </>
   )
@@ -117,10 +118,10 @@ describe('a popover stays on the window', () => {
 
   it('closes when what it hangs on has gone', async () => {
     const onClose = vi.fn()
-    render(<Hung at="100,100,30,30" onClose={onClose} />)
+    const { rerender } = render(<Hung at="100,100,30,30" onClose={onClose} />)
     await settle()
     expect(onClose).not.toHaveBeenCalled()
-    screen.getByText('open').remove()
+    rerender(<Hung at="100,100,30,30" onClose={onClose} gone />)
     fireEvent(window, new Event('resize'))
     await settle()
     expect(onClose).toHaveBeenCalled()
@@ -172,6 +173,40 @@ describe('overlays over one another', () => {
     fireEvent.pointerDown(screen.getByText('last'))
     expect(menuClosed).toHaveBeenCalledTimes(1)
     expect(closed).not.toHaveBeenCalled()
+  })
+
+  it('hears no key and takes no focus while its place is hidden behind another', async () => {
+    const closed = vi.fn(); const front = vi.fn()
+    const page = (active: boolean) => (
+      <>
+        <KeptLayerBlock active={active} className="">
+          <SheetFrameBlock sheetKey="test" defaultWidth={400} onClose={closed} ariaLabel="behind"><input aria-label="typed" /></SheetFrameBlock>
+        </KeptLayerBlock>
+        <KeptLayerBlock active={!active} className="">{!active && <SheetFrameBlock sheetKey="front" defaultWidth={400} onClose={front} ariaLabel="front"><button>one</button><button>two</button></SheetFrameBlock>}</KeptLayerBlock>
+      </>
+    )
+    const { rerender } = render(page(true))
+    fireEvent.change(screen.getByLabelText('typed'), { target: { value: 'half a sentence' } })
+    rerender(page(false))
+    const behind = screen.getByLabelText('typed').closest<HTMLElement>('[aria-hidden="true"]')!
+    expect(behind.inert).toBe(true)
+    expect(behind.style.opacity).toBe('0')
+    screen.getByText('two').focus()
+    fireEvent.keyDown(screen.getByText('two'), { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByText('one'))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(front).toHaveBeenCalledTimes(1)
+    expect(closed).not.toHaveBeenCalled()
+    rerender(page(true))
+    expect(behind.inert).toBe(false)
+    expect((screen.getByLabelText('typed') as HTMLInputElement).value).toBe('half a sentence')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(closed).toHaveBeenCalledTimes(1)
+  })
+
+  it('a dialog that opens in a hidden place leaves the focus in the place in front', () => {
+    render(<><KeptLayerBlock active={false} className=""><DialogBlock title="Late" onClose={() => {}} /></KeptLayerBlock><input aria-label="front" autoFocus /></>)
+    expect(document.activeElement).toBe(screen.getByLabelText('front'))
   })
 
   it('Tab goes round inside a sheet and does not reach the page behind', () => {

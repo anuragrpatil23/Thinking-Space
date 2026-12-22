@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
 
 // What a press and hold opens on a phone, as in Mail: the thing itself, larger,
@@ -17,20 +17,16 @@ export function PreviewMenuBlock({ preview, entries, onClose, label }: {
   /** What a screen reader calls the menu */
   label: string
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
   const anyChecked = entries.some(entry => 'checked' in entry && entry.checked !== undefined)
 
-  return createPortal(
+  return (
+    <OverlaySurfaceBlock layer={60} onClose={onClose}>
     <div
-      className="fixed inset-0 z-[60] flex flex-col justify-center gap-3 ltm-scrim px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-[calc(var(--ltm-safe-top,0px)+1rem)]"
+      className="fixed inset-0 flex flex-col justify-center gap-3 ltm-scrim px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-[calc(var(--ltm-safe-top,0px)+1rem)]"
       onClick={onClose}
     >
       <div
-        className="max-h-[42vh] overflow-hidden rounded-panel bg-card shadow-modal ltm-opens"
+        className="max-h-[42vh] shrink-0 overflow-hidden rounded-panel bg-card shadow-modal ltm-opens"
         onClick={event => event.stopPropagation()}
       >
         {preview}
@@ -38,7 +34,7 @@ export function PreviewMenuBlock({ preview, entries, onClose, label }: {
       <div
         role="menu"
         aria-label={label}
-        className="ml-auto w-[min(17rem,100%)] overflow-hidden rounded-panel bg-card shadow-modal ltm-opens"
+        className="ml-auto min-h-0 w-[min(17rem,100%)] overflow-y-auto overscroll-contain rounded-panel bg-card shadow-modal ltm-opens"
         onClick={event => event.stopPropagation()}
       >
         {entries.map(entry => ('kind' in entry
@@ -61,7 +57,7 @@ export function PreviewMenuBlock({ preview, entries, onClose, label }: {
             </button>
           )))}
       </div>
-    </div>,
-    document.body,
+    </div>
+    </OverlaySurfaceBlock>
   )
 }

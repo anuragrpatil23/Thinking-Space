@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
+import { HIDDEN_OVERLAY_STYLE, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
 import { keepOverlayPlacedBlock, type OverlayAnchorBlock, type OverlayPlaceBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
 import { cn } from '@/lib/utils'
 
@@ -73,7 +73,7 @@ export function PopoverBlock({
         asSheet && 'inset-x-0 bottom-[var(--ltm-keyboard-inset,0px)] max-h-[min(75vh,calc(100dvh-var(--ltm-keyboard-inset,0px)-var(--ltm-safe-top,0px)-8px))] pb-[max(0.75rem,env(safe-area-inset-bottom))]',
         className,
       )}
-      style={{ zIndex: overlay.layer, ...(asSheet ? null : { width, left: 0, top: 0 }), ...(overlay.shown ? null : { visibility: 'hidden' }) }}
+      style={{ zIndex: overlay.layer, ...(asSheet ? null : { width, left: 0, top: 0 }), ...(overlay.shown ? null : HIDDEN_OVERLAY_STYLE) }}
     >
       {children}
     </div>,

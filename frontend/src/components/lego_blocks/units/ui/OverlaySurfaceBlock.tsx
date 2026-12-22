@@ -1,6 +1,6 @@
 import { useRef, type HTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
+import { HIDDEN_OVERLAY_STYLE, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
 
 /**
  * What every sheet and dialog stands in: over the page, on its own layer (above what it was opened
@@ -24,7 +24,7 @@ export function OverlaySurfaceBlock({ layer, onClose, focusIn, inPlace = false, 
     <div
       {...rest}
       ref={scope}
-      style={{ position: 'relative', zIndex: overlay.layer, ...(overlay.shown ? null : { visibility: 'hidden', pointerEvents: 'none' }) }}
+      style={{ position: 'relative', zIndex: overlay.layer, ...(overlay.shown ? null : HIDDEN_OVERLAY_STYLE) }}
       aria-hidden={overlay.shown ? undefined : true}
     >
       {children}
