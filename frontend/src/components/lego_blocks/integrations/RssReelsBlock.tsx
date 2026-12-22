@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssDeckEntriesBlock,
   buildRssTimelineDayGroupsBlock,
@@ -488,7 +489,7 @@ export default function RssReelsBlock({
     }
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
         <p className="text-sm text-muted-foreground">Loading your feeds…</p>
       </div>
     )

@@ -4,7 +4,7 @@
 // Escape, the close button or a click on the dimmed page closes it.
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -22,7 +22,7 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
             {subtitle && <p className="mt-0.5 text-label text-muted-foreground">{subtitle}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-control p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-foreground/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50">
-            <X className="h-4 w-4" />
+            <APP_ICONS.close className="h-4 w-4" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>

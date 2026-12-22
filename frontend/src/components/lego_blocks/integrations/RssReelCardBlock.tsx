@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Bookmark, ExternalLink, SkipForward, Undo2 } from 'lucide-react'
+import { Bookmark, SkipForward, Undo2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import { rssAlsoInLabelBlock, rssSourceHueBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { hasTagBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -187,7 +188,7 @@ export default function RssReelCardBlock({
           active={false}
           onClick={onOpen}
         >
-          <ExternalLink className="h-5 w-5" />
+          <APP_ICONS.openOutside className="h-5 w-5" />
         </RailButton>
         <RailButton
           label={item.keep ? 'Saved' : 'Save'}

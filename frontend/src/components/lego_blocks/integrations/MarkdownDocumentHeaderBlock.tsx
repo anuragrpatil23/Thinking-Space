@@ -1,5 +1,6 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { X, FileText, Pencil, BookOpenText, Maximize2, ListTree } from 'lucide-react'
+import { X, FileText, BookOpenText, ListTree } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
@@ -315,7 +316,7 @@ export default function MarkdownDocumentHeaderBlock({
                       className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                       aria-label="Edit file"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <APP_ICONS.edit className="h-4 w-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[15rem] text-center leading-snug">
@@ -332,7 +333,7 @@ export default function MarkdownDocumentHeaderBlock({
                     className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                     aria-label="Edit file"
                   >
-                    <Pencil className="h-4 w-4" />
+                    <APP_ICONS.edit className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Edit file</TooltipContent>
@@ -379,7 +380,7 @@ export default function MarkdownDocumentHeaderBlock({
                     className={cn('rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
                     aria-label="Focus canvas"
                   >
-                    <Maximize2 className="h-4 w-4" />
+                    <APP_ICONS.expand className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Focus canvas</TooltipContent>

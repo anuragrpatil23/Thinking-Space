@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { AlertCircle, Bookmark, CalendarDays, Check, Circle, ListChecks, Loader2, Rss, X } from 'lucide-react'
+import { AlertCircle, Bookmark, CalendarDays, Check, Circle, ListChecks, Rss, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssTimelineDayGroupsBlock,
   collapseDuplicateRssEntriesBlock,
@@ -491,7 +492,7 @@ export default function RssTimelineBlock({
         {/* Feeds still arriving under an already-usable list. */}
         {stillLoading && filteredEntries.length > 0 && (
           <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
             Loading more sources…
           </div>
         )}
@@ -513,7 +514,7 @@ function PullIndicator({ distance, refreshing }: { distance: number; refreshing:
       aria-hidden={!refreshing}
       aria-live="polite"
     >
-      <Loader2
+      <APP_ICONS.loading
         className={cn(
           'h-4 w-4 text-muted-foreground',
           refreshing ? 'animate-spin' : 'transition-transform',

@@ -1,4 +1,5 @@
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { memo, useEffect, useRef, type Ref } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -75,7 +76,7 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
           disabled={busy}
           onClick={onSubmit}
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+          {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
         </Button>
       </div>
       <div className="grid gap-2 md:grid-cols-2">

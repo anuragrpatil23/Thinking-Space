@@ -165,6 +165,23 @@ true detail: a digit in a circle, an axis, a badge. A label is in sentence case,
 in capitals: capitals made every small label on a page as loud as the next. Numbers
 that stand under each other, or that change, are `tabular-nums`.
 
+## Icons: one for each meaning
+
+A thing the app names (a place, a kind of thing, a common action) has one icon, kept in
+the icon store, `frontend/src/components/lego_blocks/units/ui/appIconsBlock.ts`: Thinking
+Space is the compass in the rail, in ⌘K and in Settings; delete is the bin everywhere;
+back is the left chevron (Apple's HIG). Draw it as `APP_ICONS.<meaning>` (`import * as
+APP_ICONS` in the app, `APP_ICONS` from the kit in a personal tab), never by importing
+the same glyph again, and change it only in the store. Each meaning's note says when to
+use it (`appIconNotesBlock.ts`).
+
+It is not a fence. For a meaning the store does not have, import any lucide icon or draw
+your own (24 box, 2 wide, round ends, `currentColor`). When the meaning is likely to be
+shared, add it to the store in one line and give it a note. The store holds only
+re-exports, so it adds nothing to startup; do not turn it into an object.
+`frontend/tests/appIcons.test.ts` fails when a place in the store is listed with another
+icon, or when two meanings share one icon without a note saying why.
+
 ## The check
 
 `frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts six

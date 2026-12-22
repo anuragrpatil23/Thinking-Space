@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight, Folder, Search } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Folder } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 import { cn } from '@/lib/utils'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
@@ -211,7 +212,7 @@ function FolderPickerViewBlock({
 
       <div className="shrink-0 px-5 pb-2 pt-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+          <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}

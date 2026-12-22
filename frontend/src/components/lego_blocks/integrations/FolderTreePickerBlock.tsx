@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, Folder, FolderOpen, FolderPlus, Loader2, Search } from 'lucide-react'
+import { Check, ChevronRight, Folder, FolderOpen, FolderPlus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
@@ -234,7 +235,7 @@ export default function FolderTreePickerBlock({
     <div className={cn('flex min-h-0 flex-col gap-2', className)}>
       {controlledFilter === undefined && (
       <div className="relative shrink-0">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
+        <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
         <input
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -252,7 +253,7 @@ export default function FolderTreePickerBlock({
       )}>
         {rootLoading && (
           <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
             Reading the vault…
           </div>
         )}
@@ -294,7 +295,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1"
               >
                 {isLoading
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                  ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                   : <ChevronRight className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button
@@ -333,7 +334,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:opacity-100"
               >
                 {isLoading
-                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  ? <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                   : <ChevronRight className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button

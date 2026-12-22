@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Check, ChevronDown, Copy, RefreshCw, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 
@@ -73,7 +74,7 @@ function RuntimeErrorDetailsBlock({
             aria-label="Copy error"
             className="rounded-md p-1.5 text-muted-foreground/70 transition-colors hover:bg-muted/60 hover:text-foreground"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
           </button>
           {onDismiss && (
             <button
@@ -133,7 +134,7 @@ export default function RuntimeErrorSurfaceBlock({
       <div className="fixed inset-0 z-[120] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
         <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-border/70 bg-background shadow-2xl ring-1 ring-black/5">
           <div className="flex items-start gap-3 border-b border-border/50 px-5 py-4">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-vivid" />
+            <APP_ICONS.warning className="mt-0.5 h-5 w-5 shrink-0 text-warning-vivid" />
             <div className="min-w-0 flex-1">
               <p className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
                 Runtime failure
@@ -159,12 +160,12 @@ export default function RuntimeErrorSurfaceBlock({
             </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="outline" onClick={onCopyAll}>
-                <Copy className="mr-1.5 h-3.5 w-3.5" />
+                <APP_ICONS.copy className="mr-1.5 h-3.5 w-3.5" />
                 Copy all
               </Button>
               {onReloadApp ? (
                 <Button type="button" size="sm" onClick={onReloadApp}>
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                  <APP_ICONS.refresh className="mr-1.5 h-3.5 w-3.5" />
                   Reload
                 </Button>
               ) : null}
@@ -186,7 +187,7 @@ export default function RuntimeErrorSurfaceBlock({
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-warning-vivid" aria-hidden />
       <div className="flex items-start gap-2.5 px-3.5 py-3 pl-4">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+        <APP_ICONS.warning className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
@@ -232,7 +233,7 @@ export default function RuntimeErrorSurfaceBlock({
               onClick={onCopyAll}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
-              {copiedToken === 'all' ? <Check className="h-3 w-3 text-success-vivid" /> : <Copy className="h-3 w-3" />}
+              {copiedToken === 'all' ? <Check className="h-3 w-3 text-success-vivid" /> : <APP_ICONS.copy className="h-3 w-3" />}
               {copiedToken === 'all' ? 'Copied all' : 'Copy all'}
             </button>
             <button
@@ -240,7 +241,7 @@ export default function RuntimeErrorSurfaceBlock({
               onClick={onClearReports}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
-              <Trash2 className="h-3 w-3" />
+              <APP_ICONS.delete className="h-3 w-3" />
               Clear all
             </button>
           </div>

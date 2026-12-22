@@ -5,7 +5,7 @@ import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
-import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -2002,7 +2002,7 @@ export default function PdfDocumentBlock({
               setBackTarget(null)
             }}
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             Back to page {backTarget.page}
           </button>
           <button

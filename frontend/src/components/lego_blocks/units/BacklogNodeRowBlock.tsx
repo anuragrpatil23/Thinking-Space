@@ -1,4 +1,5 @@
-import { Check, ChevronRight, Copy, Info, Layers, Loader2 } from 'lucide-react'
+import { Check, ChevronRight, Info, Layers } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { memo, type ReactNode } from 'react'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { NodeStatus } from '@/services/lego_blocks/units/yamlNoteBlock'
@@ -297,7 +298,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
             onClick={(event) => { event.stopPropagation() }}
           >
             {statusBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+              <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
             ) : (
               <Select
                 value={taskStatus}
@@ -343,7 +344,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
             onClick={(event) => { event.stopPropagation() }}
           >
             {statusBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+              <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
             ) : (
               <NodeStatusSelectBlock
                 status={node.status}
@@ -385,7 +386,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
         title={copied ? 'Copied' : 'Copy row label'}
         aria-label={copied ? `Copied row label ${nodeDisplayTitle(node)}` : `Copy row label ${nodeDisplayTitle(node)}`}
       >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        {copied ? <Check className="h-3.5 w-3.5" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
       </button>
       {canShowGroupingInfo && (
         <button

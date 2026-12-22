@@ -3,7 +3,7 @@
 // the board under it, filling the rest. Actions go in the bar; content goes on
 // the board.
 import type { ReactNode, Ref } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { cn } from '@/lib/utils'
 
@@ -45,7 +45,7 @@ export default function BoardPageBlock({
           aria-label={backLabel}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-border/70 hover:text-foreground/90"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <APP_ICONS.back className="h-4 w-4" />
         </button>
         )}
         {mark}
