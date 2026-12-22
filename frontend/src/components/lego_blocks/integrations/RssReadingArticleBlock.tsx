@@ -13,9 +13,9 @@ import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_
 import { hasTagBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
 
-const ICON_CLASS = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
+const ICON_CLASS = 'h-7 min-h-0 w-7 min-w-0 shrink-0'
 
-export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, onToggleKeep, onToggleImportant, onToggleTag, onMove }: {
+export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, pageControlsRef, onToggleKeep, onToggleImportant, onToggleTag, onMove, onClose }: {
   keep: boolean
   important: boolean
   tags: string[]
@@ -23,10 +23,13 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
   nav?: RssArticleNavStateBlock | null
   /** Null where this story has no reader view */
   reader: { on: boolean; toggle: () => void } | null
+  /** Where the open web page puts its own buttons (UrlDocumentBlock) */
+  pageControlsRef: (host: HTMLElement | null) => void
   onToggleKeep: () => void
   onToggleImportant: () => void
   onToggleTag: (tag: string) => void
   onMove: () => void
+  onClose: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => {
@@ -52,7 +55,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
             aria-haspopup="true"
-            className={cn('inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', menuOpen && 'bg-muted text-foreground', FOCUS_RING_CLASS_BLOCK)}
+            className={cn('inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', menuOpen && 'bg-muted text-foreground', FOCUS_RING_CLASS_BLOCK)}
           >
             <Tag className="h-4 w-4" /> Tag
           </button>
@@ -81,6 +84,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
         </div>
       )}
       <div className="ml-auto flex items-center gap-0.5">
+      <span ref={pageControlsRef} className="flex items-center gap-0.5" />
       {nav && (
         <>
           <IconButtonBlock className={ICON_CLASS} icon={ChevronLeft} label="Previous article (← / K / P)" disabled={!nav.hasPrev} onClick={nav.goPrev} />
@@ -91,6 +95,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
       )}
       {reader && <IconButtonBlock className={ICON_CLASS} icon={reader.on ? Globe : BookOpen} label={reader.on ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'} onClick={reader.toggle} />}
       <IconButtonBlock className={ICON_CLASS} icon={FolderInput} label="Move to vault folder" onClick={onMove} />
+      <IconButtonBlock className={ICON_CLASS} icon={X} label="Close (Esc)" onClick={onClose} />
       </div>
     </div>
   )
