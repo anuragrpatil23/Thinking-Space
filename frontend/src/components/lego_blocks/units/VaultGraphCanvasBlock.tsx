@@ -20,7 +20,7 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { FOLDER_CLUSTER_STRENGTH, PROJECT_CLUSTER_STRENGTH, makeCentroidForce, regionGroupOf, regionKeyOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
-import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, colourChannelsBlock, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */
 export type VaultGraphEmphasis =
@@ -196,14 +196,6 @@ function buildClusterRegionDefs(nodes: VaultGraphNode[]): ClusterRegionDef[] {
         : projectLabel
     return { label, members, project }
   })
-}
-
-/** Project colors arrive as hex strings; the gradients need channels. */
-function hexToRgbChannels(hex: string): { r: number; g: number; b: number } {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!m) return { r: 138, g: 147, b: 166 } // VAULT_GRAPH_FALLBACK_COLOR
-  const v = parseInt(m[1], 16)
-  return { r: (v >> 16) & 0xff, g: (v >> 8) & 0xff, b: v & 0xff }
 }
 
 // force-graph types link endpoints as string | number | node | undefined
@@ -479,14 +471,12 @@ export default function VaultGraphCanvasBlock({
             sd += dx * dx + dy * dy
           }
           const r = Math.max(26, Math.sqrt(sd / n) * 1.8 + 14)
-          const { r: cr, g: cg, b: cb } = hexToRgbChannels(
-            view.colors.get(region.project) ?? VAULT_GRAPH_FALLBACK_COLOR,
-          )
+          const glowRgb = colourChannelsBlock(view.colors.get(region.project) ?? VAULT_GRAPH_FALLBACK_COLOR)
           const base = (view.isDark ? 0.09 : 0.07) * fade
           const glow = ctx.createRadialGradient(cx, cy, r * 0.12, cx, cy, r)
-          glow.addColorStop(0, `rgba(${cr},${cg},${cb},${base.toFixed(3)})`)
-          glow.addColorStop(0.65, `rgba(${cr},${cg},${cb},${(base * 0.55).toFixed(3)})`)
-          glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`)
+          glow.addColorStop(0, rgbaBlock(glowRgb, base))
+          glow.addColorStop(0.65, rgbaBlock(glowRgb, base * 0.55))
+          glow.addColorStop(1, rgbaBlock(glowRgb, 0))
           ctx.beginPath()
           ctx.arc(cx, cy, r, 0, 2 * Math.PI)
           ctx.fillStyle = glow

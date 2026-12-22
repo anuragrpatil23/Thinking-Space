@@ -9,6 +9,15 @@ export type RgbBlock = readonly [number, number, number]
 
 export const rgbBlock = (colour: RgbBlock) => `rgb(${colour.join(',')})`
 export const rgbaBlock = (colour: RgbBlock, alpha: number) => `rgba(${colour.join(',')},${+alpha.toFixed(3)})`
+/** The channels of a `#rrggbb`, `rgb()` or `rgba()` colour; a note with no project's when it is none. */
+export function colourChannelsBlock(colour: string): RgbBlock {
+  const hex = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(colour.trim())
+  if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)]
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(colour.trim())
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+  return colourChannelsBlock(GRAPH_NODE_BLOCK)
+}
+
 /** `colour` moved towards `other` by `amount` (0 to 1). */
 export const towardsBlock = (colour: readonly number[], other: RgbBlock, amount: number): number[] =>
   colour.map((c, i) => (amount <= 0 ? c : Math.round(Math.max(0, Math.min(255, c + (other[i] - c) * amount)))))
