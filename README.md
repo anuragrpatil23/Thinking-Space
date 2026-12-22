@@ -23,6 +23,36 @@ You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy
 - **AI on your own computer.** Connect a model running on your machine, with Ollama, LM Studio or MLX, and what you ask it stays there. You can also use Claude or OpenAI with your own account or key.
 - **Mac, iPhone and iPad.** The same app and the same tabs, on the same files. There is a Windows app too.
 
+## Personal tabs
+
+A personal tab is a page built for one thing you do. It has its own icon on the side, and it can be as simple as a list or as large as an app. You tell your agent what you want, and it builds the tab from the kit. The code goes in your own repository, and what you put in the tab is saved as files in your vault.
+
+Three example tabs come with the app, filled with made-up files. To try one, open Settings, Your tabs, Example tabs, and press Try it. You can remove it in the same place.
+
+<p align="center">
+  <img src="docs/screenshots/interviews.jpg" alt="The Interviews tab: a grid of 24 interviews against five themes" width="900" />
+  <br />
+  <em>Interviews, one of the example tabs. The people in it are made up.</em>
+</p>
+
+### Interviews
+
+For anyone who learns by asking people: a student, a journalist, a researcher. You mark passages in your transcripts by theme, and a grid shows who said what, and who said the opposite. It also reads what you write from them. If you write "almost all" and 13 of 24 people said it, it tells you.
+
+An AI can look for passages you missed. People often speak in confidence, so the tab only asks a model running on your Mac. If there is none, it asks nobody. Models make up quotations, so each one is checked against the transcript, and dropped if the words are not there. You say yes or no to the rest.
+
+### Asked for
+
+For a founder with customers. It keeps who asked for what, in their own words. On the day you ship something, it lists everyone who asked for it, with a reply to each that you can change, copy and send yourself.
+
+It uses your mail and GitHub. You choose which mail it reads, such as a Gmail label, and it only reads. New GitHub issues come in too, and a release that names an issue marks that request as shipped. The tab has its own settings page and its own sign-ins. An AI can write a reply for you, if you ask it to.
+
+### Past papers
+
+For a student with exams coming. In the Mac app, it cuts a PDF of an old paper into its questions, and you fix any it got wrong. You answer beside the printed question, by typing or by hand with a pencil, and give yourself a mark. Each try is a note of its own, so you can look back at the earlier ones.
+
+From the marks, it works out what to do tonight: the questions likely to bring you the most marks in the time you have, and one you knew before, to see if you still do. It uses no service and no AI. It is arithmetic on your own files.
+
 ## Where AI fits
 
 AI is not the point of Thinking Space, and you can use it with none.
@@ -45,7 +75,7 @@ Your tab's code goes in a private repository of your own, so updating the app ne
 
 The steps your agent follows are in [Set up a person's own copy](docs/workflows/set-up-a-persons-copy.md) and [Build a personal tab](docs/workflows/build-a-personal-tab.md).
 
-**Want ideas first?** Open Settings, Your tabs, Example tabs. There are three whole tabs to try on made-up files: one for interviews, one for what customers ask for, one for past exam papers. Remove them there when you are done.
+**Want ideas first?** Try the [example tabs](#personal-tabs).
 
 ## Download
 
