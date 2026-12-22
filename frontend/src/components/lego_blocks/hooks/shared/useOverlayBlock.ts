@@ -21,8 +21,8 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
   onClose: () => void
   /** Covers the page: a press outside is its own scrim's to answer, and Tab stays inside. */
   modal?: boolean
-  /** Moves the focus in as it opens: always (a question), or only for a person on the keyboard. */
-  focusIn?: 'always' | 'keyboard'
+  /** Moves the focus in as it opens: always (a question), only for a person on the keyboard, or never (a list under a field still typed in). */
+  focusIn?: 'always' | 'keyboard' | 'never'
   /** The control it opened from, which closes it by itself when pressed. */
   anchor?: () => Element | null
 }): OverlayBlock {
@@ -44,7 +44,7 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
     const element = scope.current
     if (!element) return
     const byKeyboard = () => document.documentElement.hasAttribute('data-keyboard-nav')
-    if (!element.contains(document.activeElement) && (last.current || focusIn === 'always' || byKeyboard())) {
+    if (focusIn !== 'never' && !element.contains(document.activeElement) && (last.current || focusIn === 'always' || byKeyboard())) {
       const surface = element.matches('[role="dialog"]') ? element : element.querySelector('[role="dialog"]')
       const target = last.current ?? (modal ? surface : overlayStopsBlock(element)[0])
       if (target instanceof HTMLElement) target.focus({ preventScroll: true })

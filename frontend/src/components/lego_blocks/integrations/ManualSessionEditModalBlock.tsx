@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -85,7 +86,7 @@ function ProjectCombobox({
         className="w-full px-2 py-1.5 text-xs"
       />
       {open && (matches.length > 0 || (trimmed && !exactExists)) && (
-        <div className="ltm-popover absolute z-10 mt-1 max-h-52 w-full overflow-auto rounded-md py-1">
+        <PopoverBlock anchor={inputRef} onClose={() => setOpen(false)} role="listbox" label="Projects" focusIn="never" width={inputRef.current?.offsetWidth} maxHeight={208} className="rounded-md py-1">
           {matches.map(p => (
             <button
               key={p}
@@ -106,7 +107,7 @@ function ProjectCombobox({
               Create “{trimmed}”
             </button>
           )}
-        </div>
+        </PopoverBlock>
       )}
     </div>
   )

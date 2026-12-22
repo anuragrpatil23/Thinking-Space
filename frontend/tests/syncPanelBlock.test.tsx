@@ -16,7 +16,7 @@ const ROWS: SyncRowBlock[] = [
 
 const panel = (extra: Partial<Parameters<typeof SyncPanelBlock>[0]> = {}) => render(
   <SyncPanelBlock
-    anchor={{ left: 0, top: 600, right: 300, bottom: 630, width: 300, height: 30, x: 0, y: 600 } as DOMRect}
+    anchor={document.body}
     onClose={() => undefined}
     tone="bad"
     headline="1 didn't update"

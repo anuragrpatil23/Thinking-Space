@@ -115,6 +115,17 @@ describe('a popover stays on the window', () => {
     expectOnScreen(screen.getByRole('dialog'), 248)
   })
 
+  it('closes when what it hangs on has gone', async () => {
+    const onClose = vi.fn()
+    render(<Hung at="100,100,30,30" onClose={onClose} />)
+    await settle()
+    expect(onClose).not.toHaveBeenCalled()
+    screen.getByText('open').remove()
+    fireEvent(window, new Event('resize'))
+    await settle()
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('a menu at the pointer in the far corner', async () => {
     natural = { width: 260, height: 2000 }
     render(<ContextMenuBlock entries={[{ key: 'a', label: 'A', onClick: () => {} }]} position={{ x: 799, y: 499 }} onClose={() => {}} />)

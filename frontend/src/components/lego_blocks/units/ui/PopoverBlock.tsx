@@ -24,6 +24,8 @@ export interface PopoverBlockProps extends OverlayPlaceBlock {
   /** A phone's form of the same thing: across the bottom of the screen, above the keyboard. */
   asSheet?: boolean
   layer?: number
+  /** `never` for a list under a field that is still typed in. */
+  focusIn?: 'keyboard' | 'never'
 }
 
 /**
@@ -32,13 +34,14 @@ export interface PopoverBlockProps extends OverlayPlaceBlock {
  * is (it scrolls inside), follows its anchor, and stays above the sheet it was opened from.
  */
 export function PopoverBlock({
-  anchor, opener, onClose, children, label, role = 'dialog', width, className, scroll = true, asSheet = false, layer = 90,
+  anchor, opener, onClose, children, label, role = 'dialog', width, className, scroll = true, asSheet = false, layer = 90, focusIn,
   side, align, gap, maxHeight, maxWidth,
 }: PopoverBlockProps) {
   const surface = useRef<HTMLDivElement | null>(null)
   const anchorNow = () => ('current' in anchor ? anchor.current : anchor)
   const overlay = useOverlayBlock(surface, {
     layer,
+    focusIn,
     onClose,
     anchor: () => { const now = opener ? opener.current : anchorNow(); return now instanceof Element ? now : null },
   })
