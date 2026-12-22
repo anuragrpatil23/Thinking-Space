@@ -29,6 +29,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [notes-and-editor.md](notes-and-editor.md) | touching post-its, the New Note composer, or text selection in the rich editor |
 | [organizer.md](organizer.md) | touching the Thinking Organizer tab: its views, the backlog list, the node panel, how an edit reaches a row |
 | [pdf-reader.md](pdf-reader.md) | touching how PDF pages are laid out, rastered, themed, zoomed, or how their links and header work |
+| [reading-pacer.md](reading-pacer.md) | touching the reading pacer, its three-minute baseline, or `reading/pace/` |
 | [reading-attention.md](reading-attention.md) | touching how the app decides what the person is reading or working on, and for how long |
 | [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md) | touching highlights, Apple Pencil capture, PDF annotations, or where a reader resumes |
 | [rss-feeds.md](rss-feeds.md) | touching the feed store, article state, the merged views, or scroll position in the RSS reader |

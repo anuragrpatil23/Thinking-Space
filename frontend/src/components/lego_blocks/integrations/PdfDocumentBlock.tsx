@@ -4,7 +4,7 @@ import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/use
 import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
-import { ReaderFocusButtonBlock, ReaderPaperMenuBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
@@ -1600,7 +1600,7 @@ export default function PdfDocumentBlock({
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
-        <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
+        <ReadingPacerBlock scrollRef={viewportRef} filePath={path} source="reading-pdf" /><ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
   )
 

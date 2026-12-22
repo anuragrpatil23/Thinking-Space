@@ -9,6 +9,8 @@ import {
 
 /* The controls the PDF and EPUB toolbars have in common. */
 
+export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
+
 /** Paper tone, by name alone. A sheet in the tone read as an empty box on
  *  white, and a palette icon said nothing the word does not. */
 export function ReaderPaperMenuBlock({

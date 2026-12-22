@@ -73,6 +73,7 @@ export const STORAGE_KEYS = {
   aiActivityVaultSourcePrefixes: 'ltm-ai-activity-vault-source-prefixes',
   readingKeepScreenAwake: 'ltm-reading-keep-screen-awake',
   readingInstallId: 'ltm-reading-install-id',
+  readingPacer: 'ltm-reading-pacer',
   aiActivitySetMode: 'ltm-ai-activity-set-mode-enabled',
   aiActivityCalendarMode: 'ltm-ai-activity-calendar-mode-enabled',
   aiInputBudgetTokens: 'ltm-ai-input-budget-tokens',
