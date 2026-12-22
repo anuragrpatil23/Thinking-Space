@@ -8,7 +8,7 @@ describe('where the Feed is', () => {
   })
 
   it("is inside F9 in the owner's build", () => {
-    expect(feedAddressBlock(null, true)).toBe('/webull?subtab=feed')
-    expect(feedAddressBlock('feed::a', true)).toBe('/webull?subtab=feed&rss=feed%3A%3Aa')
+    expect(feedAddressBlock(null, true)).toBe('/webull?subtab=feed&show=page')
+    expect(feedAddressBlock('feed::a', true)).toBe('/webull?subtab=feed&show=page&rss=feed%3A%3Aa')
   })
 })
