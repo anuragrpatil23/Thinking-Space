@@ -150,7 +150,7 @@ export async function benchSwitches(opts, { openSession }) {
           console.log(`profile ${href}:\n  ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${v.toFixed(0)}ms ${k}`).join('\n  ')}`)
         }
         rows.push({ round, href, ...r })
-        if (round === 'first' && opts.shots) await page.screenshot({ path: `${opts.shots}/${href.replace(/[^a-z0-9]+/gi, '_')}.png` })
+        if (opts.shots) await page.screenshot({ path: `${opts.shots}/${round}${href.replace(/[^a-z0-9]+/gi, '_')}.png` })
       }
     }
     const cols = ['firstFrame', 'settled', 'longest', 'blocked', 'rendered', 'reads', 'lists', 'commits', 'chunks']

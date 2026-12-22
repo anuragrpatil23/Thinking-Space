@@ -1,5 +1,5 @@
 import { Suspense, useContext, useMemo, useRef, type ReactNode } from 'react'
-import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, type Location } from 'react-router-dom'
+import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
@@ -35,7 +35,11 @@ export default function KeptPlacesBlock({
   const keptRef = useRef<KeptPlaceBlock[]>([])
   // Updated while rendering, so the place arrives in the same frame as the click. Idempotent:
   // the same address gives back the same list.
-  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget)
+  const navigationType = useNavigationType()
+  const lastLocationRef = useRef(location)
+  const arrived = lastLocationRef.current !== location
+  lastLocationRef.current = location
+  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, arrived && navigationType === 'REPLACE')
   const activeKey = keptPlaceKeyBlock(location.pathname)
 
   return (

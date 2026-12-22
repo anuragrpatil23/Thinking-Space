@@ -17,7 +17,7 @@ export interface KeptPlaceBlock {
 
 /** Places kept at once, besides the shell's own. The iPhone and iPad keep fewer: WebKit kills
  *  the page past a per-process memory limit. */
-export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 6, ios: 2 } as const
+export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 8, ios: 2 } as const
 
 // Places that are a single page at one path. Nested routes (Tools, Schedules) and redirects are
 // left out: they render through an outlet that a frozen copy would not follow.
@@ -35,7 +35,11 @@ export function keptPlaceKeyBlock(pathname: string): string | null {
  * old location object kept when the address is the same), the oldest beyond `budget` dropped.
  * Returns `kept` itself when nothing changed, so a caller can compare by identity.
  */
-export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceBlock['location'], budget: number): KeptPlaceBlock[] {
+export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceBlock['location'], budget: number, replaced = false): KeptPlaceBlock[] {
+  // Arriving by a replace from another place: that place handed off at once (Reading goes to
+  // Textbooks with <Navigate replace>). Kept, it would show nothing on return, since a redirect
+  // runs only when it mounts; let it go.
+  if (replaced && kept.length > 0 && kept[0].key !== keptPlaceKeyBlock(location.pathname)) kept = kept.slice(1)
   const key = keptPlaceKeyBlock(location.pathname)
   if (!key) return kept
   const at = kept.findIndex(place => place.key === key)

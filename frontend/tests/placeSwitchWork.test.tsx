@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { useEffect } from 'react'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
+import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -43,6 +43,8 @@ const ROUTES = (
     <Route path="/settings" element={<Page name="settings" />} />
     <Route path="/tab/:id" element={<Page name="tab" />} />
     <Route path="/tools" element={<Page name="tools" />} />
+    <Route path="/reading" element={<Navigate to="/textbooks" replace />} />
+    <Route path="/textbooks" element={<Page name="textbooks" />} />
   </Routes>
 )
 
@@ -118,6 +120,15 @@ describe('switching between kept places', () => {
     expect(document.querySelector('[data-ltm-kept-place="/settings"]')?.getAttribute('aria-hidden')).toBe('false')
     act(() => { void navigateFromPage.settings('/vault-graph') })
     expect(document.querySelector('[data-ltm-kept-place="/vault-graph"]')?.getAttribute('aria-hidden')).toBe('false')
+  })
+
+  it('a place that redirects is not kept, so it redirects again on return', () => {
+    render(<App />)
+    go('/reading')
+    expect(document.querySelector('[data-ltm-kept-place="/reading"]')).toBeNull()
+    go('/')
+    go('/reading')
+    expect(document.querySelector('[data-ltm-kept-place="/textbooks"]')?.getAttribute('aria-hidden')).toBe('false')
   })
 
   it('lets the oldest place go past the budget', () => {
