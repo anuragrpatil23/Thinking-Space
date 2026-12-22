@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { APP_ICONS, BannerBlock, DataTableBlock, FileDropBlock, SwitchFieldBlock, TabPageBlock, TableCellBlock, WorkspacePanelBlock, formatTabCountBlock, showTabErrorNoticeBlock, showTabNoticeBlock, useOpenVaultFileBlock, type DataTableColumnBlock, type TabSavedFileBlock } from '@/components/kit'
+import { APP_ICONS, BannerBlock, DataTableBlock, EmptyStateBlock, FileDropBlock, SwitchFieldBlock, TabPageBlock, TableCellBlock, WorkspacePanelBlock, formatTabCountBlock, showTabErrorNoticeBlock, showTabNoticeBlock, useOpenVaultFileBlock, type DataTableColumnBlock, type TabSavedFileBlock } from '@/components/kit'
 import { readPaperOrch } from './addPaperOrch'
 import { FILES, TAB, type Paper, type Question } from './papersBlock'
 import { triesOf } from './planBlock'
@@ -66,7 +66,7 @@ export function PaperPageBlock({ studying, paper, onEdit, onAdd, onRemove }: { s
   return (
     <TabPageBlock
       title={paper.title}
-      description={`${formatTabCountBlock(mine.length, 'question')}, ${mine.reduce((sum, question) => sum + (question.marks ?? 0), 0)} marks. Click one to change it.`}
+      description={mine.length === 0 ? undefined : `${formatTabCountBlock(mine.length, 'question')}, ${mine.reduce((sum, question) => sum + (question.marks ?? 0), 0)} marks. Click one to change it.`}
       actions={[
         { key: 'add', label: 'Add a question', icon: APP_ICONS.add, primary: true, onClick: onAdd },
         ...(paper.file ? [{ key: 'open', label: 'Open the PDF', icon: APP_ICONS.file, onClick: () => openFile(`${FILES}/${paper.file}`) }, { key: 'read', label: 'Read it again', icon: APP_ICONS.refresh, onClick: () => void again() }] : []),
@@ -75,7 +75,9 @@ export function PaperPageBlock({ studying, paper, onEdit, onAdd, onRemove }: { s
     >
       {open > 0 && <BannerBlock tone="warn" title={`${formatTabCountBlock(open, 'question')} without a topic or marks`}>They are left out of tonight’s list until you say.</BannerBlock>}
       <WorkspacePanelBlock className="p-4"><SwitchFieldBlock label="Keep it for a mock exam" description="Its questions are never picked for an evening, so you meet them for the first time then." checked={paper.kept} onChange={kept => void save.papers.update(paper.id, { kept })} /></WorkspacePanelBlock>
-      <QuestionTableBlock studying={studying} questions={mine} showsTopic onOpen={onEdit} />
+      {mine.length === 0
+        ? <EmptyStateBlock icon={APP_ICONS.file} title="No questions yet" description="Add each question with its topic and marks. Then it can come up in an evening." />
+        : <QuestionTableBlock studying={studying} questions={mine} showsTopic onOpen={onEdit} />}
     </TabPageBlock>
   )
 }

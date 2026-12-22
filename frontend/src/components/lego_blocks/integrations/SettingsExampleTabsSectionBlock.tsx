@@ -84,8 +84,8 @@ export function SettingsExampleTabsSectionBlock() {
                 {isShown
                   ? (
                     <>
-                      <Button type="button" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void ask(tab)}>Remove</Button>
-                      <Button type="button" size="sm" variant="secondary" onClick={() => navigate(personalTabRouteBlock(tab.id))}>Open</Button>
+                      <Button type="button" size="sm" variant="ghost" disabled={busy !== null} aria-label={`Remove ${tab.label}`} onClick={() => void ask(tab)}>Remove</Button>
+                      <Button type="button" size="sm" variant="secondary" aria-label={`Open ${tab.label}`} onClick={() => navigate(personalTabRouteBlock(tab.id))}>Open</Button>
                     </>
                   )
                   : <Button type="button" size="sm" disabled={busy !== null} aria-label={`Try ${tab.label}`} onClick={() => void tryIt(tab)}>{busy === tab.id ? 'Setting it up…' : 'Try it'}</Button>}
