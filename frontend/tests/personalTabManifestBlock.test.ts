@@ -42,7 +42,7 @@ describe('personal tab discovery', () => {
 
   it('keeps the first of two tabs with one id', () => {
     const { tabs, problems } = collectPersonalTabsBlock({
-      '../starter-tabs/same/tab.tsx': tab('same'),
+      '../example-tabs/same/tab.tsx': tab('same'),
       '../my-tabs/same/tab.tsx': tab('same'),
     })
     expect(tabs).toHaveLength(1)

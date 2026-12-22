@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
+
+beforeEach(() => { vi.useFakeTimers() })
+afterEach(() => { vi.useRealTimers() })
+const settle = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+describe('a draft that saves itself', () => {
+  it('saves once, a moment after the last change', async () => {
+    const save = vi.fn(async () => undefined)
+    const { result } = renderHook(() => useTabDraftBlock<string>('', save))
+    act(() => result.current[1]('a'))
+    await settle(300)
+    act(() => result.current[1]('ab'))
+    await settle(1000)
+    expect(save.mock.calls).toEqual([['ab']])
+  })
+  it('saves at once when the page goes away', async () => {
+    const save = vi.fn(async () => undefined)
+    const { result, unmount } = renderHook(() => useTabDraftBlock<string>('', save))
+    act(() => result.current[1]('half a sen'))
+    unmount()
+    expect(save.mock.calls).toEqual([['half a sen']])
+  })
+  it('keeps what was typed when a save fails, and tries again with the next change', async () => {
+    const save = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('disk full'))
+    const { result, rerender } = renderHook(({ kept }) => useTabDraftBlock(kept, save), { initialProps: { kept: 'old' } })
+    act(() => result.current[1]('new'))
+    await settle(1000)
+    rerender({ kept: 'old again' })
+    expect(result.current[0]).toBe('new')
+    act(() => result.current[1]('newer'))
+    await settle(1000)
+    expect(save).toHaveBeenLastCalledWith('newer')
+  })
+  it('never writes an older text over a newer one, however slow the first write is', async () => {
+    const written: string[] = []
+    let first = true
+    const save = async (text: string) => { const wait = first ? 5000 : 10; first = false; await new Promise(done => setTimeout(done, wait)); written.push(text) }
+    const { result } = renderHook(() => useTabDraftBlock<string>('', save))
+    act(() => result.current[1]('one'))
+    await settle(700)
+    act(() => result.current[1]('two'))
+    await settle(7000)
+    expect(written).toEqual(['one', 'two'])
+  })
+  it('takes a change from another device only while nothing here waits', async () => {
+    const { result, rerender } = renderHook(({ kept }) => useTabDraftBlock(kept, async () => undefined), { initialProps: { kept: 'a' } })
+    rerender({ kept: 'b' })
+    expect(result.current[0]).toBe('b')
+    act(() => result.current[1]('mine'))
+    rerender({ kept: 'c' })
+    expect(result.current[0]).toBe('mine')
+  })
+})

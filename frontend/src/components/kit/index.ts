@@ -14,6 +14,7 @@
 // is what stops an agent rebuilding what is already here.
 
 // ── Declaring a tab ──
+export type { ExampleTabBlock, ExampleFileBlock, ExampleFilesBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 
 // ── The tab's frame and its pages ──
@@ -75,6 +76,15 @@ export {
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { default as ChipBadgeBlock, type ChipColorBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
+
+// ── Marking words, writing by hand ──
+export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'
+export { findTextPassageBlock, type TextRangeBlock } from '@/services/lego_blocks/units/textMarksBlock'
+export { nearestTextBlock, type NearestTextChoiceBlock } from '@/services/lego_blocks/units/nearestTextBlock'
+export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
+export { InkSheetBlock } from '@/components/lego_blocks/integrations/InkSheetBlock'
+export type { InkSheetStrokeBlock } from '@/services/lego_blocks/units/inkSheetBlock'
+export { joinInkFencedBlock, splitInkFencedBlock } from '@/services/lego_blocks/units/inkFencedBlock'
 
 // ── Nothing to show, still loading, something broke ──
 export { default as MoonStillBlock } from '@/components/lego_blocks/units/MoonStillBlock'
@@ -149,6 +159,10 @@ export {
   appendTabLogRowsOrch,
   loadTabRecordsOrch,
   loadTabThingsOrch,
+  addTabRecordOrch,
+  updateTabRecordOrch,
+  updateTabLogRowOrch,
+  loadTabSettingsOrch,
   type TabCollectionBlock,
   type TabLogBlock,
   type TabJournalBlock,
@@ -186,6 +200,7 @@ export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_b
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
 export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
+export { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
@@ -221,6 +236,7 @@ export {
   fetchTabMailOrch,
   listTabMailLabelsOrch,
   markTabMailOrch,
+  readTabMailStatusOrch,
   type TabMailQueryBlock,
   type TabMailMessageBlock,
   type TabMailFetchBlock,
@@ -228,11 +244,14 @@ export {
 export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 export {
   askTabAiOrch,
+  readTabLocalAiOrch,
+  type TabLocalAiBlock,
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
   fetchTabWebBytesOrch,
   printTabWebPageOrch,
   requestWithTabSecretOrch,
+  readTabSecretStatusOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
   searchTabVaultOrch,

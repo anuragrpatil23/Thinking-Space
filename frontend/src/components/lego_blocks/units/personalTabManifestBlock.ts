@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { BackgroundSyncBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
+import type { ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 import { checkTabDataFoldersBlock, type TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // What a personal tab says about itself, and how the app reads those
@@ -54,6 +55,11 @@ export interface PersonalTabManifestBlock {
    */
   dataFolders?: TabDataFolderBlock[]
   /**
+   * Only for a tab in `example-tabs/`: whom it is for and its made-up files, for the gallery in
+   * Settings ▸ Your tabs. An example is on the rail only for someone who pressed Try it there.
+   */
+  example?: ExampleTabBlock
+  /**
    * Keep the page loaded while another one is in front, so coming back shows it as it was, at
    * once. It costs memory for as long as the app is open: only for a tab that is slow to open.
    */
@@ -103,6 +109,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."
   if (manifest.formerAddresses !== undefined && (!Array.isArray(manifest.formerAddresses) || manifest.formerAddresses.some(a => typeof a !== 'string' || !/^\/[a-z0-9/-]+$/.test(a)))) return 'formerAddresses, when given, is a list of addresses such as "/old-name".'
   if (manifest.feedAddress !== undefined && (typeof manifest.feedAddress !== 'string' || manifest.feedAddress.split('?')[0] !== personalTabRouteBlock(manifest.id))) return `feedAddress, when given, is an address inside the tab, starting "${personalTabRouteBlock(manifest.id)}".`
+  if (manifest.example !== undefined && (typeof manifest.example?.who !== 'string' || typeof manifest.example.files !== 'function' || !/^Examples\/[^/]+$/.test(manifest.example.folder ?? ''))) return 'example, when given, is { who, folder: "Examples/…", files: () => import(\'./exampleFilesBlock\') }.'
   const folders = checkTabDataFoldersBlock(manifest.dataFolders)
   if (folders) return folders
   return manifest as PersonalTabManifestBlock

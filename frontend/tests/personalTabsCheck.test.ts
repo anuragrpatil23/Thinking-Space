@@ -35,8 +35,8 @@ describe('personal tab checker', () => {
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE }).problems).toEqual([])
   })
 
-  it('passes every starter tab that ships with the app', () => {
-    const root = join(__dirname, '../src/personal_extension/starter-tabs')
+  it.each(['example-tabs', 'reference-tabs'])('passes every tab in %s', (folder) => {
+    const root = join(__dirname, '../src/personal_extension', folder)
     const starters = readdirSync(root).filter(name => statSync(join(root, name)).isDirectory())
     expect(starters.length).toBeGreaterThanOrEqual(3)
     for (const name of starters) expect(check(name, readFolder(join(root, name))).problems, name).toEqual([])

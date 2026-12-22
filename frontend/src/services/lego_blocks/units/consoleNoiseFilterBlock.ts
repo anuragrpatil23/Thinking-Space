@@ -15,6 +15,8 @@ const FILTERED_LEVELS: LevelKey[] = ['log', 'info', 'warn', 'debug']
 // minus or it silently fails to match the very message it's meant to catch.
 const LIBRARY_NOISE_PATTERNS: RegExp[] = [
   /The width\(-?\d+\) and height\(-?\d+\) of chart should be greater than 0/,
+  // pdf.js, on an iPhone or iPad, for a PDF that does not carry its own fonts: it is drawn in the nearest one.
+  /Cannot load system font: .+ installing it could help to improve PDF rendering/,
 ]
 
 /** True when a formatted console message is known library dev-noise that should

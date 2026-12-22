@@ -15,6 +15,7 @@ import type { MenuItemConstructorOptions } from 'electron';
 import { app, BrowserWindow, dialog, ipcMain, MenuItem, nativeTheme, session, shell } from 'electron';
 import { printWebPagePdfBlock } from './lego_blocks/webPagePdfBlock';
 import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
+import { deletePathBlock } from './lego_blocks/deletePathBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
@@ -1940,8 +1941,7 @@ ipcMain.handle('vault:rename', async (_event, vaultRoot: string, fromRelPath: st
 
 // -- Delete path --
 ipcMain.handle('vault:delete', async (_event, vaultRoot: string, relPath: string, recursive = true) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  await fsPromises.rm(full, { recursive: Boolean(recursive), force: false });
+  await deletePathBlock(assertInsideVault(vaultRoot, relPath), Boolean(recursive));
 });
 
 // -- Copy path --

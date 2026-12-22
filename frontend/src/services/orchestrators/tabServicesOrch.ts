@@ -15,26 +15,75 @@ import type { GithubThreadsAnswerBlock, GithubThreadsProblemBlock, GithubThreads
 
 // ── AI ──
 
+export interface TabLocalAiBlock {
+  /** An AI on this Mac answers now. */
+  ready: boolean
+  /** The model that would answer. */
+  model?: string
+  /** When not ready: why, and what to do, in a sentence. */
+  why?: string
+}
+
+interface LocalAiBlock { baseUrl: string; apiKey?: string; model: string }
+
+/** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
+async function findLocalAiOrch(): Promise<LocalAiBlock> {
+  if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
+  const [{ getManualOpenSourceAiCredentialsBlock }, { normalizeBaseUrlBlock, probeServerProfileBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }] = await Promise.all([
+    import('@/services/lego_blocks/integrations/aiCredentialStoreBlock'),
+    import('@/services/lego_blocks/units/intelligence/serverProfileBlock'),
+    import('@/services/lego_blocks/units/thisComputerBlock'),
+  ])
+  const saved = getManualOpenSourceAiCredentialsBlock()
+  if (!saved?.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
+  const baseUrl = normalizeBaseUrlBlock(saved.baseUrl)
+  if (!isThisComputerUrlBlock(baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent.')
+  const profile = await probeServerProfileBlock(baseUrl, saved.apiKey || undefined)
+  if (!profile) throw new Error('The AI on this Mac is not running. Start it and try again. Nothing was sent anywhere else.')
+  const chosen = saved.model?.trim()
+  // A server may list cloud models beside its own: without a choice, the first that runs here.
+  const model = chosen && chosen !== 'local-model' ? chosen : profile.models.find(name => !isForwardedModelBlock(name))
+  if (!model) throw new Error('The AI on this Mac has no model loaded. Load one and try again.')
+  if (isForwardedModelBlock(model)) throw new Error(`"${model}" runs on its maker's computers, not on this Mac, so it is not used here. Choose another model in Settings, under AI.`)
+  return { baseUrl, apiKey: saved.apiKey || undefined, model }
+}
+
+/** Whether an AI on this Mac would answer `askTabAiOrch(…, { onlyOnThisMac: true })` now. Sends no question. */
+export async function readTabLocalAiOrch(): Promise<TabLocalAiBlock> {
+  try {
+    return { ready: true, model: (await findLocalAiOrch()).model }
+  } catch (error) {
+    return { ready: false, why: error instanceof Error ? error.message : String(error) }
+  }
+}
+
 /**
  * Ask the AI the person has set up in Settings and get its answer as text.
  * Throws a plain sentence when no AI is set up.
+ *
+ * `onlyOnThisMac`: for what must not leave the computer. Only a model running on this machine is
+ * asked; when there is none it throws, and never asks another AI instead.
  */
-export async function askTabAiOrch(prompt: string, options: { tab?: string; instructions?: string } = {}): Promise<string> {
+export async function askTabAiOrch(prompt: string, options: { tab?: string; instructions?: string; onlyOnThisMac?: boolean } = {}): Promise<string> {
   const question = prompt.trim()
   if (!question) throw new Error('There is nothing to ask.')
+  const content = options.instructions?.trim() ? `${options.instructions.trim()}\n\n${question}` : question
+  const messages = [{ role: 'user' as const, content }]
+  const telemetry = { useCase: `personal-tab.${options.tab ?? 'unknown'}` }
+  if (options.onlyOnThisMac) {
+    const local = await findLocalAiOrch()
+    const { sendChatWithTelemetryOrch } = await import('@/services/orchestrators/chatOrch')
+    // The address is handed over, not looked up again: what was checked is what is asked.
+    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { ...local, think: false } }, telemetry)
+    return response.content.trim()
+  }
   const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([
     import('@/services/orchestrators/aiSettingsOrch'),
     import('@/services/orchestrators/chatOrch'),
   ])
   const selection = await resolveAiSelectionOrch()
-  if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under Accounts.')
-  const content = options.instructions?.trim() ? `${options.instructions.trim()}\n\n${question}` : question
-  const { response } = await sendChatWithTelemetryOrch(
-    selection.provider,
-    [{ role: 'user', content }],
-    { model: selection.model },
-    { useCase: `personal-tab.${options.tab ?? 'unknown'}` },
-  )
+  if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under AI.')
+  const { response } = await sendChatWithTelemetryOrch(selection.provider, messages, { model: selection.model }, telemetry)
   return response.content.trim()
 }
 

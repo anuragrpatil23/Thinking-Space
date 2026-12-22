@@ -55,7 +55,7 @@ Your tab's code goes in a private repository of your own, so updating the app ne
 
 The steps your agent follows are in [Set up a person's own copy](docs/workflows/set-up-a-persons-copy.md) and [Build a personal tab](docs/workflows/build-a-personal-tab.md).
 
-**Want ideas first?** See [the example tabs](docs/personal-tabs/STARTERS.md). To try them in the app, open Settings, Advanced, and turn on Show sample tabs. A gallery of fuller examples is being made.
+**Want ideas first?** Open Settings, Your tabs, Example tabs. There are three whole tabs to try on made-up files: one for interviews, one for what customers ask for, one for past exam papers. Remove them there when you are done.
 
 ## Download
 

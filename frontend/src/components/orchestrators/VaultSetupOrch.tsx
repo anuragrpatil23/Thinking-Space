@@ -14,6 +14,7 @@ import {
   setVaultFSInstance,
   setVaultRoot,
 } from '@/services/lego_blocks/integrations/fsBlock'
+import { askForExampleMentionBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   deriveUserProfileSymbolBlock,
@@ -28,7 +29,13 @@ interface Props {
   onComplete: (vaultRoot: string) => void
 }
 
-export default function VaultSetup({ onComplete }: Props) {
+export default function VaultSetup({ onComplete: finish }: Props) {
+  // Nothing was opened on this device before: someone new, who is told once about the example tabs.
+  const [isNew] = useState(() => !getStoredVaultRoot())
+  const onComplete = (vaultRoot: string) => {
+    if (isNew) askForExampleMentionBlock()
+    finish(vaultRoot)
+  }
   const profileNameEditorRef = useRef<InlineEditorBlockHandle | null>(null)
   const profileSymbolEditorRef = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])

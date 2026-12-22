@@ -127,7 +127,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Workflows: one guide per kind of job, and the checks before done | [docs/workflows/README.md](docs/workflows/README.md) |
 | Personal tabs: what they are, the kit, design, data, starters | [docs/personal-tabs/README.md](docs/personal-tabs/README.md) |
 | The kit (the one import a personal tab uses) | `frontend/src/components/kit/index.ts` |
-| Working tabs to copy from | `frontend/src/personal_extension/starter-tabs/` |
+| Working tabs to copy from; whole tabs that show what one can do | `frontend/src/personal_extension/reference-tabs/`, `frontend/src/personal_extension/example-tabs/` |
 | Why a part of the code is shaped the way it is, one file per area | [docs/reference/blocks/README.md](docs/reference/blocks/README.md) |
 | `thinkspc` CLI + multi-agent discipline | [docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md) |
 | A copy's own name and icon, and the data folder, Keychain name and bundle id that never change | [docs/reference/APP-IDENTITY.md](docs/reference/APP-IDENTITY.md) |

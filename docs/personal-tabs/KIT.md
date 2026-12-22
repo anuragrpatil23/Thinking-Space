@@ -10,7 +10,7 @@ A tab imports from `@/components/kit`, `react`, `lucide-react` (icons) and its o
 
 **Before building anything, find it here.** If it is here, use it. If it is not, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
-The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the five starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, open the kit gallery, one of the tabs to copy from ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
 
 ## Find a piece by what you need
 
@@ -82,12 +82,20 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | keep the tab's own choices | `useTabSettingsBlock` |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
 | ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
-| keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
+| keep which view is open or which thing is selected, so Back steps through it | `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync that reads which account or folder the person chose. |
+| `useTabDraftBlock` | Something typed or drawn that saves itself, with no Save button: `const [text, setText] = useTabDraftBlock(record.body, body => updateTabRecordOrch(notes, record.id, { body }))`. Saved a moment after the last change, and at once when the page goes away. The save must throw when it fails: what was typed then stays and is tried again. Give the component `key={record.id}`. |
+| `useTabPlaceBlock` |
 | remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
+| ask an AI about something that must not leave the computer | `askTabAiOrch` with `onlyOnThisMac`, and `readTabLocalAiOrch` to say whether there is one |
+| let the person mark passages in a text (a transcript, a letter, an answer) | `MarkableTextBlock` ([Marking words, writing by hand](#marking-words-writing-by-hand)) |
+| let the person write by hand, with the Pencil | `InkSheetBlock`, kept with `joinInkFencedBlock` |
+| save what is typed or drawn as it happens, with no Save button | `useTabDraftBlock` |
+| guess which topic, person or project a new text belongs to | `nearestTextBlock` |
+| give a thing of the person's its own colour | `TONE_CLASS_BLOCK` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
@@ -110,6 +118,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, accounts, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). `accounts` is `() => import('./…AccountsOrch')`: the tab's keys and sign-ins, shown on Settings ▸ Accounts. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
+| `ExampleTabBlock`, `ExampleFilesBlock`, `ExampleFileBlock` | For a tab the app itself ships as an example: the manifest's `example` field, the function that makes its made-up files, and one such file. Not for a person's own tab ([EXAMPLES.md](EXAMPLES.md)). |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
 A tab never mounts, hides, shows or unmounts itself: the app does it for every tab the same way ([switching-places.md](../reference/blocks/switching-places.md)). It stays mounted, hidden, after you leave it (with the last few places visited, or always with `keepMounted`), so going back is instant and its state and scroll are as they were; the switch is an instant swap. It hears when it is shown or hidden through `useRouteActivityBlock` or `useRouteActivityListenerBlock`. While hidden it is not drawn and cannot navigate; a timer of its own pauses if it is `useVisibleIntervalBlock`. Start no other timer or loop; a window key listener checks `useRouteActivityListenerBlock`. The kit's sheets and dialogs hide with the tab, and its data hooks keep its data fresh while hidden.
@@ -249,6 +258,17 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 
 A colour is one value or a `ChartColorBlock` with one for each mode.
 
+## Marking words, writing by hand
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `MarkableTextBlock` | The person marks passages of a plain text as one thing or another: a transcript's themes, a contract's risks. Selecting words opens a small menu of `choices` (`TextMarkChoiceBlock[]`: `key, label, tone`); `onMark(passage, key)` gives their `start`, `end` and `text`. `marks` (`TextMarkBlock[]`: `id, start, end, tone, label`, and `look: 'proposed'` for a broken line under words nobody has agreed to yet) are drawn over the text and may overlap. `onOpenMark`, `activeMark`. One block of text each: a passage does not run from one into the next. | Highlighting a note, an article or a PDF: the app does that by itself, in its own store. Markdown: the text is shown exactly as given. |
+| `findTextPassageBlock` | Where a passage kept by its words is in the text now: `findTextPassageBlock(text, passage, near)` → a `TextRangeBlock` (`start`, `end`) or `null`. Keep a mark as its words and where it was, never as positions alone: the text may be edited in the app or in Obsidian. On `null`, say it is not found; do not delete the mark. | — |
+| `nearestTextBlock` | A guess at which of a few things a text is about, by the words it shares with what is already under each: `nearestTextBlock(text, choices)` with `NearestTextChoiceBlock`s (`id, title, texts`) → an `id`, or `null` when it is not clear. No AI. Show it as a guess the person can change. | — |
+| `InkSheetBlock` | A ruled sheet to write on by hand, belonging to something of the tab's own (one attempt at a question, a signature, a sketch of a plan). `strokes` (`InkSheetStrokeBlock[]`) and `onChange` with the whole new list after each stroke; without `onChange` it is only read. The Pencil and the mouse write; a finger scrolls, until the person taps the hand. It grows as it fills, and reads the same at any width. | Writing on a PDF's page: `TabPdfViewBlock` does that. |
+| `joinInkFencedBlock`, `splitInkFencedBlock` | Keeping that ink in a record's own note: `body: joinInkFencedBlock(text, strokes)` when saving, `splitInkFencedBlock(record.body)` → `{ body, strokes }` when showing. | — |
+| `TONE_CLASS_BLOCK` | The colour of something the person made and named, the same everywhere: `TONE_CLASS_BLOCK[tone]` has `text`, `dot`, `wash` (a soft fill) and `line` (a border colour) as class names. `ToneBlock` is the name of one: `blue`, `teal`, `violet`, `orange`, `rose`, … | A state (good, late, wrong): `ChipBadgeBlock`, or a `tone` on the piece. |
+
 ## Nothing to show, still loading, something broke
 
 | Piece | Use it when |
@@ -316,6 +336,7 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `appendTabLogRowOrch` | Adds a row outside a hook (a row action that logs to one thing's file). Show your own notice. |
 | `appendTabLogRowsOrch` | Many rows in one write: what a fetch brought back. With a `key`, rows already there are replaced. |
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
+| `addTabRecordOrch`, `updateTabRecordOrch`, `updateTabLogRowOrch` | The hooks' `add` and `update` outside a screen, for a sync that changes what is kept, and for the save of a `useTabDraftBlock`. They throw when they fail; the hooks say it in a notice instead. Everything on screen that shows that data follows by itself. |
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `usePersonalTabNameBlock` | What the tab is called now: `usePersonalTabNameBlock(tabId, 'Reading list')` gives the name the person set in Settings, or yours. `TabWorkspaceBlock` does this for its title already; use it where a page writes the tab's name itself. |
@@ -346,7 +367,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | Piece | What it does |
 |---|---|
 | `readTabPdfTextOrch` | `readTabPdfTextOrch(tabId, source, options?)` → a `PdfTextPagesBlock`: `{ pages: [{ width, height, items }], openedWith }`. Each item (`PdfTextItemBlock`) is `{ text, x, y, width, height, fontName }`, raw from pdf.js in page order (nothing merged or reordered, no OCR), in PDF points with `y` from the top as pdfplumber's `top`. Rebuild rows and columns from the positions. |
-| `TabPdfViewBlock` | The app's own PDF reader in a pane: `<TabPdfViewBlock tab={TAB_ID} path="Money/notes/a.pdf" />`, the real pages with zoom and marks, as Explorer opens them. A protected PDF opens with the saved document passwords, unlocked by the desktop app; it says which label opened it, or that none does. Only a file in one of the tab's folders. Give it a sized parent. Not for reading the text: that is `readTabPdfTextOrch`. |
+| `TabPdfViewBlock` | The app's own PDF reader in a pane: `<TabPdfViewBlock tab={TAB_ID} path="Money/notes/a.pdf" />`, the real pages with zoom and marks, as Explorer opens them. A protected PDF opens with the saved document passwords, unlocked by the desktop app; it says which label opened it, or that none does. Only a file in one of the tab's folders. `page` (from 1) opens it there, and going to another is giving it another. Give it a sized parent. The Pencil writes on its pages: one layer per page, kept with the app's highlights. For writing that belongs to one of the tab's own things, use `InkSheetBlock`. Not for reading the text: that is `readTabPdfTextOrch`. |
 | `saveTabWorkbookOrch` | `saveTabWorkbookOrch(tabId, folder, 'Performance', sheets)` → a `TabSavedFileBlock`: an .xlsx in one of the tab's folders, never over another file. Each sheet (`TabWorkbookSheetBlock`) has a `name`, `columns` (`TabWorkbookColumnBlock`: `header`, `kind` `'date'` for a `YYYY-MM-DD` value kept as a real Excel date shown as `dateFormat` (default `dd/mm/yyyy`), `'number'` shown as `numberFormat` (default `#,##0.00`), `width`), `rows` of `TabWorkbookCellBlock`s (`null` is an empty cell), and `freeze: { rows: 1, columns: 1 }` to keep the header row and first column in view. Excel groups thousands as the opening computer says; `TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK` gives 12,34,567.89 everywhere. Made in the page, desktop or web. |
 | `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything not started by a click (a timer, a load, a run). Desktop app only. Log what `trashed` says. |
 | `readTabSheetOrch` | `readTabSheetOrch(tabId, source, options?)` → a `SheetRowsBlock`: `{ sheets: [{ name, rows }], openedWith }`. Cells (`SheetCellBlock`) as stored: a number is a number, a date is `"YYYY-MM-DD"`, empty is `null`, a merged block's value is in its top-left cell. Rows start at A1, as openpyxl and xlrd count. Reads `.xlsx` (encrypted too), `.xls` and CSV (every cell text). |
@@ -360,7 +381,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | Piece | What it does |
 |---|---|
 | `useTabTaskBlock` | Wraps anything slow a button starts: `{ run, busy, result, error, reset }` (a `UseTabTaskBlock`). Use it for every AI call and web request. |
-| `askTabAiOrch` | Asks the AI set up in Settings; returns its answer as text. Throws a plain sentence when none is set up. |
+| `askTabAiOrch` | Asks the AI set up in Settings; returns its answer as text. Throws a plain sentence when none is set up. `askTabAiOrch(prompt, { tab, instructions, onlyOnThisMac: true })` is for what must not leave the computer (a confidential interview, a medical letter): only the local model from Settings is asked, and only when its address is this Mac and it is not one of Ollama's `-cloud` models. When there is none it throws, and **no other AI is ever asked instead**; show the sentence. It cannot see through a gateway the person runs themselves on this Mac that passes questions on. Desktop app only. |
+| `readTabLocalAiOrch` | Whether such an AI answers now, without asking it anything: a `TabLocalAiBlock`, `{ ready, model }` or `{ ready: false, why }`. For the line that tells the person which AI will read their words. |
 | `fetchTabWebTextOrch` | Reads a public web address; returns a `TabWebAnswerBlock` `{ status, body, ok }`. |
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
 | `fetchTabWebBytesOrch` | The same, as bytes, for a file: a `TabWebBytesBlock` `{ status, ok, bytes, contentType }`. Check `ok` first: a failed download's bytes are the site's error page. Hand the bytes to a reader: `readTabZipOrch(tabId, { bytes })`. Nothing is written. The desktop app stops a download over 100 MB; in a browser, only sites that allow it answer. |
@@ -368,6 +390,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `useTabEngineBlock` | The tab's own main-process code, for the rare thing no page can do: `useTabEngineBlock<Calls>(tabId)` → `{ available, engine, does, turnOn, turnOff }` (a `UseTabEngineBlock`). `engine` is null until the person says yes. Read [ENGINES.md](ENGINES.md) before writing one. |
 | `useTabSecretBlock` | One key for one site: `useTabSecretBlock(tabId, name, host)` → `{ saved, hint, host, available, save, clear }` (a `UseTabSecretBlock`). The page never reads the value. Desktop app only. |
 | `requestWithTabSecretOrch` | A request made by the app with that key. Write `{{secret}}` where the key goes, in a header or the query. Only https, only to the key's own site. |
+| `readTabSecretStatusOrch`, `readTabMailStatusOrch` | Whether the key (`{ saved, hint, host }`) or the mail login (`{ saved, address, host }`) is there, outside a screen: for a sync that must say "sign in first" (`SyncNeedsYouBlock`). |
 | `useTabMailLoginBlock` | The tab's mail login: `useTabMailLoginBlock(tabId)` → `{ saved, address, host, available, busy, login(address, password, host?), forget }` (a `UseTabMailLoginBlock`). `login` connects once to prove it and keeps it only then; `host` defaults to `imap.gmail.com` (use a Gmail app password). The page never reads the password back. Pair with `SecretFieldBlock`. Desktop app only. |
 | `fetchTabMailOrch` | `await fetchTabMailOrch(tabId, { search, since, unreadOnly, extensions, withText, limit, skipIds })` (a `TabMailQueryBlock`) → a `TabMailFetchBlock`: `{ messages, more, tooLarge }`, each a `TabMailMessageBlock` `{ id, date, from, subject, labels, read, attachments: [{ name, type, bytes }], text?, htmlText? }`. `withText` gives both the plain part (`text`) and the HTML part as text (`htmlText`): some senders print a figure only in the HTML. `skipIds` leaves out messages the tab already holds, before downloading. Read-only: fetching never marks mail read. `search` is Gmail's search syntax on Gmail. Oldest first, at most 200 MB a fetch: when `more`, fetch again. Nothing is written: save attachments with `saveTabFilesOrch`. |
 | `listTabMailLabelsOrch` | `await listTabMailLabelsOrch(tabId)` → the labels the person made (folders elsewhere), sorted, without INBOX and system ones. Ask at each fetch to search every label under a parent, so a new label needs no change. |

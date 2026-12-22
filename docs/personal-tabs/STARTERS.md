@@ -2,7 +2,7 @@
 
 Do not start a tab from an empty file. Copy the nearest working one and change it.
 
-The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs, hidden on every build (the dev server too) until Settings → Advanced → "Show sample tabs" is on (it takes a reload); then each has its own icon in the side rail. Their data goes to `personal-tabs/starter-…/` in the vault.
+The starters are in `frontend/src/personal_extension/reference-tabs/`. They are real tabs, compiled and checked with the app and listed in no build. To see one, start the dev server with `SHOW_REFERENCE_TABS=1` and photograph it with `npm run look -- tab/starter-plants --references`. Their data goes to `personal-tabs/starter-…/` in the vault.
 
 They are the standard: same frame, same sidebar, same panels as the workspaces the kit was drawn from. Open one beside your tab.
 
@@ -22,7 +22,7 @@ A tab that is both (books, and pages read per day) takes its frame from one and 
 
 ```bash
 cd frontend/src/personal_extension
-cp -R starter-tabs/starter-reading-list my-tabs/recipes
+cp -R reference-tabs/starter-reading-list my-tabs/recipes
 ```
 
 Then, in `my-tabs/recipes/`:

@@ -53,7 +53,8 @@ export default defineConfig({
       'src/personal_extension/thinkingspace-personal/tests/**/*.test.{ts,tsx}',
       'src/personal_extension/thinkingspace-personal/tabs/*/tests/**/*.test.{ts,tsx}',
       'src/personal_extension/my-tabs/*/tests/**/*.test.{ts,tsx}',
-      'src/personal_extension/starter-tabs/*/tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/example-tabs/*/tests/**/*.test.{ts,tsx}',
+      'src/personal_extension/reference-tabs/*/tests/**/*.test.{ts,tsx}',
     ],
   },
 })
