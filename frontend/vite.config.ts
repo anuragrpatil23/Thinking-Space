@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { appIdentityPlugin } from './appIdentityPlugin'
+import { viteCacheDir } from './viteCacheDir'
 import { modelDiagramEnginePlugin } from './modelDiagramEnginePlugin'
 
 // Electron and Capacitor builds use relative paths so assets load from the app dir.
@@ -43,9 +44,8 @@ export default defineConfig({
     // A tab's SQL engine (DuckDB, 36 MB of wasm) ships in the desktop build only; elsewhere the code that loads it is dropped.
     'import.meta.env.VITE_TAB_SQL': JSON.stringify(buildTarget === 'electron' ? 'true' : ''),
   },
-  // A second dev server from this folder needs its own cache: two sharing node_modules/.vite rewrite
-  // each other's files, and the first one's page goes blank ("Invalid hook call", 2026-12-22).
-  ...(process.env.TS_VITE_CACHE_DIR ? { cacheDir: process.env.TS_VITE_CACHE_DIR } : {}),
+  // Every dev server keeps its prebuilt packages to itself (viteCacheDir.ts says what goes wrong otherwise).
+  cacheDir: viteCacheDir(process.argv, process.env),
   plugins: [
     react(),
     // A dev server reads the Tailwind and PostCSS configs only when it starts: one left running across a change

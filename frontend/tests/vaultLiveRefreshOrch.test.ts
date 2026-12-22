@@ -119,8 +119,8 @@ describe('vault live refresh', () => {
     note.frontmatter.derived_from = ['notes/a.md']
     vault.put('notes/derived.md', stringifyNote(note))
     emit('add', 'notes/derived.md')
-    await vi.waitFor(() => expect(vault.calls.write).toEqual(['notes/derived.md']))
-    await settle()
+    // the update the healing write asks for has run; anything after it would be a loop
+    await vi.waitFor(() => expect(vault.calls.read).toHaveLength(2))
     await settle()
     expect(vault.files.get('notes/derived.md')).toContain('[[notes/a]]')
     expect(vault.calls).toEqual({
