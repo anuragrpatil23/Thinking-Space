@@ -7,6 +7,7 @@
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- switch [--url URL] [--out FILE]   (times every switch between the rail's places, and counts the work)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
@@ -25,6 +26,7 @@ import { chromium } from 'playwright-core'
 import { makeFixtureVault } from './fixtureVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
 import { soak } from './soak.mjs'
+import { benchSwitches } from './switchBench.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -41,6 +43,7 @@ function parseArgs(argv) {
     else if (a === '--wait') opts.wait = Number(argv[++i])
     else if (a === '--minutes') opts.minutes = Number(argv[++i])
     else if (a === '--census') opts.census = true
+    else if (a === '--shots') opts.shots = resolve(argv[++i])
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -115,8 +118,9 @@ async function openSession(opts) {
     if (document.head) still()
     else document.addEventListener('DOMContentLoaded', still, { once: true })
   })
+  if (opts.initScript) await context.addInitScript(opts.initScript)
   const page = await context.newPage()
-  await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
+  if (!opts.realClock) await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
   const errors = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
@@ -229,6 +233,7 @@ const argv = process.argv.slice(2)
 try {
   if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
   else await shoot(parseArgs(argv))
 } catch (error) {
