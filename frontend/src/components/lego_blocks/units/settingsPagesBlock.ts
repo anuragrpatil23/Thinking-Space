@@ -66,7 +66,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
       { id: 'projects', label: 'Projects', icon: FolderTree, tone: 'blue', description: 'What you are working on, defined once. A project’s folders are how a session finds it, so the activity views, the organizer and the canvas all read the same list.' },
       { id: 'ai_activity', label: 'Activity', icon: Activity, tone: 'teal', description: 'Where AI sessions come from, how your days are drawn, and which files are left out.' },
       { id: 'rss', label: 'Feeds', icon: Rss, tone: 'rose', description: 'RSS and Atom feeds, read in the Feed.' },
-      { id: 'google_docs_sheets', label: 'Google Docs and Sheets', icon: FileText, tone: 'cyan', description: 'Docs and Sheets open from the in-app Google view with no setup: sign in once inside a document. The client ID is only for Pick from Drive.' },
+      { id: 'google_docs_sheets', label: 'Google Docs and Sheets', icon: FileText, tone: 'cyan', description: 'Docs and Sheets open from the in-app Google view with no setup: sign in once inside a document. Pick from Drive is set up in Connections.' },
     ],
   },
   {
