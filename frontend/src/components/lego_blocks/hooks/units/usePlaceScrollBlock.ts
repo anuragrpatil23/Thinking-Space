@@ -29,3 +29,30 @@ export function usePlaceScrollBlock(scrollerRef: RefObject<HTMLElement | null>, 
     positions.current.set(placeKey, top)
   }, [keeps, placeKey, scrollerRef])
 }
+
+/** The shell's main, the one scroller every place shares (usePlaceScrollBlock is handed the same one). */
+const SHELL_SCROLLER = 'main.ltm-app-main'
+
+/**
+ * A page pushed inside a place, as the iPhone pushes from a tab's list to its page (Settings,
+ * F9; useWorkspaceShellBlock), shares the place's scroller, so it opened as far down as the
+ * list had been scrolled, its title under the clock (found 2026-12-22 in Settings ▸ Accounts).
+ * A pushed page opens at the top; Back gives the list the position it was left at, as a native
+ * navigation stack does. Only while the place is in front.
+ */
+export function usePushedPageScrollBlock(pushed: boolean, active: boolean): void {
+  const listTop = useRef(0)
+  const was = useRef(pushed)
+  useLayoutEffect(() => {
+    if (was.current === pushed) return
+    was.current = pushed
+    const scroller = active ? document.querySelector<HTMLElement>(SHELL_SCROLLER) : null
+    if (!scroller) return
+    if (pushed) {
+      listTop.current = scroller.scrollTop
+      scroller.scrollTop = 0
+    } else {
+      scroller.scrollTop = listTop.current
+    }
+  }, [active, pushed])
+}

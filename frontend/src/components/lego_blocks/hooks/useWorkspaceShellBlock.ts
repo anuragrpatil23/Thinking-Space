@@ -1,3 +1,4 @@
+import { usePushedPageScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
@@ -82,6 +83,7 @@ export function useWorkspaceShellBlock({
   const [phonePickedItem, setPhonePickedItem] = useState(false)
   const phoneListMode = hasSidebar && isIPhoneIosSurface && !phonePickedItem
   const phoneDetailMode = hasSidebar && isIPhoneIosSurface && phonePickedItem
+  usePushedPageScrollBlock(phoneDetailMode, active)
   useNativeBackHandlerBlock({
     active: phoneDetailMode,
     onBack: () => setPhonePickedItem(false),
