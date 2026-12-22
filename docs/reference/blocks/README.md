@@ -14,6 +14,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ai-cost.md](ai-cost.md) | touching the price table or how tokens are turned into dollars |
 | [ai-plan-usage.md](ai-plan-usage.md) | touching the vault mirror of AI usage, the share of a plan limit, usage history, or the status-line connection |
 | [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, back and forward, link opening, slide-over sheets, or the "a model is working" mark |
+| [switching-places.md](switching-places.md) | how places are kept mounted, hidden and shown again; a page slow to come back to; a timer or loop in a page that can be hidden |
 | [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules, Tools, the Organizer, F9 or a personal tab |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
