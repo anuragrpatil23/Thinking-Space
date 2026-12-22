@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsFoldRowBlock, SettingsPageLinkBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { useAiAccessBlock } from '@/components/lego_blocks/hooks/shared/useAiAccessBlock'
+import { useLocalModelBlock } from '@/components/lego_blocks/hooks/shared/useLocalModelBlock'
 import AiModelMenuBlock, { type AiChoiceBlock } from '@/components/lego_blocks/integrations/AiModelMenuBlock'
 import AiOnItsOwnSettingsBlock, { AiThinkingRowBlock } from '@/components/lego_blocks/integrations/AiOnItsOwnSettingsBlock'
+import LocalModelSettingsBlock from '@/components/lego_blocks/integrations/LocalModelSettingsBlock'
+import { currentLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
+import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { canForgetChosenLocalModelOrch, forgetChosenLocalModelOrch } from '@/services/orchestrators/aiCredentialsOrch'
 import {
   readAiSettingsBlock,
   resolveAiModelForProviderBlock,
@@ -36,7 +40,9 @@ export default function SettingsAiSectionBlock() {
   const changed = () => setChanges(count => count + 1)
 
   const main = providers?.some(p => p.available) ? resolveAiSelectionFromProvidersOrch(providers) : null
-  const localServer = snapshot?.providers.find(p => p.id === 'openai-compat')
+  const { local, checking, refresh } = useLocalModelBlock(main?.provider === 'opensource-ai' ? main.model : null)
+  // Work done on its own uses the model saved with the server, not the one chosen above.
+  const background = currentLocalModelBlock()
   const thinking = readAiSettingsBlock().selectedThinkingByProvider['opensource-ai']
 
   const pickMain = (choice: AiChoiceBlock | null) => {
@@ -77,7 +83,7 @@ export default function SettingsAiSectionBlock() {
           <>
             <SettingsRowBlock
               label="AI model"
-              description={main.provider === 'opensource-ai' && localServer && !localServer.available ? 'The local model is not answering.' : undefined}
+              description={main.provider === 'opensource-ai' && local.up === false ? 'The local model is not answering.' : undefined}
               inline
               control={<AiModelMenuBlock label="AI model" providers={main.providers} value={{ provider: main.provider, model: main.model }} onPick={pickMain} />}
             />
@@ -104,30 +110,24 @@ export default function SettingsAiSectionBlock() {
         )}
       </SettingsGroupBlock>
 
-      {native && <AiOnItsOwnSettingsBlock snapshot={snapshot} />}
+      {native && <AiOnItsOwnSettingsBlock snapshot={snapshot} localModel={background} />}
 
-      {native && localServer?.configured && (
-        <SettingsGroupBlock>
-          <SettingsRowBlock
-            label="Local model thinks first"
-            description="Slower, and often better."
-            inline
-            control={(
-              <NativeSelectBlock
-                value={thinking === undefined ? 'asked' : thinking ? 'always' : 'never'}
-                onChange={(event) => {
-                  setSelectedAiThinkingBlock('opensource-ai', event.target.value === 'asked' ? null : event.target.value === 'always')
-                  changed()
-                }}
-                aria-label="Local model thinks first"
-              >
-                <option value="asked">When you ask</option>
-                <option value="always">Always</option>
-                <option value="never">Never</option>
-              </NativeSelectBlock>
-            )}
-          />
-        </SettingsGroupBlock>
+      {native && local.saved && (
+        <LocalModelSettingsBlock
+          local={local}
+          checking={checking}
+          onCheck={() => { void refresh() }}
+          onUseLoaded={canForgetChosenLocalModelOrch() ? () => {
+            void forgetChosenLocalModelOrch()
+              .then(changed)
+              .catch((error: unknown) => showTabErrorNoticeBlock('Could not change the model', error))
+          } : undefined}
+          thinking={thinking}
+          onThinking={(value) => {
+            setSelectedAiThinkingBlock('opensource-ai', value)
+            changed()
+          }}
+        />
       )}
 
       <SettingsGroupBlock>

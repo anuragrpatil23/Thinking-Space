@@ -110,17 +110,18 @@ describe('which model a request goes to', () => {
 
 describe('the plain lines', () => {
   const calm = { saved: true, up: true, savedModel: QWEN4, loadedModel: QWEN4, model: QWEN4, basis: 'listed' as const, contextWindow: 131_072, contextSource: 'table' as const, isFallback: false }
+  const lines = (local: Parameters<typeof localModelNoticesBlock>[0]) => localModelNoticesBlock(local).map(notice => notice.text)
   it('says nothing when nothing is off', () => {
-    expect(localModelNoticesBlock(calm)).toEqual([])
-    expect(localModelNoticesBlock({ ...calm, saved: false, up: false })).toEqual([])
+    expect(lines(calm)).toEqual([])
+    expect(lines({ ...calm, saved: false, up: false })).toEqual([])
   })
   it('says what is off', () => {
-    expect(localModelNoticesBlock({ ...calm, up: false })).toEqual(['The server is not running.'])
-    expect(localModelNoticesBlock({ ...calm, savedModel: 'org/Qwen3.8-27B-4bit' })[0]).toBe('The saved model, Qwen3.8-27B-4bit, isn’t the one loaded. Qwen4-35B-A3B-4bit answers instead.')
-    expect(localModelNoticesBlock({ ...calm, model: 'new', savedModel: null, loadedModel: 'new', basis: 'unlisted', contextWindow: 8000, contextSource: 'default' })).toEqual(['Unknown model: assuming it reads 8,000 tokens.'])
-    expect(localModelNoticesBlock({ ...calm, isFallback: true })).toEqual(['The usual engine kept failing, so the spare one is running.'])
+    expect(lines({ ...calm, up: false })).toEqual(['The server is not running.'])
+    expect(lines({ ...calm, savedModel: 'org/Qwen3.8-27B-4bit' })[0]).toBe('The saved model, Qwen3.8-27B-4bit, isn’t the one loaded. Qwen4-35B-A3B-4bit answers instead.')
+    expect(lines({ ...calm, model: 'new', savedModel: null, loadedModel: 'new', basis: 'unlisted', contextWindow: 8000, contextSource: 'default' })).toEqual(['Unknown model: assuming it reads 8,000 tokens.'])
+    expect(lines({ ...calm, isFallback: true })).toEqual(['The usual engine kept failing, so the spare one is running.'])
   })
   it('does not call a model unknown once the server has described it', () => {
-    expect(localModelNoticesBlock({ ...calm, basis: 'unlisted', contextSource: 'server-tested' })).toEqual([])
+    expect(lines({ ...calm, basis: 'unlisted', contextSource: 'server-tested' })).toEqual([])
   })
 })

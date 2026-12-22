@@ -24,6 +24,8 @@ import {
   pickLocalModelBlock,
   resolveLocalModelProfileBlock,
   type AvailableLocalModelBlock,
+  type LocalModelFactsBlock,
+  type LocalModelNoticeBlock,
   type LocalModelSourcesBlock,
 } from '@/services/lego_blocks/units/intelligence/localModelProfileBlock'
 import type { ModelProfile } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
@@ -57,12 +59,16 @@ export interface LocalModelBlock {
   model: string | null
   profile: ModelProfile
   sources: LocalModelSourcesBlock
+  /** The model's own maximum, when the server says and it is more than the app plans for. */
+  largerWindow: number | null
   /** Whether the server has a switch for thinking. */
   canSwitchThinking: boolean
   /** What is off, in plain lines. */
-  notices: string[]
+  notices: LocalModelNoticeBlock[]
   /** What the server said of itself; null when it did not answer. */
   server: ServerProfile | null
+  /** Nothing is known of the server now: the engine came back or changed its model since it was asked. */
+  unasked: boolean
 }
 
 const chosen = (model: string | null | undefined) => {
@@ -81,7 +87,7 @@ function build(requested: string | null | undefined, engine: EngineStateBlock, s
   const savedModel = chosen(requested) ?? chosen(saved.model)
   const supervisorModel = engine.source === 'supervisor' ? engine.model ?? null : null
   const { loaded, model } = pickLocalModelBlock({ wanted: savedModel, supervisorModel, listed: server?.models ?? [] })
-  const facts = model
+  const facts: LocalModelFactsBlock = model
     ? { ...server?.facts[model], ...(model === supervisorModel ? engine.modelFacts : {}) }
     : {}
   const { profile, sources } = resolveLocalModelProfileBlock(model ?? '', {
@@ -101,6 +107,7 @@ function build(requested: string | null | undefined, engine: EngineStateBlock, s
     model,
     profile,
     sources,
+    largerWindow: facts.contextWindow && facts.contextWindow > profile.contextWindow ? facts.contextWindow : null,
     canSwitchThinking: server?.reasoningToggleLocation === 'top-level',
     notices: localModelNoticesBlock({
       saved: saved.saved,
@@ -116,6 +123,7 @@ function build(requested: string | null | undefined, engine: EngineStateBlock, s
       isFallback: engine.isFallback ?? false,
     }),
     server: server ?? null,
+    unasked: server === undefined,
   }
 }
 

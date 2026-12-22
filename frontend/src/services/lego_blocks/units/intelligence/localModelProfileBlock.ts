@@ -136,6 +136,11 @@ export function pickLocalModelBlock({ wanted, supervisorModel, listed }: {
   return { loaded, model: swap ? loaded : wanted }
 }
 
+export interface LocalModelNoticeBlock {
+  kind: 'off' | 'no-model' | 'refused' | 'other-model' | 'guess' | 'spare'
+  text: string
+}
+
 /** What is off about the local model, one plain line each. Empty when all is well. */
 export function localModelNoticesBlock(local: {
   saved: boolean
@@ -152,19 +157,19 @@ export function localModelNoticesBlock(local: {
   contextWindow: number
   contextSource: LocalModelSourceBlock
   isFallback: boolean
-}): string[] {
+}): LocalModelNoticeBlock[] {
   if (!local.saved || local.up === null) return []
-  if (!local.up) return [local.awayLine ?? 'The server is not running.']
-  if (local.listRefused && !local.loadedModel) return ['The server is up, but would not say which models it has. Check its key.']
-  if (!local.model) return ['The server has no model loaded.']
-  const notices: string[] = []
+  if (!local.up) return [{ kind: 'off', text: local.awayLine ?? 'The server is not running.' }]
+  if (local.listRefused && !local.loadedModel) return [{ kind: 'refused', text: 'The server is up, but would not say which models it has. Check its key.' }]
+  if (!local.model) return [{ kind: 'no-model', text: 'The server has no model loaded.' }]
+  const notices: LocalModelNoticeBlock[] = []
   if (local.savedModel && local.loadedModel && local.savedModel !== local.loadedModel) {
     const saved = `The saved model, ${shortAiModelNameBlock(local.savedModel)}, isn’t the one loaded.`
-    notices.push(local.model === local.loadedModel ? `${saved} ${shortAiModelNameBlock(local.loadedModel)} answers instead.` : saved)
+    notices.push({ kind: 'other-model', text: local.model === local.loadedModel ? `${saved} ${shortAiModelNameBlock(local.loadedModel)} answers instead.` : saved })
   }
   if (local.contextSource === 'default' || (local.basis === 'family' && local.contextSource === 'table')) {
-    notices.push(`${local.basis === 'family' ? 'A newer model than this app knows' : 'Unknown model'}: assuming it reads ${local.contextWindow.toLocaleString('en-US')} tokens.`)
+    notices.push({ kind: 'guess', text: `${local.basis === 'family' ? 'A newer model than this app knows' : 'Unknown model'}: assuming it reads ${local.contextWindow.toLocaleString('en-US')} tokens.` })
   }
-  if (local.isFallback) notices.push('The usual engine kept failing, so the spare one is running.')
+  if (local.isFallback) notices.push({ kind: 'spare', text: 'The usual engine kept failing, so the spare one is running.' })
   return notices
 }

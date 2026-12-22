@@ -26,7 +26,7 @@ vi.mock('@/services/lego_blocks/integrations/aiKeysClientBlock', async (original
     knownAiKeysBlock: () => ({ local: local() }),
     localAiServerBlock: local,
     requestAiBlock,
-    aiFetchBlock: () => (_url: unknown, init?: RequestInit) => requestAiBlock({ route: 'local-chat', body: String(init?.body) }),
+    aiFetchBlock: () => (_url: unknown, init?: RequestInit) => requestAiBlock({ route: 'local-chat', body: String(init?.body) }, init?.signal ?? undefined),
   }
 })
 vi.mock('@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock', () => ({
@@ -108,7 +108,7 @@ describe('a model that was switched', () => {
     const stop = subscribeLocalModelBlock(heard)
     state = 'restarting'
     await askLocalModelBlock({ force: true })
-    expect(currentLocalModelBlock()).toMatchObject({ up: false, notices: ['The engine is restarting.'] })
+    expect(currentLocalModelBlock()).toMatchObject({ up: false, notices: [{ kind: 'off', text: 'The engine is restarting.' }] })
     state = 'ready'
     loaded = NEW
     engine = { name: 'mlx-vlm', is_fallback: true }
@@ -165,7 +165,45 @@ describe('the models there are', () => {
   })
 })
 
+describe('a long question', () => {
+  it('is waited for past ten minutes, and sent once', async () => {
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    let chats = 0
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      if (!String(url).endsWith('/chat/completions')) return answer(url, init)
+      chats += 1
+      return new Promise((_, reject) => { init?.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError'))) })
+    })
+    await askLocalModelBlock()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const failed = vi.fn()
+      void sendChatBlock('opensource-ai', [{ role: 'user', content: 'hi' }]).catch(failed)
+      while (chats === 0) await new Promise(resolve => { setImmediate(resolve) })
+      await vi.advanceTimersByTimeAsync(25 * 60_000)
+      expect(chats).toBe(1)
+      expect(failed).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(6 * 60_000)
+      expect(failed).toHaveBeenCalled()
+      expect(chats).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('what the server says of itself', () => {
+  it('is asked for structured answers only on the engine that keeps to them', async () => {
+    const ask = () => chat({ responseSchema: { kind: 'object', properties: {}, required: [] } as never })
+    loaded = NEW
+    engine = { name: 'omlx', supports_json_schema: false }
+    await ask()
+    engine = { name: 'mlx-vlm', is_fallback: true, supports_json_schema: true }
+    await askLocalModelBlock({ force: true })
+    await ask()
+    expect(sent.map(body => 'response_format' in body)).toEqual([false, true])
+  })
+
   it('wins over the table, from the supervisor', async () => {
     loaded = NEW
     engine = { name: 'omlx', context_window: 1_048_576, context_window_tested: 60_000, supports_json_schema: true }
@@ -175,7 +213,7 @@ describe('what the server says of itself', () => {
 
   it('a server that is off is said to be, and asked for again once it is back', async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new TypeError('x')).mockRejectedValueOnce(new TypeError('x')).mockRejectedValueOnce(new TypeError('x'))
-    expect(await askLocalModelBlock()).toMatchObject({ up: false, notices: ['The server is not running.'] })
+    expect(await askLocalModelBlock()).toMatchObject({ up: false, notices: [{ kind: 'off', text: 'The server is not running.' }] })
     expect(await askLocalModelBlock({ force: true })).toMatchObject({ up: true, model: OLD, notices: [] })
   })
 })

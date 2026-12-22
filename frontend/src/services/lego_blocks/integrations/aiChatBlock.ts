@@ -24,6 +24,9 @@ import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/serv
 const CLAUDE_MAX_OUTPUT_TOKENS = 64000
 // Said outright: left to itself the library refuses, before sending, a request this large that is not streamed.
 const CLAUDE_TIMEOUT_MS = 10 * 60 * 1000
+// The library's own limit is 10 minutes, and it then sends the whole question again. A long one takes a local
+// model minutes to read, more beside other work: as long as work on its own gets (intelligenceOrch.ts), and once.
+const LOCAL_TIMEOUT_MS = 30 * 60 * 1000
 
 // ── Types ──
 
@@ -155,6 +158,8 @@ async function sendOpenSourceAiDirectBlock(
     apiKey: HELD_AI_KEY_BLOCK,
     fetch: aiFetchBlock('local-chat', draft),
     dangerouslyAllowBrowser: true,
+    timeout: LOCAL_TIMEOUT_MS,
+    maxRetries: 0,
   })
   const requestedAt = new Date().toISOString()
   const started = performance.now()

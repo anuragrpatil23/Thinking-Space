@@ -33,7 +33,7 @@
   ],
   "models": [
     {
-      "$comment": "config.json says max_position_embeddings 1048576, but prompts were only tested to about 22k. 131072 is what memory allows: about 20 KB per token of cache (10 full-attention layers, 2 KV heads), so four jobs at once add 11 GB to 30 GB of weights, under the server's 56 GB cap. Thinks unless enable_thinking=false. Tools and json_schema stay off until tested: mlx-vlm #2905 (tools never reach the model), oMLX #6478 (the schema is enforced inside the thinking).",
+      "$comment": "config.json says max_position_embeddings 1048576; a 135,236-token prompt was answered correctly on oMLX and mlx-vlm (2026-12-22), and nothing longer was tried. Thinks unless enable_thinking=false. Tools and json_schema stay off unless the server says otherwise: upstream reports mlx-vlm #2905 (tools never reach the model) and oMLX #6478 (the schema is enforced inside the thinking; 3 of 6 answers broke it when measured).",
       "match": "qwen[-_ ]?4(?![\\d.]*b)",
       "family": "Qwen 4",
       "provider": "openai-compat",

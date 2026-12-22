@@ -13,6 +13,7 @@ import { knownAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClie
 import {
   hasIntelligenceWorkForProviderBlock,
   pumpIntelligenceQueueBlock,
+  setBigJobsAloneBlock,
   setIntelligenceDispatchGateBlock,
   subscribeIntelligenceQueueBlock,
 } from '@/services/lego_blocks/integrations/intelligence/jobQueueBlock'
@@ -126,6 +127,8 @@ export function ensureEngineMonitorBlock(): void {
   // can never happen would hold the queue shut forever.
   setIntelligenceDispatchGateBlock(providerId =>
     providerId !== PROVIDER_ID || state.kind === 'unknown' || isEngineDispatchableBlock(state.kind))
+  // The spare engine reads slowly: one long prompt took 4 to 5 minutes on it, and four at once had not finished after 9.
+  setBigJobsAloneBlock(providerId => providerId === PROVIDER_ID && state.isFallback === true)
   subscribeIntelligenceQueueBlock(schedulePoll)
 }
 

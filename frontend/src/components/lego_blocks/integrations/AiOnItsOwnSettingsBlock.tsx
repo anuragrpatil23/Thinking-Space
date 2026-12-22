@@ -122,7 +122,11 @@ function SessionReadRowBlock() {
 }
 
 /** Settings ▸ AI ▸ On its own: what the app has an AI do without being asked, and with which one. */
-export default function AiOnItsOwnSettingsBlock({ snapshot }: { snapshot: DiagnosticsSnapshot | null }) {
+export default function AiOnItsOwnSettingsBlock({ snapshot, localModel }: {
+  snapshot: DiagnosticsSnapshot | null
+  /** The local model as this page shows it, so both say the same. */
+  localModel: { up: boolean | null; model: string | null }
+}) {
   const [provider, setProvider] = useState<ProviderId>(() => readDefaultProviderBlock())
   const [titles, setTitles] = useState(() => getAiActivityAiTitlesEnabled())
   const [ranges, setRanges] = useState<AiActivityRangeSummaryProvider>(() => getAiActivityRangeSummaryProvider())
@@ -134,14 +138,17 @@ export default function AiOnItsOwnSettingsBlock({ snapshot }: { snapshot: Diagno
   const standIn = chosen && !chosen.configured ? snapshot?.providers.find(p => p.configured) : undefined
   const used = standIn ?? chosen
   const local = (used?.id ?? provider) === 'openai-compat'
+  const answers = chosen?.id === 'openai-compat' && localModel.up !== null
+    ? { available: localModel.up, defaultModel: localModel.model }
+    : chosen
   const state = !chosen
     ? 'Checking…'
     : standIn
       ? `Not set up. ${BACKGROUND_NAMES[standIn.id]} is used.`
       : !chosen.configured
         ? 'Not set up. Add it in Accounts.'
-        : chosen.available
-          ? (chosen.defaultModel ? shortAiModelNameBlock(chosen.defaultModel) : 'Ready')
+        : answers?.available
+          ? (answers.defaultModel ? shortAiModelNameBlock(answers.defaultModel) : 'Ready')
           : 'Not answering'
 
   const setTitlesOn = (on: boolean) => {
