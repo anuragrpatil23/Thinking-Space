@@ -64,6 +64,16 @@ describe('big and small job pairing', () => {
     expect(started).toEqual(['digest-a', 'digest-b'])
   })
 
+  it('runs big jobs one at a time where the engine is too slow for two', async () => {
+    const { started, job, finish } = controlled()
+    q.setBigJobsAloneBlock(providerId => providerId === 'openai-compat')
+    job('digest-a', BIG, { dateIso: '2026-10-30' })
+    job('digest-b', BIG, { dateIso: '2026-10-29' })
+    expect(started).toEqual(['digest-a'])
+    await finish('digest-a')
+    expect(started).toEqual(['digest-a', 'digest-b'])
+  })
+
   it('lets interactive work through regardless', () => {
     const { started, job } = controlled()
     job('digest', BIG, { dateIso: '2026-10-30' })

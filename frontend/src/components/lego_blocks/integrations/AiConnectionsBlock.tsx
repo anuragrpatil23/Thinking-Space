@@ -20,8 +20,10 @@ import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRow
 import { SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import ClaudePlanUsageRowBlock from '@/components/lego_blocks/integrations/ClaudePlanUsageRowBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { useLocalModelBlock } from '@/components/lego_blocks/hooks/shared/useLocalModelBlock'
+import { localModelPlaceBlock } from '@/components/lego_blocks/integrations/LocalModelSettingsBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { shortAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
+import { shortAiModelNameBlock, spokenAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { keptHowBlock, thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import type { DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
 import {
@@ -132,13 +134,13 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
   const [detecting, setDetecting] = useState(false)
   const [discovered, setDiscovered] = useState<DiscoveredLocalServer[]>([])
   const device = thisDeviceLabelBlock().replace(/^This /, 'this ')
-  const local = snapshot?.providers.find(p => p.id === 'openai-compat') ?? null
+  const { local, refresh: askLocal } = useLocalModelBlock()
   const cli = snapshot?.providers.find(p => p.id === 'claude-cli') ?? null
   const claudeApi = snapshot?.providers.find(p => p.id === 'anthropic') ?? null
 
   const reread = async () => {
     await rereadKeys()
-    await onChanged()
+    await Promise.all([onChanged(), askLocal()])
   }
   const openSheet = (id: ConnectionIdBlock) => {
     setLocalDraft({ baseUrl: keys.local.baseUrl, model: keys.local.model })
@@ -173,8 +175,8 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
   }
 
   const localSaved = keys.local.saved
-  const localModel = local?.defaultModel ?? keys.local.model
-  const localStatus: Status = !localSaved ? 'not-set' : local?.available ? 'connected' : 'not-answering'
+  const localModel = local.model ?? keys.local.model
+  const localStatus: Status = !localSaved ? 'not-set' : local.up === null ? 'saved' : local.up ? 'connected' : 'not-answering'
   const claudeStatus = statusOf('claude-api', keys.claude.saved, claudeApi && !claudeApi.available ? false : undefined) // a key that is there is not a key that was tried
   const openAiStatus = statusOf('openai', keys.openai.saved, undefined)
   const azureStatus = statusOf('azure', keys.azure.saved, undefined)
@@ -197,7 +199,7 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
       name: 'Local model',
       set: localSaved,
       line: localSaved
-        ? `${localModel ? `${shortAiModelNameBlock(localModel)} at ` : ''}${hostOfBlock(keys.local.baseUrl)}`
+        ? [localModel && spokenAiModelNameBlock(localModel), localModelPlaceBlock(local)].filter(Boolean).join(' · ')
         : `LM Studio, MLX or any server that speaks OpenAI’s format.`,
       status: localStatus,
       add: 'Add',
@@ -259,7 +261,7 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
           name="Local model"
           status={localStatus}
           savedHint={localSaved ? (keys.local.hint || (keys.local.hasKey ? 'saved' : 'none')) : null}
-          facts={[['Address', hostOfBlock(keys.local.baseUrl)], ['Model', localModel || 'Found on its own']]}
+          facts={[['Address', hostOfBlock(keys.local.baseUrl)], ['Model', localModel || 'Found on its own'], ...local.notices.map((notice): [string, string] => ['Note', notice.text])]}
           placeholder="Usually none"
           keyOptional
           whereToGet="Most local servers need no key: leave it empty."

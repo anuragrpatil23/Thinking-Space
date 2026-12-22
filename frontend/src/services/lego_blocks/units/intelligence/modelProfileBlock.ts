@@ -3,12 +3,12 @@
 // model can meet those requirements and how to configure the request.
 //
 // A profile is derived by pattern-matching the model id against the table in
-// `src/data/modelQuirks.json`. Pattern matching rather than asking the server,
-// because server-advertised metadata is unreliable: rapid-mlx reports
-// tool_call_parser/reasoning_parser for models it has an alias for, but nulls
-// for anything served by raw HuggingFace repo id. When a model matches no
-// pattern we fall back to a conservative default (tools off, JSON schema off,
-// no reasoning toggle).
+// `src/data/modelQuirks.json`. When a model matches no pattern we fall back to
+// a conservative default (small window, tools and JSON schema off, thinking
+// switched off because it might think).
+//
+// This is the table's word only. For a local model, what the server says comes
+// first: ask localModelBlock, never this file.
 
 import quirks from '@/data/modelQuirks.json'
 
@@ -110,14 +110,10 @@ export interface ModelProfile {
    *  json-mode / equivalent? For Anthropic we always coerce structured output
    *  via a dedicated tool, so this stays true when provider=anthropic. */
   supportsJsonSchema: boolean
-  /** Model has a hidden-thinking mode that must be actively disabled for
-   *  single-shot internal tasks. */
+  /** The model thinks before it answers, or may: a model nobody has described
+   *  counts as one that does, so single-shot tasks always send it the off
+   *  switch, and a person is offered one. */
   hasReasoningMode: boolean
-  /** Whether the assist UI offers a thinking switch for this model. Usually
-   *  tracks hasReasoningMode, but they differ for unknown local models: we
-   *  don't send a toggle we're unsure of, yet still let the user reach for
-   *  one. */
-  thinkingToggleVisible: boolean
   /** Runaway guard, NOT a length control — the model never sees it, so it
    *  can only stop generation mid-sentence, never shorten an answer. Length
    *  belongs in the contract's prompt. Set well above any legitimate answer,
@@ -129,6 +125,9 @@ export interface ModelProfile {
   reasoningHeadroomTokens: number
   /** Approximate context window for guarding oversized inputs. */
   contextWindow: number
+  /** How well the table knows this model: by name, as a later version of a
+   *  family it knows, or not at all. */
+  basis: 'listed' | 'family' | 'unlisted'
 }
 
 // The table itself lives in `src/data/modelQuirks.json` so supporting a newly
@@ -141,7 +140,7 @@ interface RawProfile {
   supportsTools: boolean
   supportsJsonSchema: boolean
   hasReasoningMode: boolean
-  thinkingToggleVisible?: boolean
+  assumed?: boolean
   maxOutputTokens: number
   reasoningHeadroomTokens: number
   contextWindow: number
@@ -150,7 +149,7 @@ interface RawProfile {
 /** Fail loudly at module load rather than silently degrading every model to
  *  the unknown profile — a typo in the quirks file is a build-time mistake,
  *  not a runtime condition to tolerate. */
-function toProfileBlock(raw: RawProfile, where: string): ModelProfile {
+function toProfileBlock(raw: RawProfile, where: string, basis: ModelProfile['basis']): ModelProfile {
   if (raw.provider !== 'openai-compat' && raw.provider !== 'anthropic' && raw.provider !== 'claude-cli') {
     throw new Error(`modelQuirks.json: invalid provider "${raw.provider}" at ${where}`)
   }
@@ -160,10 +159,10 @@ function toProfileBlock(raw: RawProfile, where: string): ModelProfile {
     supportsTools: raw.supportsTools,
     supportsJsonSchema: raw.supportsJsonSchema,
     hasReasoningMode: raw.hasReasoningMode,
-    thinkingToggleVisible: raw.thinkingToggleVisible ?? raw.hasReasoningMode,
     maxOutputTokens: raw.maxOutputTokens,
     reasoningHeadroomTokens: raw.reasoningHeadroomTokens,
     contextWindow: raw.contextWindow,
+    basis,
   }
 }
 
@@ -171,11 +170,11 @@ const FAMILIES: Array<{ match: RegExp; profile: ModelProfile }> = (
   quirks.models as Array<RawProfile & { match: string }>
 ).map((entry, i) => ({
   match: new RegExp(entry.match, 'i'),
-  profile: toProfileBlock(entry, `models[${i}] (${entry.family})`),
+  profile: toProfileBlock(entry, `models[${i}] (${entry.family})`, entry.assumed ? 'family' : 'listed'),
 }))
 
-const UNKNOWN_LOCAL_PROFILE = toProfileBlock(quirks.unknownLocal as RawProfile, 'unknownLocal')
-const UNKNOWN_ANTHROPIC_PROFILE = toProfileBlock(quirks.unknownAnthropic as RawProfile, 'unknownAnthropic')
+const UNKNOWN_LOCAL_PROFILE = toProfileBlock(quirks.unknownLocal as RawProfile, 'unknownLocal', 'unlisted')
+const UNKNOWN_ANTHROPIC_PROFILE = toProfileBlock(quirks.unknownAnthropic as RawProfile, 'unknownAnthropic', 'unlisted')
 
 export function resolveModelProfileBlock(modelId: string, providerHint?: ProviderId): ModelProfile {
   const fallback = providerHint === 'anthropic' ? UNKNOWN_ANTHROPIC_PROFILE : UNKNOWN_LOCAL_PROFILE

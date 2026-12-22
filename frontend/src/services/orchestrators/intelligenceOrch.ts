@@ -116,7 +116,7 @@ export type RunContractResult<T> = RunContractSuccess<T> | RunContractFailure
  *  Precedence: scope override > provider-level setting > off.
  *  Local models only — the toggle is opensource-ai-only and reasoning is
  *  already opt-in on the Anthropic providers. Returns undefined when the model
- *  has no reasoning mode to toggle. */
+ *  is known not to think; one nobody has described is told not to. */
 function resolveDisableReasoningBlock(
   profile: ModelProfile,
   providerId: ProviderId,
@@ -147,10 +147,9 @@ export async function contractReasoningWillRunOrch(
   try {
     const provider = resolveProviderBlock(options.provider)
     if (!provider || !(await provider.isConfigured?.())) return false
-    const model = await resolveModelForRun(provider, options.model)
-    if (!model) return false
-    const profile = resolveModelProfileBlock(model, provider.id)
-    return resolveDisableReasoningBlock(profile, provider.id, scope) === false
+    const resolved = await resolveModelForRun(provider, options.model)
+    if (!resolved) return false
+    return resolveDisableReasoningBlock(resolved.profile, provider.id, scope) === false
   } catch {
     return false
   }
@@ -210,10 +209,10 @@ function makeTimeoutSignalBlock(caller: AbortSignal | undefined, timeoutMs: numb
 async function resolveModelForRun(
   provider: IntelligenceProvider,
   explicit: string | undefined,
-): Promise<string | null> {
-  if (explicit) return explicit
-  const av = await provider.availability()
-  return av.defaultModel
+): Promise<{ model: string; profile: ModelProfile } | null> {
+  if (provider.resolveModel) return provider.resolveModel(explicit)
+  const model = explicit || (await provider.availability()).defaultModel
+  return model ? { model, profile: resolveModelProfileBlock(model, provider.id) } : null
 }
 
 function extractJsonFromContent(content: string): unknown {
@@ -329,14 +328,14 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
     }))
   }
 
-  const model = await resolveModelForRun(provider, options.model)
-  if (!model) {
+  const resolved = await resolveModelForRun(provider, options.model)
+  if (!resolved) {
     return failure(makeIntelligenceErrorBlock('no-model-available', 'Provider has no model available', {
       providerId: provider.id,
       taskId: contract.id,
     }))
   }
-  const profile = resolveModelProfileBlock(model, provider.id)
+  const { model, profile } = resolved
   const disableReasoning = resolveDisableReasoningBlock(profile, provider.id, options.scope)
   // Same subject the queue and in-flight rows show, carried onto every
   // telemetry record below so a job keeps its identity after it finishes.

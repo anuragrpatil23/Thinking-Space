@@ -1,5 +1,7 @@
+import { setSelectedAiModelBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import {
   clearAiKeysBlock,
+  localAiServerBlock,
   readAiKeysBlock,
   retryMovingAiKeysBlock,
   saveAiKeyBlock,
@@ -7,7 +9,7 @@ import {
   unmovedAiKeysBlock,
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import type { AiKeyIdBlock, AiKeyInputBlock, AiKeysStatusBlock } from '@/services/lego_blocks/units/aiKeysTypesBlock'
-import { invalidateServerProfileBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
+import { forgetLocalServerBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 
 export type { AiKeysStatusBlock }
 
@@ -35,20 +37,34 @@ export async function tryAndSaveAiKeyOrch<R extends { ok: boolean }>(id: AiKeyId
     })
   } finally {
     // What a server answered with the tried key or address is not what the saved one gets.
-    if (id === 'local') invalidateServerProfileBlock()
+    if (id === 'local') forgetLocalServerBlock()
   }
   return result!
 }
 
 export async function removeAiKeyOrch(id: AiKeyIdBlock): Promise<void> {
   await clearAiKeysBlock([id])
-  if (id === 'local') invalidateServerProfileBlock()
+  if (id === 'local') forgetLocalServerBlock()
 }
 
 /** A local server that turned up at another address, with no key. */
 export async function moveLocalServerOrch(baseUrl: string): Promise<void> {
   await saveAiKeyBlock('local', { baseUrl })
-  invalidateServerProfileBlock()
+  forgetLocalServerBlock()
+}
+
+/** Whether the choice of a model can be let go from here: a key and its model are kept together, and saving one without the other would lose the key. */
+export const canForgetChosenLocalModelOrch = (): boolean => {
+  const { hasKey, model } = localAiServerBlock()
+  return !hasKey || !model
+}
+
+/** Forgets which local model was chosen: whatever the server has loaded is used. */
+export async function forgetChosenLocalModelOrch(): Promise<void> {
+  if (!canForgetChosenLocalModelOrch()) throw new Error('Empty the model’s name in Accounts, with the server’s key.')
+  const { baseUrl, model } = localAiServerBlock()
+  if (model) await saveAiKeyBlock('local', { baseUrl })
+  setSelectedAiModelBlock('opensource-ai', '')
 }
 
 export async function retryMovingAiKeysOrch(): Promise<void> {

@@ -1,14 +1,13 @@
 // Detects capabilities of an OpenAI-compatible server so the openai-compat
 // provider knows how to shape requests. Different servers accept the
-// enable_thinking toggle in different places (mlx_lm.server: top-level
-// chat_template_kwargs; some LM Studio builds: extra_body; Ollama: doesn't
-// use one at all). Discovering this is much cheaper than always sending
-// every known variant.
+// enable_thinking switch or don't (Ollama), and say more or less about the
+// models they list.
 //
 // Cache lifetime is short (60s) so restarting the local server with a
 // different backend picks up quickly.
 
 import quirks from '@/data/modelQuirks.json'
+import { parseLocalModelFactsBlock, type LocalModelFactsBlock } from '@/services/lego_blocks/units/intelligence/localModelProfileBlock'
 
 const PROBE_TIMEOUT_MS = 5_000
 const CACHE_TTL_MS = 60_000
@@ -28,9 +27,13 @@ export interface ServerProfile {
   /** All model ids the server reported via `/v1/models`. First is picked as
    *  the "active" model when the user hasn't overridden. */
   models: string[]
+  /** What the server says about each of them, by id. */
+  facts: Record<string, LocalModelFactsBlock>
+  /** The server program's name, when it gave one: "oMLX". Never guessed. */
+  engineName: string | null
   /** Where the enable_thinking flag has to go, if the server supports it at
    *  all. `null` means don't send it. */
-  reasoningToggleLocation: 'top-level' | 'extra-body' | null
+  reasoningToggleLocation: 'top-level' | null
   /** Whether the server accepts OpenAI-style tools array. */
   supportsTools: boolean
   /** Whether response_format: json_schema is accepted. */
@@ -48,10 +51,11 @@ interface ServerFamilyQuirk {
 
 // Both tables come from `src/data/modelQuirks.json` — see the notes there.
 // Fingerprint order is significant.
-const FINGERPRINTS: Array<{ match: RegExp; family: ServerFamily }> =
+const FINGERPRINTS: Array<{ match: RegExp; family: ServerFamily; name: string }> =
   quirks.servers.fingerprints.map(entry => ({
     match: new RegExp(entry.match, 'i'),
     family: entry.family as ServerFamily,
+    name: entry.name,
   }))
 
 const SERVER_FAMILIES = quirks.servers.families as unknown as Record<ServerFamily, ServerFamilyQuirk>
@@ -74,13 +78,18 @@ export function invalidateServerProfileBlock(baseUrl?: string): void {
   cache.delete(normalizeBaseUrlBlock(baseUrl))
 }
 
-function detectFamilyFromFingerprint(fingerprint: string | null): ServerFamily {
-  if (!fingerprint) return 'unknown-openai-compat'
-  const f = fingerprint.toLowerCase()
-  for (const entry of FINGERPRINTS) {
-    if (entry.match.test(f)) return entry.family
-  }
-  return 'unknown-openai-compat'
+function matchFingerprint(fingerprint: string | null) {
+  return FINGERPRINTS.find(entry => fingerprint && entry.match.test(fingerprint)) ?? null
+}
+
+/** An engine as people write it: "omlx" is "oMLX". A name this app does not know is kept. */
+export function engineNameBlock(raw: string | null | undefined): string | null {
+  return raw ? matchFingerprint(raw)?.name ?? raw : null
+}
+
+/** What was last heard, at once: null when the server did not answer, undefined when it was not asked. */
+export function peekServerProfileBlock(baseUrlRaw: string): ServerProfile | null | undefined {
+  return cache.get(normalizeBaseUrlBlock(baseUrlRaw))?.profile
 }
 
 function capabilitiesForFamily(family: ServerFamily): {
@@ -123,7 +132,7 @@ export async function probeServerProfileBlock(
         return null
       }
       const body = (await res.json()) as {
-        data?: Array<{ id?: string; system_fingerprint?: string; owned_by?: string }>
+        data?: Array<{ id?: string; system_fingerprint?: string; owned_by?: string } & Record<string, unknown>>
       }
       const models = (body?.data ?? [])
         .map(m => (typeof m?.id === 'string' ? m.id.trim() : ''))
@@ -133,7 +142,8 @@ export async function probeServerProfileBlock(
       // from any `owned_by` we can see; also stash the URL for the openai
       // heuristic.
       const ownedBy = body?.data?.find(m => typeof m?.owned_by === 'string')?.owned_by ?? null
-      let family: ServerFamily = detectFamilyFromFingerprint(ownedBy)
+      const print = matchFingerprint(ownedBy)
+      let family: ServerFamily = print?.family ?? 'unknown-openai-compat'
       if (family === 'unknown-openai-compat') {
         if (/api\.openai\.com/i.test(baseUrl)) family = 'openai'
         else if (/127\.0\.0\.1|localhost/.test(baseUrl)) {
@@ -147,6 +157,8 @@ export async function probeServerProfileBlock(
         family,
         baseUrl,
         models,
+        facts: Object.fromEntries((body?.data ?? []).flatMap(m => (typeof m?.id === 'string' ? [[m.id.trim(), parseLocalModelFactsBlock(m)]] : []))),
+        engineName: print?.name ?? null,
         ...caps,
         probedAt: Date.now(),
         fingerprint: ownedBy,

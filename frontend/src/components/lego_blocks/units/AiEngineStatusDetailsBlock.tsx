@@ -3,6 +3,7 @@ import StatusPartBlock from '@/components/lego_blocks/units/StatusPartBlock'
 import { WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 import { aiEngineJobsBlock, aiEngineModelBlock, hasAiEngineBlock } from '@/services/lego_blocks/integrations/intelligence/aiEngineLineBlock'
+import { currentLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { shortAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { describeEngineSpeedBlock, describeEngineStateBlock, ENGINE_DOT_CLASS } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
@@ -17,6 +18,7 @@ export default function AiEngineStatusDetailsBlock({ status, now }: { status: Ai
   const view = describeEngineStateBlock(engine, now)
   const away = view.tone === 'waiting' || view.tone === 'paused' || view.tone === 'down'
   const model = aiEngineModelBlock(engine)
+  const off = currentLocalModelBlock(null, engine).notices.filter(notice => notice.kind !== 'off').map(notice => notice.text).join(' ')
   const speed = describeEngineSpeedBlock(engine.speed, recentTokensPerSecond)
   const failure = engine.lastFailure
   const failedAt = failure?.at ? Date.parse(failure.at) : Number.NaN
@@ -30,7 +32,7 @@ export default function AiEngineStatusDetailsBlock({ status, now }: { status: Ai
         value={<><span className={cn('mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', ENGINE_DOT_CLASS[view.tone])} />{view.label}</>}
         sub={view.detail}
       />
-      {model && <WorkspaceFactRowBlock dense label="Model" value={<span title={model}>{shortAiModelNameBlock(model)}</span>} />}
+      {model && <WorkspaceFactRowBlock dense label="Model" value={<span title={model}>{shortAiModelNameBlock(model)}</span>} sub={off || undefined} />}
       <WorkspaceFactRowBlock
         dense
         label="Jobs"

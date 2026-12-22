@@ -13,6 +13,7 @@ import { knownAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClie
 import {
   hasIntelligenceWorkForProviderBlock,
   pumpIntelligenceQueueBlock,
+  setBigJobsAloneBlock,
   setIntelligenceDispatchGateBlock,
   subscribeIntelligenceQueueBlock,
 } from '@/services/lego_blocks/integrations/intelligence/jobQueueBlock'
@@ -43,14 +44,17 @@ function baseUrlBlock(): string | null {
 
 function setState(next: EngineStateBlock): void {
   const wasOpen = isEngineDispatchableBlock(state.kind)
+  const before = state
   state = next
   if (next.source === 'supervisor' && next.kind !== 'down') supervisorSeen = true
   const isOpen = isEngineDispatchableBlock(next.kind)
-  if (isOpen && !wasOpen) {
-    // A restarted engine may be a different build, and a probe made while it
-    // was down cached `null` — both make the cached profile wrong now.
+  // A restarted engine may be a different build or run another model, and a
+  // probe made while it was down cached `null`: the cached profile is wrong now.
+  if (before.kind !== 'unknown' && ((isOpen && !wasOpen) || (next.model ?? null) !== (before.model ?? null))) {
     const baseUrl = baseUrlBlock()
     if (baseUrl) invalidateServerProfileBlock(baseUrl)
+  }
+  if (isOpen && !wasOpen) {
     for (const resolve of [...readyWaiters]) resolve()
     readyWaiters.clear()
     pumpIntelligenceQueueBlock()
@@ -68,6 +72,14 @@ export function isEngineSupervisedBlock(): boolean {
   return supervisorSeen
 }
 
+/** The saved server changed: what was heard was about another one. */
+export function forgetEngineStateBlock(): void {
+  supervisorSeen = false
+  inflight = null
+  state = { kind: 'unknown', source: 'none', checkedAt: 0 }
+  for (const fn of listeners) fn()
+}
+
 export function subscribeEngineStateBlock(fn: () => void): () => void {
   listeners.add(fn)
   return () => listeners.delete(fn)
@@ -78,15 +90,17 @@ export function refreshEngineStateBlock(): Promise<EngineStateBlock> {
   if (inflight) return inflight
   const baseUrl = baseUrlBlock()
   if (!baseUrl) return Promise.resolve(state)
-  inflight = probeEngineStateBlock(baseUrl, supervisorSeen)
+  const probe = probeEngineStateBlock(baseUrl, supervisorSeen)
     .then(next => {
+      if (baseUrlBlock() !== baseUrl) return state // the server was changed meanwhile
       setState(next)
       return next
     })
     .finally(() => {
-      inflight = null
+      if (inflight === probe) inflight = null
     })
-  return inflight
+  inflight = probe
+  return probe
 }
 
 function nextDelayBlock(): number {
@@ -113,6 +127,8 @@ export function ensureEngineMonitorBlock(): void {
   // can never happen would hold the queue shut forever.
   setIntelligenceDispatchGateBlock(providerId =>
     providerId !== PROVIDER_ID || state.kind === 'unknown' || isEngineDispatchableBlock(state.kind))
+  // The spare engine reads slowly: one long prompt took 4 to 5 minutes on it, and four at once had not finished after 9.
+  setBigJobsAloneBlock(providerId => providerId === PROVIDER_ID && state.isFallback === true)
   subscribeIntelligenceQueueBlock(schedulePoll)
 }
 

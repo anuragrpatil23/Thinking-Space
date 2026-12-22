@@ -140,8 +140,15 @@ function isHeavyBlock(meta: QueuedJobBlock): boolean {
 function fitsBesideRunningBlock(meta: QueuedJobBlock, now: number): boolean {
   if (meta.priority === 'interactive') return true
   const neighbours = runningSlots.filter(r => r.providerId === meta.providerId)
-  if (isHeavyBlock(meta)) return neighbours.every(r => r.heavy)
+  if (isHeavyBlock(meta)) return bigJobsAlone(meta.providerId) ? neighbours.length === 0 : neighbours.every(r => r.heavy)
   return !neighbours.some(r => r.heavy && r.prefillUntil > now)
+}
+
+/** Whether this provider's engine is too slow for two big jobs at once. */
+let bigJobsAlone: (providerId: string | undefined) => boolean = () => false
+
+export function setBigJobsAloneBlock(alone: (providerId: string | undefined) => boolean): void {
+  bigJobsAlone = alone
 }
 
 /** When a small job is held only by a big neighbour's prefill window, look

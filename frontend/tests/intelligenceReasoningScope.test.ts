@@ -141,8 +141,13 @@ describe('runContract reasoning resolution', () => {
     expect(seen[0].disableReasoning).toBe(true)
   })
 
-  it('leaves reasoning unset for a model with no reasoning mode', async () => {
+  it('tells a model nobody has described not to think', async () => {
     await run({ scope: 'ai_activity', model: 'some-unknown-local-model' })
+    expect(seen[0].disableReasoning).toBe(true)
+  })
+
+  it('leaves reasoning unset for a model with no reasoning mode', async () => {
+    await run({ scope: 'ai_activity', model: 'gemma-4-26b-it' })
     expect(seen[0].disableReasoning).toBeUndefined()
   })
 
@@ -159,7 +164,7 @@ describe('runContract reasoning resolution', () => {
 
   it('omits the telemetry label for a model with no reasoning mode', async () => {
     clearTelemetryBlock()
-    await run({ scope: 'ai_activity', model: 'some-unknown-local-model' })
+    await run({ scope: 'ai_activity', model: 'gemma-4-26b-it' })
     expect(readTelemetryBlock()[0].reasoning).toBeUndefined()
   })
 

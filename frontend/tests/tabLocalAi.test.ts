@@ -1,3 +1,5 @@
+// Loaded with the file: two imports at once inside a test can miss the mocks below.
+import '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askTabAiOrch, readTabLocalAiOrch } from '@/services/orchestrators/tabServicesOrch'
 import { isForwardedModelBlock, isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
@@ -19,8 +21,14 @@ vi.mock('@/services/lego_blocks/integrations/aiKeysClientBlock', () => ({
 }))
 vi.mock('@/services/lego_blocks/units/intelligence/serverProfileBlock', () => ({
   normalizeBaseUrlBlock: (url: string) => url,
-  probeServerProfileBlock: async () => (models.current ? { models: models.current } : null),
+  engineNameBlock: () => null,
+  peekServerProfileBlock: () => undefined,
+  probeServerProfileBlock: async () => (models.current ? { models: models.current, facts: {} } : null),
 }))
+vi.mock('@/services/lego_blocks/integrations/intelligence/engineMonitorBlock', () => {
+  const state = { kind: 'unknown', source: 'none', checkedAt: 0 }
+  return { getEngineStateBlock: () => state, refreshEngineStateBlock: async () => state, subscribeEngineStateBlock: () => () => {}, forgetEngineStateBlock: () => {} }
+})
 vi.mock('@/services/orchestrators/chatOrch', () => ({ sendChatWithTelemetryOrch: send }))
 vi.mock('@/services/orchestrators/aiSettingsOrch', () => ({ resolveAiSelectionOrch: pickAnyAi }))
 

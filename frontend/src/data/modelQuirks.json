@@ -13,10 +13,14 @@
     "  match                 regex source, matched case-insensitively",
     "  hasReasoningMode      model hides a thinking trail we must actively",
     "                        disable for single-shot contract runs",
-    "  thinkingToggleVisible optional; whether the UI offers a thinking switch.",
-    "                        Defaults to hasReasoningMode. Only set explicitly",
-    "                        where the two answers differ (see unknownLocal).",
-    "  contextWindow         approximate, for guarding oversized inputs.",
+    "                        (or may do so: unknownLocal says true, because a",
+    "                        model that thinks unasked spends the answer's cap,",
+    "                        and one that cannot think ignores the off switch).",
+    "  assumed               optional; the entry is a guess for versions this app",
+    "                        has never seen. Settings says so.",
+    "  contextWindow         what the app plans prompts to, not the model's own",
+    "                        maximum. A local server's tested limit wins over it",
+    "                        (localModelProfileBlock.ts).",
     "  maxOutputTokens       runaway guard, NOT a length control. Length is",
     "                        specified in each contract's prompt; the model never",
     "                        sees this number. Set well above any legitimate",
@@ -28,6 +32,31 @@
     "                        is never what gets cut. Time is the only real backstop."
   ],
   "models": [
+    {
+      "$comment": "config.json says max_position_embeddings 1048576; a 135,236-token prompt was answered correctly on oMLX and mlx-vlm (2026-12-22), and nothing longer was tried. Thinks unless enable_thinking=false. Tools and json_schema stay off unless the server says otherwise: upstream reports mlx-vlm #2905 (tools never reach the model) and oMLX #6478 (the schema is enforced inside the thinking; 3 of 6 answers broke it when measured).",
+      "match": "qwen[-_ ]?4(?![\\d.]*b)",
+      "family": "Qwen 4",
+      "provider": "openai-compat",
+      "supportsTools": false,
+      "supportsJsonSchema": false,
+      "hasReasoningMode": true,
+      "maxOutputTokens": 4096,
+      "reasoningHeadroomTokens": 28672,
+      "contextWindow": 131072
+    },
+    {
+      "$comment": "Qwen 5 and later. Every Qwen since 3 thinks unless told not to, takes the same switch, and reads at least 32k. The lookahead keeps sizes out: Qwen-72B is not version 72.",
+      "match": "qwen[-_ ]?(?:[5-9]|[1-9]\\d)(?![\\d.]*b)",
+      "family": "Newer Qwen",
+      "assumed": true,
+      "provider": "openai-compat",
+      "supportsTools": false,
+      "supportsJsonSchema": false,
+      "hasReasoningMode": true,
+      "maxOutputTokens": 4096,
+      "reasoningHeadroomTokens": 28672,
+      "contextWindow": 32000
+    },
     {
       "match": "qwen3\\.?8",
       "family": "Qwen 3.8",
@@ -188,10 +217,9 @@
     "provider": "openai-compat",
     "supportsTools": false,
     "supportsJsonSchema": false,
-    "hasReasoningMode": false,
-    "thinkingToggleVisible": true,
+    "hasReasoningMode": true,
     "maxOutputTokens": 4096,
-    "reasoningHeadroomTokens": 0,
+    "reasoningHeadroomTokens": 28672,
     "contextWindow": 8000
   },
   "unknownAnthropic": {
@@ -207,8 +235,9 @@
   "$serversComment": [
     "Server-side quirks, keyed by the family sniffed from system_fingerprint.",
     "`fingerprints` is order sensitive the same way `models` is.",
-    "reasoningToggleLocation: where enable_thinking has to go, or null to not",
-    "send it at all."
+    "A fingerprint's `name` is what Settings calls the engine.",
+    "reasoningToggleLocation: top-level when the server reads",
+    "chat_template_kwargs.enable_thinking, or null to not send it at all."
   ],
   "servers": {
     "$discoveryComment": "Loopback ports probed by 'Detect local servers'. Adding a runtime here is all it takes to have it found.",
@@ -236,24 +265,39 @@
     ],
     "fingerprints": [
       {
+        "match": "omlx",
+        "family": "mlx_lm",
+        "name": "oMLX"
+      },
+      {
+        "match": "mlx-vlm",
+        "family": "mlx_lm",
+        "name": "mlx-vlm"
+      },
+      {
         "match": "mlx",
-        "family": "mlx_lm"
+        "family": "mlx_lm",
+        "name": "MLX"
       },
       {
         "match": "lm-studio|lmstudio",
-        "family": "lm_studio"
+        "family": "lm_studio",
+        "name": "LM Studio"
       },
       {
         "match": "ollama",
-        "family": "ollama"
+        "family": "ollama",
+        "name": "Ollama"
       },
       {
         "match": "llama\\.cpp|llamacpp",
-        "family": "llama_cpp"
+        "family": "llama_cpp",
+        "name": "llama.cpp"
       },
       {
         "match": "vllm",
-        "family": "vllm"
+        "family": "vllm",
+        "name": "vLLM"
       }
     ],
     "families": {
@@ -279,7 +323,8 @@
         "supportsJsonSchema": true
       },
       "vllm": {
-        "reasoningToggleLocation": "extra-body",
+        "$comment": "extra_body is a convenience of the Python client, which unpacks it; on the wire the field is top-level.",
+        "reasoningToggleLocation": "top-level",
         "supportsTools": true,
         "supportsJsonSchema": true
       },
