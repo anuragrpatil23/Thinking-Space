@@ -88,6 +88,8 @@ export default function MarkdownDocumentViewPaneBlock({
           'transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
           '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
           '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
+          // iPhone: the strip is one row of 44pt controls (and 44pt rows in the contents under it), no padding around them.
+          isIosPhone && 'py-0 [&>div]:py-0 [&_button]:min-h-11',
           hideTopBarInView || isHeaderHidden
             ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
             : 'border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',

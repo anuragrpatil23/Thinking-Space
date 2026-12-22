@@ -123,6 +123,8 @@ export default function MarkdownDocumentHeaderBlock({
   startEditing: () => void
   startHeaderRename: () => void
 }) {
+  // On the iPhone every header control is a 44pt square (\`.ltm-touch-target\`); the glyphs stay their size.
+  const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   return (
     <>
     <div
@@ -246,7 +248,8 @@ export default function MarkdownDocumentHeaderBlock({
 
         <div className={cn(
           'flex shrink-0 items-center gap-1',
-          isIosPhone && 'w-full min-w-0 flex-wrap justify-start gap-1.5',
+          // The first glyph lines up with the file name; each button keeps its 44pt square.
+          isIosPhone && '-ml-3 mt-1 w-[calc(100%+0.75rem)] min-w-0 flex-wrap justify-start gap-0',
         )}>
           <TooltipProvider delayDuration={200}>
           {/* First, so its reserved width opens into the empty space on
@@ -255,7 +258,7 @@ export default function MarkdownDocumentHeaderBlock({
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex">
-                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" />
+                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" className={phoneTap} />
               </span>
             </TooltipTrigger>
             <TooltipContent side="bottom">Metadata</TooltipContent>
@@ -267,7 +270,7 @@ export default function MarkdownDocumentHeaderBlock({
                 <button
                   onClick={() => onOpenAsNotebook(path)}
                   disabled={loading || !!error}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                   aria-label="Notebook view"
                 >
                   <BookOpenText className="h-4 w-4" />
@@ -285,7 +288,7 @@ export default function MarkdownDocumentHeaderBlock({
                     <button
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                       aria-label="Edit file"
                     >
                       <Pencil className="h-4 w-4" />
@@ -302,7 +305,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
-                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                     aria-label="Edit file"
                   >
                     <Pencil className="h-4 w-4" />
@@ -322,7 +325,7 @@ export default function MarkdownDocumentHeaderBlock({
                 title="Back to reading (Esc)"
                 className={cn(
                   'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
+                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
                 )}
               >
                 Done
@@ -339,7 +342,7 @@ export default function MarkdownDocumentHeaderBlock({
                 title="Back to reading (Esc)"
                 className={cn(
                   'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
+                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
                 )}
               >
                 Done
@@ -349,7 +352,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     type="button"
                     onClick={() => setExcalidrawImmersive(true)}
-                    className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className={cn('rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
                     aria-label="Focus canvas"
                   >
                     <Maximize2 className="h-4 w-4" />
@@ -360,7 +363,7 @@ export default function MarkdownDocumentHeaderBlock({
             </>
           )}
 
-          <OverflowMenuButtonBlock entries={headerMenuEntries} title="More actions" />
+          <OverflowMenuButtonBlock entries={headerMenuEntries} title="More actions" className={phoneTap} />
 
           {showCloseButton && onClose && (
             <Tooltip>
@@ -369,7 +372,7 @@ export default function MarkdownDocumentHeaderBlock({
                   onClick={() => { void closeDocument() }}
                   className={cn(
                     'transition-colors hover:bg-muted',
-                    isIosPhone ? 'rounded-md p-1.5' : 'rounded-lg p-1.5',
+                    isIosPhone ? cn('rounded-md p-1.5', phoneTap) : 'rounded-lg p-1.5',
                   )}
                   aria-label="Close"
                 >
