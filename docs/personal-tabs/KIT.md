@@ -354,12 +354,12 @@ For choices made once and then left alone: a key, which account, how often, a go
 `settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
 "Your tabs". The app draws its heading (the tab's `label` and `description`); the page draws the rest
 and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
-working (which view, a filter) stay in the tab. The Daily log starter has one.
+working (which view, a filter) stay in the tab. The Daily log starter has one. Settings' search finds the page by the tab's `label` and `description`.
 
 | Piece | What it does |
 |---|---|
-| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. |
-| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. |
+| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. `scope` says where its choices are kept, beside the heading: `"everywhere"` ("All your devices": `useTabSettingsBlock` keeps them in the vault, so this is the usual one) or `"device"` ("This Mac", "This iPhone": a key or a login kept on the device). A group never mixes the two. |
+| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. On a phone a row with a `description` puts any other control under the words, full width. A choice saves the moment it is made: Settings has no Save buttons. |
 
 ## Data the tab fetches by itself
 
