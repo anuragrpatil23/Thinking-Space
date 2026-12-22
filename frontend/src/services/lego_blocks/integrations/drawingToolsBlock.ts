@@ -625,5 +625,5 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     return { path: f.sheet, report: drawingReportBlock(f) }
   }
 
-  return { create, build, check, adopt, ...createDrawingComponentToolsBlock(find) }
+  return { create, build, check, adopt, ...createDrawingComponentToolsBlock(find, kitSource) }
 }

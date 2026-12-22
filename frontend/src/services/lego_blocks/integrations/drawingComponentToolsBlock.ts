@@ -52,7 +52,8 @@ const sameFiles = (a: string, b: string) => {
   return x.size === y.size && [...x].every(([k, v]) => y.get(k)?.equals(v))
 }
 
-export function createDrawingComponentToolsBlock(find: (name: string, inside?: string) => DrawingSourceBlock) {
+/** `kitSource` is the drawing kit's script, put beside a page that has none. */
+export function createDrawingComponentToolsBlock(find: (name: string, inside?: string) => DrawingSourceBlock, kitSource?: () => string) {
   // ---- the shelf
   const shelfVersions = (shelf: string, name: string): number[] =>
     isFolder(path.join(shelf, name)) ? fs.readdirSync(path.join(shelf, name)).filter((v) => /^[1-9]\d*$/.test(v) && isFolder(path.join(shelf, name, v))).map(Number).sort((a, b) => a - b) : []
@@ -83,6 +84,11 @@ export function createDrawingComponentToolsBlock(find: (name: string, inside?: s
   /** Write the list and the page's tags, and drop copies no one uses any more. */
   const settle = (d: DrawingSourceBlock, own: DrawingComponentsListBlock) => {
     const held = closure(d, own)
+    const kitFile = path.join(d.folder, 'drawing-kit.js')
+    if (held.length && !fs.existsSync(kitFile)) {
+      if (!kitSource) throw new Error(`${d.name} has no drawing-kit.js beside it.`)
+      fs.writeFileSync(kitFile, kitSource())
+    }
     fs.writeFileSync(path.join(d.folder, DRAWING_COMPONENTS_FILE_BLOCK), formatDrawingComponentsListBlock(own))
     fs.writeFileSync(d.source, writeDrawingComponentTagsBlock(fs.readFileSync(d.source, 'utf8'), held))
     const keep = new Set(held.map((c) => `${c.name}/${c.version}`)), root = path.join(d.folder, DRAWING_COMPONENTS_FOLDER_BLOCK)

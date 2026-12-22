@@ -66,7 +66,8 @@ const tagOf = (c: DrawingHeldComponentBlock) =>
 
 /**
  * The page with its block of component tags written anew. The block goes where
- * it was, else after the drawing kit's own script, else before the first script.
+ * it was, else after the drawing kit's own script; a page with no drawing kit
+ * gets its script and the block before its first script.
  */
 export function writeDrawingComponentTagsBlock(html: string, held: DrawingHeldComponentBlock[], kitFile = 'drawing-kit.js'): string {
   const block = held.length ? [BEGIN, ...held.map(tagOf), END].join('\n') : ''
@@ -78,9 +79,10 @@ export function writeDrawingComponentTagsBlock(html: string, held: DrawingHeldCo
   if (!block) return html
   const kit = new RegExp(`<script\\b[^>]*\\ssrc=["']?(?:\\./)?${kitFile.replace(/\./g, '\\.')}["']?[^>]*>\\s*</script\\s*>`, 'i').exec(html)
   if (kit) return html.slice(0, kit.index + kit[0].length) + '\n' + block + html.slice(kit.index + kit[0].length)
-  const first = html.search(/<script\b/i)
-  if (first < 0) throw new Error('The page has no script to put its components before. Add the drawing kit first: <script src="drawing-kit.js"></script>.')
-  return html.slice(0, first) + block + '\n' + html.slice(first)
+  // a page without the drawing kit gets it, first, so kit.component is there for the components
+  const first = html.search(/<script\b/i), kitTag = `<script src="${kitFile}"></script>\n`
+  if (first < 0) return html + '\n' + kitTag + block + '\n'
+  return html.slice(0, first) + kitTag + block + '\n' + html.slice(first)
 }
 
 /** The kit.<name>( calls a page makes that are neither core's nor one of its components. */

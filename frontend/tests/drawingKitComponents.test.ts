@@ -65,6 +65,16 @@ describe('drawing kit components', () => {
   })
 })
 
+describe('the tags in the source page', () => {
+  it('a page without the drawing kit gets it before its first script', async () => {
+    const { writeDrawingComponentTagsBlock } = await import('@/services/lego_blocks/units/drawingComponentsBlock')
+    const out = writeDrawingComponentTagsBlock('<title>x</title>\n<script src="three.min.js"></script>', [{ name: 'weight-table', version: 'local', for: ['page'] }])
+    expect(out).toBe('<title>x</title>\n<script src="drawing-kit.js"></script>\n<!-- drawing kit components: thinkspc drawing add and update write this part; components.json says which -->\n<script src="components/weight-table/local/index.js" data-drawing-component="weight-table@local" data-drawing-for="page"></script>\n<!-- /drawing kit components -->\n<script src="three.min.js"></script>')
+    // and written again, the block is replaced where it stands
+    expect(writeDrawingComponentTagsBlock(out, [])).toBe('<title>x</title>\n<script src="drawing-kit.js"></script>\n<script src="three.min.js"></script>')
+  })
+})
+
 describe('components in the finished page', () => {
   it('each keeps its name, its users and its fingerprint, and the page lists them', async () => {
     const code = "kit.component('gpt-block', () => '</script>')"
