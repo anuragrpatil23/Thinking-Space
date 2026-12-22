@@ -24,6 +24,8 @@ export interface ComposerBlockProps {
   onChange: (next: string) => void
   /** Called with the trimmed text. Leave out for a box with no send of its own. */
   onSend?: (text: string) => void
+  /** Send with nothing written, for a box whose send also takes the fields beside it (a description under a title). */
+  sendsEmpty?: boolean
   placeholder: string
   /** For a screen reader, when the placeholder does not say what the box is for. */
   ariaLabel?: string
@@ -69,6 +71,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   sendOn = 'mod-enter',
   sendLabel,
   busy = false,
+  sendsEmpty = false,
   disabled = false,
   autoFocus = false,
   rows = 2,
@@ -86,7 +89,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   const box = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), [])
-  const canSend = Boolean(onSend) && value.trim() !== '' && !busy && !disabled
+  const canSend = Boolean(onSend) && (sendsEmpty || value.trim() !== '') && !busy && !disabled
 
   const send = () => {
     if (canSend) onSend?.(value.trim())
