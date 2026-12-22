@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -17,6 +18,12 @@ import {
 // It was written inside F9 first and copied into each new tab after it. It is
 // the same code here, with the tab's route, top-bar channel and storage key
 // passed in. Draw the frame with WorkspaceShellBlock.
+//
+// A link into a tab's page from elsewhere (Home's feed tile to F9's Feed) adds
+// `show=page` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK): on the iPhone the tab then
+// pushes to its page instead of showing its list, and Back returns to the list.
+
+export const WORKSPACE_SHOW_PAGE_PARAM_BLOCK = 'show'
 
 export interface WorkspaceShellStateBlock {
   /** iPhone, nothing picked yet: the sidebar is the whole screen. */
@@ -75,8 +82,14 @@ export function useWorkspaceShellBlock({
     onBack: () => setPhonePickedItem(false),
   })
   const select = useCallback((change: () => void) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
+    if (!isIPhoneIosSurface) {
       change()
+      return
+    }
+    // The phone layout without the native shell (the dev server's iPhone look): no native stack to push.
+    if (!isCapacitorNative()) {
+      change()
+      setPhonePickedItem(true)
       return
     }
     void (async () => {
@@ -93,6 +106,19 @@ export function useWorkspaceShellBlock({
       }
     })()
   }, [isIPhoneIosSurface, route])
+
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const showPage = searchParams.get(WORKSPACE_SHOW_PAGE_PARAM_BLOCK) === 'page' && location.pathname === route
+  useEffect(() => {
+    if (!showPage || !active) return
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete(WORKSPACE_SHOW_PAGE_PARAM_BLOCK)
+      return next
+    }, { replace: true })
+    if (hasSidebar && isIPhoneIosSurface && !phonePickedItem) select(() => {})
+  }, [showPage, active, hasSidebar, isIPhoneIosSurface, phonePickedItem, select, setSearchParams])
 
   const [collapsed, setCollapsed] = useState(() => readCollapsedBlock(collapsedStorage, collapsedStorageKey))
   useEffect(() => {

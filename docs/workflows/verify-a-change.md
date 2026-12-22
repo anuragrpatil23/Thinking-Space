@@ -82,11 +82,41 @@ A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A 
 button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
 to page, so click a folder once.
 
-Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`,
+`--phone` shoots at iPhone size (393x852, touch, an iPhone user agent) and has the dev server lay the
+app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
+areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
+on a phone. `--samples` turns on the starter tabs (`tab/starter-plants` and the rest), which every
+build hides until Settings → Developer shows them. `--add-files FILE.json` adds made-up files (`{ "path": "text" }`) on top of the fixture,
+such as a private tab's folder, which the public fixture must not name.
+
+Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
 `--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
 numbers and animations are fixed, so two runs of unchanged code give identical pictures. It also
 prints any error the page logged. It needs Google Chrome installed (it uses `playwright-core`,
 which brings no browser of its own).
+
+## The iPhone Simulator
+
+What a browser cannot show (the native dock and top veil, the keyboard, the drawer) needs the real
+app. Build it for the Simulator from your own checkout, with no signing and no ship:
+
+```bash
+cd frontend
+VITE_LTM_LOOK_START=1 npm run build:ios          # the web build, synced into ios/
+xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
+  -destination 'id=<device id>' -derivedDataPath <scratch>/dd CODE_SIGNING_ALLOWED=NO build
+xcrun simctl boot <device id>; xcrun simctl install <device id> <scratch>/dd/Build/Products/Debug-iphonesimulator/App.app
+```
+
+Give it a made-up vault, never the real one or iCloud. Write the files of `frontend/scripts/look/fixtureVault.mjs`
+into the app's own Documents (`xcrun simctl get_app_container <device> com.anurag.thinking-space data`),
+for example as `Documents/LookVault`. Then, with the app stopped, set two keys in its web storage
+(`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table
+`ItemTable`, values UTF-16LE): `ltm-vault-root` = `LookVault`, a path relative to Documents. Then set
+`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md`. Only a
+build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Launch with `xcrun simctl launch`
+and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
+`ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.
 
 A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). So the dev server now restarts itself when `tailwind.config.js` or `postcss.config.js` changes (the `thinking-space-restart-on-style-config` plugin in `vite.config.ts`); a server started before that plugin existed still has to be restarted by hand.

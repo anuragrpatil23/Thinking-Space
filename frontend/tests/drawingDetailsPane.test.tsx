@@ -10,17 +10,29 @@ const { default: LiveHtmlPageBlock } = await import('@/components/lego_blocks/in
 
 const sent: string[] = []
 let answer: ((s: string) => void) | null = null
+// Who waits for the panel's next ask for a report. The test answers one ask, then waits for the next:
+// that next ask is the panel saying it has taken the report in, however long a busy machine takes.
+const asking: Array<() => void> = []
+const nextAsk = () => (answer ? Promise.resolve() : new Promise<void>((r) => { asking.push(r) }))
 const proto = HTMLElement.prototype as unknown as Record<string, unknown>
 beforeEach(() => {
-  sent.length = 0; answer = null
+  sent.length = 0; answer = null; asking.length = 0
   // the page's report waits until it changes; here the test says when
-  proto.executeJavaScript = (script: string) => (script.startsWith('new Promise((done)') ? new Promise((r) => { answer = r }) : (sent.push(script), Promise.resolve(undefined)))
+  proto.executeJavaScript = (script: string) => (script.startsWith('new Promise((done)') ? new Promise((r) => { answer = r; asking.splice(0).forEach((f) => f()) }) : (sent.push(script), Promise.resolve(undefined)))
   proto.getURL = () => ''
 })
 afterEach(() => { cleanup(); delete proto.executeJavaScript; delete proto.getURL })
 
 const details = { things: [{ id: 'hb', title: 'Hemoglobin', text: 'Carries oxygen. See [step 2](#step=2).' }], sections: [{ title: 'The words', text: 'A [protein](#thing=hb) is a chain.' }] }
-const tell = async (o: object) => { await act(async () => { answer?.(JSON.stringify({ now: 1, moments: ['1. The body', '2. The cell'], steps: ['The **body** makes red cells.', ''], details, shown: '', ...o })); await new Promise((r) => setTimeout(r, 150)) }) }
+const tell = async (o: object) => {
+  await act(async () => {
+    await nextAsk()
+    const reply = answer!
+    answer = null
+    reply(JSON.stringify({ now: 1, moments: ['1. The body', '2. The cell'], steps: ['The **body** makes red cells.', ''], details, shown: '', ...o }))
+    await nextAsk()
+  })
+}
 const open = async () => {
   const view = render(<LiveHtmlPageBlock html="<script>window.drawing = {}</script>" title="t" drawing={{ theme: 'light' }} />)
   act(() => { view.container.querySelector('webview')!.dispatchEvent(new Event('dom-ready')) })

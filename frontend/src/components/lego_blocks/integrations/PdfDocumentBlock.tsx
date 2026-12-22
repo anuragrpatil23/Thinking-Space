@@ -1524,7 +1524,7 @@ export default function PdfDocumentBlock({
         {/* Buttons first, menu second: pinch and ⌘-scroll are imprecise on a
             trackpad, and a click that lands on a round number every time is
             what people actually reach for. */}
-        <Button
+        {!(isIosSurface && layout.mode === 'phone') && <Button /* the phone pinches to zoom; the steps would push the row past the screen */
           type="button"
           variant="ghost"
           size="sm"
@@ -1533,7 +1533,7 @@ export default function PdfDocumentBlock({
           title="Zoom out (⌘−)"
         >
           <Minus className="h-4 w-4" strokeWidth={1.75} />
-        </Button>
+        </Button>}
         <PdfToolbarMenuBlock
           title="Zoom"
           className="min-w-[4.5rem] px-2 text-body font-medium tabular-nums"
@@ -1559,7 +1559,7 @@ export default function PdfDocumentBlock({
             },
           ]}
         />
-        <Button
+        {!(isIosSurface && layout.mode === 'phone') && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -1568,7 +1568,7 @@ export default function PdfDocumentBlock({
           title="Zoom in (⌘+)"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
-        </Button>
+        </Button>}
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
@@ -1750,7 +1750,7 @@ export default function PdfDocumentBlock({
 
           It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
-        <div className="flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full">
+        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', (isIosSurface && layout.mode === 'phone') && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
           {toolbarControls}
         </div>,
         toolbarHost,

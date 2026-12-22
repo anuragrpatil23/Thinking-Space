@@ -371,6 +371,12 @@ function App() {
     root.setProperty('--ltm-safe-bottom', `${bottomInset}px`)
     root.setProperty('--ltm-safe-left', `${leftInset}px`)
   }, [topInset, rightInset, bottomInset, leftInset])
+  // The on-screen keyboard's height (0 when it is down), for overlays that must stay above it: a
+  // dialog with a field would otherwise be centred behind the keyboard on the iPhone.
+  const keyboardOverlayInset = keyboardVisible ? Math.max(0, Math.round(layout.keyboardInset)) : 0
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ltm-keyboard-inset', `${keyboardOverlayInset}px`)
+  }, [keyboardOverlayInset])
 
 
   useEffect(() => {
