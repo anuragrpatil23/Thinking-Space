@@ -53,6 +53,22 @@ describe('starting one', () => {
     expect(await tabs.start(plan())).toMatchObject({ ok: false })
   })
 
+  it('opens beside the workers of the same repository, whichever worktree they are in', async () => {
+    const [code, tree] = [join(root, 'work'), join(root, 'tree')]
+    mkdirSync(tree)
+    writeFileSync(join(tree, '.git'), `gitdir: ${code}/.git/worktrees/tree\n`)
+    record(10, { name: 'w-my-app-one', cwd: tree })
+    record(11, { sessionId: B, name: 'w-other-one', cwd: join(root, 'projects') })
+    record(12, { sessionId: B.replace(/2/g, '3'), name: 'tutor', cwd: code })
+    const ps = '10 ttys001 claude\n11 ttys002 claude\n12 ttys003 claude\n'
+    const worker = setUp({ ps })
+    await worker.tabs.start({ ...plan(), name: 'w-my-app-69' })
+    expect(worker.calls[0].args.slice(1)).toEqual(['/dev/ttys001'])
+    const coordinator = setUp({ ps })
+    await coordinator.tabs.start(plan())
+    expect(coordinator.calls[0].args.slice(1)).toEqual(['/dev/ttys003'])
+  })
+
   it('refuses what could be read as an option or as a second line, and finds one that is open by its name', async () => {
     const { tabs, calls } = setUp()
     for (const bad of [{ name: '--dangerously-skip-permissions' }, { words: 'one\ntwo' }, { folder: 'a\nb' }]) expect((await tabs.start({ ...plan(), ...bad })).ok).toBe(false)
