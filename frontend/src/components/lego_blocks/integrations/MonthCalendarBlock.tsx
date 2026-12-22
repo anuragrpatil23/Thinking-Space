@@ -211,7 +211,7 @@ export default function MonthCalendar({
                 className={`
                   relative flex aspect-square items-center justify-center rounded-full text-caption tabular-nums leading-none transition-all
                   ${isSelected
-                    ? 'bg-primary font-semibold text-primary-foreground shadow-sm'
+                    ? 'bg-control-on font-semibold text-white shadow-sm'
                     : isToday
                       ? 'font-semibold text-primary ring-1 ring-inset ring-primary/40 hover:bg-primary/10'
                       : intensity > 0

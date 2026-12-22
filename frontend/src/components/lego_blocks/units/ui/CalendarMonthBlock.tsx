@@ -108,7 +108,7 @@ export function CalendarMonthBlock<T>({
               <span
                 className={cn(
                   'flex h-5 w-5 items-center justify-center rounded-full text-caption tabular-nums',
-                  day === today ? 'bg-foreground font-semibold text-background' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
+                  day === today ? 'bg-control-on font-semibold text-white' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
                 )}
               >
                 {date.getDate()}

@@ -414,7 +414,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                             className={cn(
                               'flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border transition-colors',
                               picked
-                                ? 'border-primary bg-primary text-primary-foreground'
+                                ? 'border-control-on bg-control-on text-white'
                                 : 'border-border group-hover/row:border-foreground/40',
                             )}
                           >
