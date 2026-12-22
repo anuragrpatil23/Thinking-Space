@@ -1849,7 +1849,7 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
         >
           <MarkdownDocumentHeaderBlock
-            headerHeight={headerHeight}
+            headerHeight={headerHeight} pacerScrollRef={contentScrollRef}
             besideSidebar={besideSidebar}
             breadcrumb={breadcrumb}
             canRenameInHeader={canRenameInHeader}

@@ -1,6 +1,6 @@
 import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
 import { RailLabelBlock } from '@/components/lego_blocks/units/RailLabelBlock'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, type Location } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { getNavRailPrefsBlock, NAV_RAIL_PREFS_EVENT, setNavRailHomePositionBlock, NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
@@ -108,6 +108,7 @@ export function useNavRailEditBlock({
           to="/"
           aria-label="Home"
           aria-current={location.pathname === '/' || location.pathname === '/home-canvas' ? 'page' : undefined}
+          style={labelsShown ? ({ '--ltm-home-ring-top': 'calc(0.375rem + 14px)' } as CSSProperties) : undefined}
           draggable={railEditMode}
           onPointerDown={startRailLongPress}
           onPointerUp={cancelRailLongPress}

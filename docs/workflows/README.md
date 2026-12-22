@@ -50,6 +50,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | build and install the macOS app by hand | [build-macos-local.md](build-macos-local.md) |
 | build the iPhone / iPad app | [build-ios.md](build-ios.md) |
 | things that have already broken this app once | [common-traps.md](common-traps.md) |
+| hand work to other Claude sessions that run in parallel, each in its own worktree | [run-parallel-workers.md](run-parallel-workers.md) |
 
 ## Before any job
 

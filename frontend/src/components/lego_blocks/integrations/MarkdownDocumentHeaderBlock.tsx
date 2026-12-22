@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
@@ -34,6 +35,7 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta,
   handleSave,
   headerMenuEntries,
+  pacerScrollRef,
   headerPeek,
   headerRenameInputRef,
   hideTopBarInView,
@@ -86,6 +88,8 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta: MarkdownFrontmatterMetaState
   handleSave: (trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>
   headerMenuEntries: ContextMenuEntryBlock[]
+  /** The note's scroller, for the reading pacer. */
+  pacerScrollRef?: MutableRefObject<HTMLDivElement | null>
   headerPeek: { peeking: boolean; zoneProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; regionProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; }
   headerRenameInputRef: MutableRefObject<HTMLInputElement | null>
   hideTopBarInView: boolean
@@ -260,6 +264,10 @@ export default function MarkdownDocumentHeaderBlock({
             </TooltipTrigger>
             <TooltipContent side="bottom">Metadata</TooltipContent>
           </Tooltip>
+
+          {!isEditing && pacerScrollRef && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
+            <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
+          )}
 
           {!isEditing && onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
             <Tooltip>
