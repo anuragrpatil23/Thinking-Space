@@ -85,7 +85,6 @@ import SettingsMoonSceneSectionBlock from '@/components/lego_blocks/integrations
 import SettingsAiActivitySectionBlock from '@/components/lego_blocks/integrations/SettingsAiActivitySectionBlock'
 import SettingsSchedulerSectionBlock from '@/components/lego_blocks/integrations/SettingsSchedulerSectionBlock'
 import SettingsProfileSectionBlock from '@/components/lego_blocks/integrations/SettingsProfileSectionBlock'
-import SettingsGoogleDocsSectionBlock from '@/components/lego_blocks/integrations/SettingsGoogleDocsSectionBlock'
 import SettingsCacheSectionBlock from '@/components/lego_blocks/integrations/SettingsCacheSectionBlock'
 import SettingsVaultSectionBlock from '@/components/lego_blocks/integrations/SettingsVaultSectionBlock'
 import { useMoonSceneSettingsBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneSettingsBlock'
@@ -145,7 +144,7 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
 /** Each personal tab's page is found by its name and what it is for. */
 const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = PERSONAL_TABS_BLOCK.map(tab => ({ page: `tab:${tab.id}` as const, label: tab.label, words: tab.description }))
 
-const PAGE_LABELS = new Map<string, string>([['profile', 'Profile'], ...VISIBLE_TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label] as [string, string]))])
+const PAGE_LABELS = new Map<string, string>([['profile', 'About you'], ...VISIBLE_TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label] as [string, string]))])
 
 /** A page this build leaves out, or a tab that is not here, falls back to the default page. */
 function visibleSettingsTab(tabId: SettingsPageRefBlock): SettingsPageRefBlock {
@@ -469,29 +468,6 @@ export default function SettingsOrch({
         />
       )}
 
-      {activeTab === 'sync' && (
-        <>
-          <SettingsSchedulerSectionBlock
-            onAddScheduledTime={onAddScheduledTime}
-            onRemoveScheduledTime={onRemoveScheduledTime}
-            onUpdateScheduledTask={onUpdateScheduledTask}
-            schedulerActionOptionById={schedulerActionOptionById}
-            schedulerNewTimeByTaskId={schedulerNewTimeByTaskId}
-            schedulerNextRunByTaskId={schedulerNextRunByTaskId}
-            schedulerSettingsDraft={schedulerSettingsDraft}
-            setSchedulerNewTimeByTaskId={setSchedulerNewTimeByTaskId}
-          />
-          <SettingsCacheSectionBlock
-            busyAction={busyAction}
-            busyGpuCache={busyGpuCache}
-            busyUuidBackfill={busyUuidBackfill}
-            onBackfillUuids={onBackfillUuids}
-            onClearCache={onClearCache}
-            onClearGpuCache={onClearGpuCache}
-          />
-        </>
-      )}
-
       {activeTab === 'profile' && (
         <SettingsProfileSectionBlock
           busyProfileSave={busyProfileSave}
@@ -511,11 +487,7 @@ export default function SettingsOrch({
       )}
 
       {activeTab === 'ai' && <AiSettingsOrch part="models" />}
-      {activeTab === 'ai_connections' && <AiSettingsOrch part="connections" />}
-
-      {activeTab === 'google_docs_sheets' && (
-        <SettingsGoogleDocsSectionBlock />
-      )}
+      {activeTab === 'accounts' && <AiSettingsOrch part="connections" />}
 
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
@@ -529,19 +501,33 @@ export default function SettingsOrch({
         </>
       )}
 
-      {activeTab === 'vault' && (
-        <>
-          <SettingsVaultSectionBlock onSwitchVault={onSwitchVault} />
-          <WorkspaceProfilesSettingsBlock />
-        </>
-      )}
+      {activeTab === 'space_profiles' && <WorkspaceProfilesSettingsBlock />}
+      {activeTab === 'folder' && <SettingsVaultSectionBlock onSwitchVault={onSwitchVault} />}
 
       {activeTab === 'navigation' && <NavRailSettingsBlock />}
 
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
 
-      {activeTab === 'developer' && (
+      {activeTab === 'advanced' && (
         <>
+          <SettingsSchedulerSectionBlock
+            onAddScheduledTime={onAddScheduledTime}
+            onRemoveScheduledTime={onRemoveScheduledTime}
+            onUpdateScheduledTask={onUpdateScheduledTask}
+            schedulerActionOptionById={schedulerActionOptionById}
+            schedulerNewTimeByTaskId={schedulerNewTimeByTaskId}
+            schedulerNextRunByTaskId={schedulerNextRunByTaskId}
+            schedulerSettingsDraft={schedulerSettingsDraft}
+            setSchedulerNewTimeByTaskId={setSchedulerNewTimeByTaskId}
+          />
+          <SettingsCacheSectionBlock
+            busyAction={busyAction}
+            busyGpuCache={busyGpuCache}
+            busyUuidBackfill={busyUuidBackfill}
+            onBackfillUuids={onBackfillUuids}
+            onClearCache={onClearCache}
+            onClearGpuCache={onClearGpuCache}
+          />
           <SettingsGroupBlock heading="Flags" scope="device">
             <SettingsRowBlock
               as="label"

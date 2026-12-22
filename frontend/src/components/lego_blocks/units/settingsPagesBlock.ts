@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  BookOpen, HardDrive, Code2, Eye, FileText, Info, PanelLeft, Plug, Sparkles, RefreshCw, UserRound,
+  AppWindow, BookOpen, HardDrive, Eye, Info, KeyRound, PanelLeft, Sparkles, UserRound, Wrench,
 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -20,12 +20,11 @@ export type SettingsPageId =
   | 'projects'
   | 'ai_activity'
   | 'rss'
-  | 'google_docs_sheets'
   | 'ai'
-  | 'ai_connections'
-  | 'vault'
-  | 'sync'
-  | 'developer'
+  | 'accounts'
+  | 'space_profiles'
+  | 'folder'
+  | 'advanced'
   | 'about'
 
 export type SettingsPageRefBlock = SettingsPageId | `tab:${string}`
@@ -50,7 +49,7 @@ export interface SettingsPageGroupBlock {
 /** The groups of the sidebar, in order. "Your tabs" is put together from the tabs themselves. */
 export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
   {
-    heading: 'Look and feel',
+    heading: 'General',
     pages: [
       { id: 'appearance', label: 'Appearance', icon: Eye, tone: 'violet', description: 'How the app looks.' },
       { id: 'writing', label: 'Writing and reading', icon: BookOpen, tone: 'fuchsia', description: 'How a document is drawn while you read and write. None of these change the file.' },
@@ -65,22 +64,16 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
       { id: 'projects', label: 'Projects', icon: APP_ICONS.projects, tone: 'blue', description: 'What you are working on, defined once. A project’s folders are how a session finds it, so the activity views, the organizer and the canvas all read the same list.' },
       { id: 'ai_activity', label: 'Activity', icon: APP_ICONS.activity, tone: 'teal', description: 'Where AI sessions come from, how your days are drawn, and which files are left out.' },
       { id: 'rss', label: 'Feeds', icon: APP_ICONS.feed, tone: 'rose', description: 'RSS and Atom feeds, read in the Feed.' },
-      { id: 'google_docs_sheets', label: 'Google Docs and Sheets', icon: FileText, tone: 'cyan', description: 'Docs and Sheets open from the in-app Google view with no setup: sign in once inside a document. Pick from Drive is set up in Connections.' },
-    ],
-  },
-  {
-    heading: 'AI',
-    pages: [
-      { id: 'ai', label: 'AI models', icon: Sparkles, tone: 'violet', description: 'Which AI does the work.' },
-      { id: 'ai_connections', label: 'Connections', icon: Plug, tone: 'slate', description: 'How the app reaches each AI and your accounts, and what ran lately.' },
+      { id: 'ai', label: 'AI', icon: Sparkles, tone: 'violet', description: 'Which AI does the work.' },
+      { id: 'accounts', label: 'Accounts', icon: KeyRound, tone: 'blue', description: 'Who the app is signed in to.' },
     ],
   },
   {
     heading: 'This device',
     pages: [
-      { id: 'vault', label: 'Thinking Space folder', icon: HardDrive, tone: 'indigo', description: 'The folder this app reads and writes.' },
-      { id: 'sync', label: 'Sync and index', icon: RefreshCw, tone: 'lime', description: 'When the vault is read again, and the search index the app can always rebuild.' },
-      { id: 'developer', label: 'Developer', icon: Code2, tone: 'slate', description: 'For changing Thinking Space itself.' },
+      { id: 'space_profiles', label: 'Thinking Space profiles', icon: AppWindow, tone: 'fuchsia', description: 'Each profile has its own folder, window, search and sign-ins.' },
+      { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo', description: 'The folder this app reads and writes.' },
+      { id: 'advanced', label: 'Advanced', icon: Wrench, tone: 'slate', description: 'Repairs, and changing Thinking Space itself.' },
       { id: 'about', label: 'About', icon: Info, tone: 'slate', description: 'Which version this is.' },
     ],
   },
@@ -92,10 +85,15 @@ const SETTINGS_PAGE_ALIASES_BLOCK: Record<string, SettingsPageId> = {
   moon_scene: 'home',
   web_bookmarks: 'home',
   activity: 'ai_activity',
-  'google-docs-sheets': 'google_docs_sheets',
-  scheduler: 'sync',
-  cache: 'sync',
-  workspace_profiles: 'vault',
+  google_docs_sheets: 'accounts',
+  'google-docs-sheets': 'accounts',
+  ai_connections: 'accounts',
+  vault: 'folder',
+  sync: 'folder',
+  scheduler: 'advanced',
+  cache: 'advanced',
+  developer: 'advanced',
+  workspace_profiles: 'space_profiles',
 }
 
 const ALL_PAGE_IDS_BLOCK = new Set<string>([
@@ -114,7 +112,7 @@ export function resolveSettingsPageBlock(requested: string | null | undefined): 
 }
 
 export function findSettingsPageBlock(id: string): SettingsPageBlock | undefined {
-  if (id === 'profile') return { id: 'profile', label: 'Profile', icon: UserRound, tone: 'violet', description: 'Who you are to the app, kept in your Thinking Space folder (.thinking-space/profile.json), so every device has it.' }
+  if (id === 'profile') return { id: 'profile', label: 'About you', icon: UserRound, tone: 'violet', description: 'Who you are to the app, kept in your Thinking Space folder (.thinking-space/profile.json), so every device has it.' }
   for (const group of SETTINGS_PAGE_GROUPS_BLOCK) {
     const page = group.pages.find(candidate => candidate.id === id)
     if (page) return page
@@ -190,24 +188,23 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'rss', label: 'Feed groups', words: 'rss groups' },
   { page: 'rss', label: 'Global preset tags', words: 'rss tags chips' },
   { page: 'rss', label: 'Article retention', words: 'rss keep purge days delete old' },
-  { page: 'google_docs_sheets', label: 'Google Drive sign-in', words: 'google drive picker sheets docs' },
   { page: 'ai', label: 'Default', words: 'ai model provider claude codex ollama chat writing' },
   { page: 'ai', label: 'Background tasks provider', words: 'ai background model thinking' },
-  { page: 'ai_connections', label: 'Connections', words: 'ai ollama local server endpoint api key login' },
-  { page: 'ai_connections', label: 'GitHub', words: 'token repos code account' },
-  { page: 'ai_connections', label: 'Google Drive', words: 'google drive pick connect account oauth client' },
-  { page: 'ai_connections', label: 'Recent requests', words: 'ai log telemetry tokens' },
-  { page: 'ai_connections', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
-  { page: 'ai_connections', label: 'Check again', words: 'ai providers refresh signed in' },
-  { page: 'vault', label: 'Switch Thinking Space', words: 'vault folder select change choose' },
-  { page: 'vault', label: 'Profiles', words: 'workspace profiles windows' },
-  { page: 'sync', label: 'Vault Sync', words: 'scheduler schedule sync times rebuild' },
-  { page: 'sync', label: 'Add Thinking Space UUIDs', words: 'index uuid faster indexing' },
-  { page: 'sync', label: 'Clear cache', words: 'index cache reset rebuild indexeddb resync' },
-  { page: 'sync', label: 'Clear GPU cache', words: 'render glitches shader' },
-  { page: 'developer', label: 'Auto-heal YAML fields during sync', words: 'yaml repair wiki links flags' },
-  { page: 'developer', label: 'Show console warnings', words: 'devtools logs debug' },
-  { page: 'developer', label: 'Show sample tabs', words: 'starter tabs examples personal tabs' },
+  { page: 'accounts', label: 'Connections', words: 'ai ollama local server endpoint api key login' },
+  { page: 'accounts', label: 'GitHub', words: 'token repos code account' },
+  { page: 'accounts', label: 'Google Drive', words: 'google drive pick connect account oauth client docs sheets picker sign-in' },
+  { page: 'accounts', label: 'Recent requests', words: 'ai log telemetry tokens' },
+  { page: 'accounts', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
+  { page: 'accounts', label: 'Check again', words: 'ai providers refresh signed in' },
+  { page: 'folder', label: 'Switch Thinking Space', words: 'vault folder select change choose' },
+  { page: 'space_profiles', label: 'Profiles', words: 'workspace profiles windows spaces work chrome add profile open in new window' },
+  { page: 'advanced', label: 'Vault Sync', words: 'scheduler schedule sync times rebuild' },
+  { page: 'advanced', label: 'Add Thinking Space UUIDs', words: 'index uuid faster indexing' },
+  { page: 'advanced', label: 'Clear cache', words: 'index cache reset rebuild indexeddb resync' },
+  { page: 'advanced', label: 'Clear GPU cache', words: 'render glitches shader' },
+  { page: 'advanced', label: 'Auto-heal YAML fields during sync', words: 'yaml repair wiki links flags' },
+  { page: 'advanced', label: 'Show console warnings', words: 'devtools logs debug' },
+  { page: 'advanced', label: 'Show sample tabs', words: 'starter tabs examples personal tabs' },
   { page: 'about', label: 'Versions', words: 'version about build' },
 ]
 
