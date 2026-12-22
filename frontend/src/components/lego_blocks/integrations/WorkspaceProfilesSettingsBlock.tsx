@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
-import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import {
-  SETTINGS_CONTROL_CLASS_BLOCK,
-  SETTINGS_PANE_WIDTH_BLOCK,
-  SettingsGroupBlock,
-  SettingsRowBlock,
-} from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { cn } from '@/lib/utils'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { FieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAvatarIconBlock'
 import {
   createWorkspaceProfileBlock,
@@ -91,281 +88,144 @@ function AccentSwatchPickerBlock({
   )
 }
 
+interface ProfileDraftBlock {
+  /** null while it is being added. */
+  id: string | null
+  name: string
+  vaultRoot: string | null
+  accentColor: string | null
+  icon: string | null
+}
+
+/**
+ * Settings ▸ Thinking Space profiles: like a browser's, each its own folder in its own window. A
+ * profile opens to be renamed, recoloured or deleted; the button opens its window.
+ */
 export function WorkspaceProfilesSettingsBlock() {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
-  const supported = isWorkspaceProfilesSupportedBlock()
   const currentProfile = getCurrentWorkspaceProfileBlock()
   const [profiles, setProfiles] = useState<WorkspaceProfileBlock[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [newVaultRoot, setNewVaultRoot] = useState<string | null>(null)
-  const [newAccent, setNewAccent] = useState<string | null>(ACCENT_CHOICES_BLOCK[1])
-  const [newIcon, setNewIcon] = useState<string | null>(null)
-  const [renamingId, setRenamingId] = useState<string | null>(null)
-  const [renameDraft, setRenameDraft] = useState('')
+  const [draft, setDraft] = useState<ProfileDraftBlock | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
       setProfiles(await listWorkspaceProfilesBlock())
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not read the profiles', error)
     }
   }, [])
+  useEffect(() => { void refresh() }, [refresh])
 
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  if (!isWorkspaceProfilesSupportedBlock()) {
+    return (
+      <SettingsGroupBlock>
+        <SettingsRowBlock label="Profiles open in the desktop app" description="Each one is a window of its own, which this version cannot open." />
+      </SettingsGroupBlock>
+    )
+  }
 
-  const pickFolder = useCallback(async () => {
-    setError(null)
+  const openWindow = async (profile: WorkspaceProfileBlock) => {
+    try {
+      await openWorkspaceProfileWindowBlock(profile.id)
+    } catch (error) {
+      showTabErrorNoticeBlock(`Could not open ${profile.name}`, error)
+    }
+  }
+
+  const pickFolder = async () => {
     const picked = await window.electronAPI?.selectVaultFolder?.()
-    if (picked) setNewVaultRoot(picked)
-  }, [])
+    if (picked) setDraft(prev => prev && { ...prev, vaultRoot: picked, name: prev.name.trim() ? prev.name : picked.replace(/\/+$/, '').split('/').pop() ?? '' })
+  }
 
-  const create = useCallback(async () => {
-    setError(null)
-    setNotice(null)
-    if (!newName.trim()) {
-      setError('Give the profile a name.')
-      return
-    }
-    if (!newVaultRoot) {
-      setError('Pick a Thinking Space folder for the profile.')
-      return
-    }
-    setCreating(true)
+  const save = async () => {
+    if (!draft?.name.trim() || (!draft.id && !draft.vaultRoot)) return
+    setBusy(true)
     try {
-      await createWorkspaceProfileBlock({ name: newName.trim(), vaultRoot: newVaultRoot, accentColor: newAccent, icon: newIcon })
-      setNewName('')
-      setNewVaultRoot(null)
-      setNewIcon(null)
-      setNotice('Profile created. Open it in a new window below.')
+      const name = draft.name.trim()
+      if (draft.id) await updateWorkspaceProfileBlock({ id: draft.id, name, accentColor: draft.accentColor, icon: draft.icon })
+      else await createWorkspaceProfileBlock({ name, vaultRoot: draft.vaultRoot as string, accentColor: draft.accentColor, icon: draft.icon })
+      setDraft(null)
       await refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not save the profile', error)
     } finally {
-      setCreating(false)
+      setBusy(false)
     }
-  }, [newAccent, newIcon, newName, newVaultRoot, refresh])
+  }
 
-  const setAccent = useCallback(async (profileId: string, color: string | null) => {
-    setError(null)
-    try {
-      await updateWorkspaceProfileBlock({ id: profileId, accentColor: color })
-      await refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }, [refresh])
-
-  const setIcon = useCallback(async (profileId: string, icon: string | null) => {
-    setError(null)
-    try {
-      await updateWorkspaceProfileBlock({ id: profileId, icon })
-      await refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }, [refresh])
-
-  // Enter or Esc already ended the rename; the blur that follows must not save again.
-  const renameEndedRef = useRef(false)
-  const newNameEditorRef = useRef<InlineEditorBlockHandle | null>(null)
-  useEffect(() => { preloadInlineEditorBlock() }, [])
-  const commitRename = useCallback(async (profileId: string) => {
-    const name = renameDraft.trim()
-    setRenamingId(null)
-    if (!name) return
-    setError(null)
-    try {
-      await updateWorkspaceProfileBlock({ id: profileId, name })
-      await refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }, [refresh, renameDraft])
-
-  const remove = useCallback(async (profile: WorkspaceProfileBlock) => {
-    setError(null)
-    setNotice(null)
+  const remove = async (profile: WorkspaceProfileBlock) => {
     const confirmed = await confirm({
-      title: `Delete the "${profile.name}" profile?`,
-      description: "Its notes stay on disk. Only the profile entry and this app's cached index for it are removed.",
+      title: `Delete the “${profile.name}” profile?`,
+      description: 'Its folder and notes stay on disk. The profile and the search index made for it are removed.',
       confirmLabel: 'Delete profile',
       destructive: true,
     })
     if (!confirmed) return
     try {
       await deleteWorkspaceProfileBlock(profile.id)
-      setNotice(`Deleted "${profile.name}". The vault folder itself was not touched.`)
+      setDraft(null)
+      showTabNoticeBlock({ text: `Deleted the ${profile.name} profile. Its folder was not touched.` })
       await refresh()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not delete the profile', error)
     }
-  }, [confirm, refresh])
-
-  if (!supported) {
-    return (
-      <>
-        <SettingsGroupBlock heading="Profiles" description="Profiles need the desktop app.">
-          <SettingsRowBlock label="Not available in this build" description="Workspace profiles open separate windows with their own Thinking Space folder, cache, and web logins. Update to a desktop build that supports them to use this feature." />
-        </SettingsGroupBlock>
-      </>
-    )
   }
 
+  const opened = profiles.find(profile => profile.id === draft?.id)
   return (
     <>
-      {confirmDialog}
-      <SettingsGroupBlock heading="Profiles" scope="device" description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart.">
-          {profiles.map((profile) => (
-            <SettingsRowBlock
-              key={profile.id}
-              stacked
-              className="flex-row flex-wrap items-center gap-3"
-            >
+      <SettingsGroupBlock>
+        {profiles.map(profile => (
+          <SettingsOpenRowBlock
+            key={profile.id}
+            leading={(
               <span
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 bg-background text-sm font-semibold"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 bg-background text-body font-semibold"
                 style={profile.accentColor ? { borderColor: profile.accentColor, color: profile.accentColor } : undefined}
               >
-                <ProfileAvatarIconBlock
-                  icon={profile.icon}
-                  fallbackText={profile.name.trim().charAt(0).toUpperCase() || '\u2022'}
-                />
+                <ProfileAvatarIconBlock icon={profile.icon} fallbackText={profile.name.trim().charAt(0).toUpperCase() || '\u2022'} />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-foreground">
-                  {renamingId === profile.id ? (
-                    <div className="flex h-7 w-44 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground focus-within:border-ring">
-                      <InlineEditorBlock
-                        className="min-w-0 flex-1 overflow-hidden"
-                        autoFocus
-                        value={renameDraft}
-                        onChange={setRenameDraft}
-                        onBlur={() => { if (!renameEndedRef.current) { renameEndedRef.current = true; void commitRename(profile.id) } }}
-                        onCommit={() => { if (!renameEndedRef.current) { renameEndedRef.current = true; void commitRename(profile.id) } }}
-                        onCancel={() => { renameEndedRef.current = true; setRenamingId(null) }}
-                        ariaLabel="Profile name"
-                        markdown={false}
-                      />
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      title="Rename profile"
-                      onClick={() => {
-                        renameEndedRef.current = false
-                        setRenamingId(profile.id)
-                        setRenameDraft(profile.name)
-                      }}
-                      className="rounded px-1 -mx-1 text-left hover:bg-accent"
-                    >
-                      {profile.name}
-                    </button>
-                  )}
-                  {profile.id === currentProfile.id && (
-                    <span className="ml-2 text-xs text-muted-foreground">(this window)</span>
-                  )}
-                </div>
-                <div className="truncate text-xs text-muted-foreground">
-                  {profile.vaultRoot ?? 'No folder selected yet'}
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <AccentSwatchPickerBlock
-                    idPrefix={`accent-${profile.id}`}
-                    value={profile.accentColor}
-                    onChange={(color) => void setAccent(profile.id, color)}
-                  />
-                  <IconSwatchPickerBlock
-                    idPrefix={`icon-${profile.id}`}
-                    value={profile.icon}
-                    onChange={(icon) => void setIcon(profile.id, icon)}
-                    fallbackInitial={profile.name.trim().charAt(0)}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void openWorkspaceProfileWindowBlock(profile.id)}
-                >
-                  Open Window
-                </Button>
-                {!profile.isDefault && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void remove(profile)}
-                  >
-                    Delete
-                  </Button>
-                )}
-              </div>
-            </SettingsRowBlock>
-          ))}
+            )}
+            label={profile.name}
+            description={profile.vaultRoot ?? 'No folder yet'}
+            onOpen={() => setDraft({ id: profile.id, name: profile.name, vaultRoot: profile.vaultRoot, accentColor: profile.accentColor, icon: profile.icon })}
+            control={profile.id === currentProfile.id
+              ? <span className="shrink-0 text-label text-muted-foreground">This window</span>
+              : <Button type="button" size="sm" variant="outline" onClick={() => { void openWindow(profile) }}>Open in new window</Button>}
+          />
+        ))}
+        <SettingsAddRowBlock label="Add profile" onAdd={() => setDraft({ id: null, name: '', vaultRoot: null, accentColor: ACCENT_CHOICES_BLOCK[1], icon: null })} />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="New profile"
-        description="Pick a different folder than your other profiles — each profile owns exactly one Thinking Space."
-      >
-        <SettingsRowBlock
-          label="Name"
-          control={(
-            <div
-              onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); newNameEditorRef.current?.focus() } }}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex w-56 items-center focus-within:border-ring')}
-            >
-              <InlineEditorBlock
-                ref={newNameEditorRef}
-                className="min-w-0 flex-1 overflow-hidden"
-                value={newName}
-                onChange={setNewName}
-                placeholder="Profile name (e.g. Work)"
-                ariaLabel="New profile name"
-                markdown={false}
-              />
+      {draft && (
+        <DialogBlock
+          title={draft.id ? 'Profile' : 'Add profile'}
+          description={draft.id ? undefined : 'Pick a folder none of your other profiles uses.'}
+          width={480}
+          busy={busy}
+          onClose={() => setDraft(null)}
+          onSubmit={() => { void save() }}
+          footer={(
+            <>
+              {opened && !opened.isDefault && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void remove(opened) }}>Delete profile</Button>}
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={busy || !draft.name.trim() || (!draft.id && !draft.vaultRoot)}>{draft.id ? 'Save' : 'Add profile'}</Button>
+            </>
+          )}
+        >
+          <FieldBlock label="Folder">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">{draft.vaultRoot ?? 'None picked yet'}</span>
+              {!draft.id && <Button type="button" size="sm" variant="outline" onClick={() => { void pickFolder() }}>{draft.vaultRoot ? 'Change…' : 'Pick a folder…'}</Button>}
             </div>
-          )}
-        />
-        <SettingsRowBlock
-          label="Accent"
-          control={<AccentSwatchPickerBlock idPrefix="accent-new" value={newAccent} onChange={setNewAccent} />}
-        />
-        <SettingsRowBlock
-          label="Avatar"
-          control={(
-            <IconSwatchPickerBlock
-              idPrefix="icon-new"
-              value={newIcon}
-              onChange={setNewIcon}
-              fallbackInitial={newName.trim().charAt(0)}
-            />
-          )}
-        />
-        <SettingsRowBlock
-          label="Thinking Space folder"
-          description={newVaultRoot ?? 'No folder selected yet'}
-          control={(
-            <Button type="button" variant="outline" size="sm" onClick={() => void pickFolder()}>
-              {newVaultRoot ? 'Change Folder' : 'Pick Folder'}
-            </Button>
-          )}
-        />
-      </SettingsGroupBlock>
-
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap items-center gap-2')}>
-        <Button type="button" size="sm" onClick={() => void create()} disabled={creating}>
-          {creating ? 'Creating…' : 'Create Profile'}
-        </Button>
-      </div>
-      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
-      {notice && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{notice}</p>}
+          </FieldBlock>
+          <TextFieldBlock label="Name" value={draft.name} placeholder="Work" onChange={name => setDraft({ ...draft, name })} />
+          <FieldBlock label="Colour"><AccentSwatchPickerBlock idPrefix="accent" value={draft.accentColor} onChange={accentColor => setDraft({ ...draft, accentColor })} /></FieldBlock>
+          <FieldBlock label="Picture"><IconSwatchPickerBlock idPrefix="icon" value={draft.icon} onChange={icon => setDraft({ ...draft, icon })} fallbackInitial={draft.name.trim().charAt(0)} /></FieldBlock>
+        </DialogBlock>
+      )}
+      {confirmDialog}
     </>
   )
 }

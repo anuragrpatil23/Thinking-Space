@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_SETTINGS_PAGE_BLOCK,
@@ -38,6 +40,15 @@ describe('Settings pages', () => {
 
   it('points every search entry at a page that exists', () => {
     for (const entry of SETTINGS_SEARCH_ENTRIES_BLOCK) expect(findSettingsPageBlock(entry.page), entry.label).toBeDefined()
+  })
+
+  it('gives every search entry a row to light, in the words the page uses', () => {
+    const root = join(__dirname, '../src/components')
+    const pages = ['orchestrators', 'lego_blocks/integrations'].flatMap(folder => readdirSync(join(root, folder))
+      .filter(name => /Settings|Connection/.test(name) && name.endsWith('.tsx'))
+      .map(name => readFileSync(join(root, folder, name), 'utf-8'))).join('\n')
+    const missing = SETTINGS_SEARCH_ENTRIES_BLOCK.filter(entry => !pages.includes(entry.label)).map(entry => `${entry.page}: ${entry.label}`)
+    expect(missing).toEqual([])
   })
 
   it.each([

@@ -1,127 +1,69 @@
-import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { cn } from '@/lib/utils'
-import { InlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { TextAreaFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
+import { useProfileSettingsBlock } from '@/components/lego_blocks/hooks/shared/useProfileSettingsBlock'
+import { deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
 
-/** Settings ▸ the profile tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
-export default function SettingsProfileSectionBlock({
-  busyProfileSave,
-  onReloadProfile,
-  onSaveProfile,
-  profileDirty,
-  profileLoading,
-  profileMemoriesEditorRef,
-  profileMemoriesInput,
-  profileNameInput,
-  profileSymbolInput,
-  setProfileDirty,
-  setProfileMemoriesInput,
-  setProfileNameInput,
-  setProfileSymbolInput,
-}: {
-  busyProfileSave: boolean
-  onReloadProfile: () => Promise<void>
-  onSaveProfile: () => Promise<void>
-  profileDirty: boolean
-  profileLoading: boolean
-  profileMemoriesEditorRef: MutableRefObject<InlineEditorBlockHandle | null>
-  profileMemoriesInput: string
-  profileNameInput: string
-  profileSymbolInput: string
-  setProfileDirty: Dispatch<SetStateAction<boolean>>
-  setProfileMemoriesInput: Dispatch<SetStateAction<string>>
-  setProfileNameInput: Dispatch<SetStateAction<string>>
-  setProfileSymbolInput: Dispatch<SetStateAction<string>>
-}) {
-  // Each field saves when you leave it; an empty name is refused and says so.
-  const saveOnLeave = () => { if (profileDirty) void onSaveProfile() }
+/** Settings ▸ About you: your name and symbol, and the lines AI is given about you. */
+export default function SettingsProfileSectionBlock() {
+  const you = useProfileSettingsBlock()
+  const memories = you.profile.memories
+  /** The line being written: its place in the list, or the end for a new one. */
+  const [line, setLine] = useState<{ at: number; text: string } | null>(null)
+  const isNew = line !== null && line.at >= memories.length
+  const keep = () => {
+    if (!line) return
+    you.saveMemories(isNew ? [...memories, line.text] : memories.map((text, at) => at === line.at ? line.text : text))
+    setLine(null)
+  }
   return (
     <>
-    <>
-      <SettingsGroupBlock heading="Identity" scope="everywhere">
+      <SettingsGroupBlock>
         <SettingsRowBlock
           as="label"
           label="Name"
-          control={(
-            <SettingsTextInputBlock
-              value={profileNameInput}
-              onChange={(next) => {
-                setProfileNameInput(next)
-                setProfileDirty(true)
-              }}
-              onBlur={saveOnLeave}
-              blurOnCommit
-              ariaLabel="Name"
-              className="w-[240px]"
-            />
-          )}
+          control={<SettingsTextInputBlock value={you.name} onChange={you.setName} onBlur={you.saveName} blurOnCommit ariaLabel="Name" className="w-[200px]" />}
         />
         <SettingsRowBlock
           as="label"
-          label="Profile symbol"
-          description="Shown wherever the app needs a compact stand-in for you."
+          label="Symbol"
+          description="A letter or an emoji. Blank uses your initial."
           control={(
             <>
-              <SettingsTextInputBlock
-                value={profileSymbolInput}
-                onChange={(next) => {
-                  setProfileSymbolInput(next)
-                  setProfileDirty(true)
-                }}
-                placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
-                onBlur={saveOnLeave}
-                blurOnCommit
-                ariaLabel="Profile symbol"
-                className="w-[180px]"
-              />
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-body font-semibold text-foreground">
-                {profileSymbolInput.trim() || deriveUserProfileSymbolBlock(profileNameInput)}
+              <SettingsTextInputBlock value={you.symbol} onChange={you.setSymbol} placeholder={deriveUserProfileSymbolBlock(you.name)} onBlur={you.saveSymbol} blurOnCommit ariaLabel="Symbol" className="w-[72px]" />
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tone-violet-solid text-body font-semibold text-white" aria-hidden>
+                {you.symbol.trim() || deriveUserProfileSymbolBlock(you.name)}
               </span>
             </>
           )}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="AI memories" scope="everywhere"
-        footnote={profileLoading ? 'Loading profile…' : 'Saved when you click away, as plain lines in your profile. AI can add to these later.'}
-      >
-        <SettingsRowBlock stacked>
-          <div
-            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileMemoriesEditorRef.current?.focus() } }}
-            className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-body text-foreground focus-within:border-ring"
-          >
-            <InlineEditorBlock
-              ref={profileMemoriesEditorRef}
-              value={profileMemoriesInput}
-              onChange={(next) => {
-                setProfileMemoriesInput(next)
-                setProfileDirty(true)
-              }}
-              onBlur={saveOnLeave}
-              multiline
-              submitOn="mod-enter"
-              placeholder="One memory per line."
-              ariaLabel="AI memories"
-            />
-          </div>
-        </SettingsRowBlock>
+      <SettingsGroupBlock heading="What AI knows about you" footnote="AI is given these lines when they help it answer you.">
+        {memories.map((text, at) => <SettingsOpenRowBlock key={`${at}:${text}`} label={text} onOpen={() => setLine({ at, text })} />)}
+        <SettingsAddRowBlock label="Add something" onAdd={() => setLine({ at: memories.length, text: '' })} />
       </SettingsGroupBlock>
 
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => { void onReloadProfile() }}
-          disabled={busyProfileSave}
+      {line && (
+        <DialogBlock
+          title={isNew ? 'Add something AI should know' : 'What AI knows'}
+          onClose={() => setLine(null)}
+          onSubmit={keep}
+          footer={(
+            <>
+              {!isNew && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { you.saveMemories(memories.filter((_, at) => at !== line.at)); setLine(null) }}>Remove</Button>}
+              <Button type="button" size="sm" variant="outline" onClick={() => setLine(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={!line.text.trim()}>{isNew ? 'Add' : 'Save'}</Button>
+            </>
+          )}
         >
-          Reload from Thinking Space
-        </Button>
-      </div>
-    </>
+          <TextAreaFieldBlock label="In a line or two" value={line.text} autoFocus onChange={text => setLine({ ...line, text: text.replace(/\n+/g, ' ') })} />
+        </DialogBlock>
+      )}
     </>
   )
 }

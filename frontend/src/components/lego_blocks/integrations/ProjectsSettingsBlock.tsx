@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import {
-  SETTINGS_PANE_WIDTH_BLOCK,
-  SettingsGroupBlock,
-  SettingsRowBlock,
-} from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsDotBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
 import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -192,10 +193,9 @@ function ProjectTextAreaBlock({ label, value, onChange, placeholder, rows, mono,
  * `useProjectsBlock` consumers (this page + canvas anchors + pickers) listen
  * to, so edits propagate live.
  *
- * The list collapses. A real vault has ~20 projects, and rendering twenty
- * always-open forms made the page a wall no one could scan — which is part of
- * how `vaultPath` sat here for months with no reader and nobody noticed. One
- * row per project, one open at a time.
+ * One row per project; a row opens its sheet. A real vault has ~20 projects, and
+ * twenty open forms made the page a wall no one could scan. Closing a sheet keeps
+ * what was typed (the row says "Not saved yet"); Cancel lets it go.
  */
 export default function ProjectsSettingsBlock() {
   const { projects, loading } = useProjectsBlock()
@@ -204,7 +204,6 @@ export default function ProjectsSettingsBlock() {
   const [busy, setBusy] = useState(false)
   const { confirm, confirmDialog } = useConfirmDialogBlock()
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [newName, setNewName] = useState('')
   const [newMission, setNewMission] = useState('')
@@ -230,7 +229,6 @@ export default function ProjectsSettingsBlock() {
 
   const updateDraft = (id: string, patch: Partial<ProjectDraft>) => {
     setDrafts(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }))
-    setMessage(null)
     setError(null)
   }
 
@@ -239,7 +237,6 @@ export default function ProjectsSettingsBlock() {
     if (!draft) return
     setBusy(true)
     setError(null)
-    setMessage(null)
     try {
       const saved = await updateProjectBlock(project.uuid, {
         name: draft.name,
@@ -263,7 +260,8 @@ export default function ProjectsSettingsBlock() {
       // Re-warm the registry caches so a renamed project is labelled correctly
       // the next time an activity view renders, without an app restart.
       await loadProjectRegistryBlock()
-      setMessage(`Saved "${draft.name.trim() || project.name}".`)
+      setOpenId(null)
+      showTabNoticeBlock({ text: `Saved ${draft.name.trim() || project.name}.` })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save project.')
     } finally {
@@ -273,7 +271,7 @@ export default function ProjectsSettingsBlock() {
 
   const onRemove = async (project: ProjectBlock) => {
     const confirmed = await confirm({
-      title: `Delete project "${project.name}"?`,
+      title: `Delete the project “${project.name}”?`,
       description: 'Canvases bound to it will fall back to the first project.',
       confirmLabel: 'Delete project',
       destructive: true,
@@ -281,11 +279,11 @@ export default function ProjectsSettingsBlock() {
     if (!confirmed) return
     setBusy(true)
     setError(null)
-    setMessage(null)
     try {
       await removeProjectBlock(project.uuid)
       await loadProjectRegistryBlock()
-      setMessage(`Deleted "${project.name}".`)
+      setOpenId(null)
+      showTabNoticeBlock({ text: `Deleted ${project.name}.` })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete project.')
     } finally {
@@ -296,12 +294,11 @@ export default function ProjectsSettingsBlock() {
   const onAdd = async () => {
     const name = newName.trim()
     if (!name) {
-      setError('Project name cannot be empty.')
+      setError('Give it a name.')
       return
     }
     setBusy(true)
     setError(null)
-    setMessage(null)
     try {
       const added = await addProjectBlock({
         name,
@@ -318,7 +315,6 @@ export default function ProjectsSettingsBlock() {
       // Open the new project straight away: it has no folders yet, and a project
       // with no folders matches no session, so the next step is never optional.
       setOpenId(added.uuid)
-      setMessage(`Added "${name}". Add its folders below so its sessions find it.`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add project.')
     } finally {
@@ -327,7 +323,7 @@ export default function ProjectsSettingsBlock() {
   }
 
   const renderEditor = (project: ProjectBlock, draft: ProjectDraft) => (
-    <div className="space-y-3 border-t border-border/60 bg-muted/20 px-3.5 py-3">
+    <div className="space-y-3">
       <div className="space-y-1">
         <ProjectTextFieldBlock
           label="Name"
@@ -341,7 +337,7 @@ export default function ProjectsSettingsBlock() {
           label="Mission"
           value={draft.mission}
           onChange={next => updateDraft(project.uuid, { mission: next })}
-          placeholder="A one- or two-line statement of what this project is about."
+          placeholder="What it is for, in a line or two."
           rows={2}
         />
       </div>
@@ -350,7 +346,7 @@ export default function ProjectsSettingsBlock() {
           label="Description"
           value={draft.description}
           onChange={next => updateDraft(project.uuid, { description: next })}
-          placeholder="The longer context — what this project covers, and anything a reader (or an agent) needs to know before working in it."
+          placeholder="What it covers, and what someone (or an agent) should know before working in it."
           rows={3}
         />
       </div>
@@ -363,9 +359,8 @@ export default function ProjectsSettingsBlock() {
           rows={3} mono
         />
         <p className={HINT_CLASS}>
-          One per line — every folder whose work belongs to this project. Vault-relative, or absolute
-          for a code checkout outside the vault. This is how a session's working directory finds its
-          project, so a repo listed here stops showing up as its own folder name.
+          One per line. A session that worked in one of these belongs to this project. For a folder
+          outside your Thinking Space, write its whole path.
         </p>
       </div>
       <div className="space-y-1">
@@ -377,8 +372,7 @@ export default function ProjectsSettingsBlock() {
           rows={2} mono
         />
         <p className={HINT_CLASS}>
-          One per line. Folders are the better fix and are tried first — reach for these only when a
-          session has no working directory to match, or ran somewhere that will never be listed above.
+          One per line. Only for sessions that no folder above can match.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -395,7 +389,7 @@ export default function ProjectsSettingsBlock() {
             aria-label={`Kind of work for ${project.name}`}
             className="w-full"
           >
-            <option value="">Unset</option>
+            <option value="">Not chosen</option>
             {PROJECT_KINDS_BLOCK.map(kind => (
               <option key={kind} value={kind}>
                 {PROJECT_KIND_META_BLOCK[kind].label}
@@ -405,7 +399,7 @@ export default function ProjectsSettingsBlock() {
           <p className={HINT_CLASS}>
             {draft.kind
               ? PROJECT_KIND_META_BLOCK[draft.kind].hint
-              : 'Drives the work-mix heatmap. Unset projects draw nothing there.'}
+              : 'Colours its days when Activity shows the kind of work.'}
           </p>
         </div>
         <div className="space-y-1">
@@ -417,7 +411,7 @@ export default function ProjectsSettingsBlock() {
           />
         </div>
         <div className="space-y-1">
-          <label className={LABEL_CLASS}>Color</label>
+          <label className={LABEL_CLASS}>Colour</label>
           <div className="flex items-center gap-2">
             <InputBlock
               type="color"
@@ -433,7 +427,7 @@ export default function ProjectsSettingsBlock() {
               ariaLabel={`Color value for ${project.name}`}
             />
           </div>
-          <p className={HINT_CLASS}>Empty derives one.</p>
+          <p className={HINT_CLASS}>Empty picks one.</p>
         </div>
         <div className="space-y-1">
           <label className={LABEL_CLASS}>Id</label>
@@ -452,137 +446,81 @@ export default function ProjectsSettingsBlock() {
           )}
           <p className={HINT_CLASS}>
             {project.key
-              ? 'Fixed. This names the folders holding this project’s chains and organizer records.'
-              : 'Set once, then fixed — it names the folders that will hold this project’s records.'}
+              ? 'Fixed: its records are filed under this name.'
+              : 'Its records are filed under this name. Set once, then fixed.'}
           </p>
           {!project.key && draft.key.trim() !== '' && !isValidProjectKeyBlock(draft.key.trim()) && (
             <p className="text-caption text-destructive">No slashes, and no leading or trailing spaces.</p>
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 pt-1">
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => { void onSave(project) }}
-          disabled={busy || !isDirtyBlock(project)}
-        >
-          {busy ? 'Saving...' : 'Save'}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => updateDraft(project.uuid, toDraft(project))}
-          disabled={busy || !isDirtyBlock(project)}
-        >
-          Reset
-        </Button>
-        <span className="flex-1" />
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="text-destructive hover:text-destructive"
-          onClick={() => { void onRemove(project) }}
-          disabled={busy}
-        >
-          Delete
-        </Button>
-      </div>
+      {error && <p className="text-label text-destructive">{error}</p>}
     </div>
   )
 
+  const open = projects.find(project => project.uuid === openId)
+  const openDraft = open ? drafts[open.uuid] ?? toDraft(open) : null
+  const closeSheet = () => { setOpenId(null); setError(null) }
+  const folderCount = (project: ProjectBlock) => project.roots.length === 0
+    // A project with none matches no session, and that is the thing worth spotting.
+    ? 'No folders, so no session finds it'
+    : `${project.roots.length} ${project.roots.length === 1 ? 'folder' : 'folders'}`
   return (
     <>
       {confirmDialog}
-      {loading && (
-        <SettingsGroupBlock>
-          <SettingsRowBlock label="Loading projects…" />
-        </SettingsGroupBlock>
-      )}
-
-      {!loading && projects.length === 0 && (
-        <SettingsGroupBlock>
-          <SettingsRowBlock label="No projects yet." description="Add one below — canvas surfaces will pick it up automatically." />
-        </SettingsGroupBlock>
-      )}
-
-      {grouped.map(([label, members]) => (
-        <SettingsGroupBlock key={label} heading={label} scope="everywhere">
-          {members.map((project) => {
-            const draft = drafts[project.uuid] ?? toDraft(project)
-            const isOpen = openId === project.uuid
-            const dirty = isDirtyBlock(project)
-            return (
-              <div key={project.uuid}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : project.uuid)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center gap-2 px-3.5 py-3 text-left hover:bg-muted/40"
-                >
-                  <span
-                    aria-hidden
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/60"
-                    style={project.color ? { backgroundColor: project.color } : undefined}
-                  />
-                  <span className="truncate text-body font-medium text-foreground">{project.name}</span>
-                  {dirty && (
-                    <span className="shrink-0 text-caption text-muted-foreground">unsaved</span>
-                  )}
-                  <span className="flex-1" />
-                  {/* The count, not the paths: a project with none matches
-                      no session, and that is the thing worth spotting. */}
-                  <span className="shrink-0 text-caption text-muted-foreground">
-                    {project.roots.length === 0
-                      ? 'no folders'
-                      : `${project.roots.length} folder${project.roots.length === 1 ? '' : 's'}`}
-                  </span>
-                </button>
-                {isOpen && renderEditor(project, draft)}
-              </div>
-            )
-          })}
+      {(grouped.length === 0 ? [[UNGROUPED_LABEL, []] as [string, ProjectBlock[]]] : grouped).map(([label, members], at, all) => (
+        <SettingsGroupBlock key={label} heading={all.length === 1 && label === UNGROUPED_LABEL ? 'Your projects' : label}>
+          {loading && members.length === 0 && <SettingsRowBlock label="Loading projects…" />}
+          {members.map(project => (
+            <SettingsOpenRowBlock
+              key={project.uuid}
+              leading={<SettingsDotBlock color={project.color || getProjectColor(project.key || project.name).stroke} />}
+              label={project.name}
+              description={[project.kind ? PROJECT_KIND_META_BLOCK[project.kind].label : null, folderCount(project)].filter(Boolean).join(' · ')}
+              value={isDirtyBlock(project) ? 'Not saved yet' : undefined}
+              onOpen={() => { setError(null); setOpenId(project.uuid) }}
+            />
+          ))}
+          {at === all.length - 1 && <SettingsAddRowBlock label="New project" disabled={busy} onAdd={() => { setError(null); setAdding(true) }} />}
         </SettingsGroupBlock>
       ))}
 
-      {adding ? (
-        <SettingsGroupBlock heading="Add project" scope="everywhere">
-          <SettingsRowBlock stacked className="gap-2">
-            <ProjectTextFieldBlock
-              value={newName}
-              onChange={setNewName}
-              placeholder="Project name"
-              ariaLabel="New project name"
-            />
-            <ProjectTextAreaBlock
-              value={newMission}
-              onChange={setNewMission}
-              placeholder="Mission (optional)"
-              rows={2}
-              ariaLabel="New project mission"
-            />
-            <div className="flex items-center gap-2">
-              <Button type="button" size="sm" onClick={() => { void onAdd() }} disabled={busy || !newName.trim()}>
-                {busy ? 'Adding...' : 'Add Project'}
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setAdding(false)} disabled={busy}>
-                Cancel
-              </Button>
-            </div>
-          </SettingsRowBlock>
-        </SettingsGroupBlock>
-      ) : (
-        <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-          <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)} onPointerEnter={preloadInlineEditorBlock} disabled={busy}>
-            Add Project
-          </Button>
-        </div>
+      {open && openDraft && (
+        <DialogBlock
+          title={open.name}
+          width={620}
+          busy={busy}
+          onClose={closeSheet}
+          footer={(
+            <>
+              <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void onRemove(open) }} disabled={busy}>Delete project</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { updateDraft(open.uuid, toDraft(open)); closeSheet() }} disabled={busy}>Cancel</Button>
+              <Button type="button" size="sm" onClick={() => { void onSave(open) }} disabled={busy || !isDirtyBlock(open)}>{busy ? 'Saving…' : 'Save'}</Button>
+            </>
+          )}
+        >
+          {renderEditor(open, openDraft)}
+        </DialogBlock>
       )}
 
-      {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
-      {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{message}</p>}
+      {adding && (
+        <DialogBlock
+          title="New project"
+          description="Next, you give it the folders you work in, so its sessions find it."
+          busy={busy}
+          onClose={() => setAdding(false)}
+          onSubmit={() => { void onAdd() }}
+          footer={(
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={busy || !newName.trim()}>{busy ? 'Adding…' : 'Add project'}</Button>
+            </>
+          )}
+        >
+          <TextFieldBlock label="Name" value={newName} onChange={setNewName} autoFocus error={error ?? undefined} />
+          <TextAreaFieldBlock label="What it is for" value={newMission} onChange={setNewMission} rows={2} placeholder="You can leave this for later." />
+        </DialogBlock>
+      )}
     </>
   )
 }

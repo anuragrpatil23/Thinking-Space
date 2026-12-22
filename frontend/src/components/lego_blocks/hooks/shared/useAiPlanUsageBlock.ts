@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { AiLimitsProviderBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
+import { followClaudeResetDayBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 
 /**
@@ -56,6 +57,7 @@ export function useAiPlanUsageBlock(): AiPlanUsageStateBlock {
     void read()
       .then((next) => {
         setProviders(next.providers)
+        followClaudeResetDayBlock(next.providers.find(provider => provider.id === 'claude')?.weekly?.resetsAt)
         setStatusLineScriptPath(next.statusLineScriptPath)
         setStatusLineMode(next.statusLineMode)
         setNowMs(Date.now())

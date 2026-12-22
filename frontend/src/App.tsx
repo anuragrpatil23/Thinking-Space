@@ -20,6 +20,7 @@ import {
 import RuntimeErrorBoundaryBlock from './components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
 import RuntimeErrorSurfaceBlock from './components/lego_blocks/integrations/RuntimeErrorSurfaceBlock'
 import DebugPanelBlock from './components/lego_blocks/integrations/DebugPanelBlock'
+import { onAppRequestBlock } from './services/lego_blocks/units/appRequestsBlock'
 import AiRunsPanelBlock from './components/lego_blocks/integrations/AiRunsPanelBlock'
 import { useAiEngineStatusBlock } from './components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { describeEngineStateBlock } from './services/lego_blocks/units/intelligence/engineStatusBlock'
@@ -564,6 +565,13 @@ function App() {
   const handleNativeRebuild = useCallback(() => {
     void runSyncAction('rebuild')
   }, [runSyncAction])
+
+  // What a page asks of the app around it (Settings: open AI Runs, the debug console, read the folder again).
+  useEffect(() => onAppRequestBlock((request) => {
+    if (request === 'ai-runs') setAiRunsOpen(true)
+    else if (request === 'debug-console') openDebugPanel()
+    else void runSyncAction('sync')
+  }), [openDebugPanel, runSyncAction])
 
   const { handleDrawerTouchStart, handleDrawerTouchMove, handleDrawerTouchEnd } = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 

@@ -37,6 +37,19 @@ async function deleteIndexedDbOrch(name: string): Promise<void> {
   })
 }
 
+/**
+ * Throws away what search and the tabs built from the folder's files, so the next start builds it
+ * again. Only caches the files can remake: no setting, sign-in or opened folder is touched.
+ */
+export async function clearSearchIndexOrch(): Promise<void> {
+  removeStorageKeyOrch(LAST_SYNC_STORAGE_KEY_ORCH)
+  await Promise.all([
+    deleteDb(),
+    clearTabCacheBlock().catch(() => {}),
+  ])
+}
+
+/** Puts this device back as new: every choice and sign-in kept on it, and the caches. The folder's files are not touched. */
 export async function clearAppCacheOrch(options: ClearAppCacheOptionsOrch = {}): Promise<void> {
   const preserveVaultRoot = options.preserveVaultRoot ?? true
   const vaultRoot = preserveVaultRoot ? getStoredVaultRoot() : null

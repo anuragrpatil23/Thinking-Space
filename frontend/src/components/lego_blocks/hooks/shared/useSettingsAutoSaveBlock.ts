@@ -6,7 +6,8 @@ import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 //
 // `ready` holds the save back while the list has a half-finished entry (a folder colour
 // with no folder yet, a message with no words): saving then would drop the entry the
-// person is still filling in. Typing waits for a pause (`delayMs`), so a word is one save.
+// person is still filling in. Typing waits for a pause (`delayMs`), so a word is one save;
+// leaving the page inside that pause saves at once instead of losing the change.
 
 export function useSettingsAutoSaveBlock<T>({
   draft,
@@ -43,10 +44,13 @@ export function useSettingsAutoSaveBlock<T>({
   if (!dirty) {
     beforeRef.current = saved
   }
+  const waitingRef = useRef(false)
 
   useEffect(() => {
     if (!dirty || !ready) return
+    waitingRef.current = true
     const timer = window.setTimeout(() => {
+      waitingRef.current = false
       const before = beforeRef.current
       const undoing = undoingRef.current
       undoingRef.current = false
@@ -66,4 +70,12 @@ export function useSettingsAutoSaveBlock<T>({
     }, delayMs)
     return () => window.clearTimeout(timer)
   }, [draft, dirty, ready, delayMs, what])
+
+  const canSaveRef = useRef(false)
+  canSaveRef.current = dirty && ready
+  useEffect(() => () => {
+    if (!waitingRef.current || !canSaveRef.current) return
+    waitingRef.current = false
+    void saveRef.current().catch(() => { /* the save said what went wrong */ })
+  }, [])
 }

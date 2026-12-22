@@ -1,42 +1,44 @@
-import { cn } from '@/lib/utils'
+import { useState } from 'react'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
+import { useExplorerColorSettingsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerColorSettingsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { FieldBlock, SwitchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsDotBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
-import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
+import FolderPickDialogBlock from '@/components/lego_blocks/integrations/FolderPickDialogBlock'
+import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
-/** Settings ▸ the explorer tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
+/** Settings ▸ Files: the file list's icons, its numbers, and the folders with a colour of their own. */
 export default function SettingsExplorerSectionBlock({
-  explorerFolderColorRulesDraft,
+  explorerFolderColorRules,
   explorerIconStyle,
-  onAddExplorerColorRule,
+  onExplorerFolderColorRulesChange,
   onExplorerIconStyleChange,
-  onRemoveExplorerColorRule,
-  onUpdateExplorerColorRule,
 }: {
-  explorerFolderColorRulesDraft: ExplorerFolderColorPreferenceBlock[]
+  explorerFolderColorRules: ExplorerFolderColorPreferenceBlock[]
   explorerIconStyle: ExplorerIconStyleBlock
-  onAddExplorerColorRule: () => void
+  onExplorerFolderColorRulesChange: (nextRules: ExplorerFolderColorPreferenceBlock[]) => Promise<void> | void
   onExplorerIconStyleChange: (nextStyle: ExplorerIconStyleBlock) => void
-  onRemoveExplorerColorRule: (ruleId: string) => void
-  onUpdateExplorerColorRule: (ruleId: string, patch: Partial<ExplorerFolderColorPreferenceBlock>) => void
 }) {
   const numbersShown = useExplorerNumbersShownBlock()
+  const colours = useExplorerColorSettingsBlock({ explorerFolderColorRules, onExplorerFolderColorRulesChange })
+  const [openId, setOpenId] = useState<string | null>(null)
+  /** The folder is being chosen: for a new colour, or for the open one. */
+  const [picking, setPicking] = useState<'new' | 'open' | null>(null)
+  const open = colours.explorerFolderColorRulesDraft.find(rule => rule.id === openId)
   return (
     <>
-    <>
-      <SettingsGroupBlock heading="Icons" scope="everywhere">
+      <SettingsGroupBlock>
         <SettingsRowBlock
-          label="Icon style"
-          description="Outline reads lighter; filled reads denser."
+          label="Icons"
           control={(
             <WorkspaceSegmentedBlock
-              ariaLabel="Explorer icon style"
+              ariaLabel="Icons in the file list"
               size="md"
               equalWidths
               value={explorerIconStyle}
@@ -47,74 +49,60 @@ export default function SettingsExplorerSectionBlock({
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Numbers" scope="device">
+      <SettingsGroupBlock scope="device">
         <SettingsRowBlock
           as="label"
-          label="Number the open folder's items"
-          description="Puts 1, 2, 3 … on the folders and files inside the folder you have open."
-          control={(
-            <Switch
-              checked={numbersShown}
-              onCheckedChange={setExplorerNumbersShownBlock}
-              aria-label="Number the open folder's items"
-            />
-          )}
+          label="Number what is in the open folder"
+          description="1, 2, 3 beside each file and folder."
+          control={<Switch checked={numbersShown} onCheckedChange={setExplorerNumbersShownBlock} aria-label="Number what is in the open folder" />}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="Folder colours"
-        scope="everywhere"
-        description="Each rule colors a folder icon by relative path. Enable descendants to apply the color to nested folders."
-      >
-        {explorerFolderColorRulesDraft.length === 0 && (
-          <SettingsRowBlock
-            label="No custom rules yet"
-            description="Add one to color explorer folders."
+      <SettingsGroupBlock heading="Folder colours">
+        {colours.explorerFolderColorRulesDraft.map(rule => (
+          <SettingsOpenRowBlock
+            key={rule.id}
+            leading={<SettingsDotBlock color={rule.color} />}
+            label={rule.folderPath}
+            description={rule.includeDescendants ? 'And the folders inside it' : 'This folder only'}
+            onOpen={() => setOpenId(rule.id)}
           />
-        )}
-        {explorerFolderColorRulesDraft.map((rule) => (
-          <SettingsRowBlock key={rule.id} stacked className="gap-2">
-            <div className="grid gap-2 md:grid-cols-[1fr_auto_auto_auto] md:items-center">
-              <SettingsTextInputBlock
-                value={rule.folderPath}
-                onChange={(next) => onUpdateExplorerColorRule(rule.id, { folderPath: next })}
-                placeholder="example/folder/path"
-                ariaLabel="Folder path"
-                className="w-full"
-              />
-              <InputBlock
-                type="color"
-                value={rule.color}
-                onChange={(event) => onUpdateExplorerColorRule(rule.id, { color: event.target.value })}
-                aria-label={`Color for ${rule.folderPath || 'new rule'}`}
-              />
-              <CheckboxBlock
-                checked={rule.includeDescendants}
-                onChange={(next) => onUpdateExplorerColorRule(rule.id, { includeDescendants: next })}
-                label="Descendants"
-                className="h-8 text-label text-muted-foreground"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 text-muted-foreground"
-                onClick={() => onRemoveExplorerColorRule(rule.id)}
-              >
-                Remove
-              </Button>
-            </div>
-          </SettingsRowBlock>
         ))}
+        <SettingsAddRowBlock label="Colour a folder" onAdd={() => setPicking('new')} />
       </SettingsGroupBlock>
 
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button type="button" variant="outline" onClick={onAddExplorerColorRule}>
-          Add a folder colour
-        </Button>
-      </div>
-    </>
+      {open && picking === null && (
+        <DialogBlock
+          title={open.folderPath}
+          onClose={() => setOpenId(null)}
+          footer={(
+            <>
+              <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => { colours.onRemoveExplorerColorRule(open.id); setOpenId(null) }}>Remove colour</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setPicking('open')}>Choose another folder</Button>
+              <Button type="button" size="sm" onClick={() => setOpenId(null)}>Done</Button>
+            </>
+          )}
+        >
+          <FieldBlock label="Colour" htmlFor="ltm-folder-colour">
+            <InputBlock id="ltm-folder-colour" type="color" value={open.color} onChange={event => colours.onUpdateExplorerColorRule(open.id, { color: event.target.value })} />
+          </FieldBlock>
+          <SwitchFieldBlock label="Colour the folders inside it too" checked={open.includeDescendants} onChange={includeDescendants => colours.onUpdateExplorerColorRule(open.id, { includeDescendants })} />
+        </DialogBlock>
+      )}
+
+      {picking && (
+        <FolderPickDialogBlock
+          title="Colour a folder"
+          storageKey="ltm-folder-colour-recents"
+          startAt={picking === 'open' ? open?.folderPath : undefined}
+          onClose={() => setPicking(null)}
+          onPick={(path) => {
+            if (picking === 'open' && open) colours.onUpdateExplorerColorRule(open.id, { folderPath: path })
+            else setOpenId(colours.onAddExplorerColorRule(path))
+            setPicking(null)
+          }}
+        />
+      )}
     </>
   )
 }

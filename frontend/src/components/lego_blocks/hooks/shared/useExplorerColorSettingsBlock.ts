@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { useEffect, useRef, useState } from 'react'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
-import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 
 function createExplorerColorRuleId(): string {
@@ -15,15 +15,9 @@ function normalizeExplorerFolderPathInput(value: string): string {
 export function useExplorerColorSettingsBlock({
   explorerFolderColorRules,
   onExplorerFolderColorRulesChange,
-  setBusyAction,
-  setError,
-  setMessage,
 }: {
   explorerFolderColorRules: ExplorerFolderColorPreferenceBlock[]
   onExplorerFolderColorRulesChange: (nextRules: ExplorerFolderColorPreferenceBlock[]) => Promise<void> | void
-  setBusyAction: Dispatch<SetStateAction<SettingsTabId | null>>
-  setError: Dispatch<SetStateAction<string | null>>
-  setMessage: Dispatch<SetStateAction<string | null>>
 }) {
   const [explorerFolderColorRulesDraft, setExplorerFolderColorRulesDraft] = useState<ExplorerFolderColorPreferenceBlock[]>(
     () => explorerFolderColorRules,
@@ -39,19 +33,20 @@ export function useExplorerColorSettingsBlock({
     if (!own) setExplorerFolderColorRulesDraft(explorerFolderColorRules)
     setExplorerRulesDirty(false)
   }, [explorerFolderColorRules])
-  const onAddExplorerColorRule = () => {
+  /** Gives a folder a colour, and that entry's id so the page can open it to pick which. */
+  const onAddExplorerColorRule = (folderPath: string): string => {
+    const id = createExplorerColorRuleId()
     setExplorerFolderColorRulesDraft((prev) => [
       ...prev,
       {
-        id: createExplorerColorRuleId(),
-        folderPath: '',
+        id,
+        folderPath,
         color: '#6aaafa',
         includeDescendants: true,
       },
     ])
     setExplorerRulesDirty(true)
-    setMessage(null)
-    setError(null)
+    return id
   }
 
   const onUpdateExplorerColorRule = (
@@ -63,22 +58,11 @@ export function useExplorerColorSettingsBlock({
       return { ...rule, ...patch }
     }))
     setExplorerRulesDirty(true)
-    setMessage(null)
-    setError(null)
   }
 
   const onRemoveExplorerColorRule = (ruleId: string) => {
     setExplorerFolderColorRulesDraft((prev) => prev.filter((rule) => rule.id !== ruleId))
     setExplorerRulesDirty(true)
-    setMessage(null)
-    setError(null)
-  }
-
-  const onResetExplorerColorRules = () => {
-    setExplorerFolderColorRulesDraft(explorerFolderColorRules)
-    setExplorerRulesDirty(false)
-    setMessage('Explorer color rules reset to saved values.')
-    setError(null)
   }
 
   const onSaveExplorerColorRules = async () => {
@@ -88,17 +72,13 @@ export function useExplorerColorSettingsBlock({
         folderPath: normalizeExplorerFolderPathInput(rule.folderPath),
       }))
       .filter((rule) => rule.folderPath.length > 0)
-    setBusyAction('explorer')
-    setMessage(null)
-    setError(null)
     try {
       lastSavedRef.current = JSON.stringify(sanitized)
       await onExplorerFolderColorRulesChange(sanitized)
       setExplorerRulesDirty(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save explorer settings')
-    } finally {
-      setBusyAction(null)
+      showTabErrorNoticeBlock('Could not save explorer settings', err)
+      throw err
     }
   }
 
@@ -112,5 +92,5 @@ export function useExplorerColorSettingsBlock({
     saved: explorerFolderColorRules,
     what: 'Folder colours',
   })
-  return { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onResetExplorerColorRules, onSaveExplorerColorRules }
+  return { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onSaveExplorerColorRules }
 }

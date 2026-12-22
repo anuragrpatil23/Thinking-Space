@@ -1,28 +1,40 @@
+import { useEffect, useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { HOME_PAGE_CHOICES_BLOCK, setHomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { readVaultUiPreferencesOrch, setShowDailyHighlightsPreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import SettingsMoonSceneSectionBlock from '@/components/lego_blocks/integrations/SettingsMoonSceneSectionBlock'
+import { SettingsWebSectionBlock } from '@/components/lego_blocks/integrations/SettingsWebSectionBlock'
+import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 
-/** Settings ▸ Home, its first groups: what Home opens on, and the dashboard's daily tiles. The Moon scene and the web cards' sites follow on the same page. */
-export default function SettingsHomeSectionBlock({
-  showDailyHighlights,
-  updateShowDailyHighlights,
-}: {
-  showDailyHighlights: boolean
-  updateShowDailyHighlights: (next: boolean) => void
-}) {
+/** Settings ▸ Home: what Home opens on, the dashboard's daily tiles, the moon, and the sites its web cards show. */
+export default function SettingsHomeSectionBlock() {
   const homePageChoice = useHomePageChoiceBlock()
+  const [showDailyHighlights, setShowDailyHighlights] = useState(false)
+  useEffect(() => {
+    let live = true
+    void readVaultUiPreferencesOrch().then(prefs => { if (live) setShowDailyHighlights(prefs.showDailyHighlights) }).catch(() => { /* keep the default */ })
+    return () => { live = false }
+  }, [])
+  const updateShowDailyHighlights = (next: boolean) => {
+    setShowDailyHighlights(next)
+    void setShowDailyHighlightsPreferenceOrch(next).catch(err => tellFailureBlock('The daily tiles setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
+  }
+  const automaticIsCanvas = isElectron()
+  const opensDashboard = homePageChoice === 'dashboard' || (homePageChoice === 'auto' && !automaticIsCanvas)
   return (
     <>
-      <SettingsGroupBlock heading="Home page" scope="device">
+      <SettingsGroupBlock scope="device">
         <SettingsRowBlock
-          label="Opens on"
-          description={`Automatic is ${isElectron() ? 'the canvas' : 'the dashboard'} here.`}
+          label="Home opens on"
+          description={homePageChoice === 'auto' ? `Automatic is ${automaticIsCanvas ? 'the canvas' : 'the dashboard'} here.` : undefined}
           control={(
             <WorkspaceSegmentedBlock
-              ariaLabel="Home page"
+              ariaLabel="Home opens on"
               size="md"
               equalWidths
               value={homePageChoice}
@@ -33,24 +45,20 @@ export default function SettingsHomeSectionBlock({
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="Dashboard"
-        scope="everywhere"
-        footnote="Needs daily insight notes and memorization sessions to mean anything, so it starts off."
-      >
-        <SettingsRowBlock
-          as="label"
-          label="Daily insight and memorization tiles"
-          description={'Adds "Insights today" and "Memorized today" counts, with the latest rows.'}
-          control={(
-            <Switch
-              checked={showDailyHighlights}
-              onCheckedChange={updateShowDailyHighlights}
-              aria-label="Show daily insight and memorization tiles"
-            />
-          )}
-        />
-      </SettingsGroupBlock>
+      {/* Only the dashboard has these tiles; with the canvas as Home the switch would do nothing. */}
+      {opensDashboard && (
+        <SettingsGroupBlock heading="Dashboard">
+          <SettingsRowBlock
+            as="label"
+            label="Daily insight and memorization tiles"
+            description="Counts for today, with the latest ones."
+            control={<Switch checked={showDailyHighlights} onCheckedChange={updateShowDailyHighlights} aria-label="Show daily insight and memorization tiles" />}
+          />
+        </SettingsGroupBlock>
+      )}
+
+      <SettingsMoonSceneSectionBlock />
+      {!isSettingsTabHiddenBlock('web_bookmarks') && <SettingsWebSectionBlock />}
     </>
   )
 }

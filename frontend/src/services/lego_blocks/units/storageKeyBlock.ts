@@ -65,6 +65,7 @@ export const STORAGE_KEYS = {
   aiActivityAiTitlesEnabled: 'ltm-ai-activity-ai-titles-enabled',
   aiActivityRangeSummaryProvider: 'ltm-ai-activity-range-summary-provider',
   aiActivityRestDays: 'ltm-ai-activity-rest-days',
+  aiActivityRestDaysAuto: 'ltm-ai-activity-rest-days-auto',
   aiActivityWorkMixMode: 'ltm-ai-activity-work-mix-mode-enabled',
   aiActivityTrendView: 'ltm-ai-activity-trend-view',
   aiActivityTrendColorBy: 'ltm-ai-activity-trend-color-by',
@@ -390,6 +391,23 @@ export function setAiActivityRestDays(days: number[]): void {
 }
 
 export const AI_ACTIVITY_REST_DAYS_EVENT = 'thinkspc:ai-activity-rest-days-changed'
+
+/** Whether the reset day follows what Claude Code says (this device; the day it finds roams like a picked one). Off until asked for. */
+export function getAiActivityRestDaysAuto(): boolean {
+  return getLocalStorageItemBlock(STORAGE_KEYS.aiActivityRestDaysAuto) === 'true'
+}
+
+export function setAiActivityRestDaysAuto(enabled: boolean): void {
+  setLocalStorageItemBlock(STORAGE_KEYS.aiActivityRestDaysAuto, enabled ? 'true' : 'false')
+}
+
+/** Claude's weekly limit resets at `resetsAt` (seconds): with Automatic on, that weekday is the marked one. */
+export function followClaudeResetDayBlock(resetsAt: number | null | undefined): void {
+  if (!resetsAt || !getAiActivityRestDaysAuto()) return
+  const day = new Date(resetsAt * 1000).getDay()
+  const now = getAiActivityRestDays()
+  if (now.length !== 1 || now[0] !== day) setAiActivityRestDays([day])
+}
 
 /**
  * When on, the heatmap stops coloring days by which project you spent most

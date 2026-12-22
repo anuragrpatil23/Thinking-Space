@@ -32,8 +32,10 @@ export type SettingsPageRefBlock = SettingsPageId | `tab:${string}`
 export interface SettingsPageBlock {
   id: SettingsPageId
   label: string
-  /** The page's line under its title. */
-  description: string
+  /** A line under the page's title, only where the title and the rows do not say enough. */
+  description?: string
+  /** Everything on the page is kept on this device only: said once beside the title, not on each group. */
+  device?: boolean
   icon: ComponentType<{ className?: string }>
   /** The phone list's tile colour: one of the named tones. */
   tone: SettingsToneBlock
@@ -51,30 +53,30 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
   {
     heading: 'General',
     pages: [
-      { id: 'appearance', label: 'Appearance', icon: Eye, tone: 'violet', description: 'How the app looks.' },
-      { id: 'writing', label: 'Writing and reading', icon: BookOpen, tone: 'fuchsia', description: 'How a document is drawn while you read and write. None of these change the file.' },
-      { id: 'home', label: 'Home', icon: APP_ICONS.home, tone: 'orange', description: 'What Home opens on, and what is on it.' },
-      { id: 'navigation', label: 'Side rail', icon: PanelLeft, tone: 'slate', description: 'The icons down the left edge of the window.' },
-      { id: 'explorer', label: 'Explorer', icon: APP_ICONS.explorer, tone: 'lime', description: 'The file list of Thinking Space.' },
+      { id: 'appearance', label: 'Appearance', icon: Eye, tone: 'violet' },
+      { id: 'writing', label: 'Reading and writing', icon: BookOpen, tone: 'fuchsia', device: true },
+      { id: 'home', label: 'Home', icon: APP_ICONS.home, tone: 'orange' },
+      { id: 'navigation', label: 'Side rail', icon: PanelLeft, tone: 'slate', device: true },
+      { id: 'explorer', label: 'Files', icon: APP_ICONS.explorer, tone: 'lime' },
     ],
   },
   {
     heading: 'Your work',
     pages: [
-      { id: 'projects', label: 'Projects', icon: APP_ICONS.projects, tone: 'blue', description: 'What you are working on, defined once. A project’s folders are how a session finds it, so the activity views, the organizer and the canvas all read the same list.' },
-      { id: 'ai_activity', label: 'Activity', icon: APP_ICONS.activity, tone: 'teal', description: 'Where AI sessions come from, how your days are drawn, and which files are left out.' },
-      { id: 'rss', label: 'Feeds', icon: APP_ICONS.feed, tone: 'rose', description: 'RSS and Atom feeds, read in the Feed.' },
-      { id: 'ai', label: 'AI', icon: Sparkles, tone: 'violet', description: 'Which AI does the work.' },
-      { id: 'accounts', label: 'Accounts', icon: KeyRound, tone: 'blue', description: 'Who the app is signed in to.' },
+      { id: 'projects', label: 'Projects', icon: APP_ICONS.projects, tone: 'blue' },
+      { id: 'ai_activity', label: 'Activity', icon: APP_ICONS.activity, tone: 'teal' },
+      { id: 'rss', label: 'Feed', icon: APP_ICONS.feed, tone: 'rose' },
+      { id: 'ai', label: 'AI', icon: Sparkles, tone: 'violet' },
+      { id: 'accounts', label: 'Accounts', icon: KeyRound, tone: 'blue' },
     ],
   },
   {
     heading: 'This device',
     pages: [
-      { id: 'space_profiles', label: 'Thinking Space profiles', icon: AppWindow, tone: 'fuchsia', description: 'Each profile has its own folder, window, search and sign-ins.' },
-      { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo', description: 'The folder this app reads and writes.' },
-      { id: 'advanced', label: 'Advanced', icon: Wrench, tone: 'slate', description: 'Repairs, and changing Thinking Space itself.' },
-      { id: 'about', label: 'About', icon: Info, tone: 'slate', description: 'Which version this is.' },
+      { id: 'space_profiles', label: 'Thinking Space profiles', icon: AppWindow, tone: 'fuchsia', description: 'Each profile has its own folder, window, search and sign-ins.', device: true },
+      { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo', device: true },
+      { id: 'advanced', label: 'Advanced', icon: Wrench, tone: 'slate' },
+      { id: 'about', label: 'About', icon: Info, tone: 'slate' },
     ],
   },
 ]
@@ -112,7 +114,7 @@ export function resolveSettingsPageBlock(requested: string | null | undefined): 
 }
 
 export function findSettingsPageBlock(id: string): SettingsPageBlock | undefined {
-  if (id === 'profile') return { id: 'profile', label: 'About you', icon: UserRound, tone: 'violet', description: 'Who you are to the app, kept in your Thinking Space folder (.thinking-space/profile.json), so every device has it.' }
+  if (id === 'profile') return { id: 'profile', label: 'About you', icon: UserRound, tone: 'violet' }
   for (const group of SETTINGS_PAGE_GROUPS_BLOCK) {
     const page = group.pages.find(candidate => candidate.id === id)
     if (page) return page
@@ -148,46 +150,46 @@ export interface SettingsSearchEntryBlock {
 
 export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'profile', label: 'Name', words: 'profile me you identity' },
-  { page: 'profile', label: 'Profile symbol', words: 'avatar initial letter' },
-  { page: 'profile', label: 'AI memories', words: 'remember facts about me' },
-  { page: 'appearance', label: 'Theme', words: 'chrome theme classic kraft ink moon skin look' },
+  { page: 'profile', label: 'Symbol', words: 'profile avatar initial letter emoji' },
+  { page: 'profile', label: 'What AI knows about you', words: 'ai memories remember facts about me' },
   { page: 'appearance', label: 'Light or dark', words: 'overall color colour mode dark mode night auto' },
-  { page: 'appearance', label: 'Colour', words: 'selection colour color selected item accent highlight caret' },
-  { page: 'appearance', label: 'Write dates and numbers', words: 'region locale format india date number' },
+  { page: 'appearance', label: 'Theme', words: 'chrome theme classic kraft ink moon skin look' },
+  { page: 'appearance', label: 'Selection colour', words: 'color selected item accent highlight caret' },
+  { page: 'appearance', label: 'Dates and numbers', words: 'region locale format india date number' },
   { page: 'writing', label: 'Font', words: 'document font family sans serif mono typewriter typeface' },
   { page: 'writing', label: 'Text size', words: 'font size bigger smaller px zoom' },
-  { page: 'writing', label: 'Live preview', words: 'markdown editor syntax hiding raw' },
-  { page: 'writing', label: 'Show every space', words: 'preserve spaces view mode whitespace' },
-  { page: 'writing', label: 'Show every line break', words: 'preserve new lines soft line breaks' },
+  { page: 'writing', label: 'Show formatting as you type', words: 'live preview markdown editor syntax hiding raw' },
+  { page: 'writing', label: 'Keep my spacing', words: 'show every space line break preserve spaces new lines whitespace soft' },
   { page: 'writing', label: 'Keep the screen on', words: 'awake dim sleep reading display' },
-  { page: 'home', label: 'Opens on', words: 'home page dashboard canvas start' },
+  { page: 'home', label: 'Home opens on', words: 'home page dashboard canvas start' },
   { page: 'home', label: 'Daily insight and memorization tiles', words: 'home dashboard highlights insights memorized' },
-  { page: 'home', label: 'Idle animation rotation', words: 'moon scene sprites astronaut clawd animation' },
-  { page: 'home', label: 'Scheduled messages', words: 'moon scene speech bubble message' },
+  { page: 'home', label: 'Play little animations', words: 'moon scene idle animation rotation sprites astronaut clawd' },
+  { page: 'home', label: 'Messages', words: 'moon scene scheduled speech bubble message' },
   { page: 'home', label: 'Web card sites', words: 'web bookmarks websites sites groups login' },
   { page: 'navigation', label: 'Show names under the icons', words: 'side rail navigation labels sidebar' },
-  { page: 'navigation', label: 'Home glyph', words: 'side rail icon home' },
-  { page: 'navigation', label: 'Home position', words: 'side rail top bottom' },
-  { page: 'navigation', label: 'Main rail', words: 'side rail order hide reorder pages icons shortcuts' },
-  { page: 'explorer', label: 'Icon style', words: 'explorer outline filled file tree' },
-  { page: 'explorer', label: "Number the open folder's items", words: 'explorer numbers count' },
+  { page: 'navigation', label: 'Home sits at the', words: 'side rail home position glyph top bottom' },
+  { page: 'navigation', label: 'What is on it', words: 'main rail side rail order hide reorder pages icons shortcuts' },
+  { page: 'navigation', label: 'Put it back as it came', words: 'side rail reset default' },
+  { page: 'explorer', label: 'Icons', words: 'explorer icon style outline filled file tree' },
+  { page: 'explorer', label: 'Number what is in the open folder', words: 'explorer numbers count items' },
   { page: 'explorer', label: 'Folder colours', words: 'folder color rules explorer' },
-  { page: 'projects', label: 'Projects', words: 'project folders aliases kind' },
-  { page: 'projects', label: 'Detected projects', words: 'found sessions mapping working directory' },
-  { page: 'ai_activity', label: 'Native session stores', words: 'claude codex transcripts jsonl sources' },
-  { page: 'ai_activity', label: 'Vault transcript folders', words: 'raw sessions prefixes sources' },
-  { page: 'ai_activity', label: 'Agent sessions', words: 'spawned-by spawned launchers agents' },
-  { page: 'ai_activity', label: 'Group by 3-day sets instead of weeks', words: 'set mode rhythm experimental' },
-  { page: 'ai_activity', label: 'Show day numbers in the heatmap', words: 'calendar view heatmap' },
-  { page: 'ai_activity', label: 'Color days by kind of work', words: 'work mix rings hours focused usable' },
-  { page: 'ai_activity', label: 'Generate titles and summaries with AI', words: 'ai titles day summaries digests headlines' },
-  { page: 'ai_activity', label: 'Range summary provider', words: 'this week summary claude cli local' },
-  { page: 'ai_activity', label: 'Claude Code reset day', words: 'weekly quota reset plan usage' },
+  { page: 'projects', label: 'New project', words: 'project folders aliases kind' },
+  { page: 'projects', label: 'Found in your sessions', words: 'detected projects sessions mapping working directory' },
+  { page: 'ai_activity', label: 'Calendar', words: '3-day sets weeks heatmap day numbers dates rhythm' },
+  { page: 'ai_activity', label: 'Colour days by', words: 'work mix kind of work rings color' },
+  { page: 'ai_activity', label: 'A full day of focus', words: 'hours focused work pool' },
+  { page: 'ai_activity', label: 'Hours you have in a day', words: 'usable hours' },
+  { page: 'ai_activity', label: 'Mark the day Claude’s limit resets', words: 'claude code reset day weekly quota plan usage' },
+  { page: 'ai_activity', label: 'Sessions', words: 'native session stores claude codex transcripts jsonl sources' },
+  { page: 'ai_activity', label: 'Saved in your folder', words: 'vault transcript folders raw sessions prefixes sources' },
+  { page: 'ai_activity', label: 'Screen Time history', words: 'vault writes raw activity signals' },
+  { page: 'ai_activity', label: 'Daily summaries', words: 'vault writes mirror digests' },
   { page: 'ai_activity', label: 'Files left out of activity', words: 'ignored paths file activity exclude' },
-  { page: 'rss', label: 'Feeds', words: 'rss atom feed url subscribe' },
-  { page: 'rss', label: 'Feed groups', words: 'rss groups' },
-  { page: 'rss', label: 'Global preset tags', words: 'rss tags chips' },
-  { page: 'rss', label: 'Article retention', words: 'rss keep purge days delete old' },
+  { page: 'ai_activity', label: 'Count as an agent’s', words: 'agent sessions spawned-by spawned launchers agents' },
+  { page: 'rss', label: 'What you follow', words: 'rss atom feeds url subscribe' },
+  { page: 'rss', label: 'New group', words: 'rss groups' },
+  { page: 'rss', label: 'Quick tags', words: 'global preset rss tags chips' },
+  { page: 'rss', label: 'Keep articles for', words: 'article retention rss keep purge days delete old' },
   { page: 'ai', label: 'Default', words: 'ai model provider claude codex ollama chat writing' },
   { page: 'ai', label: 'Background tasks provider', words: 'ai background model thinking' },
   { page: 'accounts', label: 'Connections', words: 'ai ollama local server endpoint api key login' },
@@ -196,16 +198,20 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'accounts', label: 'Recent requests', words: 'ai log telemetry tokens' },
   { page: 'accounts', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
   { page: 'accounts', label: 'Check again', words: 'ai providers refresh signed in' },
-  { page: 'folder', label: 'Switch Thinking Space', words: 'vault folder select change choose' },
-  { page: 'space_profiles', label: 'Profiles', words: 'workspace profiles windows spaces work chrome add profile open in new window' },
-  { page: 'advanced', label: 'Vault Sync', words: 'scheduler schedule sync times rebuild' },
-  { page: 'advanced', label: 'Add Thinking Space UUIDs', words: 'index uuid faster indexing' },
-  { page: 'advanced', label: 'Clear cache', words: 'index cache reset rebuild indexeddb resync' },
-  { page: 'advanced', label: 'Clear GPU cache', words: 'render glitches shader' },
-  { page: 'advanced', label: 'Auto-heal YAML fields during sync', words: 'yaml repair wiki links flags' },
+  { page: 'space_profiles', label: 'Add profile', words: 'thinking space profiles workspace windows spaces work chrome open in new window' },
+  { page: 'folder', label: 'Folder', words: 'thinking space folder vault switch select change choose' },
+  { page: 'folder', label: 'Read the folder again', words: 'sync vault now refresh index' },
+  { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },
+  { page: 'advanced', label: 'Fix drawing glitches', words: 'clear gpu cache render graphics shader blank' },
+  { page: 'advanced', label: 'Add missing note IDs', words: 'index uuid faster indexing' },
+  { page: 'advanced', label: 'Read the folder again at set times', words: 'vault sync scheduler schedule times' },
+  { page: 'advanced', label: 'Repair note properties', words: 'auto-heal yaml fields repair wiki links flags' },
+  { page: 'advanced', label: 'Debug console', words: 'logs errors developer' },
   { page: 'advanced', label: 'Show console warnings', words: 'devtools logs debug' },
   { page: 'advanced', label: 'Show sample tabs', words: 'starter tabs examples personal tabs' },
-  { page: 'about', label: 'Versions', words: 'version about build' },
+  { page: 'advanced', label: 'Change the app itself', words: 'developer edit mode source build' },
+  { page: 'advanced', label: 'Reset this device', words: 'clear cache sign out start over' },
+  { page: 'about', label: 'Version', words: 'versions about build electron' },
 ]
 
 function foldBlock(text: string): string {
@@ -236,6 +242,13 @@ export function lightSettingsRowBlock(root: ParentNode, label: string): void {
   const row = root.querySelector<HTMLElement>(`[data-settings-label="${escaped}"]`)
     ?? root.querySelector<HTMLElement>(`[data-settings-heading="${escaped}"]`)
   if (!row) return
+  // In a fold (SettingsFoldRowBlock): open it first, or there is nothing to scroll to.
+  const fold = row.closest<HTMLElement>('[hidden]')?.previousElementSibling
+  if (fold instanceof HTMLElement && fold.dataset.settingsFold !== undefined) {
+    fold.click()
+    window.requestAnimationFrame(() => lightSettingsRowBlock(root, label))
+    return
+  }
   row.scrollIntoView({ block: 'center', behavior: 'smooth' })
   const marks = ['ring-2', 'ring-inset', 'ring-ring', 'rounded-control']
   row.classList.add(...marks)

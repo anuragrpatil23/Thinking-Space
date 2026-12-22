@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
@@ -45,6 +47,9 @@ const DEFAULT_NEW_COLOR = '#38bdf8'
  *  handful they are almost always one-off checkouts, and an over-broad root
  *  set claims other projects' sessions. */
 const ADOPT_MAX_ROOTS = 4
+
+/** Folders with no project shown on the page itself; the rest are in "See everything found". */
+const FOUND_ROWS_SHOWN = 5
 
 function strokeToHex(stroke: string): string {
   const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(stroke)
@@ -95,6 +100,7 @@ export default function AiActivityProjectMappingSettingsBlock() {
   const [settings, setSettings] = useState<AiActivityMappingSettings>(() => readAiActivityMappingBlock())
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<AdoptErrorBlock | null>(null)
+  const [allOpen, setAllOpen] = useState(false)
 
   const commit = (next: AiActivityMappingSettings) => {
     setSettings(writeAiActivityMappingBlock(next))
@@ -205,52 +211,72 @@ export default function AiActivityProjectMappingSettingsBlock() {
     commit({ ...settings, rules: settings.rules.filter(r => r.id !== id) })
   }
 
+  // What needs the person: folders they worked in that no project has, busiest first.
+  const unclaimed = projects.filter(p => !p.isNoise && !p.isUnknown && !definedKeys.has(p.name.trim()))
+
   return (
     <>
-      <SettingsGroupBlock
-        heading="Detected projects"
-        description={(
-          <>
-            What the activity parser actually found: every project, the working directories behind it,
-            and what claimed it. The paths are the evidence and aren't editable. To change a name,
-            folders, aliases or color, edit the project in <span className="font-medium">Projects</span>{' '}
-            — anything here that isn't a project yet can be made one.
-          </>
-        )}
-      >
-        {activity.loading && projects.length === 0 && <SettingsRowBlock label="Loading activity…" />}
-        {!activity.loading && projects.length === 0 && (
-          <SettingsRowBlock label="No AI activity found yet." />
-        )}
-        {projects.map(p => (
-          <ProjectRow
-            key={p.name}
-            canonical={p.name}
-            meta={`${p.totalChains} chain${p.totalChains === 1 ? '' : 's'} · ${p.totalMsgs} msg${p.totalMsgs === 1 ? '' : 's'}${p.isNoise ? ' · noise' : p.isUnknown ? ' · unknown' : ''}`}
-            details={detailsByProject.get(p.name) ?? null}
-            // Compared trimmed: a stored key never carries padding (the
-            // reader empties one that does), so an untidy detected name would
-            // otherwise never match the project it was just adopted into, and
-            // the button would stay live over a project that already exists.
-            isDefined={definedKeys.has(p.name.trim())}
-            isBucket={p.isNoise || p.isUnknown}
-            hasColorOverride={!!settings.colors[p.name]}
-            busy={busy === p.name}
-            error={error?.project === p.name ? error.message : null}
-            onColor={hex => setColor(p.name, hex)}
-            onResetColor={() => setColor(p.name, null)}
-            onAdopt={() => void adopt(p.name, detailsByProject.get(p.name)?.dirs ?? [])}
-          />
-        ))}
-      </SettingsGroupBlock>
+      {projects.length > 0 && (
+        <SettingsGroupBlock heading="Found in your sessions" footnote={unclaimed.length > 0 ? 'Folders you worked in that are not in a project yet.' : undefined}>
+          {unclaimed.slice(0, FOUND_ROWS_SHOWN).map((p) => {
+            const dirs = detailsByProject.get(p.name)?.dirs ?? []
+            const failed = error?.project === p.name ? error.message : null
+            return (
+              <SettingsRowBlock
+                key={p.name}
+                inline
+                label={projectLabelBlock(p.name)}
+                description={failed
+                  ? <span className="text-destructive">{failed}</span>
+                  : <span className="block break-all">{`${p.totalChains} ${p.totalChains === 1 ? 'session' : 'sessions'}${dirs[0] ? ` in ${dirs[0]}` : ''}`}</span>}
+                control={<Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => { void adopt(p.name, dirs) }}>{busy === p.name ? 'Adding…' : 'Add'}</Button>}
+              />
+            )
+          })}
+          <SettingsOpenRowBlock label="See everything found" description="Each project, the folders behind it, and why they were matched" value={String(projects.length)} onOpen={() => setAllOpen(true)} />
+        </SettingsGroupBlock>
+      )}
+
+      {allOpen && (
+        <DialogBlock
+          title="Found in your sessions"
+          description="Every project the app found, busiest first, with the folders its sessions ran in and what matched them."
+          width={640}
+          onClose={() => setAllOpen(false)}
+          footer={<Button type="button" size="sm" onClick={() => setAllOpen(false)}>Done</Button>}
+        >
+          <SettingsGroupBlock>
+            {projects.map(p => (
+              <ProjectRow
+                key={p.name}
+                canonical={p.name}
+                meta={`${p.totalChains} session${p.totalChains === 1 ? '' : 's'} · ${p.totalMsgs} message${p.totalMsgs === 1 ? '' : 's'}${p.isNoise ? ' · noise' : p.isUnknown ? ' · unknown' : ''}`}
+                details={detailsByProject.get(p.name) ?? null}
+                // Compared trimmed: a stored key never carries padding (the
+                // reader empties one that does), so an untidy detected name would
+                // otherwise never match the project it was just adopted into, and
+                // the button would stay live over a project that already exists.
+                isDefined={definedKeys.has(p.name.trim())}
+                isBucket={p.isNoise || p.isUnknown}
+                hasColorOverride={!!settings.colors[p.name]}
+                busy={busy === p.name}
+                error={error?.project === p.name ? error.message : null}
+                onColor={hex => setColor(p.name, hex)}
+                onResetColor={() => setColor(p.name, null)}
+                onAdopt={() => void adopt(p.name, detailsByProject.get(p.name)?.dirs ?? [])}
+              />
+            ))}
+          </SettingsGroupBlock>
+        </DialogBlock>
+      )}
 
       {/* Legacy rules. Never offered for new use — a rule relabels activity
           views only, while a project also owns its chains and records. Kept
           editable so the ones people already rely on can be seen and undone. */}
       {settings.rules.length > 0 && (
         <SettingsGroupBlock
-          heading="Mapping rules (legacy)"
-          description="These run before folders and aliases and override both. They predate projects having folders of their own; prefer adding the folder or alias to the project instead, then remove the rule here."
+          heading="Older matching rules"
+          description="These win over a project’s folders. A folder on the project does the same job; once it is there, remove the rule."
         >
           {settings.rules.map(rule => (
             <RuleRow
@@ -344,7 +370,7 @@ function ProjectRow({
           <span className="shrink-0 text-xs text-muted-foreground/70">In Projects</span>
         ) : isBucket ? null : (
           <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={onAdopt}>
-            {busy ? 'Adding…' : 'Make this a project'}
+            {busy ? 'Adding…' : 'Add'}
           </Button>
         )}
       </div>
