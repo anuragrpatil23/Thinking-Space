@@ -4,7 +4,6 @@ import { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/A
 import { useNativeTopChromeBlock } from '@/components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useNativePushNavigationBlock } from '@/components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import { getTopChromeAppearanceBlock, TOP_CHROME_APPEARANCE_EVENT_BLOCK, TopChromeAppearanceStateBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
 import { getPageTopInsetBlock, PAGE_TOP_INSET_EVENT_BLOCK, PageTopInsetModeBlock, PageTopInsetStateBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
 import { isNativeChromeImmersedBlock, subscribeNativeChromeImmersionBlock } from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
@@ -53,14 +52,11 @@ export function useNativeChromeBridgeBlock({
   openDebugPanel,
   openGitCommitDialog,
   openNativeCreateSurface,
-  organizerSidebarChromeState,
   refreshRunning,
   resolveWorkspaceNavigationRoute,
   setDrawerOpen,
   settingsSidebarChromeState,
   showGoogleWorkspaceChromeControls,
-  showOrganizerHeaderToggle,
-  showOrganizerSidebarChromeControl,
   showSettingsSidebarChromeControl,
   showThinkingSpaceHeaderToggle,
   showWorkspaceTabSidebarChromeControl,
@@ -100,14 +96,11 @@ export function useNativeChromeBridgeBlock({
   openDebugPanel: () => void
   openGitCommitDialog: () => void
   openNativeCreateSurface: () => void
-  organizerSidebarChromeState: OrganizerSidebarChromeStateBlock
   refreshRunning: boolean
   resolveWorkspaceNavigationRoute: (route: string) => string
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
   settingsSidebarChromeState: SettingsSidebarChromeStateBlock
   showGoogleWorkspaceChromeControls: boolean
-  showOrganizerHeaderToggle: boolean | undefined
-  showOrganizerSidebarChromeControl: boolean
   showSettingsSidebarChromeControl: boolean
   showThinkingSpaceHeaderToggle: boolean
   showWorkspaceTabSidebarChromeControl: boolean
@@ -162,10 +155,6 @@ export function useNativeChromeBridgeBlock({
   const nativeChromeScrollTargetRef = useRef<EventTarget | null>(null)
   const nativeChromeLastScrollTopRef = useRef(0)
   const nativeTopDrawerActiveNavItemId = useMemo(() => {
-    if (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer') {
-      return '/thinking-organizer'
-    }
-
     switch (location.pathname) {
       case '/':
       case '/thinking-space':
@@ -195,7 +184,7 @@ export function useNativeChromeBridgeBlock({
   const nativeSidebarControl = useMemo(() => {
     // `enabled` drives the native iPhone chrome's side-panel button. Pages
     // whose iPhone layout already handles the panel natively (Thinking Space
-    // explorer, Thinking Organizer, personal tabs use list/detail mode) keep
+    // explorer, personal tabs use list/detail mode) keep
     // their kind for the desktop chrome but hide the native button.
     if (showGoogleWorkspaceChromeControls) {
       return {
@@ -206,14 +195,6 @@ export function useNativeChromeBridgeBlock({
         enabled: layout.mode !== 'phone',
         active: !thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
         label: thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showOrganizerSidebarChromeControl) {
-      return {
-        kind: 'organizer-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !organizerSidebarChromeState.collapsed,
-        label: organizerSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
       }
     }
     if (showWorkspaceTabSidebarChromeControl) {
@@ -253,9 +234,7 @@ export function useNativeChromeBridgeBlock({
     compactNav,
     drawerOpen,
     layout.mode,
-    organizerSidebarChromeState.collapsed,
     showGoogleWorkspaceChromeControls,
-    showOrganizerSidebarChromeControl,
     showSettingsSidebarChromeControl,
     showWorkspaceTabSidebarChromeControl,
     workspaceTabSidebarChromeState.collapsed,
@@ -270,21 +249,12 @@ export function useNativeChromeBridgeBlock({
         label: thinkingSpaceGoogleWorkspaceChromeState.headerVisible ? 'Hide URL bar' : 'Show URL bar',
       }
     }
-    if (showOrganizerHeaderToggle) {
-      return {
-        kind: 'organizer-header',
-        enabled: true,
-        label: organizerSidebarChromeState.headerVisible ? 'Hide document headers' : 'Show document headers',
-      }
-    }
     return {
       kind: 'none',
       enabled: false,
       label: 'Toggle Header',
     }
   }, [
-    organizerSidebarChromeState.headerVisible,
-    showOrganizerHeaderToggle,
     showThinkingSpaceHeaderToggle,
     thinkingSpaceGoogleWorkspaceChromeState.headerVisible,
   ])
@@ -293,7 +263,6 @@ export function useNativeChromeBridgeBlock({
       case '/':
       case '/thinking-space':
       case '/new-thought':
-      case '/thinking-organizer':
       case '/settings':
       case '/tools':
       case '/vault-graph':
@@ -306,7 +275,7 @@ export function useNativeChromeBridgeBlock({
         return
       default:
         if (isPersonalTabRouteBlock(navItemId)) {
-          navigate(navItemId)
+          navigate(resolveWorkspaceNavigationRoute(navItemId))
           return
         }
         console.warn('[App] Unhandled native top drawer nav item:', navItemId)
@@ -317,9 +286,6 @@ export function useNativeChromeBridgeBlock({
     switch (nativeSidebarControl.kind) {
       case 'thinking-space-sidebar':
         thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggle()
-        return
-      case 'organizer-sidebar':
-        organizerSidebarChromeBlock.dispatchToggle()
         return
       case 'workspace-tab-sidebar':
         workspaceTabSidebarChromeBlock.dispatchToggle()
@@ -339,9 +305,6 @@ export function useNativeChromeBridgeBlock({
     switch (nativeHeaderToolControl.kind) {
       case 'thinking-space-header':
         thinkingSpaceGoogleWorkspaceChromeBlock.dispatchToggleHeader()
-        return
-      case 'organizer-header':
-        organizerSidebarChromeBlock.dispatchToggleHeader()
         return
       default:
         return

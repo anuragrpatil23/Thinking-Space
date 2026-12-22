@@ -48,7 +48,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
 | What still needs a home | `services/orchestrators/assignmentQueueOrch.ts` | Lists stored digests with no undertaking, with the proposals for them |
-| Undertakings, tasks, sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | Everything the organizer's index, graph and drawers read and write |
+| Undertakings, tasks, sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | Everything an index of undertakings reads and writes: the `thinkspc` command, and the owner's private tab |
 
 ## Where each layer is kept
 
@@ -87,5 +87,5 @@ All in `components/lego_blocks/`.
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
 | "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
-| The assignment queue | `integrations/AssignmentQueueDockBlock.tsx` opens `AssignmentQueueBlock.tsx`; by hand in `AssignmentManualPaneBlock.tsx` |
-| Undertakings | [organizer.md](organizer.md) |
+| The assignment queue | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. Its screen is in the owner's private tab (So Far) |
+| Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

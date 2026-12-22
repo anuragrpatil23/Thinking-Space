@@ -17,7 +17,7 @@ import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerS
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
-import { FeedPage, ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
+import { FeedPage, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
@@ -32,7 +32,6 @@ export default function AppRoutesBlock({
   handleRequestVaultSwitch,
   handleSchedulerSettingsChange,
   isNewThoughtRoute,
-  isOrganizerRoute,
   isThinkingSpaceRoute,
   mainContentRef,
   mainStageStyle,
@@ -54,7 +53,6 @@ export default function AppRoutesBlock({
   handleRequestVaultSwitch: () => void
   handleSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => void
   isNewThoughtRoute: boolean
-  isOrganizerRoute: boolean
   isThinkingSpaceRoute: boolean
   mainContentRef: MutableRefObject<HTMLElement | null>
   mainStageStyle: CSSProperties | undefined
@@ -74,21 +72,6 @@ export default function AppRoutesBlock({
       style={mainStageStyle}
     >
       <div className="relative h-full min-h-0">
-        {persistentRouteMounts.organizer && (
-          <div
-            className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
-            style={{ visibility: isOrganizerRoute ? 'visible' : 'hidden', pointerEvents: isOrganizerRoute ? 'auto' : 'none' }}
-            aria-hidden={!isOrganizerRoute}
-          >
-            <RouteActivityProviderBlock active={isOrganizerRoute}>
-              <FrozenRouteBlock active={isOrganizerRoute}>
-                <Suspense fallback={null}>
-                  <ThinkingOrganizer active={isOrganizerRoute} />
-                </Suspense>
-              </FrozenRouteBlock>
-            </RouteActivityProviderBlock>
-          </div>
-        )}
         {persistentRouteMounts.newThought && (
           <div
             // `overflow-hidden`, not `overflow-y-auto`: since the iA

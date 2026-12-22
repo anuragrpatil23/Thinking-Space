@@ -104,6 +104,7 @@ export {
   SecretFieldBlock,
   type SelectOptionBlock,
 } from '@/components/lego_blocks/units/ui/FieldsBlock'
+export { default as ColorPickerBlock, type ColorPickerBlockProps } from '@/components/lego_blocks/units/ColorPickerBlock'
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'

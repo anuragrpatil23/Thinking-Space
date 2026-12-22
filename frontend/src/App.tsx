@@ -128,7 +128,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -163,9 +163,6 @@ function App() {
   const { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange } = useVaultUiPreferencesBlock({ needsVaultSetup, setSchedulerSettings })
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
-  const showOrganizerSidebarChromeControl = (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer')
-    && organizerSidebarChromeState.enabled
-  const showOrganizerHeaderToggle = showOrganizerSidebarChromeControl && organizerSidebarChromeState.showHeaderToggle
   const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
   const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled
     && (TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname) || location.pathname.startsWith('/ai/schedules/'))
@@ -175,7 +172,6 @@ function App() {
   // On Capacitor, each of these tabs owns its own edge-swipe gesture.
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
-    || showOrganizerSidebarChromeControl
     || showWorkspaceTabSidebarChromeControl
     || showToolsSidebarChromeControl
     || showSettingsSidebarChromeControl
@@ -238,7 +234,6 @@ function App() {
     entries.set('/', 'Home')
     entries.set('/tools', 'Tools')
     entries.set('/feed', 'Feed')
-    entries.set('/file-organizer', 'Thinking Organizer')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)
     })
@@ -264,13 +259,12 @@ function App() {
     activeWorkspaceTab,
     persistentRouteMounts,
     mountedTabIdSet,
-    isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
     activeKeptTab,
     usesPersistentRouteSurface,
     activeThinkingSpaceTabIds: renderedPersistentThinkingSpaceTabIds,
-    activeOrganizerRoute,
+    keptTabRoutes,
     derivedActiveWorkspaceTabLabel,
     activeWorkspaceTabLabel,
     pendingWorkspaceTabNavigationRef,
@@ -293,7 +287,6 @@ function App() {
     pendingNavigationRef: pendingWorkspaceTabNavigationRef,
   })
   const getRecentNavigationVisits = navigationHistory.getRecentVisits
-  const organizerNavRoute = activeOrganizerRoute ?? '/thinking-organizer'
   void derivedActiveWorkspaceTabLabel
   void activeWorkspaceTab
 
@@ -301,9 +294,8 @@ function App() {
     currentRouteRef.current = currentRoute
   }, [currentRoute])
 
-  const resolveWorkspaceNavigationRoute = useCallback((route: string) => (
-    route === '/thinking-organizer' ? organizerNavRoute : route
-  ), [organizerNavRoute])
+  // A tab that stays loaded is come back to where it was left, not at its first page
+  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? route, [keptTabRoutes])
 
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
@@ -333,7 +325,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
+  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -589,7 +581,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock()
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
 
   // Keeps the vault-shared full-text index current (desktop only, one window).
@@ -698,7 +690,6 @@ function App() {
             inlineSidebarChromeButtons={inlineSidebarChromeButtons}
             isMacPlatform={isMacPlatform}
             leftAlignedSidebarChromeButtons={leftAlignedSidebarChromeButtons}
-            location={location}
             navigationHistory={navigationHistory}
             needsVaultSetup={needsVaultSetup}
             openCommandPalette={openCommandPalette}
@@ -759,7 +750,6 @@ function App() {
             handleRequestVaultSwitch={handleRequestVaultSwitch}
             handleSchedulerSettingsChange={handleSchedulerSettingsChange}
             isNewThoughtRoute={isNewThoughtRoute}
-            isOrganizerRoute={isOrganizerRoute}
             isThinkingSpaceRoute={isThinkingSpaceRoute}
             activeKeptTab={activeKeptTab}
                 mainContentRef={mainContentRef}

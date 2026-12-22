@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
@@ -17,7 +16,6 @@ export function useTopBarLayoutBlock({
   isMacDesktopSurface,
   isMacPlatform,
   needsVaultSetup,
-  organizerSidebarChromeState,
   phoneMode,
   readingSidebarChromeState,
   setSyncPanelOpen,
@@ -25,7 +23,6 @@ export function useTopBarLayoutBlock({
   showCapacitorTopChromeMenu,
   showGoogleWorkspaceChromeControls,
   showLeftAlignedGoogleWorkspaceChromeControls,
-  showOrganizerSidebarChromeControl,
   showReadingSidebarChromeControl,
   showSettingsSidebarChromeControl,
   showToolsSidebarChromeControl,
@@ -40,7 +37,6 @@ export function useTopBarLayoutBlock({
   isMacDesktopSurface: boolean
   isMacPlatform: boolean
   needsVaultSetup: boolean
-  organizerSidebarChromeState: OrganizerSidebarChromeStateBlock
   phoneMode: boolean
   readingSidebarChromeState: ReadingSidebarChromeStateBlock
   setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
@@ -48,7 +44,6 @@ export function useTopBarLayoutBlock({
   showCapacitorTopChromeMenu: boolean
   showGoogleWorkspaceChromeControls: boolean
   showLeftAlignedGoogleWorkspaceChromeControls: boolean
-  showOrganizerSidebarChromeControl: boolean
   showReadingSidebarChromeControl: boolean
   showSettingsSidebarChromeControl: boolean
   showToolsSidebarChromeControl: boolean
@@ -94,16 +89,6 @@ export function useTopBarLayoutBlock({
       headerToggleLabels: { show: 'Show document header', hide: 'Hide document header' },
       variant: 'soft',
       position: 'left-aligned',
-    },
-    {
-      id: 'organizer',
-      show: showOrganizerSidebarChromeControl,
-      block: organizerSidebarChromeBlock,
-      collapsed: organizerSidebarChromeState.collapsed,
-      headerVisible: organizerSidebarChromeState.headerVisible,
-      showHeaderToggle: organizerSidebarChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show organizer sidebar', hide: 'Hide organizer sidebar' },
-      headerToggleLabels: { show: 'Show document headers', hide: 'Hide document headers' },
     },
     {
       id: 'workspace-tab',

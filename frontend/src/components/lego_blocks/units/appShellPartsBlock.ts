@@ -2,7 +2,7 @@
 // tabs, and the small formatters the shell's panels use. Its icons: appShellNavIconsBlock.tsx.
 import { createElement } from 'react'
 import { Compass, LibraryBig, Waypoints } from 'lucide-react'
-import { NewNoteNavIcon, OrganizerNavIcon, TextNavIcon, ToolsNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { NewNoteNavIcon, TextNavIcon, ToolsNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -106,13 +106,6 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: Compass },
   { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: NewNoteNavIcon },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
-  {
-    to: '/thinking-organizer',
-    label: 'Thinking Organizer',
-    railLabel: 'Organizer',
-    icon: OrganizerNavIcon,
-    activePaths: ['/file-organizer'],
-  },
   // Reading holds the highlights and their review; AI Textbooks is one of its
   // views when the private folder provides it (privateFolderBlock), and
   // keeps its own address.

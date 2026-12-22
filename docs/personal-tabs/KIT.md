@@ -261,6 +261,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
+| `ColorPickerBlock` | A small round swatch that opens a palette: the colour of a category, a tag, a project. `value` is a hex or null, `onChange(hex)`, and `onReset` offers going back to no colour (props: `ColorPickerBlockProps`). |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |

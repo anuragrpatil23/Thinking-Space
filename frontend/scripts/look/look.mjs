@@ -51,7 +51,7 @@ function parseArgs(argv) {
 }
 
 async function startDevServer() {
-  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true })
+  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look' } })
   const url = `http://localhost:${OWN_PORT}/thinking-space`
   const started = Date.now()
   for (let i = 0; i < 120; i++) {

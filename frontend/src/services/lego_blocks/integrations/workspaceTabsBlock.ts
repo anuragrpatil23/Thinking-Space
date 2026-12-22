@@ -143,14 +143,6 @@ export function readScopedAppShellActiveTabIdBlock(windowContext: WindowContextB
   return getStorageItem(STORAGE_KEYS.appShellActiveTabId) ?? ''
 }
 
-export function toTitleCase(value: string): string {
-  return value
-    .split(/[\s_-]+/)
-    .filter(Boolean)
-    .map(part => `${part[0]?.toUpperCase() ?? ''}${part.slice(1)}`)
-    .join(' ')
-}
-
 export function safeDecodeURIComponent(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -168,11 +160,6 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>): st
       const name = decoded.split('/').filter(Boolean).pop() || 'File'
       return isExternalDocumentPathBlock(decoded) ? `External · ${name}` : `Space · ${name}`
     }
-  }
-
-  if (pathname === '/thinking-organizer' || pathname === '/file-organizer') {
-    const tab = search.get('tab')?.trim()
-    if (tab) return `Organizer · ${toTitleCase(tab)}`
   }
 
   return labelByPath.get(pathname) ?? 'Workspace'

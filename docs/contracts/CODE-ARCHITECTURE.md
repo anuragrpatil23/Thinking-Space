@@ -33,7 +33,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - No default, rule, example or placeholder names one person's folders (`frontend/tests/personalNames.test.ts`). Work it out from what the person already set up (their projects, where their notes already are), else make it a setting that starts empty. Comments may name them.
 - Do not create `*HelperBlock` or `*HelpersBlock` component files. Prefer concrete domain block names.
 - If logic has only one consumer, keep it local.
-- If logic is reusable, extract to a domain-specific `*Block`/`use*Block` (for example `BacklogListDomainBlock`, `MarkdownDocumentContentBlock`) instead of helper-style naming.
+- If logic is reusable, extract to a domain-specific `*Block`/`use*Block` (for example `MarkdownDocumentContentBlock`) instead of helper-style naming.
 - Naming is mandatory:
   - Reusable component files use `*Block` suffix.
   - Hook files start with `use`.
