@@ -1,4 +1,5 @@
 import { getVaultFS, isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { logWarn } from '@/services/lego_blocks/units/debugLogBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 import { setExampleTabShownBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
@@ -111,7 +112,8 @@ export async function deleteExampleFilesOrch(example: ExampleTabBlock): Promise<
     deleted += 1
   }
   if (await fs.exists(listPath(example))) await fs.delete(listPath(example))
-  await removeEmptyFolders(example.folder)
+  // Example-tabs/ too, once the last example has gone from it.
+  if (await removeEmptyFolders(example.folder)) await removeEmptyParent(example.folder)
   return { deleted, kept }
 }
 
@@ -128,7 +130,26 @@ async function removeEmptyFolders(folder: string): Promise<boolean> {
   let empty = files.length === 0
   for (const name of folders) if (!(await removeEmptyFolders(`${folder}/${name.split('/').pop()}`))) empty = false
   if (!empty) return false
-  return fs.delete(folder).then(() => true, () => false)
+  // A folder in iCloud Drive can refuse to go for a moment after its files did: try again, briefly.
+  for (const wait of [0, 400, 1500]) {
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait))
+    try {
+      await fs.delete(folder)
+      return true
+    } catch (error) {
+      if (wait === 1500) logWarn(`Could not remove the empty folder "${folder}"`, error instanceof Error ? error.message : String(error), 'exampleTabs')
+    }
+  }
+  return false
+}
+
+/** The folder every example's folder is in, only when nothing at all is left in it. */
+async function removeEmptyParent(folder: string): Promise<void> {
+  const parent = folder.slice(0, folder.lastIndexOf('/'))
+  const fs = getVaultFS()
+  if (!parent || !(await fs.exists(parent).catch(() => false))) return
+  const { files, folders } = await fs.list(parent)
+  if (files.length === 0 && folders.length === 0) await fs.delete(parent).catch(() => {})
 }
 
 /** Try it: its made-up files, then its place on the side rail. In that order, so a tab never opens on nothing. */
