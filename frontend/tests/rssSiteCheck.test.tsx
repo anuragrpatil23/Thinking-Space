@@ -213,6 +213,20 @@ describe('Slashdot', () => {
   })
 })
 
+describe("the page's own buttons", () => {
+  it('stand in the bar over the story, and leave with the page', async () => {
+    show(item('a'))
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Back in the page' })).toBeNull() // nowhere to go back to
+    expect(document.querySelector('.ts-doc-header')).toBeNull()
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close (Esc)' })).toBeTruthy()
+  })
+})
+
 describe('R', () => {
   it('turns to the feed\'s text and back without fetching or marking anything', () => {
     show(item('a'))

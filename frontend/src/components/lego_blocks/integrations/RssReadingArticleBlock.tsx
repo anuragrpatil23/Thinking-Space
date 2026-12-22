@@ -13,9 +13,9 @@ import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_
 import { hasTagBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
 
-const ICON_CLASS = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
+const ICON_CLASS = 'h-7 min-h-0 w-7 min-w-0 shrink-0'
 
-export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, onToggleKeep, onToggleImportant, onToggleTag, onMove }: {
+export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, pageControlsRef, onToggleKeep, onToggleImportant, onToggleTag, onMove, onClose }: {
   keep: boolean
   important: boolean
   tags: string[]
@@ -23,10 +23,13 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
   nav?: RssArticleNavStateBlock | null
   /** Null where this story has no reader view */
   reader: { on: boolean; toggle: () => void } | null
+  /** Where the open web page puts its own buttons (UrlDocumentBlock) */
+  pageControlsRef: (host: HTMLElement | null) => void
   onToggleKeep: () => void
   onToggleImportant: () => void
   onToggleTag: (tag: string) => void
   onMove: () => void
+  onClose: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => {
@@ -42,7 +45,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
     return () => window.removeEventListener('keydown', escape, true)
   }, [menuOpen])
   return (
-    <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-border py-2 pl-5 pr-3">
+    <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-0.5 gap-y-1 border-b border-border py-1 pl-5 pr-3">
       <IconButtonBlock className={cn(ICON_CLASS, keep && 'text-warning-vivid hover:text-warning-vivid [&_svg]:fill-warning-vivid')} icon={Bookmark} active={keep} label={keep ? 'Kept, click to unkeep' : 'Keep forever'} onClick={onToggleKeep} />
       <IconButtonBlock className={cn(ICON_CLASS, important && 'text-tone-rose-vivid hover:text-tone-rose-vivid [&_svg]:fill-tone-rose-vivid')} icon={Star} active={important} label={important ? 'Important, click to unmark' : 'Mark as important'} onClick={onToggleImportant} />
       {presetTags.length > 0 && (
@@ -52,7 +55,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
             aria-haspopup="true"
-            className={cn('inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', menuOpen && 'bg-muted text-foreground', FOCUS_RING_CLASS_BLOCK)}
+            className={cn('inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', menuOpen && 'bg-muted text-foreground', FOCUS_RING_CLASS_BLOCK)}
           >
             <Tag className="h-4 w-4" /> Tag
           </button>
@@ -81,6 +84,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
         </div>
       )}
       <div className="ml-auto flex items-center gap-0.5">
+      <span ref={pageControlsRef} className="flex items-center gap-0.5" />
       {nav && (
         <>
           <IconButtonBlock className={ICON_CLASS} icon={ChevronLeft} label="Previous article (← / K / P)" disabled={!nav.hasPrev} onClick={nav.goPrev} />
@@ -91,12 +95,13 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
       )}
       {reader && <IconButtonBlock className={ICON_CLASS} icon={reader.on ? Globe : BookOpen} label={reader.on ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'} onClick={reader.toggle} />}
       <IconButtonBlock className={ICON_CLASS} icon={FolderInput} label="Move to vault folder" onClick={onMove} />
+      <IconButtonBlock className={ICON_CLASS} icon={X} label="Close (Esc)" onClick={onClose} />
       </div>
     </div>
   )
 }
 
-/** Never more than 58% of the height: a long list of points scrolls in its own
+/** Kept low, so the page under it starts high. Never more than 58% of the height: a long list of points scrolls in its own
  *  part, and the notes stay in view under it. */
 export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors, onToggleTag, pointsOpen, onTogglePoints, below }: {
   item: RssFeedItemBlock
@@ -115,9 +120,10 @@ export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors,
   const shown = pointsOpen ? points : points.slice(0, 1)
   return (
     <div className="flex max-h-[58%] shrink-0 flex-col border-b border-border">
-      <div ref={scrollRef} className="min-h-0 overflow-y-auto px-7 pb-6 pt-5 [&>*]:max-w-[720px] [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]">
-        <h2 className="text-balance text-heading font-bold leading-snug tracking-tight">{item.title || '(Untitled)'}</h2>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-body text-muted-foreground">
+      <div ref={scrollRef} className="min-h-0 overflow-y-auto px-7 pb-3 pt-2.5 [&>*]:max-w-[720px] [mask-image:linear-gradient(to_bottom,black_calc(100%-12px),transparent)]">
+        {/* As wide as the page: a title that wraps pushes the story down */}
+        <h2 className="!max-w-none text-pretty text-heading font-bold leading-snug tracking-tight">{item.title || '(Untitled)'}</h2>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
           <span className="tabular-nums">{[sourceLabel, item.pubDate && rssTimeTextBlock(item.pubDate)].filter(Boolean).join(', ')}</span>
           {tags.map(tag => (
             <span
@@ -135,7 +141,7 @@ export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors,
         </div>
         {points.length > 0 && (
           <>
-            <div className="mt-4 flex h-7 items-center gap-2 text-body text-muted-foreground">
+            <div className="mt-2 flex h-7 items-center gap-2 text-body text-muted-foreground">
               <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1.5 py-0.5 text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary?.model || 'AI'}`}>AI read</span>
               <span className="min-w-0 flex-1 truncate tabular-nums">{points.length} {points.length === 1 ? 'point' : 'points'}</span>
               {points.length > 1 && (
@@ -153,7 +159,7 @@ export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors,
                 </button>
               )}
             </div>
-            <ul className="mt-1.5 list-disc space-y-2 pl-[18px] text-title font-normal leading-normal text-foreground/90 marker:text-tone-violet-vivid">
+            <ul className="mt-1 list-disc space-y-1.5 pl-[18px] text-title font-normal leading-normal text-foreground/90 marker:text-tone-violet-vivid">
               {shown.map(point => <li key={point}>{point}</li>)}
             </ul>
           </>

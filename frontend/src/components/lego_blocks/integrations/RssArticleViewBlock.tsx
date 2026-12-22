@@ -147,6 +147,8 @@ export default function RssArticleViewBlock({
   }, [item.link])
   const onPageLoaded = useCallback(() => { forgetSiteCheckBlock(item.link) }, [item.link])
   const [tagMenuOpen, setTagMenuOpen] = useState(false)
+  // Reading: the page's buttons are drawn in the bar over the story, not in a bar of their own
+  const [pageControlsHost, setPageControlsHost] = useState<HTMLElement | null>(null)
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const [tags, setTags] = useState<string[]>(item.tags ?? [])
@@ -336,7 +338,9 @@ export default function RssArticleViewBlock({
           onToggleKeep={toggleKeep}
           onToggleImportant={toggleImportant}
           onToggleTag={toggleTag}
+          pageControlsRef={setPageControlsHost}
           onMove={() => { setShowMoveDialog(true); setMoveError(null) }}
+          onClose={onClose}
         />
       )}
       {reading && (
@@ -584,6 +588,7 @@ export default function RssArticleViewBlock({
           showCloseButton={!isIos}
           hideHeader={hideUrlBar}
           roomy={reading}
+          controlsHost={reading ? pageControlsHost : undefined}
           suspended={suspended}
           scrollerRef={articleScrollerRef}
           onCheckUnfinished={onCheckUnfinished}
