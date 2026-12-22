@@ -7,7 +7,6 @@ import SyncRefreshButtonBlock from '@/components/lego_blocks/units/SyncRefreshBu
 import NavigationHistoryButtonsBlock from '@/components/lego_blocks/units/ui/NavigationHistoryButtonsBlock'
 import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChromeButtonBlock'
 import { type SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { SearchNavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { type Location } from 'react-router-dom'
@@ -248,7 +247,7 @@ export default function AppTopBarBlock({
             aria-label="Open quick search"
             title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}
           >
-            <SearchNavIcon className="h-3.5 w-3.5" />
+            <APP_ICONS.search className="h-3.5 w-3.5" />
           </button>
 
           <SyncRefreshButtonBlock
