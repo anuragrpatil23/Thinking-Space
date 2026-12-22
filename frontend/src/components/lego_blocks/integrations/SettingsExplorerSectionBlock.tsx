@@ -18,7 +18,6 @@ export default function SettingsExplorerSectionBlock({
   onAddExplorerColorRule,
   onExplorerIconStyleChange,
   onExplorerSelectedColorChange,
-  onLoadLegacyExplorerColorRules,
   onRemoveExplorerColorRule,
   onResetExplorerColorRules,
   onSaveExplorerColorRules,
@@ -33,7 +32,6 @@ export default function SettingsExplorerSectionBlock({
   onAddExplorerColorRule: () => void
   onExplorerIconStyleChange: (nextStyle: ExplorerIconStyleBlock) => void
   onExplorerSelectedColorChange: (nextColor: string) => void
-  onLoadLegacyExplorerColorRules: () => void
   onRemoveExplorerColorRule: (ruleId: string) => void
   onResetExplorerColorRules: () => void
   onSaveExplorerColorRules: () => Promise<void>
@@ -167,13 +165,6 @@ export default function SettingsExplorerSectionBlock({
           onClick={onAddExplorerColorRule}
         >
           Add Rule
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onLoadLegacyExplorerColorRules}
-        >
-          Load Legacy Preset
         </Button>
         <Button
           type="button"

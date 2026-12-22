@@ -1,4 +1,5 @@
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getNodesByRecordKind } from '@/services/lego_blocks/integrations/dbBlock'
 import {
   createNote,
   parseNote,
@@ -12,7 +13,22 @@ import { todayIsoDate } from '@/services/lego_blocks/units/memorizedSessionsBloc
 // it down into an integration of its own.
 import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
-export const DAILY_INSIGHTS_FOLDER = 'lifeblood_systems/sfdl/insights'
+/** Where the first insights note goes. After that they stay where the person keeps them. */
+export const DAILY_INSIGHTS_FOLDER = 'insights'
+
+const INSIGHTS_FILE = /^\d{4}-\d{2}-\d{2}-insights\.md$/
+
+/** That day's own note if there is one, else beside the newest one, so moving the folder is all it takes to choose it. */
+export function dailyInsightsPathBlock(existing: string[], filename: string): string {
+  const notes = existing
+    .map(path => ({ path, name: path.slice(path.lastIndexOf('/') + 1) }))
+    .filter(note => INSIGHTS_FILE.test(note.name))
+    .sort((a, b) => b.name.localeCompare(a.name) || a.path.localeCompare(b.path))
+  const sameDay = notes.find(note => note.name === filename)
+  if (sameDay) return sameDay.path
+  if (notes.length === 0) return `${DAILY_INSIGHTS_FOLDER}/${filename}`
+  return notes[0].path.slice(0, -notes[0].name.length) + filename
+}
 
 export interface DailyInsightInput {
   insights: string[]
@@ -92,9 +108,8 @@ export async function logDailyInsight(
 ): Promise<DailyInsightOutput> {
   const date = (params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)) ? params.date : todayIsoDate()
   const mode = params.mode ?? 'append'
-  const folder = DAILY_INSIGHTS_FOLDER
   const filename = `${date}-insights.md`
-  const outputPath = `${folder}/${filename}`
+  const outputPath = dailyInsightsPathBlock((await getNodesByRecordKind('insight')).map(node => node.filePath), filename)
   const now = new Date().toISOString()
 
   const incoming = {
@@ -105,7 +120,8 @@ export async function logDailyInsight(
     conversation: typeof params.conversation === 'string' ? params.conversation.trim() : '',
   }
 
-  await fs.mkdir(folder)
+  const folder = outputPath.slice(0, -filename.length - 1)
+  if (folder) await fs.mkdir(folder)
 
   const existed = await fs.exists(outputPath)
   let note

@@ -1,13 +1,9 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import { DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK, ExplorerFolderColorPreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import type { ExplorerFolderColorPreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
 function createExplorerColorRuleId(): string {
   return `explorer-color-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-}
-
-function createExplorerRuleKey(rule: Pick<ExplorerFolderColorPreferenceBlock, 'folderPath' | 'includeDescendants'>): string {
-  return `${normalizeExplorerFolderPathInput(rule.folderPath)}::${rule.includeDescendants ? 'all' : 'single'}`
 }
 
 function normalizeExplorerFolderPathInput(value: string): string {
@@ -78,35 +74,6 @@ export function useExplorerColorSettingsBlock({
     setError(null)
   }
 
-  const onLoadLegacyExplorerColorRules = () => {
-    setExplorerFolderColorRulesDraft((prev) => {
-      const merged = [...prev]
-      const indexByKey = new Map<string, number>()
-      merged.forEach((rule, index) => {
-        indexByKey.set(createExplorerRuleKey(rule), index)
-      })
-      DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK.forEach((preset) => {
-        const key = createExplorerRuleKey(preset)
-        const foundIndex = indexByKey.get(key)
-        if (foundIndex == null) {
-          merged.push({
-            ...preset,
-          })
-          indexByKey.set(key, merged.length - 1)
-          return
-        }
-        merged[foundIndex] = {
-          ...merged[foundIndex],
-          color: preset.color,
-        }
-      })
-      return merged
-    })
-    setExplorerRulesDirty(true)
-    setMessage('Legacy explorer color preset loaded. Save Explorer Settings to persist.')
-    setError(null)
-  }
-
   const onSaveExplorerColorRules = async () => {
     const sanitized = explorerFolderColorRulesDraft
       .map((rule) => ({
@@ -128,5 +95,5 @@ export function useExplorerColorSettingsBlock({
     }
   }
 
-  return { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onResetExplorerColorRules, onLoadLegacyExplorerColorRules, onSaveExplorerColorRules }
+  return { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onResetExplorerColorRules, onSaveExplorerColorRules }
 }

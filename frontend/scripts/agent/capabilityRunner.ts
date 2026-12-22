@@ -740,30 +740,30 @@ export function buildCLIInvokePayload(
 const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ...DRAWING_COMMAND_EXAMPLES,
   'read_note': [
-    'thinkspc read_note --path "lifeblood_systems/Understanding Myself/thoughts/2025-12-19.md"',
+    'thinkspc read_note --path "areas/Health/thoughts/2025-12-19.md"',
   ],
   'write_note': [
-    'thinkspc write_note --path "lifeblood_systems/Understanding Myself/AI Synthesis/Outputs/Answers/what-are-habits.md" --frontmatter \'{"title":"Answer - What Are Habits?"}\' --body-file ./answer.md',
+    'thinkspc write_note --path "areas/Health/AI Synthesis/Outputs/Answers/what-are-habits.md" --frontmatter \'{"title":"Answer - What Are Habits?"}\' --body-file ./answer.md',
   ],
   'patch_note_frontmatter': [
-    'thinkspc patch_note_frontmatter --path "lifeblood_systems/Understanding Myself/thoughts/2025-12-19.md" --set \'{"related_concepts":["understanding-hunger"]}\' --append_unique \'{"tags":["brain"]}\'',
+    'thinkspc patch_note_frontmatter --path "areas/Health/thoughts/2025-12-19.md" --set \'{"related_concepts":["understanding-hunger"]}\' --append_unique \'{"tags":["brain"]}\'',
   ],
   'resolve_ai_synthesis_path': [
-    'thinkspc resolve_ai_synthesis_path --domain_root "lifeblood_systems/Understanding Myself" --layer reference --synthesis_type concept --slug what-are-habits',
-    'thinkspc resolve_ai_synthesis_path --domain_root "lifeblood_systems/Understanding Myself" --layer reference --synthesis_type source_summary --source_title "The Science of Making and Breaking Habits - Huberman" --slug limbic-friction',
+    'thinkspc resolve_ai_synthesis_path --domain_root "areas/Health" --layer reference --synthesis_type concept --slug what-are-habits',
+    'thinkspc resolve_ai_synthesis_path --domain_root "areas/Health" --layer reference --synthesis_type source_summary --source_title "The Science of Making and Breaking Habits - Huberman" --slug limbic-friction',
   ],
   'create_ai_synthesis_note': [
-    'thinkspc create_ai_synthesis_note --domain_root "lifeblood_systems/Understanding Myself" --layer reference --synthesis_type concept --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "lifeblood_systems/Understanding Myself/AI Synthesis/Reference/Sources/science-of-making-and-breaking-habits.md"',
-    'thinkspc create_ai_synthesis_note --domain_root "lifeblood_systems/Understanding Myself" --layer reference --synthesis_type concept --concept_root "Habits" --concept_subpath "Formation" --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "lifeblood_systems/Understanding Myself/AI Synthesis/Reference/Sources/The Science of Making and Breaking Habits - Huberman/what-are-habits.md"',
+    'thinkspc create_ai_synthesis_note --domain_root "areas/Health" --layer reference --synthesis_type concept --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "areas/Health/AI Synthesis/Reference/Sources/science-of-making-and-breaking-habits.md"',
+    'thinkspc create_ai_synthesis_note --domain_root "areas/Health" --layer reference --synthesis_type concept --concept_root "Habits" --concept_subpath "Formation" --title "Concept - What Are Habits?" --slug what-are-habits --derived_from "areas/Health/AI Synthesis/Reference/Sources/The Science of Making and Breaking Habits - Huberman/what-are-habits.md"',
   ],
   'get_impacted_ai_synthesis_notes': [
-    'thinkspc get_impacted_ai_synthesis_notes --changed_paths "lifeblood_systems/Understanding Myself/thoughts/2025-12-19.md"',
+    'thinkspc get_impacted_ai_synthesis_notes --changed_paths "areas/Health/thoughts/2025-12-19.md"',
   ],
   'update_ai_synthesis_compile_state': [
-    'thinkspc update_ai_synthesis_compile_state --path "lifeblood_systems/Understanding Myself/AI Synthesis/Reference/Concepts/what-are-habits.md" --compile_status draft',
+    'thinkspc update_ai_synthesis_compile_state --path "areas/Health/AI Synthesis/Reference/Concepts/what-are-habits.md" --compile_status draft',
   ],
   'list_domain_ai_synthesis_health': [
-    'thinkspc list_domain_ai_synthesis_health --domain_root "lifeblood_systems/Understanding Myself"',
+    'thinkspc list_domain_ai_synthesis_health --domain_root "areas/Health"',
   ],
   'organizer.nodes.list_roots': [
     'thinkspc organizer.nodes.list_roots',

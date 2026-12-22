@@ -3,22 +3,25 @@ import excludedDirsList from '../../../../electron/src/config/vaultExcludedDirs.
 
 export const EXCLUDED_DIRS = new Set(excludedDirsList)
 
-// Directories whose children are the meaningful "section" level
-export const NESTED_ROOTS = new Set([
-  'acceleration_core', 'lifeblood_systems', 'operations',
-])
+/**
+ * The top folders that only hold projects: one with a project directly inside
+ * it (`work/garden` makes `work` a container), unless it is a project itself.
+ * Their children are the sections a person thinks in. Read from the projects
+ * the person set up, so no folder name is special to the app.
+ */
+export function projectContainerFoldersBlock(vaultRelativeRoots: string[]): Set<string> {
+  const segments = vaultRelativeRoots.filter(root => root && !root.startsWith('/')).map(root => root.split('/'))
+  const projects = new Set(segments.filter(parts => parts.length === 1).map(parts => parts[0]))
+  return new Set(segments.filter(parts => parts.length === 2 && !projects.has(parts[0])).map(parts => parts[0]))
+}
 
 /**
- * Extract the meaningful section name from a vault-relative path.
- *
- * For nested roots (acceleration_core, lifeblood_systems, operations),
- * uses the 2nd path segment (e.g. Webull, sfdl, sfw).
- * For everything else, uses the 1st segment.
- * Root-level files go into "Other".
+ * The section a vault-relative path belongs to: its top folder, or the folder
+ * below that when the top one is a container. A file at the root is "Other".
  */
-export function extractSection(relPath: string): string {
+export function extractSection(relPath: string, containers: ReadonlySet<string>): string {
   const parts = relPath.split('/')
   if (parts.length < 2) return 'Other'
-  if (NESTED_ROOTS.has(parts[0]) && parts.length >= 2) return parts[1]
+  if (containers.has(parts[0]) && parts.length > 2) return parts[1]
   return parts[0]
 }

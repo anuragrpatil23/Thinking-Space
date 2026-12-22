@@ -91,7 +91,7 @@ export default function NotificationsConfigBlock() {
             value={cfg.ntfy.topic ?? ''}
             onChange={(e) => setCfg({ ...cfg, ntfy: { ...cfg.ntfy, topic: e.target.value } })}
             onBlur={() => save({ ntfy: { ...cfg.ntfy, topic: cfg.ntfy.topic?.trim() || null } })}
-            placeholder="anurag-thinkspc-a8f3c2"
+            placeholder="my-thinkspc-a8f3c2"
           />
         </div>
         <div>

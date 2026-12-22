@@ -30,6 +30,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Page/feature orchestration must live in `frontend/src/components/orchestrators/*`.
 - Code for one person never goes in this repository's shared folders. It is a personal tab, or it is in the owner's private repository, which mirrors these same layers.
 - Public code reaches the private folder only through `frontend/src/components/lego_blocks/units/privateFolderBlock.ts` (one entry file per view, looked up on disk) or a lookup by the end of a file's name. Keep that list short: what only the private folder uses belongs in it.
+- No default, rule, example or placeholder names one person's folders (`frontend/tests/personalNames.test.ts`). Work it out from what the person already set up (their projects, where their notes already are), else make it a setting that starts empty. Comments may name them.
 - Do not create `*HelperBlock` or `*HelpersBlock` component files. Prefer concrete domain block names.
 - If logic has only one consumer, keep it local.
 - If logic is reusable, extract to a domain-specific `*Block`/`use*Block` (for example `BacklogListDomainBlock`, `MarkdownDocumentContentBlock`) instead of helper-style naming.

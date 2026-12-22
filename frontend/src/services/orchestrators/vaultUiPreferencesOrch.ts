@@ -1,7 +1,6 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   createDefaultVaultUiPreferencesBlock,
-  DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK,
   DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
   normalizeExplorerFolderColorPreferencesBlock,
   normalizeExplorerIconStyleBlock,
@@ -52,7 +51,7 @@ export type {
   NewThoughtQuickDestinationPreferenceBlock,
   VaultUiPreferencesBlock,
 }
-export { DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK }
+export { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK }
 
 async function ensurePreferencesDirOrch(): Promise<void> {
   const fs = getVaultFS()
