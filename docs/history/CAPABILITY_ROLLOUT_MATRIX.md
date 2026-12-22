@@ -39,6 +39,7 @@ Legend:
 | Format for Excalidraw | `tools.files.list_markdown`, `tools.excalidraw.preview`, `tools.excalidraw.format` | Yes | Yes | Yes |
 | PDF to Markdown | `tools.files.list_pdf`, `tools.pdf.preview`, `tools.pdf.convert` | Yes | Yes* | Yes* |
 | Transcript Cleaner | `tools.folders.list`, `tools.transcript.preview`, `tools.transcript.clean_save` | Yes | Yes | Yes |
+| Threads (conversations kept on GitHub) | `threads.open`, `threads.read`, `threads.post`, `threads.topic`, `threads.move`, `threads.settle`, `threads.channel`, `threads.work`, `threads.stop`, `threads.result` | Command line only | Yes | N/A |
 
 \* PDF conversion depends on `/api/tools/pdf-to-markdown*` availability for the active runtime.
 

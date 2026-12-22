@@ -56,6 +56,28 @@ describe('GitHub threads', () => {
     expect(asked(fetch).filter(line => !line.endsWith('/graphql'))).toEqual([])
   })
 
+  it('uses the repository chosen in Settings, drops what it read elsewhere when that changes, and still refuses a public one', async () => {
+    let repo = { owner: 'team', name: 'talks' }
+    let isPrivate = true
+    const node = { number: 1, title: 't', body: 'b', state: 'OPEN', createdAt: '2026-12-17T00:00:00Z', updatedAt: '2026-12-17T00:00:00Z', parent: null, labels: { nodes: [] }, comments: { totalCount: 0, nodes: [] } }
+    const fetch = vi.fn(async (url: string, _init: RequestInit) => new Response(JSON.stringify(url.endsWith('/graphql')
+      ? { data: { viewer: { login: 'ada' }, repository: { isPrivate, issues: { pageInfo: DONE, nodes: [node] }, places: { totalCount: 1, nodes: [node] } } } }
+      : {})))
+    const copy = copyStore()
+    const threads = createGithubThreadsBlock({ fetch, token: async () => 'github_pat_secret', copy, repo: () => repo })
+    expect((await threads.look(0, false)).ok).toBe(true)
+    expect(String(fetch.mock.calls[0][1].body)).toContain('repository(owner: \\"team\\", name: \\"talks\\"')
+    await threads.comment(1, 'hello')
+    expect(asked(fetch).slice(-1)[0]).toBe('POST https://api.github.com/repos/team/talks/issues/1/comments')
+    repo = { owner: 'team', name: 'other' }
+    expect(await threads.known()).toEqual({ ok: true, value: null })
+    expect(copy.kept).toBeNull()
+    await threads.comment(1, 'hello')
+    expect(asked(fetch).slice(-1)[0]).toBe('POST https://api.github.com/repos/team/other/issues/1/comments')
+    isPrivate = false
+    expect(await threads.look(0, true)).toMatchObject({ ok: false, problem: 'public' })
+  })
+
   it('refuses an account name that could change the address', async () => {
     const { fetch, threads } = setUp([{ body: listed('ada/other/x?') }])
     expect((await threads.comment(1, 'hello')).ok).toBe(false)

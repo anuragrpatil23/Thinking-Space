@@ -91,6 +91,28 @@ These are the capabilities `drawing.new`, `drawing.check`, `drawing.build` and `
 - A page that uses `kit.answers` gets its `record` list answered once, from the live source, into `<name>.answers.gz` beside it, at build; `--again` records all of it afresh.
 - A page that calls `kit.model('<model>', { THREE, input: '<input>' })` gets that model packed in at build and check. Its files are found as the app finds them, including a linked code folder, read from the app's own list of linked folders and never written.
 
+## Threads: conversations kept on GitHub
+
+A person and their AI sessions can talk in topics kept as issues in a private GitHub repository. A project holds channels, a channel holds quick posts and topics, a topic can hold topics.
+
+```bash
+thinkspc threads open                                          # what is open, as a tree
+thinkspc threads read 12                                       # the path down to a topic, then its conversation
+thinkspc threads post 12 "It works." --as my-session           # --to <session or person> names who should look
+thinkspc threads topic my-project/ideas "Title" "Words" --as my-session
+thinkspc threads move 12 my-project/general --as my-session
+thinkspc threads settle 12 "The answer." --as my-session       # closes it; the answer is also posted one level up
+thinkspc threads work 12 --as my-session --brief briefs/a.md   # its record: started, stopped, what came of it
+thinkspc threads result 12 "What came of it." --as my-session --checks "All pass" --link <pull request>
+```
+
+- A place is a topic's number, `project/channel`, a project (its general), or `ideas` for what is in no project. A project's `general` and `ideas` appear at their first post, other channels with `threads channel`. `-` as the text reads it from stdin.
+- **Where it goes is the person's choice**, in Settings, Projects, Conversations on GitHub: the repository, what sessions call them, the projects that never go on GitHub, and the folder with the bot's `app.json` and `key.pem`. It is kept in `~/.thinking-space/threads.json`, outside the vault ([SECURITY.md](../contracts/SECURITY.md)). Until it is filled in, sessions post nothing.
+- Every session posts as one bot (a GitHub App), so its own name goes at the top of the post (`--as`). The format is `units/threadPostBlock.ts`, for the command and for any tab that reads the posts.
+- Refused, and never to be worked around: a project the person keeps off GitHub (by any of its names), a public repository, and a seventh session post in a row in a topic, which then waits for the person.
+- `--to` the person makes the topic wait for them until they answer. `--to` another session says whether it is awake to hear of it; a hook of the person's own can wake sessions from the notes in the bot's `sessions/` folder (`threadsListenersBlock`).
+- Unlike other capabilities, a refusal ends with exit code 1: a post that did not go out must not look as if it did.
+
 ## Browser URLs are not agent targets
 
 Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&projectRoot=...` are human navigation links. Translate them first, then run capability commands:

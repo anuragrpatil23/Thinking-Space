@@ -30,6 +30,8 @@ import { homedir } from 'node:os'
 import { createDrawingToolsBlock } from '../../src/services/lego_blocks/integrations/drawingToolsBlock'
 import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
 import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
+import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
+import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
 
 interface InvokePayload {
   vaultRoot: string
@@ -275,6 +277,7 @@ export function resolveCommandShortcut(
   const sub = known(normalized) ? (args[0] && known(`${normalized}.${args[0]}`) ? 0 : -1) : args.findIndex(arg => !arg.startsWith('-') && known(`${normalized}.${arg}`))
   if (sub >= 0) return resolveCommandShortcut(`${normalized}.${args[sub]}`, [...args.slice(sub + 1), ...args.slice(0, sub)])
   if (isDrawingCapabilityBlock(normalized) && args[0] && !args[0].startsWith('-')) return { command: normalized, args: ['--name', ...args], warnings: [] }
+  if (isThreadsCapabilityBlock(normalized)) return { command: normalized, args: threadsArgsBlock(normalized, args), warnings: [] }
 
   const taskStatusShortcut: Record<string, string> = {
     done: 'done',
@@ -739,6 +742,7 @@ export function buildCLIInvokePayload(
 
 const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ...DRAWING_COMMAND_EXAMPLES,
+  ...THREADS_COMMAND_EXAMPLES,
   'read_note': [
     'thinkspc read_note --path "areas/Health/thoughts/2025-12-19.md"',
   ],
@@ -976,6 +980,7 @@ export function renderRunnerHelp(): string {
 
 const CAPABILITY_INPUT_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
   ...DRAWING_COMMAND_FIELDS,
+  ...THREADS_COMMAND_FIELDS,
   'read_note': [{ flag: 'path', required: true }],
   'write_note': [
     { flag: 'path', required: true },
@@ -1675,7 +1680,10 @@ async function main(): Promise<void> {
     }
 
     writeCLIWarnings(warnings)
-    writeOutput(await runCapabilityRunnerCommand('invoke', payload), outputFormat, 'invoke', outputVerbosity)
+    const answer = await runCapabilityRunnerCommand('invoke', payload)
+    writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
+    // a post that was refused must not look posted to the command after it
+    if (isThreadsCapabilityBlock(resolvedCommand) && asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
 
@@ -1707,6 +1715,10 @@ export async function runCapabilityRunnerCommand(
   // a drawing and a skill ask nothing of the organizer, so the vault is not read for them
   if (/^(drawing|skill)\./.test(payload.request.capability)) {
     registerDrawingToolsBlock(createDrawingToolsBlock(path.resolve(payload.vaultRoot)))
+    return invokeCapabilityOrch(payload.request, { fs })
+  }
+  if (isThreadsCapabilityBlock(payload.request.capability)) {
+    registerThreadsToolsBlock(createThreadsTools(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
   const isWrite = capabilityRequiresVaultSync(payload.request.capability)
