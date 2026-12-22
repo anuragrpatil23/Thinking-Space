@@ -17,7 +17,8 @@ import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/orchestrators/storageOrch'
 import { setRssItemAiSummaryOrch } from '@/services/orchestrators/rssFeedOrch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { readDefaultProviderBlock, resolveProviderBlock } from '@/services/lego_blocks/integrations/intelligence/providerRegistryBlock'
+import { readFeedAiReaderBlock, subscribeFeedAiReaderBlock } from '@/services/lego_blocks/integrations/feedAiReaderSettingBlock'
+import { resolveProviderBlock } from '@/services/lego_blocks/integrations/intelligence/providerRegistryBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { localDayBlock, rssTopicItemsBlock } from '@/services/lego_blocks/units/rssTopicBlock'
@@ -34,30 +35,9 @@ const LOOKBACK_DAYS = 3
 /** Articles read per pass; the next pass picks up the rest. */
 const MAX_PER_PASS = 120
 
-export interface FeedAiReaderSettingsBlock {
-  on: boolean
-}
-
 /** The provider a pass would use now: Settings → AI's default (or the first one set up). */
 export function feedAiReaderProviderOrch(): ProviderId {
   return resolveProviderBlock().id
-}
-
-/**
- * Unset: on when the app's default is the local model, otherwise off, so
- * tokens are never spent unasked. (Earlier versions stored a provider of their
- * own; anything but 'off' there means on.)
- */
-export function readFeedAiReaderOrch(): FeedAiReaderSettingsBlock {
-  const stored = getJsonStorageItem<{ on?: boolean; provider?: string }>(STORAGE_KEYS.feedAiReader, {})
-  if (typeof stored.on === 'boolean') return { on: stored.on }
-  if (stored.provider) return { on: stored.provider !== 'off' }
-  return { on: readDefaultProviderBlock() === 'openai-compat' }
-}
-
-export function writeFeedAiReaderOrch(next: FeedAiReaderSettingsBlock): void {
-  setJsonStorageItem(STORAGE_KEYS.feedAiReader, next)
-  notifyBlock()
 }
 
 export function feedAiReadAvailableOrch(): boolean {
@@ -100,6 +80,8 @@ function notifyBlock(): void {
 export function readFeedAiReadProgressOrch(): FeedAiReadProgressBlock | null {
   return progress
 }
+
+subscribeFeedAiReaderBlock(notifyBlock)
 
 export function subscribeFeedAiReadOrch(listener: () => void): () => void {
   listeners.add(listener)
@@ -208,7 +190,7 @@ export function runFeedAiNextOrch(
   force = false,
 ): Promise<FeedAiReadPassBlock | null> {
   if (running) return running
-  if (!readFeedAiReaderOrch().on || !feedAiReadAvailableOrch() || !preferences) return Promise.resolve(null)
+  if (!readFeedAiReaderBlock().on || !feedAiReadAvailableOrch() || !preferences) return Promise.resolve(null)
   const provider = feedAiReaderProviderOrch()
   const last = readLastFeedAiReadOrch()
   if (!force && last?.providerDown && last.provider === provider

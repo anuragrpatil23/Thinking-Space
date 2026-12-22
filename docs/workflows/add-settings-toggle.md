@@ -38,8 +38,13 @@
 5. Search: add a line to `SETTINGS_SEARCH_ENTRIES_BLOCK` (same file) with the row's own
    `label` (that is how a result finds and lights its row) and the other words someone
    might type for it, the old name included. `tests/settingsPages.test.ts` fails when a label has no row.
-6. Anything reading other apps' data or leaving the vault must default **off**.
-7. A key, a token or a sign-in is not a row on the page that uses it: it is on the Accounts page
+6. An agent must be able to change it too ([SECURITY.md](../contracts/SECURITY.md), "Who may
+   change a setting"). Kept by the page: an entry in `pageSettingsCatalogBlock.ts` and its read and
+   write in `pageSettingsOrch.ts`. Kept in a file: an entry in `settingsFilesBlock.ts`. A secret:
+   a line in `settingsNotForAgentsBlock.ts`. Use the row's own `page` and `label`;
+   `tests/settingsCommand.test.ts` fails when a row has none of these.
+7. Anything reading other apps' data or leaving the vault must default **off**.
+8. A key, a token or a sign-in is not a row on the page that uses it: it is on the Accounts page
    (`AiConnectionsBlock` for an AI, `AccountConnectionsBlock` for a service, a personal tab's `accounts` for a tab's own). It gets one
    `ConnectionRowBlock` (its `ConnectionMarkBlock`, one line, a status word, an arrow) that
    opens its own `ConnectionKeySheetBlock`: the key goes in `PasswordInputBlock`, Save sends

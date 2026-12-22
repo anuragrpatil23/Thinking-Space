@@ -37,6 +37,8 @@ import {
 } from './lego_blocks/codexProfileBlock';
 import { registerTabServicesIpcBlock } from './lego_blocks/tabServicesIpcBlock';
 import { registerEnginesIpcBlock } from './lego_blocks/enginesIpcBlock';
+import { registerSettingsQueueIpcBlock } from './lego_blocks/settingsQueueIpcBlock';
+import { registerVaultWritePrefsIpcBlock } from './lego_blocks/vaultWritePrefsIpcBlock';
 import { installReaderPagesBlock } from './lego_blocks/readerPagesBlock';
 import {
   addLinkedFolderBlock,
@@ -98,9 +100,7 @@ import {
 import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
 import {
-  writeVaultWritePrefForVaultBlock,
   resolveWriteAiRawEnabledBlock,
-  resolveWriteAiActivityEnabledBlock,
   migrateAiRawIntoAiActivityBlock,
 } from './lego_blocks/vaultWritePrefsPersistenceBlock';
 import {
@@ -150,6 +150,7 @@ import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock, type ScheduleRunResultBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
+  forgetNativeAiRootsBlock,
   listNativeAiSessionsBlock,
   readNativeAiSessionSinceBlock,
   readNativeAiSessionPieceBlock,
@@ -1304,6 +1305,13 @@ ipcMain.handle('linkedFolders:codeRemotes', async () => {
   const remotes = await Promise.all(folders.map(folder => readLinkedFolderGitRemoteBlock(folder.path)));
   return remotes.filter((remote): remote is NonNullable<typeof remote> => remote !== null);
 });
+// -- Settings changed by an agent on this Mac (`thinkspc settings`), handed to the page (settingsQueueIpcBlock.ts) --
+registerSettingsQueueIpcBlock({
+  isAppWindow: window => myCapacitorApp.isAppWindow(window),
+  profileIdOf: contents => myCapacitorApp.getProfileIdForWebContents(contents),
+  onFilesChanged: forgetNativeAiRootsBlock,
+});
+
 // Engines: the main-process part of a personal tab, built into this copy of the app (enginesIpcBlock.ts)
 registerEnginesIpcBlock({
   isAppWindow: window => myCapacitorApp.isAppWindow(window),
@@ -1414,45 +1422,7 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
 });
 
 // -- Vault write prefs (gate what the app may write into a vault) --
-// Async getters — the settings UI reads these on mount, not on the critical
-// startup path, so no need for the sync-preload dance the vault-root uses.
-// Prefs are keyed per vault root (one vault per profile), so each profile's
-// toggle only governs its own vault. `aiRaw` runs a one-time per-vault
-// migration (existing harvested-raw dir → keep harvesting); the AI-derived
-// digests mirror is strictly opt-in with no migration. Setters validate the
-// vault root against the main-anchored authorization set like every other
-// vault-scoped handler.
-ipcMain.handle('vaultWrites:aiRaw:getPersisted', async (_event, vaultRoot?: string) => {
-  if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) return false;
-  return resolveWriteAiRawEnabledBlock(vaultRoot);
-});
-
-ipcMain.handle('vaultWrites:aiRaw:setPersisted', async (_event, enabled: boolean, vaultRoot?: string) => {
-  if (typeof enabled !== 'boolean') {
-    throw new Error('vaultWrites:aiRaw:setPersisted requires a boolean.');
-  }
-  if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) {
-    throw new Error('vaultWrites:aiRaw:setPersisted requires a vault root.');
-  }
-  assertAuthorizedVaultRootBlock(vaultRoot);
-  writeVaultWritePrefForVaultBlock(vaultRoot, { writeAiRaw: enabled });
-});
-
-ipcMain.handle('vaultWrites:aiActivity:getPersisted', async (_event, vaultRoot?: string) => {
-  if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) return false;
-  return resolveWriteAiActivityEnabledBlock(vaultRoot);
-});
-
-ipcMain.handle('vaultWrites:aiActivity:setPersisted', async (_event, enabled: boolean, vaultRoot?: string) => {
-  if (typeof enabled !== 'boolean') {
-    throw new Error('vaultWrites:aiActivity:setPersisted requires a boolean.');
-  }
-  if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) {
-    throw new Error('vaultWrites:aiActivity:setPersisted requires a vault root.');
-  }
-  assertAuthorizedVaultRootBlock(vaultRoot);
-  writeVaultWritePrefForVaultBlock(vaultRoot, { writeAiActivity: enabled });
-});
+registerVaultWritePrefsIpcBlock();
 
 // -- Claude CLI intelligence provider — shells out to `claude -p` so Pro-plan
 //    users don't get billed on the API on top of their subscription. Payload

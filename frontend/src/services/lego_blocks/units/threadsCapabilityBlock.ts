@@ -4,6 +4,8 @@
 // registered by scripts/agent/capabilityRunner.ts): they sign in as the
 // sessions' bot, whose key no page may use. A page has githubThreadsOrch.
 
+import { flagWordsBlock } from './commandLineWordsBlock'
+
 type As = { as: string }
 type Where = { where: string }
 export interface ThreadsCapabilityInputs {
@@ -76,23 +78,4 @@ export async function runThreadsCapabilityBlock(name: ThreadsCapabilityName, inp
 }
 
 /** Words without a flag, put under theirs. `-` for the text means it comes on stdin. */
-export function threadsArgsBlock(name: ThreadsCapabilityName, args: string[]): string[] {
-  const positions = THREADS_POSITIONS_BLOCK[name]
-  const out: string[] = []
-  let at = 0
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i]
-    if (arg === '-h' || arg === '--help' || arg === '--text-stdin' || arg === '--dryRun' || arg === '--dry-run' || /^--[\w-]+=/.test(arg)) { out.push(arg); continue }
-    if (/^--[\w-]+$/.test(arg)) {
-      if (i + 1 >= args.length) throw new Error(`Missing value for ${arg}`)
-      i += 1
-      out.push(`${arg}=${args[i]}`)
-      continue
-    }
-    if (at >= positions.length) throw new Error(`Too many words for ${name.replace('.', ' ')}: it takes ${positions.map(field => `<${field}>`).join(' ')}. Put quotes around each.`)
-    const field = positions[at]
-    at += 1
-    out.push(field === 'text' && arg === '-' ? '--text-stdin' : `--${field}=${arg}`)
-  }
-  return out
-}
+export const threadsArgsBlock = (name: ThreadsCapabilityName, args: string[]): string[] => flagWordsBlock(name, THREADS_POSITIONS_BLOCK[name], args, 'text')

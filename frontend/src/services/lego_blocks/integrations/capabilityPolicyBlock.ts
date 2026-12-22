@@ -40,6 +40,7 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'threads.stop',
   'threads.result',
   'threads.join',
+  'settings.set',
   'daily.log_insight',
   'write_note',
   'patch_note_frontmatter',

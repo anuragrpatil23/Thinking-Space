@@ -1,3 +1,4 @@
+import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { parseFeed } from 'feedsmith'
@@ -290,21 +291,6 @@ async function writeRssItemFileOrch(
   const fs = getVaultFS()
   const path = `${RSS_ARTICLES_DIR}/${feedId}/${itemFilenameBlock(item.id)}`
   await fs.write(path, serializeRssItemFileBlock(item, feedTitle, new Date().toISOString()))
-}
-
-// ---------------------------------------------------------------------------
-// Retention settings
-// ---------------------------------------------------------------------------
-
-export const RSS_RETENTION_DEFAULT_DAYS = 30
-
-export function getRssRetentionDaysOrch(): number {
-  const val = getJsonStorageItem<number>(STORAGE_KEYS.rssFeedRetentionDays, RSS_RETENTION_DEFAULT_DAYS)
-  return typeof val === 'number' && val > 0 ? val : RSS_RETENTION_DEFAULT_DAYS
-}
-
-export function setRssRetentionDaysOrch(days: number): void {
-  setJsonStorageItem(STORAGE_KEYS.rssFeedRetentionDays, days)
 }
 
 // ---------------------------------------------------------------------------
@@ -927,7 +913,7 @@ export async function fetchAndParseRssFeedOrch(
     sortByPubDateDesc(liveItems)
 
     // Purge old articles in the background — doesn't block the UI.
-    void purgeOldRssItemsOrch(config.id, getRssRetentionDaysOrch())
+    void purgeOldRssItemsOrch(config.id, getRssRetentionDaysBlock())
 
     // Restore the retained backlog opportunistically. The panel merges these
     // pages as they arrive, so a 1,000-item inbox remains intact without the

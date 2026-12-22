@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -30,6 +30,7 @@ import { SettingsRssSectionBlock } from '@/components/lego_blocks/integrations/S
 import { SettingsAboutSectionBlock } from '@/components/lego_blocks/integrations/SettingsAboutSectionBlock'
 import type { ComponentType } from 'react'
 import { SettingsFindResultsBlock, SettingsListHeaderBlock } from '@/components/lego_blocks/integrations/SettingsFindBlock'
+import { SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK } from '@/services/lego_blocks/units/settingsQueueApiBlock'
 import { SettingsTileBlock } from '@/components/lego_blocks/units/SettingsTileBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
 import { HOME_PAGE_CHOICES_BLOCK } from '@/services/lego_blocks/units/homePageSettingBlock'
@@ -151,6 +152,12 @@ export default function SettingsOrch({
     [query],
   )
   const searching = query.trim().length > 0
+  const [outsideChanges, setOutsideChanges] = useState(0)
+  useEffect(() => {
+    const again = () => setOutsideChanges(count => count + 1)
+    window.addEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, again)
+    return () => window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, again)
+  }, [])
   const resultCountByPage = useMemo(() => {
     const counts = new Map<string, number>()
     for (const entry of results) counts.set(entry.page, (counts.get(entry.page) ?? 0) + 1)
@@ -258,7 +265,8 @@ export default function SettingsOrch({
         <SettingsFindResultsBlock query={query} results={results} pageLabelOf={page => PAGE_LABELS.get(page) ?? page} onOpen={openResult} />
       )}
       {!searching && (
-      <>
+      // Drawn anew when an agent changed a setting: a page holds what it read, and would save it back.
+      <Fragment key={outsideChanges}>
       {header && <SettingsSectionHeaderBlock title={header.label} description={header.description} scope={header.device ? 'device' : undefined} />}
       {activeTab === 'appearance' && (
         <SettingsAppearanceSectionBlock
@@ -301,7 +309,7 @@ export default function SettingsOrch({
       {activeTab === 'navigation' && <NavRailSettingsBlock />}
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
       {activeTab === 'advanced' && <SettingsAdvancedSectionBlock schedulerSettings={schedulerSettings} onSchedulerSettingsChange={onSchedulerSettingsChange} />}
-      </>
+      </Fragment>
       )}
     </WorkspaceShellBlock>
   )

@@ -58,6 +58,9 @@ function normalizeRootOverride(value: unknown): string | null {
 
 let cachedRoots: NativeAiRootsBlock | null = null;
 
+/** The file may have been changed from outside (`thinkspc settings`): read it again when next asked. */
+export function forgetNativeAiRootsBlock(): void { cachedRoots = null; }
+
 export function readNativeAiRootsBlock(): NativeAiRootsBlock {
   if (cachedRoots) return cachedRoots;
   let overrides: Record<string, unknown> = {};

@@ -17,9 +17,11 @@ export function shownExampleTabsBlock(): string[] {
   }
 }
 
+export const writeShownExampleTabsBlock = (ids: string[]): void => setStorageItem(STORAGE_KEYS.exampleTabsShown, JSON.stringify(ids))
+
 export function setExampleTabShownBlock(id: string, shown: boolean): void {
   const others = shownExampleTabsBlock().filter(other => other !== id)
-  setStorageItem(STORAGE_KEYS.exampleTabsShown, JSON.stringify(shown ? [...others, id] : others))
+  writeShownExampleTabsBlock(shown ? [...others, id] : others)
 }
 
 // Someone new is told once, on Home, that there are examples to try. Only a first set-up asks for

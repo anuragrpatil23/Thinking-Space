@@ -58,6 +58,8 @@ export const STORAGE_KEYS = {
   aiWebsites: 'ltm-ai-websites',
   webSites: 'ltm-web-sites',
   fileActivityIgnoredPaths: 'ltm-file-activity-ignored-paths',
+  /** Set once the list above and the vault's are the same one (adoptFileActivityIgnoredPathsOrch). */
+  fileActivityIgnoredShared: 'ltm-file-activity-ignored-shared',
   aiActivityProjectMapping: 'ltm-ai-activity-project-mapping',
   aiActivitySpawnPatterns: 'ltm-ai-activity-spawn-patterns',
   aiActivityActorView: 'ltm-ai-activity-actor-view',

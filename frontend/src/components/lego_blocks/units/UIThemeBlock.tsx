@@ -8,11 +8,14 @@ import {
   applyResolvedColorModeOrch,
   setStoredUIThemeOrch,
   applyUIThemeOrch,
+  getStoredUIColorModeOrch,
+  getStoredUIThemeOrch,
   resolveColorModeBlock,
   type UIColorModeId,
   type UIResolvedColorMode,
   type UIThemeId,
 } from '@/services/orchestrators/uiThemeOrch'
+import { SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK } from '@/services/lego_blocks/units/settingsQueueApiBlock'
 import { isDarkPhaseBlock, useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 
 interface UIThemeContextValue {
@@ -68,6 +71,13 @@ export function UIThemeProviderBlock({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyResolvedColorModeOrch(resolvedColorMode)
   }, [resolvedColorMode])
+
+  // An agent on this Mac chose another look (pageSettingsOrch).
+  useEffect(() => {
+    const read = () => { setThemeIdState(getStoredUIThemeOrch()); setColorModeIdState(getStoredUIColorModeOrch()) }
+    window.addEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, read)
+    return () => window.removeEventListener(SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK, read)
+  }, [])
 
   const value = useMemo(
     () => ({

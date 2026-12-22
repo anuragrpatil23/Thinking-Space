@@ -70,6 +70,8 @@ import {
 } from '@/services/lego_blocks/integrations/fsBlock'
 import { readUserProfileOrch } from './services/orchestrators/userProfileOrch'
 import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'
+import { rereadVaultSettingsOrch } from '@/services/orchestrators/vaultSettingsRereadOrch'
 import {
   formatRuntimeErrorReportForClipboardBlock,
   formatRuntimeErrorReportsForClipboardBlock,
@@ -551,6 +553,7 @@ function App() {
     if (needsVaultSetup) return
     void initAiActivityPrefsRoamingOrch()
   }, [needsVaultSetup])
+  useEffect(() => keepSettingsInStepOrch(rereadVaultSettingsOrch), [])
 
   // After the bookmark effect above: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.
