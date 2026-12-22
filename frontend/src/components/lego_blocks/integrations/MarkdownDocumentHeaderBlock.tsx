@@ -12,6 +12,7 @@ import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
@@ -173,7 +174,7 @@ export default function MarkdownDocumentHeaderBlock({
           <div className="flex w-full min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-              <input
+              <InputBlock bare
                 ref={headerRenameInputRef}
                 type="text"
                 value={filenameDraft}
@@ -196,7 +197,7 @@ export default function MarkdownDocumentHeaderBlock({
                   }
                 }}
                 disabled={renaming || saving}
-                className="h-8 min-w-0 flex-1 appearance-none border-0 bg-transparent px-0 text-sm font-medium shadow-none outline-none ring-0 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 disabled:opacity-60"
+                className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm font-medium"
                 aria-label="File name"
               />
             ) : isEditing && canRenameInHeader ? (

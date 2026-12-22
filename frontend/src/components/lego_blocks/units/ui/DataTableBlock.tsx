@@ -464,7 +464,7 @@ export function DataTableBlock<T>({
           'border-t border-border/70',
           rowAlign === 'top' ? 'align-top' : 'align-middle',
           pinned && 'bg-card',
-          onOpen && 'cursor-pointer transition-colors focus-visible:outline-none',
+          onOpen && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
           onOpen && (pinned ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
           tone && ROW_TONE_CLASS[tone],
@@ -490,7 +490,7 @@ export function DataTableBlock<T>({
                 pad,
                 column.align === 'right' && 'text-right tabular-nums',
                 blank && 'text-muted-foreground/60',
-                onCell && 'cursor-pointer transition-colors hover:bg-muted/50',
+                onCell && 'transition-colors hover:bg-muted/50',
                 typeof column.className === 'function' ? column.className(row) : column.className,
                 pinClass(index),
               )}
@@ -541,7 +541,7 @@ export function DataTableBlock<T>({
           tabIndex: 0,
           'aria-expanded': open,
         } : {})}
-        className={cn(foldGroups && 'cursor-pointer border-t border-border/70 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
+        className={cn(foldGroups && 'border-t border-border/70 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
       >
         <td
           colSpan={labelSpan}

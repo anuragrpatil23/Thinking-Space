@@ -147,7 +147,7 @@ export function NumberGridBlock({
           row.kind === 'under' && 'pt-0 text-label italic text-muted-foreground',
           row.strong && 'font-medium',
           column.active && !tiles && 'bg-info-vivid/5',
-          onClick && 'cursor-pointer',
+          onClick && '',
           column.className,
           cell.className,
         )}
@@ -193,7 +193,7 @@ export function NumberGridBlock({
                     scope="col"
                     title={column.title}
                     onClick={column.onPick}
-                    className={cn(headCell, ALIGN[column.align ?? 'right'], rule(at), column.active && 'text-info', column.onPick && 'cursor-pointer hover:text-info', column.headerClassName)}
+                    className={cn(headCell, ALIGN[column.align ?? 'right'], rule(at), column.active && 'text-info', column.onPick && 'hover:text-info', column.headerClassName)}
                   >
                     {column.label}
                   </th>

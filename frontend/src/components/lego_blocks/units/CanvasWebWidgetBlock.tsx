@@ -116,7 +116,7 @@ export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Pro
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           flexShrink: 0,
-          cursor: 'pointer',
+          cursor: 'default',
         }}
       >
         {site.name}

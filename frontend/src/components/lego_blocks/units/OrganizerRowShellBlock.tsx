@@ -103,7 +103,7 @@ export default function OrganizerRowShellBlock({
           // before the title, so matching px on both sides just pushed the
           // whole row off its own edge.
           'relative flex min-h-[2.25rem] items-center gap-2 py-1.5 pl-1.5 pr-3 transition-colors',
-          interactive && 'cursor-pointer focus:outline-none',
+          interactive && 'focus:outline-none',
           // An open row shares the peek's surface, so header and panel read as
           // one raised block; a closed row keeps the plain hover.
           active

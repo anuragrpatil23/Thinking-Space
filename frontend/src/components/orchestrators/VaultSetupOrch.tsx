@@ -286,7 +286,7 @@ export default function VaultSetup({ onComplete }: Props) {
 
         <div className="mt-8 rounded-md border border-border/60 bg-muted/20 px-3 py-3 text-left sm:px-4">
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-foreground">
+            <summary className="text-sm font-medium text-foreground">
               Learn more
             </summary>
             <div className="mt-2 space-y-3 text-sm leading-relaxed text-muted-foreground">

@@ -127,7 +127,7 @@ export default function ExcalidrawMiniMapBlock({
       className={cn(
         'absolute right-3 z-30 rounded-lg border border-border/60 bg-background/90 p-1 shadow-sm backdrop-blur transition-opacity duration-300',
         engaged ? 'opacity-100' : 'opacity-40',
-        dragging ? 'cursor-grabbing' : 'cursor-pointer',
+        dragging ? 'cursor-grabbing' : '',
       )}
       style={{ bottom: isIosSurface ? 'calc(var(--ltm-safe-bottom, 0px) + 0.5rem)' : '0.75rem' }}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true) }}

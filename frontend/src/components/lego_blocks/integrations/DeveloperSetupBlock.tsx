@@ -151,7 +151,7 @@ export default function DeveloperSetupBlock() {
         {/* Step 2: Edit Mode */}
         <StepRow number={2} done={editModeOn} label="Turn on Edit Mode">
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-md border border-border/60 bg-background px-3 py-2.5">
+            <label className="flex items-center justify-between gap-4 rounded-md border border-border/60 bg-background px-3 py-2.5">
               <div className="space-y-0.5">
                 <div className="text-sm font-medium">Edit Mode</div>
                 <div className="text-xs text-muted-foreground">
@@ -235,7 +235,7 @@ export default function DeveloperSetupBlock() {
       </div>
 
       {/* Source path (advanced) */}
-      <details className="overflow-hidden rounded-xl border border-border/60 bg-card [&>summary]:cursor-pointer">
+      <details className="overflow-hidden rounded-xl border border-border/60 bg-card">
         <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
           Source files location
         </summary>
@@ -279,7 +279,7 @@ export default function DeveloperSetupBlock() {
 
       {/* Rebuild */}
       <details
-        className="overflow-hidden rounded-xl border border-border/60 bg-card [&>summary]:cursor-pointer"
+        className="overflow-hidden rounded-xl border border-border/60 bg-card"
         open={rebuildOpen}
         onToggle={(e) => setRebuildOpen((e.currentTarget as HTMLDetailsElement).open)}
       >

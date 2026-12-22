@@ -42,7 +42,7 @@ export default function ModelInputDetailBlock({ inputs, selection, onInput, onRo
           <p className="mb-2 text-muted-foreground">The model reads the input as these pieces, one row each. The marked piece is the row the drawing follows inside a step. Click another to follow it.</p>
           <div className="flex flex-wrap gap-1.5">
             {tokens.map((token, i) => (
-              <button key={i} type="button" aria-pressed={i === row} onClick={() => onRow(i)} title={`Row ${i + 1} of ${tokens.length}`} className={`whitespace-pre rounded-md border px-2 py-1 font-mono text-body leading-tight hover:border-primary ${i === row ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted/60 text-foreground'}`}>
+              <button key={i} type="button" aria-pressed={i === row} onClick={() => onRow(i)} title={`Row ${i + 1} of ${tokens.length}`} className={`whitespace-pre rounded-md border px-2 py-1 font-mono text-body leading-tight hover:border-primary ${i === row ? 'border-control-on bg-control-on text-white' : 'border-border bg-muted/60 text-foreground'}`}>
                 {token.trim() === '' ? (token.includes('\n') ? 'new line' : 'space') : token}
               </button>
             ))}

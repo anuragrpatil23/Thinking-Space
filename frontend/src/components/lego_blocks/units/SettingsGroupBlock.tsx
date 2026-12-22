@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Settings chrome primitives — the grouped inset list that macOS System
 // Settings and iOS Settings use: a small-caps group label OUTSIDE a single
@@ -96,7 +97,7 @@ export function SettingsRowBlock({
       {...(as === 'label' && htmlFor ? { htmlFor } : {})}
       className={cn(
         'flex gap-4 px-3.5 py-3',
-        as === 'label' && 'cursor-pointer',
+        as === 'label' && '',
         stacked ? 'flex-col' : 'items-center justify-between',
         className,
       )}
@@ -118,5 +119,4 @@ export function SettingsRowBlock({
 }
 
 /** Shared control sizing so selects/inputs in a row line up across panes. */
-export const SETTINGS_CONTROL_CLASS_BLOCK =
-  'h-8 rounded-control border border-input bg-background px-2 text-body text-foreground outline-none focus:border-ring'
+export const SETTINGS_CONTROL_CLASS_BLOCK = `${fieldClassBlock('md')} px-2`

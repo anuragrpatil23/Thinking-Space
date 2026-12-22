@@ -21,6 +21,7 @@ import {
   type DiscoveredLocalServer,
 } from '@/services/lego_blocks/units/intelligence/localServerDiscoveryBlock'
 import { setManualOpenSourceAiCredentialsBlock } from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 type ConnectionIdBlock = 'local' | 'claude-cli' | 'claude-api' | 'openai' | 'azure'
 type StatusBlock = 'ready' | 'unreachable' | 'not set' | 'saved'
@@ -104,7 +105,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
     onMessage(text)
   }
   const field = (key: keyof typeof draft, placeholder: string, opts: { secret?: boolean; label: string }) => (
-    <input
+    <InputBlock
       value={draft[key]}
       onChange={(event) => setDraft(prev => ({ ...prev, [key]: event.target.value }))}
       type={opts.secret ? 'password' : 'text'}
@@ -198,7 +199,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           </div>
           {local && Object.keys(local.details).length > 0 && (
             <details className="text-xs">
-              <summary className="cursor-pointer text-muted-foreground">Detected capabilities</summary>
+              <summary className="text-muted-foreground">Detected capabilities</summary>
               <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-micro text-muted-foreground">{JSON.stringify(local.details, null, 2)}</pre>
             </details>
           )}

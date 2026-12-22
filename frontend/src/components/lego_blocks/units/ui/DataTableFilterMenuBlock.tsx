@@ -119,12 +119,12 @@ export default function DataTableFilterMenuBlock({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
         {visible.length > 0 ? (
           <>
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-control px-1.5 py-1.5 text-body hover:bg-muted">
+            <label className="flex items-center gap-2.5 rounded-control px-1.5 py-1.5 text-body hover:bg-muted">
               <CheckboxBlock checked={allVisibleTicked} onChange={tickAll} ariaLabel={words.trim() ? 'Select all search results' : 'Select all'} />
               <span className="font-medium">{words.trim() ? '(Select all search results)' : '(Select all)'}</span>
             </label>
             {visible.map(choice => (
-              <label key={choice.value} className="flex cursor-pointer items-center gap-2.5 rounded-control px-1.5 py-1.5 text-body hover:bg-muted">
+              <label key={choice.value} className="flex items-center gap-2.5 rounded-control px-1.5 py-1.5 text-body hover:bg-muted">
                 <CheckboxBlock checked={isTicked(choice.value)} onChange={next => tick(choice.value, next)} ariaLabel={named(choice.value)} />
                 <span className={cn('min-w-0 flex-1 truncate', choice.value === '' && 'text-muted-foreground')}>{named(choice.value)}</span>
                 <span className="shrink-0 tabular-nums text-caption text-muted-foreground">{choice.count.toLocaleString()}</span>

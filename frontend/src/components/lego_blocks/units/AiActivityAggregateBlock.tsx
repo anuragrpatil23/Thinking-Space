@@ -625,7 +625,7 @@ export default function AiActivityAggregateBlock({
                 <Fragment key={r.key}>
                 <tr
                   className={cn(
-                    'cursor-pointer border-b border-border/20 transition-colors last:border-0',
+                    'border-b border-border/20 transition-colors last:border-0',
                     'hover:bg-foreground/[0.04]',
                     expandedKey === r.key && 'bg-foreground/[0.04]',
                     r.key === currentPeriodKey && 'bg-foreground/[0.06] ring-1 ring-inset ring-foreground/25',

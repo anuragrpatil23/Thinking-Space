@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
 import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
+import { fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The organizer drawer's shared chrome — the panel, its surfaces, and the small
 // parts every drawer in this tab is built from.
@@ -26,16 +27,10 @@ export const FIELD_SURFACE =
   'rounded-[10px] border border-black/[0.06] bg-black/[0.02] dark:border-white/[0.06] dark:bg-white/[0.03]'
 
 /** Text inputs and textareas. */
-export const DRAWER_INPUT = cn(
-  FIELD_SURFACE,
-  'w-full px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground/50',
-  'focus:border-black/[0.12] focus:bg-black/[0.035] dark:focus:border-white/[0.14] dark:focus:bg-white/[0.05]',
-  'disabled:opacity-60',
-)
+export const DRAWER_INPUT = cn(fieldClassBlock('lg'), 'h-auto w-full px-3 py-2 text-body')
 
-/** Selects — `appearance-none` kills the OS chevron, which was the loudest
- *  unfinished tell in the drawer; ChevronDown is drawn over it instead. */
-export const DRAWER_SELECT = cn(DRAWER_INPUT, 'cursor-pointer appearance-none pr-9')
+/** Selects: the field's frame, the arrow from themes/controls.css. */
+export const DRAWER_SELECT = cn(fieldClassBlock('lg'), 'w-full px-3 text-body')
 
 /** The one filled action in a drawer. Everything else is quiet by design. */
 export const PRIMARY_BUTTON =

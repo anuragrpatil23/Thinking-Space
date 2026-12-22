@@ -102,13 +102,13 @@ export function CalendarMonthBlock<T>({
               className={cn(
                 'flex min-h-[86px] flex-col gap-1 border-b border-r border-border/40 p-1.5 [&:nth-child(7n)]:border-r-0 max-sm:min-h-[62px]',
                 !inMonth && 'bg-muted/25',
-                onDayClick && inMonth && 'cursor-pointer hover:bg-muted/40',
+                onDayClick && inMonth && 'hover:bg-muted/40',
               )}
             >
               <span
                 className={cn(
                   'flex h-5 w-5 items-center justify-center rounded-full text-caption tabular-nums',
-                  day === today ? 'bg-foreground font-semibold text-background' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
+                  day === today ? 'bg-control-on font-semibold text-white' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
                 )}
               >
                 {date.getDate()}

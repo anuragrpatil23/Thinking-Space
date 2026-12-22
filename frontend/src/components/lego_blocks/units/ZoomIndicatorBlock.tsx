@@ -105,7 +105,7 @@ export default function ZoomIndicatorBlock({
           letterSpacing: hovered === 'reset' ? '0.06em' : 0,
           textTransform: hovered === 'reset' ? 'uppercase' : 'none',
           lineHeight: 1,
-          cursor: 'pointer',
+          cursor: 'default',
           transition: 'background 140ms ease, color 140ms ease',
           padding: 0,
         }}

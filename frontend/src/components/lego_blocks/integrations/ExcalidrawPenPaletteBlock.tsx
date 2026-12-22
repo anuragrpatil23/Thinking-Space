@@ -5,6 +5,7 @@ import type { ExcalidrawHighlighterPresetBlock } from '@/services/orchestrators/
 import type { ExcalidrawPenDefaultsBlock } from '@/services/lego_blocks/units/excalidrawPenDefaultsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 const STROKE_WIDTH_OPTIONS = [
   ...Array.from({ length: 10 }, (_, index) => Number(((index + 1) / 10).toFixed(1))),
@@ -206,7 +207,7 @@ export default function ExcalidrawPenPaletteBlock({
                 <div className="mb-2">
                   <label className="mb-1 block text-muted-foreground">Opacity</label>
                   <div className="flex items-center gap-2">
-                    <input
+                    <InputBlock
                       type="range"
                       min={1}
                       max={100}
@@ -214,13 +215,13 @@ export default function ExcalidrawPenPaletteBlock({
                       onChange={(event) => updateDefaults({ opacity: clampOpacity(Number(event.target.value) || 100) })}
                       className="h-2 w-full"
                     />
-                    <input
+                    <InputBlock
                       type="number"
                       min={1}
                       max={100}
                       value={penDefaults.opacity}
                       onChange={(event) => updateDefaults({ opacity: clampOpacity(Number(event.target.value) || 100) })}
-                      className="h-6 w-12 rounded border border-border/70 bg-background px-1 text-caption"
+                      className="h-6 w-12 px-1 text-caption"
                     />
                   </div>
                 </div>
