@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import {
   ChipBadgeBlock,
   EmptyStateBlock,
@@ -41,7 +41,7 @@ export default function BookPageBlock({
     return (
       <TabPageBlock title={loading ? 'Loading…' : 'This book is gone'}>
         {loading ? <LoadingStateBlock rows={3} /> : (
-          <EmptyStateBlock title="It is no longer in your library" description="It may have been removed here or on another device." action={{ label: 'Back to the library', icon: ArrowLeft, onClick: onBack }} />
+          <EmptyStateBlock title="It is no longer in your library" description="It may have been removed here or on another device." action={{ label: 'Back to the library', icon: APP_ICONS.back, onClick: onBack }} />
         )}
       </TabPageBlock>
     )

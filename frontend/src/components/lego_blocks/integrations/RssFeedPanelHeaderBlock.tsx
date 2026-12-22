@@ -1,7 +1,7 @@
 // The feed panel's bar: its name, what the list shows, and what can be done to it.
 
 import type { ReactNode } from 'react'
-import { ArrowLeft, Check, ChevronsDownUp, ChevronsUpDown, Layers, List, Rss, X } from 'lucide-react'
+import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -79,7 +79,7 @@ export default function RssFeedPanelHeaderBlock({
           className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
           title="Show all feeds"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <APP_ICONS.back className="h-4 w-4" />
         </button>
       )}
       {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
