@@ -17,7 +17,7 @@ import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerS
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
-import { ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
+import { FeedPage, ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
@@ -169,6 +169,7 @@ export default function AppRoutesBlock({
             {/* Vault Graph is a top-level rail destination — standalone,
                 outside the Tools shell so it carries no tools subtab bar. */}
             <Route path="/vault-graph" element={<VaultGraph />} />
+            <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
             <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
             {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
             {PERSONAL_TABS_BLOCK.map(tab => (

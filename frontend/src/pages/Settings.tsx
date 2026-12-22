@@ -42,6 +42,8 @@ export default function Settings({
       ? 'profile'
       : requestedTab === 'ai'
         ? 'ai'
+        : requestedTab === 'rss'
+          ? 'rss'
         : requestedTab === 'webull'
           ? 'webull'
         : requestedTab === 'si_research'

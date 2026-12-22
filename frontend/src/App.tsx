@@ -250,6 +250,7 @@ function App() {
     const entries = new Map<string, string>()
     entries.set('/', 'Home')
     entries.set('/tools', 'Tools')
+    entries.set('/feed', 'Feed')
     entries.set('/file-organizer', 'Thinking Organizer')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)

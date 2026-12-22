@@ -15,5 +15,6 @@ export const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Se
 
 // Heavy / rarely-used pages — lazy loaded (code-split into separate chunks)
 export const ReadingPage = lazy(() => import('@/components/orchestrators/ReadingOrch'))
+export const FeedPage = lazy(() => import('@/components/orchestrators/FeedOrch'))
 export const VaultGraph = lazy(() => import('@/pages/VaultGraph'))
 export const HomeSection = lazy(() => import('@/pages/HomeSection'))

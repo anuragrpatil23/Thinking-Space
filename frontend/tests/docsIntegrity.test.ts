@@ -71,6 +71,8 @@ describe('docs integrity', () => {
         if (/[*<>{}…]|:\d/.test(path)) continue
         // A person's own tabs exist only on their computer.
         if (path.startsWith('frontend/src/personal_extension/my-tabs')) continue
+        // Caches the checks write: a fresh copy has none yet.
+        if (path.startsWith('frontend/.cache')) continue
         if (!existsSync(join(ROOT, path))) missing.push(`${file} → ${path}`)
       }
     }
