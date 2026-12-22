@@ -69,16 +69,16 @@ Mirror durable project knowledge to organizer principles/decision records in `li
 
 ## Product Direction (Non-Negotiable)
 
-The app must be built as all three from the ground up:
+Thinking Space is a platform. Thinking Space makes it easy to think and act on things that you care about. A tab can use any service, read and write your files, and be a rich application of its own.
 
-1. **Thinking space for individuals** — fast, local, hierarchical thinking. For knowledge workers, researchers, writers, founders who arrive at "I need a better way to organize my thoughts."
-2. **Place where humans and AI work together** — thinking and AI assistance in one contextual workspace. For AI-savvy users who arrive at "AI tools are useful but disconnected from where I actually think."
-3. **AI agent management space for humans** — agent orchestration/visibility integrated with human thought workflows. For power users and multi-agent operators who arrive at "I'm running AI agents but have nowhere to manage them alongside my own thoughts."
+Humans and AI work together because everything is plain files that both can read and write.
 
-These are architecture constraints, not optional positioning variants:
-- Do not design isolated feature silos serving only one pillar.
-- Prefer shared primitives that strengthen all three.
-- Any major change must state pillar impact before implementation.
+AI agents building well is at the heart of it. The app is meant to be production grade, easy to build on, and easy for both people and AI to work with. Writing good, clean, performant, efficient and long-term maintainable code is the cornerstone.
+
+Rules this sets:
+- Files are the truth.
+- Build shared pieces in the kit, not features that serve only one use.
+- Any big change says what it makes easier to think about or act on, before it is built.
 
 ## Locked Technical Decisions
 
@@ -149,7 +149,7 @@ This file records rules, not status. What is done, in progress or next never goe
 
 ## Quality Bar
 
-Every task completion should answer: which pillar(s) improved, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
+Every task completion should answer: what it makes easier to think about or act on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
 ## Shipping
 
