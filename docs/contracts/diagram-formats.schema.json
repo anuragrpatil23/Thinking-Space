@@ -135,6 +135,9 @@
     "log_ratio",
     "product",
     "scale",
+    "minus",
+    "ratio",
+    "limited",
     "given"
    ]
   },
@@ -2083,8 +2086,14 @@
        "over": {
         "enum": [
          "words",
-         "attempts"
-        ]
+         "attempts",
+         "all_words"
+        ],
+        "description": "What a combine folds: each attempt's words, the attempts, or every word of every attempt together."
+       },
+       "limit": {
+        "type": "number",
+        "description": "How far from 1 a limited mark lets its ratio count, between 0 and 1. A limited mark has to have it, and no other part may."
        },
        "how": {
         "enum": [
@@ -2376,7 +2385,7 @@
     "parts",
     "steps"
    ],
-   "description": "<method>.method.yaml: how one training step goes, as a list of parts. Described as at Thinking Space c1fd8d27. The format is being extended for training runs; its new parts are added here first, at the place marked in docs/contracts/DIAGRAM-FORMATS.md."
+   "description": "<method>.method.yaml: how one training step goes, or several in a row, as a list of parts. A new part, rule or field is added here first (docs/contracts/DIAGRAM-FORMATS.md)."
   },
   "method_values": {
    "type": "object",

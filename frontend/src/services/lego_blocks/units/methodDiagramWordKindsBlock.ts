@@ -1,17 +1,18 @@
 // The eleven kinds of part a method drawn on words has, each as one registry entry: what it gives and reads,
 // its size, its drawing, its card and its numbers. The four kinds laid out on the words (text, chances, pick,
 // mark) share one drawing, so a word is in the same place in every one. Pure.
-import type { MethodGivesBlock, MethodPartBlock, MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import { methodLimitedBlock, type MethodGivesBlock, type MethodPartBlock, type MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
 import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
 import {
-  methodChanceBlock, methodChanceInSumBlock, methodExactBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodPartToolsBlock, methodSpreadBlock,
+  methodChanceBlock, methodChanceInSumBlock, methodExactBlock, methodLimitsBlock, methodLogFloorBlock, methodMarkBlock, methodNumberBlock, methodPairBlock, methodPartToolsBlock, methodRangeBlock,
+  methodRatioTopBlock, methodSpreadBlock,
   methodStepDigitsBlock, methodWordBlock, roleOfAuthorBlock, roleOfChancesBlock,
   type MethodPartContextBlock, type MethodPartKindBlock, type MethodPartSizingBlock, type MethodShapeBlock,
 } from './methodDiagramPartsBlock'
 
 type V3 = ModelDiagramVec3Block
 type Col = ModelDiagramColBlock
-const { CELL, BAR, LINE, MAX_LABEL, fmt, nameOf, wordRows, numbersOf, biggest, peak, roleColour, questionField } = methodPartToolsBlock
+const { CELL, BAR, LINE, MAX_LABEL, fmt, nameOf, wordRows, numbersOf, biggest, peak, roleColour, questionField, originOf } = methodPartToolsBlock
 const GRID = 0.95
 /** How far apart the two bars stand where a number is drawn beside an earlier one. */
 const PAIR = 4.6
@@ -37,7 +38,7 @@ const sizeOnWords = (_: MethodPartBlock, c: Sized): MethodShapeBlock => ({ w: c.
 const sizeQuestion = (_: MethodPartBlock, c: Sized): MethodShapeBlock => { const f = questionField(c); return f ? { w: f.w, h: f.h } : { w: c.field.w, h: 2 * LINE } }
 const sizeModel = (): MethodShapeBlock => ({ w: 12, h: 14 })
 const sizeUpdate = (part: MethodPartBlock, c: Sized): MethodShapeBlock => { const g = c.values?.parts[part.id] as MethodUpdateValuesBlock | undefined; return { w: 3 * GRID * (g?.before[0].length ?? 8) + 2 * GRID_GAP, h: GRID * (g?.before.length ?? 16) } }
-const sizeNumbers = (part: MethodPartBlock, c: Sized): MethodShapeBlock => { const n = part.kind === 'combine' && part.over === 'attempts' ? 1 : c.values?.attempts.length ?? 1; return { w: Math.max(6, n * 2 * (part.beside ? PAIR : 2)), h: 9 } }
+const sizeNumbers = (part: MethodPartBlock, c: Sized): MethodShapeBlock => { const n = part.kind === 'combine' && part.over !== 'words' ? 1 : c.values?.attempts.length ?? 1; return { w: Math.max(6, n * 2 * (part.beside ? PAIR : 2)), h: 9 } }
 
 // ---------------------------------------------------------------- drawing
 
@@ -67,10 +68,11 @@ function drawOnWords(part: MethodPartBlock, cx: number, cy: number, c: MethodPar
   const before = (part.kind === 'mark' || part.kind === 'pick') && part.beside ? wordRows(c, part.beside) : null
   // a bar's height: a chance on a log scale starts at the lowest saved chance of its word, rounded down to a power of ten
   const floor = part.scale === 'log' ? methodLogFloorBlock(part, c) : null
-  const tallOf = (v: number) => (floor !== null ? Math.max(0, 1 - Math.log10(v) / floor) : Math.abs(v) / unit)
-  const unit = part.kind === 'mark' && rows ? Math.max(biggest(rows.flat()), biggest(before?.flat() ?? [])) || 1 : 1
-  const signed = part.kind === 'mark' && Boolean([...(rows ?? []), ...(before ?? [])].some((r) => r.some((x) => x < -1e-9)))
-  const tall = rows && part.kind === 'mark' ? rows.flat().map(Math.abs).sort((a, b) => b - a)[Math.min(4, rows.flat().length - 1)] : Infinity
+  const origin = originOf(part)
+  const tallOf = (v: number) => (floor !== null ? Math.max(0, 1 - Math.log10(v) / floor) : Math.abs(v - origin) / unit)
+  const unit = origin ? methodRatioTopBlock(c) || 1 : part.kind === 'mark' && rows ? Math.max(biggest(rows.flat()), biggest(before?.flat() ?? [])) || 1 : 1
+  const signed = part.kind === 'mark' && (origin > 0 || Boolean([...(rows ?? []), ...(before ?? [])].some((r) => r.some((x) => x < -1e-9))))
+  const tall = rows && part.kind === 'mark' ? rows.flat().map((x) => Math.abs(x - origin)).sort((a, b) => b - a)[Math.min(4, rows.flat().length - 1)] : Infinity
   // an arrow reads as a change, so it is kept for a before and an after
   const joined = part.names ? 'vs' : '→'
   const chance = (p: number) => (floor !== null ? methodExactBlock(p, 2) : methodChanceBlock(p))
@@ -94,19 +96,19 @@ function drawOnWords(part: MethodPartBlock, cx: number, cy: number, c: MethodPar
       place.forEach(([, p], n) => { const hh = p * BAR; if (hh > 0.01) slab(x, y + hh / 2, 0.35, w * 0.86, hh, 0.6, ['ex', 'bg', Math.min(0.75, n * 0.18)], 1, 'bg', 0.8); y += hh })
     }
     if (!asked && rows) {
-      const v = peak(rows[cell.attempt], cell.from - a.first_marked, cell.to - a.first_marked)
+      const v = peak(rows[cell.attempt], cell.from - a.first_marked, cell.to - a.first_marked, origin)
       if (v !== null) {
         const full = signed ? BAR / 2 : BAR, hh = Math.max(0.03, tallOf(v) * full), y0 = signed ? foot + BAR / 2 : foot
-        const strength = Math.abs(v) / unit
-        const colour: Col = part.kind === 'pick' ? roleColour(roleOfChancesBlock(part, c)) : v < 0 ? ['tile', 'c4', 0.25 + 0.75 * strength] : ['tile', 'c2', 0.25 + 0.75 * strength]
+        const strength = Math.abs(v - origin) / unit, down = v < origin
+        const colour: Col = part.kind === 'pick' ? roleColour(roleOfChancesBlock(part, c)) : down ? ['tile', 'c4', 0.25 + 0.75 * strength] : ['tile', 'c2', 0.25 + 0.75 * strength]
         // beside an earlier mark, the cell is shared: grey on the left is the earlier one
-        const was = before ? peak(before[cell.attempt], cell.from - a.first_marked, cell.to - a.first_marked) : null
+        const was = before ? peak(before[cell.attempt], cell.from - a.first_marked, cell.to - a.first_marked, origin) : null
         if (was !== null) {
           const wh = Math.max(0.03, tallOf(was) * full)
-          slab(x - w * 0.22, was < 0 ? y0 - wh / 2 : y0 + wh / 2, 0.4, w * 0.4, wh, 0.7, 'muted', 1, 'bg', 0.5)
+          slab(x - w * 0.22, was < origin ? y0 - wh / 2 : y0 + wh / 2, 0.4, w * 0.4, wh, 0.7, 'muted', 1, 'bg', 0.5)
         }
-        slab(was !== null ? x + w * 0.22 : x, v < 0 ? y0 - hh / 2 : y0 + hh / 2, 0.4, was !== null ? w * 0.4 : w * 0.86, hh, 0.7, colour, 1, 'bg', 0.5)
-        if (here || Math.abs(v) >= tall) label([x, v < 0 ? y0 - hh : y0 + Math.max(hh, was !== null && was > 0 ? tallOf(was) * full : 0), 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? (was !== null ? `${chance(was)} ${joined} ${chance(v)}` : chance(v)) : was !== null ? `${methodNumberBlock(was)} ${joined} ${methodNumberBlock(v)}` : methodNumberBlock(v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
+        slab(was !== null ? x + w * 0.22 : x, down ? y0 - hh / 2 : y0 + hh / 2, 0.4, was !== null ? w * 0.4 : w * 0.86, hh, 0.7, colour, 1, 'bg', 0.5)
+        if (here || (Math.abs(v - origin) >= tall && (!origin || v !== origin))) label([x, down ? y0 - hh : y0 + Math.max(hh, was !== null && was > origin ? tallOf(was) * full : 0), 0.9], `pill${here ? ' on' : ''}`, [['', part.kind === 'pick' ? (was !== null ? `${chance(was)} ${joined} ${chance(v)}` : chance(v)) : was !== null ? `${methodMarkBlock(part, was)} ${joined} ${methodMarkBlock(part, v)}` : methodMarkBlock(part, v)]], here ? 60 : 40, { mode: 'nudge', anchor: 'bottom' })
       }
     }
     if (field.per === 1) {
@@ -119,11 +121,11 @@ function drawOnWords(part: MethodPartBlock, cx: number, cy: number, c: MethodPar
     if (part.kind === 'text') label([cx + field.ends[k].x + 2, cy + field.ends[k].y + BAR / 2, 0], a.ended === 'cut_off' ? 'or' : 'ex', [['', a.ended === 'cut_off' ? 'cut off at the limit' : 'stopped by itself']], 48, { mode: 'nudge' })
   })
   const pair = part.names ?? ['before', 'after']
-  if (before || floor !== null) label([cx, cy - field.h / 2 - 2.6, 0], '', [['', [before ? `grey is ${pair[0]}, the colour is ${pair[1]}` : '', floor !== null ? `log scale: no bar is ${methodExactBlock(10 ** floor, 1)}, a full bar is 1` : ''].filter(Boolean).join(' · ')]], 34, { mode: 'nudge' })
+  if (before || floor !== null || origin) label([cx, cy - field.h / 2 - 2.6, 0], '', [['', [before ? `grey is ${pair[0]}, the colour is ${pair[1]}` : '', floor !== null ? `log scale: no bar is ${methodExactBlock(10 ** floor, 1)}, a full bar is 1` : '', origin ? 'a bar starts at 1: red is above it, blue is below · every ratio is drawn on one scale' : ''].filter(Boolean).join(' · ')]], 34, { mode: 'nudge' })
   if (part.kind === 'text' && values.attempts[0].first_marked > 0) {
     label([cx, cy - field.h / 2 - (field.per > 1 ? 2.6 : 2.2), 0], '', [['nm', 'the pale boxes are the question, read but not marked'], ['', `the coloured ones are what the ${part.by} wrote`]], 52, { mode: 'nudge' })
   }
-  if (field.per > 1) label([cx, cy - field.h / 2 - 0.8, 0], '', [['', `each cell is ${field.per} words${rows ? ', and shows the largest of them' : ''}`]], 35, { mode: 'nudge' })
+  if (field.per > 1) label([cx, cy - field.h / 2 - 0.8, 0], '', [['', `each cell is ${field.per} words${rows ? `, and shows the ${origin ? 'one furthest from 1' : 'largest of them'}` : ''}`]], 35, { mode: 'nudge' })
 }
 
 function drawModel(part: MethodPartBlock, cx: number, cy: number, c: MethodPartContextBlock): void {
@@ -256,11 +258,24 @@ function cardPickMark(part: MethodPartBlock, c: MethodPartContextBlock): Card {
   else if (part.rule === 'log') out.push({ t: 'formula', text: `mark = ln(chance) = ln(${methodChanceInSumBlock(from[0]!)}) = ${methodNumberBlock(v)}` })
   else if (part.rule === 'log_ratio') out.push({ t: 'formula', text: `mark = ln(${methodChanceInSumBlock(from[0]!)}) − ln(${methodChanceInSumBlock(from[1]!)}) = ${methodNumberBlock(v)}` })
   else if (part.rule === 'product' || part.rule === 'scale') out.push({ t: 'formula', text: `mark = a x b = ${methodNumberBlock(v)}` })
+  else if (part.rule === 'minus') out.push({ t: 'formula', text: `mark = a − m = ${methodNumberBlock(v)}` })
+  else if (part.rule === 'ratio') out.push({ t: 'formula', text: `mark = p ÷ q = ${methodMarkBlock(part, v)}` })
+  else if (part.rule === 'limited') out.push({ t: 'formula', text: `mark = the smaller of r x a and c x a = ${methodNumberBlock(v)}` })
   else out.push({ t: 'formula', text: `mark = ${methodNumberBlock(v)}` })
   if (old) {
     const pairs = rows.flatMap((r, k) => r.map((x, n) => x - old[k][n]))
-    out.push({ t: 'sizes', lines: [`this word: ${methodNumberBlock(old[c.at.attempt][j])} ${pair[0]}, ${methodNumberBlock(v)} ${pair[1]}`, part.names ? `${fmt(pairs.filter((d) => d < 0).length)} are lower for ${pair[1]} than for ${pair[0]}, ${fmt(pairs.filter((d) => d > 0).length)} are higher` : `${fmt(pairs.filter((d) => d < 0).length)} marks went down, ${fmt(pairs.filter((d) => d > 0).length)} went up`] })
-  } else out.push({ t: 'sizes', lines: methodSpreadBlock(rows.flat()) })
+    out.push({ t: 'sizes', lines: [`this word: ${methodMarkBlock(part, old[c.at.attempt][j])} ${pair[0]}, ${methodMarkBlock(part, v)} ${pair[1]}`, part.names ? `${fmt(pairs.filter((d) => d < 0).length)} are lower for ${pair[1]} than for ${pair[0]}, ${fmt(pairs.filter((d) => d > 0).length)} are higher` : `${fmt(pairs.filter((d) => d < 0).length)} marks went down, ${fmt(pairs.filter((d) => d > 0).length)} went up`] })
+  } else if (part.rule !== 'given' && part.rule !== 'ratio') out.push({ t: 'sizes', lines: methodSpreadBlock(rows.flat()) })
+  if (part.rule === 'given' || part.rule === 'ratio' || part.rule === 'minus') out.push({ t: 'sizes', lines: methodRangeBlock(rows.flat(), (x) => methodMarkBlock(part, x), originOf(part)) })
+  if (part.rule === 'limited') {
+    const [r, m] = part.in.map((id) => wordRows(c, id)!)
+    const all = r.flatMap((xs, k) => xs.map((x, n) => methodLimitedBlock(x, m[k][n], part.limit!)))
+    const [low, high] = methodLimitsBlock(part.limit!)
+    out.push({ t: 'sizes', lines: [
+      `${fmt(all.filter((x) => x.outside).length)} of the ${fmt(all.length)} words have a ratio past the limit, below ${low} or above ${high}`,
+      `for ${fmt(all.filter((x) => x.held).length)} of those, the limit is what counts, so this number does not change if the ratio moves a little`,
+    ] })
+  }
   return out
 }
 function cardUpdate(part: MethodPartBlock, c: MethodPartContextBlock): Card {
@@ -286,7 +301,8 @@ function cardNumbers(part: MethodPartBlock, c: MethodPartContextBlock): Card {
   if (!values) return out
   const xs = numbersOf(c, part.id)
   if (xs && part.kind === 'combine') {
-    const n = part.over === 'words' ? values.attempts.map((x) => x.words.length - x.first_marked) : [values.attempts.length]
+    const words = values.attempts.map((x) => x.words.length - x.first_marked)
+    const n = part.over === 'words' ? words : [part.over === 'all_words' ? words.reduce((s, x) => s + x, 0) : values.attempts.length]
     out.push({ t: 'formula', text: xs.map((x, k) => `${part.how === 'mean' ? `sum ÷ ${fmt(n[k])}` : `sum of ${fmt(n[k])}`} = ${methodNumberBlock(x)}`).join(';  ') })
   } else if (xs && part.kind === 'standing') {
     const from = numbersOf(c, part.in[0])
@@ -308,18 +324,19 @@ function tablePickMark(part: MethodPartBlock, c: MethodPartContextBlock): Card |
   const rows = wordRows(c, part.id)
   if (!rows) return null
   const list = rows.flatMap((r, k) => r.map((v, j) => ({ v, k, j })))
+  const origin = originOf(part)
   // a low chance is what stands out in a pick; a large mark is what stands out in a mark
-  list.sort((x, y) => (part.kind === 'pick' ? x.v - y.v : Math.abs(y.v) - Math.abs(x.v)))
+  list.sort((x, y) => (part.kind === 'pick' ? x.v - y.v : Math.abs(y.v - origin) - Math.abs(x.v - origin)))
   const many = c.values.attempts.length > 1
-  const most = biggest(list.map((x) => x.v)) || 1
+  const most = biggest(list.map((x) => x.v - origin)) || 1
   return [
-    { t: 'h3', text: part.kind === 'pick' ? 'Every word, the least likely first' : 'Every word, the largest mark first' },
+    { t: 'h3', text: part.kind === 'pick' ? 'Every word, the least likely first' : `Every word, the ${origin ? 'one furthest from 1' : 'largest mark'} first` },
     { t: 'table', cls: 'pc', rows: [
       { cells: [...(many ? ['attempt'] : []), 'place', 'word', part.kind === 'pick' ? 'chance' : 'mark'] },
       ...list.slice(0, 200).map(({ v, k, j }) => {
         const a = c.values!.attempts[k], at = a.first_marked + j
-        const cells = [...(many ? [String(k + 1)] : []), String(at + 1), methodWordBlock(a.words[at]), part.kind === 'pick' ? methodChanceBlock(v) : methodNumberBlock(v)]
-        return { cells, on: k === c.at.attempt && at === c.at.word, shade: part.kind === 'mark' ? cells.map((_, n) => (n === cells.length - 1 ? Math.abs(v) / most : 0)) : undefined }
+        const cells = [...(many ? [String(k + 1)] : []), String(at + 1), methodWordBlock(a.words[at]), part.kind === 'pick' ? methodChanceBlock(v) : methodMarkBlock(part, v)]
+        return { cells, on: k === c.at.attempt && at === c.at.word, shade: part.kind === 'mark' ? cells.map((_, n) => (n === cells.length - 1 ? Math.abs(v - origin) / most : 0)) : undefined }
       }),
     ] },
   ]
@@ -353,13 +370,16 @@ export const METHOD_WORD_KINDS_BLOCK = {
       if (part.rule === 'product') return only(gives, ['words'], ['words']) === null ? null : `a product reads two numbers per word; ${said}`
       if (part.rule === 'log_ratio') return only(gives, ['words'], ['words']) === null ? null : `a log-ratio mark reads two picks; ${said}`
       if (part.rule === 'scale') return only(gives, ['words'], ['attempts']) === null ? null : `a scaled mark reads a number per word and a number per attempt; ${said}`
+      if (part.rule === 'minus') return only(gives, ['attempts'], ['words']) === null ? null : `a minus mark reads a number per attempt and a number per word, in that order; ${said}`
+      if (part.rule === 'ratio') return only(gives, ['words'], ['words']) === null ? null : `a ratio mark reads two picks; ${said}`
+      if (part.rule === 'limited') return only(gives, ['words'], ['words']) === null ? null : `a limited mark reads a ratio mark and a number per word, in that order; ${said}`
       return gives.length ? null : 'a given mark names what it was worked out from'
     },
-    card: cardPickMark, table: tablePickMark, legend: () => [['Marks ', 'the tallest bar is the largest mark; red is above 0, blue is below']],
+    card: cardPickMark, table: tablePickMark, legend: (part) => [['Marks ', 'the tallest bar is the largest mark; red is above 0, blue is below'], ...(part.rule === 'ratio' ? [['Ratios ', 'a bar starts at 1; red is above it, blue is below, all on one scale'] as [string, string]] : [])],
   },
   verdict: { ...numbers, gives: () => 'attempts', reads: (_, gives, said) => (only(gives, ['text']) === null ? null : `a verdict reads the text; ${said}`) },
   standing: { ...numbers, gives: () => 'attempts', reads: (_, gives, said) => (only(gives, ['attempts']) === null ? null : `a standing reads one number per attempt; ${said}`) },
   share: { ...numbers, gives: () => 'attempts', reads: (_, gives, said) => (only(gives, ['attempts']) === null ? null : `a share divides one number per attempt by that attempt's words; ${said}`) },
-  combine: { ...numbers, gives: (part) => (part.over === 'attempts' ? 'one' : 'attempts'), reads: (part, gives, said) => (only(gives, [part.over === 'attempts' ? 'attempts' : 'words']) === null ? null : `a combine over ${part.over} reads one number per ${part.over === 'attempts' ? 'attempt' : 'word'}; ${said}`) },
+  combine: { ...numbers, gives: (part) => (part.over === 'words' ? 'attempts' : 'one'), reads: (part, gives, said) => (only(gives, [part.over === 'attempts' ? 'attempts' : 'words']) === null ? null : `a combine over ${part.over} reads one number per ${part.over === 'attempts' ? 'attempt' : 'word'}; ${said}`) },
   update: { gives: () => 'weights', reads: (_, gives, said) => (gives.length === 1 && (gives[0] === 'one' || gives[0] === 'attempts') ? null : `an update reads the final number; ${said}`), size: sizeUpdate, draw: drawUpdate, card: cardUpdate, legend: () => [['Weights ', 'the stronger the colour, the further from 0; red is above, blue is below']] },
 } satisfies Record<string, MethodPartKindBlock>

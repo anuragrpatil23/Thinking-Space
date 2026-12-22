@@ -33,9 +33,12 @@ export type MethodPartKind = (typeof METHOD_PART_KINDS)[number]
  *  log_ratio  ln(p) - ln(q)     reads two picks, in that order
  *  product    m x n             reads two word numbers
  *  scale      m x a             reads a word number and an attempt number
+ *  minus      a - m             reads an attempt number and a word number, in that order
+ *  ratio      p / q             reads two picks, in that order
+ *  limited    min(r x m, c x m) reads a ratio mark and a word number; c is r kept between 1 - limit and 1 + limit
  *  given      saved as it is    (what the saved numbers cannot rebuild, such as a sum over the whole vocabulary)
  */
-export const METHOD_MARK_RULES = ['surprise', 'log', 'log_ratio', 'product', 'scale', 'given'] as const
+export const METHOD_MARK_RULES = ['surprise', 'log', 'log_ratio', 'product', 'scale', 'minus', 'ratio', 'limited', 'given'] as const
 export type MethodMarkRule = (typeof METHOD_MARK_RULES)[number]
 
 /** One term of a verdict: `times` multiplied by each named input of the attempt. A verdict is the sum of its terms. */
@@ -70,6 +73,8 @@ export interface MethodPartBlock {
   scale?: 'log'
   /** mark */
   rule?: MethodMarkRule
+  /** mark: how far from 1 a limited mark lets the ratio count. */
+  limit?: number
   /** verdict: what it adds up. `cut_off` (1 when the attempt was cut off, else 0) is always available as an input. */
   terms?: MethodVerdictTermBlock[]
   /** pick, mark, combine: an earlier part of the same kind, drawn beside this one (such as before the update and after it). */
@@ -77,7 +82,8 @@ export interface MethodPartBlock {
   /** What the two are called, the earlier one first. Left out, they are "before" and "after". */
   names?: [string, string]
   /** combine */
-  over?: 'words' | 'attempts'
+  /** Each attempt's words, the attempts, or every word of every attempt together. */
+  over?: 'words' | 'attempts' | 'all_words'
   how?: 'mean' | 'sum'
   /** standing: how the spread is taken (divide by n, or by n - 1), and what is added to it so it is never zero. */
   spread?: 'population' | 'sample'
@@ -224,8 +230,10 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
     if (part.side !== undefined && (part.side_of === undefined || !METHOD_SIDES.includes(part.side))) bad(at, `only a side piece has a side, and it is one of ${METHOD_SIDES.join(', ')}`)
     if (part.line !== undefined && !text(part.line)) bad(at, 'has a line whose words are missing')
     if (part.kind === 'mark' && !METHOD_MARK_RULES.includes(part.rule as MethodMarkRule)) bad(at, `has the rule "${String(part.rule)}", which is not one of ${METHOD_MARK_RULES.join(', ')}`)
-    if (part.kind === 'combine' && !(part.over === 'words' || part.over === 'attempts')) bad(at, 'has to say over: words or attempts')
+    if (part.kind === 'combine' && !(part.over === 'words' || part.over === 'attempts' || part.over === 'all_words')) bad(at, 'has to say over: words, attempts or all_words')
     if (part.kind === 'combine' && !(part.how === 'mean' || part.how === 'sum')) bad(at, 'has to say how: mean or sum')
+    const limited = part.kind === 'mark' && part.rule === 'limited'
+    if (limited ? !isNumber(part.limit) || part.limit <= 0 || part.limit >= 1 : part.limit !== undefined) bad(at, 'a limited mark, and no other part, has a limit: a number between 0 and 1')
     if (part.kind === 'standing' && !(part.spread === 'population' || part.spread === 'sample')) bad(at, 'has to say spread: population or sample')
     if (part.kind === 'update' && !(part.step === 'plain' || part.step === 'given')) bad(at, 'has to say step: plain or given')
     if (part.direction !== undefined && (part.kind !== 'update' || part.step !== 'plain' || !(part.direction === 'down' || part.direction === 'up'))) bad(at, 'only a plain update has a direction, and it is down or up')
@@ -247,12 +255,14 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
       if (!source2) { bad(at, `reads "${from}", which is not a part listed before it`); known = false } else gives.push(methodPartGivesBlock(source2))
     }
     if (known) { const problem = methodPartReadsBlock(part, gives); if (problem) bad(at, problem) }
+    if (limited && known && byId.get(part.in[0])?.rule !== 'ratio') bad(at, 'a limited mark reads a ratio mark first')
+    if (part.kind === 'mark' && part.rule === 'ratio' && known && part.in.some((id) => byId.get(id)?.kind !== 'pick')) bad(at, 'a ratio mark reads two picks')
     if (part.scale !== undefined && (part.kind !== 'pick' || part.scale !== 'log')) bad(at, 'only a pick has a scale, and it is log')
     if (part.names !== undefined && (part.beside === undefined || !Array.isArray(part.names) || part.names.length !== 2 || !part.names.every((n) => text(n)))) bad(at, 'names are two words, for a part that stands beside another')
     if (part.beside !== undefined) {
       const other = byId.get(part.beside)
       if (part.kind !== 'pick' && part.kind !== 'mark' && part.kind !== 'combine') bad(at, 'only a pick, a mark or a combine can stand beside another')
-      else if (!other || other.kind !== part.kind || (part.kind === 'pick' ? other.word !== part.word || other.scale !== part.scale : part.kind === 'mark' ? other.rule !== part.rule : other.over !== part.over || other.how !== part.how)) bad(at, `stands beside "${part.beside}", which is not an earlier part worked out the same way`)
+      else if (!other || other.kind !== part.kind || (part.kind === 'pick' ? other.word !== part.word || other.scale !== part.scale : part.kind === 'mark' ? other.rule !== part.rule || other.limit !== part.limit : other.over !== part.over || other.how !== part.how)) bad(at, `stands beside "${part.beside}", which is not an earlier part worked out the same way`)
     }
     byId.set(id, part); parts.push(part)
   }
@@ -322,6 +332,31 @@ export function parseMethodSpecBlock(source: string): MethodParseBlock<MethodSpe
   return problems.length ? { ok: false, problems } : { ok: true, value: { format: 'method', name: name!, ...(knownAs ? { known_as: knownAs } : {}), summary: summary!, parts, steps, ...(loop ? { loop } : {}), ...(rows ? { rows } : {}) } }
 }
 
+/** How many training steps the method takes, one for each update, in words: "one training step", "3 training steps". */
+export function methodTrainingStepsBlock(spec: MethodSpec): string {
+  const n = spec.parts.filter((p) => p.kind === 'update').length
+  return n > 1 ? `${n} training steps` : 'one training step'
+}
+
+/** The latest update whose changed weights reach this part, through any of the parts it reads; null when none does. */
+export function methodUpdateBeforeBlock(part: MethodPartBlock, parts: MethodPartBlock[]): MethodPartBlock | null {
+  const reached = new Set<string>(), next = [...part.in]
+  while (next.length) {
+    const id = next.pop()!
+    if (reached.has(id)) continue
+    reached.add(id)
+    next.push(...(parts.find((p) => p.id === id)?.in ?? []))
+  }
+  return parts.filter((p) => p.kind === 'update' && reached.has(p.id)).slice(-1)[0] ?? null
+}
+
+/** A limited mark: the smaller of ratio x number, and the same with the ratio kept within the limit. */
+export function methodLimitedBlock(ratio: number, number: number, limit: number): { kept: number; mark: number; outside: boolean; held: boolean } {
+  const kept = Math.min(Math.max(ratio, 1 - limit), 1 + limit)
+  // held: the limit is what counts, so the mark does not change with the ratio
+  return { kept, mark: Math.min(ratio * number, kept * number), outside: ratio !== kept, held: kept * number < ratio * number }
+}
+
 /** Two numbers agree when they differ by no more than the saved precision (6 significant digits) can explain. */
 const agrees = (a: number, b: number, scale = Math.max(Math.abs(a), Math.abs(b))) => Math.abs(a - b) <= 2e-5 * scale + 1e-9
 
@@ -382,13 +417,16 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
         }))
         continue
       }
-      const a = wordsOf(part.in[0]), b = part.rule === 'log_ratio' || part.rule === 'product' ? wordsOf(part.in[1]) : undefined
-      const factor = part.rule === 'scale' ? perAttempt(part.in[1]) : undefined
       if (part.rule === 'given') continue
+      // the word number, its second word number when the rule has one, and the attempt's number when it has that
+      const a = wordsOf(part.in[part.rule === 'minus' ? 1 : 0])
+      const b = part.rule === 'log_ratio' || part.rule === 'product' || part.rule === 'ratio' || part.rule === 'limited' ? wordsOf(part.in[1]) : undefined
+      const factor = part.rule === 'scale' ? perAttempt(part.in[1]) : part.rule === 'minus' ? perAttempt(part.in[0]) : undefined
       rows.forEach((r, k) => r.forEach((m, j) => {
         const x = a?.[k]?.[j]
         if (x === undefined) return
-        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log' ? Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : part.rule === 'product' ? x * (b?.[k]?.[j] ?? NaN) : x * (factor?.[k] ?? NaN)
+        const want = part.rule === 'surprise' ? -Math.log(x) : part.rule === 'log' ? Math.log(x) : part.rule === 'log_ratio' ? Math.log(x) - Math.log(b?.[k]?.[j] ?? NaN) : part.rule === 'product' ? x * (b?.[k]?.[j] ?? NaN)
+          : part.rule === 'minus' ? (factor?.[k] ?? NaN) - x : part.rule === 'ratio' ? x / (b?.[k]?.[j] ?? NaN) : part.rule === 'limited' ? methodLimitedBlock(x, b?.[k]?.[j] ?? NaN, part.limit!).mark : x * (factor?.[k] ?? NaN)
         if (!agrees(want, m, Math.max(1, Math.abs(want)))) bad(at, `says ${m} for word ${j + 1} of attempt ${k + 1}; its rule gives ${want.toPrecision(6)}`)
       }))
       continue
@@ -408,12 +446,20 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
           if (Math.abs(want - u.after[i][j]) > Math.abs(x) * 2 ** -22 + 1e-9) bad(at, `row ${i + 1}, column ${j + 1}: ${x} ${part.direction === 'up' ? 'plus' : 'less'} ${u.rate} x ${u.slope[i][j]} is not ${u.after[i][j]}`)
         }))
       }
+      // a step after another one starts from the weights that one left
+      const last = methodUpdateBeforeBlock(part, spec.parts)
+      const left = last ? partsIn[last.id] as Partial<MethodUpdateValuesBlock> | undefined : undefined
+      if (last && grid(left?.after)) {
+        const after = left!.after!
+        if (left!.weight !== u.weight || after.length !== u.before.length || after[0].length !== u.before[0].length) bad(at, `shows another weight, or another part of it, than ${last.id}, so it cannot be checked that it starts where ${last.id} ended`)
+        else u.before.forEach((r, i) => r.forEach((x, j) => { if (x !== after[i][j]) bad(at, `row ${i + 1}, column ${j + 1}: it starts from ${x}, but ${last.id} left ${after[i][j]}`) }))
+      }
       const from = part.in[0], saved = partsIn[from]?.value
       if (u.result && isNumber(saved) && !agrees(saved, u.result.before)) bad(at, `starts from ${u.result.before}, but ${from} is ${saved}`)
       continue
     }
     // one number per attempt, or one number
-    const wantsOne = part.kind === 'combine' && (part.over === 'attempts' || attempts.length === 1 && v.value !== undefined)
+    const wantsOne = part.kind === 'combine' && (part.over !== 'words' || attempts.length === 1 && v.value !== undefined)
     const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
     if (wantsOne ? !isNumber(v.value) : !(Array.isArray(v.attempts) && v.attempts.length === attempts.length && v.attempts.every(isNumber))) {
       bad(at, wantsOne ? 'needs its one number (value)' : 'needs one number per attempt (attempts)'); continue
@@ -423,6 +469,7 @@ export function parseMethodValuesBlock(source: string, input: string, spec: Meth
     if (part.kind === 'combine') {
       const fold = (xs: number[]) => (part.how === 'mean' ? mean(xs) : xs.reduce((s, x) => s + x, 0))
       if (part.over === 'words') want = wordsOf(part.in[0])?.map(fold) ?? null
+      else if (part.over === 'all_words') { const all = wordsOf(part.in[0]); want = all ? [fold(all.flat())] : null }
       else { const xs = perAttempt(part.in[0]); want = xs ? [fold(xs)] : null }
     } else if (part.kind === 'standing') {
       const xs = perAttempt(part.in[0])

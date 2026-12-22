@@ -1,6 +1,6 @@
-# Method diagrams: two methods, and why they are drawn as they are
+# Method diagrams: three methods, and why they are drawn as they are
 
-Part of the [key blocks reference](README.md). **Open when:** writing or changing a method file for reinforcement learning with a checker, or for a teacher that marks the student's words. A change to the code rarely needs this.
+Part of the [key blocks reference](README.md). **Open when:** writing or changing a method file for reinforcement learning with a checker, with or without a critic and a limit, or for a teacher that marks the student's words. A change to the code rarely needs this.
 
 The format and its parts are in [method-diagrams.md](method-diagrams.md). Each method below has the same wiring as a fixture in `frontend/tests/fixtures/method-diagrams/`, on made-up numbers.
 
@@ -25,3 +25,13 @@ The parts: `text` (by the student); a `model`, `chances` and `pick` for the stud
 - **The clip.** Li 2026i (arXiv 2609.37326, equation 1) clips each mark to between -1 and 1. No rule does this, so a clipped page would need a new one, in the description first.
 - **How much a few marks carry.** Ko's "update energy" (equation 3) is mark squared times one minus the sum of the student's squared chances, over the most negative marks. The share of the sum of |mark| is a different measure. A page names the one it gives and does not compare the two.
 - **Both models need the same words.** The run checks that the prompts and vocabularies match before it samples.
+
+## A critic's guess and a limit, over several steps (PPO)
+
+Fixture: `limited-ratio.method.yaml`, two such steps. Schulman 2017 (arXiv 1707.06347), on the attempts of the checker method.
+
+The parts: `text`, `verdict`, a `model` and its `pick` (the chance when written); `mark: given` for the critic's guess, which reads the model; `mark: minus` (verdict, guess). Then for each step a `pick` (the chance now, read with the changed weights after step 1), `mark: ratio`, `mark: limited`, `combine: all_words, mean`, and an `update` with `direction: up`. After the last step one more reading and its ratio are a check.
+
+- **The critic** is fixed and has no update. Its guess is `given`, because the app cannot rebuild it from what is saved.
+- **The average is over all the words**, as in verl (token-mean). The checker method divides each attempt by its length first, so its words count differently.
+- **Not drawn:** the critic's own loss and the entropy bonus (both in equation 9), verl's rescaling of the advantages, and its second limit for a negative advantage.

@@ -5,7 +5,7 @@
 // part looks like is methodDiagramPartsBlock's. Parts run left to right in the
 // order they are listed, wrap to a new row when a row is full, and are joined
 // to the parts they read. Pure.
-import type { MethodPartBlock, MethodSpec, MethodValues } from './methodDiagramFormatBlock'
+import { methodLimitedBlock, type MethodPartBlock, type MethodSpec, type MethodValues } from './methodDiagramFormatBlock'
 import type {
   ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block,
 } from './modelDiagramLayoutBlock'
@@ -29,6 +29,8 @@ export interface MethodDiagramStateBlock {
 const ROW_WIDTH = 230
 const GAP_X = 16
 const GAP_Y = 22
+/** A drawing taller than this gets wider rows, so the whole of it stays large enough to read. */
+const MOST_TALL = 440
 /** Extra space on each side of a model: its name is wider than its box. */
 const MODEL_ROOM = 14
 /** The loop's line: how far it runs outside the parts, the room for its words beside it, and its dashes. */
@@ -56,10 +58,17 @@ export function methodDiagramStopsBlock(spec: MethodSpec): { id: string; opId: s
   return spec.steps.map((s, n) => ({ id: s.id, opId: s.id, part: '', specStep: n + 1 }))
 }
 
-/** The word to start on: the one with the largest mark, so the first thing shown is something to see. */
+/** The word to start on: the one a limit changes most, in the first part where a limit counts, or else the one with the largest mark. So the first thing shown is something to see. */
 export function methodStartWordBlock(spec: MethodSpec, values: MethodValues): number {
-  const mark = spec.parts.find((p) => p.kind === 'mark')
-  const rows = mark ? values.parts[mark.id]?.words as number[][] | undefined : undefined
+  // a given mark may be about anything, so one that is worked out comes first
+  const mark = spec.parts.find((p) => p.kind === 'mark' && p.rule !== 'given') ?? spec.parts.find((p) => p.kind === 'mark')
+  const wordsOf = (id: string | undefined) => (id ? values.parts[id]?.words as number[][] | undefined : undefined)
+  // how much the limit takes off each word's number: 0 unless the limit is what counts
+  const taken = spec.parts.filter((p) => p.rule === 'limited').map((p) => {
+    const [ratio, number] = p.in.map(wordsOf)
+    return ratio?.map((r, k) => r.map((x, j) => { const y = number?.[k]?.[j] ?? 0, l = methodLimitedBlock(x, y, p.limit!); return l.held ? x * y - l.mark : 0 }))
+  })
+  const rows = taken.find((r) => r?.some((xs) => xs.some((x) => x > 0))) ?? wordsOf(mark?.id)
   let best = -1, at = values.attempts[0].first_marked, base = 0
   values.attempts.forEach((a, k) => {
     rows?.[k]?.forEach((v, j) => { if (Math.abs(v) > best) { best = Math.abs(v); at = base + a.first_marked + j } })
@@ -95,16 +104,20 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
   const sizes = new Map<string, MethodShapeBlock | null>(spec.parts.map((p) => [p.id, methodPartSizeBlock(p, { values, field, run })]))
   const placed = spec.rows ? placeMethodRowsBlock(spec, sizes) : null
   const boxes = new Map<string, { x: number; y: number; w: number; h: number; row: number }>(placed ?? [])
-  const rows: { ids: string[]; h: number }[] = []
-  let x = 0
-  for (const p of placed ? [] : spec.parts) {
-    const s = sizes.get(p.id)
-    if (!s) continue
-    const room = p.kind === 'model' ? MODEL_ROOM : 0
-    if (!rows.length || (x > 0 && x + s.w + 2 * room > ROW_WIDTH)) { rows.push({ ids: [], h: 0 }); x = 0 }
-    const row = rows[rows.length - 1]
-    boxes.set(p.id, { x: x + room + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
-    row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + 2 * room + GAP_X
+  let rows: { ids: string[]; h: number }[] = []
+  for (let wide = ROW_WIDTH; !placed; wide *= 1.2) {
+    rows = []
+    let x = 0
+    for (const p of spec.parts) {
+      const s = sizes.get(p.id)
+      if (!s) continue
+      const room = p.kind === 'model' ? MODEL_ROOM : 0
+      if (!rows.length || (x > 0 && x + s.w + 2 * room > wide)) { rows.push({ ids: [], h: 0 }); x = 0 }
+      const row = rows[rows.length - 1]
+      boxes.set(p.id, { x: x + room + s.w / 2, y: 0, w: s.w, h: s.h, row: rows.length - 1 })
+      row.ids.push(p.id); row.h = Math.max(row.h, s.h); x += s.w + 2 * room + GAP_X
+    }
+    if (rows.length <= 1 || rows.reduce((sum, r) => sum + r.h + GAP_Y, -GAP_Y) <= MOST_TALL) break
   }
   const rowY: number[] = []
   rows.forEach((r, n) => { rowY.push(n ? rowY[n - 1] - rows[n - 1].h / 2 - GAP_Y - r.h / 2 : 0); for (const id of r.ids) boxes.get(id)!.y = rowY[n] })
@@ -176,7 +189,9 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
           route.push([out, a[1], 0], [out, below, 0], [side, below, 0], [side, y, 0])
           farRight = Math.max(farRight, side)
         } else route.push([out, a[1], 0], [out, y, 0])
-        route.push([b[0] - 2 - lane, y, 0], [b[0] - 2 - lane, b[1], 0])
+        // the last turn stands clear of the attempts' names, which are just left of the words
+        const turn = b[0] - ((values?.attempts.length ?? 1) > 1 && to.w === field.w ? 5 : 2) - lane
+        route.push([turn, y, 0], [turn, b[1], 0])
       }
       route.push(b)
       for (let n = 0; n + 1 < route.length; n++) mine.push([route[n], route[n + 1]])
@@ -283,7 +298,7 @@ export function layoutMethodDiagramBlock(spec: MethodSpec, from: MethodValues | 
     const step = spec.steps[stepOf.get(part.id)!]
     // where the file places the parts the walk-through is a numbered loop, and the card says which step of how many this is
     const items: ModelDiagramCardItemBlock[] = [{ t: 'h2', text: placed ? `Step ${stepOf.get(part.id)! + 1} of ${spec.steps.length}: ${step.name ?? nameOf(part)}` : step.name ?? nameOf(part) }, { t: 'p', text: step.text }]
-    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training step went. It is not part of the training loop.' })
+    if (step.check) items.push({ t: 'note', text: 'This step is a check on how the training went. It is not part of the training loop.' })
     if (spec.loop && (part.id === spec.loop.from || step.with?.includes(spec.loop.from))) items.push({ t: 'note', text: `${spec.loop.label}. ${spec.loop.note}` })
     if (part.note) items.push({ t: 'note', text: part.note })
     // a model shown along with the step's own part still opens its page from here

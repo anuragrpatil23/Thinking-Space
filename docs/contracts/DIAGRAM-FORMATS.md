@@ -33,9 +33,9 @@ The description also says which file is which kind (`kinds.<kind>.path`), so bot
 5. **Two checkers, held equal.** `frontend/tests/helpers/diagramFormatsBlock.ts` (ours) and `scripts/diagram_formats.py` (the one the writing side runs; standard library, and PyYAML for `.yaml`) read the same keywords and say the same words. `diagramFormats.test.ts` runs both on the same documents and fails when they differ, and, where `ajv` is installed, checks ours against a full JSON Schema validator. A keyword outside the listed set is refused by both, so neither can quietly mean something else.
 6. **Do not loosen the description to make a file pass.** If a real file is refused, either the file is wrong or the format grew: decide which, and if the format grew, add the field with what it means.
 
-## The method format's marked place
+## Growing the method format
 
-`method` and `method_values` are described as the parser stood at `c1fd8d27`. The method format is being extended for training runs. Its new parts go into the description first, in `definitions.method` (new rules in `definitions.mark_rule`, new fields under `parts`), together with the parser. Until then the vault's `ppo.method.yaml` is refused by the description and by the parser alike (rules `minus`, `ratio`, `limited`; `over: all_words`; a `limit` field), and the test checks that the two agree on every method in the vault.
+A new rule goes into `definitions.mark_rule` and a new field under the `parts` of `definitions.method`, together with the parser. What the description cannot say stays with the parser: `limit` is a number to the description, and the parser asks that it lies between 0 and 1 and stands on a `limited` mark only. The test checks that the two agree on every method in the vault.
 
 ## How to run the checks
 

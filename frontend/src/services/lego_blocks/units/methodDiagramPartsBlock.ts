@@ -51,7 +51,7 @@ export function methodNumberBlock(x: number): string {
   if (x === 0) return '0'
   const a = Math.abs(x), sign = x < 0 ? '−' : ''
   if (a >= 100) return sign + fmt(Math.round(a))
-  if (a >= 0.01) return sign + a.toFixed(2)
+  if (a >= 0.1) return sign + a.toFixed(2)
   if (a >= 0.0001) return sign + a.toPrecision(2)
   return sign + power(a, 1)
 }
@@ -104,6 +104,19 @@ export function methodLogFloorBlock(part: MethodPartBlock, c: Pick<MethodPartCon
   let low = 1
   for (const p of c.parts.values()) if (p.kind === 'pick' && p.scale === 'log' && p.word === part.word) for (const row of (c.values?.parts[p.id]?.words ?? []) as number[][]) for (const x of row) if (x > 0) low = Math.min(low, x)
   return Math.min(-1, Math.floor(Math.log10(low)))
+}
+
+/** Where a mark's bars start: a ratio that has not moved is 1, every other mark that says nothing is 0. */
+const originOf = (part: MethodPartBlock) => (part.kind === 'mark' && part.rule === 'ratio' ? 1 : 0)
+/** A mark as it is written: a ratio always with three decimals, since most stay close to 1. */
+export function methodMarkBlock(part: MethodPartBlock, x: number): string {
+  return originOf(part) ? (x >= 0.001 ? x.toFixed(3) : methodNumberBlock(x)) : methodNumberBlock(x)
+}
+/** The furthest any ratio mark of the method is from 1. All of them share it, so rounding is never drawn as a full bar beside a real change. */
+export function methodRatioTopBlock(c: Pick<MethodPartContextBlock, 'values' | 'parts'>): number {
+  let top = 0
+  for (const p of c.parts.values()) if (originOf(p)) for (const row of (c.values?.parts[p.id]?.words ?? []) as number[][]) for (const x of row) top = Math.max(top, Math.abs(x - 1))
+  return top
 }
 
 /** What a part needs to draw itself. */
@@ -165,10 +178,10 @@ const numbersOf = (c: MethodPartContextBlock, id: string): number[] | null => {
   return v?.value !== undefined ? [v.value] : v?.attempts ?? null
 }
 const biggest = (xs: number[]) => xs.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
-/** The number in a cell: the furthest from zero of its words, so a peak is never averaged away. */
-const peak = (row: number[], from: number, to: number): number | null => {
+/** The number in a cell: the furthest of its words from where the bars start, so a peak is never averaged away. */
+const peak = (row: number[], from: number, to: number, origin = 0): number | null => {
   let best: number | null = null
-  for (let j = Math.max(0, from); j < to && j < row.length; j++) if (best === null || Math.abs(row[j]) > Math.abs(best)) best = row[j]
+  for (let j = Math.max(0, from); j < to && j < row.length; j++) if (best === null || Math.abs(row[j] - origin) > Math.abs(best - origin)) best = row[j]
   return best
 }
 /** The colour of the one who plays a role; the same wherever they appear. */
@@ -211,7 +224,7 @@ export interface MethodPartKindBlock {
 }
 
 /** The small shared tools of the kinds that are drawn on the words. */
-export const methodPartToolsBlock = { CELL, BAR, LINE, GAP, MAX_LABEL, fmt, power, nameOf, wordRows, numbersOf, biggest, peak, roleColour, questionField }
+export const methodPartToolsBlock = { CELL, BAR, LINE, GAP, MAX_LABEL, fmt, power, nameOf, wordRows, numbersOf, biggest, peak, roleColour, questionField, originOf }
 
 /** A number with a fixed count of significant digits, for the numbers that have to add up on the page. */
 export function methodExactBlock(x: number, digits: number): string {
@@ -235,7 +248,7 @@ export function methodStepDigitsBlock(before: number, slope: number, after: numb
 
 /** Two numbers to be compared, with the same count of decimals: enough for the smaller of them. */
 export function methodPairBlock(a: number, b: number): [string, string] {
-  const decimals = (x: number) => (x === 0 || Math.abs(x) >= 0.01 ? 2 : Math.abs(x) >= 0.0001 ? methodNumberBlock(x).split('.')[1].length : -1)
+  const decimals = (x: number) => (x === 0 || Math.abs(x) >= 0.1 ? 2 : Math.abs(x) >= 0.0001 ? methodNumberBlock(x).split('.')[1].length : -1)
   const [da, db] = [decimals(a), decimals(b)]
   if (da < 0 || db < 0) return [methodNumberBlock(a), methodNumberBlock(b)]
   const said = (x: number) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(Math.max(da, db))
@@ -267,5 +280,17 @@ export function methodSpreadBlock(marks: number[]): string[] {
   return [
     `half of it comes from ${fmt(half)} of the ${fmt(size.length)} words`,
     `${fmt(small)} ${small === 1 ? 'word is' : 'words are'} under a tenth of the average size`,
+  ]
+}
+
+/** The two ends of a limit, written without the rounding a subtraction leaves. */
+export const methodLimitsBlock = (limit: number): [string, string] => [String(Number((1 - limit).toPrecision(6))), String(Number((1 + limit).toPrecision(6)))]
+
+/** How low and how high a number per word goes, and how many lie on each side of where its bars start. */
+export function methodRangeBlock(xs: number[], write: (x: number) => string, origin = 0): string[] {
+  const [low, high] = xs.reduce(([a, b], x) => [Math.min(a, x), Math.max(b, x)], [Infinity, -Infinity])
+  return [
+    `from ${write(low)} to ${write(high)}, over all ${fmt(xs.length)} words`,
+    `${fmt(xs.filter((x) => x < origin).length)} are below ${origin}, ${fmt(xs.filter((x) => x > origin).length)} are above it`,
   ]
 }

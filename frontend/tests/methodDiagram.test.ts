@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
+import { methodTrainingStepsBlock, methodUpdateBeforeBlock, parseMethodSpecBlock, parseMethodValuesBlock, type MethodSpec, type MethodValues } from '../src/services/lego_blocks/units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../src/services/lego_blocks/units/methodDiagramLayoutBlock'
 import { methodEquationBlock, methodLongSumBlock } from '../src/services/lego_blocks/units/methodDiagramEquationBlock'
-import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
+import { methodChanceBlock, methodChanceInSumBlock, methodFieldBlock, methodLogFloorBlock, methodNumberBlock, methodPairBlock, methodRatioTopBlock, methodSpreadBlock, methodStepDigitsBlock } from '../src/services/lego_blocks/units/methodDiagramPartsBlock'
 
 const source = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/method-diagrams/${name}.method.yaml`, import.meta.url)), 'utf8')
 const spec = (name: string): MethodSpec => {
@@ -291,6 +291,114 @@ describe('a teacher marks the student\'s own words', () => {
     expect(bad('kind: mark, rule: log, in', 'kind: mark, scale: log, rule: log, in')).toContain('only a pick has a scale')
     expect(bad('names: [the student, the teacher]}\n  - {id: mark', 'names: [the student]}\n  - {id: mark')).toContain('names are two words')
     expect(bad('scale: log, in: [teacher, text]', 'in: [teacher, text]')).toContain('stands beside')
+  })
+})
+
+// Two attempts of different lengths, right and wrong, read before a first step and before a second one.
+function limitedValues() {
+  const written = [[0.5, 0.4], [0.2, 0.5, 0.8]], now2 = [[0.75, 0.44], [0.1, 0.55, 0.4]]
+  const guess = [[0.5, 0.75], [0.5, 0.25, -0.25]], score = [1, 0]
+  const advantage = guess.map((r, k) => r.map((g) => score[k] - g))
+  // 1.5 and 1.1 in the right attempt; 0.5, 1.1 and 0.5 in the wrong one, whose last word has a number above 0
+  const ratio2 = now2.map((r, k) => r.map((p, j) => p / written[k][j]))
+  const limited1 = advantage, limited2 = [[0.6, 0.275], [-0.4, -0.275, 0.125]]
+  const mean = (rows: number[][]) => rows.flat().reduce((s, x) => s + x, 0) / 5
+  return {
+    ...head,
+    attempts: [
+      { id: 'a', words: ['Q', 'x', 'y'], first_marked: 1, ended: 'stopped' },
+      { id: 'b', words: ['Q', 'x', 'y', 'z'], first_marked: 1, ended: 'stopped' },
+    ],
+    parts: {
+      verdict: { attempts: score, inputs: { right: score } }, written: { words: written }, guess: { words: guess }, advantage: { words: advantage },
+      now_1: { words: written }, ratio_1: { words: written.map((r) => r.map(() => 1)) }, limited_1: { words: limited1 }, one_1: { value: mean(limited1) },
+      update_1: { weight: 'w', shape: [4, 4], rate: 0.01, before: [[1, 2]], slope: [[10, -10]], after: [[1.1, 1.9]] },
+      now_2: { words: now2 }, ratio_2: { words: ratio2 }, limited_2: { words: limited2 }, one_2: { value: mean(limited2) },
+      update_2: { weight: 'w', shape: [4, 4], rate: 0.01, before: [[1.1, 1.9]], slope: [[-10, 10]], after: [[1, 2]] },
+    },
+  }
+}
+
+describe('a limited ratio, over more than one step', () => {
+  const card = (focus: string, t: number) => JSON.stringify(layoutMethodDiagramBlock(spec('limited-ratio'), good('limited-ratio', limitedValues()), { ...start, focus, t }).what)
+  it('adds up: the score less the guess, the ratio, the limit on each side, and one average over all the words', () => {
+    expect(problems('limited-ratio', limitedValues())).toEqual([])
+    const wrong = (path: string, change: (v: ReturnType<typeof limitedValues>) => void) => { const v = limitedValues(); change(v); expect(problems('limited-ratio', v).join()).toContain(path) }
+    wrong('parts.advantage', (v) => { v.parts.advantage.words[0][0] = -0.5 })
+    wrong('parts.ratio_2', (v) => { v.parts.ratio_2.words[0][0] = 1.2 })
+    // held by the limit, above it and below it, and past it without being held
+    wrong('parts.limited_2', (v) => { v.parts.limited_2.words[0][0] = 0.75 })
+    wrong('parts.limited_2', (v) => { v.parts.limited_2.words[1][0] = -0.25 })
+    wrong('parts.limited_2', (v) => { v.parts.limited_2.words[1][2] = 0.2 })
+    // averaging each attempt first would give another number
+    wrong('parts.one_2', (v) => { v.parts.one_2.value = ((0.6 + 0.275) / 2 + (-0.4 - 0.275 + 0.125) / 3) / 2 })
+  })
+  it('makes each step start from the weights the last one left', () => {
+    const v = limitedValues()
+    v.parts.update_2.before = [[1, 1.9]]; v.parts.update_2.after = [[0.9, 2]]
+    expect(problems('limited-ratio', v).join()).toContain('update_1 left 1.1')
+    const w = limitedValues(); w.parts.update_2.weight = 'another'
+    expect(problems('limited-ratio', w).join()).toContain('another weight')
+  })
+  it('leaves an update alone that no changed weights reach, such as one of another model', () => {
+    const parts = spec('limited-ratio').parts
+    expect(methodUpdateBeforeBlock(parts.find((p) => p.id === 'update_2')!, parts)?.id).toBe('update_1')
+    expect(methodUpdateBeforeBlock(parts.find((p) => p.id === 'update_1')!, parts)).toBeNull()
+  })
+  it('draws a ratio from 1, and a ratio of 1 as no bar even when every one in its part is 1', () => {
+    const m = spec('limited-ratio'), v = good('limited-ratio', limitedValues())
+    expect(methodRatioTopBlock({ values: v, parts: new Map(m.parts.map((p) => [p.id, p])) })).toBeCloseTo(0.5)
+    const scene = layoutMethodDiagramBlock(m, v, { ...start, focus: 'ratio_1', t: 1 })
+    expect(scene.labels.some((l) => l.parts.some(([, t]) => t.includes('a bar starts at 1')))).toBe(true)
+    expect(scene.legend.some(([k]) => k.startsWith('Ratios'))).toBe(true)
+  })
+  it('counts the words past the limit, and the ones it holds, on the card', () => {
+    expect(card('limited_2', 1)).toContain('3 of the 5 words have a ratio past the limit, below 0.8 or above 1.2')
+    expect(card('limited_2', 1)).toContain('for 2 of those')
+    expect(card('limited_1', 1)).toContain('0 of the 5 words')
+    expect(card('guess', 1)).toContain('from −0.25 to 0.75, over all 5 words')
+    expect(card('guess', 1)).not.toContain('half of it comes from')
+  })
+  it('writes each sum out with its own numbers, and says when the limit counts', () => {
+    const m = spec('limited-ratio'), v = good('limited-ratio', limitedValues()), parts = new Map(m.parts.map((p) => [p.id, p]))
+    const eq = (id: string, attempt: number, word: number) => methodEquationBlock(parts.get(id)!, { values: v, parts, at: { attempt, word }, cell: 0 }).join('\n')
+    expect(eq('advantage', 0, 2)).toContain('m = 1.00 − 0.750 = 0.25')
+    expect(eq('ratio_2', 0, 1)).toContain('r = 0.750 ÷ 0.500 = 1.500')
+    expect(eq('limited_2', 0, 1)).toContain('c = 1.2')
+    expect(eq('limited_2', 0, 1)).toContain('the second is smaller, so the limit counts: m = 0.60')
+    expect(eq('limited_2', 1, 1)).toContain('the second is smaller, so the limit counts: m = −0.40')
+    expect(eq('limited_2', 1, 3)).toContain('the first is smaller, so the limit does not count: m = 0.13')
+    expect(eq('limited_2', 1, 2)).toContain('r is inside the limit')
+    expect(eq('one_2', 0, 1)).toContain('5 words, in every attempt together')
+    expect(eq('guess', 0, 1)).toBe('')
+  })
+  it('starts on the word the limit changes most, so the limit can be seen at work', () => {
+    const m = spec('limited-ratio'), v = good('limited-ratio', limitedValues())
+    // 1.5 x 0.5 is limited to 0.6, which takes off 0.15; 0.5 x -0.5 is limited to -0.4, which also takes off 0.15; the first one wins
+    expect(methodStartWordBlock(m, v)).toBe(1)
+  })
+  it('counts its training steps from its updates', () => {
+    expect(methodTrainingStepsBlock(spec('limited-ratio'))).toBe('2 training steps')
+    expect(methodTrainingStepsBlock(spec('checker'))).toBe('one training step')
+  })
+  it('gives a long method wider rows, so the whole of it is not a tall thin strip', () => {
+    const m = spec('limited-ratio'), v = limitedValues()
+    // many attempts: more lines of words than two have, in every part
+    const many = <T>(xs: T[]): T[] => new Array(12).fill(0).flatMap(() => xs)
+    const parts = Object.fromEntries(Object.entries(v.parts as Record<string, { words?: unknown[]; attempts?: number[] }>).map(([id, p]) => [id, { ...p, ...(p.words ? { words: many(p.words) } : {}), ...(p.attempts ? { attempts: many(p.attempts) } : {}) }]))
+    const long = { ...v, attempts: many(v.attempts).map((a) => ({ ...a, words: new Array(160).fill('w') })), parts } as unknown as MethodValues
+    const tall = layoutMethodDiagramBlock(m, long, start).all, short = layoutMethodDiagramBlock(m, good('limited-ratio', v), start).all
+    expect(tall.hw).toBeGreaterThan(short.hw)
+    expect(tall.hh * 2).toBeLessThan(500)
+  })
+  it('refuses a limit where there is none, a limited mark without one, and a ratio of anything but picks', () => {
+    const bad = (from: string, to: string) => { const p = parseMethodSpecBlock(source('limited-ratio').replace(from, to)); return p.ok ? '' : JSON.stringify(p.problems) }
+    expect(bad('rule: limited, limit: 0.2, in: [ratio_1', 'rule: limited, in: [ratio_1')).toContain('has a limit')
+    expect(bad('rule: minus,', 'rule: minus, limit: 0.2,')).toContain('has a limit')
+    expect(bad('in: [ratio_1, advantage]', 'in: [advantage, ratio_1]')).toContain('reads a ratio mark first')
+    expect(bad('in: [now_1, written]', 'in: [guess, written]')).toContain('reads two picks')
+    expect(bad('in: [verdict, guess]', 'in: [guess, verdict]')).toContain('in that order')
+    expect(bad('over: all_words', 'over: everything')).toContain('all_words')
   })
 })
 
