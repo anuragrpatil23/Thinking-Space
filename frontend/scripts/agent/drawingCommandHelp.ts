@@ -11,6 +11,10 @@ export const DRAWING_COMMAND_EXAMPLES: Record<string, string[]> = {
   ],
   'drawing.build': ['thinkspc drawing build jet-engine'],
   'drawing.adopt': ['thinkspc drawing adopt transistor-3d', 'thinkspc drawing adopt "<folder>/transistor-3d.html"'],
+  'drawing.components': ['thinkspc drawing components', 'thinkspc drawing components gpt-with-lora', 'thinkspc drawing components --page "<folder>/gpt-with-lora.html"'],
+  'drawing.add': ['thinkspc drawing add gpt-block --drawing gpt-with-lora', 'thinkspc drawing add token-strip --new --drawing gpt-with-lora'],
+  'drawing.update': ['thinkspc drawing update gpt-block --drawing gpt-with-lora', 'thinkspc drawing update gpt-block --page "<folder>/gpt-with-lora.html"'],
+  'drawing.share': ['thinkspc drawing share token-strip --drawing gpt-with-lora'],
 }
 
 export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
@@ -44,5 +48,27 @@ export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; requir
   'drawing.adopt': [
     { flag: 'name', required: true, note: 'a finished page by name, or its path' },
     { flag: 'in', required: false, note: 'the folder to look in, when two pages share a name' },
+  ],
+  'drawing.components': [
+    { flag: 'name', required: false, note: 'a drawing: what it holds, and whether the shelf has newer (same as --drawing)' },
+    { flag: 'page', required: false, note: 'a finished page: the components inside it' },
+  ],
+  'drawing.add': [
+    { flag: 'name', required: true, note: 'the component, lowercase words joined by hyphens; the page calls it kit.<camelCase name>()' },
+    { flag: 'drawing', required: true, note: 'the drawing that gets its own copy' },
+    { flag: 'new', required: false, note: 'start a new component in the drawing, not shared yet ("local")' },
+    { flag: 'version', required: false, note: 'a version on the shelf; the newest unless given' },
+    { flag: 'in', required: false, note: 'which Concepts folder, when two drawings share a name' },
+  ],
+  'drawing.update': [
+    { flag: 'name', required: true, note: 'the component' },
+    { flag: 'drawing', required: false, note: "the drawing whose copy moves to the newest version" },
+    { flag: 'page', required: false, note: 'or a finished page: swaps only that block' },
+    { flag: 'force', required: false, note: 'drop a change made to the copy' },
+  ],
+  'drawing.share': [
+    { flag: 'name', required: true, note: 'the component' },
+    { flag: 'drawing', required: true, note: "the drawing whose copy goes on the shelf as the next version" },
+    { flag: 'message', required: false, note: "what changed, for the drawing kit repo's history" },
   ],
 }

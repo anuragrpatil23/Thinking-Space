@@ -29,9 +29,9 @@ export function createDrawingComponentRegistryBlock(kit: Record<string, unknown>
 
   const call = (id: string) => (options?: unknown) => fns.get(id)!(options ?? {}, scopeOf(id))
   const scopeOf = (owner: string): object => {
-    let s = scopes.get(owner)
-    if (s) return s
-    s = owner === 'page' ? kit : Object.create(kit)
+    const had = scopes.get(owner)
+    if (had) return had
+    const s: object = owner === 'page' ? kit : Object.create(kit)
     scopes.set(owner, s)
     return s
   }
