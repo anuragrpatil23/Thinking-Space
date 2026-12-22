@@ -28,14 +28,16 @@ export function TabPageBlock({
   meta,
   actions = [],
   toolbar,
+  lead,
   aside,
   onSheet = false,
+  wide = false,
   children,
 }: {
   title: string
   /** One line under the title: what this page is for ("Understand a business really well."), or a live summary. */
   description?: ReactNode
-  /** Small quiet text on the right of the title: how fresh the data is, a count. */
+  /** On the right of the title: small quiet text (how fresh the data is, a count), or the switch that changes the whole page. */
   meta?: ReactNode
   /** Everything the page can do. The bar shows what fits and puts the rest in a menu. */
   actions?: TabActionBlock[]
@@ -46,25 +48,41 @@ export function TabPageBlock({
    * (SummaryPanelBlocks). On a narrow window it moves above the content.
    */
   aside?: ReactNode
+  /**
+   * The one thing the page opens on (a chart, a timeline), when `aside` belongs beside it rather than
+   * beside the whole page: the two start on the title's line and end together, and everything else
+   * (`toolbar`, `children`) runs the full width under them. Let it stretch (`className="flex-1"`).
+   */
+  lead?: ReactNode
   /** The page is one white sheet, edge to edge, for content that brings no panels of its own (a board of tiles). */
   onSheet?: boolean
+  /** Use the whole window however wide it is, for tables of many columns. Otherwise the page stops widening at a readable size. */
+  wide?: boolean
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
+  const header = (
+    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+      <div className="min-w-0">
+        <h1 className="text-page font-bold leading-tight tracking-tight">{title}</h1>
+        {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
+      </div>
+      <div className="flex items-center gap-3 pt-1">
+        {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
+        <ActionBarBlock actions={actions} />
+      </div>
+    </header>
+  )
   const page = (
-    <div className={cn('mx-auto flex w-full max-w-[1480px] flex-col gap-4 text-body text-foreground', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="text-page font-bold leading-tight tracking-tight">{title}</h1>
-          {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
+    <div className={cn('mx-auto flex w-full flex-col gap-4 text-body text-foreground', !wide && 'max-w-[1480px]', isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]')}>
+      {lead ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)]">
+          <div className="flex min-w-0 flex-col gap-4">{header}{lead}</div>
+          {aside && <aside className="flex min-w-0 flex-col gap-4">{aside}</aside>}
         </div>
-        <div className="flex items-center gap-3 pt-1">
-          {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
-          <ActionBarBlock actions={actions} />
-        </div>
-      </header>
+      ) : header}
       {toolbar && <div className="flex flex-wrap items-center gap-2">{toolbar}</div>}
-      {aside ? (
+      {aside && !lead ? (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="flex min-w-0 flex-col gap-4">{children}</div>
           <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-none">{aside}</aside>

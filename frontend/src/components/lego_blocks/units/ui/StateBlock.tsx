@@ -64,9 +64,14 @@ export function EmptyStateBlock({
 
 /** Grey rows standing in for what is loading, so the page does not jump when it arrives.
     Should it take longer than a moment, Clawd is asleep over them (.ltm-waiting). */
-export function LoadingStateBlock({ rows = 4, label = 'Loading' }: { rows?: number; label?: string }) {
+export function LoadingStateBlock({ rows = 4, label = 'Loading', bare = false }: {
+  rows?: number
+  label?: string
+  /** Inside a panel or a window that is already there: the rows alone, with no panel of their own. */
+  bare?: boolean
+}) {
   return (
-    <div role="status" aria-label={label} className={cn('relative divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>
+    <div role="status" aria-label={label} className={cn('relative divide-y divide-border/60 overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-3 px-3.5 py-3">
           <div className="h-3 rounded-full bg-muted" style={{ width: `${38 - (index % 3) * 9}%` }} />
@@ -83,13 +88,16 @@ export function ErrorStateBlock({
   title = 'This could not be loaded',
   description,
   onRetry,
+  compact = false,
 }: {
   title?: string
   description?: ReactNode
   onRetry?: () => void
+  /** Inside a panel or a column, where the full size would shout. */
+  compact?: boolean
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 py-10 text-center">
+    <div role="alert" className={cn('flex flex-col items-center rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 text-center', compact ? 'gap-2 py-5' : 'gap-3 py-10')}>
       <APP_ICONS.error className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
