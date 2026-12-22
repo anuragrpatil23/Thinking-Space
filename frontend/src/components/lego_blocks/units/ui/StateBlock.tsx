@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
-import { Info, Inbox, RotateCw } from 'lucide-react'
+import { Info, Inbox } from 'lucide-react'
 import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
@@ -97,7 +97,7 @@ export function ErrorStateBlock({
       </div>
       {onRetry && (
         <Button type="button" size="sm" variant="outline" onClick={onRetry} className="gap-1.5">
-          <RotateCw className="h-4 w-4" />
+          <APP_ICONS.refresh className="h-4 w-4" />
           Try again
         </Button>
       )}

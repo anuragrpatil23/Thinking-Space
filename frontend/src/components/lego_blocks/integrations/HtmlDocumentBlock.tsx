@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, Minus, Plus, RotateCw, Search } from 'lucide-react'
+import { Loader2, Minus, Plus, Search } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
@@ -192,7 +193,7 @@ export default function HtmlDocumentBlock({
               <Plus className="h-3.5 w-3.5" />
             </button>
             <button type="button" className={toolButtonClassName} onClick={reload} aria-label="Reload page" title="Reload page">
-              <RotateCw className="h-3.5 w-3.5" />
+              <APP_ICONS.refresh className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

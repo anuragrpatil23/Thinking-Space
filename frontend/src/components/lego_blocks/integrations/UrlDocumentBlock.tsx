@@ -9,7 +9,8 @@ import {
   type MutableRefObject,
 } from 'react'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
-import { Check, ChevronLeft, Link2, ExternalLink, Globe, Loader2, RotateCw, X } from 'lucide-react'
+import { Check, ChevronLeft, Link2, ExternalLink, Globe, Loader2, X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/webviewShortcutRelayBlock'
 import { startWebviewMagnifierBlock } from '@/services/lego_blocks/units/webviewPinchZoomBlock'
@@ -490,7 +491,7 @@ function UrlDocumentBlock({
             className={barButton}
             title="Reload"
           >
-            <RotateCw className={barIcon} />
+            <APP_ICONS.refresh className={barIcon} />
           </button>
           <button
             type="button"
