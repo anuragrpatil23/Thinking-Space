@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import VaultGraphCanvasBlock, {
   type VaultGraphEmphasis,

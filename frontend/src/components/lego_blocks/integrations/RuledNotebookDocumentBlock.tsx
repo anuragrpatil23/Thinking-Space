@@ -1,7 +1,7 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, X } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {

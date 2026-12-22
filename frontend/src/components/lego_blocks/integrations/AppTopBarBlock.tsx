@@ -1,6 +1,6 @@
 import { lazy, Suspense, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Menu } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AppTabsBlock, { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import { describeEngineStateBlock, ENGINE_DOT_CLASS } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import SyncRefreshButtonBlock from '@/components/lego_blocks/units/SyncRefreshButtonBlock'

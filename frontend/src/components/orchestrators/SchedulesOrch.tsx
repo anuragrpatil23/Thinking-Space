@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useScheduleListBlock } from '@/components/lego_blocks/hooks/useScheduleListBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import ScheduleFormBlock from '@/components/lego_blocks/integrations/ScheduleFormBlock'

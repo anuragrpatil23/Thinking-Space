@@ -2,7 +2,7 @@
 
 import { useMemo, type KeyboardEvent } from 'react'
 import { ChevronDown, ChevronRight, FolderOpen, Rss } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import SidebarGroupHeaderBlock from '@/components/lego_blocks/units/ui/SidebarGroupHeaderBlock'
 import { rssRowIdBlock, type RssFeedGroupTreeNodeBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'

@@ -1,4 +1,4 @@
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'

@@ -1,4 +1,4 @@
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 
 /* Our own folder: a front panel with a darker tab behind it. Open, the front

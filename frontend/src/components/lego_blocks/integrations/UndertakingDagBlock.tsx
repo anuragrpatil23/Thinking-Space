@@ -1,4 +1,4 @@
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUndertakingDagBlock } from '@/components/lego_blocks/hooks/units/useUndertakingDagBlock'
 
 // The lineage view: undertakings as a layered DAG of grew_out_of edges. Each

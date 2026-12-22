@@ -1,6 +1,6 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { X, FileText, BookOpenText, ListTree } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'

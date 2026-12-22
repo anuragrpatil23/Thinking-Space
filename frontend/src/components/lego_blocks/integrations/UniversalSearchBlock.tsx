@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
 import { cn } from '@/lib/utils'
 

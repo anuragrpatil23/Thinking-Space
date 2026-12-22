@@ -1,6 +1,6 @@
 import { Suspense, type CSSProperties, type MutableRefObject } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
 import ToolsShellBlock from '@/components/lego_blocks/integrations/ToolsShellBlock'

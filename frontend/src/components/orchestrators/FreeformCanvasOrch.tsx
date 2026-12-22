@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Grip, Minimize2, Minus, Plus } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { BOARD_CENTRE_EVENT_BLOCK } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 
 // A board as a canvas, the way Freeform shows one: the board itself is the canvas.

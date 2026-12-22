@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { X, FileText } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathWithDefaultAppOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'

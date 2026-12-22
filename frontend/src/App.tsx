@@ -3,7 +3,7 @@ import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddresses
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Menu } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 // The two homes are the first screen, so they are the only pages in the entry.
 import { preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
 import { PRELOADED_PAGES } from '@/components/lego_blocks/units/appPagesBlock'

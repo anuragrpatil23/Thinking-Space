@@ -1,5 +1,5 @@
 import { X, AlertCircle, Info } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { DebugLogEntryBlock } from '@/services/lego_blocks/units/debugLogBlock'
 
 interface DebugToastBlockProps {

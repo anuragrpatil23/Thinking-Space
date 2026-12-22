@@ -1,5 +1,5 @@
 import { Check, ChevronRight, Info, Layers } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { memo, type ReactNode } from 'react'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { NodeStatus } from '@/services/lego_blocks/units/yamlNoteBlock'

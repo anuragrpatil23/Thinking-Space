@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { Info, Inbox } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'

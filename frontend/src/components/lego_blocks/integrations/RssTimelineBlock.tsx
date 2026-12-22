@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { AlertCircle, Bookmark, CalendarDays, Check, Circle, ListChecks, Rss, X } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssTimelineDayGroupsBlock,
   collapseDuplicateRssEntriesBlock,

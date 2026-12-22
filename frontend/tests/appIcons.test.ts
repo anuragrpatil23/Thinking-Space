@@ -1,11 +1,12 @@
-// The icon store (appIconsBlock.ts) is the one place a named thing gets its icon. This fails when a
-// place in the store is drawn on the rail, ⌘K or Settings with another icon, or when two meanings
-// share one icon with no note saying why. It never fails for an icon the store has no meaning for:
+// The icon store (appIconsBlock.ts, its notes in appIconNotesBlock.ts) is the one place a named
+// thing gets its icon. This fails when a place in the store is drawn on the rail, ⌘K or Settings with
+// another icon, or when two meanings share one icon with no note saying why. It never fails for an icon the store has no meaning for:
 // anyone may still import any lucide icon, or draw their own, for something the store does not name.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { APP_ICONS, APP_ICON_NOTES, APP_ICON_PLACES, type AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { APP_ICON_NOTES, APP_ICON_PLACES, type AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
 import { PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 const SRC = join(__dirname, '../src')
@@ -27,8 +28,13 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 describe('the icon store', () => {
-  it('has a note for every meaning', () => {
+  it('has a note for every meaning, and a note only for a meaning it has', () => {
     expect(meanings.filter(meaning => !APP_ICON_NOTES[meaning]?.trim())).toEqual([])
+    expect(Object.keys(APP_ICON_NOTES).filter(meaning => !meanings.includes(meaning as AppIconMeaningBlock))).toEqual([])
+  })
+
+  it('holds only icons', () => {
+    expect(meanings.filter(meaning => !['function', 'object'].includes(typeof APP_ICONS[meaning]))).toEqual([])
   })
 
   it('gives two meanings one icon only when a note says why', () => {
@@ -57,7 +63,7 @@ describe('the icon store', () => {
   it('takes every place entry\'s icon from the store', () => {
     const wrong: string[] = []
     for (const file of sourceFiles(SRC)) {
-      if (file.endsWith('appIconsBlock.ts')) continue
+      if (/appIcon(s|Notes)Block\.ts$/.test(file)) continue
       const text = readFileSync(file, 'utf-8')
       const isSettings = /settings/i.test(file.split('/').pop()!)
       for (const match of text.matchAll(/\b(to|id):\s*'([^']+)'[^{}\n]*?\bicon:\s*([\w.]+)/g)) {

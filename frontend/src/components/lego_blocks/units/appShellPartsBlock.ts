@@ -3,7 +3,7 @@
 import { createElement } from 'react'
 import { FlaskConical } from 'lucide-react'
 import { TextNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PrivateSiResearchBlock } from '@/components/lego_blocks/units/privateFolderBlock'

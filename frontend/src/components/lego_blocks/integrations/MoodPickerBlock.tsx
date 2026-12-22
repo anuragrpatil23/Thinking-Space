@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOW_WE_FEEL, type EmotionItem, type EmotionColor } from '@/data/howWeFeel'
 import { cn } from '@/lib/utils'
 

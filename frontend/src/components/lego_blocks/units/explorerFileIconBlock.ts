@@ -1,4 +1,5 @@
-import { APP_ICONS, type AppIconBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import type { AppIconBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 
 // How the Explorer marks a file, shared with the read-only tree.

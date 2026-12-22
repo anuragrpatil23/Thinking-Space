@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PlugZap } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   invokeExtensionSlotActionOrch,

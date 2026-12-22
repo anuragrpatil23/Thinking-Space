@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import {
   isHeicImagePathBlock,

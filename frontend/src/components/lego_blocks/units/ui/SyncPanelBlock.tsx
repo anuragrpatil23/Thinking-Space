@@ -5,7 +5,7 @@
 // knows nothing of what is fetched; SyncEngineLineBlock fills it in from a sync engine.
 import { useState, type ReactNode } from 'react'
 import { ChevronRight, Square } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { WorkspaceSegmentedBlock, type WorkspaceSegmentedOptionBlock } from './WorkspacePartsBlock'
 import { SYNC_ACTION, SYNC_INK, SYNC_TONE_DOT, SyncSheetFrameBlock, syncWhenBlock, type SyncToneBlock } from './SyncSheetPartsBlock'

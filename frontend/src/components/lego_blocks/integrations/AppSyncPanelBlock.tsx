@@ -1,7 +1,7 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { AppWindow, Bug, Plus, Sparkles, type LucideIcon } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import AiEngineStatusCardBlock from '@/components/lego_blocks/units/AiEngineStatusCardBlock'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'

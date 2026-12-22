@@ -1,7 +1,7 @@
 // One quiet line under a vault filter: how much matched, and why —
 // "24 notes · 2 folders            9 by name · 15 in text".
 
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { VaultSearchRanking } from '@/services/lego_blocks/units/vaultSearchRankBlock'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`

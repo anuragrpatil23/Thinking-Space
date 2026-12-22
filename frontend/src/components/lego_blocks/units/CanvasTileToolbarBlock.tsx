@@ -1,5 +1,5 @@
 import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOME_CANVAS_PATH } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { useEffect, useState } from 'react'
 import type {

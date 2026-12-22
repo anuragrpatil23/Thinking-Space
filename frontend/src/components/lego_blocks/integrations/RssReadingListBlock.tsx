@@ -4,7 +4,7 @@
 
 import { memo, useEffect, useRef, type KeyboardEvent } from 'react'
 import { Bookmark, Check, ChevronRight, Circle, Layers, Star } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'

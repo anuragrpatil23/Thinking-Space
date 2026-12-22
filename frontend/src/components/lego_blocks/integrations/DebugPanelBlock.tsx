@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { X, Check, ChevronDown, ChevronRight, AlertCircle, Info, Bug, Cpu } from 'lucide-react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   readReadingTraceBlock,
   readReadingLiveStateBlock,

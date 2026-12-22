@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 // The inspector: a narrow column at the right of a workspace, beside the page,
 // for the thing that is selected on it (a box on a canvas board, a row). The

@@ -4,7 +4,7 @@
 // device only (aiCredentialsOrch).
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'

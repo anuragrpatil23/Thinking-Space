@@ -162,9 +162,9 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 
 ## Icons
 
-`APP_ICONS` is the app's icon store: one icon for each thing the app names, so a place, a kind of thing or a common action looks the same in the rail, ⌘K, Settings and every tab. `APP_ICONS.delete` is the bin, `APP_ICONS.back` the left chevron, `APP_ICONS.note` a note, `APP_ICONS.explorer` Thinking Space. Pass it wherever an icon goes: `<IconButtonBlock icon={APP_ICONS.refresh} label="Fetch again" />`. The list, and a line on when to use each, is in the store's own file (the kit's index names it); `AppIconMeaningBlock` is the name of one meaning, `AppIconBlock` what the store holds.
+`APP_ICONS` is the app's icon store: one icon for each thing the app names, so a place, a kind of thing or a common action looks the same in the rail, ⌘K, Settings and every tab. `APP_ICONS.delete` is the bin, `APP_ICONS.back` the left chevron, `APP_ICONS.note` a note, `APP_ICONS.explorer` Thinking Space. Pass it wherever an icon goes: `<IconButtonBlock icon={APP_ICONS.refresh} label="Fetch again" />`. The list is in the store's own file (the kit's index names it), and a line on when to use each is in its notes file beside it; `AppIconMeaningBlock` is the name of one meaning, `AppIconBlock` what the store holds.
 
-**It is not a fence.** For a meaning the store does not have, import any icon from `lucide-react`, or draw your own (24 box, 2 wide, round ends, `currentColor`). Use the store's icon when you mean the store's thing: a delete is always `APP_ICONS.delete`, never another bin. When a meaning you add is likely to be shared (a second tab or screen will name the same thing), add it to the store in one line, with its note; `tests/appIcons.test.ts` checks that no two meanings share an icon without a note saying why.
+**It is not a fence.** For a meaning the store does not have, import any icon from `lucide-react`, or draw your own (24 box, 2 wide, round ends, `currentColor`). Use the store's icon when you mean the store's thing: a delete is always `APP_ICONS.delete`, never another bin. When a meaning you add is likely to be shared (a second tab or screen will name the same thing), add it to the store in one line, and its note in the notes file; `tests/appIcons.test.ts` checks that no two meanings share an icon without a note saying why.
 
 ## Showing things
 

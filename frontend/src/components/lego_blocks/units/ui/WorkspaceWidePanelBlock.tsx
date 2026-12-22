@@ -4,7 +4,7 @@
 // Escape, the close button or a click on the dimmed page closes it.
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {

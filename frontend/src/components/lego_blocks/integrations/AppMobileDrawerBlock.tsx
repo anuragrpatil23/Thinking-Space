@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import { type NavItem, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /** The navigation drawer on narrow screens (not iPhone, which has native tabs), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppMobileDrawerBlock({

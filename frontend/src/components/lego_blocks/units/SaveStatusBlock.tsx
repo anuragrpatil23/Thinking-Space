@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 import { cn } from '@/lib/utils'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
