@@ -1,0 +1,45 @@
+import { useCallback, useEffect, type MutableRefObject } from 'react'
+import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+
+/* Going to a page of the open PDF: by the reader's own controls (the returned
+   function), because the owner asked for one (`askedPage`), or because the
+   Reading tab was asked for a mark. */
+export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage }: {
+  path: string
+  numPages: number
+  pageRefs: MutableRefObject<Map<number, HTMLDivElement>>
+  setPageNumber: (page: number) => void
+  askedPage?: number
+}): (page: number, immediate?: boolean) => void {
+  const scrollToPage = useCallback((page: number, immediate = false) => {
+    const el = pageRefs.current.get(page)
+    if (el) el.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'start' })
+  }, [pageRefs])
+
+  const openAt = useCallback((page: number) => {
+    setPageNumber(page)
+    /* Two frames: the page element exists only once the render window has
+       moved to include it. */
+    requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
+  }, [scrollToPage, setPageNumber])
+
+  /* The page the owner asked for. Once per ask: the reader is then free to move. */
+  useEffect(() => {
+    if (numPages > 0 && askedPage) openAt(Math.max(1, Math.min(Math.round(askedPage), numPages)))
+  }, [askedPage, numPages, openAt, path])
+
+  /* "Open at this mark", from the Reading tab. Taken when the document has
+     its pages, and heard directly when this reader is already open. */
+  useEffect(() => {
+    if (numPages <= 0) return
+    const jumpBlock = () => {
+      const page = takeReadingJumpOrch(path)?.page
+      if (page && page >= 1 && page <= numPages) openAt(page)
+    }
+    jumpBlock()
+    window.addEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
+    return () => window.removeEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
+  }, [numPages, openAt, path])
+
+  return scrollToPage
+}

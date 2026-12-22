@@ -21,7 +21,7 @@ import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettings
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
-import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { usePdfPageJumpsBlock } from '@/components/lego_blocks/hooks/shared/usePdfPageJumpsBlock'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
 import type { PdfPageLinkHandlersBlock } from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 import { resolvePdfLinkPeekTargetBlock } from '@/components/lego_blocks/units/pdfPageLinksBlock'
@@ -130,6 +130,9 @@ interface PdfDocumentBlockProps {
   /** Whether this mount is a real reading surface (see MarkdownDocumentBlock's
    *  `countsAsReading` — previews and tiles must not accrue attention). */
   countsAsReading?: boolean
+  /** The page to show first, from 1; given another, it goes there. Left out, the document opens
+   *  where it always does. */
+  page?: number
   active?: boolean
   /** Where the document header wants the toolbar docked; null floats it. */
   toolbarHost?: HTMLElement | null
@@ -158,6 +161,7 @@ export default function PdfDocumentBlock({
   path,
   className,
   countsAsReading = false,
+  page: askedPage,
   active = true,
   toolbarHost = null,
   topInset = 0,
@@ -290,7 +294,7 @@ export default function PdfDocumentBlock({
     setNumPages(0)
     /* Start the render window on the bookmarked page, so the pages rastered
        first are the ones the restore is about to scroll to rather than 1-3. */
-    setPageNumber(countsAsReading ? readPdfReadingPositionBlock(path)?.page ?? 1 : 1)
+    setPageNumber(askedPage ?? (countsAsReading ? readPdfReadingPositionBlock(path)?.page : undefined) ?? 1)
     setRenderNonce(0)
     setDocProxy(null)
     void readPdfDocumentOrch(path)
@@ -1076,28 +1080,7 @@ export default function PdfDocumentBlock({
     displayedScale,
   })
 
-  const scrollToPage = useCallback((page: number, immediate = false) => {
-    const el = pageRefs.current.get(page)
-    if (el) el.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'start' })
-  }, [])
-
-  /* "Open at this mark", from the Reading tab. Taken when the document has
-     its pages, and heard directly when this reader is already open. */
-  useEffect(() => {
-    if (numPages <= 0) return
-    const jumpBlock = () => {
-      const jump = takeReadingJumpOrch(path)
-      const page = jump?.page
-      if (!page || page < 1 || page > numPages) return
-      setPageNumber(page)
-      /* Two frames: the page element exists only once the render window has
-         moved to include it. */
-      requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
-    }
-    jumpBlock()
-    window.addEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
-    return () => window.removeEventListener(READING_JUMP_EVENT_ORCH, jumpBlock)
-  }, [numPages, path, scrollToPage])
+  const scrollToPage = usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage })
 
   const currentChapterPage = chapterProgress?.startPage ?? null
   const chapterEntries = useMemo<ContextMenuEntryBlock[]>(() => chapterStarts.map((start, index) => {
