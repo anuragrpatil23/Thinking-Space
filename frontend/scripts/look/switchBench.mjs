@@ -86,7 +86,9 @@ async function timeSwitch(page, href) {
     p.clickAt = performance.now()
     p.firstFrame = null
     requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) })
-    link.click()
+    // At phone size there is no rail: go by address, as the drawer's links do.
+    if (link) link.click()
+    else { window.history.pushState({}, '', h); window.dispatchEvent(new PopStateEvent('popstate')) }
   }, href)
   const started = Date.now()
   for (;;) {
@@ -130,10 +132,12 @@ export async function benchSwitches(opts, { openSession }) {
     // Every rail place shown, F9 and Tools included (a fresh profile hides them).
     await page.evaluate(() => window.localStorage.setItem('ltm-nav-rail-prefs', JSON.stringify({ order: [], hidden: [], homePosition: 'bottom', seedVersion: 99 })))
     await page.goto(`${base}/`)
-    await page.waitForSelector('[data-ltm-nav-region="rail"] a[href]', { timeout: 30000 })
+    if (!opts.phone) await page.waitForSelector('[data-ltm-nav-region="rail"] a[href]', { timeout: 30000 })
     await page.waitForTimeout(opts.wait * 1000)
     if (opts.why) await page.evaluate((n) => { window.__switchProbeWhy = n }, opts.why)
-    const hrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
+    const railHrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
+    const root = new URL(base).pathname
+    const hrefs = railHrefs.length ? railHrefs : ['thinking-space', 'webull', 'thinking-organizer', 'reading', 'si-research', 'tab/threads', 'vault-graph', 'settings', ''].map((p) => `${root}/${p}`)
     const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
     console.log(`places: ${places.join(' ')}`)

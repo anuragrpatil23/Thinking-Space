@@ -131,6 +131,16 @@ describe('switching between kept places', () => {
     expect(document.querySelector('[data-ltm-kept-place="/textbooks"]')?.getAttribute('aria-hidden')).toBe('false')
   })
 
+  it('a page that rewrites its own address on arrival does not push others out', () => {
+    render(<App />)
+    go('/vault-graph')
+    go('/tools')
+    act(() => { void shellNavigate('/tools?view=a', { replace: true }) })
+    act(() => { void shellNavigate('/tools?view=b', { replace: true }) })
+    expect(document.querySelector('[data-ltm-kept-place="/vault-graph"]')).not.toBeNull()
+    expect(document.querySelector('[data-ltm-kept-place="/"]')).not.toBeNull()
+  })
+
   it('lets the oldest place go past the budget', () => {
     render(<App budget={2} />)
     go('/vault-graph')

@@ -47,6 +47,7 @@ function parseArgs(argv) {
     else if (a === '--extra') opts.extra = resolve(argv[++i])
     else if (a === '--profile') opts.profile = argv[++i]
     else if (a === '--why') opts.why = argv[++i]
+    else if (a === '--phone') opts.phone = true
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -108,7 +109,10 @@ async function openSession(opts) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
   // seed (Home's stars and moments are random), so `compare` sees only what a change did.
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
+  const device = opts.phone
+    ? { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
+    : { viewport: { width: 1440, height: 900 } }
+  const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
   await context.addInitScript(() => {
     let seed = 42
     Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648

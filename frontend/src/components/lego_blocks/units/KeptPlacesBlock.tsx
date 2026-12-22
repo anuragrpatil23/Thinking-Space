@@ -37,9 +37,9 @@ export default function KeptPlacesBlock({
   // the same address gives back the same list.
   const navigationType = useNavigationType()
   const lastLocationRef = useRef(location)
-  const arrived = lastLocationRef.current !== location
+  const replaced = lastLocationRef.current !== location && navigationType === 'REPLACE' ? lastLocationRef.current.pathname : null
   lastLocationRef.current = location
-  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, arrived && navigationType === 'REPLACE')
+  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, replaced)
   const activeKey = keptPlaceKeyBlock(location.pathname)
 
   return (
