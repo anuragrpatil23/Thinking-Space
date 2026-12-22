@@ -19,7 +19,8 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "electron": ["./electron/node_modules/electron/electron.d.ts"]
     }
   },
   "include": ["src"],

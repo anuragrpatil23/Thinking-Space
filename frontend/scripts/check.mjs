@@ -18,6 +18,7 @@ const jobs = [
   ['electron types', 'npx', ['tsc', '--noEmit'], { cwd: resolve(FRONTEND, 'electron') }],
   ['lint', 'npx', ['eslint', '.', '--quiet', '--pass-on-unpruned-suppressions', '--cache', '--cache-strategy', 'content', '--cache-location', '.cache/eslint/']],
   ['personal tabs', 'node', ['scripts/personal-tabs-check.mjs']],
+  ['engines', 'node', ['scripts/bundle-engines.mjs', '--out', '.cache/engines']],
   ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`]]),
 ]
 // The private folder keeps its own style baseline (most checkouts do not have it).

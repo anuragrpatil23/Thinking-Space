@@ -10,8 +10,7 @@ const result = spawnSync(npxCommand, ['tsc'], {
   shell: process.platform === 'win32',
 });
 
-if (typeof result.status === 'number') {
-  process.exit(result.status);
-}
+if (result.status !== 0) process.exit(result.status ?? 1);
 
-process.exit(1);
+const engines = spawnSync(process.execPath, [path.join(__dirname, '../../scripts/bundle-engines.mjs')], { stdio: 'inherit' });
+process.exit(engines.status ?? 1);

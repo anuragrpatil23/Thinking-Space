@@ -25,34 +25,10 @@ import {
   utf8ToBytesBlock,
   bytesToUtf8Block,
 } from '@/services/lego_blocks/units/byteEncodingBlock'
+import type { EngineInfoBlock } from '../../../../electron/src/lego_blocks/engineTypesBlock'
 import { setBrowserVaultFolderNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 
 // ── Types ──
-
-/** One 5-minute point of Minerva's GPU line (electron/src/lego_blocks/minervaGpuHistoryBlock.ts); "at" is UTC. */
-export interface MinervaGpuPointBlock {
-  at: string
-  busy_percent: number | null
-  wasted_gpus: number | null
-  held_gpus: number | null
-}
-
-/** Where fetching Minerva's GPU line stands; times in ms. */
-export interface MinervaGpuStateBlock {
-  user: string | null
-  through: number | null
-  lastAttemptAt: number | null
-  lastOkAt: number | null
-  failures: number
-  nextAllowedAt: number | null
-  lastError: string | null
-}
-
-export type MinervaGpuSyncResultBlock =
-  | { kind: 'fetched'; added: number; state: MinervaGpuStateBlock }
-  | { kind: 'not yet'; why: 'too soon' | 'backing off'; state: MinervaGpuStateBlock }
-  | { kind: 'failed'; error: string; state: MinervaGpuStateBlock }
-  | { kind: 'refused'; error: string }
 
 export interface ListedFiles {
   files: string[]    // filenames (not full paths)
@@ -224,8 +200,13 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   tabSecretRequest?(input: { tab: string; name: string; url: string; method?: string; headers?: Record<string, string>; body?: string }): Promise<{ status: number; body: string }>
   runAfterDailyPassHook?(): Promise<{ ran: boolean; code: number | null; output: string }>
   fetchBytes?(url: string, options?: { userAgent?: string }): Promise<{ status: number; bytesBase64: string; contentType: string | null }>
-  /** An SEC filing document (www.sec.gov only), rendered and printed to PDF in main */
-  secFilingPdf?(url: string, options?: { userAgent?: string }): Promise<{ bytesBase64: string }>
+  /** A public https page printed to PDF: no scripts, nothing from another host */
+  webPagePdf?(url: string, options?: { userAgent?: string }): Promise<{ bytesBase64: string }>
+  /** The engines built into this copy of the app (use engineClientBlock, not these) */
+  enginesList?(): EngineInfoBlock[]
+  engineTurnOn?(id: string): Promise<EngineInfoBlock[]>
+  engineTurnOff?(id: string): Promise<EngineInfoBlock[]>
+  engineCall?(id: string, name: string, payload?: unknown): Promise<unknown>
   /** Read-only native AI session metadata (locked to ~/.claude/projects + ~/.codex/sessions). */
   nativeAiSessionsList?(): Promise<Array<{
     source: 'claude' | 'codex'
@@ -420,16 +401,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   linkedFoldersCodeReadData?(id: string, relPath: string): Promise<string>
   linkedFoldersCodeStat?(id: string, relPath: string): Promise<VaultStat>
   linkedFoldersCodeRemotes?(): Promise<Array<{ owner: string; repo: string; branch: string }>>
-  /** The sfresearch sync (desktop only): the linked labbook clone and project clones, by id. */
-  sfresearchSyncFolders?(): Promise<{ labbook: string | null; repos: Array<{ id: string; repo: string }> }>
-  /** Run one of labbook's laptop.py commands; result is its JSON. */
-  sfresearchSyncRun?(request: { op: 'ssh' | 'queue-state' | 'pull' | 'pictures' | 'fetch-big'; folder?: string; runFolder?: string }): Promise<{ ok: boolean; result: Record<string, unknown> | null; error: string | null }>
-  /** Run cc-minerva's transcript copy; code 0 copied, 3 not reachable, 4 failed, 5 already running, -1 could not run. */
-  sfresearchSyncTranscripts?(): Promise<{ code: number; line: string }>
-  /** Minerva's GPU line (desktop only): ask for what is new, if 15 minutes have passed and no failure is being waited out. */
-  minervaGpuSync?(user: string): Promise<MinervaGpuSyncResultBlock>
-  /** Minerva's GPU line as stored on this Mac, for the last `days` days. */
-  minervaGpuRead?(user: string, days: number): Promise<{ points: MinervaGpuPointBlock[]; state: MinervaGpuStateBlock }>
   githubSourceTokenStatus?(): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenSave?(token: string): Promise<{ saved: boolean; hint: string }>
   githubSourceTokenClear?(): Promise<{ saved: boolean; hint: string }>
@@ -459,54 +430,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
     accountId?: string,
     model?: string,
   ): Promise<{ text: string; model: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }>
-  webullSignedRequest?(payload: {
-    method: 'GET' | 'POST'
-    url: string
-    version?: string
-    accessToken?: string
-    body?: string
-  }): Promise<{ status: number; body: string }>
-  /** Library full text (Gale through the library proxy). Desktop only. */
-  libraryStatus?(): Promise<{ available: boolean; source: 'saved' | 'keychain' | null; cardHint: string | null; secureStorageAvailable: boolean }>
-  librarySaveCard?(payload: { card: string; pin: string }): Promise<{ available: boolean; source: 'saved' | 'keychain' | null; cardHint: string | null; secureStorageAvailable: boolean }>
-  libraryClearCard?(): Promise<{ available: boolean; source: 'saved' | 'keychain' | null; cardHint: string | null; secureStorageAvailable: boolean }>
-  libraryGaleSearch?(payload: { publication: string; words: string[]; day: string; db: string; windowDays: number }): Promise<Array<{ title: string; docId: string; sourceLine: string }>>
-  libraryGaleArticle?(payload: { docId: string; db: string }): Promise<{ text: string; citationOnly: boolean }>
-  /** Value Line company reports through the same library session. Desktop only. */
-  libraryValueLineIssues?(payload: { ticker: string; interactive?: boolean }): Promise<{ covered: boolean; issues: Array<{ issueDate: string }> }>
-  libraryValueLineReport?(payload: { ticker: string; issueDate: string; interactive?: boolean }): Promise<{ pdfBase64: string }>
-  /** Earnings call transcripts (StockAnalysis public pages). Desktop only. */
-  earningsCallsList?(payload: { ticker: string }): Promise<{ covered: boolean; calls: Array<{ slug: string; quarter: number; fiscalYear: number }> }>
-  earningsCallGet?(payload: { ticker: string; slug: string }): Promise<{ date: string; text: string }>
-  marketOptionChain?(payload: { ticker: string; expiry?: number }): Promise<{
-    covered: boolean
-    price: number | null
-    marketCap: number | null
-    trailingPe: number | null
-    forwardPe: number | null
-    marketTime: number | null
-    expirations: number[]
-    expiry: number | null
-    calls: Array<{ strike: number; bid: number | null; ask: number | null; last: number | null; iv: number | null; openInterest: number | null; volume: number | null }>
-  }>
-  webullCredentialStatus?(): Promise<{
-    secureStorageAvailable: boolean
-    configured: boolean
-    appKeyHint: string | null
-  }>
-  webullCredentialSet?(payload: {
-    appKey: string
-    appSecret: string
-  }): Promise<{
-    secureStorageAvailable: boolean
-    configured: boolean
-    appKeyHint: string | null
-  }>
-  webullCredentialClear?(): Promise<{
-    secureStorageAvailable: boolean
-    configured: boolean
-    appKeyHint: string | null
-  }>
   /** This machine's Claude usage log as JSONL text (read-only, fixed path). */
   aiUsageLogRead?(): Promise<string>
   /** Point Claude Code's status line at Thinking Space (wrapping an existing one). */
@@ -528,16 +451,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
     asOfMs: number | null
     }>
   }>
-  webullTokenGet?(): Promise<{
-    token: string
-    expires: number | null
-    status: string | null
-  } | null>
-  webullTokenSet?(payload: {
-    token: string
-    expires: number | null
-    status: string | null
-  } | null): Promise<void>
 }
 
 declare global {

@@ -86,6 +86,20 @@ const tint = '#ff0000'
     expect(whats({ 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'helpers.ts': 'export const one = 1' })).toContain('"helpers.ts" does not follow the naming rule')
   })
 
+  it('lets an engine use Node, and wants its reasons and the shared tools', () => {
+    const tab = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE }
+    const engine = "import { SerialPort } from 'node:fs'\nimport type { EngineToolsBlock } from '@/components/kit/engine'\nexport default {\n  label: 'Plants',\n  does: 'Reads the soil sensor on the desk.',\n  why: 'It is on a serial port, which a page cannot open.',\n  start: (tools: EngineToolsBlock) => ({}),\n}\n"
+    const whats = (files: Record<string, string>) => check('plants', { ...tab, ...files }).problems.map(problem => problem.what)
+    expect(whats({ 'engine.ts': engine })).toEqual([])
+    expect(whats({ 'engine.ts': engine.replace(/ {2}why.*\n/, '') })).toEqual(['an engine that does not say why the kit could not do it'])
+    expect(whats({ 'engine.ts': `${engine}safeStorage.encryptString('x')\nexecFile('ls')\nnew BrowserWindow()\nawait fetch('https://example.org')\n` })).toEqual(['its own encrypted storage', 'its own way of running a program', 'a window of its own', 'its own web request'])
+    expect(whats({ 'engine/soilBlock.ts': 'export const one = 1' })).toEqual(['an engine/ folder without an engine.ts'])
+    // The page may know the engine's types, never load its code; and a page still gets no Node
+    expect(whats({ 'engine.ts': engine, 'soilBlock.ts': "import type { Soil } from './engine'" })).toEqual([])
+    expect(whats({ 'engine.ts': engine, 'soilBlock.ts': "import { read } from './engine'" })).toHaveLength(1)
+    expect(whats({ 'soilBlock.ts': "import { readFileSync } from 'node:fs'" })).toHaveLength(1)
+  })
+
   it('does not fire on words inside comments', () => {
     const page = `// A <table> would be wrong here; fetch( is not used; localStorage neither.\n/* <button> */\n${GOOD_PAGE}`
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': page }).problems).toEqual([])
