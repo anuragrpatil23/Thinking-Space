@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { Check, Search, X } from 'lucide-react'
+import { Check } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/lego_blocks/units/ui/select'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -379,7 +380,7 @@ export function SearchFieldBlock({
 }) {
   return (
     <div className={cn('relative w-full max-w-[280px]', className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <InputBlock
         type="search"
         autoFocus={autoFocus}
@@ -402,7 +403,7 @@ export function SearchFieldBlock({
           onClick={() => onChange('')}
           className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border"
         >
-          <X className="h-3.5 w-3.5" />
+          <APP_ICONS.close className="h-3.5 w-3.5" />
         </button>
       )}
     </div>
@@ -444,7 +445,7 @@ export function TagsFieldBlock({
           <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-label text-foreground">
             {tag}
             <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="rounded-full text-muted-foreground hover:text-foreground">
-              <X className="h-3 w-3" />
+              <APP_ICONS.close className="h-3 w-3" />
             </button>
           </span>
         ))}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { BOARD_FILL_BLOCK } from '@/components/lego_blocks/units/ui/boardPaletteBlock'
 import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
@@ -145,7 +145,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
       <header className={cn('shrink-0 border-b border-border/40 px-8 pt-3 transition-[padding] duration-200 ease-out sm:px-14', folded ? 'pb-3' : 'pb-5')}>
         <div className="-mx-1.5 flex min-h-8 items-center gap-3">
           {onBack
-            ? <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-0.5 rounded-control py-1 pl-0.5 pr-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronLeft aria-hidden className="h-4 w-4" />Back</button>
+            ? <button type="button" onClick={onBack} className="flex shrink-0 items-center gap-0.5 rounded-control py-1 pl-0.5 pr-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><APP_ICONS.back aria-hidden className="h-4 w-4" />Back</button>
             : null}
           {/* The folded title: the box's colour and its name, on one line. */}
           <div aria-hidden={!folded} className={cn('flex min-w-0 flex-1 items-center gap-2 px-1.5 transition-opacity duration-200', folded ? 'opacity-100' : 'pointer-events-none opacity-0')}>

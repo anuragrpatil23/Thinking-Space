@@ -1,7 +1,6 @@
 // The app shell's rail icons and brand glyph, moved out of App.tsx unchanged (2026-12-18).
 import type { ComponentType } from 'react'
 import {
-  MagnifyingGlass as PhosphorMagnifyingGlass,
   TreeView as PhosphorTreeView,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
@@ -34,8 +33,6 @@ export function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }
 }
 
 export const OrganizerNavIcon = phosphorNavIcon(PhosphorTreeView)
-
-export const SearchNavIcon = phosphorNavIcon(PhosphorMagnifyingGlass)
 
 export const ToolsNavIcon = ToolsShapesNavIcon
 

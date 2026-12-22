@@ -5,7 +5,7 @@
 // refused. Stored on this device only (aiCredentialsOrch), as before.
 
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -226,7 +226,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
                       .finally(() => setDetecting(false))
                   }}
                 >
-                  {detecting ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Looking…</span> : 'Find servers on this Mac'}
+                  {detecting ? <span className="inline-flex items-center gap-2"><APP_ICONS.loading className="h-4 w-4 animate-spin" />Looking…</span> : 'Find servers on this Mac'}
                 </Button>
                 {discovered.map(server => (
                   <Button key={server.baseUrl} type="button" size="sm" variant="ghost" onClick={() => setLocalDraft({ baseUrl: server.baseUrl, model: server.models[0] ?? '' })}>

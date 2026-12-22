@@ -1,4 +1,5 @@
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { Minimize2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import {
@@ -39,7 +40,7 @@ export function ReaderPaperMenuBlock({
 }
 
 export function ReaderFocusButtonBlock({ focusMode, onToggle }: { focusMode: boolean; onToggle: () => void }) {
-  const Icon = focusMode ? Minimize2 : Maximize2
+  const Icon = focusMode ? Minimize2 : APP_ICONS.expand
   return (
     <Button
       type="button"

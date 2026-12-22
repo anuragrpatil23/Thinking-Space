@@ -1,6 +1,6 @@
 import { Suspense, type CSSProperties, type MutableRefObject } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
 import ToolsShellBlock from '@/components/lego_blocks/integrations/ToolsShellBlock'
@@ -150,7 +150,7 @@ export default function AppRoutesBlock({
           )
         })}
         {!usesPersistentRouteSurface && (
-          <Suspense fallback={<div className="flex items-center justify-center h-full"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}>
+          <Suspense fallback={<div className="flex items-center justify-center h-full"><APP_ICONS.loading className="w-6 h-6 animate-spin text-muted-foreground" /></div>}>
           <Routes>
             {/* Home is the canvas or the dashboard as Settings → Theme says;
                 "Automatic" gives the canvas in the Mac app and the dashboard

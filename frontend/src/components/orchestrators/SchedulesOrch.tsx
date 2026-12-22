@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Loader2, Plus, RefreshCw } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useScheduleListBlock } from '@/components/lego_blocks/hooks/useScheduleListBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import ScheduleFormBlock from '@/components/lego_blocks/integrations/ScheduleFormBlock'
@@ -103,7 +104,7 @@ export default function SchedulesOrch({ active = true }: SchedulesOrchProps) {
           disabled={loading}
           className="ltm-motion-fast flex w-full items-center gap-2 border-t border-border/60 px-5 py-2.5 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          {loading ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <APP_ICONS.refresh className="h-3.5 w-3.5" />}
           Refresh
         </button>
       )}

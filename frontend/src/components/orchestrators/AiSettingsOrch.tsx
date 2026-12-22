@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_CONTROL_CLASS_BLOCK,
@@ -84,7 +84,7 @@ function TestLineBlock({ result }: { result: TestResultBlock | 'running' | null 
   if (!result) return null
   return (
     <div className={cn('px-3.5 pb-3 text-label', result === 'running' ? 'text-muted-foreground' : result.ok ? 'text-success' : 'text-destructive')}>
-      {result === 'running' ? <span className="inline-flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />Sending a test request…</span> : result.text}
+      {result === 'running' ? <span className="inline-flex items-center gap-1.5"><APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />Sending a test request…</span> : result.text}
     </div>
   )
 }
@@ -299,7 +299,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
       <>
       {loadingProviders ? (
         <SettingsGroupBlock heading="Chat & writing">
-          <SettingsRowBlock label={<span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Detecting providers…</span>} />
+          <SettingsRowBlock label={<span className="inline-flex items-center gap-2"><APP_ICONS.loading className="h-4 w-4 animate-spin" />Detecting providers…</span>} />
         </SettingsGroupBlock>
       ) : providers.length === 0 ? (
         <SettingsGroupBlock heading="Chat & writing">

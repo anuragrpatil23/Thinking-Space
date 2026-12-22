@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { ExternalLink, FileText, FolderOpen, Pencil, Save, Settings2, X } from 'lucide-react'
+import { FileText, FolderOpen, Save, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
@@ -342,7 +343,7 @@ function GoogleDocDocumentBlock({
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="Edit Google document settings"
               >
-                <Pencil className="h-4 w-4" />
+                <APP_ICONS.edit className="h-4 w-4" />
               </button>
             )}
 
@@ -357,7 +358,7 @@ function GoogleDocDocumentBlock({
                     showSettings ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
-                  <Settings2 className="h-3.5 w-3.5" />
+                  <APP_ICONS.options className="h-3.5 w-3.5" />
                   Settings
                 </button>
                 <button
@@ -405,7 +406,7 @@ function GoogleDocDocumentBlock({
                   ? `Open file in ${openInSystemButtonLabel}`
                   : 'Add file ID or open URL in Settings to enable Google Docs open'}
             >
-              <ExternalLink className="h-3.5 w-3.5" />
+              <APP_ICONS.openOutside className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Google Docs</span>
             </button>
 
@@ -648,7 +649,7 @@ function GoogleDocDocumentBlock({
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-background/95 px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background"
                 title={canOpenInSystem ? 'Open DOCX in Word' : 'Opening DOCX files directly is unavailable on web'}
               >
-                <ExternalLink className="h-4 w-4" />
+                <APP_ICONS.openOutside className="h-4 w-4" />
                 Open in Word
               </button>
               <p className="mt-4 text-sm text-muted-foreground">
