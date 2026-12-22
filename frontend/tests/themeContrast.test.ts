@@ -4,14 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // Contrast of the named colours, worked out from the theme files in every
-// theme and mode. It resolves the same cascade the app uses: the base tokens,
-// then `.dark`, then the theme, then the theme in dark (docs/contracts/UI-STYLES.md).
+// theme and mode. It resolves the same cascade the app uses: what every theme shares,
+// then its dark part, then the theme's own file (docs/reference/blocks/themes.md).
 
 type Rgb = [number, number, number]
 type Vars = Map<string, string>
 
 const src = resolve(__dirname, '../src')
-const themeFiles = readdirSync(resolve(src, 'themes')).filter(name => name !== 'obsidian-cupertino.css').map(name => `themes/${name}`)
+const cssIn = (dir: string) => readdirSync(resolve(src, dir)).filter(name => name.endsWith('.css') && name !== 'obsidian-cupertino.css').map(name => `${dir}/${name}`)
+const themeFiles = [...cssIn('themes'), ...cssIn('themes/named')]
 const css = ['index.css', ...themeFiles]
   .map(file => readFileSync(resolve(src, file), 'utf8'))
   .join('\n')
@@ -32,19 +33,16 @@ function varsFor(theme: string, dark: boolean): Vars {
   const vars: Vars = new Map(declared([':root']))
   const add = (selectors: string[]) => declared(selectors).forEach(([name, value]) => vars.set(name, value))
   if (dark) add(['.dark'])
-  add([`html[data-ltm-theme='${theme}']`])
-  if (!dark) add([`html[data-ltm-theme='${theme}']:not(.dark)`])
-  if (dark) add([`html.dark[data-ltm-theme='${theme}']`])
-  add([`[data-ltm-theme='${theme}'] .ltm-app-shell`])
-  if (dark) add([`.dark[data-ltm-theme='${theme}'] .ltm-app-shell`])
+  const own = `[data-ltm-theme='${theme}']`
+  add(theme === 'ink' ? [own] : [dark ? `.dark${own}` : `${own}:not(.dark)`])
   return vars
 }
 
 /** Inside a selected tile it is day, also at night: `.dark .ltm-tile` gives the names their light values back. */
-function tileVars(page: Vars, theme: string, dark: boolean): Vars {
+function tileVars(page: Vars, dark: boolean): Vars {
   if (!dark) return page
   const vars = new Map(page)
-  for (const selector of ['.dark .ltm-tile', `html.dark[data-ltm-theme='${theme}'] .ltm-tile`]) declared([selector]).forEach(([name, value]) => vars.set(name, value))
+  declared(['.dark .ltm-tile']).forEach(([name, value]) => vars.set(name, value))
   return vars
 }
 
@@ -131,7 +129,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('text is at least 4.5:1 on every surface it sits on', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const rail = theme === 'classic' ? [] : ['--ltm-shell-surface-bg', '--ltm-shell-surface-muted-bg']
+      const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
       for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
@@ -194,7 +192,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('the selected tile is white, stands out from its ground, and all in it reads', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const inside = tileVars(vars, theme, dark)
+      const inside = tileVars(vars, dark)
       const tile = rgb(vars, '--tile')
       if (luminance(tile) < 0.88) low.push(`the tile is not white: ${luminance(tile).toFixed(2)}`)
       const tones = [...inside.keys()].filter(name => /^--(info|tone-\w+|success|warning|destructive)(-strong)?$/.test(name) && name !== '--tone-lime') // nothing writes in plain lime
@@ -255,7 +253,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('a number in the explorer reads on its pale disc', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--ltm-shell-surface-bg', '--ltm-shell-surface-muted-bg'])]) {
+      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--panel', '--panel-sunken'])]) {
         const disc = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
         const ratio = contrast(over(rgb(vars, '--foreground'), 0.8, disc), disc)
         if (ratio < 4.5) low.push(`number on ${surface}: ${ratio.toFixed(2)}`)

@@ -1,0 +1,72 @@
+/* Ink: slate chrome. It is dark whatever the colour mode (DARK_THEMES in uiThemeOrch.ts), so it
+   has one look and one block. How a theme file works: docs/reference/blocks/themes.md. */
+
+[data-ltm-theme='ink'],
+[data-ltm-theme='ink'] .dark {
+  /* Text */
+  --foreground: 0 0% 95%;
+  --muted-foreground: 0 0% 65%;
+  /* Surfaces, from the back to the front */
+  --frame: 0 0% 9%;
+  --frame-wash: 0.22;
+  --background: 0 0% 9%;
+  --sheet: 240 10% 4%;
+  --ground: 240 10% 4%;
+  --card: 0 0% 12%;
+  --band: 240 3% 13%;
+  --panel: 222 26.3% 14.9%;
+  --panel-sunken: 221.7 24.7% 18.2%;
+  --see-through: 0;
+  --raised: 221 25% 35%;
+  --popover: 221 25% 26%;
+  --glass: 240 3% 17%;
+  /* Sunken, hovered, selected */
+  --muted: 0 0% 15%;
+  --accent: 0 0% 15%;
+  --selected-quiet: 240 4% 23%;
+  --tile: 240 5% 96%;
+  --tile-foreground: 0 0% 9%;
+  --tile-muted-foreground: 0 0% 40%;
+  --shadow-picked-row: 0 0 0 0 transparent;
+  /* Lines */
+  --border: 0 0% 20%;
+  --edge: rgba(255, 255, 255, 0.08);
+  --divider-strong: rgba(255, 255, 255, 0.1);
+  --divider-soft: rgba(255, 255, 255, 0.06);
+  --divider-group: rgba(255, 255, 255, 0.16);
+  /* Dark in both modes: tooltips, consoles */
+  --ink: 240 6% 10%;
+  --ink-foreground: 240 5% 96%;
+  /* The main action, focus, what is on */
+  --primary: 0 0% 95%;
+  --primary-foreground: 0 0% 9%;
+  --ring: 205 100% 76%;
+  --control-on: 211 100% 50%;
+  /* Status */
+  --info: 198 93% 60%;
+  --info-strong: 199 95% 74%;
+  --info-vivid: 199 89% 48%;
+  --info-solid: 200 98% 39%;
+  --success: 158 64% 52%;
+  --warning: 43 96% 56%;
+  --destructive: 0 91% 71%;
+}
+
+/* Inside the shell Ink's page and text are slate too; outside it (a dialog) they are the greys above. */
+[data-ltm-theme='ink'] .ltm-app-shell {
+  background-color: hsl(var(--frame));
+  --background: 222 26.3% 14.9%;
+}
+[data-ltm-theme='ink'] .ltm-shell-nav-surface,
+[data-ltm-theme='ink'] .ltm-shell-drawer-surface,
+[data-ltm-theme='ink'] .ltm-shell-command-surface,
+[data-ltm-theme='ink'] .ltm-shell-fab-surface,
+[data-ltm-theme='ink'] .ltm-shell-body-stage {
+  --foreground: 0 0% 96%;
+  --muted-foreground: 220 18% 70%;
+  --accent: 222 24% 24%;
+  --accent-foreground: 0 0% 100%;
+  --background: 222 28% 18%;
+  --border: 222 16% 30%;
+  color: hsl(var(--foreground));
+}

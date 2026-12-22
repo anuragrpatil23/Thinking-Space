@@ -16,7 +16,7 @@ import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAv
 // Settings → Thinking Space Profiles. Falls back to a plain Settings link
 // off-desktop.
 
-const AVATAR_FALLBACK_RING_BLOCK = 'var(--ltm-shell-surface-border, #d4d4d8)'
+const AVATAR_FALLBACK_RING_BLOCK = 'var(--edge)'
 
 export function profileAvatarFallbackTextBlock(profile: Pick<WorkspaceProfileBlock, 'name'>): string {
   const initial = profile.name.trim().charAt(0)

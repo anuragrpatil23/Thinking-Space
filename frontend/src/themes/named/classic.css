@@ -1,0 +1,106 @@
+/* Classic: a neutral grey shell, white cards. The default, and what the app wears before a
+   theme is set. Its panels let the window through (`see-through`), so on a Mac the system's
+   blur tints them. How a theme file works: docs/reference/blocks/themes.md. */
+
+:root:not([data-ltm-theme]):not(.dark),
+[data-ltm-theme='classic']:not(.dark) {
+  /* Text */
+  --foreground: 0 0% 9%;
+  --muted-foreground: 0 0% 42%;
+  /* Surfaces, from the back to the front */
+  --frame: 240 14% 97%;
+  --frame-wash: 0.22;
+  --background: 240 14% 97%;
+  --sheet: 0 0% 100%;
+  --ground: 240 11% 96%;
+  --card: 0 0% 100%;
+  --band: 240 11% 98%;
+  --panel: 0 0% 100%;
+  --panel-sunken: 0 0% 100%;
+  --see-through: 1;
+  --raised: 0 0% 100%;
+  --popover: 0 0% 100%;
+  --glass: 240 14% 97%;
+  /* Sunken, hovered, selected */
+  --muted: 0 0% 96%;
+  --accent: 0 0% 96%;
+  --selected-quiet: 240 8% 92%;
+  --tile: 0 0% 100%;
+  --tile-foreground: 0 0% 9%;
+  --tile-muted-foreground: 0 0% 42%;
+  --shadow-picked-row: 0 0 0 0.5px rgba(20, 24, 44, 0.14), 0 1px 3px rgba(20, 24, 44, 0.2), 0 2px 6px rgba(20, 24, 44, 0.1);
+  /* Lines */
+  --border: 0 0% 90%;
+  --edge: hsl(var(--border) / 0.54);
+  --divider-strong: hsl(var(--border) / 0.48);
+  --divider-soft: hsl(var(--border) / 0.32);
+  --divider-group: hsl(var(--border) / 0.72);
+  /* Dark in both modes: tooltips, consoles */
+  --ink: 240 6% 10%;
+  --ink-foreground: 240 5% 96%;
+  /* The main action, focus, what is on */
+  --primary: 0 0% 9%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 214 100% 44%;
+  --control-on: 214 100% 44%;
+  /* Status */
+  --info: 201 96% 32%;
+  --info-strong: 201 90% 27%;
+  --info-vivid: 199 89% 48%;
+  --info-solid: 200 98% 39%;
+  --success: 163 94% 24%;
+  --warning: 26 90% 37%;
+  --destructive: 0 72% 48%;
+}
+
+:root.dark:not([data-ltm-theme]),
+.dark[data-ltm-theme='classic'],
+[data-ltm-theme='classic'] .dark {
+  /* Text */
+  --foreground: 0 0% 95%;
+  --muted-foreground: 0 0% 65%;
+  /* Surfaces, from the back to the front */
+  --frame: 0 0% 9%;
+  --frame-wash: 0.22;
+  --background: 0 0% 9%;
+  --sheet: 240 10% 4%;
+  --ground: 240 10% 4%;
+  --card: 0 0% 12%;
+  --band: 240 3% 13%;
+  --panel: 0 0% 12%;
+  --panel-sunken: 0 0% 12%;
+  --see-through: 1;
+  --raised: 240 5% 28%;
+  --popover: 240 4% 19%;
+  --glass: 240 3% 17%;
+  /* Sunken, hovered, selected */
+  --muted: 0 0% 15%;
+  --accent: 0 0% 15%;
+  --selected-quiet: 240 4% 23%;
+  --tile: 240 5% 96%;
+  --tile-foreground: 0 0% 9%;
+  --tile-muted-foreground: 0 0% 40%;
+  --shadow-picked-row: 0 0 0 0 transparent;
+  /* Lines */
+  --border: 0 0% 20%;
+  --edge: hsl(var(--border) / 0.54);
+  --divider-strong: hsl(var(--border) / 0.48);
+  --divider-soft: hsl(var(--border) / 0.32);
+  --divider-group: hsl(var(--border) / 0.72);
+  /* Dark in both modes: tooltips, consoles */
+  --ink: 240 6% 10%;
+  --ink-foreground: 240 5% 96%;
+  /* The main action, focus, what is on */
+  --primary: 0 0% 95%;
+  --primary-foreground: 0 0% 9%;
+  --ring: 212 100% 64%;
+  --control-on: 211 100% 50%;
+  /* Status */
+  --info: 198 93% 60%;
+  --info-strong: 199 95% 74%;
+  --info-vivid: 199 89% 48%;
+  --info-solid: 200 98% 39%;
+  --success: 158 64% 52%;
+  --warning: 43 96% 56%;
+  --destructive: 0 91% 71%;
+}
