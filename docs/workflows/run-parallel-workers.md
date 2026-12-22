@@ -20,7 +20,7 @@ The briefs folder is `_briefs`, beside the worktrees in the main checkout's `.cl
 - **One brief per worker** (`<job>.md`): the person's words as they said them, what is known and how, what to read first, the steps in order, the worker's area and what is left to the others, and what done means. Work that needs the person's taste (a new design, a new format) has a step that sends a mockup or a proposal and waits.
 - **One notes file per worker** (`<job>-notes.md`) and a screenshot folder (`shots/<job>/`).
 
-Give each worker its own dev server port (5181, 5182 and so on), so none stops another's.
+Give each worker its own dev server port (5181, 5182 and so on), so none stops another's. A worker whose job is the iPhone or iPad tests in the iOS Simulator too, from a real build of its own worktree ([build-ios.md](build-ios.md), "Building for Simulator", from the command line), each worker on its own simulated device, with a made-up vault inside the simulated app. That is not a ship: nothing is signed for or installed on the person's devices.
 
 **Keep the areas apart** so the branches merge cleanly: say in each brief which screens and files are whose, and that a change to a shared piece (the kit, `index.css`, `tailwind.config`, the app shell) is small, in its own commit, and named in the report.
 
