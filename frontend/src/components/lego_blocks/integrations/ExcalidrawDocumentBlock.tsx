@@ -1424,10 +1424,16 @@ export default function ExcalidrawDocumentBlock({
           type="button"
           onClick={() => setShowPropertiesPanel(v => !v)}
           className={cn(
-            'absolute z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-border/50 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-muted/70',
+            'absolute z-20 flex items-center justify-center rounded-lg border border-border/50 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-muted/70',
+            isCompactLayout ? 'h-8 w-8' : 'h-9 w-9',
             showPropertiesPanel ? 'text-foreground' : 'text-muted-foreground/50',
           )}
-          style={{
+          // Beside Excalidraw's menu button. On a phone that button is in the bottom bar (the tools
+          // take the top row), so this one goes down there with it rather than over the second tool.
+          style={isCompactLayout ? {
+            bottom: 'calc(var(--sab, 0px) + var(--editor-container-padding, 1rem) + 0.375rem)',
+            left: 'calc(var(--sal, 0px) + 1.375rem + 2rem + 0.5rem)',
+          } : {
             top: 'calc(var(--sat, 0px) + var(--editor-container-padding, 1rem))',
             left: 'calc(var(--sal, 0px) + var(--editor-container-padding, 1rem) + var(--lg-button-size, 2.25rem) + 0.375rem)',
           }}
