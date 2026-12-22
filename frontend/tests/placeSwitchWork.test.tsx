@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, cleanup, render } from '@testing-library/react'
+import { useEffect } from 'react'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
+import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
+import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
+
+// Switching places must cost almost nothing on a return visit (docs/reference/blocks/
+// app-shell-and-navigation.md, "Switching places"). Measured 2026-12-22: Home, Vault graph,
+// Reading and Settings were thrown away on leave and rebuilt on return (Vault graph 3-8 s), and
+// the places kept behind the screen redrew on every switch through the router's location. This
+// counts the work of a switch (mounts, draws, navigations), not its time, so a busy machine
+// cannot make it pass or fail.
+
+const counts: Record<string, { mounts: number; draws: number }> = {}
+let navigateFromPage: Record<string, NavigateFunction> = {}
+let shellNavigate: NavigateFunction
+
+function Page({ name }: { name: string }) {
+  const navigate = useNavigate() // reads the location, as Home and F9 do
+  useLocation()
+  const active = useRouteActivityBlock()
+  counts[name] ??= { mounts: 0, draws: 0 }
+  counts[name].draws++
+  navigateFromPage[name] = navigate
+  useEffect(() => { counts[name].mounts++ }, [name])
+  return <div data-active={active}>{name}</div>
+}
+
+function Shell() {
+  shellNavigate = useNavigate()
+  return null
+}
+
+// Built once, as AppRoutesBlock memoises it: a new table would draw every kept page again.
+const ROUTES = (
+  <Routes>
+    <Route path="/" element={<Page name="home" />} />
+    <Route path="/vault-graph" element={<Page name="graph" />} />
+    <Route path="/settings" element={<Page name="settings" />} />
+    <Route path="/tab/:id" element={<Page name="tab" />} />
+    <Route path="/tools" element={<Page name="tools" />} />
+  </Routes>
+)
+
+function App({ budget = 6 }: { budget?: number }) {
+  return (
+    <MemoryRouter initialEntries={['/']}>
+      <Shell />
+      <KeptPlacesBlock budget={budget} routes={ROUTES} showRoutes />
+    </MemoryRouter>
+  )
+}
+
+const go = (to: string) => act(() => { void shellNavigate(to) })
+const snapshot = () => JSON.parse(JSON.stringify(counts)) as typeof counts
+const since = (before: typeof counts, name: string) => ({
+  mounts: (counts[name]?.mounts ?? 0) - (before[name]?.mounts ?? 0),
+  draws: (counts[name]?.draws ?? 0) - (before[name]?.draws ?? 0),
+})
+
+describe('switching between kept places', () => {
+  beforeEach(() => { for (const key of Object.keys(counts)) delete counts[key]; navigateFromPage = {} })
+  afterEach(cleanup)
+
+  it('a return visit mounts nothing, and hidden places are not drawn', () => {
+    render(<App />)
+    go('/vault-graph')
+    go('/settings')
+    const before = snapshot()
+    go('/')
+    go('/vault-graph')
+    go('/settings')
+    expect(since(before, 'home').mounts).toBe(0)
+    expect(since(before, 'graph').mounts).toBe(0)
+    expect(since(before, 'settings').mounts).toBe(0)
+    // Shown again: drawn once each to say so (useRouteActivityBlock), never while hidden.
+    expect(since(before, 'home').draws).toBeLessThanOrEqual(2)
+    expect(since(before, 'graph').draws).toBeLessThanOrEqual(2)
+  })
+
+  it('a switch between two places does not draw a third one kept behind them', () => {
+    render(<App />)
+    go('/vault-graph')
+    go('/settings')
+    const before = snapshot()
+    go('/vault-graph')
+    go('/settings')
+    go('/vault-graph')
+    expect(since(before, 'home')).toEqual({ mounts: 0, draws: 0 })
+  })
+
+  it('a redraw of the shell does not draw the page on screen', () => {
+    const { rerender } = render(<App />)
+    go('/vault-graph')
+    const before = snapshot()
+    rerender(<App />)
+    rerender(<App />)
+    expect(since(before, 'graph')).toEqual({ mounts: 0, draws: 0 })
+  })
+
+  it('a place not kept (Tools) still works, and keeps the others', () => {
+    render(<App />)
+    go('/tools')
+    expect(counts.tools.mounts).toBe(1)
+    const before = snapshot()
+    go('/')
+    expect(since(before, 'home').mounts).toBe(0)
+  })
+
+  it('a hidden place cannot navigate, a shown one can', () => {
+    render(<App />)
+    go('/settings')
+    act(() => { void navigateFromPage.home('/vault-graph') })
+    expect(document.querySelector('[data-ltm-kept-place="/settings"]')?.getAttribute('aria-hidden')).toBe('false')
+    act(() => { void navigateFromPage.settings('/vault-graph') })
+    expect(document.querySelector('[data-ltm-kept-place="/vault-graph"]')?.getAttribute('aria-hidden')).toBe('false')
+  })
+
+  it('lets the oldest place go past the budget', () => {
+    render(<App budget={2} />)
+    go('/vault-graph')
+    go('/settings')
+    expect(document.querySelectorAll('[data-ltm-kept-place]')).toHaveLength(2)
+    const before = snapshot()
+    go('/')
+    expect(since(before, 'home').mounts).toBe(1)
+  })
+})
+
+describe('the kept list', () => {
+  const at = (pathname: string, search = '', key = Math.random().toString(36)): KeptPlaceBlock['location'] => ({ pathname, search, hash: '', state: null, key })
+
+  it('keeps the same location object for the same address, so a page sees no change', () => {
+    const first = visitKeptPlaceBlock([], at('/'), 6)
+    const back = visitKeptPlaceBlock(visitKeptPlaceBlock(first, at('/settings'), 6), at('/'), 6)
+    expect(back[0].location).toBe(first[0].location)
+    expect(visitKeptPlaceBlock(back, at('/'), 6)).toBe(back)
+  })
+
+  it('takes the new address when it changed', () => {
+    const first = visitKeptPlaceBlock([], at('/settings', '?tab=a'), 6)
+    expect(visitKeptPlaceBlock(first, at('/settings', '?tab=b'), 6)[0].location.search).toBe('?tab=b')
+  })
+
+  it('ignores places that are not kept', () => {
+    const kept = visitKeptPlaceBlock([], at('/'), 6)
+    expect(visitKeptPlaceBlock(kept, at('/thinking-space'), 6)).toBe(kept)
+    expect(visitKeptPlaceBlock(kept, at('/ai/schedules/x'), 6)).toBe(kept)
+  })
+})
+
+describe('a page kept mounted by the shell (Explorer, organizer, New Note, F9)', () => {
+  afterEach(cleanup)
+
+  it('is not drawn when the address changes while it is hidden', () => {
+    let draws = 0
+    function Kept() { useLocation(); draws++; return null }
+    function Frame() {
+      const location = useLocation()
+      shellNavigate = useNavigate()
+      return <FrozenRouteBlock active={location.pathname === '/webull'}><Kept /></FrozenRouteBlock>
+    }
+    render(<MemoryRouter initialEntries={['/webull']}><Frame /></MemoryRouter>)
+    go('/feed')
+    const hidden = draws
+    go('/settings')
+    go('/reading')
+    go('/settings?tab=ai')
+    expect(draws).toBe(hidden)
+  })
+})

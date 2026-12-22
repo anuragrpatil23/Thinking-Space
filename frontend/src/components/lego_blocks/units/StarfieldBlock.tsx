@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 type Star = {
   x: number
@@ -47,10 +48,12 @@ export default function Starfield({
   starColorRef.current = starColor
   const shootingColorRef = useRef(shootingColor ?? starColor)
   shootingColorRef.current = shootingColor ?? starColor
+  // Home is kept mounted behind other places: no shooting stars while it is hidden.
+  const routeActive = useRouteActivityBlock()
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || !routeActive) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
@@ -216,7 +219,7 @@ export default function Starfield({
       document.removeEventListener('visibilitychange', onVisibility)
       media.removeEventListener?.('change', onMediaChange)
     }
-  }, [])
+  }, [routeActive])
 
   return (
     <canvas
