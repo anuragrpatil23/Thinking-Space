@@ -24,28 +24,30 @@ export interface TabLocalAiBlock {
   why?: string
 }
 
-interface LocalAiBlock { baseUrl: string; apiKey?: string; model: string }
+interface LocalAiBlock { baseUrl: string; model: string }
 
 /** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
 async function findLocalAiOrch(): Promise<LocalAiBlock> {
   if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
-  const [{ getManualOpenSourceAiCredentialsBlock }, { normalizeBaseUrlBlock, probeServerProfileBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }] = await Promise.all([
-    import('@/services/lego_blocks/integrations/aiCredentialStoreBlock'),
+  const [{ startAiKeysBlock, localAiServerBlock, requestAiBlock }, { normalizeBaseUrlBlock, probeServerProfileBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }] = await Promise.all([
+    import('@/services/lego_blocks/integrations/aiKeysClientBlock'),
     import('@/services/lego_blocks/units/intelligence/serverProfileBlock'),
     import('@/services/lego_blocks/units/thisComputerBlock'),
   ])
-  const saved = getManualOpenSourceAiCredentialsBlock()
-  if (!saved?.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
+  // The server's key is held by the Mac app, never by the page: only its address and model are seen here.
+  await startAiKeysBlock()
+  const saved = localAiServerBlock()
+  if (!saved.saved || !saved.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
   const baseUrl = normalizeBaseUrlBlock(saved.baseUrl)
   if (!isThisComputerUrlBlock(baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent.')
-  const profile = await probeServerProfileBlock(baseUrl, saved.apiKey || undefined)
+  const profile = await probeServerProfileBlock(baseUrl, signal => requestAiBlock({ route: 'local-models' }, signal))
   if (!profile) throw new Error('The AI on this Mac is not running. Start it and try again. Nothing was sent anywhere else.')
   const chosen = saved.model?.trim()
   // A server may list cloud models beside its own: without a choice, the first that runs here.
   const model = chosen && chosen !== 'local-model' ? chosen : profile.models.find(name => !isForwardedModelBlock(name))
   if (!model) throw new Error('The AI on this Mac has no model loaded. Load one and try again.')
   if (isForwardedModelBlock(model)) throw new Error(`"${model}" runs on its maker's computers, not on this Mac, so it is not used here. Choose another model in Settings, under AI.`)
-  return { baseUrl, apiKey: saved.apiKey || undefined, model }
+  return { baseUrl, model }
 }
 
 /** Whether an AI on this Mac would answer `askTabAiOrch(…, { onlyOnThisMac: true })` now. Sends no question. */
@@ -73,8 +75,8 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
   if (options.onlyOnThisMac) {
     const local = await findLocalAiOrch()
     const { sendChatWithTelemetryOrch } = await import('@/services/orchestrators/chatOrch')
-    // The address is handed over, not looked up again: what was checked is what is asked.
-    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { ...local, think: false } }, telemetry)
+    // The Mac app sends it to the saved address, the one just checked to be on this computer.
+    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false } }, telemetry)
     return response.content.trim()
   }
   const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([

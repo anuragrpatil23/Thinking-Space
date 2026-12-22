@@ -5,14 +5,18 @@ import { isForwardedModelBlock, isThisComputerUrlBlock } from '@/services/lego_b
 // "Only on this Mac" is a promise to the person whose words they are. What is tested is what is
 // NOT asked: every way there could be no local model ends in an error, and no other AI is tried.
 
-const saved = vi.hoisted(() => ({ current: null as { baseUrl: string; apiKey?: string; model?: string } | null }))
+const saved = vi.hoisted(() => ({ current: null as { baseUrl: string; model?: string } | null }))
 const models = vi.hoisted(() => ({ current: null as string[] | null }))
 const electron = vi.hoisted(() => ({ on: true }))
 const send = vi.hoisted(() => vi.fn(async () => ({ response: { content: ' yes ' } })))
 const pickAnyAi = vi.hoisted(() => vi.fn(async () => ({ provider: 'claude', model: 'online' })))
 
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => electron.on, getVaultFS: () => null }))
-vi.mock('@/services/lego_blocks/integrations/aiCredentialStoreBlock', () => ({ getManualOpenSourceAiCredentialsBlock: () => saved.current }))
+vi.mock('@/services/lego_blocks/integrations/aiKeysClientBlock', () => ({
+  startAiKeysBlock: async () => {},
+  localAiServerBlock: () => (saved.current ? { saved: true, hasKey: false, hint: '', model: '', ...saved.current } : { saved: false, hasKey: false, hint: '', baseUrl: '', model: '' }),
+  requestAiBlock: async () => new Response('{}'),
+}))
 vi.mock('@/services/lego_blocks/units/intelligence/serverProfileBlock', () => ({
   normalizeBaseUrlBlock: (url: string) => url,
   probeServerProfileBlock: async () => (models.current ? { models: models.current } : null),
@@ -30,12 +34,14 @@ beforeEach(() => {
 })
 
 describe('asking only the AI on this Mac', () => {
-  it('asks it at the address that was checked', async () => {
+  it('asks the saved local server, the one that was checked', async () => {
     expect(await ask()).toBe('yes')
     expect(send).toHaveBeenCalledTimes(1)
-    const [provider, , options] = send.mock.calls[0] as unknown as [string, unknown, { opensourceAi: { baseUrl: string } }]
+    // No address is passed: the Mac app sends to the saved one, which is what was checked.
+    const [provider, , options] = send.mock.calls[0] as unknown as [string, unknown, { model: string; opensourceAi: Record<string, unknown> }]
     expect(provider).toBe('opensource-ai')
-    expect(options.opensourceAi.baseUrl).toBe('http://127.0.0.1:1234/v1')
+    expect(options.model).toBe('qwen')
+    expect(options.opensourceAi).toEqual({ think: false })
     expect(await readTabLocalAiOrch()).toEqual({ ready: true, model: 'qwen' })
   })
 
