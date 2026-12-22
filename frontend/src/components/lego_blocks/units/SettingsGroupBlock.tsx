@@ -73,7 +73,7 @@ export function SettingsGroupBlock({
   className?: string
 }) {
   return (
-    <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)}>
+    <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)} data-settings-heading={heading}>
       {(heading || scope) && (
         <div className="mb-1.5 flex items-baseline gap-3">
           {heading && <h2 className="text-body font-semibold text-foreground">{heading}</h2>}
@@ -124,6 +124,8 @@ export function SettingsRowBlock({
   return (
     <Tag
       {...(as === 'label' && htmlFor ? { htmlFor } : {})}
+      // How Settings' search finds the row it chose, to scroll to it and light it.
+      data-settings-label={typeof label === 'string' ? label : undefined}
       className={cn(
         'flex gap-4 px-3.5 py-3',
         as === 'label' && 'cursor-pointer',

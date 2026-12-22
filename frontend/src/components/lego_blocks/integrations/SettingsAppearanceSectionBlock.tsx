@@ -153,7 +153,7 @@ export default function SettingsAppearanceSectionBlock({
       <SettingsGroupBlock heading="Dates and numbers" scope="device">
         <SettingsRowBlock
           label="Write dates and numbers"
-          description={`${regionExample ?? 'As this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
+          description={`${regionExample || 'As this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
           control={(
             <select
               id="ltm-settings-region-format-select"

@@ -1,5 +1,5 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { PrivateF9SettingsBlock, PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -60,13 +60,22 @@ import { SettingsWebSectionBlock } from '@/components/lego_blocks/integrations/S
 import { SettingsRssSectionBlock } from '@/components/lego_blocks/integrations/SettingsRssSectionBlock'
 import { SettingsAboutSectionBlock } from '@/components/lego_blocks/integrations/SettingsAboutSectionBlock'
 import type { ComponentType } from 'react'
+import { SettingsFindResultsBlock, SettingsListHeaderBlock } from '@/components/lego_blocks/integrations/SettingsFindBlock'
+import { SettingsTileBlock } from '@/components/lego_blocks/units/SettingsTileBlock'
+import { UI_COLOR_MODE_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
+import { HOME_PAGE_CHOICES_BLOCK } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import {
   DEFAULT_SETTINGS_PAGE_BLOCK,
   SETTINGS_PAGE_GROUPS_BLOCK,
   SETTINGS_PRIVATE_PAGES_BLOCK,
   findSettingsPageBlock,
+  lightSettingsRowBlock,
+  searchSettingsBlock,
   type SettingsPageGroupBlock,
   type SettingsPageRefBlock,
+  type SettingsSearchEntryBlock,
+  type SettingsToneBlock,
 } from '@/components/lego_blocks/units/settingsPagesBlock'
 import AiActivityProjectMappingSettingsBlock from '@/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock'
 import SettingsAppearanceSectionBlock from '@/components/lego_blocks/integrations/SettingsAppearanceSectionBlock'
@@ -111,27 +120,26 @@ interface SettingsOrchProps {
   onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
 }
 
-interface SidebarGroup { heading: string; items: Array<{ id: SettingsPageRefBlock; label: string; icon?: ComponentType<{ className?: string }> }> }
+interface SidebarGroup { heading: string; items: Array<{ id: SettingsPageRefBlock; label: string; icon?: ComponentType<{ className?: string }>; tone?: SettingsToneBlock }> }
 
 const PRIVATE_PAGE_PRESENT: Record<string, boolean> = { webull: Boolean(PrivateF9SettingsBlock), si_research: Boolean(PrivateSiResearchSettingsBlock) }
 
 // The look, the work and AI, then every tab of one's own (the owner's private ones and each
 // personal tab: its folders, and its own page when its tab.tsx gives `settings`), then this device.
 const TAB_GROUPS: SidebarGroup[] = [
-  { heading: '', items: [{ id: 'profile', label: 'Profile' }] },
   ...SETTINGS_PAGE_GROUPS_BLOCK.slice(0, -1).map(toSidebarGroup),
   {
     heading: 'Your tabs',
     items: [
-      ...SETTINGS_PRIVATE_PAGES_BLOCK.filter(page => PRIVATE_PAGE_PRESENT[page.id]).map(page => ({ id: page.id, label: page.label })),
-      ...PERSONAL_TABS_BLOCK.map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label })),
+      ...SETTINGS_PRIVATE_PAGES_BLOCK.filter(page => PRIVATE_PAGE_PRESENT[page.id]).map(page => ({ id: page.id, label: page.label, icon: page.icon, tone: page.tone })),
+      ...PERSONAL_TABS_BLOCK.map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label, icon: tab.icon, tone: 'teal' as const })),
     ],
   },
   toSidebarGroup(SETTINGS_PAGE_GROUPS_BLOCK[SETTINGS_PAGE_GROUPS_BLOCK.length - 1]),
 ]
 
 function toSidebarGroup(group: SettingsPageGroupBlock): SidebarGroup {
-  return { heading: group.heading, items: group.pages.map(page => ({ id: page.id, label: page.label, icon: page.icon })) }
+  return { heading: group.heading, items: group.pages.map(page => ({ id: page.id, label: page.label, icon: page.icon, tone: page.tone })) }
 }
 
 // The static web build leaves out pages for features it cannot run (see
@@ -139,6 +147,11 @@ function toSidebarGroup(group: SettingsPageGroupBlock): SidebarGroup {
 const VISIBLE_TAB_GROUPS = TAB_GROUPS
   .map(group => ({ ...group, items: group.items.filter(item => !isSettingsTabHiddenBlock(item.id)) }))
   .filter(group => group.items.length > 0)
+
+/** Each personal tab's page is found by its name and what it is for. */
+const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = PERSONAL_TABS_BLOCK.map(tab => ({ page: `tab:${tab.id}` as const, label: tab.label, words: tab.description }))
+
+const PAGE_LABELS = new Map<string, string>([['profile', 'Profile'], ...VISIBLE_TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label] as [string, string]))])
 
 /** A page this build leaves out, or a tab that is not here, falls back to the default page. */
 function visibleSettingsTab(tabId: SettingsPageRefBlock): SettingsPageRefBlock {
@@ -203,9 +216,39 @@ export default function SettingsOrch({
     collapsedStorageKey: 'settings_sidebar_collapsed',
   })
   const { phoneListMode, phoneDetailMode } = shell
+  // Search: what is typed, what it finds, and the row a chosen result lights on its page.
+  const [query, setQuery] = useState('')
+  const [rowToLight, setRowToLight] = useState<string | null>(null)
+  const results = useMemo(
+    () => searchSettingsBlock(query, TAB_SEARCH_ENTRIES).filter(entry => PAGE_LABELS.has(entry.page)),
+    [query],
+  )
+  const searching = query.trim().length > 0
+  const resultCountByPage = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const entry of results) counts.set(entry.page, (counts.get(entry.page) ?? 0) + 1)
+    return counts
+  }, [results])
+  const homePageChoice = useHomePageChoiceBlock()
   const selectTab = useCallback((tabId: SettingsPageRefBlock) => {
     shell.select(() => setActiveTab(tabId))
   }, [shell])
+  const openResult = useCallback((entry: SettingsSearchEntryBlock) => {
+    setQuery('')
+    setRowToLight(entry.label)
+    selectTab(entry.page)
+  }, [selectTab])
+  // On the phone the list is the search's answer: a page opened from it lights its first match.
+  const firstResultOn = (page: string) => results.find(entry => entry.page === page)
+  useEffect(() => {
+    if (!rowToLight) return
+    // The page draws its rows after it opens (some load first): look a moment later.
+    const timer = window.setTimeout(() => {
+      lightSettingsRowBlock(document, rowToLight)
+      setRowToLight(null)
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [rowToLight, activeTab])
 
   const handleActivityAddPath = useCallback(() => {
     const trimmed = activityNewPathInput.trim()
@@ -297,6 +340,16 @@ export default function SettingsOrch({
 
 
 
+  // What a page is set to, beside it on the phone's list, so the list says something before it is opened.
+  const phoneValueOf = (page: SettingsPageRefBlock): string | undefined => {
+    if (!phoneListMode) return undefined
+    if (page === 'appearance') return UI_COLOR_MODE_OPTIONS_BLOCK.find(option => option.id === colorModeId)?.label
+    if (page === 'writing') return ({ sans: 'Sans', serif: 'Serif', mono: 'Mono' } as const)[markdownEditorSettings.documentFontFamily]
+    if (page === 'home') return HOME_PAGE_CHOICES_BLOCK.find(option => option.id === homePageChoice)?.label
+    if (page === 'explorer') return explorerIconStyle === 'filled' ? 'Filled' : 'Outline'
+    return undefined
+  }
+
   // Private pages and tabs draw their own title; every other page's comes from the page list.
   const header = activeTab === 'si_research'
     ? { label: 'si-research', description: undefined }
@@ -309,17 +362,40 @@ export default function SettingsOrch({
         <WorkspaceSidebarBlock
           title="Settings"
           phoneListMode={phoneListMode}
-          sections={VISIBLE_TAB_GROUPS.map(group => ({
-            id: group.heading || 'you',
-            label: group.heading,
-            items: group.items.map(tab => ({
-              id: tab.id,
-              label: tab.label,
-              icon: tab.icon,
-              active: activeTab === tab.id,
-              onSelect: () => selectTab(tab.id),
-            })),
-          }))}
+          header={(
+            <SettingsListHeaderBlock
+              query={query}
+              onQueryChange={setQuery}
+              profileActive={activeTab === 'profile' && !searching}
+              onOpenProfile={() => selectTab('profile')}
+              phone={phoneListMode}
+            />
+          )}
+          sections={VISIBLE_TAB_GROUPS
+            .map(group => ({ ...group, items: searching ? group.items.filter(item => resultCountByPage.has(item.id)) : group.items }))
+            .filter(group => group.items.length > 0)
+            .map(group => ({
+              id: group.heading,
+              label: group.heading,
+              items: group.items.map(tab => {
+                const count = resultCountByPage.get(tab.id)
+                const value = searching ? undefined : phoneValueOf(tab.id)
+                return {
+                  id: tab.id,
+                  label: tab.label,
+                  icon: tab.icon,
+                  phoneLeading: tab.icon && tab.tone ? <SettingsTileBlock icon={tab.icon} tone={tab.tone} /> : undefined,
+                  trailing: count ? <span className="tabular-nums">{count}</span> : undefined,
+                  phoneTrailing: count ? <span className="tabular-nums">{count}</span> : value,
+                  active: !searching && activeTab === tab.id,
+                  onSelect: () => {
+                    const first = searching ? firstResultOn(tab.id) : undefined
+                    if (first) openResult(first)
+                    else selectTab(tab.id)
+                  },
+                }
+              }),
+            }))}
         />
       )}
       paneClassName={cn(
@@ -331,6 +407,11 @@ export default function SettingsOrch({
       {confirmDialog}
       {/* Where a list's "saved, Undo" notice shows. */}
       <TabNoticeHostBlock />
+      {searching && (
+        <SettingsFindResultsBlock query={query} results={results} pageLabelOf={page => PAGE_LABELS.get(page) ?? page} onOpen={openResult} />
+      )}
+      {!searching && (
+      <>
       {header && <SettingsSectionHeaderBlock title={header.label} description={header.description} />}
 
       {activeTab === 'appearance' && (
@@ -565,6 +646,9 @@ export default function SettingsOrch({
             <DeveloperSetupBlock />
           </div>
         </>
+      )}
+
+      </>
       )}
 
       {message && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-muted-foreground')}>{message}</p>}

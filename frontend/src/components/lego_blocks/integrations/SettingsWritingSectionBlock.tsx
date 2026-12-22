@@ -59,11 +59,7 @@ export default function SettingsWritingSectionBlock({
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="While you write"
-        scope="device"
-        footnote="None of these change the file."
-      >
+      <SettingsGroupBlock heading="While you write" scope="device">
         <SettingsRowBlock
           as="label"
           label="Live preview"
