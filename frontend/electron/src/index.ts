@@ -10,6 +10,7 @@ import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor
 import type { MenuItemConstructorOptions } from 'electron';
 import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
 import { printSecFilingPdfBlock } from './secFilingPdfBlock';
+import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
@@ -2109,50 +2110,7 @@ ipcMain.handle('net:secFilingPdf', async (_event, url: unknown, options?: { user
 
 // Fetch binary bytes from an https URL — used to bypass renderer CORS for
 // resources like the parqet logo CDN that don't send Access-Control headers.
-ipcMain.handle('net:fetchBytes', async (_event, url: string, options?: { userAgent?: string }): Promise<{ status: number; bytesBase64: string; contentType: string | null }> => {
-  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) {
-    throw new Error('net:fetchBytes requires an http/https URL');
-  }
-  assertPublicFetchUrlBlock(url);
-  const defaultHeaders = {
-    // As for net:fetchText: a site that asks callers to say who they are (SEC filings) gets the caller's name
-    'User-Agent': typeof options?.userAgent === 'string' && /^[\x20-\x7E]{1,200}$/.test(options.userAgent) ? options.userAgent : 'Mozilla/5.0 (compatible; ThinkingSpace/1.0)',
-    'Accept': 'image/png, image/svg+xml, image/*;q=0.8, */*;q=0.5',
-  };
-  function fetchBytesOnce(targetUrl: string): Promise<{ status: number; bytesBase64: string; contentType: string | null }> {
-    return new Promise((resolve, reject) => {
-      // Some pages (Yahoo Finance) send ~35KB of headers, over Node's 16KB default: the request
-      // then fails with "Header overflow" before any of the body is read.
-      const req = https.request(targetUrl, { method: 'GET', headers: defaultHeaders, maxHeaderSize: 128 * 1024 }, (res) => {
-        const status = res.statusCode ?? 0;
-        const location = res.headers.location;
-        if ([301, 302, 303, 307, 308].includes(status) && location) {
-          res.resume();
-          let nextUrl: string;
-          try {
-            nextUrl = assertPublicFetchUrlBlock(new URL(location, targetUrl).toString());
-          } catch (err) {
-            reject(err instanceof Error ? err : new Error(String(err)));
-            return;
-          }
-          fetchBytesOnce(nextUrl).then(resolve).catch(reject);
-          return;
-        }
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => {
-          const raw = Buffer.concat(chunks);
-          const ctHeader = res.headers['content-type'];
-          const contentType = (Array.isArray(ctHeader) ? (ctHeader[0] ?? null) : (ctHeader ?? null)) ?? null;
-          resolve({ status, bytesBase64: raw.toString('base64'), contentType });
-        });
-      });
-      req.on('error', reject);
-      req.end();
-    });
-  }
-  return fetchBytesOnce(url.trim());
-});
+ipcMain.handle('net:fetchBytes', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchBytesBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
 
 // -- Read file --
 ipcMain.handle('vault:read', async (_event, vaultRoot: string, relPath: string) => {

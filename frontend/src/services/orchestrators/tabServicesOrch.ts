@@ -1,3 +1,4 @@
+import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -69,6 +70,30 @@ export async function fetchTabWebJsonOrch<T = unknown>(url: string): Promise<T> 
   } catch {
     throw new Error('The site did not answer with data.')
   }
+}
+
+export interface TabWebBytesBlock {
+  status: number
+  /** True for a 2xx status. */
+  ok: boolean
+  bytes: Uint8Array
+  /** What the site calls it, such as "application/zip"; null when it does not say. */
+  contentType: string | null
+}
+
+/**
+ * Read a public web address as bytes: a zip, a spreadsheet, a PDF. Check `ok`
+ * before using them: a failed download's bytes are the site's error page. In
+ * the desktop app the main process asks, and stops a download over 100 MB.
+ */
+export async function fetchTabWebBytesOrch(url: string): Promise<TabWebBytesBlock> {
+  if (!/^https?:\/\//i.test(url)) throw new Error('A web address starts with https://')
+  if (isElectron() && window.electronAPI?.fetchBytes) {
+    const { status, bytesBase64, contentType } = await window.electronAPI.fetchBytes(url)
+    return { status, ok: status >= 200 && status < 300, bytes: base64ToBytesBlock(bytesBase64), contentType }
+  }
+  const response = await fetch(url)
+  return { status: response.status, ok: response.ok, bytes: new Uint8Array(await response.arrayBuffer()), contentType: response.headers.get('content-type') }
 }
 
 // ── secrets ──

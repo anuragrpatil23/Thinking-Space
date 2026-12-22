@@ -203,6 +203,7 @@ export {
   askTabAiOrch,
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
+  fetchTabWebBytesOrch,
   requestWithTabSecretOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
@@ -213,6 +214,7 @@ export {
   copyTabTextOrch,
   type TabVaultHitBlock,
   type TabWebAnswerBlock,
+  type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'

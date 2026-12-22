@@ -74,9 +74,9 @@ export async function readTabSheetOrch(tab: string, source: TabDocumentSourceBlo
   return read(tab, 'sheet', source, options) as Promise<SheetRowsBlock>
 }
 
-/** The files in a zip, unpacked in memory (nothing is written). Problems as for readTabPdfTextOrch, with 'not-zip' and 'too-large'. */
-export async function readTabZipOrch(tab: string, path: string, options: TabDocumentOptionsBlock = {}): Promise<{ name: string; bytes: Uint8Array }[]> {
-  const result = await read(tab, 'zip', { path }, options) as { members: { name: string; bytes: Uint8Array }[] }
+/** The files in a zip (a path, or bytes such as a download's), unpacked in memory (nothing is written). Problems as for readTabPdfTextOrch, with 'not-zip' and 'too-large'. */
+export async function readTabZipOrch(tab: string, source: string | TabDocumentSourceBlock, options: TabDocumentOptionsBlock = {}): Promise<{ name: string; bytes: Uint8Array }[]> {
+  const result = await read(tab, 'zip', typeof source === 'string' ? { path: source } : source, options) as { members: { name: string; bytes: Uint8Array }[] }
   return result.members
 }
 
