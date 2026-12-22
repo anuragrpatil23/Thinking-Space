@@ -7,7 +7,7 @@
 
 /* global window, document, performance, requestAnimationFrame, PerformanceObserver, MutationObserver, FileSystemFileHandle, FileSystemDirectoryHandle, PopStateEvent */
 
-const QUIET_MS = 500
+const QUIET_MS = 1500
 const LIMIT_MS = 20000
 
 /** Counters installed in the page before any app code runs. */

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
+import { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
+import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 
 // Switching places must cost almost nothing on a return visit (docs/reference/blocks/
 // app-shell-and-navigation.md, "Switching places"). Measured 2026-12-22: Home, Vault graph,
@@ -30,6 +31,24 @@ function Page({ name }: { name: string }) {
   return <div data-active={active}>{name}</div>
 }
 
+let sheetKeys: string[] = []
+
+// A page with an open sheet and a page key of its own, as si-research and the AI activity
+// transcript have: the shared pieces and useRouteActivityListenerBlock must keep both deaf while hidden.
+function SheetPage() {
+  const shownRef = useRouteActivityListenerBlock(() => {})
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (shownRef.current && e.key === 'ArrowRight') sheetKeys.push('page') }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shownRef])
+  return (
+    <SheetFrameBlock sheetKey="test" ariaLabel="Test sheet" defaultWidth={400} onClose={() => { sheetKeys.push("close") }}>
+      <div data-testid="sheet">sheet</div>
+    </SheetFrameBlock>
+  )
+}
+
 function Shell() {
   shellNavigate = useNavigate()
   return null
@@ -43,8 +62,11 @@ const ROUTES = (
     <Route path="/settings" element={<Page name="settings" />} />
     <Route path="/tab/:id" element={<Page name="tab" />} />
     <Route path="/tools" element={<Page name="tools" />} />
-    <Route path="/reading" element={<Navigate to="/textbooks" replace />} />
-    <Route path="/textbooks" element={<Page name="textbooks" />} />
+    <Route path="/board" element={<Navigate to="/worked-on" replace />} />
+    <Route path="/worked-on" element={<Page name="worked-on" />} />
+    <Route path="/reading" element={<Page name="reading" />} />
+    <Route path="/feed" element={<Page name="feed" />} />
+    <Route path="/si-research" element={<SheetPage />} />
   </Routes>
 )
 
@@ -52,7 +74,7 @@ function App({ budget = 6 }: { budget?: number }) {
   return (
     <MemoryRouter initialEntries={['/']}>
       <Shell />
-      <KeptPlacesBlock budget={budget} routes={ROUTES} showRoutes />
+      <KeptPlacesBlock budget={budget} homeIsCanvas={false} routes={ROUTES} showRoutes />
     </MemoryRouter>
   )
 }
@@ -65,7 +87,7 @@ const since = (before: typeof counts, name: string) => ({
 })
 
 describe('switching between kept places', () => {
-  beforeEach(() => { for (const key of Object.keys(counts)) delete counts[key]; navigateFromPage = {} })
+  beforeEach(() => { for (const key of Object.keys(counts)) delete counts[key]; navigateFromPage = {}; sheetKeys = [] })
   afterEach(cleanup)
 
   it('a return visit mounts nothing, and hidden places are not drawn', () => {
@@ -124,11 +146,45 @@ describe('switching between kept places', () => {
 
   it('a place that redirects is not kept, so it redirects again on return', () => {
     render(<App />)
-    go('/reading')
-    expect(document.querySelector('[data-ltm-kept-place="/reading"]')).toBeNull()
+    go('/board')
+    expect(document.querySelector('[data-ltm-kept-place="/board"]')).toBeNull()
     go('/')
+    go('/board')
+    expect(document.querySelector('[data-ltm-kept-place="/worked-on"]')?.getAttribute('aria-hidden')).toBe('false')
+  })
+
+  it('a place with a reader, an editor or media is let go when you leave it', () => {
+    // Reading's readers (page keys, the pacer, reading time, the keep-awake lease), Feed's reels
+    // (video, audio, the phone's immersion lease) and the Home canvas (web cards, note editors)
+    // must stop, not hide: they unmount as before.
+    render(<App />)
     go('/reading')
-    expect(document.querySelector('[data-ltm-kept-place="/textbooks"]')?.getAttribute('aria-hidden')).toBe('false')
+    go('/feed')
+    go('/')
+    expect(counts.reading.mounts).toBe(1)
+    expect(document.body.textContent).not.toContain('reading')
+    expect(document.body.textContent).not.toContain('feed')
+    go('/reading')
+    expect(counts.reading.mounts).toBe(2)
+    expect(keptPlaceKeyBlock('/textbooks')).toBeNull()
+    expect(keptPlaceKeyBlock('/home-canvas')).toBeNull()
+    expect(keptPlaceKeyBlock('/', true)).toBeNull()
+    expect(keptPlaceKeyBlock('/')).toBe('/')
+  })
+
+  it('a hidden place hears no keys, and its sheet is not drawn', () => {
+    render(<App />)
+    go('/si-research')
+    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
+    go('/settings')
+    expect(document.querySelector('[data-testid="sheet"]')).toBeNull()
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })) })
+    expect(sheetKeys).toEqual([])
+    go('/si-research')
+    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(sheetKeys).toEqual(['close'])
   })
 
   it('a page that rewrites its own address on arrival does not push others out', () => {
@@ -192,5 +248,32 @@ describe('a page kept mounted by the shell (Explorer, organizer, New Note, F9)',
     go('/reading')
     go('/settings?tab=ai')
     expect(draws).toBe(hidden)
+  })
+})
+
+// KeptPlacesBlock and FrozenRouteBlock rely on react-router's internal contexts. A router upgrade
+// that renames or reshapes them must fail here, loudly, not quietly redraw every hidden page.
+describe('the react-router internals the kept places use', () => {
+  afterEach(cleanup)
+
+  it('still exports the location and navigation contexts', async () => {
+    const router = await import('react-router-dom')
+    expect(router.UNSAFE_LocationContext).toBeDefined()
+    expect(router.UNSAFE_NavigationContext).toBeDefined()
+  })
+
+  it('reads the location from the location context, and navigates through the navigator', async () => {
+    const { UNSAFE_LocationContext: LocationContext, UNSAFE_NavigationContext: NavigationContext } = await import('react-router-dom')
+    let seen = ''
+    let navigator: { push?: unknown; replace?: unknown; go?: unknown; createHref?: unknown } = {}
+    function Probe() {
+      seen = useLocation().pathname
+      navigator = useContext(NavigationContext).navigator as typeof navigator
+      return null
+    }
+    const held = { location: { pathname: '/held', search: '', hash: '', state: null, key: 'k' }, navigationType: 'POP' }
+    render(<MemoryRouter initialEntries={['/now']}><LocationContext.Provider value={held as never}><Probe /></LocationContext.Provider></MemoryRouter>)
+    expect(seen).toBe('/held')
+    for (const method of ['push', 'replace', 'go', 'createHref'] as const) expect(typeof navigator[method]).toBe('function')
   })
 })
