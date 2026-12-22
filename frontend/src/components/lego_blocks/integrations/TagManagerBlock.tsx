@@ -2,7 +2,8 @@ import { useEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import ColorPickerBlock from '@/components/lego_blocks/units/ColorPickerBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   hasTagBlock,
   tagColorClassBlock,
@@ -131,27 +132,16 @@ export function TagListEditorBlock({
         <p className="text-xs text-muted-foreground">{emptyMessage}</p>
       )}
 
-      <div className="flex items-center gap-2">
-        <InlineEditorBlock
-          value={draftValue}
-          onChange={onDraftValueChange}
-          onCommit={() => onAddTag()}
-          placeholder={addPlaceholder}
-          ariaLabel={addPlaceholder}
-          markdown={false}
-          className="flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring"
-          disabled={disabled || busy}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 px-2 text-xs"
-          onClick={onAddTag}
-          disabled={disabled || busy || addDisabled}
-        >
-          {busy ? addButtonBusyLabel : addButtonLabel}
-        </Button>
-      </div>
+      <FieldActionBlock
+        value={draftValue}
+        onChange={onDraftValueChange}
+        onAction={onAddTag}
+        actionLabel={busy ? addButtonBusyLabel : addButtonLabel}
+        placeholder={addPlaceholder}
+        disabled={disabled}
+        busy={busy}
+        canAct={!addDisabled}
+      />
     </div>
   )
 }

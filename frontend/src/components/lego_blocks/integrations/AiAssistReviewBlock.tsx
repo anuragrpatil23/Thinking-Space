@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { RunAiAssistResult } from '@/services/orchestrators/aiAssistOrch'
 import TextDiffTableBlock from '@/components/lego_blocks/integrations/TextDiffTableBlock'
-import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { TextAreaFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface AiAssistReviewBlockProps {
   suggestion: RunAiAssistResult
@@ -13,7 +15,6 @@ interface AiAssistReviewBlockProps {
 export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, onStartInlineApply }: AiAssistReviewBlockProps) {
   const [editMode, setEditMode] = useState(false)
   const [editedContent, setEditedContent] = useState(suggestion.suggestedContent)
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
 
   useEffect(() => {
     setEditMode(false)
@@ -52,22 +53,7 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
       </div>
 
       {editMode && (
-        <div>
-          <div className="mb-1 text-xs text-muted-foreground">Edited suggestion</div>
-          <div
-            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-            className="min-h-[20vh] w-full rounded-lg border border-input bg-background p-3 text-sm"
-          >
-            <InlineEditorBlock
-              ref={editorRef}
-              value={editedContent}
-              onChange={setEditedContent}
-              multiline
-              submitOn="mod-enter"
-              ariaLabel="Edited suggestion"
-            />
-          </div>
-        </div>
+        <TextAreaFieldBlock label="Edited suggestion" value={editedContent} onChange={setEditedContent} rows={8} maxRows={20} />
       )}
 
       <TextDiffTableBlock
@@ -78,18 +64,8 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
       />
 
       <div className="flex items-center gap-2">
-        <button
-          onClick={() => onApply(editedContent)}
-          className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs text-primary-foreground"
-        >
-          Apply suggestion
-        </button>
-        <button
-          onClick={onDiscard}
-          className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-        >
-          Discard
-        </button>
+        <Button type="button" size="sm" onClick={() => onApply(editedContent)}>Apply suggestion</Button>
+        <Button type="button" size="sm" variant="outline" onClick={onDiscard}>Discard</Button>
       </div>
     </div>
   )

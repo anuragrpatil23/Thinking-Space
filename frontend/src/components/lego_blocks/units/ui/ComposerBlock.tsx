@@ -222,3 +222,76 @@ export function ComposerActionBlock({ icon: Icon, label, onClick, disabled }: { 
     </button>
   )
 }
+
+/**
+ * One line of text with the action that takes it inside the same frame: "Add
+ * a tag", "New section", "New folder". Enter does the action; Esc is `onCancel`.
+ * The frame lights up as one, and the action sits inside at the field's height,
+ * not as a second box beside it (APPLE-HIG.md, "Composer and compound fields").
+ */
+export function FieldActionBlock({ value, onChange, onAction, actionLabel, actionIcon: ActionIcon, placeholder, ariaLabel, disabled = false, busy = false, canAct, onCancel, controlSize = 'md', autoFocus, className }: {
+  value: string
+  onChange: (next: string) => void
+  onAction: () => void
+  /** Words on the button ("Add"); with `actionIcon` alone it is the button's name for a screen reader. */
+  actionLabel: string
+  /** An icon instead of the words (a +). */
+  actionIcon?: LucideIcon
+  placeholder: string
+  ariaLabel?: string
+  disabled?: boolean
+  busy?: boolean
+  /** Whether the action can be taken; by default, when something is written. */
+  canAct?: boolean
+  onCancel?: () => void
+  controlSize?: 'sm' | 'md'
+  autoFocus?: boolean
+  className?: string
+}) {
+  const editor = useRef<InlineEditorBlockHandle | null>(null)
+  useEffect(() => { preloadInlineEditorBlock() }, [])
+  const ready = (canAct ?? value.trim() !== '') && !disabled && !busy
+  return (
+    <div
+      onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); editor.current?.focus() } }}
+      className={cn(
+        'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-card pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
+        'focus-within:border-ring/70 focus-within:ring-[3px] focus-within:ring-ring/20 focus-within:hover:border-ring/70 [@media(pointer:coarse)]:text-base',
+        controlSize === 'sm' ? 'h-7 text-label' : 'h-8 text-body',
+        disabled && 'cursor-not-allowed opacity-50',
+        className,
+      )}
+    >
+      <InlineEditorBlock
+        ref={editor}
+        className="min-w-0 flex-1 overflow-hidden"
+        value={value}
+        onChange={onChange}
+        onCommit={() => { if (ready) onAction() }}
+        onCancel={onCancel}
+        markdown={false}
+        autoFocus={autoFocus}
+        disabled={disabled || busy}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel ?? placeholder}
+      />
+      <button
+        type="button"
+        disabled={!ready}
+        onMouseDown={event => event.preventDefault()}
+        onClick={onAction}
+        aria-label={ActionIcon ? actionLabel : undefined}
+        title={ActionIcon ? actionLabel : undefined}
+        className={cn(
+          'inline-flex shrink-0 items-center justify-center gap-1 rounded-[7px] font-medium transition-colors disabled:text-muted-foreground/60',
+          controlSize === 'sm' ? 'h-5' : 'h-6',
+          ActionIcon ? (controlSize === 'sm' ? 'w-5' : 'w-6') : 'px-2 text-label',
+          ready ? 'text-info-strong hover:bg-info-vivid/15 active:bg-info-vivid/25' : '',
+          TARGET,
+        )}
+      >
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : ActionIcon ? <ActionIcon className="h-3.5 w-3.5" strokeWidth={2} /> : actionLabel}
+      </button>
+    </div>
+  )
+}

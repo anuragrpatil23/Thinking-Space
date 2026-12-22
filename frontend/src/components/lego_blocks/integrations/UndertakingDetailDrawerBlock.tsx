@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Check, Copy, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   DRAWER_HEADER_BUTTON,
@@ -507,26 +508,16 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         ))}
                       </div>
                     )}
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <InlineEditorBlock
-                        value={tagDraft}
-                        onChange={setTagDraft}
-                        onCommit={() => addTag()}
-                        markdown={false}
-                        placeholder="Add a tag…"
-                        ariaLabel="Add a tag"
-                        className={cn(FIELD_SURFACE, 'min-w-0 flex-1 overflow-hidden px-2.5 py-1.5 text-body transition-colors focus-within:border-black/[0.12] focus-within:bg-black/[0.035] dark:focus-within:border-white/[0.14] dark:focus-within:bg-white/[0.05]')}
-                      />
-                      <button
-                        type="button"
-                        onClick={addTag}
-                        disabled={busy || !tagDraft.trim()}
-                        className={cn(FIELD_SURFACE, 'inline-flex shrink-0 items-center justify-center p-1.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40')}
-                        aria-label="Add tag"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    <FieldActionBlock
+                      className="mt-2"
+                      value={tagDraft}
+                      onChange={setTagDraft}
+                      onAction={addTag}
+                      actionLabel="Add tag"
+                      actionIcon={Plus}
+                      busy={busy}
+                      placeholder="Add a tag…"
+                    />
                   </div>
 
                   <div className="min-w-0">

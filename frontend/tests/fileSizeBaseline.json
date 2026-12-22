@@ -1,7 +1,7 @@
 {
  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx": 1336,
  "src/components/lego_blocks/integrations/AssignmentQueueBlock.tsx": 1092,
- "src/components/lego_blocks/integrations/BacklogListBlock.tsx": 1418,
+ "src/components/lego_blocks/integrations/BacklogListBlock.tsx": 1398,
  "src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": 1459,
  "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": 2174,
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1978,

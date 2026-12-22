@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
+import { ChevronDown, ChevronUp, Loader2, Trash2 } from 'lucide-react'
 import {
   createSectionOrch,
   deleteSectionOrch,
@@ -148,25 +149,16 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
         )}
       </ul>
 
-      <div className="mt-2 flex items-center gap-1.5 border-t border-border/50 pt-2">
-        <InlineEditorBlock
+      <div className="mt-2 border-t border-border/50 pt-2">
+        <FieldActionBlock
           value={newTitle}
           onChange={setNewTitle}
-          onCommit={add}
+          onAction={add}
+          actionLabel="Add"
+          busy={busyKey === '__new__'}
           placeholder="New section…"
           ariaLabel="New section"
-          markdown={false}
-          className="min-w-0 flex-1 overflow-hidden rounded-md border border-input bg-background px-2 py-1 text-sm focus-within:border-ring"
         />
-        <button
-          type="button"
-          onClick={add}
-          disabled={!newTitle.trim() || busyKey === '__new__'}
-          className="inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
-        >
-          {busyKey === '__new__' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-          Add
-        </button>
       </div>
     </div>
   )

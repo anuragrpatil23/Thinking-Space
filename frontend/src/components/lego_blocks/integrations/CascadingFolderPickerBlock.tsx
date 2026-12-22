@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { ChevronRight, Loader2 } from 'lucide-react'
 import {
   Select,
@@ -16,7 +17,6 @@ import {
 // walking one vault would double the filesystem calls and let the two pickers
 // disagree about what exists.
 import { fetchFolderChildrenBlock } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
-import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function parseRecents(raw: string | null): string[][] {
   if (!raw) return []
@@ -369,27 +369,14 @@ export default function CascadingFolderPicker({
 
       <div className="space-y-1.5 border-t border-border/40 pt-3">
         <label className="text-xs text-muted-foreground">Add new folder segment</label>
-        <div className="flex gap-2">
-          <InputBlock
-            value={customDraft}
-            onChange={(event) => setCustomDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                handleAppendCustomSegments()
-              }
-            }}
-            placeholder="new-folder or nested/a/b"
-            className="h-9 flex-1 rounded-full px-3 text-xs"
-          />
-          <button
-            type="button"
-            onClick={handleAppendCustomSegments}
-            className="inline-flex h-9 items-center rounded-full border border-input bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            Add
-          </button>
-        </div>
+        <FieldActionBlock
+          value={customDraft}
+          onChange={setCustomDraft}
+          onAction={handleAppendCustomSegments}
+          actionLabel="Add"
+          placeholder="new-folder or nested/a/b"
+          ariaLabel="Add new folder segment"
+        />
         {customSegments.length > 0 && (
           <p className="text-caption text-muted-foreground/70">
             Appended: {customSegments.join(' / ')}
