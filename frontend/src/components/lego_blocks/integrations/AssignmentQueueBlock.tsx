@@ -21,6 +21,7 @@ import {
   type ProposalTargetBlock,
 } from '@/services/lego_blocks/units/assignmentProposalBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /**
  * The assignment queue — the surface the whole feature is judged by.
@@ -638,12 +639,12 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
             <footer className="shrink-0 border-t border-border px-6 py-3">
               {retargeting ? (
                 <div>
-                  <input
+                  <InputBlock
                     ref={retargetInputRef}
                     value={retargetQuery}
                     onChange={event => setRetargetQuery(event.target.value)}
                     placeholder="Filter undertakings, or type a new title…"
-                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring"
+                    className="w-full px-2.5 py-1.5 text-sm"
                   />
                   <ul className="mt-2 max-h-52 space-y-0.5 overflow-y-auto">
                     {matches.map(entry => (
@@ -684,12 +685,12 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
                    the next Accept, so one keystroke still disposes of the whole
                    group. */
                 <div>
-                  <input
+                  <InputBlock
                     ref={addInputRef}
                     value={addQuery}
                     onChange={event => setAddQuery(event.target.value)}
                     placeholder="Filter sessions still owing an answer…"
-                    className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring"
+                    className="w-full px-2.5 py-1.5 text-sm"
                   />
                   <ul className="mt-2 max-h-52 space-y-0.5 overflow-y-auto">
                     {filteredAddable.map(session => (
@@ -856,10 +857,10 @@ function CardBlock({
         {editable && sections.length > 0 ? (
           <label className="flex items-center gap-1 normal-case tracking-normal">
             <span className="text-muted-foreground/70">in</span>
-            <select
+            <NativeSelectBlock
               value={sectionKey ?? ''}
               onChange={event => onSection(event.target.value)}
-              className="rounded border border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium text-foreground outline-none hover:border-border focus:border-ring"
+              className="border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
             >
               {!sectionKey && <option value="">Pick a section…</option>}
               {sections.map(entry => (
@@ -867,7 +868,7 @@ function CardBlock({
                   {entry.title}
                 </option>
               ))}
-            </select>
+            </NativeSelectBlock>
           </label>
         ) : (
           sectionTitle && (

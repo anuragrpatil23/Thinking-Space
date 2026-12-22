@@ -26,6 +26,7 @@ import {
   setSelectedAiProviderForScopeBlock,
   setSelectedAiThinkingForScopeBlock,
 } from '@/services/lego_blocks/integrations/aiSettingsBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 const AI_SCOPE_LABELS_BLOCK: Record<AiSettingsScope, string> = {
   chat: 'Chat tab',
@@ -151,7 +152,7 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
               <div className="space-y-3 border-t border-border/40 bg-muted/20 px-3.5 py-3.5 text-label">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-16 shrink-0 text-muted-foreground">Provider</span>
-                  <select
+                  <NativeSelectBlock
                     value={providerOverride ?? ''}
                     onChange={(event) => {
                       const next = (event.target.value || null) as AiProvider | null
@@ -166,11 +167,11 @@ export default function AiPerAreaBlock({ providers, onMessage, scopes: only, mod
                     {providers.map(p => (
                       <option key={p.provider} value={p.provider} disabled={!p.available}>{p.label}{p.available ? '' : ' (unavailable)'}</option>
                     ))}
-                  </select>
+                  </NativeSelectBlock>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-16 shrink-0 text-muted-foreground">Model</span>
-                  <input
+                  <InputBlock
                     value={modelInput}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' && provider && modelInput.trim() && modelInput.trim() !== model) {

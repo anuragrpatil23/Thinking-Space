@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 // writes with the New Note caret and selection; the other controls stay native.
 
 // The look is ControlsBlock's, at a form's height (lg, 36px).
-const CONTROL_CLASS = fieldClassBlock('lg')
+const CONTROL_CLASS = cn(fieldClassBlock('lg'), 'w-full')
 
 interface FieldChromeProps {
   label?: string
@@ -210,7 +210,7 @@ export function NumberFieldBlock({
             if (clamped !== value) onChange(clamped)
           }}
           controlSize="lg"
-          className={cn('tabular-nums', unit && 'pr-12')}
+          className={cn('w-full tabular-nums', unit && 'pr-12')}
         />
         {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-muted-foreground">{unit}</span>}
       </div>
@@ -246,7 +246,7 @@ export function DateFieldBlock({
         aria-invalid={Boolean(chrome.error)}
         onChange={event => onChange(event.target.value || null)}
         controlSize="lg"
-        className={cn(!value && 'text-muted-foreground')}
+        className={cn('w-full', !value && 'text-muted-foreground')}
       />
     </FieldBlock>
   )
@@ -393,7 +393,7 @@ export function SearchFieldBlock({
             onChange('')
           }
         }}
-        className="pl-8 pr-8"
+        className="w-full pl-8 pr-8"
       />
       {value && (
         <button

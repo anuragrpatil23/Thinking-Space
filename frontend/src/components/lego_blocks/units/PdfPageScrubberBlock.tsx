@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /* The whole navigation surface for a touch reader: where you are, and a way to
    get somewhere else.
@@ -52,7 +53,7 @@ export default function PdfPageScrubberBlock({
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {pageNumber} / {numPages}
         </span>
-        <input
+        <InputBlock
           type="range"
           min={1}
           max={numPages}
@@ -66,7 +67,7 @@ export default function PdfPageScrubberBlock({
              queues dozens of competing animations and the page never settles
              where the thumb is. */
           onChange={(event) => onSeek(Number(event.target.value), scrubbing)}
-          className="h-1 w-full cursor-pointer appearance-none rounded-full bg-border accent-primary"
+          className="h-1 w-full cursor-pointer rounded-full bg-border"
           aria-label="Page"
         />
       </div>

@@ -11,6 +11,7 @@ import {
   POST_IT_PALETTE,
   type PostItColor,
 } from './postItPaletteBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface Props {
   tile: CanvasTile
@@ -362,7 +363,7 @@ export default function CanvasTileToolbarBlock({
               </button>
             )
           })}
-          <input
+          <InputBlock bare
             type="number"
             min={6}
             max={96}

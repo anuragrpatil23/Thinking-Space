@@ -57,6 +57,7 @@ import {
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function formatTimestamp(value: string | undefined): string {
   if (!value) return 'time unknown'
@@ -731,12 +732,12 @@ export default function NodeDetailPanelBlock({
             {node.type === 'epic' && onUpdateEpicCompletedAt ? (
               <div className="space-y-1">
                 <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Completion Date</label>
-                <input
+                <InputBlock
                   type="date"
                   value={epicCompletionDateDraft}
                   onChange={event => setEpicCompletionDateDraft(event.target.value)}
                   onBlur={() => { void commitEpicCompletionDate() }}
-                  className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="h-8 w-full px-2 text-xs"
                   disabled={busy}
                 />
                 <p className="text-micro text-muted-foreground">

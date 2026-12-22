@@ -39,6 +39,7 @@ import {
   type GoogleDriveFilePickerItemOrch,
 } from '@/services/orchestrators/googleDrivePickerOrch'
 import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 type ViewerMode = 'view' | 'edit'
 type GridRowBlock = Record<string, string | null>
@@ -894,7 +895,7 @@ function TableDocumentBlock({
             <Toolbar.Separator className="h-6 w-px bg-border/70" />
             <label className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs">
               Text
-              <input
+              <InputBlock
                 type="color"
                 value={normalizeColorForPickerBlock(currentFormat.textColor)}
                 onChange={(event) => setColorFormat('textColor', event.target.value)}
@@ -903,15 +904,15 @@ function TableDocumentBlock({
             </label>
             <label className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs">
               Fill
-              <input
+              <InputBlock
                 type="color"
                 value={normalizeColorForPickerBlock(currentFormat.backgroundColor, '#ffffff')}
                 onChange={(event) => setColorFormat('backgroundColor', event.target.value)}
                 disabled={!canPersistCellFormatting}
               />
             </label>
-            <select
-              className="rounded border border-border/70 bg-background px-2 py-1 text-xs disabled:opacity-50"
+            <NativeSelectBlock
+              className="px-2 py-1 text-xs"
               value={currentFormat.numberFormat || 'general'}
               onChange={(event) => setNumberFormat(event.target.value as TableCellFormatBlock['numberFormat'])}
               disabled={!canPersistCellFormatting}
@@ -922,7 +923,7 @@ function TableDocumentBlock({
               <option value="percent">Percent</option>
               <option value="date">Date</option>
               <option value="text">Text</option>
-            </select>
+            </NativeSelectBlock>
           </div>
           {!canPersistCellFormatting && (
             <div className="mt-2 text-xs text-muted-foreground">
@@ -986,12 +987,12 @@ function TableDocumentBlock({
 
             {googlePickerOpen && hasGoogleConnection && (
               <div className="space-y-2">
-                <input
+                <InputBlock
                   type="text"
                   value={googlePickerQuery}
                   onChange={(event) => setGooglePickerQuery(event.target.value)}
                   placeholder="Search Google Sheets"
-                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                  className="h-8 w-full px-2 text-xs"
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {googlePickerLoading && (
@@ -1269,7 +1270,7 @@ function TableGridFooterControlsBlock({
       <button type="button" className="dsg-add-row-btn" onClick={commitAddRowsAndColumns}>
         Add
       </button>
-      <input
+      <InputBlock bare
         className="dsg-add-row-input"
         value={rawRowValue}
         onBlur={() => setRawRowValue(String(rowValue))}
@@ -1286,7 +1287,7 @@ function TableGridFooterControlsBlock({
         }}
       />
       <span>rows</span>
-      <input
+      <InputBlock bare
         className="dsg-add-row-input"
         value={rawColumnValue}
         onBlur={() => setRawColumnValue(String(columnValue))}

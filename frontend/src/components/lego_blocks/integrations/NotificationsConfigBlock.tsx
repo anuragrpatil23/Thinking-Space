@@ -14,9 +14,10 @@ import {
   testNotificationBlock,
   type NotificationsConfigBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
-const INPUT_BASE = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const INPUT_BASE = 'w-full px-2.5'
 
 export default function NotificationsConfigBlock() {
   const [cfg, setCfg] = useState<NotificationsConfigBlock | null>(null)
@@ -86,7 +87,7 @@ export default function NotificationsConfigBlock() {
       <div className="grid grid-cols-3 gap-3">
         <div className="col-span-2">
           <div className={FIELD_LABEL}>Topic (keep it hard-to-guess)</div>
-          <input
+          <InputBlock
             className={INPUT_BASE}
             value={cfg.ntfy.topic ?? ''}
             onChange={(e) => setCfg({ ...cfg, ntfy: { ...cfg.ntfy, topic: e.target.value } })}

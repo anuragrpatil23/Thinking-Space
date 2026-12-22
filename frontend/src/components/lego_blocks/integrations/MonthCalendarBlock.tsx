@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 export interface DayData {
   date: string
@@ -132,7 +133,7 @@ export default function MonthCalendar({
   }
 
   const navBtn = `inline-flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 ${compact ? 'h-6 w-6' : 'h-8 w-8'}`
-  const selectCls = `appearance-none cursor-pointer rounded-md bg-transparent font-semibold text-foreground transition-colors hover:bg-muted/70 focus:outline-none focus:ring-1 focus:ring-primary/40 ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-sm'}`
+  const selectCls = `rounded-control bg-transparent font-semibold text-foreground transition-colors hover:bg-muted/70 active:bg-muted ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-sm'}`
 
   return (
     <div className="space-y-1.5">
@@ -143,7 +144,7 @@ export default function MonthCalendar({
         </button>
 
         <div className="flex items-center gap-0.5">
-          <select
+          <NativeSelectBlock bare
             value={month}
             onChange={e => onMonthChange(year, Number(e.target.value))}
             className={selectCls}
@@ -152,8 +153,8 @@ export default function MonthCalendar({
             {(compact ? MONTH_SHORT : MONTH_NAMES).map((name, i) => (
               <option key={i} value={i + 1}>{name}</option>
             ))}
-          </select>
-          <select
+          </NativeSelectBlock>
+          <NativeSelectBlock bare
             value={year}
             onChange={e => onMonthChange(Number(e.target.value), month)}
             className={selectCls}
@@ -162,7 +163,7 @@ export default function MonthCalendar({
             {yearOptions.map(y => (
               <option key={y} value={y}>{y}</option>
             ))}
-          </select>
+          </NativeSelectBlock>
         </div>
 
         <button

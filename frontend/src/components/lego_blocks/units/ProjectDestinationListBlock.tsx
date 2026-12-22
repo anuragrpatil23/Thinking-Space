@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /** Past this many projects the list gets a search field. Below it, scanning is
  *  faster than typing and the field is one more thing in the way. */
@@ -72,13 +73,13 @@ export default function ProjectDestinationListBlock({
       {showSearch && (
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
-          <input
+          <InputBlock
             value={query}
             onChange={event => setQuery(event.target.value)}
             placeholder="Search projects…"
             aria-label="Search projects"
             className={cn(
-              'w-full rounded-lg border border-input bg-background pl-8 pr-2.5 outline-none transition-colors focus:border-foreground/30',
+              'w-full pl-8 pr-2.5',
               touch ? 'h-10 text-sm' : 'h-8 text-xs',
             )}
           />
