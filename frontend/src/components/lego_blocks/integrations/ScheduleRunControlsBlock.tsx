@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, ChevronDown, ChevronRight, Play } from 'lucide-react'
+import { ChevronDown, ChevronRight, Play } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -294,7 +294,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
         </div>
         {feedback.message && (
           <div className={cn('mt-2 flex items-center gap-1 text-xs', feedback.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-            {feedback.state === 'error' && <AlertCircle className="h-3 w-3" />}
+            {feedback.state === 'error' && <APP_ICONS.error className="h-3 w-3" />}
             {feedback.message}
           </div>
         )}

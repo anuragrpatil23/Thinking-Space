@@ -1,4 +1,4 @@
-import { X, AlertCircle, Info } from 'lucide-react'
+import { X, Info } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { DebugLogEntryBlock } from '@/services/lego_blocks/units/debugLogBlock'
 
@@ -10,7 +10,7 @@ interface DebugToastBlockProps {
 
 const LEVEL_CONFIG = {
   error: {
-    icon: AlertCircle,
+    icon: APP_ICONS.error,
     accentClass: 'before:bg-destructive-vivid',
     iconClass: 'text-destructive',
     labelClass: 'text-destructive',

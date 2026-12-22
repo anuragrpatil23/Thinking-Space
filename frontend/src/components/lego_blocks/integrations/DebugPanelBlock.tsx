@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Check, ChevronDown, ChevronRight, AlertCircle, Info, Bug, Cpu } from 'lucide-react'
+import { X, Check, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   readReadingTraceBlock,
@@ -60,14 +60,14 @@ interface DebugHostPerformanceSnapshotBlock {
 }
 
 const LEVEL_CONFIG: Record<DebugLogLevel, {
-  icon: typeof AlertCircle
+  icon: typeof APP_ICONS.error
   badge: string
   text: string
   rail: string
   bg: string
 }> = {
   error: {
-    icon: AlertCircle,
+    icon: APP_ICONS.error,
     badge: 'bg-destructive-vivid/15 text-destructive-strong border-destructive-vivid/30',
     text: 'text-destructive',
     rail: 'bg-destructive-vivid',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { AlertCircle, Bookmark, CalendarDays, Check, Circle, ListChecks, Rss, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Check, Circle, ListChecks, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssTimelineDayGroupsBlock,
@@ -422,7 +422,7 @@ export default function RssTimelineBlock({
         {/* A feed that fails used to just vanish. Say so instead. */}
         {failedFeeds.length > 0 && (
           <div className="flex items-start gap-2.5 border-b border-border/60 bg-destructive-vivid/5 px-4 py-3">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive-strong" />
+            <APP_ICONS.error className="mt-0.5 h-4 w-4 shrink-0 text-destructive-strong" />
             <div className="min-w-0 text-body leading-5">
               <div className="font-medium text-destructive-strong">
                 {failedFeeds.length === 1
