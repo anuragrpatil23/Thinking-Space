@@ -66,8 +66,8 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
       { id: 'projects', label: 'Projects', icon: APP_ICONS.projects, tone: 'blue' },
       { id: 'ai_activity', label: 'Activity', icon: APP_ICONS.activity, tone: 'teal' },
       { id: 'rss', label: 'Feed', icon: APP_ICONS.feed, tone: 'rose' },
-      { id: 'ai', label: 'AI', icon: Sparkles, tone: 'violet', device: true },
       { id: 'accounts', label: 'Accounts', icon: KeyRound, tone: 'blue', device: true },
+      { id: 'ai', label: 'AI', icon: Sparkles, tone: 'violet', device: true },
     ],
   },
   {
