@@ -42,6 +42,27 @@ function setUp({ ps = '', iterm = () => 'shown', dead = [] as number[], now = ()
   return { tabs, run, calls }
 }
 
+describe('starting one', () => {
+  const plan = () => ({ name: 'my-app-coordinator', folder: join(root, 'work'), words: "You are the coordinator; don't `run` $(this)." })
+  it('runs claude with its name and first message in a new tab, as plain words to the shell, once', async () => {
+    const { tabs, calls } = setUp()
+    expect(await tabs.start(plan())).toEqual({ ok: true, value: 'opened-tab' })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].launched).toContain(`cd '${join(root, 'work')}' && claude -n 'my-app-coordinator' 'You are the coordinator; don'\\''t \`run\` $(this).'\n`)
+    expect(calls[0].launched).not.toContain('permission')
+    expect(await tabs.start(plan())).toMatchObject({ ok: false })
+  })
+
+  it('refuses what could be read as an option or as a second line, and finds one that is open by its name', async () => {
+    const { tabs, calls } = setUp()
+    for (const bad of [{ name: '--dangerously-skip-permissions' }, { words: 'one\ntwo' }, { folder: 'a\nb' }]) expect((await tabs.start({ ...plan(), ...bad })).ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(await tabs.named('tutor')).toBeNull()
+    record(10)
+    expect(await tabs.named('tutor')).toBe(A)
+  })
+})
+
 describe('open sessions', () => {
   it('lists what Claude Code records, without processes or terminals', async () => {
     record(10, { status: 'waiting', waitingFor: 'permission prompt' })

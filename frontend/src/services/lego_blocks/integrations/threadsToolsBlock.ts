@@ -9,10 +9,11 @@
 
 import {
   THREAD_CHANNEL_LABEL_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock,
-  readThreadPostBlock, threadWaitingLabelBlock, writeThreadPostBlock, type ThreadWorkMarkBlock,
+  readThreadPostBlock, threadWaitingLabelBlock, weekShareInBlock, writeThreadPostBlock, type ThreadWorkMarkBlock,
 } from '../units/threadPostBlock'
 import type { ThreadsToolResult, ThreadsToolsBlock } from '../units/threadsCapabilityBlock'
 import type { ThreadsSettingsBlock } from '../units/threadsSettingsBlock'
+import { weekShareUsedBlock } from '../units/weekShareUsedBlock'
 
 /** Session posts in a row, with nothing from the person, before a topic waits for them. */
 const LIMIT = 6
@@ -30,7 +31,10 @@ export interface ThreadsToolsDepsBlock {
   /** Every name each project goes by, the main one first. */
   projects: () => Promise<string[][]>
   sessionId: string | undefined
-  listeners: { register: (name: string) => void; isListening: (name: string) => boolean }
+  listeners: { register: (name: string) => void; isListening: (name: string) => boolean; idsOf: (name: string) => string[] }
+  /** Claude Code's usage readings on this computer, newest months. */
+  usageLog: () => Promise<string>
+  now?: () => number
   wait?: (ms: number) => Promise<void>
 }
 
@@ -361,6 +365,38 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       await comment(here.number, writeThreadPostBlock({ session: as, text: 'Stopped.', work: mark }))
       listeners.register(as)
       return says(`${label(here)}: its record says you stopped.`)
+    },
+
+    'threads.join': async ({ as }) => {
+      mayWrite(as)
+      if (!isThreadSessionIdBlock(deps.sessionId)) throw new Error('This is for a Claude Code session: its id is not known here.')
+      listeners.register(as)
+      return says(`This session answers to ${as} in Threads from now on.`)
+    },
+
+    'threads.share': async ({ where }) => {
+      const { known, here } = await look(where)
+      const project = isProject(here) ? here : known.get(here.parent ?? 0)
+      const general = project && isProject(project) ? namedIssue(known, isChannel, ['general'], project.number) : undefined
+      if (!project || !general) throw new Error('Name a project: thinkspc threads share <project>.')
+      const given = weekShareInBlock((await saidIn(general.number)).map(({ body, at }) => ({ ...readThreadPostBlock(body), at })))
+      if (!given) return says(`No share of the week is given for ${project.title}. Do not work through its ideas; ${person} gives one in the Build tab, or by saying so.`)
+      const now = (deps.now ?? Date.now)()
+      // Everyone who worked on the project's topics since, and whoever coordinates it.
+      const ids = new Set(listeners.idsOf(given.to))
+      for (const issue of known.values()) {
+        let up: Issue | undefined = issue
+        for (let depth = 0; up && up !== project && depth < 10; depth += 1) up = up.parent === null ? undefined : known.get(up.parent)
+        if (up !== project || !isTopic(issue) || issue.posts === 0) continue
+        for (const { body, at } of await saidIn(issue.number)) {
+          const { work } = readThreadPostBlock(body)
+          if (work && (work.step === 'start' || at >= given.at)) ids.add(work.id)
+        }
+      }
+      const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: [...ids], now })
+      if (used.isOver) return says(`The ${given.share}% for ${project.title} was for a week that has ended. Start nothing new; ask ${person} for a share of this one.`)
+      const said = `${used.percent.toFixed(1)}% of the week used, of the ${given.share}% ${person} gave ${project.title} on ${given.at.slice(0, 16).replace('T', ' ')} UTC.`
+      return says(said, !used.isMeasured ? 'Nothing was measured yet, so take that as not known.' : used.percent >= given.share ? 'It is used up: finish what is under way, start nothing new, and say so.' : 'There is room for the next idea.')
     },
 
     'threads.result': async ({ as, where, text, checks, review, link }) => {

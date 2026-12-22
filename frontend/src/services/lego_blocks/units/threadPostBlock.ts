@@ -73,6 +73,31 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
 /** Word that a session began or stopped: true, but nothing to read. A result is. */
 export const isQuietThreadPostBlock = (post: Pick<ThreadPostBlock, 'work'>): boolean => post.work !== null && post.work.step !== 'result'
 
+/**
+ * A part of the week's usage the person gives a project's coordinator for its
+ * ideas, as a post of theirs in the project's general channel. It is a plain
+ * sentence, so it can be typed as well, and it is the only record of it: a
+ * later one takes its place. `share` is null for the one that ends it.
+ */
+export interface ThreadWeekShareBlock { to: string; share: number | null }
+const WEEK_SHARE = /^@([\w.=-]+),? work through #ideas with (\d{1,3}) ?% of (?:this|the) week\.?$/im
+const WEEK_SHARE_ENDS = /^@([\w.=-]+),? stop working through #ideas\.?$/im
+
+export const writeWeekShareBlock = ({ to, share }: ThreadWeekShareBlock): string =>
+  (share === null ? `@${to} Stop working through #ideas.` : `@${to} Work through #ideas with ${share}% of this week.`)
+
+/** The newest share in posts given oldest first. Only the person can give one: a session's post is never read as it. */
+export function weekShareInBlock(posts: ReadonlyArray<Pick<ThreadPostBlock, 'session' | 'text'> & { at: string }>): { to: string; share: number; at: string } | null {
+  for (const { session, text, at } of [...posts].reverse()) {
+    if (session !== null) continue
+    if (WEEK_SHARE_ENDS.test(text)) return null
+    const given = WEEK_SHARE.exec(text)
+    const share = Number(given?.[2])
+    if (given && share >= 1 && share <= 100) return { to: given[1], share, at }
+  }
+  return null
+}
+
 /** A session's post as it goes to GitHub. */
 export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null }): string {
   // A space of no width after @ keeps a word like @name from notifying whoever has that name on GitHub.

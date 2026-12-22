@@ -3,7 +3,8 @@ import { getCachedSnapshot, loadAiActivity } from '@/services/lego_blocks/integr
 import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
-import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
+import type { ClaudeSessionShownBlock, ClaudeSessionStartedBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { explainCanonicalProjectBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import { projectLabelBlock, repositoryOfWorktreeBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 
@@ -105,6 +106,9 @@ export async function searchClosedSessionsOrch(query: string, open: ReadonlySet<
     .slice(0, FOUND_AT_MOST)
     .map(({ topic: _topic, ...found }) => found)
 }
+
+/** Start a session for a project. The person is asked first, by the app itself. */
+export const startSessionOrch = (input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionStartedBlock> => ask(api => api.claudeSessionsStart?.(input))
 
 /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
 export const showSessionOrch = (id: string): Promise<ClaudeSessionShownBlock> => ask(api => api.claudeSessionsShow?.(id))

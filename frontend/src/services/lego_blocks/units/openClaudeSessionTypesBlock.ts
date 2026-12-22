@@ -2,6 +2,8 @@
 // The same shapes as electron/src/lego_blocks/claudeSessionTabsBlock.ts, which
 // finds them: change both together.
 
+import type { ClaudeSessionStartInputBlock } from './claudeSessionStartTypesBlock'
+
 export interface OpenClaudeSessionBlock {
   id: string
   name: string
@@ -22,6 +24,8 @@ export interface OpenClaudeSessionBlock {
 
 /** What showing a session did: its tab was brought forward, or a new one was opened for it. */
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab'
+/** What starting one did; it is gone to when one of that name is open already. */
+export type ClaudeSessionStartedBlock = ClaudeSessionShownBlock | 'cancelled'
 export type ClaudeSessionTabsAnswerBlock<T> = { ok: true; value: T } | { ok: false; message: string }
 
 /** A file a session showed the person; from claudeShownFilesBlock.ts, change both together. */
@@ -39,6 +43,7 @@ export interface ClaudeShownFileBlock {
 export interface ClaudeSessionsApiBlock {
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
+  claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>
   claudeSessionsShownPicture?(id: string, key: string): Promise<ClaudeSessionTabsAnswerBlock<string>>
 }

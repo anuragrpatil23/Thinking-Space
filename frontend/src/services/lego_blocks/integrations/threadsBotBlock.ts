@@ -91,6 +91,8 @@ export function threadsListenersBlock(folder: string, sessionId: string | undefi
       for (const other of all()) if (other !== mine && readJson(other)?.name === name) fs.rmSync(other, { force: true })
       saveJson(mine, { name, since: new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z'), seen: [] })
     },
+    /** The sessions that answer to a name, by id. */
+    idsOf: (name: string): string[] => all().filter(file => readJson(file)?.name === name).map(file => path.basename(file, '.json')),
     /** Whether a session of that name is open and will be woken. */
     isListening(name: string): boolean {
       return all().filter(file => readJson(file)?.name === name).some((file) => {
