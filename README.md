@@ -1,12 +1,12 @@
-# Thinking Space
+# Thinking Space platform
 
-A place to think, that you make your own.
+Thinking Space makes it easy to think and act on things that you care about.
 
 [![License: AGPL-3.0 (non-commercial)](https://img.shields.io/badge/License-AGPL--3.0%20(non--commercial)-blue.svg)](LICENSE)
 
-Thinking Space is an app for writing, reading, drawing and connecting ideas, over a folder of plain files that belong to you.
+It works over a folder of plain files that belong to you. You write, read and draw in it, and anything you care about can have its own tab, built for exactly how you do it: your studies, your work, your money, your health, a trip, a hobby. You or your AI agent build those tabs in your own copy of the app, so it grows into the app you need.
 
-Everyone thinks differently, so it is also a platform. You start with a good app and build the rest: you say what you want in plain words, and your AI agent makes it in your own copy, on your own computer.
+"Thinking Space" is short for the Thinking Space platform: the app you start with, and what your own copy is built on.
 
 You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy), or [download the app](#download) and try it first.
 
@@ -18,14 +18,12 @@ You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy
 
 ## What you get
 
-- **Your own copy.** The app is built from source on your computer. You can change any part of it, and go back to the previous build if you don't like the change.
+- **Your own copy.** The app is built from source on your computer. You can change any part of it, and go back to the previous build if you don't like the change. It can have [its own name and icon](docs/reference/APP-IDENTITY.md) too: "Maya's Desk, built on Thinking Space platform".
 - **Your files.** Your notes are plain Markdown files in a folder you choose, which the app calls your vault. Any editor can open them, with or without this app.
 - **Tabs made for you.** A personal tab is a page built for one thing you do, with its own icon on the side: a reading list, a training log, a research project. You or your agent build it from [the kit](docs/personal-tabs/README.md), the same pieces the app is made of. What you put in it is saved as files in your vault.
 - **A space for each part of your life.** Thinking Space profiles keep work and home apart in the desktop app. Each has its own folder, windows and sign-ins.
 - **AI on your own computer.** Connect a model running on your machine, with Ollama, LM Studio or MLX, and what you ask it stays there. You can also use Claude or OpenAI with your own account or key.
 - **Mac, iPhone and iPad.** The same app and the same tabs, on the same files. There is a Windows app too.
-
-Coming next: your copy will be able to have its own name and icon.
 
 ## Where AI fits
 

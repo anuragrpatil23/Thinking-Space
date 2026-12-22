@@ -21,7 +21,7 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
     ],
   };
   if (displayNameBlock() !== PLATFORM_NAME_BLOCK) {
-    app.setAboutPanelOptions({ applicationName: displayNameBlock(), credits: `Built on ${PLATFORM_NAME_BLOCK}` });
+    app.setAboutPanelOptions({ applicationName: displayNameBlock(), credits: `Built on ${PLATFORM_NAME_BLOCK} platform` });
   }
   return [
     process.platform === 'darwin' ? macAppMenu : { role: 'fileMenu' },

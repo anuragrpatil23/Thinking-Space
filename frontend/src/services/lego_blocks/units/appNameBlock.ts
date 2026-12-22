@@ -1,6 +1,9 @@
 /** What the app is built on, whatever this copy is called. */
 export const PLATFORM_NAME_BLOCK = 'Thinking Space'
 
+/** What a copy with its own name says it is. */
+export const BUILT_ON_BLOCK = `built on ${PLATFORM_NAME_BLOCK} platform`
+
 /** This copy's name: "Thinking Space" unless the person gave it one of its own (docs/reference/APP-IDENTITY.md). */
 export const APP_NAME_BLOCK: string = import.meta.env.VITE_APP_NAME || PLATFORM_NAME_BLOCK
 
