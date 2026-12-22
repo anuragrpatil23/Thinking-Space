@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUp, ChevronDown, Loader2, type LucideIcon } from 'lucide-react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
@@ -51,7 +51,11 @@ export interface ComposerBlockProps {
   status?: ReactNode
   /** `reading` for a box that is mostly for writing (a reply, a note); `body` (default) for a small one. */
   textSize?: 'body' | 'reading'
+  /** `quiet`: no frame and no row, for text written straight onto a surface (a card on a canvas).
+   *  It keeps the caret, placeholder and selection, and takes its size and colour from `style`. */
+  variant?: 'boxed' | 'quiet'
   className?: string
+  style?: CSSProperties
 }
 
 const TARGET = '[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11'
@@ -75,7 +79,9 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   textSize = 'body',
   onCancel,
   markdown = true,
+  variant = 'boxed',
   className,
+  style,
 }, ref) {
   const box = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
@@ -87,6 +93,34 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   }
 
   const row = leading || trailing || status || onSend
+  const editor = (
+    <InlineEditorBlock
+      ref={box}
+      value={value}
+      onChange={onChange}
+      onCommit={onSend ? () => send() : undefined}
+      onCancel={onCancel}
+      multiline
+      submitOn={sendOn}
+      markdown={markdown}
+      autoFocus={autoFocus}
+      disabled={disabled}
+      placeholder={placeholder}
+      ariaLabel={ariaLabel ?? placeholder}
+    />
+  )
+  if (variant === 'quiet') {
+    return (
+      <div
+        className={cn('cursor-text overflow-y-auto [@media(pointer:coarse)]:text-base', disabled && 'cursor-not-allowed opacity-50', className)}
+        style={style}
+        // Below the last line still puts the caret in the text.
+        onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); box.current?.focus() } }}
+      >
+        {editor}
+      </div>
+    )
+  }
   return (
     <div
       className={cn(
@@ -95,6 +129,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
         disabled && 'cursor-not-allowed opacity-50',
         className,
       )}
+      style={style}
       // A click on the frame (not on a control in it) writes in the box.
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -113,20 +148,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
           }
         }}
       >
-        <InlineEditorBlock
-          ref={box}
-          value={value}
-          onChange={onChange}
-          onCommit={onSend ? () => send() : undefined}
-          onCancel={onCancel}
-          multiline
-          submitOn={sendOn}
-          markdown={markdown}
-          autoFocus={autoFocus}
-          disabled={disabled}
-          placeholder={placeholder}
-          ariaLabel={ariaLabel ?? placeholder}
-        />
+        {editor}
       </div>
       {row && (
         <div className="flex min-h-10 items-center gap-1.5 px-2 pb-2">
