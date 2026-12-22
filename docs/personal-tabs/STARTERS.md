@@ -2,7 +2,7 @@
 
 Do not start a tab from an empty file. Copy the nearest working one and change it.
 
-The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs, hidden on every build (the dev server too) until Settings → Developer → "Show sample tabs" is on (it takes a reload); then each has its own icon in the side rail. Their data goes to `personal-tabs/starter-…/` in the vault.
+The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs, hidden on every build (the dev server too) until Settings → Advanced → "Show sample tabs" is on (it takes a reload); then each has its own icon in the side rail. Their data goes to `personal-tabs/starter-…/` in the vault.
 
 They are the standard: same frame, same sidebar, same panels as the workspaces the kit was drawn from. Open one beside your tab.
 

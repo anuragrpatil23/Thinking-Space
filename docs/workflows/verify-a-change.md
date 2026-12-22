@@ -86,7 +86,7 @@ to page, so click a folder once.
 app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
 areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
 on a phone. `--samples` turns on the starter tabs (`tab/starter-plants` and the rest), which every
-build hides until Settings → Developer shows them. `--add-files FILE.json` adds made-up files (`{ "path": "text" }`) on top of the fixture,
+build hides until Settings → Advanced shows them. `--add-files FILE.json` adds made-up files (`{ "path": "text" }`) on top of the fixture,
 such as a private tab's folder, which the public fixture must not name.
 
 Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,

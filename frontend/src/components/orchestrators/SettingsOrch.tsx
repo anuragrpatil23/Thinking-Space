@@ -97,7 +97,10 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
   .filter(group => group.items.length > 0)
 
 /** Each personal tab's page is found by its name and what it is for. */
-const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = PERSONAL_TABS_BLOCK.map(tab => ({ page: `tab:${tab.id}` as const, label: tab.label, words: tab.description }))
+const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = PERSONAL_TABS_BLOCK.flatMap(tab => [
+  { page: `tab:${tab.id}` as const, label: tab.label, words: `${tab.description ?? ''} name icon rename folders fetch sync background closed` },
+  ...(tab.accounts ? [{ page: 'accounts' as const, label: 'Used by your tabs', words: `${tab.label} ${tab.description ?? ''} key secret login password sign-in` }] : []),
+])
 
 const PAGE_LABELS = new Map<string, string>([['profile', 'About you'], ...VISIBLE_TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label] as [string, string]))])
 

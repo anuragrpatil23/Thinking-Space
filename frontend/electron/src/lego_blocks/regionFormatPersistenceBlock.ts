@@ -2,7 +2,7 @@ import { app, ipcMain } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 
-// The region the person chose for dates and numbers (Settings → Theme), mirrored from the renderer
+// The region the person chose for dates and numbers (Settings → Appearance), mirrored from the renderer
 // so main can hand it to Chromium at launch (`--lang`): the system date pickers follow only the
 // language the app started with. The renderer keeps the choice; this is a write-through copy.
 

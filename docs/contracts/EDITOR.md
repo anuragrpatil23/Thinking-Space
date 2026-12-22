@@ -17,7 +17,7 @@ Code files (`kind === 'code'`) never render through the markdown prose pipeline 
 
 ## Live preview + hold-to-edit
 
-Toggle: Settings → Theme → "Live preview while editing" (`livePreviewSyntaxHiding` in `markdownEditorSettingsBlock`, read per decoration pass). With it on, entering editing from view mode is a **long-press on every surface** (mouse and touch): a plain click stays reading, holding ~450ms drops into the editor at the press point (`longPressToEditActive` + pointer handlers in `MarkdownDocumentBlock`; movement/selection cancels; a "Keep holding to edit…" hint pill reveals ~150ms in). The pencil button always stays as the discoverable primary.
+Toggle: Settings → Reading and writing (`livePreviewSyntaxHiding` in `markdownEditorSettingsBlock`, read per decoration pass). With it on, entering editing from view mode is a **long-press on every surface** (mouse and touch): a plain click stays reading, holding ~450ms drops into the editor at the press point (`longPressToEditActive` + pointer handlers in `MarkdownDocumentBlock`; movement/selection cancels; a "Keep holding to edit…" hint pill reveals ~150ms in). The pencil button always stays as the discoverable primary.
 
 Decided 2026-07-17: uniform hold-to-edit kills accidental single-click edits on Electron/desktop and matches the touch gesture — no single-click-to-edit anywhere.
 

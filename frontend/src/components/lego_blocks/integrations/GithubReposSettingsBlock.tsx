@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { useCallback, useEffect, useState } from 'react'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { SettingsAddRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { cn } from '@/lib/utils'
 import { SettingsSetInConnectionsRowBlock } from '@/components/lego_blocks/units/SettingsSetInConnectionsRowBlock'
 import {
   addGithubRepoOrch,
@@ -15,7 +16,7 @@ import {
 // Settings for code repos read from GitHub: always on the iPad, and on the
 // desktop when a linked folder cannot be reached. The desktop finds the repos
 // itself from its linked code folders and shares the list, so here a person
-// mostly checks the list; the token is entered in Settings ▸ Connections, once per device.
+// mostly checks the list; the token is entered in Settings ▸ Accounts, once per device.
 
 const held = (repo: GithubReposStateOrch['repos'][number]) => {
   if (!repo.commitSha) return 'not read yet'
@@ -27,6 +28,7 @@ export default function GithubReposSettingsBlock() {
   const [state, setState] = useState<GithubReposStateOrch | null>(null)
   const [name, setName] = useState('')
   const [branch, setBranch] = useState('')
+  const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Which row the last failure belongs to; null is the add-a-repo row.
@@ -54,25 +56,22 @@ export default function GithubReposSettingsBlock() {
 
   return (
     <SettingsGroupBlock
-      heading="GitHub repos" scope="everywhere"
+      heading="GitHub repos"
       description={state?.desktop
-        ? 'The GitHub repos your linked code folders were cloned from. A folder on this Mac is always read first. GitHub stands in when its drive is not mounted, and is how your other devices read the same code.'
-        : 'Code repos this device reads from GitHub, so records can open their code and runs here. Repos linked as folders on your Mac appear on their own.'}
-      footnote="Read only, and only from api.github.com. Files show as text inside the app and nothing in them is ever run. Hidden files and likely secrets are never read or shown. The list of repos is shared between your devices. The token is not: each device keeps its own, and it is never written to the vault. Use a fine-grained token with read-only Contents access to just these repos. One exception to read only: if you keep conversations in a repo of your own called threads, give the token Issues read and write there, and a tab can post in it."
+        ? 'Where your code folders were cloned from. The folder on this Mac is read first; your other devices read GitHub.'
+        : 'Code this device reads from GitHub. Folders linked on your Mac appear on their own.'}
+      footnote="Read only: files show as text and nothing in them is ever run. Hidden files and likely secrets are left out. If you keep conversations in a repo of your own called threads, give the token Issues read and write there, and a tab can post in it."
     >
-      <SettingsSetInConnectionsRowBlock
-        label="Access token"
-        description={saved
-          ? `A token ending ${state?.token.hint || '…'} is saved on this device. It is set in Connections, with your other accounts.`
-          : 'Reading these repos needs a GitHub token. Add one in Connections, with your other accounts.'}
-      />
+      {state && !saved && (
+        <SettingsSetInConnectionsRowBlock label="GitHub token" description="Needed to read these repos." />
+      )}
       {state?.repos.map(repo => (
         <SettingsRowBlock
           key={repo.id}
           label={`${repo.owner}/${repo.repo}`}
           description={(
             <>
-              {`${repo.branch} · ${repo.auto ? 'from a linked folder on your Mac' : 'added by hand'} · ${held(repo)}${repo.problem ? ` · ${repo.problem}` : ''}`}
+              {`${repo.branch}${repo.auto ? '' : ', added by you'}, ${held(repo)}${repo.problem ? `. ${repo.problem}` : ''}`}
               {error && errorAt === repo.id && <span className="block text-destructive">{error}</span>}
             </>
           )}
@@ -84,47 +83,28 @@ export default function GithubReposSettingsBlock() {
           )}
         />
       ))}
-      <SettingsRowBlock
-        stacked
-        label="Add another repo"
-        description={error && errorAt === null ? <span className="text-destructive">{error}</span> : 'For a repo that is not a linked folder on your Mac. Its owner and name; leave the branch empty for the default one.'}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <RepoTextFieldBlock ariaLabel="Repo, as owner/name" placeholder="owner/name" value={name} onChange={setName} className="min-w-0 flex-1" />
-          <RepoTextFieldBlock ariaLabel="Branch" placeholder="branch (optional)" value={branch} onChange={setBranch} className="w-40" />
-          <Button size="sm" disabled={busy || !saved || !name.trim()} onClick={() => { void run(() => addGithubRepoOrch(name, branch), () => { setName(''); setBranch('') }) }}>
-            {busy ? 'Working…' : 'Add'}
-          </Button>
-        </div>
-      </SettingsRowBlock>
-    </SettingsGroupBlock>
-  )
-}
+      <SettingsAddRowBlock label="Add a repo" disabled={!saved} onAdd={() => { setError(null); setErrorAt(null); setAdding(true) }} />
+      {error && errorAt === null && !adding && <SettingsRowBlock label={<span className="text-destructive">{error}</span>} />}
 
-/** One line of plain text in this page's settings box. */
-function RepoTextFieldBlock({ value, onChange, placeholder, ariaLabel, className }: {
-  value: string
-  onChange: (next: string) => void
-  placeholder: string
-  ariaLabel: string
-  className?: string
-}) {
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
-  useEffect(() => { preloadInlineEditorBlock() }, [])
-  return (
-    <div
-      onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-      className={cn('flex items-center focus-within:border-ring', className)}
-    >
-      <InlineEditorBlock
-        ref={editorRef}
-        className="min-w-0 flex-1 overflow-hidden"
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        ariaLabel={ariaLabel}
-        markdown={false}
-      />
-    </div>
+      {adding && (
+        <DialogBlock
+          title="Add a repo"
+          description="For code that is not a linked folder on your Mac."
+          busy={busy}
+          onClose={() => setAdding(false)}
+          onSubmit={() => { if (name.trim()) void run(() => addGithubRepoOrch(name.trim(), branch.trim()), () => { setName(''); setBranch(''); setAdding(false) }) }}
+          footer={(
+            <>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={busy || !name.trim()}>{busy ? 'Adding…' : 'Add'}</Button>
+            </>
+          )}
+        >
+          <TextFieldBlock label="Repo" value={name} onChange={setName} placeholder="owner/name" />
+          <TextFieldBlock label="Branch" value={branch} onChange={setBranch} placeholder="Empty: the main one" />
+          {error && errorAt === null && <p className="text-label text-destructive">{error}</p>}
+        </DialogBlock>
+      )}
+    </SettingsGroupBlock>
   )
 }

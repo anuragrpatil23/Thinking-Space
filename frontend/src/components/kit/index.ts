@@ -252,6 +252,8 @@ export { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/componen
 
 // ── The tab's page in Settings (`settings` in tab.tsx) ──
 export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+// ── The tab's sign-ins on Settings ▸ Accounts (`accounts` in tab.tsx) ──
+export { ConnectionRowBlock } from '@/components/lego_blocks/units/ConnectionRowBlock'
 
 // ── Data the tab fetches by itself ──
 export {

@@ -3,7 +3,9 @@ import { CONNECTION_MARK_PALETTE_BLOCK as P } from '@/components/lego_blocks/uni
 
 // Each service's own small mark, drawn on its tile: Settings ▸ Accounts' rows and sheets.
 
-export type ConnectionMarkIdBlock = 'server' | 'claude' | 'claudeCode' | 'openai' | 'azure' | 'github' | 'google'
+type DrawnMarkBlock = 'server' | 'claude' | 'claudeCode' | 'openai' | 'azure' | 'github' | 'google'
+/** A service the app knows, or one letter for any other (a personal tab's own sign-in). */
+export type ConnectionMarkIdBlock = DrawnMarkBlock | { letter: string }
 
 const RAYS = Array.from({ length: 12 }, (_, i) => {
   const a = (i * 30 * Math.PI) / 180
@@ -11,7 +13,7 @@ const RAYS = Array.from({ length: 12 }, (_, i) => {
   return { x1: 12 + 2.6 * Math.cos(a), y1: 12 + 2.6 * Math.sin(a), x2: 12 + outer * Math.cos(a), y2: 12 + outer * Math.sin(a) }
 })
 
-function Glyph({ id }: { id: ConnectionMarkIdBlock }) {
+function Glyph({ id }: { id: DrawnMarkBlock }) {
   switch (id) {
     case 'server':
       return (
@@ -52,9 +54,16 @@ function Glyph({ id }: { id: ConnectionMarkIdBlock }) {
 
 /** A service's mark on its tile. `size` is the tile's side in px (30 on a row, 40 in a sheet). */
 /** One-colour marks take the app's own foreground, so they read in light and dark. */
-const MONO: ReadonlySet<ConnectionMarkIdBlock> = new Set(['github', 'openai'])
+const MONO: ReadonlySet<DrawnMarkBlock> = new Set(['github', 'openai'])
 
 export function ConnectionMarkBlock({ id, size = 30, className }: { id: ConnectionMarkIdBlock; size?: number; className?: string }) {
+  if (typeof id === 'object') {
+    return (
+      <span aria-hidden className={cn('flex shrink-0 items-center justify-center bg-muted font-semibold text-foreground', className)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.26) }}>
+        {id.letter.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
   const mono = MONO.has(id)
   const tile = mono ? undefined : (P as Record<string, { tile: string }>)[id]?.tile
   return (

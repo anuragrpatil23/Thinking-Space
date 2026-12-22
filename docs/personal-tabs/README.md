@@ -50,7 +50,7 @@ frontend/src/personal_extension/
     README.md               ← one line per tab (the skill keeps it)
     docs/                   ← workflows/, reference/, history/: the same layout as the app's docs
   starter-tabs/             ← sample tabs that ship with the app; shown only when
-                              Settings → Developer → "Show sample tabs" is on
+                              Settings → Advanced → "Show sample tabs" is on
 ```
 
 The app finds every `my-tabs/<id>/tab.tsx` by itself (`frontend/src/components/lego_blocks/units/personalTabsBlock.ts`) and gives it a rail icon, an address (`/tab/<id>`) and an entry in ⌘K. **Adding a tab never edits a file outside `my-tabs/`.** That is why app updates cannot conflict with a tab.
@@ -63,7 +63,7 @@ A tab's data is not in this folder. It is in the vault: under `personal-tabs/<id
 
 A tab is compiled into the app, so the computer needs the app's source.
 
-1. **The app's source.** If Settings → Developer already names a source folder, use it. Otherwise follow [set-up-a-persons-copy.md](../workflows/set-up-a-persons-copy.md), steps 0 to 3. For tabs alone a fork is not needed: a plain clone of the official repository works, and updating is `git pull`.
+1. **The app's source.** If Settings → Advanced already names a source folder, use it. Otherwise follow [set-up-a-persons-copy.md](../workflows/set-up-a-persons-copy.md), steps 0 to 3. For tabs alone a fork is not needed: a plain clone of the official repository works, and updating is `git pull`.
 2. **The tabs repository.** Follow [set-up-personal-tabs-repo.md](../workflows/set-up-personal-tabs-repo.md): it gets or creates the repository and gives it its structure (`npm run tabs:init`). In short: does `frontend/src/personal_extension/my-tabs/.git` exist? If so, it is there; run `npm run tabs:init` if it has no `CLAUDE.md`, then skip to building.
    - The person gave a repository address:
      ```bash
@@ -97,7 +97,7 @@ To put it in the installed app, rebuild from the app's folder once the person ha
 
 On another computer: clone the same tabs repository into the same place. The data is already there, because it is in the vault.
 
-If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings → Developer → Personal tabs names it and says why (`npm run tabs:check` says the same, with what to do).
+If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings → Advanced names it and says why (`npm run tabs:check` says the same, with what to do).
 
 ## When the kit is missing something
 

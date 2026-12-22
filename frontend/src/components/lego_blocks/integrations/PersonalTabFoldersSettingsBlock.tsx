@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import CascadingFolderPicker from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
+import FolderPickDialogBlock from '@/components/lego_blocks/integrations/FolderPickDialogBlock'
 import { declaredTabFoldersBlock, type TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 import {
   TAB_FOLDER_GRANTS_CHANGED_EVENT_ORCH,
@@ -16,9 +17,9 @@ import {
 // Settings → Your tabs → a tab: the folders it may use, drawn by the app (not by the tab), so a
 // folder is given only by the person. Its own folder and the ones its code names are listed as
 // they are; the ones given here can be added, kept out of search, or taken back. Each says
-// whether it is in the vault now.
+// whether it is there now. One folded row on the page: most tabs keep to their own folder.
 
-function FoundMarkBlock({ path, missing = 'Not found in the vault' }: { path: string; missing?: string }) {
+function FoundMarkBlock({ path, missing = 'Not found' }: { path: string; missing?: string }) {
   const [found, setFound] = useState<boolean | null>(null)
   useEffect(() => {
     let live = true
@@ -28,13 +29,13 @@ function FoundMarkBlock({ path, missing = 'Not found in the vault' }: { path: st
   if (found === null) return null
   return found
     ? <span className="text-label text-muted-foreground">Found</span>
-    : <span className={missing === 'Not found in the vault' ? 'text-label text-destructive-strong' : 'text-label text-muted-foreground'}>{missing}</span>
+    : <span className={missing === 'Not found' ? 'text-label text-destructive-strong' : 'text-label text-muted-foreground'}>{missing}</span>
 }
 
 export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: string }) {
   const [given, setGiven] = useState<TabDataFolderBlock[]>(() => tabFolderGrantsOrch(tabId))
   const [problem, setProblem] = useState<string | null>(() => tabFolderGrantsProblemOrch(tabId))
-  const [picked, setPicked] = useState('')
+  const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -66,24 +67,24 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
   }
 
   const declared = declaredTabFoldersBlock(tabId)
-  const add = async () => {
-    const path = picked.trim().replace(/\/+$/, '')
-    if (!path) return
+  const add = async (path: string) => {
     if (given.some(folder => folder.path === path) || declared.some(folder => folder.path === path)) {
       setError(`The tab already has ${path}.`)
       return
     }
-    if (await save([...given, { path, indexed: true }])) setPicked('')
+    await save([...given, { path, indexed: true }])
   }
 
+  const count = 1 + declared.length + given.length
   return (
-    <SettingsGroupBlock heading="Folders" scope="everywhere" description="Where this tab may read and keep files. Folders you give it here are kept in the vault, so every device has them.">
-      <SettingsRowBlock label={`personal-tabs/${tabId}`} description="The tab's own folder." control={<FoundMarkBlock path={`personal-tabs/${tabId}`} missing="Made when the tab first saves" />} />
+    <SettingsFoldRowBlock label="Folders it may use" description={problem ? 'Could not be read' : count === 1 ? 'Only its own' : `Its own, and ${count - 1} more`}>
+      <SettingsRowBlock label={`personal-tabs/${tabId}`} description="Its own folder." inline control={<FoundMarkBlock path={`personal-tabs/${tabId}`} missing="Made at the first save" />} />
       {declared.map(folder => (
         <SettingsRowBlock
           key={`declared:${folder.path}`}
           label={folder.path}
-          description={`Named by the tab${folder.indexed === false ? '; kept out of search' : ''}.`}
+          description={`Asked for by the tab${folder.indexed === false ? '. Kept out of search' : ''}.`}
+          inline
           control={<FoundMarkBlock path={folder.path} />}
         />
       ))}
@@ -91,7 +92,7 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
         <SettingsRowBlock
           key={`given:${folder.path}`}
           label={folder.path}
-          description={<>Given here. <FoundMarkBlock path={folder.path} /></>}
+          description={<>Given by you. <FoundMarkBlock path={folder.path} /></>}
           control={(
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-label text-muted-foreground">
@@ -110,25 +111,21 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
           )}
         />
       ))}
-      <SettingsRowBlock
-        stacked
-        label="Give it a folder"
-        description="Pick a folder in the vault. The tab can read, add and move files there; nothing is deleted."
-        control={(
-          <div className="flex w-full flex-col gap-2">
-            <CascadingFolderPicker storageKey="ltm-tab-folder-recents" previewLabel="Folder" onChange={(change) => setPicked(change.destinationPath)} />
-            <div className="flex items-center gap-2">
-              <Button type="button" size="sm" disabled={busy || !picked} onClick={() => { void add() }}>
-                Give {picked ? picked : 'the folder'}
-              </Button>
-              {error && <span className="text-label text-destructive-strong">{error}</span>}
-            </div>
-          </div>
-        )}
-      />
+      <SettingsAddRowBlock label="Give it a folder" disabled={busy} onAdd={() => { setError(null); setPicking(true) }} />
+      {error && <SettingsRowBlock label={<span className="text-destructive-strong">{error}</span>} />}
       {problem && (
         <SettingsRowBlock label="Could not read the folders given" description={`personal-tabs/_granted/${tabId}.json: ${problem}. The tab has none of them until the file is fixed or a folder is given again.`} />
       )}
-    </SettingsGroupBlock>
+      {picking && (
+        <FolderPickDialogBlock
+          title="Give it a folder"
+          description="The tab can read, add and move files there. It deletes nothing."
+          storageKey="ltm-tab-folder-recents"
+          confirmLabel="Give this folder"
+          onPick={(path) => { setPicking(false); void add(path) }}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </SettingsFoldRowBlock>
   )
 }

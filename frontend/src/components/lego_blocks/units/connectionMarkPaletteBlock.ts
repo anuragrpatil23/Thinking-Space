@@ -1,5 +1,5 @@
 // style-drift: palette
-// The colours of each service's own mark in Settings ▸ Connections. A connection to a
+// The colours of each service's own mark in Settings ▸ Accounts. A connection to a
 // service is shown with that service's mark, in its own colours, so the eye can tell
 // Claude from Azure from Google; the named colours are the app's, not theirs. The
 // one-colour marks (GitHub, OpenAI) are not here: they take the app's foreground.

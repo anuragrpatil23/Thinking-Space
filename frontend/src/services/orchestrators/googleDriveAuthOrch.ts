@@ -92,7 +92,7 @@ export function clearGoogleDriveAuthOrch(): void {
 
 /**
  * The email of the Google account Drive is connected with, read once when it
- * connects (googleDrivePickerOrch) so Settings ▸ Connections can show it. On this
+ * connects (googleDrivePickerOrch) so Settings ▸ Accounts can show it. On this
  * device only: never the token, never the vault, and forgotten on disconnect.
  */
 export function readGoogleDriveAccountEmailOrch(): string | null {

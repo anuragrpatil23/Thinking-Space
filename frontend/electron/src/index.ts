@@ -961,7 +961,7 @@ let lastBuiltAppPath: string | null = null;
 ipcMain.handle('source:rebuild:start', async (event) => {
   const config = readSourceConfigBlock();
   if (!config.sourcePath) {
-    return { ok: false, error: 'No source path configured. Set one in Settings → Developer.' };
+    return { ok: false, error: 'No source path configured. Set one in Settings → Advanced.' };
   }
 
   const envStatus = checkNodeEnvBlock(config.sourcePath);
@@ -1041,7 +1041,7 @@ ipcMain.handle('source:env:check', () => {
 ipcMain.handle('source:install:deps', async (event) => {
   const config = readSourceConfigBlock();
   if (!config.sourcePath) {
-    return { ok: false, error: 'No source path configured. Set one in Settings → Developer.' };
+    return { ok: false, error: 'No source path configured. Set one in Settings → Advanced.' };
   }
   try {
     await installDepsBlock(config.sourcePath, (progress) => {

@@ -38,12 +38,6 @@ export interface FeedAiReaderSettingsBlock {
   on: boolean
 }
 
-export const FEED_AI_PROVIDER_LABELS_BLOCK: Record<ProviderId, string> = {
-  'openai-compat': 'Local model',
-  'claude-cli': 'Claude (CLI)',
-  anthropic: 'Claude (API)',
-}
-
 /** The provider a pass would use now: Settings → AI's default (or the first one set up). */
 export function feedAiReaderProviderOrch(): ProviderId {
   return resolveProviderBlock().id
