@@ -71,15 +71,6 @@ export interface VaultUiPreferencesBlock {
   /** True once a hex was picked on purpose. Without it the old default reads
    *  as 'system': every file written before 2026-12-13 carries that magenta. */
   explorerSelectedColorPicked: boolean
-  webullTabLabel: string
-  webullTabIconText: string
-  /** Gate for the experimental Webull → Sim subtab (F9 practice timeline). Off by default. */
-  webullSimTabEnabled: boolean
-  /**
-   * No longer read: the Sim lives at `<execution folder>/sim` (2026-10-23).
-   * Kept so preferences written by older builds still parse.
-   */
-  webullSimFolderPath: string
   fileActivityIgnoredPaths: string[]
   schedulerTasks: VaultSchedulerTaskPreferenceBlock[]
   moonSceneMessages: MoonSceneMessagePreferenceBlock[]
@@ -161,10 +152,6 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   explorerFolderColorRules: [],
   explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
   explorerSelectedColorPicked: false,
-  webullTabLabel: 'Webull',
-  webullTabIconText: '',
-  webullSimTabEnabled: false,
-  webullSimFolderPath: '',
   fileActivityIgnoredPaths: [],
   schedulerTasks: [],
   moonSceneMessages: [],
@@ -187,10 +174,6 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     explorerFolderColorRules: [],
     explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
     explorerSelectedColorPicked: false,
-    webullTabLabel: 'Webull',
-    webullTabIconText: '',
-    webullSimTabEnabled: false,
-    webullSimFolderPath: '',
     fileActivityIgnoredPaths: [],
     schedulerTasks: [],
     moonSceneMessages: [],
@@ -347,16 +330,6 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
     explorerFolderColorRules: readFolderColorRulesBlock(record.explorerFolderColorRules),
     explorerSelectedColor: selectedColor.color,
     explorerSelectedColorPicked: selectedColor.picked,
-    webullTabLabel: typeof record.webullTabLabel === 'string' && record.webullTabLabel.trim()
-      ? record.webullTabLabel.trim()
-      : 'Webull',
-    webullTabIconText: typeof record.webullTabIconText === 'string'
-      ? record.webullTabIconText.trim()
-      : '',
-    webullSimTabEnabled: typeof record.webullSimTabEnabled === 'boolean'
-      ? record.webullSimTabEnabled
-      : DEFAULT_VAULT_UI_PREFERENCES_BLOCK.webullSimTabEnabled,
-    webullSimFolderPath: normalizeFolderPathBlock(record.webullSimFolderPath),
     fileActivityIgnoredPaths: normalizeFileActivityIgnoredPathsBlock(record.fileActivityIgnoredPaths),
     schedulerTasks: normalizeSchedulerTasksPreferenceBlock(record.schedulerTasks),
     moonSceneMessages: normalizeMoonSceneMessagesPreferenceBlock(record.moonSceneMessages),

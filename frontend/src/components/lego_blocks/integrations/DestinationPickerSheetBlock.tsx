@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Check, FolderTree, Search, X } from 'lucide-react'
+import { Check, FolderTree, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import FolderTreePickerBlock from './FolderTreePickerBlock'
 import { useVaultFolderPathsBlock } from '../hooks/useVaultFolderPathsBlock'
@@ -264,7 +265,7 @@ export default function DestinationPickerSheetBlock({
           style={{ paddingBottom: `${Math.max(bottomInsetPx, 8)}px` } as CSSProperties}
         >
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+            <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
             <InputBlock
               value={query}
               onChange={(event) => setQuery(event.target.value)}

@@ -12,6 +12,8 @@
 // but they are shown as legacy: a rename here only relabels the activity views,
 // while a real project also owns its chain directory and organizer records.
 
+import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
@@ -312,11 +314,10 @@ function ProjectRow({
         ) : (
           // Undefined projects have nowhere else to store a color, so the
           // override stays available here.
-          <input
+          <InputBlock
             type="color"
             value={swatch}
             onChange={e => onColor(e.target.value)}
-            className="h-6 w-6 shrink-0 cursor-pointer rounded border border-border/60 bg-transparent p-0"
             title="Set color"
             aria-label={`Color for ${label}`}
           />
@@ -395,7 +396,7 @@ function RuleTextFieldBlock({ value, onChange, placeholder, ariaLabel }: {
   return (
     <div
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-      className="flex h-8 min-w-0 flex-1 items-center rounded border border-input bg-background px-2 text-sm focus-within:border-ring"
+      className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex h-8 min-w-0 flex-1 items-center px-2')}
     >
       <InlineEditorBlock
         ref={editorRef}
@@ -413,22 +414,21 @@ function RuleTextFieldBlock({ value, onChange, placeholder, ariaLabel }: {
 function RuleRow({ rule, onChange, onRemove }: RuleRowProps) {
   return (
     <SettingsRowBlock stacked className="flex-row flex-wrap items-center gap-2">
-      <input
+      <InputBlock
         type="checkbox"
         checked={rule.enabled}
         onChange={e => onChange({ enabled: e.target.checked })}
-        className="h-4 w-4 shrink-0 cursor-pointer"
         title={rule.enabled ? 'Enabled' : 'Disabled'}
         aria-label="Rule enabled"
       />
-      <select
+      <NativeSelectBlock
         value={rule.mode}
         onChange={e => onChange({ mode: e.target.value as AiActivityRuleMode })}
-        className="h-8 rounded border border-input bg-background px-2 text-xs outline-none focus:border-ring"
+        aria-label="How the name matches"
       >
         <option value="exact">name is</option>
         <option value="contains">contains</option>
-      </select>
+      </NativeSelectBlock>
       <RuleTextFieldBlock
         value={rule.match}
         onChange={next => onChange({ match: next })}

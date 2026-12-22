@@ -2,7 +2,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { X, Loader2, AlertTriangle, History, FileText, Search } from 'lucide-react'
+import { X, History, FileText } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   countReadableSessionsBlock,
@@ -20,6 +21,7 @@ import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBl
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -78,7 +80,7 @@ function fmtSessionWhen(s: ParsedSession): string {
  *  state all have to agree about what a status means and looks like. */
 const STATUS_META: Record<
   ChainSessionStatusBlock,
-  { label: string; tone: string; icon: typeof AlertTriangle | null }
+  { label: string; tone: string; icon: typeof APP_ICONS.warning | null }
 > = {
   ok: { label: '', tone: '', icon: null },
   empty: {
@@ -94,7 +96,7 @@ const STATUS_META: Record<
   unavailable: {
     label: 'unavailable',
     tone: 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
-    icon: AlertTriangle,
+    icon: APP_ICONS.warning,
   },
 }
 
@@ -146,7 +148,7 @@ function SessionBody({
     )
   }
   const meta = STATUS_META[part.status]
-  const Icon = meta.icon ?? AlertTriangle
+  const Icon = meta.icon ?? APP_ICONS.warning
   return (
     <div className={cn('rounded-lg border p-4 text-sm', meta.tone)}>
       <div className="mb-1.5 flex items-center gap-2 font-medium">
@@ -274,9 +276,13 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
   }, [deferredQuery, parts, selected, marked])
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
+  const placeShown = useRouteActivityBlock() // hidden with its place, kept as it is
   useEffect(() => {
     if (!chain) return
     const onKey = (e: KeyboardEvent) => {
+      if (!shownRef.current) return
       const typing = e.target instanceof HTMLElement
         && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
       if (e.key === 'Escape') {
@@ -302,7 +308,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chain, onClose, stepPrompt, stepHit])
+  }, [chain, onClose, stepPrompt, stepHit, shownRef])
 
   const readable = parts ? countReadableSessionsBlock(parts) : 0
   const missing = parts ? parts.length - readable : 0
@@ -324,7 +330,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
   // whose transformed ancestors turn `position: fixed` into local positioning
   // (and overflow:hidden would clip the panel).
   return createPortal(
-    <div className="fixed inset-0 z-[100]">
+    <div className="fixed inset-0 z-[100]" style={placeShown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={placeShown ? undefined : true}>
       <style>{`
         ::highlight(${SEARCH_HIGHLIGHT}) { background-color: rgb(251 191 36 / 0.4); color: inherit; }
         @keyframes ltm-transcript-slideover-in {
@@ -458,7 +464,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             are the only place they are discoverable. */}
         {parts && !loading && (
           <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-5 py-1.5 font-mono text-caption text-muted-foreground">
-            <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
+            <APP_ICONS.search className="h-3.5 w-3.5 shrink-0 opacity-60" />
             <InputBlock bare
               ref={searchRef}
               value={query}
@@ -485,7 +491,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             <div>
               {loading && (
                 <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
                   Loading transcript…
                 </div>
               )}

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Starfield from '@/components/lego_blocks/units/StarfieldBlock'
 import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
-import AiActivityPanelBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
+import AiActivityPanelUnmemoBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
 import { HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
 import AiActivityHomeTileBlock from '@/components/lego_blocks/integrations/AiActivityHomeTileBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
@@ -25,6 +25,10 @@ import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { isCapacitorNative } from '@/services/orchestrators/runtimeOrch'
 import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
 import type { CanvasThemeTokens } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
+
+// memo: Home redraws on every address change (useNavigate), and each redraw of the panel animated
+// every bar of its charts again (~870 bars, ~650 ms on each switch to or from Home).
+const AiActivityPanelBlock = memo(AiActivityPanelUnmemoBlock)
 
 /**
  * The flat (non-spatial) frame for Home — the iOS/web presentation of the same
@@ -260,6 +264,9 @@ export default function HomeFlatOrch() {
   // the push lands — that count is what the back gesture and arrow check (same
   // ordering ThinkingSpaceOrch documents). Anywhere else, or if the bridge
   // rejects, it is a plain route change.
+  // Stable, so the memoised AI activity tile is not drawn again when Home is.
+  const openSectionRef = useRef<(section: HomeSectionBlock) => void>(() => {})
+  const openAiActivity = useCallback(() => openSectionRef.current('ai-activity'), [])
   const openSection = (section: HomeSectionBlock) => {
     const { path } = HOME_SECTION_PAGES_BLOCK[section]
     if (!(layout.surface === 'capacitor-ios' && phone)) {
@@ -276,6 +283,7 @@ export default function HomeFlatOrch() {
       }
     })()
   }
+  openSectionRef.current = openSection
 
   // When the resolved backdrop is dark but the app color mode is still light
   // (only on Capacitor, where the phase forces a night backdrop), scope a
@@ -352,7 +360,7 @@ export default function HomeFlatOrch() {
                 >
                   <div className="col-span-2">
                     <FlatPanel theme={theme} tile>
-                      <AiActivityHomeTileBlock onOpen={() => openSection('ai-activity')} />
+                      <AiActivityHomeTileBlock onOpen={openAiActivity} />
                     </FlatPanel>
                   </div>
                   <FlatPanel theme={theme} tile>

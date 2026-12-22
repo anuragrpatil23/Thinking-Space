@@ -20,6 +20,7 @@ function exportedNames(source: string): string[] {
       names.push(renamed ? renamed[1] : item)
     }
   }
+  for (const star of source.matchAll(/export\s+\*\s+as\s+(\w+)/g)) names.push(star[1])
   for (const single of source.matchAll(/export\s+type\s*\{([^}]*)\}/g)) {
     for (const part of single[1].split(',')) if (part.trim()) names.push(part.trim())
   }

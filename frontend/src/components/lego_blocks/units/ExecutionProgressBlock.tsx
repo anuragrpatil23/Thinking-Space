@@ -1,4 +1,4 @@
-import { Loader2, RefreshCw } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -46,7 +46,7 @@ export default function ExecutionProgressBlock({
       <span className="text-sm font-semibold leading-none tracking-tight">Execution Progress</span>
       {onRefresh && (
         <Button size="sm" variant="outline" onClick={onRefresh} disabled={tasksLoading}>
-          {tasksLoading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
+          {tasksLoading ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <APP_ICONS.refresh className="mr-1.5 h-3.5 w-3.5" />}
           Refresh
         </Button>
       )}

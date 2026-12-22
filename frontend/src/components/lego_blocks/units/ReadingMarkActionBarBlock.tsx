@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Lightbulb, StickyNote, Trash2 } from 'lucide-react'
+import { Lightbulb, StickyNote } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ReadingMarkColorChoiceBlock } from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
@@ -163,7 +164,7 @@ export default function ReadingMarkActionBarBlock({
             className={iconButton}
             style={{ width: target, height: target }}
           >
-            <Copy className="h-4 w-4" strokeWidth={1.75} />
+            <APP_ICONS.copy className="h-4 w-4" strokeWidth={1.75} />
           </button>
         )}
         {onMakeThought && (
@@ -186,7 +187,7 @@ export default function ReadingMarkActionBarBlock({
           className={`${iconButton} hover:text-destructive`}
           style={{ width: target, height: target }}
         >
-          <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+          <APP_ICONS.delete className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
 

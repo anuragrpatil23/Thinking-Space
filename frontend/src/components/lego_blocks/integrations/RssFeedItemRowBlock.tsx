@@ -1,7 +1,8 @@
 // One article as a row of a feed list: the RSS panel and F9's day list share it.
 
 import { memo, type KeyboardEvent } from 'react'
-import { Bookmark, Check, Circle, Star, Trash2 } from 'lucide-react'
+import { Bookmark, Check, Circle, Star } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -68,7 +69,7 @@ function FeedItemRowImpl({
     >
       <span className="flex shrink-0 flex-col items-center gap-0.5 pt-0.5">
         {deleteMode ? (
-          <Trash2 className={cn(
+          <APP_ICONS.delete className={cn(
             'h-3.5 w-3.5 transition-colors duration-200',
             isPendingDelete ? 'text-destructive animate-pulse' : 'text-muted-foreground/30',
           )} />

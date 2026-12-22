@@ -127,6 +127,42 @@ export function parseGithubLinkedReposBlock(raw: unknown): GithubLinkedRepoBlock
   })
 }
 
+/**
+ * Asks GitHub whether a new token works before it is kept, so a refused one never
+ * replaces the saved one. One GET with it: to the first linked repo when there is
+ * one (the token must read it), else to /user. Only api.github.com; the token is
+ * not stored here. Throws, in plain words, when it would not work.
+ */
+export async function checkGithubTokenBlock(
+  fetchFn: (url: string, init: RequestInit) => Promise<Response>,
+  token: string,
+  repo?: { owner: string; repo: string } | null,
+): Promise<void> {
+  const named = repo ? parseGithubRepoBlock(`${repo.owner}/${repo.repo}`) : null
+  const path = named ? `/repos/${encodeURIComponent(named.owner)}/${encodeURIComponent(named.repo)}` : '/user'
+  let response: Response
+  try {
+    response = await fetchFn(`${API_ORIGIN}${path}`, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' },
+    })
+  } catch {
+    throw new Error('GitHub could not be reached, so the token was not saved. Check the connection and try again.')
+  }
+  if (response.url && !response.url.startsWith(`${API_ORIGIN}/`)) throw new Error('GitHub sent this somewhere unexpected, so the token was not saved.')
+  if (response.ok) return
+  if (response.status === 401) throw new Error('GitHub did not accept this token. Check that it was copied whole and has not expired.')
+  if ((response.status === 403 || response.status === 429) && response.headers.get('x-ratelimit-remaining') === '0') {
+    throw new Error("GitHub's hourly limit is used up, so the token could not be checked. Try again later.")
+  }
+  if (named && (response.status === 403 || response.status === 404)) {
+    throw new Error(`This token cannot read ${named.owner}/${named.repo}. Give it read-only Contents access to that repo.`)
+  }
+  throw new Error(`GitHub could not check the token (${response.status}).`)
+}
+
 export function createGithubRepoSourceBlock(deps: GithubSourceDepsBlock) {
   const loaded = new Map<string, LoadedRepo>()
   const checking = new Map<string, Promise<LoadedRepo>>()

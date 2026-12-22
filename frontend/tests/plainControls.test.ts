@@ -28,20 +28,6 @@ const INVISIBLE_TYPES = new Set(['file', 'hidden'])
  * nothing: delete a line when its file is moved.
  */
 const MOVING: Record<string, string> = {
-  'src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/AiActivityRangeSummaryProviderSettingsBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/AiActivityWorkMixSettingsBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/GithubReposSettingsBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/ProjectsSettingsBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsExplorerSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsGoogleDocsSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsMoonSceneSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsRssSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsSchedulerSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsThemeSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsWebSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/orchestrators/AiSettingsOrch.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/personal_extension/thinkingspace-personal/siResearchSettings.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/lego_blocks/integrations/RssDayListBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
   'src/personal_extension/thinkingspace-personal/components/lego_blocks/integrations/FeedDropsViewBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
 }

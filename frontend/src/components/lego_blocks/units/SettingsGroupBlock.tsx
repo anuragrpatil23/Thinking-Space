@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { Cloud, Monitor, Smartphone } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Settings chrome primitives — the grouped inset list that macOS System
@@ -33,25 +35,51 @@ export function SettingsSectionHeaderBlock({
   )
 }
 
+/**
+ * Where a group's choices are kept: `device` (this device only) or `everywhere` (in the
+ * vault, so every device has them). A group never mixes the two; split it instead.
+ */
+export type SettingsScopeBlock = 'device' | 'everywhere'
+
+/** The quiet mark beside a group's heading that says where its choices are kept. */
+export function SettingsScopeMarkBlock({ scope }: { scope: SettingsScopeBlock }) {
+  const device = thisDeviceLabelBlock()
+  const Icon = scope === 'everywhere' ? Cloud : /iPhone|iPad/.test(device) ? Smartphone : Monitor
+  const label = scope === 'everywhere' ? 'All your devices' : device
+  return (
+    <span
+      className="ml-auto inline-flex shrink-0 items-center gap-1 text-label text-muted-foreground"
+      title={scope === 'everywhere' ? 'Kept in your Thinking Space folder, so every device has it.' : 'Kept on this device only.'}
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden />
+      {label}
+    </span>
+  )
+}
+
 export function SettingsGroupBlock({
   heading,
   description,
   footnote,
+  scope,
   children,
   className,
 }: {
   heading?: string
   description?: ReactNode
   footnote?: ReactNode
+  /** Where its choices are kept; leave it out for a group that only shows or does something. */
+  scope?: SettingsScopeBlock
   children: ReactNode
   className?: string
 }) {
   return (
-    <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)}>
-      {heading && (
-        <h2 className="mb-1.5 text-body font-semibold text-foreground">
-          {heading}
-        </h2>
+    <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)} data-settings-heading={heading}>
+      {(heading || scope) && (
+        <div className="mb-1.5 flex items-baseline gap-3">
+          {heading && <h2 className="text-body font-semibold text-foreground">{heading}</h2>}
+          {scope && <SettingsScopeMarkBlock scope={scope} />}
+        </div>
       )}
       {description && (
         <p className="mb-2 text-label leading-relaxed text-muted-foreground">{description}</p>
@@ -70,7 +98,9 @@ export function SettingsGroupBlock({
  * One setting: label (+ optional secondary line) on the left, control on the
  * right. Pass `as="label"` so the whole row is a hit target for a Switch.
  * `stacked` drops the control onto its own line for wide controls (pickers,
- * rule editors) that cannot share the label's line.
+ * rule editors) that cannot share the label's line. On a phone a row that is not a
+ * switch (`as="label"`) and has a note stacks by itself: a menu or a set of buttons beside a two-line
+ * note left the note a word wide.
  */
 export function SettingsRowBlock({
   label,
@@ -95,10 +125,12 @@ export function SettingsRowBlock({
   return (
     <Tag
       {...(as === 'label' && htmlFor ? { htmlFor } : {})}
+      // How Settings' search finds the row it chose, to scroll to it and light it.
+      data-settings-label={typeof label === 'string' ? label : undefined}
       className={cn(
         'flex gap-4 px-3.5 py-3',
-        as === 'label' && '',
         stacked ? 'flex-col' : 'items-center justify-between',
+        !stacked && as !== 'label' && control && description && 'max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5',
         className,
       )}
     >
@@ -112,7 +144,9 @@ export function SettingsRowBlock({
           )}
         </div>
       )}
-      {control && <div className="flex shrink-0 items-center gap-2">{control}</div>}
+      {control && (
+        <div className={cn('flex shrink-0 items-center gap-2', as !== 'label' && !stacked && description && 'max-sm:[&>*]:flex-1')}>{control}</div>
+      )}
       {children}
     </Tag>
   )

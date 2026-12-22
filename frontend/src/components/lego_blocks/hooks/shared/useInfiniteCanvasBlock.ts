@@ -130,8 +130,9 @@ export function useInfiniteCanvasBlock(
   }, [])
 
   // Clamp the pan so panning can't run off into infinity. Two modes:
-  //   - Default (Home): allow one viewport worth of overscroll past each edge,
-  //     so the user can drag the board fully off-screen if they want.
+  //   - Default (Home): allow half a viewport of overscroll past each edge.
+  //     A whole viewport left a screen of empty sky around the board when
+  //     zoomed out; half still lets a tile at the edge be pulled to the middle.
   //   - clampMinScaleToFit (F9): tight clamp — the board edges meet the
   //     viewport edges, never crossing them. Combined with the fit floor on
   //     `minScale` above, this guarantees the board always fills the viewport
@@ -153,8 +154,8 @@ export function useInfiniteCanvasBlock(
         x = boardW <= viewW ? (viewW - boardW) / 2 : Math.min(0, Math.max(minX, t.x))
         y = boardH <= viewH ? (viewH - boardH) / 2 : Math.min(0, Math.max(minY, t.y))
       } else {
-        x = Math.min(viewW, Math.max(-boardW, t.x))
-        y = Math.min(viewH, Math.max(-boardH, t.y))
+        x = Math.min(viewW / 2, Math.max(viewW / 2 - boardW, t.x))
+        y = Math.min(viewH / 2, Math.max(viewH / 2 - boardH, t.y))
       }
       return { ...t, x, y }
     },

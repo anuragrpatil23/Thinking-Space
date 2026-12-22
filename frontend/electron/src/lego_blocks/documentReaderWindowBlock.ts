@@ -4,7 +4,7 @@
 // Reading a file someone else made means running a parser on bytes we do not
 // trust. That never happens in main, which has Node and the vault: it happens
 // in this window, which is as shut as the SEC filing printer's
-// (secFilingPdfBlock.ts) — Chromium's sandbox, no Node, no preload, its own
+// (webPagePdfBlock.ts) — Chromium's sandbox, no Node, no preload, its own
 // in-memory session, every request outside its own page cancelled, no
 // navigation, no popups, no permissions. The page (frontend/document-reader.html,
 // src/documentReaderMain.ts) is the app's own code; it can reach only its own

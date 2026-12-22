@@ -17,6 +17,7 @@ import {
 import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 interface AiPlanUsageChartBlockProps {
   /** One row per day on the x-axis, oldest first. */
@@ -92,6 +93,8 @@ export default function AiPlanUsageChartBlock({
   filterProject = null,
   weeks = [],
 }: AiPlanUsageChartBlockProps) {
+  // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
+  const animate = useRouteActivityListenerBlock(() => {})
   // Largest total first, so the stack order is stable across days and the
   // project that used the most sits on the baseline.
   const projectTotals = useMemo(() => {
@@ -275,7 +278,7 @@ export default function AiPlanUsageChartBlock({
                 stackId="1"
                 fill={getProjectColor(name, isDark).fill}
                 fillOpacity={1}
-                isAnimationActive
+                isAnimationActive={animate.current}
                 animationDuration={550}
                 animationEasing="ease-out"
               />,
@@ -286,7 +289,7 @@ export default function AiPlanUsageChartBlock({
                 dataKey={`${name}${AGENT_SUFFIX}`}
                 stackId="1"
                 fill={`url(#plan-agent-hatch-${i})`}
-                isAnimationActive
+                isAnimationActive={animate.current}
                 animationDuration={550}
                 animationEasing="ease-out"
               />,
@@ -296,7 +299,7 @@ export default function AiPlanUsageChartBlock({
                 dataKey={UNATTRIBUTED_KEY}
                 stackId="1"
                 fill={UNATTRIBUTED_COLOR}
-                isAnimationActive
+                isAnimationActive={animate.current}
                 animationDuration={550}
                 animationEasing="ease-out"
               />

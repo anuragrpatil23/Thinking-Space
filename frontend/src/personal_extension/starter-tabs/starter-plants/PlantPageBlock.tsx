@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArchiveRestore, ArrowLeft, Droplets, FileText } from 'lucide-react'
+import { ArchiveRestore, Droplets, FileText } from 'lucide-react'
 import {
   BannerBlock,
   Button,
@@ -18,7 +18,7 @@ import {
   toTabDayBlock,
   useOpenVaultFileBlock,
   useTabJournalBlock,
-  useTabLogBlock,
+  useTabLogBlock, APP_ICONS,
 } from '@/components/kit'
 import { careOf, nextWaterDay, wateringOf, type Plant } from './plantsBlock'
 
@@ -42,7 +42,7 @@ export default function PlantPageBlock({
   if (!plant) {
     return (
       <TabPageBlock title={loading ? 'Loading…' : 'This plant is gone'}>
-        {loading ? <LoadingStateBlock rows={3} /> : <EmptyStateBlock title="It is no longer here" description="Its folder may have been moved or renamed in your vault." action={{ label: 'Back to Today', icon: ArrowLeft, onClick: onBack }} />}
+        {loading ? <LoadingStateBlock rows={3} /> : <EmptyStateBlock title="It is no longer here" description="Its folder may have been moved or renamed in your vault." action={{ label: 'Back to Today', icon: APP_ICONS.back, onClick: onBack }} />}
       </TabPageBlock>
     )
   }

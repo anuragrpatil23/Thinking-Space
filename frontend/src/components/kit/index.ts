@@ -45,6 +45,11 @@ export {
 export { default as MarkdownTextBlock } from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
 export { MarkdownTableBlock, markdownTableComponentsBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 
+// ── Icons: one for each thing the app names ──
+export * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+export type { AppIconBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
+export type { AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
+
 // ── Showing things ──
 export { DataTableBlock, TableCellBlock, TableTreeCellBlock, type DataTableColumnBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
@@ -172,6 +177,7 @@ export { useTabDocumentPasswordsBlock, type UseTabDocumentPasswordsBlock } from 
 export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blocks/hooks/useTabThingsBlock'
 export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
+export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
@@ -218,6 +224,7 @@ export {
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
   fetchTabWebBytesOrch,
+  printTabWebPageOrch,
   requestWithTabSecretOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
@@ -231,7 +238,10 @@ export {
   type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+// The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
+export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
+export { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 // ── The tab's page in Settings (`settings` in tab.tsx) ──
 export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'

@@ -13,6 +13,7 @@ import type {
 import { formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { usageCostBlock } from '@/services/lego_blocks/units/transcriptUsageCostBlock'
 import { cn } from '@/lib/utils'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * One session's transcript, drawn the way Claude Code draws it in a terminal:
@@ -283,9 +284,11 @@ function PeerRow({
     }
   }, [asPrompt, open])
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
   useEffect(() => {
     if (asPrompt || !open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onToggle() } }
+    const onKey = (e: KeyboardEvent) => { if (!shownRef.current) return; if (e.key === 'Escape') { e.stopPropagation(); onToggle() } }
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node
       if (cardRef.current?.contains(t) || rowRef.current?.contains(t)) return
@@ -297,7 +300,7 @@ function PeerRow({
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('mousedown', onDown, true)
     }
-  }, [asPrompt, open, onToggle])
+  }, [asPrompt, open, onToggle, shownRef])
 
   const time = item.ts !== null && (
     <span className="shrink-0 tabular-nums text-caption text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>

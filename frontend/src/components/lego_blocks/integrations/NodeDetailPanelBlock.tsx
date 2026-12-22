@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  Loader2,
   Reply,
-  SlidersHorizontal,
   ThumbsDown,
   ThumbsUp,
-  Trash2,
   X,
 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
@@ -660,7 +658,7 @@ export default function NodeDetailPanelBlock({
               disabled={notesSaving}
               className={manualSaveFeedbackVisible && !notesSaving ? 'border-success-vivid/40 bg-success-vivid/10 text-success-strong hover:bg-success-vivid/15' : undefined}
             >
-              {notesSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : manualSaveFeedbackVisible ? 'Saved' : 'Save'}
+              {notesSaving ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : manualSaveFeedbackVisible ? 'Saved' : 'Save'}
             </Button>
             <Button size="sm" variant="outline" onClick={handleOpenFile}>
               Open File
@@ -673,7 +671,7 @@ export default function NodeDetailPanelBlock({
                 onClick={() => { void handleDelete() }}
                 disabled={busy}
               >
-                <Trash2 className="mr-1 h-3.5 w-3.5" />
+                <APP_ICONS.delete className="mr-1 h-3.5 w-3.5" />
                 Delete
               </Button>
             ) : null}
@@ -803,7 +801,7 @@ export default function NodeDetailPanelBlock({
                       onClick={() => { void commitNoteBody() }}
                       disabled={busy || noteBodySaving || !noteBodyDirty}
                     >
-                      {noteBodySaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save Note'}
+                      {noteBodySaving ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : 'Save Note'}
                     </Button>
                   </div>
                 </>
@@ -950,7 +948,7 @@ export default function NodeDetailPanelBlock({
                 type="button"
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <APP_ICONS.options className="h-4 w-4" />
               </button>
             </div>
 

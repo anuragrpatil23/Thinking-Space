@@ -1,5 +1,6 @@
 import Foundation
 import Capacitor
+import SwiftUI
 
 @objc(TopChromePlugin)
 public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -31,6 +32,18 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Tuple: (expected path, completion to fire).
     private var pendingNavCommit: (path: String, completion: () -> Void)?
 
+    /// Exactly `#rrggbb`, or nothing: the web view is untrusted (SECURITY.md).
+    static func pageColor(fromHex hex: String) -> Color? {
+        guard hex.count == 7, hex.first == "#",
+              let value = UInt32(hex.dropFirst(), radix: 16),
+              hex.dropFirst().allSatisfy(\.isHexDigit) else { return nil }
+        return Color(
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
+
     @objc func setState(_ call: CAPPluginCall) {
         let title = call.getString("title")
         let isVisible = call.getBool("visible")
@@ -38,6 +51,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let topBarCollapsed = call.getBool("topBarCollapsed")
         let topBarDark = call.getBool("topBarDark")
         let topScrimHidden = call.getBool("topScrimHidden")
+        let topScrimColor = call.getString("topScrimColor")
         let bottomBarCollapsed = call.getBool("bottomBarCollapsed")
         let showSearch = call.getBool("showSearch")
         let showTools = call.getBool("showTools")
@@ -57,8 +71,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let canRebuild = call.getBool("canRebuild")
         let canGitCommit = call.getBool("canGitCommit")
         let canGitPush = call.getBool("canGitPush")
-        let webullTabLabel = call.getString("webullTabLabel")
-        let webullTabIconText = call.getString("webullTabIconText")
+        let personalTabsPayload = call.getString("personalTabsPayload")
         let optionalNavItemIds = call.getString("optionalNavItemIds")
 
         DispatchQueue.main.async {
@@ -86,6 +99,15 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             if let topScrimHidden {
                 state.isTopScrimHidden = topScrimHidden
+            }
+            // "" clears it (a page with its own picture under the clock); anything
+            // but #rrggbb is ignored.
+            if let topScrimColor {
+                if topScrimColor.isEmpty {
+                    state.topScrimColor = nil
+                } else if let color = Self.pageColor(fromHex: topScrimColor) {
+                    state.topScrimColor = color
+                }
             }
             if let bottomBarCollapsed {
                 state.isBottomBarCollapsed = bottomBarCollapsed
@@ -144,15 +166,8 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let canGitPush {
                 state.canGitPush = canGitPush
             }
-            if let webullTabLabel,
-               !webullTabLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                state.webullTabLabel = webullTabLabel
-            }
-            // Unlike the label, empty is meaningful here: it clears the text
-            // glyph so the icon falls back to the Webull-horns mark.
-            if let webullTabIconText {
-                state.webullTabIconText = webullTabIconText
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let personalTabsPayload, state.personalTabsPayload != personalTabsPayload {
+                state.personalTabsPayload = personalTabsPayload
             }
 
             // Comma-joined route ids; empty is meaningful (this build has none).

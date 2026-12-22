@@ -19,6 +19,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 |---|---|
 | "I want a tracker / log / list / planner / dashboard for my …", "I keep this in a spreadsheet", "I want this artifact in here" | [build-a-personal-tab.md](build-a-personal-tab.md) |
 | the same, and they have no tabs yet | [set-up-personal-tabs-repo.md](set-up-personal-tabs-repo.md) first (two minutes), then the line above |
+| (a tab needed something the kit does not have) | [request-a-kit-piece.md](request-a-kit-piece.md) |
 | "change how the app does X", "can it also do Y" (a change for them, to the app itself) | [set-up-a-persons-copy.md](set-up-a-persons-copy.md) if they have no copy of the source, then the table below |
 | "am I missing updates?", "update my app" | [set-up-a-persons-copy.md](set-up-a-persons-copy.md), step 5 |
 | "put it in my real app", "ship it" | [ship-a-checkpoint.md](ship-a-checkpoint.md) |
@@ -38,6 +39,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | `thinkspc` (any agent) needs to do a new thing in the app | [add-agent-capability.md](add-agent-capability.md) |
 | the EPIC-3 vault extension platform | [extension-platform.md](extension-platform.md) |
 | the build that runs as a plain website | [static-web-build.md](static-web-build.md) |
+| answer a "Kit:" issue, or use the code in one | [request-a-kit-piece.md](request-a-kit-piece.md#answering-a-request) |
 
 ## Checking, building, shipping
 
@@ -48,6 +50,7 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | build and install the macOS app by hand | [build-macos-local.md](build-macos-local.md) |
 | build the iPhone / iPad app | [build-ios.md](build-ios.md) |
 | things that have already broken this app once | [common-traps.md](common-traps.md) |
+| hand work to other Claude sessions that run in parallel, each in its own worktree | [run-parallel-workers.md](run-parallel-workers.md) |
 
 ## Before any job
 

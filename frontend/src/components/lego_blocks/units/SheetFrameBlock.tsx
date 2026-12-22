@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -44,7 +45,11 @@ export function SheetFrameBlock({
   aside?: ReactNode
   children: ReactNode
 }) {
+  // Opened from a place now hidden behind another (the shell keeps places mounted): not drawn,
+  // and deaf to keys, until the place is shown again. A portal is outside the hidden place.
+  const shown = useRouteActivityBlock()
   useEffect(() => {
+    if (!shown) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const target = e.target
@@ -53,7 +58,7 @@ export function SheetFrameBlock({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, shown])
 
   const sheet = useResizableSheetBlock(sheetKey, defaultWidth, minWidth ? { minWidth } : undefined)
   // The aside needs room left of the sheet: in a narrow window it is not drawn at all rather than crushed.
@@ -69,6 +74,8 @@ export function SheetFrameBlock({
   const [asideOpen, setAsideOpen] = useState(false)
 
   return createPortal(
+    // Hidden, not removed, while its place is hidden: what is typed in it stays (DURABILITY).
+    <div style={shown ? SHOWN_STYLE : HIDDEN_STYLE} aria-hidden={shown ? undefined : true}>
     <>
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
@@ -126,7 +133,8 @@ export function SheetFrameBlock({
       >
         {children}
       </Panel>
-    </>,
+    </>
+    </div>,
     document.body,
   )
 }
@@ -144,3 +152,6 @@ export function SheetCloseButtonBlock({ onClose, className }: { onClose: () => v
     </button>
   )
 }
+
+const SHOWN_STYLE = { display: 'contents' } as const
+const HIDDEN_STYLE = { display: 'contents', visibility: 'hidden', pointerEvents: 'none' } as const

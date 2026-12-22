@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 import { getNextScheduledTaskRunAtOrch, SCHEDULED_TASK_ACTION_OPTIONS_BLOCK, SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
@@ -94,13 +95,22 @@ export function useSchedulerSettingsBlock({
     try {
       await onSchedulerSettingsChange(schedulerSettingsDraft)
       setSchedulerDirty(false)
-      setMessage('Scheduler settings saved.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save scheduler settings')
     } finally {
       setBusyAction(null)
     }
   }
+
+  useSettingsAutoSaveBlock({
+    draft: schedulerSettingsDraft,
+    dirty: schedulerDirty,
+    save: onSaveSchedulerSettings,
+    restore: (settings) => { setSchedulerSettingsDraft(settings); setSchedulerDirty(true) },
+    saved: schedulerSettings,
+    what: 'Sync times',
+    delayMs: 300,
+  })
 
   return { schedulerSettingsDraft, schedulerDirty, schedulerNewTimeByTaskId, setSchedulerNewTimeByTaskId, schedulerActionOptionById, schedulerNextRunByTaskId, onUpdateScheduledTask, onAddScheduledTime, onRemoveScheduledTime, onResetSchedulerSettings, onSaveSchedulerSettings }
 }

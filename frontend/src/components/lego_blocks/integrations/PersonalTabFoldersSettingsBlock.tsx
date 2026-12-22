@@ -77,7 +77,7 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
   }
 
   return (
-    <SettingsGroupBlock heading="Folders" description="Where this tab may read and keep files. Folders you give it here are kept in the vault, so every device has them.">
+    <SettingsGroupBlock heading="Folders" scope="everywhere" description="Where this tab may read and keep files. Folders you give it here are kept in the vault, so every device has them.">
       <SettingsRowBlock label={`personal-tabs/${tabId}`} description="The tab's own folder." control={<FoundMarkBlock path={`personal-tabs/${tabId}`} missing="Made when the tab first saves" />} />
       {declared.map(folder => (
         <SettingsRowBlock

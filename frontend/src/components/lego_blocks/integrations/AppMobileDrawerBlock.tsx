@@ -3,7 +3,8 @@ import { Link, type Location } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import { type NavItem, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { SearchNavIcon, AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /** The navigation drawer on narrow screens (not iPhone, which has native tabs), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppMobileDrawerBlock({
@@ -168,7 +169,7 @@ export default function AppMobileDrawerBlock({
                 className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Open quick search"
               >
-                <SearchNavIcon className="h-4 w-4" />
+                <APP_ICONS.search className="h-4 w-4" />
                 <span className="truncate">Search</span>
               </button>
               <button

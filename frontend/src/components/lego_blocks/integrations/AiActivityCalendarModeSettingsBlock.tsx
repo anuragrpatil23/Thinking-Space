@@ -15,7 +15,7 @@ export default function AiActivityCalendarModeSettingsBlock() {
   }
 
   return (
-    <SettingsGroupBlock heading="Calendar view for heatmap">
+    <SettingsGroupBlock heading="Calendar view for heatmap" scope="everywhere">
       <SettingsRowBlock
         as="label"
         label="Show day numbers in the heatmap"

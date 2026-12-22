@@ -160,7 +160,8 @@ struct TopChromeView: View {
     /// clock, feathering into the content), which read as a misty smear behind
     /// the buttons rather than a bar.
     ///
-    /// Bare material, NO tint of any kind. Four tints have now been tried and
+    /// Bare material plus the page's own colour (pageWash, approved 2026-12-22);
+    /// otherwise NO tint of any kind. Four tints have now been tried and
     /// all four read worse than this: `regularMaterial` + a scheme tint (an
     /// opaque slab), an opaque card-colored web strip behind the bar (a fixed
     /// grey slab content vanished behind), and the web-reported page surface
@@ -181,14 +182,28 @@ struct TopChromeView: View {
     /// status strip, and a flat band would read as a reserved header the phone
     /// layout doesn't have.
     private var padBar: some View {
-        Rectangle()
-            .fill(.ultraThinMaterial)
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+            pageWash
+        }
+    }
+
+    /// The page's own colour over the material (approved 2026-12-22, see
+    /// IOS-NATIVE-CHROME.md). The material has no web backdrop to read, so it
+    /// is opaque in its own base grey, a light strip over a dark page; a
+    /// colour laid UNDER it never shows. Over it, the strip lands on the page.
+    @ViewBuilder private var pageWash: some View {
+        if let color = state.topScrimColor {
+            Rectangle().fill(color.opacity(0.9))
+        }
     }
 
     private var phoneVeil: some View {
         ZStack {
             Rectangle()
                 .fill(.ultraThinMaterial)
+            pageWash
 
             // Whisper of tint to keep the status glyphs legible, mirrored per
             // scheme. Kept faint on purpose — the glass should refract the

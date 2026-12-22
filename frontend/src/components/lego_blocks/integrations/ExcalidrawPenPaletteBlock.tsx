@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Settings2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ColorPaletteGridBlock from '@/components/lego_blocks/units/ColorPaletteGridBlock'
 import type { ExcalidrawHighlighterPresetBlock } from '@/services/orchestrators/excalidrawHighlighterOrch'
 import type { ExcalidrawPenDefaultsBlock } from '@/services/lego_blocks/units/excalidrawPenDefaultsBlock'
@@ -131,7 +131,7 @@ export default function ExcalidrawPenPaletteBlock({
               title="Pen settings"
               aria-label="Pen settings"
             >
-              <Settings2 className="h-3.5 w-3.5" />
+              <APP_ICONS.options className="h-3.5 w-3.5" />
             </button>
 
             {/* Width picker — opens to the left of the card */}

@@ -6,7 +6,7 @@ import { WEIGHT_SETTINGS_DEFAULTS } from './weightLogBlock'
 export default function DailyLogSettingsOrch() {
   const [settings, setSettings] = useTabSettingsBlock('starter-daily-log', WEIGHT_SETTINGS_DEFAULTS)
   return (
-    <SettingsGroupBlock heading="Goal and chart">
+    <SettingsGroupBlock scope="everywhere" heading="Goal and chart">
       <SettingsRowBlock
         label="Goal"
         description="Shown as a line on the chart. Leave it empty for none."

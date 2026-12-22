@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { BacklogNodeRowBlock } from '@/components/lego_blocks/units/BacklogNodeRowBlock'
 import { BacklogProgramRowBlock } from '@/components/lego_blocks/units/BacklogProgramRowBlock'
 import { columnLeadClassBlock, nativeRowGridTemplateBlock, nativeSlotWidthBlock, scaledWidthStyleFromClassBlock, type BacklogRowColumnBlock } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
@@ -1038,7 +1038,7 @@ function BacklogListBlockImpl({
           <div className="bg-muted/15">
             {childState?.loading && (
               <div className="flex items-center gap-2 border-t border-border/70 px-6 py-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 Loading...
               </div>
             )}
@@ -1173,7 +1173,7 @@ function BacklogListBlockImpl({
           <div className="bg-muted/15">
             {childState?.loading && (
               <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 Loading children...
               </div>
             )}

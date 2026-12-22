@@ -1,3 +1,4 @@
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
@@ -122,6 +123,10 @@ export function ReaderDocumentRuntimeBlock({
      shows above the controls row once it has slid away. */
   const titleAway = !topBarHidden && scrolledAway
 
+  const { layout } = useUILayoutBlock()
+  // iPhone: the header and the reader's row are 44pt controls, inset as the note header is.
+  const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
+  const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   return (
     <div className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-card p-2', className)}>
       {topBarHidden && !peeking && (
@@ -138,7 +143,8 @@ export function ReaderDocumentRuntimeBlock({
           ref={titleRef}
           {...(topBarHidden ? regionProps : {})}
           className={cn(
-            'ts-doc-header border-b border-border/50 bg-card px-6 py-5',
+            'ts-doc-header border-b border-border/50 bg-card',
+            isIosPhone ? 'py-2 pl-4 pr-1' : 'px-6 py-5',
             !(topBarHidden && !peeking) && !titleAway && 'pointer-events-auto',
             !topBarHidden && 'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
             titleAway && 'opacity-0',
@@ -161,11 +167,11 @@ export function ReaderDocumentRuntimeBlock({
                   of individually surfaced file actions is a different vocabulary
                   from every other document surface in the app, and none of these
                   is used often enough to earn a permanent button. */}
-              <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" />
+              <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" className={phoneTap} />
               {showCloseButton && onClose && (
                 <button
                   onClick={onClose}
-                  className="rounded-lg p-1.5 transition-colors hover:bg-muted"
+                  className={cn('rounded-lg p-1.5 transition-colors hover:bg-muted', phoneTap)}
                   title="Close"
                 >
                   <X className="h-4 w-4" />
@@ -190,7 +196,8 @@ export function ReaderDocumentRuntimeBlock({
             className={cn(
               /* Centred by margins, not justify-center, which in a narrow pane
                  pushes the first controls out past the edge it scrolls from. */
-              'flex border-b px-6 py-2 [scrollbar-width:none] [&>div]:mx-auto [&>div]:shrink-0',
+              'flex border-b [scrollbar-width:none] [&>div]:mx-auto [&>div]:shrink-0',
+              isIosPhone ? 'px-1 py-0 [&>div]:py-0' : 'px-6 py-2',
               'transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',

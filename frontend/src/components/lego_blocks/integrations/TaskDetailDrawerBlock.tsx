@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { useNavigate } from 'react-router-dom'
-import { Check, Copy, FileText, Loader2, Plus, X } from 'lucide-react'
+import { Check, FileText, Plus, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -221,7 +222,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
             className={DRAWER_HEADER_BUTTON}
             title="Copy as markdown"
           >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
           </>
@@ -230,7 +231,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
     >
       {loading && (
         <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
           Loading…
         </div>
       )}
@@ -300,7 +301,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                   disabled={busy}
                   className={PRIMARY_BUTTON}
                 >
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Save
                 </button>
                 <button
@@ -447,7 +448,7 @@ export default function TaskDetailDrawerBlock({ projectId, taskKey, onOpenUndert
                   disabled={busy || !commentDraft.trim()}
                   className={PRIMARY_BUTTON}
                 >
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                  {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Add comment
                 </button>
               </div>
