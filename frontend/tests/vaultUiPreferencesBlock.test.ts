@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK,
   createDefaultVaultUiPreferencesBlock,
   isMoonSceneMessageActiveBlock,
   normalizeMoonSceneMessagesPreferenceBlock,
@@ -9,18 +8,36 @@ import {
   type MoonSceneMessagePreferenceBlock,
 } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
 
+// What every preferences file was given until 2026-12-22.
+const OLD_DEFAULT_COLOR_RULES = [
+  { id: 'explorer-color-acceleration-core', folderPath: 'acceleration_core', color: '#1491d4', includeDescendants: false },
+  { id: 'explorer-color-acceleration-core-webull', folderPath: 'acceleration_core/Webull', color: '#2e9fe5', includeDescendants: true },
+  { id: 'explorer-color-acceleration-core-ideas-ai', folderPath: 'acceleration_core/ideas.ai', color: '#29ab87', includeDescendants: true },
+  { id: 'explorer-color-acceleration-core-sfai', folderPath: 'acceleration_core/sfai', color: '#705cca', includeDescendants: true },
+  { id: 'explorer-color-acceleration-core-sfj', folderPath: 'acceleration_core/sfj', color: '#e76f51', includeDescendants: true },
+  { id: 'explorer-color-acceleration-core-sflc', folderPath: 'acceleration_core/sflc', color: '#f7c44c', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems', folderPath: 'lifeblood_systems', color: '#964bb4', includeDescendants: false },
+  { id: 'explorer-color-lifeblood-systems-ff08', folderPath: 'lifeblood_systems/FF08', color: '#a65ac2', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems-sfcommunication', folderPath: 'lifeblood_systems/sfcommunication', color: '#8c3caa', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems-sfdl', folderPath: 'lifeblood_systems/sfdl', color: '#b26ccd', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems-sftravel', folderPath: 'lifeblood_systems/sftravel', color: '#be84dc', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems-sfw', folderPath: 'lifeblood_systems/sfw', color: '#aa5fd2', includeDescendants: true },
+  { id: 'explorer-color-lifeblood-systems-understanding-myself', folderPath: 'lifeblood_systems/Understanding Myself', color: '#2e9fe5', includeDescendants: true },
+]
+
 describe('vaultUiPreferencesBlock', () => {
-  it('uses the legacy folder color preset by default', () => {
-    const defaults = createDefaultVaultUiPreferencesBlock()
-    expect(defaults.explorerFolderColorRules).toEqual(DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK)
+  it('starts with no folder colour rules', () => {
+    expect(createDefaultVaultUiPreferencesBlock().explorerFolderColorRules).toEqual([])
+    expect(normalizeVaultUiPreferencesBlock({ explorerIconStyle: 'filled' }).explorerFolderColorRules).toEqual([])
   })
 
-  it('applies default preset when explorer folder color rules are missing in stored data', () => {
-    const normalized = normalizeVaultUiPreferencesBlock({
-      explorerIconStyle: 'filled',
-      newThoughtQuickDestinations: [],
-    })
-    expect(normalized.explorerFolderColorRules).toEqual(DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK)
+  it('reads the untouched old default as nothing chosen, and keeps an edited one whole', () => {
+    expect(normalizeVaultUiPreferencesBlock({ explorerFolderColorRules: OLD_DEFAULT_COLOR_RULES }).explorerFolderColorRules).toEqual([])
+    const recoloured = OLD_DEFAULT_COLOR_RULES.map((rule, i) => (i === 0 ? { ...rule, color: '#111111' } : rule))
+    const shortened = OLD_DEFAULT_COLOR_RULES.slice(1)
+    for (const edited of [recoloured, shortened]) {
+      expect(normalizeVaultUiPreferencesBlock({ explorerFolderColorRules: edited }).explorerFolderColorRules).toEqual(edited)
+    }
   })
 
   it('keeps explicit empty explorer folder color rules when user clears them', () => {

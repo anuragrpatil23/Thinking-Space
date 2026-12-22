@@ -4,7 +4,7 @@ import { Compass, FlaskConical, LibraryBig, Waypoints } from 'lucide-react'
 import { NewNoteNavIcon, OrganizerNavIcon, ToolsNavIcon, WebullNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
-import { PrivateSiResearchBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
+import { PrivateSiResearchBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
@@ -98,7 +98,7 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     activePaths: ['/file-organizer'],
   },
   // Reading holds the highlights and their review; AI Textbooks is one of its
-  // views when the private folder provides it (privatePersonalBlock), and
+  // views when the private folder provides it (privateFolderBlock), and
   // keeps its own address.
   { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),

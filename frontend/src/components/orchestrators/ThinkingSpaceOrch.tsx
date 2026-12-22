@@ -1,3 +1,4 @@
+import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
@@ -622,17 +623,11 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     })
   }, [isIosSurface, phonePushDetail])
 
-  // Another page asked for an article (`?rss=<itemId>`): open the reader on it.
+  // The Feed has its own page: old links to it, or to an article (`?rss=<itemId>`), go there.
   useEffect(() => {
-    // The reader lives in F9's Feed now: an old link to an article goes there
-    if (!rssItemFromRoute) return
-    navigate(`/webull?subtab=feed&rss=${encodeURIComponent(rssItemFromRoute)}`, { replace: true })
-  }, [navigate, rssItemFromRoute])
-
-  useEffect(() => {
-    if (!rssPanelFromRoute) return
-    navigate('/webull?subtab=feed', { replace: true })
-  }, [navigate, rssPanelFromRoute])
+    if (!rssItemFromRoute && !rssPanelFromRoute) return
+    navigate(feedAddressBlock(rssItemFromRoute), { replace: true })
+  }, [navigate, rssItemFromRoute, rssPanelFromRoute])
 
   const handleExplorerShowInGraph = useCallback((path: string, kind: 'file' | 'folder') => {
     const normalized = normalizeVaultRelPathBlock(path)

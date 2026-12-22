@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
 import {
   coerceTabFieldBlock,
@@ -402,11 +403,10 @@ function parseLog(text: string): RawLog {
   return { header, rows }
 }
 
-const csvCell = (value: string): string => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
 
 function stringifyLog(log: RawLog): string {
   return `${[log.header, ...log.rows.map(row => log.header.map(name => row[name] ?? ''))]
-    .map(row => row.map(csvCell).join(','))
+    .map(row => row.map(csvCellBlock).join(','))
     .join('\n')}\n`
 }
 
@@ -467,28 +467,34 @@ async function changeLog<F extends TabFieldsBlock, T>(log: TabLogBlock<F>, chang
 
 /** Add a row at the end. In a log with a `key`, a row with the same key is replaced in place instead. */
 export async function appendTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogBlock<F>, values: Partial<TabValuesBlock<F>>): Promise<TabLogRowBlock<F>> {
-  return changeLog(log, (raw) => {
-    if (log.key) {
-      const keyCell = cellOf(coerceTabFieldBlock(log.columns[log.key], (values as Record<string, unknown>)[log.key]))
-      const existing = keyCell ? raw.rows.find(row => row[log.key as string] === keyCell) : undefined
-      if (existing) {
-        for (const [name, field] of Object.entries(log.columns)) {
-          const value = (values as Record<string, unknown>)[name]
-          if (value !== undefined) existing[name] = cellOf(value === null ? null : coerceTabFieldBlock(field, value))
-        }
-        return rowOf(log, existing)
+  return (await appendTabLogRowsOrch(log, [values]))[0]
+}
+
+/** The same for many rows at once, in one write (a week's forecast, a statement's lines). */
+export async function appendTabLogRowsOrch<F extends TabFieldsBlock>(log: TabLogBlock<F>, rows: Array<Partial<TabValuesBlock<F>>>): Promise<TabLogRowBlock<F>[]> {
+  if (rows.length === 0) return []
+  return changeLog(log, raw => rows.map(values => addToLog(log, raw, values as Record<string, unknown>)))
+}
+
+function addToLog<F extends TabFieldsBlock>(log: TabLogBlock<F>, raw: RawLog, values: Record<string, unknown>): TabLogRowBlock<F> {
+  if (log.key) {
+    const keyCell = cellOf(coerceTabFieldBlock(log.columns[log.key], values[log.key]))
+    const existing = keyCell ? raw.rows.find(row => row[log.key as string] === keyCell) : undefined
+    if (existing) {
+      for (const [name, field] of Object.entries(log.columns)) {
+        const value = values[name]
+        if (value !== undefined) existing[name] = cellOf(value === null ? null : coerceTabFieldBlock(field, value))
       }
+      return rowOf(log, existing)
     }
-    const taken = new Set(raw.rows.map(row => row.id))
-    let id = createTabRecordIdBlock('row')
-    while (taken.has(id)) id = createTabRecordIdBlock('row')
-    const row: Record<string, string> = { id }
-    for (const [name, field] of Object.entries(log.columns)) {
-      row[name] = cellOf(coerceTabFieldBlock(field, (values as Record<string, unknown>)[name]))
-    }
-    raw.rows.push(row)
-    return rowOf(log, row)
-  })
+  }
+  const taken = new Set(raw.rows.map(row => row.id))
+  let id = createTabRecordIdBlock('row')
+  while (taken.has(id)) id = createTabRecordIdBlock('row')
+  const row: Record<string, string> = { id }
+  for (const [name, field] of Object.entries(log.columns)) row[name] = cellOf(coerceTabFieldBlock(field, values[name]))
+  raw.rows.push(row)
+  return rowOf(log, row)
 }
 
 /** Change one row, found by its id. */
@@ -531,6 +537,11 @@ export async function removeTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogB
 /** Describe a kind of thing once; pass the result to the records functions and to the three `tabThing…` functions below. */
 export function defineTabThingsOrch<F extends TabFieldsBlock>(def: { tab: string; name: string; fields: F; folder?: string }): TabCollectionBlock<F> {
   return { ...defineTabCollectionOrch(def), layout: 'folder' }
+}
+
+/** The things in use, for code outside a screen (a sync's `things`). The ones set aside are left out. */
+export async function loadTabThingsOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<F>): Promise<TabRecordBlock<F>[]> {
+  return (await loadTabRecordsOrch(things)).records.filter(record => !record.setAside)
 }
 
 /** A thing's own folder. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { feedDayNowBlock, feedDaysAgoBlock, feedDaysEndingBlock, parseFeedDayBlock, shiftFeedDayBlock } from '@/personal_extension/services/lego_blocks/units/feedDayBlock'
+import { feedDayNowBlock, feedDaysAgoBlock, feedDaysEndingBlock, parseFeedDayBlock, shiftFeedDayBlock } from '@/services/lego_blocks/units/feedDayBlock'
 
 describe('feedDayBlock', () => {
   it('takes only a past day from the address', () => {

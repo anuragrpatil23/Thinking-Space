@@ -13,12 +13,10 @@
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1411,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1168,
  "src/components/orchestrators/BacklogOrch.tsx": 1813,
- "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1388,
+ "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
  "src/index.css": 2864,
  "src/pages/NewThought.tsx": 1021,
- "src/personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": 3317,
- "src/personal_extension/services/lego_blocks/integrations/webullExecutionStorageBlock.ts": 1904,
  "src/services/lego_blocks/integrations/fsBlock.ts": 1538,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
@@ -27,6 +25,6 @@
  "src/services/orchestrators/capabilityRouterOrch.ts": 1509,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1045,
- "electron/src/index.ts": 2550,
+ "electron/src/index.ts": 2508,
  "electron/src/setup.ts": 1198
 }

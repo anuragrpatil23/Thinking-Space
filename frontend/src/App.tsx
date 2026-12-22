@@ -34,9 +34,6 @@ import { useWorkspaceProfileBlock } from './components/lego_blocks/hooks/useWork
 import {
   applyNavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
-import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
-import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
-import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
@@ -84,6 +81,7 @@ import AppGitCommitDialogBlock from '@/components/lego_blocks/integrations/AppGi
 import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobileDrawerBlock'
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
+import BackgroundSyncBlock from '@/components/lego_blocks/integrations/BackgroundSyncBlock'
 import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
@@ -252,6 +250,7 @@ function App() {
     const entries = new Map<string, string>()
     entries.set('/', 'Home')
     entries.set('/tools', 'Tools')
+    entries.set('/feed', 'Feed')
     entries.set('/file-organizer', 'Thinking Organizer')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)
@@ -598,10 +597,6 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock()
 
-  // F9 sync, app-wide: what is due runs when the app comes to the front (lazy, idle, never on a timer)
-  useF9AppSyncBlock()
-  // The research tab's cluster sync, the same way (private folder; nothing without it)
-  useAppFrontTriggerBlock(privateResearchSyncDueBlock)
   const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, webullSidebarChromeState, webullTabIconText, webullTabLabel, workspaceTabItems, workspaceTabSidebarChromeState })
 
 
@@ -759,6 +754,8 @@ function App() {
               toolsNavItems={toolsNavItems}
               utilityNavItems={utilityNavItems}
             />
+          {/* What tabs keep up to date while they are closed */}
+          <BackgroundSyncBlock />
           <AppRoutesBlock
             activeWorkspaceTabId={activeWorkspaceTabId}
             explorerFolderColorRules={explorerFolderColorRules}

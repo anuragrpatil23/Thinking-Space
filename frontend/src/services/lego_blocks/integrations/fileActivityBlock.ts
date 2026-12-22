@@ -2,7 +2,10 @@
 // Uses VaultFS abstraction — works on web (via backend) or Capacitor (local fs).
 
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
-import { extractSection } from '@/services/lego_blocks/units/vaultConstantsBlock'
+import { readProjectsBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
+import { relativizeProjectRootBlock } from '@/services/lego_blocks/units/projectBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { extractSection, projectContainerFoldersBlock } from '@/services/lego_blocks/units/vaultConstantsBlock'
 
 // ── In-memory cache ──
 
@@ -20,6 +23,12 @@ async function walkVaultCached(fs: VaultFS): Promise<VaultEntry[]> {
 }
 
 // ── Helpers ──
+
+async function readContainersBlock(): Promise<Set<string>> {
+  const vaultRoot = getStoredVaultRoot()
+  const projects = await readProjectsBlock()
+  return projectContainerFoldersBlock(projects.flatMap(project => project.roots.map(root => relativizeProjectRootBlock(root, vaultRoot))))
+}
 
 function filterIgnoredPaths(entries: VaultEntry[], ignoredPaths: string[]): VaultEntry[] {
   if (ignoredPaths.length === 0) return entries
@@ -53,6 +62,7 @@ export async function getMonthActivity(
   ignoredPaths: string[] = [],
 ) {
   const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const containers = await readContainersBlock()
 
   const monthStart = new Date(year, month - 1, 1)
   const monthEnd = month === 12 ? new Date(year + 1, 0, 1) : new Date(year, month, 1)
@@ -69,7 +79,7 @@ export async function getMonthActivity(
   for (const entry of entries) {
     const createdDate = dateFromTimestamp(entry.ctime)
     const modifiedDate = dateFromTimestamp(entry.mtime)
-    const section = extractSection(entry.path)
+    const section = extractSection(entry.path, containers)
 
     if (createdDate >= startStr && createdDate < endStr) {
       dayCreated[createdDate] = (dayCreated[createdDate] ?? 0) + 1
@@ -142,6 +152,7 @@ export async function getDayActivity(
   ignoredPaths: string[] = [],
 ) {
   const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const containers = await readContainersBlock()
 
   const created: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
   const modified: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
@@ -149,7 +160,7 @@ export async function getDayActivity(
   for (const entry of entries) {
     const createdDate = dateFromTimestamp(entry.ctime)
     const modifiedDate = dateFromTimestamp(entry.mtime)
-    const section = extractSection(entry.path)
+    const section = extractSection(entry.path, containers)
 
     if (createdDate === targetDate) {
       created.push({
@@ -202,6 +213,7 @@ export async function getSectionMonthActivity(
   ignoredPaths: string[] = [],
 ) {
   const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const containers = await readContainersBlock()
 
   const monthStart = new Date(year, month - 1, 1)
   const monthEnd = month === 12 ? new Date(year + 1, 0, 1) : new Date(year, month, 1)
@@ -212,7 +224,7 @@ export async function getSectionMonthActivity(
   const byDate: Record<string, { created: FileEntry[]; modified: FileEntry[] }> = {}
 
   for (const entry of entries) {
-    if (extractSection(entry.path) !== section) continue
+    if (extractSection(entry.path, containers) !== section) continue
 
     const createdDate = dateFromTimestamp(entry.ctime)
     const modifiedDate = dateFromTimestamp(entry.mtime)

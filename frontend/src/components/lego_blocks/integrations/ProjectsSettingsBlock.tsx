@@ -362,7 +362,7 @@ export default function ProjectsSettingsBlock() {
           label="Folders"
           value={draft.rootsText}
           onChange={next => updateDraft(project.uuid, { rootsText: next })}
-          placeholder={'acceleration_core/F9\n/Users/you/code/some-repo'}
+          placeholder={'projects/garden\n/Users/you/code/some-repo'}
           rows={3} mono
         />
         <p className={HINT_CLASS}>

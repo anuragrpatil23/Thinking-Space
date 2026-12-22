@@ -59,7 +59,7 @@ interface MailBridge {
   tabMailForget?(tab: string): Promise<TabMailStatusBlock>
   tabMailFetch?(tab: string, input: TabMailQueryBlock): Promise<TabMailFetchBlock>
   tabMailLabels?(tab: string): Promise<string[]>
-  tabMailMark?(tab: string, input: { ids: string[]; read?: boolean; label?: string }): Promise<{ marked: string[]; missing: string[] }>
+  tabMailMark?(tab: string, input: { ids: string[]; read?: boolean; label?: string; unlabel?: string }): Promise<{ marked: string[]; missing: string[] }>
 }
 
 const NO_LOGIN: TabMailStatusBlock = { saved: false, address: '', host: '' }
@@ -118,10 +118,12 @@ export async function listTabMailLabelsOrch(tab: string): Promise<string[]> {
 
 /**
  * Marks messages a fetch gave: `read: true` or `false`, and/or `label` (Gmail only; a label of
- * the person's own, made if missing; system labels are refused). Returns which ids were found.
+ * the person's own, made if missing; system labels are refused). `unlabel`, only beside `label`,
+ * swaps: that label comes off once the new one is on. Returns which ids were found.
  */
-export async function markTabMailOrch(tab: string, ids: string[], change: { read?: boolean; label?: string }): Promise<{ marked: string[]; missing: string[] }> {
+export async function markTabMailOrch(tab: string, ids: string[], change: { read?: boolean; label?: string; unlabel?: string }): Promise<{ marked: string[]; missing: string[] }> {
   if (!ids.length) return { marked: [], missing: [] }
+  if (change.unlabel !== undefined && change.label === undefined) throw new Error('A label comes off only in exchange for another: give the label to add too.')
   if (change.read === undefined && change.label === undefined) throw new Error('Say what to mark: read, a label, or both.')
   return needBridge().tabMailMark(tab, { ids, ...change })
 }

@@ -21,16 +21,20 @@ function stateRoot(): string {
 function convsDir(): string { return path.join(stateRoot(), 'conversations') }
 function activePathFor(): string { return path.join(stateRoot(), 'active.json') }
 function claudeProjectsRoot(): string { return path.join(os.homedir(), '.claude', 'projects') }
-// Vault location where the SessionEnd hook (~/.claude/hooks/render-session.sh)
-// writes rendered Claude session markdown. Telegram conversations close with
-// deleteClaudeSession=true also nuke the rendered md so the conversation
-// leaves no trace in the journal.
-function vaultClaudeSessionsRoot(): string {
-  return path.join(
-    os.homedir(),
-    'Library', 'Mobile Documents', 'iCloud~md~obsidian', 'Documents',
-    'Long-Term-Memory-iCloud', 'ai-activity', 'raw-sessions', 'claude-code',
-  )
+// Where a SessionEnd hook writes rendered Claude session markdown, in the vault
+// this CLI works on. Conversations closed with deleteClaudeSession=true also
+// remove the rendered copy, so nothing is left in the journal. Null when no
+// vault is known: then there is no copy to look for. The scheduler's
+// claudeSessionCleanupBlock.mjs reads the same config file.
+function vaultClaudeSessionsRoot(): string | null {
+  let vaultRoot: unknown = process.env.THINKSPC_VAULT_ROOT || process.env.LTM_VAULT_ROOT
+  if (!vaultRoot) {
+    try {
+      vaultRoot = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.thinking-space', 'config.json'), 'utf-8'))?.vaultRoot
+    } catch { /* the app has not written it yet */ }
+  }
+  if (typeof vaultRoot !== 'string' || !path.isAbsolute(vaultRoot.trim())) return null
+  return path.join(vaultRoot.trim(), 'ai-activity', 'raw-sessions', 'claude-code')
 }
 
 export type ConversationStatus = 'active' | 'closed'
@@ -204,7 +208,7 @@ function findClaudeSessionFilesBlock(sessionId: string): string[] {
   // keys files by the first 8 chars of the session id, with an optional slug:
   //   YYYY-MM-DD_<shortId>.md  or  YYYY-MM-DD_<shortId>_<slug>.md
   const vaultRoot = vaultClaudeSessionsRoot()
-  if (fs.existsSync(vaultRoot)) {
+  if (vaultRoot && fs.existsSync(vaultRoot)) {
     const shortId = sessionId.slice(0, 8)
     let files: string[]
     try { files = fs.readdirSync(vaultRoot) } catch { files = [] }

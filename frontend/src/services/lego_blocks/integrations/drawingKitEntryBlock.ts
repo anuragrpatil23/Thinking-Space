@@ -12,6 +12,7 @@ import type { DrawingModelPart } from './drawingModelEntryBlock'
 import { createDrawingAnswersBlock } from '../units/drawingAnswersBlock'
 import { createDrawingDetailsPanelBlock, type DrawingDetailsHandshake } from '../units/drawingKitDetailsBlock'
 import type { DrawingTransformerPart } from './drawingTransformerEntryBlock'
+import { createDrawingComponentRegistryBlock, type DrawingComponentFn } from '../units/drawingKitComponentsBlock'
 
 const transformerPart = (): DrawingTransformerPart => {
   const part = (window as unknown as { __thinkspcDrawingTransformer?: DrawingTransformerPart }).__thinkspcDrawingTransformer
@@ -60,7 +61,13 @@ const kit = {
   transformer: (...a: Parameters<DrawingTransformerPart['open']>) => transformerPart().open(...a),
   /** A model's numbers for one input, as plain data: no three.js needed. */
   modelNumbers: (...a: Parameters<DrawingModelPart['numbers']>) => modelPart().numbers(...a),
+  /** Called by a component's own script: `kit.component('gpt-block', (options, kit) => ...)`. The page then calls `kit.gptBlock(options)`. */
+  component: (name: string, fn: DrawingComponentFn) => registry.component(name, fn),
+  /** The components this page holds, as name@version. */
+  components: () => registry.components(),
 }
+// made after the kit, so its list of core calls is the kit's own
+const registry = createDrawingComponentRegistryBlock(kit)
 
 export type DrawingKit = typeof kit
 ;(window as unknown as { kit: DrawingKit }).kit = kit

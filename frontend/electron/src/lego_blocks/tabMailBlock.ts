@@ -5,9 +5,11 @@
 //   - fetch: read messages, their attachments and text. The mailbox is opened
 //     read-only (EXAMINE), so a fetch can never mark a message read;
 //   - mark: set or clear "read" on messages the tab names, and add a label
-//     (creating it once if missing). Never delete, move, archive, flag, send,
-//     or take a label away; system labels (\Trash, [Gmail]/…, INBOX) are refused,
-//     because on Gmail adding one moves the message.
+//     (creating it once if missing). A label may be swapped: `unlabel` takes one
+//     off only in a call that adds another, after the new one is on. Never
+//     delete, move, archive, flag, send, or only take a label away; system
+//     labels (\Trash, [Gmail]/…, INBOX) are refused both ways, because on Gmail
+//     adding or removing one moves the message.
 // Nothing is written to disk here: the tab saves what it wants with the kit's
 // own save, which cleans names and never overwrites. The password never leaves
 // main; errors are this file's own words, never the server's.
@@ -40,7 +42,7 @@ export interface TabMailClientBlock {
   fetchAll(range: number[], query: Record<string, boolean>, options: { uid: true }): Promise<FetchMessageObject[]>;
   fetchOne(range: string, query: Record<string, boolean>, options: { uid: true }): Promise<FetchMessageObject | false>;
   messageFlagsAdd(range: number[], flags: string[], options: { uid: true; useLabels?: boolean }): Promise<boolean>;
-  messageFlagsRemove(range: number[], flags: string[], options: { uid: true }): Promise<boolean>;
+  messageFlagsRemove(range: number[], flags: string[], options: { uid: true; useLabels?: boolean }): Promise<boolean>;
   mailboxCreate(path: string): Promise<unknown>;
 }
 
@@ -221,24 +223,29 @@ export interface TabMailMarkInputBlock {
   ids: string[];
   read?: boolean;
   label?: string;
+  /** A label to take off in exchange for `label`; refused without it. */
+  unlabel?: string;
 }
 
 /** A label a person made: never a system one, which on Gmail would move the message. */
 export function cleanTabMailLabelBlock(label: unknown): string {
   const text = typeof label === 'string' ? label.trim() : '';
   if (!text || text.length > 100 || [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)) throw refuse('A label is one line, up to 100 characters.');
-  if (text.startsWith('\\') || /^\[gmail\]/i.test(text) || /^(inbox|spam|trash|sent|drafts|important|starred)$/i.test(text)) throw refuse(`"${text}" is a system label; only a label of the person's own can be added.`);
+  if (text.startsWith('\\') || /^\[gmail\]/i.test(text) || /^(inbox|spam|trash|sent|drafts|important|starred)$/i.test(text)) throw refuse(`"${text}" is a system label; only a label of the person's own can be added or taken off.`);
   return text;
 }
 
-export function cleanTabMailMarkBlock(input: unknown): { ids: string[]; read: boolean | null; label: string | null } {
+export function cleanTabMailMarkBlock(input: unknown): { ids: string[]; read: boolean | null; label: string | null; unlabel: string | null } {
   const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const ids = Array.isArray(raw.ids) ? raw.ids.map(String) : [];
   if (!ids.length || ids.length > MAX_MESSAGES || ids.some((id) => !MESSAGE_ID.test(id))) throw refuse('Name the messages by the ids a fetch gave.');
   const read = typeof raw.read === 'boolean' ? raw.read : null;
   const label = raw.label === undefined || raw.label === null ? null : cleanTabMailLabelBlock(raw.label);
+  const unlabel = raw.unlabel === undefined || raw.unlabel === null ? null : cleanTabMailLabelBlock(raw.unlabel);
+  if (unlabel !== null && label === null) throw refuse('A label comes off only in exchange for another: give the label to add too.');
+  if (unlabel !== null && unlabel.toLowerCase() === label!.toLowerCase()) throw refuse('The label to add and the label to take off are the same.');
   if (read === null && label === null) throw refuse('Say what to mark: read, a label, or both.');
-  return { ids, read, label };
+  return { ids, read, label, unlabel };
 }
 
 export async function markTabMailBlock(login: TabMailLoginBlock, input: unknown, connect: TabMailConnectBlock = connectImap): Promise<{ marked: string[]; missing: string[] }> {
@@ -260,7 +267,12 @@ export async function markTabMailBlock(login: TabMailLoginBlock, input: unknown,
       if (mark.label) {
         const boxes = await client.list();
         if (!boxes.some((box) => box.path.toLowerCase() === mark.label!.toLowerCase())) await client.mailboxCreate(mark.label);
-        await client.messageFlagsAdd(uids, [mark.label], { uid: true, useLabels: true });
+        const added = await client.messageFlagsAdd(uids, [mark.label], { uid: true, useLabels: true });
+        // The old label goes only once the new one is on, so a message is never left with neither.
+        if (mark.unlabel) {
+          if (!added) throw refuse('The new label could not be added, so the old one was left on.');
+          if (!await client.messageFlagsRemove(uids, [mark.unlabel], { uid: true, useLabels: true })) throw refuse('The new label was added, but the old one could not be taken off.');
+        }
       }
     }
     return { marked: [...found.keys()], missing: mark.ids.filter((id) => !found.has(id)) };

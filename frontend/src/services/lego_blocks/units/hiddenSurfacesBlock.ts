@@ -4,7 +4,7 @@ import { isHiddenInStaticWebBuildBlock, isSettingsTabHiddenInStaticWebBuildBlock
 //  - the static web build's (staticWebBuildBlock: what cannot work in a browser page);
 //  - the owner's own pages: Webull (F9), Reading (with AI Textbooks) and si-research are
 //    one person's, so a build without the owner's private folder (anyone who clones the
-//    repository and builds it) does not show them. Found on disk, as privatePersonalBlock
+//    repository and builds it) does not show them. Found on disk, as privateFolderBlock
 //    finds the folder's views; never a plain import (tests/privateFolderSeam.test.ts).
 
 const OWNER_FOLDER_BLOCK = import.meta.glob('../../../personal_extension/thinkingspace-personal/index.ts')

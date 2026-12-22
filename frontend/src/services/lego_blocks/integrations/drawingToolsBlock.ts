@@ -20,6 +20,7 @@ import {
   DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
+import { createDrawingComponentToolsBlock } from './drawingComponentToolsBlock'
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
 
 declare const __THINKSPC_DRAWING_KIT__: string | undefined
@@ -624,5 +625,5 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     return { path: f.sheet, report: drawingReportBlock(f) }
   }
 
-  return { create, build, check, adopt }
+  return { create, build, check, adopt, ...createDrawingComponentToolsBlock(find, kitSource) }
 }

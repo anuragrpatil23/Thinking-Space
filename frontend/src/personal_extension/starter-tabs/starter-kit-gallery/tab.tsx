@@ -9,5 +9,5 @@ export default definePersonalTabBlock({
   icon: Shapes,
   description: 'Every piece of the kit, working, with sample data. Look here before building anything by hand.',
   load: () => import('./KitGalleryTabOrch'),
-  order: 903,
+  order: 904,
 })

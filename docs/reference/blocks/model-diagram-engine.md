@@ -2,6 +2,8 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching how a 3D model, method or training picture is mounted, rendered, themed, exported or checked, or how the page around it takes part.
 
+To draw a model or an idea as a page of your own, that is a drawing ([drawings.md](drawings.md)): it can hold an engine model (`kit.model`) and the drawing kit's shared components. This engine is what the app uses for generated models.
+
 The engine draws three things with one renderer and one mount: a model (`<model>.model.yaml`), one training step as a method (`<method>.method.yaml`), and a real training run. File formats are in [DIAGRAM-FORMATS.md](../../contracts/DIAGRAM-FORMATS.md). Paths here are under `frontend/`; short names ending in `Block` are in `src/services/lego_blocks/units/` unless a folder is given.
 
 ## The path from a file to the screen

@@ -120,6 +120,9 @@ export {
   tabThingJournalOrch,
   loadTabLogRowsOrch,
   appendTabLogRowOrch,
+  appendTabLogRowsOrch,
+  loadTabRecordsOrch,
+  loadTabThingsOrch,
   type TabCollectionBlock,
   type TabLogBlock,
   type TabJournalBlock,
@@ -200,6 +203,7 @@ export {
   askTabAiOrch,
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
+  fetchTabWebBytesOrch,
   requestWithTabSecretOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
@@ -210,6 +214,7 @@ export {
   copyTabTextOrch,
   type TabVaultHitBlock,
   type TabWebAnswerBlock,
+  type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
@@ -217,7 +222,20 @@ export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 // ── The tab's page in Settings (`settings` in tab.tsx) ──
 export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 
-// ── Data the tab fetches by itself: how fresh it is ──
+// ── Data the tab fetches by itself ──
+export {
+  defineTabSyncOrch,
+  type TabSyncBlock,
+  type TabSyncDefinitionBlock,
+  type TabSyncEachBlock,
+  type TabSyncJobBlock,
+  type TabSyncFetchBlock,
+  type TabSyncAnswerBlock,
+} from '@/services/orchestrators/tabSyncOrch'
+export { SyncAwayBlock, SyncNeedsYouBlock, SyncNotCoveredBlock } from '@/services/orchestrators/syncEngineOrch'
+export { useTabSyncBlock } from '@/components/lego_blocks/hooks/useTabSyncBlock'
+export { default as TabSyncLineBlock } from '@/components/lego_blocks/integrations/TabSyncLineBlock'
+// The line and the sheet alone, for something that is not a sync
 export { SyncLineBlock, type SyncToneBlock } from '@/components/lego_blocks/units/ui/SyncSheetPartsBlock'
 export { SyncPanelBlock, type SyncRowBlock, type SyncMarkBlock, type SyncRecentGroupBlock } from '@/components/lego_blocks/units/ui/SyncPanelBlock'
 

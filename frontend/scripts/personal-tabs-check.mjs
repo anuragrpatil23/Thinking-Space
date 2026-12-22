@@ -28,8 +28,9 @@ const KIT_IMPORT = '@/components/kit'
 const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
 // A tab's tests/ folder runs in Node under vitest, never in the app, and must
 // read local documents that cannot be in any repository (TAB_FIXTURES_DIR,
-// docs/personal-tabs/TESTS.md). Its files may also import these.
-const TEST_PACKAGES = new Set(['vitest', 'node:fs', 'node:path', 'fs', 'path'])
+// docs/personal-tabs/TESTS.md). Its files may also import these, and the kit's
+// Node-only test pieces, which must never reach the app's bundle.
+const TEST_PACKAGES = new Set(['vitest', `${KIT_IMPORT}/testing`, 'node:fs', 'node:path', 'fs', 'path'])
 const isTestFile = file => file.startsWith('tests/')
 const TAB_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 

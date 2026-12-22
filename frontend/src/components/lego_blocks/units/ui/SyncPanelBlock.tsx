@@ -2,7 +2,7 @@
 // heading that says how things stand, optional tabs, one row per kind of data (when it last
 // came in, what failed, a button to fetch it now, and one mark per thing it covers or a bar
 // when there are too many), and beside them what last came in. It is given plain data and
-// knows nothing of what is fetched; F9 (F9SyncLineBlock) and personal tabs fill it in.
+// knows nothing of what is fetched; SyncEngineLineBlock fills it in from a sync engine.
 import { useState, type ReactNode } from 'react'
 import { ChevronRight, RefreshCw, Square, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -102,7 +102,7 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
         <ul className="mt-2 space-y-1 border-l border-destructive-vivid/40 pl-2.5">
           {failures.map(f => (
             <li key={f.key} className="flex gap-2 text-caption leading-snug">
-              <span className="w-12 shrink-0 font-medium text-foreground/90">{f.label}</span>
+              <span className="min-w-12 max-w-[40%] shrink-0 truncate font-medium text-foreground/90">{f.label}</span>
               <span className="min-w-0 flex-1 break-words text-muted-foreground">{f.error}</span>
             </li>
           ))}

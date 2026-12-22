@@ -23,11 +23,9 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { vaultRoot } from './vaultRoot.mjs'
 
-const VAULT_ROOT =
-  process.env.THINKSPC_VAULT_ROOT ||
-  process.env.LTM_VAULT_ROOT ||
-  '/Users/patila06/Library/Mobile Documents/iCloud~md~obsidian/Documents/Long-Term-Memory-iCloud'
+const VAULT_ROOT = vaultRoot()
 const BASE_URL = (process.env.BASE_URL || 'http://127.0.0.1:1234/v1').replace(/\/+$/, '')
 const MODEL = process.env.MODEL || 'qwen2.5-7b-instruct'
 const API_KEY = process.env.API_KEY || 'not-needed'

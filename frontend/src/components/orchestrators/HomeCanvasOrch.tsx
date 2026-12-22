@@ -6,7 +6,7 @@ import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
 import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { readBoardInboxBlock, removeBoardInboxNotesBlock } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { PrivateCanvasNoteSortBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
+import { PrivateCanvasNoteSortBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 
 /** Stable, so the board's inbox effect does not re-run every render. Only
  *  the desktop pulls the inbox in: every device that holds the board writes

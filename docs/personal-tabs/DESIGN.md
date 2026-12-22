@@ -2,13 +2,13 @@
 
 The person asking for a tab should not need to know what a sidebar group or an empty state is. Noticing those things is the agent's job. This file is how to do it without taste: a few questions, a few tables, and a checklist to run against a screenshot.
 
-A personal tab is a **workspace**, built the way F9 and si-research are: its own icon in the side rail, its own sidebar (the views, then the things it is about), and beside it a page with a title, the content, and the answer in a few numbers. Open F9 or a starter tab before designing; that is the standard.
+A personal tab is a **workspace**, with its own icon in the side rail, its own sidebar (the views, then the things it is about), and beside it a page with a title, the content, and the answer in a few numbers. Open a starter tab before designing ([STARTERS.md](STARTERS.md)); that is the standard.
 
 Work in this order. Do not write code before step 6.
 
 ## The test for every decision
 
-From the pages F9 and si-research settled on:
+From the pages the app owner's own workspaces settled on:
 
 1. **What, why and what came of it are readable on the surface**, without a click and without knowing the person's shorthand. If a reader cannot tell what they are looking at, the page has failed, however complete the data.
 2. **Details are one step away, and the step goes down, not sideways**: all books → one book → its notes. A number with no way to what is behind it is a dead end.
@@ -148,7 +148,7 @@ Add five or more realistic things (real names, varied dates; not "test 1"), then
 - [ ] Removing or setting aside shows a notice with Undo, and Undo brings it back.
 - [ ] If there is a canvas board: it moves and zooms, the small map shows where you are, a box's title selects it, and the inspector opens beside the board without covering it.
 - [ ] Selected things are the raised surface the kit gives them; the only solid block of colour is the primary button.
-- [ ] Put it beside F9 or a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
+- [ ] Put it beside a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
 
 Then the edges:
 

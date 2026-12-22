@@ -52,8 +52,9 @@ Naming is **mandatory** and is how you find things:
 - Keep orchestrators thin: data loading, selectors, and handler wiring only; algorithms and
   transformations belong in blocks.
 
-`frontend/src/personal_extension/` mirrors the same structure for personal-only, first-party
-features (F9/Webull). Public/launch builds should not grow dependencies on it. It also holds
+`frontend/src/personal_extension/` holds what is for one person: the owner's private repository
+(`thinkingspace-personal/`, absent in most checkouts, reached only through
+`frontend/src/components/lego_blocks/units/privateFolderBlock.ts`), and
 the two folders of **personal tabs**: `starter-tabs/` (sample tabs: shown only when
 Settings → Developer → "Show sample tabs" is on)
 and `my-tabs/` (a person's own repository, ignored by this one). Its
@@ -62,7 +63,7 @@ and `my-tabs/` (a person's own repository, ignored by this one). Its
 **The kit** (`frontend/src/components/kit/index.ts`) is the one import a personal tab uses.
 It re-exports the general workspace pieces (frame, sidebar, panels, table, fields, data hooks)
 from where the rules above put them. Before writing a UI piece, look in
-[personal-tabs/KIT.md](personal-tabs/KIT.md): F9 and personal tabs share those pieces, and a
+[personal-tabs/KIT.md](personal-tabs/KIT.md): the owner's tabs and every personal tab share those pieces, and a
 piece that exists under a feature's own name should be made general, not written twice.
 
 ## Renderer tour (`frontend/src/`)
@@ -104,8 +105,8 @@ the file instead of writing another.
 | to clean up a vault path, or to know what it is called after a folder above it moved | `services/lego_blocks/units/vaultRelPathBlock.ts`. Text only: it does not say a path is safe to open |
 | to notice that a file changed | `services/lego_blocks/units/contentHashBlock.ts` |
 | frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
-| frontmatter in an F9 record, where a broken file is skipped, not an error | `personal_extension/services/lego_blocks/units/recordFrontmatterBlock.ts`. Reads only |
-| to read or write one line of CSV in F9's data files | `personal_extension/services/lego_blocks/units/csvLineBlock.ts` |
+| to read or write one line of CSV | `services/lego_blocks/units/csvLineBlock.ts` |
+| a set of things to fetch on a schedule, with a record of what was asked and came back | a tab: `defineTabSyncOrch` (`services/orchestrators/tabSyncOrch.ts`); the engine under it: `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
 | a folder for a child process of the main process | `electron/src/lego_blocks/childProcessCwdBlock.ts`. Pass it to every spawn ([SECURITY.md](contracts/SECURITY.md)) |
 
 A personal tab takes its helpers from the kit, not from these paths.

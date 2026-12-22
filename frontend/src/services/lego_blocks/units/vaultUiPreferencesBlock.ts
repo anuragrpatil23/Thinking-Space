@@ -1,3 +1,5 @@
+import { hashReadingMarkTextBlock } from '@/services/lego_blocks/units/readingMarkBlock'
+
 export type ExplorerIconStyleBlock = 'outline' | 'filled'
 
 export interface NewThoughtQuickDestinationPreferenceBlock {
@@ -135,32 +137,28 @@ function normalizeSelectedColorBlock(color: unknown, picked: unknown): { color: 
   return { color: hex, picked: true }
 }
 
-export const DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK: ExplorerFolderColorPreferenceBlock[] = [
-  { id: 'explorer-color-acceleration-core', folderPath: 'acceleration_core', color: '#1491d4', includeDescendants: false },
-  { id: 'explorer-color-acceleration-core-webull', folderPath: 'acceleration_core/Webull', color: '#2e9fe5', includeDescendants: true },
-  { id: 'explorer-color-acceleration-core-ideas-ai', folderPath: 'acceleration_core/ideas.ai', color: '#29ab87', includeDescendants: true },
-  { id: 'explorer-color-acceleration-core-sfai', folderPath: 'acceleration_core/sfai', color: '#705cca', includeDescendants: true },
-  { id: 'explorer-color-acceleration-core-sfj', folderPath: 'acceleration_core/sfj', color: '#e76f51', includeDescendants: true },
-  { id: 'explorer-color-acceleration-core-sflc', folderPath: 'acceleration_core/sflc', color: '#f7c44c', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems', folderPath: 'lifeblood_systems', color: '#964bb4', includeDescendants: false },
-  { id: 'explorer-color-lifeblood-systems-ff08', folderPath: 'lifeblood_systems/FF08', color: '#a65ac2', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems-sfcommunication', folderPath: 'lifeblood_systems/sfcommunication', color: '#8c3caa', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems-sfdl', folderPath: 'lifeblood_systems/sfdl', color: '#b26ccd', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems-sftravel', folderPath: 'lifeblood_systems/sftravel', color: '#be84dc', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems-sfw', folderPath: 'lifeblood_systems/sfw', color: '#aa5fd2', includeDescendants: true },
-  { id: 'explorer-color-lifeblood-systems-understanding-myself', folderPath: 'lifeblood_systems/Understanding Myself', color: '#2e9fe5', includeDescendants: true },
-]
+/**
+ * Until 2026-12-22 every vault started with thirteen colour rules for the app
+ * author's own folders, and the first saved preference wrote them into the
+ * file. A list that is still exactly that one was never chosen by anyone, so
+ * it reads as empty. An edited list no longer matches and is kept whole. Only
+ * the list's fingerprint is here, not the folder names.
+ */
+const OLD_DEFAULT_COLOR_RULES_FINGERPRINT = '1b18606a38277d'
 
-function cloneExplorerFolderColorRulesBlock(
-  rules: ExplorerFolderColorPreferenceBlock[],
-): ExplorerFolderColorPreferenceBlock[] {
-  return rules.map((rule) => ({ ...rule }))
+function folderColorRulesFingerprintBlock(rules: ExplorerFolderColorPreferenceBlock[]): string {
+  return hashReadingMarkTextBlock(rules.map((rule) => [rule.id, rule.folderPath, rule.color, rule.includeDescendants].join('|')).join('\n'))
+}
+
+function readFolderColorRulesBlock(value: unknown): ExplorerFolderColorPreferenceBlock[] {
+  const rules = normalizeExplorerFolderColorPreferencesBlock(value)
+  return folderColorRulesFingerprintBlock(rules) === OLD_DEFAULT_COLOR_RULES_FINGERPRINT ? [] : rules
 }
 
 export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   explorerIconStyle: 'outline',
   newThoughtQuickDestinations: [],
-  explorerFolderColorRules: cloneExplorerFolderColorRulesBlock(DEFAULT_EXPLORER_FOLDER_COLOR_PRESET_BLOCK),
+  explorerFolderColorRules: [],
   explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
   explorerSelectedColorPicked: false,
   webullTabLabel: 'Webull',
@@ -186,7 +184,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
   return {
     explorerIconStyle: DEFAULT_VAULT_UI_PREFERENCES_BLOCK.explorerIconStyle,
     newThoughtQuickDestinations: [],
-    explorerFolderColorRules: cloneExplorerFolderColorRulesBlock(DEFAULT_VAULT_UI_PREFERENCES_BLOCK.explorerFolderColorRules),
+    explorerFolderColorRules: [],
     explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
     explorerSelectedColorPicked: false,
     webullTabLabel: 'Webull',
@@ -342,14 +340,11 @@ export function normalizeNewThoughtQuickDestinationsBlock(
 export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPreferencesBlock {
   if (!value || typeof value !== 'object') return createDefaultVaultUiPreferencesBlock()
   const record = value as Partial<VaultUiPreferencesBlock>
-  const normalizedExplorerFolderColorRules = Array.isArray(record.explorerFolderColorRules)
-    ? normalizeExplorerFolderColorPreferencesBlock(record.explorerFolderColorRules)
-    : cloneExplorerFolderColorRulesBlock(DEFAULT_VAULT_UI_PREFERENCES_BLOCK.explorerFolderColorRules)
   const selectedColor = normalizeSelectedColorBlock(record.explorerSelectedColor, record.explorerSelectedColorPicked)
   return {
     explorerIconStyle: normalizeExplorerIconStyleBlock(record.explorerIconStyle),
     newThoughtQuickDestinations: normalizeNewThoughtQuickDestinationsBlock(record.newThoughtQuickDestinations),
-    explorerFolderColorRules: normalizedExplorerFolderColorRules,
+    explorerFolderColorRules: readFolderColorRulesBlock(record.explorerFolderColorRules),
     explorerSelectedColor: selectedColor.color,
     explorerSelectedColorPicked: selectedColor.picked,
     webullTabLabel: typeof record.webullTabLabel === 'string' && record.webullTabLabel.trim()

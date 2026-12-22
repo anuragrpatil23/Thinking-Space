@@ -12,12 +12,10 @@
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { vaultRoot } from './vaultRoot.mjs'
 import { spawn } from 'node:child_process'
 
-const VAULT_ROOT =
-  process.env.THINKSPC_VAULT_ROOT ||
-  process.env.LTM_VAULT_ROOT ||
-  '/Users/patila06/Library/Mobile Documents/iCloud~md~obsidian/Documents/Long-Term-Memory-iCloud'
+const VAULT_ROOT = vaultRoot()
 const CLAUDE_BIN = '/opt/homebrew/bin/claude'
 const MODEL = process.env.MODEL || 'sonnet'
 

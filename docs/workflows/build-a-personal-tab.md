@@ -10,4 +10,4 @@ repository yet, the skill sends you to [set-up-personal-tabs-repo.md](set-up-per
 
 Changing the kit itself (a piece every tab uses) is app development: follow
 [personal-tabs/KIT.md](../personal-tabs/KIT.md#adding-a-piece-to-the-kit), look at the starter
-tabs and at F9 afterwards (they share the pieces), and run `npm run tabs:check` and the tests.
+tabs afterwards (they share the pieces), and run `npm run tabs:check` and the tests.

@@ -86,7 +86,7 @@ const TEMPLATE_HEADINGS: Record<string, string[]> = {
   focus_summary: ['Current Focus', 'Active Threads', 'Blockers', 'Next Steps'],
   blocker_summary: ['Blocker', 'Why It Matters', 'Possible Unblocks'],
   integrated_memo: ['Summary', 'Reference Context', 'Experiential Context', 'Operational Context', 'Open Questions'],
-  domain_state: ['What The World Says', 'What Anurag Seems To Think', 'What Is Active Right Now', 'Tensions', 'Open Questions', 'Promotion Candidates'],
+  domain_state: ['What The World Says', 'What You Seem To Think', 'What Is Active Right Now', 'Tensions', 'Open Questions', 'Promotion Candidates'],
   bridge_note: ['Bridge', 'Why These Notes Connect', 'Implications', 'Open Questions'],
   promotion_candidate: ['Candidate', 'Why It Should Be Promoted', 'Supporting Notes'],
   question: ['Question', 'Why It Matters', 'Related Notes', 'Possible Next Step'],

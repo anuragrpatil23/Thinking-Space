@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Settings2 } from 'lucide-react'
+import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import RssArticleViewBlock from '@/components/lego_blocks/integrations/RssArticleViewBlock'
+import RssFeedPanelBlock from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
+import { FeedThemeDigestViewBlock } from '@/components/lego_blocks/integrations/FeedThemeDigestViewBlock'
+import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
+import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { loadRssItemByIdOrch, readRssFeedPreferencesOrch } from '@/services/orchestrators/rssFeedOrch'
+import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+
+/* The Feed: everything the person follows, and the article they are reading beside it.
+
+   This is the page every build has (`/feed`, reached from Home's feed tile). The owner's build
+   shows the same list and reader inside its F9 tab instead (feedAddressBlock). `?rss=<item id>`
+   opens that article. */
+
+interface OpenArticleBlock {
+  item: RssFeedItemBlock
+  onItemUpdate: (updated: RssFeedItemBlock) => void
+  onItemRemove: () => void
+  presetTags: string[]
+  tagColors: Record<string, string>
+}
+
+const NOTHING = () => {}
+
+export default function FeedOrch() {
+  const navigate = useNavigate()
+  const { layout } = useUILayoutBlock()
+  const { openFile } = useMarkdownViewer()
+  const { feeds, preferences } = useRssFeedsBlock()
+  const phone = layout.mode === 'phone'
+  const [article, setArticle] = useState<OpenArticleBlock | null>(null)
+  const [digest, setDigest] = useState<RssThemeDigestEntryBlock | null>(null)
+  const [nav, setNav] = useState<RssArticleNavStateBlock | null>(null)
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const itemFromRoute = searchParams.get('rss')
+  useEffect(() => {
+    if (!itemFromRoute) return
+    let live = true
+    void Promise.all([loadRssItemByIdOrch(itemFromRoute), readRssFeedPreferencesOrch()]).then(([item, prefs]) => {
+      if (!live) return
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('rss')
+        return next
+      }, { replace: true })
+      if (item) setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: prefs.presetTags, tagColors: prefs.tagColors })
+    })
+    return () => { live = false }
+  }, [itemFromRoute, setSearchParams])
+
+  const openArticle = useCallback((item: RssFeedItemBlock, onItemUpdate: (updated: RssFeedItemBlock) => void, onItemRemove: () => void, presetTags: string[], tagColors: Record<string, string>) => {
+    setDigest(null)
+    setArticle({ item, onItemUpdate, onItemRemove, presetTags, tagColors })
+  }, [])
+  const openDigest = useCallback((entry: RssThemeDigestEntryBlock) => {
+    setArticle(null)
+    setDigest(entry)
+  }, [])
+  // The digest stays under an article opened from it, so closing the article returns to it
+  const openFromDigest = useCallback((item: RssFeedItemBlock) => {
+    setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: preferences?.presetTags ?? [], tagColors: preferences?.tagColors ?? {} })
+  }, [preferences])
+
+  const reader = article ? (
+    // Not keyed by article: the reader stays mounted, so stepping to the next one is immediate
+    <RssArticleViewBlock
+      item={article.item}
+      onClose={() => setArticle(null)}
+      onItemUpdate={(updated) => {
+        setArticle(prev => (prev ? { ...prev, item: updated } : null))
+        article.onItemUpdate(updated)
+      }}
+      onMoved={(newPath) => {
+        article.onItemRemove()
+        setArticle(null)
+        openFile(newPath, { mode: 'view' })
+      }}
+      presetTags={article.presetTags}
+      tagColors={article.tagColors}
+      nav={nav}
+      appearance={phone ? 'native' : 'reading'}
+      sourceLabel={feeds.find(f => f.feedId === article.item.feedId)?.feedTitle}
+    />
+  ) : digest ? (
+    <FeedThemeDigestViewBlock entry={digest} feeds={feeds} onOpenItem={openFromDigest} onClose={() => setDigest(null)} />
+  ) : null
+
+  // On a phone the open article is the next screen
+  if (phone && reader) return <div className="ltm-page-push-in h-full min-h-0">{reader}</div>
+
+  const list = (
+    <RssFeedPanelBlock
+      appearance={phone ? 'native' : 'reading'}
+      onOpenArticle={openArticle}
+      onNavStateChange={setNav}
+      articleOpen={article !== null}
+      onClose={() => setArticle(null)}
+      className="h-full"
+      onOpenDigest={openDigest}
+      activeDigestKey={article ? null : digest?.key ?? null}
+    />
+  )
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
+      <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
+        <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/settings?tab=rss')}>
+          <Settings2 className="mr-1.5 h-4 w-4" />
+          Sources
+        </Button>
+      </header>
+      {phone ? <div className="min-h-0 flex-1">{list}</div> : (
+        <div className="min-h-0 flex-1 [container-type:inline-size]">
+          <div className="grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
+            {list}
+            <div className="min-h-0 min-w-0 border-l border-border">
+              {reader ?? <p className="flex h-full items-center justify-center p-8 text-body text-muted-foreground">Pick an article on the left.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -6,9 +6,8 @@ import {
   parseFeedNotesBlock,
   replaceFeedNoteBlock,
   type FeedNoteBlock,
-} from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
+} from '@/services/lego_blocks/units/feedNoteBlock'
 import { cleanArticleSummaryBlock, articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
-import { feedArrivalsByHourBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedOverviewBlock'
 
 const note = (over: Partial<FeedNoteBlock>): FeedNoteBlock => ({
   id: 'n-1', kind: 'question', text: 'How does OCS fit with CPO?', done: false,
@@ -65,19 +64,6 @@ describe('distilled points', () => {
   it('keeps one point per line, without bullets or bold', () => {
     const text = cleanArticleSummaryBlock('- **APC** approved standards.\n- Lumentum is sold out through 2029.\n\n* Nvidia showed CPO.')
     expect(articleSummaryPointsBlock(text!)).toEqual(['APC approved standards.', 'Lumentum is sold out through 2029.', 'Nvidia showed CPO.'])
-  })
-})
-
-describe('arrivals by hour', () => {
-  it('counts today by hour against the usual day, with no bars for hours to come', () => {
-    const now = new Date(2026, 9, 23, 10, 30)
-    const rows = feedArrivalsByHourBlock([
-      { pubDate: new Date(2026, 9, 23, 9, 5).toISOString() },
-      { pubDate: new Date(2026, 9, 23, 9, 40).toISOString() },
-      { pubDate: new Date(2026, 9, 22, 9, 0).toISOString() },
-    ], now)
-    expect(rows[9]).toEqual({ hour: 9, today: 2, usual: 0.1 })
-    expect(rows[11].today).toBeNull()
   })
 })
 

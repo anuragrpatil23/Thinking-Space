@@ -10,7 +10,7 @@ A tab imports from `@/components/kit`, `react`, `lucide-react` (icons) and its o
 
 **Before building anything, find it here.** If it is here, use it. If it is not, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
-The pieces are F9's own, made general: F9 and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the four starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the five starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
 
 ## Find a piece by what you need
 
@@ -22,7 +22,8 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | put the page's answer in a few numbers beside it | `SummaryPanelBlock` in the page's `aside` |
 | divide a page into parts | `TabSectionBlock` |
 | put anything on a white panel | `WorkspacePanelBlock` |
-| say how fresh fetched data is, and fetch it again | `SyncLineBlock` in `sidebarFooter`, opening a `SyncPanelBlock` ([Data the tab fetches](#data-the-tab-fetches-by-itself)) |
+| fetch something from the web by itself, on a schedule, and keep it (prices, a feed, weather, an account; background sync, auto-refresh, polling) | `defineTabSyncOrch` ([Data the tab fetches](#data-the-tab-fetches-by-itself)) |
+| say how fresh fetched data is, and fetch it again | `TabSyncLineBlock` in `sidebarFooter` |
 | show when things happened, month by month | `MonthStripBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show things to compare across columns | `DataTableBlock` |
@@ -85,6 +86,7 @@ The pieces are F9's own, made general: F9 and every personal tab are built from 
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
+| download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` |
@@ -273,6 +275,8 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useTabLogBlock` | The log on screen: `{ status, rows, unreadable, error, append, update, remove, reload }` (a `UseTabLogBlock`). Rows are `TabLogRowBlock`s, oldest first. |
 | `loadTabLogRowsOrch` | A log's rows outside a hook, for reading one figure from each of many things' logs. |
 | `appendTabLogRowOrch` | Adds a row outside a hook (a row action that logs to one thing's file). Show your own notice. |
+| `appendTabLogRowsOrch` | Many rows in one write: what a fetch brought back. With a `key`, rows already there are replaced. |
+| `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
@@ -306,7 +310,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `saveTabWorkbookOrch` | `saveTabWorkbookOrch(tabId, folder, 'Performance', sheets)` → a `TabSavedFileBlock`: an .xlsx in one of the tab's folders, never over another file. Each sheet (`TabWorkbookSheetBlock`) has a `name`, `columns` (`TabWorkbookColumnBlock`: `header`, `kind` `'date'` for a `YYYY-MM-DD` value kept as a real Excel date shown as `dateFormat` (default `dd/mm/yyyy`), `'number'` shown as `numberFormat` (default `#,##0.00`), `width`), `rows` of `TabWorkbookCellBlock`s (`null` is an empty cell), and `freeze: { rows: 1, columns: 1 }` to keep the header row and first column in view. Excel groups thousands as the opening computer says; `TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK` gives 12,34,567.89 everywhere. Made in the page, desktop or web. |
 | `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything not started by a click (a timer, a load, a run). Desktop app only. Log what `trashed` says. |
 | `readTabSheetOrch` | `readTabSheetOrch(tabId, source, options?)` → a `SheetRowsBlock`: `{ sheets: [{ name, rows }], openedWith }`. Cells (`SheetCellBlock`) as stored: a number is a number, a date is `"YYYY-MM-DD"`, empty is `null`, a merged block's value is in its top-left cell. Rows start at A1, as openpyxl and xlrd count. Reads `.xlsx` (encrypted too), `.xls` and CSV (every cell text). |
-| `readTabZipOrch` | `readTabZipOrch(tabId, path, options?)` → `[{ name, bytes }]`, unpacked in memory; nothing is written. Pass a member's `bytes` to the readers above. |
+| `readTabZipOrch` | `readTabZipOrch(tabId, path, options?)` → `[{ name, bytes }]`; give `{ bytes }` in place of the path for a zip just downloaded. Unpacked in memory; nothing is written. Pass a member's `bytes` to the readers above. |
 | `DocumentProblemBlock` | What the readers throw: an `Error` with `problem` (a `DocumentProblemKindBlock`): `'needs-password'` (none of the saved passwords opens it), `'unreadable'` (damaged), `'not-pdf'`, `'not-sheet'`, `'not-zip'`, `'too-large'`, `'not-desktop'`, `'outside-tab'`. Say it to the person in words. |
 | `useTabDocumentPasswordsBlock` | `{ available, labels, add, remove, reload }` (a `UseTabDocumentPasswordsBlock`): the tab's document passwords, kept encrypted by the desktop app, never in the vault. The page sees labels only. `add(label, value, { path })` saves only if the password opens that protected file. Pair with `SecretFieldBlock`. |
 | `importTabDocumentPasswordsOrch` | `importTabDocumentPasswordsOrch(tabId, sheetPath, { label, value })` → `{ added, skipped }`: brings passwords in once from a spreadsheet the person keeps them in, naming the two columns' headers. The desktop app reads the sheet, so the values never reach the page; a label already saved is skipped. |
@@ -319,13 +323,14 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `askTabAiOrch` | Asks the AI set up in Settings; returns its answer as text. Throws a plain sentence when none is set up. |
 | `fetchTabWebTextOrch` | Reads a public web address; returns a `TabWebAnswerBlock` `{ status, body, ok }`. |
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
+| `fetchTabWebBytesOrch` | The same, as bytes, for a file: a `TabWebBytesBlock` `{ status, ok, bytes, contentType }`. Check `ok` first: a failed download's bytes are the site's error page. Hand the bytes to a reader: `readTabZipOrch(tabId, { bytes })`. Nothing is written. The desktop app stops a download over 100 MB; in a browser, only sites that allow it answer. |
 | `useTabSecretBlock` | One key for one site: `useTabSecretBlock(tabId, name, host)` → `{ saved, hint, host, available, save, clear }` (a `UseTabSecretBlock`). The page never reads the value. Desktop app only. |
 | `requestWithTabSecretOrch` | A request made by the app with that key. Write `{{secret}}` where the key goes, in a header or the query. Only https, only to the key's own site. |
 | `useTabMailLoginBlock` | The tab's mail login: `useTabMailLoginBlock(tabId)` → `{ saved, address, host, available, busy, login(address, password, host?), forget }` (a `UseTabMailLoginBlock`). `login` connects once to prove it and keeps it only then; `host` defaults to `imap.gmail.com` (use a Gmail app password). The page never reads the password back. Pair with `SecretFieldBlock`. Desktop app only. |
 | `fetchTabMailOrch` | `await fetchTabMailOrch(tabId, { search, since, unreadOnly, extensions, withText, limit, skipIds })` (a `TabMailQueryBlock`) → a `TabMailFetchBlock`: `{ messages, more, tooLarge }`, each a `TabMailMessageBlock` `{ id, date, from, subject, labels, read, attachments: [{ name, type, bytes }], text?, htmlText? }`. `withText` gives both the plain part (`text`) and the HTML part as text (`htmlText`): some senders print a figure only in the HTML. `skipIds` leaves out messages the tab already holds, before downloading. Read-only: fetching never marks mail read. `search` is Gmail's search syntax on Gmail. Oldest first, at most 200 MB a fetch: when `more`, fetch again. Nothing is written: save attachments with `saveTabFilesOrch`. |
 | `listTabMailLabelsOrch` | `await listTabMailLabelsOrch(tabId)` → the labels the person made (folders elsewhere), sorted, without INBOX and system ones. Ask at each fetch to search every label under a parent, so a new label needs no change. |
-| `markTabMailOrch` | `await markTabMailOrch(tabId, ids, { read?, label? })` → `{ marked, missing }`. Marks messages a fetch gave read or unread, and adds a label of the person's own (Gmail; made if missing). Never deletes, moves, sends or removes a label; system labels are refused. |
-| `useTabSqlBlock` | SQL over the tab's own tables: `useTabSqlBlock(tables, views?)` → `{ available, run, stop, busy, result, problem }` (a `UseTabSqlBlock`). Each table is a `TabSqlTableBlock` `{ name, columns, rows }`; a column (`TabSqlColumnBlock`) has a `type` (`TabSqlColumnTypeBlock`: `text`, `number`, `decimal`, `date`, `boolean`; `scale` for decimals, 2 unless told). The tables are a cache of what the tab read from its files: loaded into DuckDB on the first query, again only when a table's `rows` array changes, written nowhere, let go when the page closes or the window goes to the background. `views` (`TabSqlViewBlock` `{ name, sql }`) are saved queries others use by name. `run(sql)` runs one query that reads (SELECT, WITH, FROM, VALUES), stopped after 10 s, and gives a `TabSqlResultBlock` `{ columns: [{ name, kind }], rows, took, truncated }` (`TabSqlKindBlock`, `TabSqlValueBlock`): a `decimal` is exact and comes as text ("1234.50"), never a float; a `date` comes as "YYYY-MM-DD". Anything else (DELETE, COPY, ATTACH, a file or the network) is refused; `problem` is a `TabSqlProblemBlock` with the plain words and its `line` and `column` in the text typed. Desktop app only: `available` says so. |
+| `markTabMailOrch` | `await markTabMailOrch(tabId, ids, { read?, label?, unlabel? })` → `{ marked, missing }`. Marks messages a fetch gave read or unread, and adds a label of the person's own (Gmail; made if missing). `unlabel` swaps: with `label`, it takes that other label off once the new one is on; alone it is refused. Never deletes, moves or sends; system labels are refused. |
+| `useTabSqlBlock` | SQL over the tab's own tables: `useTabSqlBlock(tables, views?)` → `{ available, run, stop, busy, result, problem }` (a `UseTabSqlBlock`). Each table is a `TabSqlTableBlock` `{ name, columns, rows }`; a column (`TabSqlColumnBlock`) has a `type` (`TabSqlColumnTypeBlock`: `text`, `number`, `decimal`, `date`, `boolean`; `scale` for decimals, 2 unless told). The tables are a cache of what the tab read from its files: loaded into DuckDB on the first query, again only when a table's `rows` array changes, written nowhere, let go when the page closes or the window goes to the background. `views` (`TabSqlViewBlock` `{ name, sql }`) are saved queries others use by name. `run(sql)` runs one query that reads (SELECT, WITH, FROM, VALUES), stopped after 10 s, and gives a `TabSqlResultBlock` `{ columns: [{ name, kind }], rows, took, truncated }` (`TabSqlKindBlock`, `TabSqlValueBlock`): a `decimal` is exact and comes as text ("1234.50"), never a float; a `date` comes as "YYYY-MM-DD". Anything else (DELETE, COPY, ATTACH, a file or the network) is refused; `problem` is a `TabSqlProblemBlock` with the plain words and its `line` and `column` in the text typed. Desktop app only: `available` says so. To run a tab's queries in its tests: [TESTS.md](TESTS.md#a-tabs-sql). |
 | `SqlQueryFieldBlock` | The box to type SQL in (props: `SqlQueryFieldBlockProps`): colours, completion of the `tables` (`[{ name, columns }]`) it is given, Ctrl/⌘+Enter calls `onRun`, and `problem` shown under it with its line marked. |
 | `TabSqlProblemBlock` | What `useTabSqlBlock` gives as `problem`: `message`, `line`, `column`. |
 | `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `known` (what was read last, at once), `look` (ask what is new, or everything), `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. `known` and `look` give the `GithubThreadIssueBlock`s with a `revision`; pass the one on screen to `look` and it gives `null` when nothing changed. Call `known` after a write: it already has it. No other repository can be reached. Desktop app only. |
@@ -358,8 +363,47 @@ working (which view, a filter) stay in the tab. The Daily log starter has one.
 
 ## Data the tab fetches by itself
 
-F9's sync line and sheet, for any tab that fetches on its own (prices, a feed, an account). The tab
-keeps the fetching and its records; these only show where things stand.
+For a tab whose data comes from somewhere else. The tab says what it keeps up to date, which site it
+asks, how often, and how to save one answer. Everything else comes with it: what is due, one request
+at a time to a site (whichever tab asks), trying again, Stop, records in the vault so a second device
+does not fetch the same thing, the line and the sheet, and the switch in Settings.
+
+```ts
+// weatherSyncOrch.ts, a file of its own: the app loads it without the tab's pages
+const weatherSync = defineTabSyncOrch<City>({
+  tab: 'weather',
+  words: { things: ['city', 'cities'] },
+  things: () => loadTabThingsOrch(cities),
+  data: [{
+    id: 'forecast', label: 'Forecast', about: 'Seven days ahead', site: 'api.open-meteo.com', every: 'six-hours',
+    async update(city) {
+      const rows = forecastRows(await fetchTabWebJsonOrch(forecastUrl(city)))
+      await appendTabLogRowsOrch(daysOf(city.id), rows)
+      return `${rows.length} days`
+    },
+  }],
+})
+export default weatherSync
+```
+
+Then `sync: () => import('./…SyncOrch')` in `tab.tsx`, and
+`sidebarFooter={<TabSyncLineBlock sync={weatherSync} />}` on the workspace. `starter-weather` is this, working.
+
+**Show what is in the vault, never what `update` returned.** The tab then opens at once, works
+offline, and shows what another device fetched.
+
+| Piece | What it does |
+|---|---|
+| `defineTabSyncOrch` | Declares the sync (`TabSyncDefinitionBlock`) and gives a `TabSyncBlock`. `things` is read again before each check. `keep: 'this-device'` keeps the records off the vault, for what is only true on this computer. `words.lists` splits the person's own things from others only watched (`yours: false` on a thing). |
+| `TabSyncEachBlock` | One kind of `data`, fetched for each thing: `id` (names its record's file: do not change it later), `label`, `about`, `site`, `every` (`'daily'`, `'six-hours'`, `'weekly'`, `'monthly'`, `{ minutes: 30 }`, `'on-demand'`), `update(thing, ctx)`. When needed: `covers` (which things it is for), `needs` (kinds that must be in first), `paceMs`, `limitMs` (five minutes), `version` (raise it when what is saved changes shape), `anywhere: true` (the site lets web pages read it, so it works outside the desktop app). |
+| `TabSyncJobBlock` | The same with `job: true`: fetched once, for no thing (a feed, an account). `update(ctx)`. |
+| `TabSyncFetchBlock` | What `update` is told: `signal`, which ends on Stop or when it takes too long, and `byHand`, true when the person asked just now. |
+| `TabSyncAnswerBlock` | What `update` gives back: nothing, a few words for the sheet ("3 new days"), or `{ outcome: 'no-new' }`. A failure is thrown, in words the person can read. |
+| `SyncNotCoveredBlock`, `SyncNeedsYouBlock`, `SyncAwayBlock` | Throw these when it is not a failure: the source has nothing for this thing (asked again in a month); it needs the person, as a sign-in does (not tried again until they ask); the source is out of reach from here just now (nothing is recorded). |
+| `TabSyncLineBlock` | The sidebar's last line and its sheet, filled in from the sync. `extraTabs` adds tabs of your own to the sheet. While it is on screen the sync keeps going, and a thing added in the tab is fetched at once. |
+| `useTabSyncBlock` | The sync's state, live, where a page itself needs it (when a kind of data last came in). |
+
+The two pieces the line is made of, for something that is not a sync:
 
 | Piece | What it does |
 |---|---|

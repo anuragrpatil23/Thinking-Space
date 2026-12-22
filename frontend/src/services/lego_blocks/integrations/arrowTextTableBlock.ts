@@ -1,4 +1,4 @@
-import { Table, Utf8, makeData, makeVector } from 'apache-arrow'
+import * as appArrow from 'apache-arrow'
 
 // An Arrow table of text columns, built from its parts. Arrow's own builders
 // (vectorFromArray, tableFromArrays) make their null check with new Function,
@@ -6,11 +6,14 @@ import { Table, Utf8, makeData, makeVector } from 'apache-arrow'
 // stages a tab's rows this way: one UTF-8 byte array, an offset per row and a
 // null bitmap per column. A null value is NULL in DuckDB; '' stays ''.
 
+/** The parts of Arrow used here. DuckDB's Node build knows only tables from its own copy, so tests hand that one in. */
+export type ArrowPartsBlock = Pick<typeof appArrow, 'Table' | 'Utf8' | 'makeData' | 'makeVector'>
+
 export interface ArrowTextColumnBlock { name: string; values: Array<string | null> }
 
 const encoder = new TextEncoder()
 
-export function arrowTextVectorBlock(values: Array<string | null>) {
+export function arrowTextVectorBlock(values: Array<string | null>, { Utf8, makeData, makeVector }: ArrowPartsBlock = appArrow) {
   const length = values.length
   const valueOffsets = new Int32Array(length + 1)
   const nullBitmap = new Uint8Array(Math.ceil(length / 8))
@@ -35,7 +38,8 @@ export function arrowTextVectorBlock(values: Array<string | null>) {
   return makeVector(makeData({ type: new Utf8(), length, nullCount, nullBitmap, valueOffsets, data }))
 }
 
-export function arrowTextTableBlock(columns: ArrowTextColumnBlock[], rowCount: number): Table {
-  if (!columns.length) return new Table({ empty: arrowTextVectorBlock(new Array<string | null>(rowCount).fill(null)) })
-  return new Table(Object.fromEntries(columns.map(column => [column.name, arrowTextVectorBlock(column.values)])))
+export function arrowTextTableBlock(columns: ArrowTextColumnBlock[], rowCount: number, arrow: ArrowPartsBlock = appArrow): appArrow.Table {
+  const { Table } = arrow
+  if (!columns.length) return new Table({ empty: arrowTextVectorBlock(new Array<string | null>(rowCount).fill(null), arrow) })
+  return new Table(Object.fromEntries(columns.map(column => [column.name, arrowTextVectorBlock(column.values, arrow)])))
 }

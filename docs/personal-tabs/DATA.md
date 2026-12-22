@@ -8,9 +8,9 @@ Two tabs in this app were built before the kit, and they keep their notes in two
 
 ## Two ways that work, and when each helps
 
-### F9: a folder per thing
+### A folder per thing
 
-F9 is about companies. Each company is a **folder**, and each kind of fact about it is its own file in that folder, named for what it holds:
+F9, the app owner's market workspace, is about companies. (Its code is private; how it keeps its data is worth copying.) Each company is a **folder**, and each kind of fact about it is its own file in that folder, named for what it holds:
 
 ```
 F9-execution/

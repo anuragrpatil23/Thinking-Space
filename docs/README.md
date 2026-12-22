@@ -71,7 +71,7 @@ The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.m
 | [ADR-004-YAML-Architecture.md](ADR-004-YAML-Architecture.md) | the YAML frontmatter schema (source of truth for hierarchy) |
 | [ADR-005-Agent-Capabilities.md](ADR-005-Agent-Capabilities.md) | the agent capability contract |
 | [ADR-006-Agent-Workspace-Schema.md](ADR-006-Agent-Workspace-Schema.md) | the organizer workspace schema |
-| [ai-activity/](ai-activity/) | hand-written gold outputs for the AI-activity day summary, with samples |
+| [ai-activity/](ai-activity/) | how to judge the AI-activity day summary against hand-written answers (the samples are private) |
 | [ios-animation-reference/](ios-animation-reference/) | iOS animation values to keep exactly |
 
 Multi-agent protocol: `reference/THINKSPC-CLI.md`; templates in `agents/`.
