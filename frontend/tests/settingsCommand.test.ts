@@ -49,7 +49,7 @@ function openApp(take: (name: string, value: unknown) => string | void = () => u
 
 describe('every row of Settings', () => {
   // Rows that do something now, or only say something: there is no value to set.
-  const BUTTONS = ['Put it back as it came', 'Found in your sessions', 'See what AI is doing', 'Read the folder again', 'Rebuild the search index', 'Fix drawing glitches', 'Add missing note IDs', 'Debug console', 'Reset this device', 'Build your own', 'Version', 'Name and icon']
+  const BUTTONS = ['Put it back as it came', 'Found in your sessions', 'See what AI is doing', 'What it can do', 'Models on this Mac', 'Read the folder again', 'Rebuild the search index', 'Fix drawing glitches', 'Add missing note IDs', 'Debug console', 'Reset this device', 'Build your own', 'Version', 'Name and icon']
   const KEYS: Record<string, string> = {
     'Claude Code': 'secrets.claudeSignIn', 'Local model': 'secrets.localModel', 'Add an AI': 'secrets.claude', 'Google Drive': 'secrets.google',
     'Use these AI sign-ins on your phone': 'secrets.claudeSignIn', 'Bring AI sign-ins from your Mac': 'secrets.claudeSignIn',

@@ -69,7 +69,7 @@ export const PAGE_SETTINGS_BLOCK: Readonly<Record<string, PageSettingBlock>> = {
   'ai.model.editing': { page: 'ai', label: 'A different one for some things', kind: areaModel },
   'ai.model.newNotes': { page: 'ai', label: 'A different one for some things', kind: areaModel },
   'ai.model.suggested': { page: 'ai', label: 'A different one for some things', kind: areaModel },
-  'ai.thinks': { page: 'ai', label: 'Local model thinks first', kind: { type: 'choice', values: ['asked', 'always', 'never'] } },
+  'ai.thinks': { page: 'ai', label: 'Thinks first', kind: { type: 'choice', values: ['asked', 'always', 'never'] } },
   'ai.thinks.editing': { page: 'ai', label: 'A different one for some things', kind: thinks },
   'ai.thinks.newNotes': { page: 'ai', label: 'A different one for some things', kind: thinks },
   'ai.thinks.suggested': { page: 'ai', label: 'A different one for some things', kind: thinks },
