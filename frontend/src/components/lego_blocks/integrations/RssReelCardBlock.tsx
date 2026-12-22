@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Bookmark, ExternalLink, SkipForward, Undo2 } from 'lucide-react'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import { rssAlsoInLabelBlock, rssSourceHueBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 
 /** One article, full viewport. */
 export default function RssReelCardBlock({
-  item, feedTitle, alsoIn, active, position, total, onOpen, onToggleSaved, onKeepUnread, keptUnread,
-  read, presetTags, tagColors, onToggleTag, onSkipToNextUnread, hasNextUnread,
+  item, feedTitle, alsoIn, active, onOpen, onToggleSaved, onKeepUnread, keptUnread,
+  presetTags, tagColors, onToggleTag, onSkipToNextUnread, hasNextUnread,
 }: {
   item: RssFeedItemBlock
   feedTitle: string
@@ -18,16 +18,10 @@ export default function RssReelCardBlock({
   /** Only the centred card decodes its image, so a flick past a card never
    *  pays for a bitmap the reader did not stop on. */
   active: boolean
-  position: number
-  total: number
   onOpen: () => void
   onToggleSaved: () => void
   onKeepUnread: () => void
   keptUnread: boolean
-  /** Whether the article is already read. Swiping is what marks it, so the card
-   *  has to show the result — otherwise the one action the mode is built around
-   *  produces no visible feedback. */
-  read: boolean
   presetTags: string[]
   tagColors: Record<string, string>
   onToggleTag: (tag: string) => void
@@ -37,6 +31,7 @@ export default function RssReelCardBlock({
   hasNextUnread: boolean
 }) {
   const [imageFailed, setImageFailed] = useState(false)
+  const [imageShown, setImageShown] = useState(false)
   const showImage = Boolean(item.imageUrl) && !imageFailed && active
   // Text-only feeds are the common case, not the exception — a reels card that
   // only works with art would look broken for most sources. The fallback is a
@@ -54,35 +49,38 @@ export default function RssReelCardBlock({
 
   return (
     <>
-      {/* Backdrop */}
-      <div className="absolute inset-0 overflow-hidden">
-        {showImage ? (
-          <>
-            <img
-              src={item.imageUrl ?? ''}
-              alt=""
-              decoding="async"
-              onError={() => setImageFailed(true)}
-              className="h-full w-full object-cover"
-            />
-            {/* Legibility scrim — the text sits on unpredictable photography,
-                so the gradient is what guarantees contrast, not the image.
-                Dark end is at the top, where the copy now lives. */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/55 to-black/25" />
-          </>
-        ) : (
-          <div
-            className="h-full w-full"
-            style={{
-              background:
-                `linear-gradient(160deg, hsl(${hue} 62% 32%) 0%, hsl(${hue} 55% 16%) 55%, hsl(${(hue + 28) % 360} 45% 10%) 100%)`,
-            }}
+      {/* The source's own colour, quiet, under every card: the whole ground
+          of a story without a photo, and what a photo fades into. */}
+      <div
+        className="absolute inset-0"
+        style={{ background: `linear-gradient(170deg, hsl(${hue} 45% 22%) 0%, hsl(${hue} 40% 11%) 60%, hsl(${(hue + 28) % 360} 35% 8%) 100%)` }}
+      />
+
+      {/* One column: phone width, centred on the iPad, so lines stay short */}
+      <div className="relative mx-auto flex min-h-0 w-full max-w-[600px] flex-1 flex-col" style={{ '--ltm-reel-photo': 'min(42svh, 400px)' } as CSSProperties}>
+      {showImage && (
+        // The photo is shown clear at the top and fades into the ground at its
+        // foot; a short shade at its head keeps the date bar readable. It loads
+        // only for the card on screen and fades in once it has (IOS-MEMORY.md).
+        <div className="absolute inset-x-0 top-0 h-[var(--ltm-reel-photo)] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_62%,transparent)]">
+          <img
+            src={item.imageUrl ?? ''}
+            alt=""
+            decoding="async"
+            onLoad={() => setImageShown(true)}
+            onError={() => setImageFailed(true)}
+            className={cn('h-full w-full object-cover transition-opacity duration-200 ease-out motion-reduce:transition-none', imageShown ? 'opacity-100' : 'opacity-0')}
           />
-        )}
-      </div>
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/50 to-transparent" />
+        </div>
+      )}
 
       {/* Content */}
-      <div className="relative flex min-h-0 flex-1 flex-col justify-start overflow-hidden pl-5 pr-20 pt-[var(--ltm-reels-top,1.5rem)] text-white pb-[calc(env(safe-area-inset-bottom,0px)+5rem)]">
+      <div className={cn(
+        'relative flex min-h-0 flex-1 flex-col justify-start overflow-hidden pl-5 pr-20 text-white pb-[calc(env(safe-area-inset-bottom,0px)+5rem)]',
+        // Under a photo the story starts where the photo fades out
+        showImage ? 'pt-[calc(var(--ltm-reel-photo)-2.5rem)]' : 'pt-[var(--ltm-reels-top,1.5rem)]',
+      )}>
         <div className="flex items-center gap-2 text-body">
           <RssSourceAvatarBlock
             link={item.link}
@@ -149,7 +147,7 @@ export default function RssReelCardBlock({
                   aria-pressed={selected}
                   title={selected ? `Remove ${tag}` : `Add ${tag}`}
                   className={cn(
-                    'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-label font-medium transition-colors',
+                    'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-label font-medium transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100',
                     tagColorClassBlock(tag, selected ? 'selected' : 'unselected'),
                     // The unselected chip is an outline over photography, which
                     // the palette never had to survive — lift it so it reads on
@@ -164,25 +162,6 @@ export default function RssReelCardBlock({
             })}
           </div>
         )}
-      </div>
-
-      {/* Status stack: where you are in the day, and what this card is. Both are
-          facts about the card rather than actions on it, so they sit apart from
-          the action rail, on the same right-hand axis. */}
-      <div className="absolute right-3 top-[calc(var(--ltm-reels-top,1.5rem)-0.5rem)] flex flex-col items-end gap-1.5">
-        {position > 0 && (
-          <span className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-caption font-medium tabular-nums text-white/80 backdrop-blur-sm">
-            {position}/{total}
-          </span>
-        )}
-        <span
-          className={cn(
-            'rounded-full px-2 py-0.5 text-micro font-semibold',
-            read ? 'bg-success-solid/90 text-white' : 'bg-white/90 text-black',
-          )}
-        >
-          {read ? 'Read' : 'New'}
-        </span>
       </div>
 
       {/* Action rail — the familiar reels affordance, and deliberately buttons
@@ -225,6 +204,7 @@ export default function RssReelCardBlock({
           <Undo2 className="h-5 w-5" />
         </RailButton>
       </div>
+      </div>
     </>
   )
 }
@@ -246,7 +226,8 @@ function RailButton({
       className="ltm-touch-target flex flex-col items-center gap-1"
     >
       <span className={cn(
-        'grid h-11 w-11 place-items-center rounded-full border backdrop-blur-sm transition-colors',
+        // A press answers at once: the button gives under the finger
+        'grid h-11 w-11 place-items-center rounded-full border backdrop-blur-sm transition-[transform,background-color] duration-150 ease-out active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100',
         active ? 'border-white/70 bg-white/25' : 'border-white/20 bg-black/25',
       )}>
         {children}

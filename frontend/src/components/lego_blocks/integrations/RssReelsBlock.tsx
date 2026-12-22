@@ -200,16 +200,12 @@ export default function RssReelsBlock({
     [entries],
   )
   const activeDayKey = rssItemDayKeyBlock(entries[activeIndex]?.item.pubDate ?? null) ?? '__undated__'
-  const activeGroup = dayGroups.find(group => group.key === activeDayKey) ?? null
 
   /** Unread and total per day, both over the deck as it stands. The stack size
    *  is fixed; only the unread half moves, and it only ever moves down. */
   const dayCounts = useMemo(() => rssDeckDayCountsBlock(entries), [entries])
   const activeCounts = dayCounts.get(activeDayKey) ?? { unread: 0, total: 0 }
 
-  /** Position within the day's stack, not the whole deck. A denominator of
-   *  12,000 says nothing; "4 of 47 on Friday" is a task you can finish. */
-  const positionInDay = activeGroup ? activeIndex - activeGroup.firstIndex + 1 : 0
 
   const [datePickerOpen, setDatePickerOpen] = useState(false)
   const [visibleMonth, setVisibleMonth] = useState<{ year: number; monthIndex: number } | null>(null)
@@ -540,14 +536,25 @@ export default function RssReelsBlock({
           <span className="min-w-0 truncate text-body font-semibold">
             {rssDayDateLabelBlock(activeDayKey)}
           </span>
-          {/* Spelled out rather than "1/30 unread": a bare fraction reads as
-              "one thirtieth of them are unread", which is the opposite of what
-              it means. The two numbers describe different things — one moves,
-              one does not — so they get their own labels. */}
-          <span className={cn('ml-auto shrink-0 text-caption tabular-nums', floatBar ? 'text-white/70' : 'text-muted-foreground')}>
-            <span className={cn('font-semibold', floatBar ? 'text-white' : 'text-foreground')}>{activeCounts.unread}</span> unread
-            <span aria-hidden className="mx-1 opacity-50">·</span>
-            {activeCounts.total} total
+          {/* How far through the day: the line fills as stories are read, and
+              what is left is counted beside it. It replaced a "3/18" and a
+              Read badge on every card. Transform only, so it costs a
+              composite, not a layout. */}
+          <span
+            role="progressbar"
+            aria-label="Read today"
+            aria-valuemin={0}
+            aria-valuemax={activeCounts.total}
+            aria-valuenow={activeCounts.total - activeCounts.unread}
+            className={cn('relative mx-1 h-[3px] min-w-12 flex-1 overflow-hidden rounded-full', floatBar ? 'bg-white/25' : 'bg-muted')}
+          >
+            <span
+              className={cn('absolute inset-0 origin-left rounded-full transition-transform duration-200 ease-out motion-reduce:transition-none', floatBar ? 'bg-white' : 'bg-foreground')}
+              style={{ transform: `scaleX(${activeCounts.total ? (activeCounts.total - activeCounts.unread) / activeCounts.total : 0})` }}
+            />
+          </span>
+          <span className={cn('shrink-0 text-caption tabular-nums', floatBar ? 'text-white/75' : 'text-muted-foreground')}>
+            {activeCounts.unread} left
           </span>
         </button>
         {headerActions && (
@@ -697,9 +704,6 @@ export default function RssReelsBlock({
                   feedTitle={entry.feedTitle}
                   alsoIn={entry.alsoIn}
                   active={index === activeIndex}
-                  position={index === activeIndex ? positionInDay : 0}
-                  total={activeCounts.total}
-                  read={Boolean(entry.item.read)}
                   onOpen={() => onOpen(entry.item)}
                   onToggleSaved={() => onToggleSaved(entry.item)}
                   presetTags={presetTags}
