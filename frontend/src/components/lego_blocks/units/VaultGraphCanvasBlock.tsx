@@ -20,7 +20,7 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { FOLDER_CLUSTER_STRENGTH, PROJECT_CLUSTER_STRENGTH, makeCentroidForce, regionGroupOf, regionKeyOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
-import { GRAPH_BORN_BLOCK, GRAPH_HOVER_BLOCK, GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NEIGHBOUR_BLOCK, GRAPH_NODE_BLOCK, GRAPH_PICKED_BLOCK, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */
 export type VaultGraphEmphasis =
@@ -675,7 +675,7 @@ export default function VaultGraphCanvasBlock({
             (endpointId(link.source) === view.selectedId ||
               endpointId(link.target) === view.selectedId)
           ) {
-            return rgbaBlock(GRAPH_NEIGHBOUR_BLOCK, 0.85)
+            return rgbaBlock(graphColoursBlock(view.isDark).neighbour, 0.85)
           }
           if (view.dimEase > 0 && view.focusId !== null) {
             const touches =
@@ -729,7 +729,7 @@ export default function VaultGraphCanvasBlock({
           if (view.emphasis.mode !== 'none' && node.heat > 0.04 && haloScale > 0.05) {
             ctx.beginPath()
             ctx.arc(x, y, r * (1.8 + node.heat * 2.2), 0, 2 * Math.PI)
-            ctx.fillStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.32 * node.heat * haloScale)
+            ctx.fillStyle = rgbaBlock(graphColoursBlock(view.isDark).picked, 0.32 * node.heat * haloScale)
             ctx.fill()
           }
 
@@ -741,7 +741,7 @@ export default function VaultGraphCanvasBlock({
               const k = 1 - sinceBirth / view.flashWindowMs
               ctx.beginPath()
               ctx.arc(x, y, r + 2.5 * k, 0, 2 * Math.PI)
-              ctx.strokeStyle = rgbaBlock(GRAPH_BORN_BLOCK, 0.85 * k)
+              ctx.strokeStyle = rgbaBlock(graphColoursBlock(view.isDark).born, 0.85 * k)
               ctx.lineWidth = 1.2 / scale + 0.4
               ctx.stroke()
             }
@@ -754,7 +754,7 @@ export default function VaultGraphCanvasBlock({
           // project color but pick up a cyan ring below.
           ctx.fillStyle =
             node.id === view.selectedId
-              ? rgbBlock(GRAPH_PICKED_BLOCK)
+              ? rgbBlock(graphColoursBlock(view.isDark).picked)
               : view.colors.get(node.project) ?? VAULT_GRAPH_FALLBACK_COLOR
           ctx.fill()
           ctx.globalAlpha = 1
@@ -764,7 +764,7 @@ export default function VaultGraphCanvasBlock({
           if (selMatch && node.id !== view.selectedId) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.8, 0, 2 * Math.PI)
-            ctx.strokeStyle = rgbaBlock(GRAPH_NEIGHBOUR_BLOCK, 0.95)
+            ctx.strokeStyle = rgbaBlock(graphColoursBlock(view.isDark).neighbour, 0.95)
             ctx.lineWidth = 1.1 / scale + 0.35
             ctx.stroke()
           }
@@ -773,7 +773,7 @@ export default function VaultGraphCanvasBlock({
           if (view.emphasis.mode !== 'none' && lensMatch && haloScale > 0.05) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.2, 0, 2 * Math.PI)
-            ctx.strokeStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.7 * haloScale)
+            ctx.strokeStyle = rgbaBlock(graphColoursBlock(view.isDark).picked, 0.7 * haloScale)
             ctx.lineWidth = 0.8 / scale + 0.3
             ctx.stroke()
           }
@@ -781,7 +781,7 @@ export default function VaultGraphCanvasBlock({
           if (view.hover === node) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.6, 0, 2 * Math.PI)
-            ctx.strokeStyle = rgbaBlock(GRAPH_HOVER_BLOCK, 0.9 * view.dimEase)
+            ctx.strokeStyle = rgbaBlock(graphColoursBlock(view.isDark).hover, 0.9 * view.dimEase)
             ctx.lineWidth = 1 / scale + 0.3
             ctx.stroke()
           }
@@ -791,7 +791,7 @@ export default function VaultGraphCanvasBlock({
           if (view.selectedId === node.id) {
             ctx.beginPath()
             ctx.arc(x, y, r + 2.4, 0, 2 * Math.PI)
-            ctx.strokeStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.95)
+            ctx.strokeStyle = rgbaBlock(graphColoursBlock(view.isDark).picked, 0.95)
             ctx.lineWidth = 1.4 / scale + 0.4
             ctx.stroke()
           }
@@ -1080,7 +1080,7 @@ export default function VaultGraphCanvasBlock({
               })}
             </span>
             {hoverAiAgeDays !== null && (
-              <span className="font-mono tabular-nums" style={{ color: rgbBlock(GRAPH_PICKED_BLOCK) }}>
+              <span className="font-mono tabular-nums" style={{ color: rgbBlock(graphColoursBlock(isDark).picked) }}>
                 AI · {hoverAiAgeDays <= 0 ? 'today' : `${hoverAiAgeDays}d ago`}
               </span>
             )}

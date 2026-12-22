@@ -62,8 +62,10 @@ const PARTS: ChartPartsBlock = {
   restDay: rgbaBlock(AMBER, 0.45),
 }
 
-const PARTS_LIGHT: ChartPartsBlock = PARTS
-const PARTS_DARK: ChartPartsBlock = PARTS
+// The words need more than the lines: one grey for both modes left them at 1.8:1 on a light page.
+const INK_DAY: RgbBlock = [84, 97, 117]
+const PARTS_LIGHT: ChartPartsBlock = { ...PARTS, axis: rgbBlock(INK_DAY), label: rgbBlock(INK_DAY) }
+const PARTS_DARK: ChartPartsBlock = { ...PARTS, axis: rgbaBlock(SLATE, 0.85) }
 
 export const chartPartsBlock = (isDark: boolean): ChartPartsBlock => (isDark ? PARTS_DARK : PARTS_LIGHT)
 
@@ -109,31 +111,37 @@ export const HEATMAP_SCALE_BLOCK = {
   dark: { day: { from: 0.32, span: 0.6 }, disc: { from: 0.24, span: 0.34 }, lap: [251, 146, 60] },
 } as const satisfies Record<string, { day: { from: number; span: number }; disc: { from: number; span: number }; lap: RgbBlock }>
 
-/** The note graph. `label` lies on a halo of the page (`labelHalo`), since a canvas has no theme. */
+/** The note graph, by day and at night. `label` lies on a halo of the page (`labelHalo`), since a
+ *  canvas has no theme. */
 export interface GraphColoursBlock {
   label: string
   labelFocus: string
   labelRegion: string
   labelHalo: string
+  /** The picked note, and the glow of what AI touched. Also a date's text. */
+  picked: RgbBlock
+  /** The picked note's neighbours, and the links to them. */
+  neighbour: RgbBlock
+  /** The ring of the note under the pointer, and of one just born in a replay. */
+  hover: RgbBlock
+  born: RgbBlock
 }
 
-export const GRAPH_NODE_BLOCK = '#8A93A6'
-/** The picked note, and the glow of what AI touched. */
-export const GRAPH_PICKED_BLOCK: RgbBlock = [255, 158, 61]
-/** The picked note's neighbours, and the links to them. */
-export const GRAPH_NEIGHBOUR_BLOCK: RgbBlock = [244, 114, 182]
+/** A note with no project. */
+export const GRAPH_NODE_BLOCK = '#788196'
 export const GRAPH_LINK_BLOCK: RgbBlock = [140, 150, 165]
 /** A link while something is pointed at or looked for. */
 export const GRAPH_LINK_LIT_BLOCK: RgbBlock = [150, 160, 175]
-/** The ring of the note under the pointer, and of one just born in a replay. */
-export const GRAPH_HOVER_BLOCK: RgbBlock = [235, 240, 248]
-export const GRAPH_BORN_BLOCK: RgbBlock = [255, 244, 214]
 
 const GRAPH_LIGHT: GraphColoursBlock = {
   label: 'rgb(71,78,92)',
   labelFocus: 'rgb(17,21,28)',
   labelRegion: 'rgb(71,78,92)',
   labelHalo: 'rgba(250,251,253,0.92)',
+  picked: [176, 70, 10],
+  neighbour: [208, 40, 112],
+  hover: [52, 62, 82],
+  born: [176, 70, 10],
 }
 const GRAPH_DARK: GraphColoursBlock = {
   label: 'rgb(198,206,218)',
@@ -141,5 +149,9 @@ const GRAPH_DARK: GraphColoursBlock = {
   // Region names fade as you zoom in, so at night they start brighter than a note's.
   labelRegion: 'rgb(232,237,246)',
   labelHalo: 'rgba(14,16,20,0.9)',
+  picked: [255, 158, 61],
+  neighbour: [244, 114, 182],
+  hover: [235, 240, 248],
+  born: [255, 244, 214],
 }
 export const graphColoursBlock = (isDark: boolean): GraphColoursBlock => (isDark ? GRAPH_DARK : GRAPH_LIGHT)
