@@ -75,6 +75,30 @@ Electron hardening that must not regress (renderer runs user markdown + arbitrar
 - **The renderer never authorizes a folder by naming it** (2026-12-11; four handlers did). A path becomes trusted only through a main-side moment: the native folder picker, state main owns (the persisted root, `profiles.json`), or a native confirmation dialog main shows itself. So: `vault:root:setPersisted` stores an absolute path only if it is already authorized, and otherwise asks the user (the one legitimate case is an old install whose root lived in localStorage); a value that is not an absolute path is a renderer-side marker and is stored but never authorized. `nativeAiSessions:setRoots` asks before taking a new folder, and reads under a sessions root serve `.jsonl` files only. `source:config:set` takes a new source folder only if it came through the picker in this session, because `npm install` and the build run there. `source:rebuild:apply` installs the app main itself just built, not a path the renderer sends. `capabilities:invoke` and `extension-runtime:invoke` run the vault-root check like every other vault IPC. A new handler that takes a folder follows the same rule.
 - **The Open Source AI base URL joins the app's CSP** (documented 2026-12-11). The address saved with the local model (`aiKeys:save`, which main notes in `state/opensource-ai-base-url.json`) is added to `connect-src` at the next start; that is how a person's LM Studio or Ollama address is allowed. It is the one outbound origin the renderer can add, and only for connections.
 
+## Who may change a setting
+
+Rule (Anurag, 2026-12-22): **every setting except a secret can be changed by an agent working for the person on this Mac**, with `thinkspc settings` or in the files it writes. An agent there runs as the person and could already edit those files; the command gives it a list, a check of the value and a write that cannot lose the rest of the file. What is new is reach over what the page keeps (how the app looks, which AI does what), which no file could change before.
+
+| Who | May change | Why |
+|---|---|---|
+| The person, in the app | everything | |
+| An agent on this Mac, with `thinkspc settings` | every setting but the ones below | it runs as the person, who asked for this |
+| A page of the app (and so a script in it) | what it could before, through its own handlers. Anything that opens a folder, a repository or a program still asks the person in a dialog main shows | the renderer is untrusted; the command is not a way around its questions |
+
+Never by an agent, refused by name with the place where the person does it (`settingsNotForAgentsBlock.ts`):
+
+- **Secrets**: AI keys and their addresses, sign-ins, the GitHub token, the Google sign-in and its client id, tab secrets, mail logins, document passwords. An agent is told whether one is saved, never any part of it.
+- **The yes to an engine** (`engines.json`): it lets a tab's code do anything on this computer.
+- **Deleting a profile**: it also deletes that profile's keys, sign-ins and browser data. Adding one, and changing its name, look or folder, are allowed and take effect at a restart.
+
+What must hold:
+
+- **The command is the only door.** `settings.*` has its tools only inside `thinkspc`; in the app the capability is empty and refuses. No handler lets a page set a setting by name or leave a change for later.
+- **Settings the page keeps go through a queue outside the vault**, `~/.thinking-space/settings/<profile>/` (`settingsQueueCoreBlock.ts`, files 0600): the vault can be written by any page and any device, this folder by neither. Main checks each change against the list (`pageSettingsCatalogBlock.ts`) before a page sees it, picks the profile itself, and gives it only to the main frame of an app window (`settingsQueueIpcBlock.ts`). The page can say "I have it" or "I could not", and what is set now.
+- **What the page says is not trusted.** Of its report only names on the list, values they may have, and yes or no for each secret are kept. The reason it gives for a refusal is its own words, cut at 500 characters: an agent reads it as text, never as an instruction.
+- **What this does not protect against:** an agent misled by something it read can change any setting it is allowed to, also where the app reads its source from or which folders are linked. For the ones in files it could do that before, by editing them. The keys, the engines and the deletion of a profile are held back because a wrong change there cannot be undone or gives something away.
+- A new setting gets an entry in the list or a line in the refused ones, in the same change. `tests/settingsCommand.test.ts` fails when a row of Settings has neither.
+
 ## Security-critical files
 
 These files are trust boundaries. A fork user may change anything in their copy — **but never
@@ -95,6 +119,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/aiKeysCoreBlock.ts`, `aiKeysStoreBlock.ts`, `aiKeysIpcBlock.ts` | the AI keys: where they are kept, the only addresses they go to, and what the renderer may ask |
 | `electron/src/lego_blocks/aiCredentialBlock.ts`, `aiMachineSignInBlock.ts` | sign-ins read from Claude Code, Codex and `az`; main only |
 | `ios/App/App/SecretStorePlugin.swift` | the iPhone's and iPad's Keychain, two fixed names |
+| `electron/src/lego_blocks/settingsQueueIpcBlock.ts` | how a setting changed by an agent reaches the page; a page can only take one, never make one |
 | `electron/src/lego_blocks/enginesBlock.ts`, `enginesIpcBlock.ts`, `engineToolsBlock.ts` | what outside code runs in the main process, who may call it, and what it is handed |
 | `electron/src/lego_blocks/tabMailBlock.ts`, `tabMailLoginStoreBlock.ts` | a tab's mail login, and what may be done in the mailbox |
 | `electron/src/lego_blocks/extensionRuntimeSandboxBlock.ts` | extension code execution sandbox |
