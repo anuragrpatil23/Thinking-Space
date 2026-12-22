@@ -1,0 +1,16 @@
+/* The window and the parts that lie on it. */
+
+/* The shell's surfaces and lines as painted, worked out from the theme's names. How far a panel
+   lets what is behind it through is set in index.css, once for the browser and once for the Mac. */
+.ltm-app-shell {
+  --panel-fill: hsl(var(--panel) / calc(1 - var(--panel-through) * var(--see-through)));
+  --panel-sunken-fill: hsl(var(--panel-sunken) / calc(1 - var(--panel-sunken-through) * var(--see-through)));
+  --page-fill: hsl(var(--background) / calc(1 - var(--page-through) * var(--see-through)));
+  --sidebar-fill: hsl(var(--sidebar) / calc(1 - var(--page-through) * var(--see-through)));
+  /* The shell's lines, four shares of the theme's one (`--divider`): round a panel, under a
+     panel's head, beside the rail, between the rail's groups. */
+  --edge: color-mix(in srgb, var(--divider) 54%, transparent);
+  --divider-strong: color-mix(in srgb, var(--divider) 48%, transparent);
+  --divider-soft: color-mix(in srgb, var(--divider) 32%, transparent);
+  --divider-group: color-mix(in srgb, var(--divider) 72%, transparent);
+}

@@ -53,7 +53,7 @@ export function WorkspaceShellBlock({
           )}
           aria-hidden={!phoneListMode && collapsed}
         >
-          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : 'w-[220px] border-r border-border/60')}>
+          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : 'ltm-window-part w-[220px] border-r border-border/60')}>
             <div className={cn(
               'min-h-0 flex-1 overflow-y-auto px-3 py-4',
               // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when

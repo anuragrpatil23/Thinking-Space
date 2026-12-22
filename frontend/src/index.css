@@ -6,6 +6,7 @@
 @import "./themes/controls.css";
 @import "./themes/focus.css";
 @import "./themes/scrollbars.css";
+@import "./themes/window.css";
 /* The themes: every surface, line, text and status colour, one complete file each. */
 @import "./themes/named/classic.css";
 @import "./themes/named/kraft.css";
@@ -75,20 +76,6 @@
     --warning-foreground: 0 0% 9%;
     --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
-    --tone-blue: 213 94% 68%; --tone-blue-strong: 213 97% 87%;
-    --tone-indigo: 230 94% 82%; --tone-indigo-strong: 228 96% 89%;
-    --tone-violet: 252 95% 85%; --tone-violet-strong: 250 95% 92%;
-    --tone-fuchsia: 291 93% 83%; --tone-fuchsia-strong: 288 96% 91%;
-    --tone-rose: 348 73% 78%; --tone-rose-strong: 353 96% 90%;
-    --tone-orange: 27 96% 61%; --tone-orange-strong: 32 98% 83%;
-    --tone-lime: 83 78% 55%; --tone-lime-strong: 81 88% 80%;
-    --tone-teal: 171 77% 64%; --tone-teal-strong: 168 84% 78%;
-    --tone-cyan: 188 86% 53%; --tone-cyan-strong: 186 94% 82%;
-    --tone-brown: 29 53% 66%; --tone-brown-strong: 30 60% 80%;
-    --tone-slate: 215 20% 65%; --tone-slate-strong: 213 27% 84%;
-    --success-strong: 156 72% 67%;
-    --warning-strong: 48 97% 77%;
-    --destructive-strong: 0 94% 82%;
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
     --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --shadow-inset-both: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
@@ -398,16 +385,6 @@
     --panel-through: 0.38;
     --panel-sunken-through: 0.5;
     --page-through: 0.26;
-    --panel-fill: hsl(var(--panel) / calc(1 - var(--panel-through) * var(--see-through)));
-    --panel-sunken-fill: hsl(var(--panel-sunken) / calc(1 - var(--panel-sunken-through) * var(--see-through)));
-    --page-fill: hsl(var(--background) / calc(1 - var(--page-through) * var(--see-through)));
-    --sidebar-fill: hsl(var(--sidebar) / calc(1 - var(--page-through) * var(--see-through)));
-    /* The shell's lines, four shares of the theme's one (`--divider`): round a panel, under a
-       panel's head, beside the rail, between the rail's groups. */
-    --edge: color-mix(in srgb, var(--divider) 54%, transparent);
-    --divider-strong: color-mix(in srgb, var(--divider) 48%, transparent);
-    --divider-soft: color-mix(in srgb, var(--divider) 32%, transparent);
-    --divider-group: color-mix(in srgb, var(--divider) 72%, transparent);
     --ltm-shell-surface-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.5);
     --ltm-shell-surface-blur: 0px;
     --ltm-shell-section-highlight: rgb(255 255 255 / 0.12);

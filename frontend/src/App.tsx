@@ -707,6 +707,7 @@ function App() {
             leftAlignedSidebarChromeButtons={leftAlignedSidebarChromeButtons}
             navigationHistory={navigationHistory}
             needsVaultSetup={needsVaultSetup}
+            onFrame={layout.surface === 'electron' || (layout.surface === 'browser' && layout.mode === 'desktop')}
             openCommandPalette={openCommandPalette}
             phoneMode={phoneMode}
             refreshRunning={refreshRunning}

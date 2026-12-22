@@ -10,6 +10,8 @@
   --frame: 36.9 33.3% 77.1%;
   --frame-wash: 0.92;
   --sidebar: 37.5 39% 83.9%;
+  --sidebar-foreground: 0 0% 9%;
+  --sidebar-muted-foreground: 36 14% 34%;
   --background: 40 60% 96%;
   --sheet: 42 70% 98%;
   --ground: 40 60% 96%;
@@ -39,6 +41,8 @@
   --scrollbar-moving: rgba(120, 102, 70, 0.42);
   --explorer-icon: hsl(36 14% 34%);
   --explorer-icon-quiet: hsl(38 20% 62%);
+  --explorer-number: rgb(97 96 96);
+  --explorer-number-digit: hsl(0 0% 100%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;
@@ -66,6 +70,8 @@
   --frame: 40 20% 8.8%;
   --frame-wash: 0.92;
   --sidebar: 38.2 19.3% 11.2%;
+  --sidebar-foreground: 0 0% 95%;
+  --sidebar-muted-foreground: 38 12% 66%;
   --background: 40 18% 10%;
   --sheet: 37 14% 13%;
   --ground: 40 18% 10%;
@@ -95,6 +101,8 @@
   --scrollbar-moving: rgba(224, 204, 164, 0.42);
   --explorer-icon: hsl(38 12% 62%);
   --explorer-icon-quiet: hsl(38 10% 46%);
+  --explorer-number: rgb(150 150 154);
+  --explorer-number-digit: hsl(var(--background));
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;

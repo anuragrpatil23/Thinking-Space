@@ -1114,7 +1114,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               // width has its scrollTop clamped to 0 by the engine, so the RSS
               // timeline (and the explorer) lost their position on every
               // article open. Off-screen keeps the layout — and the offset.
-              phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full' : 'shrink-0'),
+              phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full' : 'ltm-window-part shrink-0'),
               (isExplorerResizing || useInstantExplorerToggle || isIPhoneIosSurface)
                 ? 'transition-none'
                 : 'transition-[width,opacity] duration-200 ease-out',

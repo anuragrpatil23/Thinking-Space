@@ -10,6 +10,8 @@
   --frame: 0 0% 9%;
   --frame-wash: 0.22;
   --sidebar: 222 26.3% 14.9%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-muted-foreground: 220 18% 70%;
   --background: 0 0% 9%;
   --sheet: 240 10% 4%;
   --ground: 240 10% 4%;
@@ -39,6 +41,8 @@
   --scrollbar-moving: rgba(255, 255, 255, 0.34);
   --explorer-icon: hsl(220 18% 66%);
   --explorer-icon-quiet: hsl(220 14% 48%);
+  --explorer-number: rgb(150 150 154);
+  --explorer-number-digit: hsl(222 28% 18%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;

@@ -2,7 +2,7 @@
    plain = text; strong = text on its own pale fill; vivid = a dot, bar, ring or
    soft fill (/10, /15); solid = a fill under white text. vivid and solid are the
    same in dark mode. Values are the shades the app already used: 700, 800-900,
-   500 and 600 in light, 300-400 and 200-300 in dark (`.dark` in index.css).
+   500 and 600 in light, 300-400 and 200-300 in dark (at the end).
    A selected tile is white at night too, so in it they keep their light values. */
 :root,
 .dark .ltm-tile {
@@ -24,4 +24,22 @@
 /* `info` is each theme's own (themes/named/); in a tile it has its daytime value. */
 .dark .ltm-tile {
   --info: 201 96% 32%; --info-strong: 201 90% 27%; --info-vivid: 199 89% 48%; --info-solid: 200 98% 39%;
+}
+
+/* At night: 300-400 for text, 200-300 for the strong step. */
+.dark {
+  --tone-blue: 213 94% 68%; --tone-blue-strong: 213 97% 87%;
+  --tone-indigo: 230 94% 82%; --tone-indigo-strong: 228 96% 89%;
+  --tone-violet: 252 95% 85%; --tone-violet-strong: 250 95% 92%;
+  --tone-fuchsia: 291 93% 83%; --tone-fuchsia-strong: 288 96% 91%;
+  --tone-rose: 348 73% 78%; --tone-rose-strong: 353 96% 90%;
+  --tone-orange: 27 96% 61%; --tone-orange-strong: 32 98% 83%;
+  --tone-lime: 83 78% 55%; --tone-lime-strong: 81 88% 80%;
+  --tone-teal: 171 77% 64%; --tone-teal-strong: 168 84% 78%;
+  --tone-cyan: 188 86% 53%; --tone-cyan-strong: 186 94% 82%;
+  --tone-brown: 29 53% 66%; --tone-brown-strong: 30 60% 80%;
+  --tone-slate: 215 20% 65%; --tone-slate-strong: 213 27% 84%;
+  --success-strong: 156 72% 67%;
+  --warning-strong: 48 97% 77%;
+  --destructive-strong: 0 94% 82%;
 }
