@@ -8,6 +8,8 @@ export interface PopoverBlockProps extends OverlayPlaceBlock {
   /** What it hangs on: the ref of the button that opened it (it follows the button, and closes when
    *  the button scrolls away), a box on the window, or the point of a right-click. */
   anchor: RefObject<Element | null> | OverlayAnchorBlock
+  /** The button that opens and closes it, when it hangs on something else. */
+  opener?: RefObject<Element | null>
   /** Escape, a press outside, or its anchor gone. */
   onClose: () => void
   children: ReactNode
@@ -30,7 +32,7 @@ export interface PopoverBlockProps extends OverlayPlaceBlock {
  * is (it scrolls inside), follows its anchor, and stays above the sheet it was opened from.
  */
 export function PopoverBlock({
-  anchor, onClose, children, label, role = 'dialog', width, className, scroll = true, asSheet = false, layer = 90,
+  anchor, opener, onClose, children, label, role = 'dialog', width, className, scroll = true, asSheet = false, layer = 90,
   side, align, gap, maxHeight, maxWidth,
 }: PopoverBlockProps) {
   const surface = useRef<HTMLDivElement | null>(null)
@@ -38,7 +40,7 @@ export function PopoverBlock({
   const overlay = useOverlayBlock(surface, {
     layer,
     onClose,
-    anchor: () => { const now = anchorNow(); return now instanceof Element ? now : null },
+    anchor: () => { const now = opener ? opener.current : anchorNow(); return now instanceof Element ? now : null },
   })
   const latest = useRef({ onClose, place: {} as OverlayPlaceBlock })
   latest.current = { onClose, place: { side, align, gap, maxHeight, maxWidth } }
@@ -64,7 +66,7 @@ export function PopoverBlock({
       aria-hidden={overlay.shown ? undefined : true}
       className={cn(
         'ltm-popover fixed [-webkit-app-region:no-drag]',
-        scroll ? 'overflow-y-auto overscroll-contain' : 'flex flex-col overflow-hidden',
+        scroll ? 'overflow-y-auto overscroll-contain' : 'flex flex-col overflow-hidden [&>:only-child]:min-h-0',
         asSheet && 'inset-x-0 bottom-[var(--ltm-keyboard-inset,0px)] max-h-[min(75vh,calc(100dvh-var(--ltm-keyboard-inset,0px)-var(--ltm-safe-top,0px)-8px))] pb-[max(0.75rem,env(safe-area-inset-bottom))]',
         className,
       )}

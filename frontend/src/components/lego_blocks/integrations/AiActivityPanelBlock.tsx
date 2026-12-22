@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 import {
   STORAGE_KEYS,
@@ -842,8 +843,9 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
 // for two choices).
 const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
 const FILTER_TRIGGER_CLASS = `inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
-const FILTER_MENU_CLASS =
-  'ltm-popover absolute left-0 top-full z-50 mt-1 rounded-lg p-1 text-xs sm:left-auto sm:right-0'
+const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
+/** Under its button, lined up with the right edge; with the left one on a phone. */
+const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')
 const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors'
 const FILTER_ITEM_ACTIVE_CLASS = 'bg-foreground/10 font-medium text-foreground'
 const FILTER_ITEM_IDLE_CLASS = 'text-foreground/85 hover:bg-muted/50'
@@ -972,12 +974,14 @@ function ActorMenu({
   counts: { me: number; agents: number }
 }) {
   const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const label = AI_ACTOR_VIEWS.find(v => v.id === value)?.label ?? 'Me'
   const countOf = (id: AiActorView) =>
     id === 'me' ? counts.me : id === 'agents' ? counts.agents : counts.me + counts.agents
   return (
     <span className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(o => !o)}
         className={cn(
@@ -992,9 +996,7 @@ function ActorMenu({
         <ChevronDown className="h-3 w-3 opacity-60" />
       </button>
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
-          <div role="menu" className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
+        <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {AI_ACTOR_VIEWS.map(o => {
               const active = o.id === value
               return (
@@ -1014,8 +1016,7 @@ function ActorMenu({
                 </button>
               )
             })}
-          </div>
-        </>
+        </PopoverBlock>
       )}
     </span>
   )
@@ -1037,6 +1038,7 @@ function SourceMenu({
   readingCounts: ReadingCounts
 }) {
   const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const opts: Array<{ id: AiSourceFilter; count: number }> = [
     { id: 'all', count: counts.claudeCode + counts.codex + counts.chatgpt + counts.grok + counts.reading },
     { id: 'claude-code', count: counts.claudeCode },
@@ -1063,6 +1065,7 @@ function SourceMenu({
   return (
     <span className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(o => !o)}
         className={cn(
@@ -1077,9 +1080,7 @@ function SourceMenu({
         <ChevronDown className="h-3 w-3 opacity-60" />
       </button>
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
-          <div role="menu" className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
+        <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {opts.map(o => {
               const active = o.id === value
               // Empty single sources are disabled so a click can't land on an
@@ -1144,8 +1145,7 @@ function SourceMenu({
                 })}
               </>
             )}
-          </div>
-        </>
+        </PopoverBlock>
       )}
     </span>
   )
@@ -1174,6 +1174,7 @@ function QuickRangeMenu({
   // Every way of setting the panel's range in one list: rolling presets, then
   // calendar-relative ranges, then a custom pick.
   const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   // Custom date-range picker (two-click: first sets the start, second the end).
   const now0 = new Date()
   const [showCal, setShowCal] = useState(false)
@@ -1212,6 +1213,7 @@ function QuickRangeMenu({
   return (
     <span className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(o => !o)}
         className={cn(
@@ -1227,15 +1229,13 @@ function QuickRangeMenu({
         <ChevronDown className="h-3 w-3 opacity-60" />
       </button>
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={closeMenu} aria-hidden />
-          <div
-            role="menu"
-            className={cn(
-              FILTER_MENU_CLASS,
-              showCal ? 'w-[248px]' : 'min-w-[136px]',
-            )}
-          >
+        <PopoverBlock
+          anchor={buttonRef}
+          onClose={closeMenu}
+          role="menu"
+          align={filterMenuAlign()}
+          className={cn(FILTER_MENU_CLASS, showCal ? 'w-[248px]' : 'min-w-[136px]')}
+        >
             {presetOptions.map(o => {
               const active = activePresetId === o.id
               return (
@@ -1328,8 +1328,7 @@ function QuickRangeMenu({
                 </p>
               </div>
             )}
-          </div>
-        </>
+        </PopoverBlock>
       )}
     </span>
   )
