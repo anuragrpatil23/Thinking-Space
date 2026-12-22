@@ -139,7 +139,7 @@ export { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/u
 export { HoverCardBlock } from '@/components/lego_blocks/units/ui/HoverCardBlock'
 export { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
-export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+export { default as ContextMenuBlock, type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 export { PreviewMenuBlock } from '@/components/lego_blocks/units/ui/PreviewMenuBlock'
 export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'
