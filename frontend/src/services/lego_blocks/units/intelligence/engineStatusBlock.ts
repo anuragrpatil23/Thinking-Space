@@ -17,6 +17,7 @@
 // Pure probing and parsing; the polling loop and dispatch gate live in
 // engineMonitorBlock.
 
+import { isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
 import { normalizeBaseUrlBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
 
 /** Where a supervisor managing a loopback engine reports. Only consulted when
@@ -90,10 +91,6 @@ export interface EngineStateBlock {
 /** States the dispatch gate lets work through. */
 export function isEngineDispatchableBlock(kind: EngineStateKind): boolean {
   return kind === 'ready' || kind === 'unmanaged'
-}
-
-function isLoopbackUrlBlock(url: URL): boolean {
-  return url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1' || url.hostname === '[::1]'
 }
 
 function portOfBlock(url: URL): string {
@@ -224,7 +221,7 @@ export async function probeEngineStateBlock(
     return { kind: 'down', source: 'none', reason: 'Invalid base URL', checkedAt: now }
   }
 
-  if (isLoopbackUrlBlock(engineUrl)) {
+  if (isThisComputerUrlBlock(engineUrl)) {
     try {
       const res = await fetchWithTimeoutBlock(SUPERVISOR_STATUS_URL, SUPERVISOR_TIMEOUT_MS)
       if (res.ok) {
