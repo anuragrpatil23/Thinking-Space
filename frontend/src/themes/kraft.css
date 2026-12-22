@@ -10,7 +10,10 @@ body[data-ltm-theme='kraft'] {
   --selected-quiet: 42 34% 90%;
 }
 
-[data-ltm-theme='kraft'] .ltm-app-shell {
+/* The electron rule in index.css (.ltm-app-shell[data-ltm-surface='electron']) has the same
+   weight and comes later, so the theme names it too or the Mac app shows its grey. */
+[data-ltm-theme='kraft'] .ltm-app-shell,
+[data-ltm-theme='kraft'] .ltm-app-shell[data-ltm-surface='electron'] {
   --ltm-shell-surface-bg: #ece4d2;
   --ltm-shell-surface-muted-bg: #e3dac4;
   --ltm-shell-surface-border: rgba(120, 102, 70, 0.22);
@@ -28,7 +31,8 @@ body.dark[data-ltm-theme='kraft'] {
   --selected-quiet: 37 10% 22%;
 }
 
-.dark[data-ltm-theme='kraft'] .ltm-app-shell {
+.dark[data-ltm-theme='kraft'] .ltm-app-shell,
+.dark[data-ltm-theme='kraft'] .ltm-app-shell[data-ltm-surface='electron'] {
   --ltm-shell-surface-bg: #221e17;
   --ltm-shell-surface-muted-bg: #2a251c;
   --ltm-shell-surface-border: rgba(224, 204, 164, 0.14);

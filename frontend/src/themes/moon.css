@@ -60,13 +60,17 @@ body.dark[data-ltm-theme='moon'] {
 }
 
 /* The shell: rail and sidebar a step off the ground, the page on the ground. */
-[data-ltm-theme='moon'] .ltm-app-shell {
+/* The electron rule in index.css (.ltm-app-shell[data-ltm-surface='electron']) has the same
+   weight and comes later, so the theme names it too or the Mac app shows its grey. */
+[data-ltm-theme='moon'] .ltm-app-shell,
+[data-ltm-theme='moon'] .ltm-app-shell[data-ltm-surface='electron'] {
   --ltm-shell-surface-bg: hsl(220 43% 97%);
   --ltm-shell-surface-muted-bg: hsl(220 40% 95%);
   --ltm-shell-stage-bg: hsl(var(--background));
 }
 
-.dark[data-ltm-theme='moon'] .ltm-app-shell {
+.dark[data-ltm-theme='moon'] .ltm-app-shell,
+.dark[data-ltm-theme='moon'] .ltm-app-shell[data-ltm-surface='electron'] {
   --ltm-shell-surface-bg: hsl(227 46% 13%);
   --ltm-shell-surface-muted-bg: hsl(227 46% 12%);
 }
