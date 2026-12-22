@@ -6,6 +6,7 @@ const labels = new Map([['/feed', 'Feed'], ['/reading', 'Reading']])
 describe('getPlaceLabelBlock names what is on screen', () => {
   it('names the Feed, not F9, when the Feed is shown inside F9', () => {
     expect(getPlaceLabelBlock('/webull?subtab=feed&rss=abc', labels, '/webull?subtab=feed')).toBe('Feed')
+    expect(getPlaceLabelBlock('/tab/f9?subtab=feed', labels, '/tab/f9?subtab=feed&show=page')).toBe('Feed')
     expect(getPlaceLabelBlock('/webull?subtab=study', new Map([['/webull', 'Acme']]), '/webull?subtab=feed')).toBe('Acme')
   })
   it('names a note by its own name', () => {

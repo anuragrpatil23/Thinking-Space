@@ -192,7 +192,9 @@ export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefine
 export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, feedAddress: string = feedAddressBlock()): string {
   const { pathname, search } = parseTabRoute(route)
   const feed = parseTabRoute(feedAddress)
-  if (pathname === feed.pathname && [...feed.search].every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
+  // `show` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK) only tells the tab to open the page, and is gone from its address at once.
+  const feedParams = [...feed.search].filter(([key]) => key !== 'show')
+  if (pathname === feed.pathname && feedParams.every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
   const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
   if (homeSection) return homeSection.title
   const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
