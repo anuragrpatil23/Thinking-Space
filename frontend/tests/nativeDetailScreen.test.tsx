@@ -54,7 +54,7 @@ describe('a screen opened over a page on the iPhone', () => {
     await settle()
     act(() => result.current.screen.close())
     await settle()
-    expect(env.calls.at(-1)).toBe('pop')
+    expect(env.calls[env.calls.length - 1]).toBe('pop')
     expect(result.current.article).toBeNull()
   })
 
