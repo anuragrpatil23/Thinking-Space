@@ -88,6 +88,10 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
 | do something slow from a button | `useTabTaskBlock` |
 | ask the AI | `askTabAiOrch` |
+| ask an AI about something that must not leave the computer | `askTabAiOrch` with `onlyOnThisMac`, and `readTabLocalAiOrch` to say whether there is one |
+| let the person mark passages in a text (a transcript, a letter, an answer) | `MarkableTextBlock` ([Marking words, writing by hand](#marking-words-writing-by-hand)) |
+| let the person write by hand, with the Pencil | `InkSheetBlock`, kept with `joinInkFencedBlock` |
+| give a thing of the person's its own colour | `TONE_CLASS_BLOCK` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
@@ -249,6 +253,16 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 
 A colour is one value or a `ChartColorBlock` with one for each mode.
 
+## Marking words, writing by hand
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `MarkableTextBlock` | The person marks passages of a plain text as one thing or another: a transcript's themes, a contract's risks. Selecting words opens a small menu of `choices` (`TextMarkChoiceBlock[]`: `key, label, tone`); `onMark(passage, key)` gives their `start`, `end` and `text`. `marks` (`TextMarkBlock[]`: `id, start, end, tone, label`, and `look: 'proposed'` for a broken line under words nobody has agreed to yet) are drawn over the text and may overlap. `onOpenMark`, `activeMark`. One block of text each: a passage does not run from one into the next. | Highlighting a note, an article or a PDF: the app does that by itself, in its own store. Markdown: the text is shown exactly as given. |
+| `findTextPassageBlock` | Where a passage kept by its words is in the text now: `findTextPassageBlock(text, passage, near)` → a `TextRangeBlock` (`start`, `end`) or `null`. Keep a mark as its words and where it was, never as positions alone: the text may be edited in the app or in Obsidian. On `null`, say it is not found; do not delete the mark. | — |
+| `InkSheetBlock` | A ruled sheet to write on by hand, belonging to something of the tab's own (one attempt at a question, a signature, a sketch of a plan). `strokes` (`InkSheetStrokeBlock[]`) and `onChange` with the whole new list after each stroke; without `onChange` it is only read. The Pencil and the mouse write; a finger scrolls, until the person taps the hand. It grows as it fills, and reads the same at any width. | Writing on a PDF's page: `TabPdfViewBlock` does that. |
+| `joinInkFencedBlock`, `splitInkFencedBlock` | Keeping that ink in a record's own note: `body: joinInkFencedBlock(text, strokes)` when saving, `splitInkFencedBlock(record.body)` → `{ body, strokes }` when showing. | — |
+| `TONE_CLASS_BLOCK` | The colour of something the person made and named, the same everywhere: `TONE_CLASS_BLOCK[tone]` has `text`, `dot`, `wash` (a soft fill) and `line` (a border colour) as class names. `ToneBlock` is the name of one: `blue`, `teal`, `violet`, `orange`, `rose`, … | A state (good, late, wrong): `ChipBadgeBlock`, or a `tone` on the piece. |
+
 ## Nothing to show, still loading, something broke
 
 | Piece | Use it when |
@@ -346,7 +360,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | Piece | What it does |
 |---|---|
 | `readTabPdfTextOrch` | `readTabPdfTextOrch(tabId, source, options?)` → a `PdfTextPagesBlock`: `{ pages: [{ width, height, items }], openedWith }`. Each item (`PdfTextItemBlock`) is `{ text, x, y, width, height, fontName }`, raw from pdf.js in page order (nothing merged or reordered, no OCR), in PDF points with `y` from the top as pdfplumber's `top`. Rebuild rows and columns from the positions. |
-| `TabPdfViewBlock` | The app's own PDF reader in a pane: `<TabPdfViewBlock tab={TAB_ID} path="Money/notes/a.pdf" />`, the real pages with zoom and marks, as Explorer opens them. A protected PDF opens with the saved document passwords, unlocked by the desktop app; it says which label opened it, or that none does. Only a file in one of the tab's folders. Give it a sized parent. Not for reading the text: that is `readTabPdfTextOrch`. |
+| `TabPdfViewBlock` | The app's own PDF reader in a pane: `<TabPdfViewBlock tab={TAB_ID} path="Money/notes/a.pdf" />`, the real pages with zoom and marks, as Explorer opens them. A protected PDF opens with the saved document passwords, unlocked by the desktop app; it says which label opened it, or that none does. Only a file in one of the tab's folders. `page` (from 1) opens it there, and going to another is giving it another. Give it a sized parent. The Pencil writes on its pages: one layer per page, kept with the app's highlights. For writing that belongs to one of the tab's own things, use `InkSheetBlock`. Not for reading the text: that is `readTabPdfTextOrch`. |
 | `saveTabWorkbookOrch` | `saveTabWorkbookOrch(tabId, folder, 'Performance', sheets)` → a `TabSavedFileBlock`: an .xlsx in one of the tab's folders, never over another file. Each sheet (`TabWorkbookSheetBlock`) has a `name`, `columns` (`TabWorkbookColumnBlock`: `header`, `kind` `'date'` for a `YYYY-MM-DD` value kept as a real Excel date shown as `dateFormat` (default `dd/mm/yyyy`), `'number'` shown as `numberFormat` (default `#,##0.00`), `width`), `rows` of `TabWorkbookCellBlock`s (`null` is an empty cell), and `freeze: { rows: 1, columns: 1 }` to keep the header row and first column in view. Excel groups thousands as the opening computer says; `TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK` gives 12,34,567.89 everywhere. Made in the page, desktop or web. |
 | `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything not started by a click (a timer, a load, a run). Desktop app only. Log what `trashed` says. |
 | `readTabSheetOrch` | `readTabSheetOrch(tabId, source, options?)` → a `SheetRowsBlock`: `{ sheets: [{ name, rows }], openedWith }`. Cells (`SheetCellBlock`) as stored: a number is a number, a date is `"YYYY-MM-DD"`, empty is `null`, a merged block's value is in its top-left cell. Rows start at A1, as openpyxl and xlrd count. Reads `.xlsx` (encrypted too), `.xls` and CSV (every cell text). |
@@ -360,7 +374,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | Piece | What it does |
 |---|---|
 | `useTabTaskBlock` | Wraps anything slow a button starts: `{ run, busy, result, error, reset }` (a `UseTabTaskBlock`). Use it for every AI call and web request. |
-| `askTabAiOrch` | Asks the AI set up in Settings; returns its answer as text. Throws a plain sentence when none is set up. |
+| `askTabAiOrch` | Asks the AI set up in Settings; returns its answer as text. Throws a plain sentence when none is set up. `askTabAiOrch(prompt, { tab, instructions, onlyOnThisMac: true })` is for what must not leave the computer (a confidential interview, a medical letter): only the local model from Settings is asked, and only when its address is this Mac and it is not one of Ollama's `-cloud` models. When there is none it throws, and **no other AI is ever asked instead**; show the sentence. It cannot see through a gateway the person runs themselves on this Mac that passes questions on. Desktop app only. |
+| `readTabLocalAiOrch` | Whether such an AI answers now, without asking it anything: a `TabLocalAiBlock`, `{ ready, model }` or `{ ready: false, why }`. For the line that tells the person which AI will read their words. |
 | `fetchTabWebTextOrch` | Reads a public web address; returns a `TabWebAnswerBlock` `{ status, body, ok }`. |
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
 | `fetchTabWebBytesOrch` | The same, as bytes, for a file: a `TabWebBytesBlock` `{ status, ok, bytes, contentType }`. Check `ok` first: a failed download's bytes are the site's error page. Hand the bytes to a reader: `readTabZipOrch(tabId, { bytes })`. Nothing is written. The desktop app stops a download over 100 MB; in a browser, only sites that allow it answer. |

@@ -76,6 +76,14 @@ export {
 export { default as ChipBadgeBlock, type ChipColorBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 
+// ── Marking words, writing by hand ──
+export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'
+export { findTextPassageBlock, type TextRangeBlock } from '@/services/lego_blocks/units/textMarksBlock'
+export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
+export { InkSheetBlock } from '@/components/lego_blocks/integrations/InkSheetBlock'
+export type { InkSheetStrokeBlock } from '@/services/lego_blocks/units/inkSheetBlock'
+export { joinInkFencedBlock, splitInkFencedBlock } from '@/services/lego_blocks/units/inkFencedBlock'
+
 // ── Nothing to show, still loading, something broke ──
 export { default as MoonStillBlock } from '@/components/lego_blocks/units/MoonStillBlock'
 export {
@@ -228,6 +236,8 @@ export {
 export { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 export {
   askTabAiOrch,
+  readTabLocalAiOrch,
+  type TabLocalAiBlock,
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
   fetchTabWebBytesOrch,
