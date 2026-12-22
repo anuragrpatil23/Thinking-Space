@@ -114,6 +114,8 @@ interface SettingsOrchProps {
   onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
   onRequestVaultSwitch: () => void
   initialTab?: SettingsPageRefBlock
+  /** The link named a page (`?tab=`): on the iPhone it opens that page instead of the list. */
+  openInitialTab?: boolean
   webullTabLabel?: string
   webullTabIconText?: string
   onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
@@ -170,6 +172,7 @@ export default function SettingsOrch({
   onSchedulerSettingsChange,
   onRequestVaultSwitch,
   initialTab = DEFAULT_SETTINGS_PAGE_BLOCK,
+  openInitialTab = false,
   webullTabLabel: webullTabLabelProp = 'Webull',
   webullTabIconText: webullTabIconTextProp = '',
   onWebullTabPreferencesChange,
@@ -304,8 +307,12 @@ export default function SettingsOrch({
   }, [setMoonSceneIdleAnimationsEnabled, setMoonSceneMessagesDraft, setMoonSceneMessagesSaved])
 
   useEffect(() => {
-    setActiveTab(visibleSettingsTab(initialTab))
-  }, [initialTab])
+    // A link that names a page (Open Connections, a Feed's settings button) opens it;
+    // on the iPhone that pushes the page rather than leaving the list on screen.
+    if (openInitialTab) shell.select(() => setActiveTab(visibleSettingsTab(initialTab)))
+    else setActiveTab(visibleSettingsTab(initialTab))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the link changes, not when the shell does
+  }, [initialTab, openInitialTab])
 
 
 

@@ -56,6 +56,7 @@ export default function Settings({
         onSchedulerSettingsChange={onSchedulerSettingsChange}
         onRequestVaultSwitch={onRequestVaultSwitch}
         initialTab={initialTab}
+        openInitialTab={requestedTab !== null}
         webullTabLabel={webullTabLabel}
         webullTabIconText={webullTabIconText}
         onWebullTabPreferencesChange={onWebullTabPreferencesChange}
