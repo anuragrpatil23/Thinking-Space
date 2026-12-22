@@ -151,8 +151,8 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
         {editor}
       </div>
       {row && (
-        <div className="flex min-h-10 items-center gap-1.5 px-2 pb-2">
-          {leading ? <div className="flex min-w-0 items-center gap-1.5">{leading}</div>
+        <div className="flex min-h-10 flex-wrap items-center gap-1.5 px-2 pb-2">
+          {leading ? <div className="flex min-w-0 flex-wrap items-center gap-1.5">{leading}</div>
             : status ? <div className="min-w-0 truncate pl-1.5 text-label text-muted-foreground">{status}</div> : null}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {trailing}
