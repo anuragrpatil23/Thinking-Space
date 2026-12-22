@@ -1,14 +1,12 @@
 /* What is selected (units/ui/selectedStyleBlock.ts). One rule, by day and at
    night: a white tile (`tile`) with dark text, in the rail, the sidebars, the
-   explorer's open file and the top tab; Kraft's is its own cream. The picked
+   explorer's open file and the top tab. Its colour, its text and its edge are the theme's
+   (`tile`, `tile-foreground`, `shadow-picked-row` in themes/named/). The picked
    part of a switch is `raised`; on a white panel, `selected-quiet`.
    tests/themeContrast.test.ts checks that each shows and reads. */
 
 :root {
-  --tile: 0 0% 100%;
   --shadow-picked: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
-  --shadow-picked-row: var(--shadow-picked);
-  --selected-quiet: 240 8% 92%;
   /* The open file's number and icon: the colour picked in Settings, else the
      Mac's accent (useSelectionColorBlock). Where the browser cannot work the
      colour out (below), a pale disc with the digit in the text colour. */
@@ -17,38 +15,18 @@
   --selected-accent-digit: hsl(0 0% 9%);
 }
 
-/* Their ground is near white, so the tile's own edge and shadow are a little
-   firmer there; next to Moon's they feel the same. */
-html[data-ltm-theme='classic']:not(.dark) {
-  --shadow-picked-row: 0 0 0 0.5px rgba(20, 24, 44, 0.14), 0 1px 3px rgba(20, 24, 44, 0.2), 0 2px 6px rgba(20, 24, 44, 0.1);
-}
-
-html[data-ltm-theme='kraft']:not(.dark) {
-  --shadow-picked-row: 0 0 0 0.5px rgba(74, 58, 28, 0.14), 0 1px 3px rgba(74, 58, 28, 0.2), 0 2px 6px rgba(74, 58, 28, 0.1);
-}
-
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
-  --tile: 240 5% 96%;
   --shadow-picked: 0 0 0 0 transparent;
-  --selected-quiet: 240 4% 23%;
-}
-
-html.dark[data-ltm-theme='ink'],
-body.dark[data-ltm-theme='ink'] {
-  --raised: 221 25% 35%;
-  --popover: 221 25% 26%;
-  /* The accent's blue would sink into Ink's slate: a paler one. */
-  --ltm-theme-ring-hsl: 205 100% 76%;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
-  --foreground: 0 0% 9%;
-  --card-foreground: 0 0% 9%;
-  --muted-foreground: 0 0% 40%;
+  --foreground: var(--tile-foreground);
+  --card-foreground: var(--tile-foreground);
+  --muted-foreground: var(--tile-muted-foreground);
   --muted: 240 5% 90%;
   --accent: 240 5% 90%;
   --accent-foreground: 0 0% 9%;
@@ -64,12 +42,6 @@ body.dark[data-ltm-theme='ink'] {
 
 .dark .ltm-tile > * {
   --ring: 214 100% 44%;
-}
-
-html.dark[data-ltm-theme='moon'] .ltm-tile {
-  --foreground: 226 37% 14%;
-  --card-foreground: 226 37% 14%;
-  --muted-foreground: 224 20% 40%;
 }
 
 /* The accent, made to carry a white digit (4.5:1): its hue and strength stay, its

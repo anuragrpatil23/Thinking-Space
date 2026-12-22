@@ -1,4 +1,6 @@
 import {
+  ALWAYS_DARK_THEMES_BLOCK,
+  DARK_WINDOW_THEMES_BLOCK,
   DEFAULT_UI_COLOR_MODE_ID_BLOCK,
   DEFAULT_UI_THEME_ID_BLOCK,
   normalizeUIColorModeIdBlock,
@@ -37,10 +39,8 @@ export function setStoredUIColorModeOrch(colorModeId: UIColorModeId): void {
   setStorageItem(STORAGE_KEYS.appColorMode, colorModeId)
 }
 
-const DARK_THEMES: ReadonlySet<UIThemeId> = new Set<UIThemeId>(['ink'])
-
 function isDarkScheme(theme: UIThemeId, colorMode: UIResolvedColorMode): boolean {
-  return colorMode === 'dark' || DARK_THEMES.has(theme)
+  return colorMode === 'dark' || ALWAYS_DARK_THEMES_BLOCK.has(theme)
 }
 
 /** Resolve a stored preference against the current wall-clock phase. */
@@ -61,9 +61,11 @@ function syncNativeColorMode(isDark: boolean): void {
   void bridge?.setNativeColorMode?.(isDark ? 'dark' : 'light')?.catch?.(() => {})
 }
 
-function applySchemeClasses(documentRef: Document, isDark: boolean): void {
+function applySchemeClasses(documentRef: Document, theme: UIThemeId, isDark: boolean): void {
   syncNativeColorMode(isDark)
   const root = documentRef.documentElement
+  if (!isDark && DARK_WINDOW_THEMES_BLOCK.has(theme)) root.setAttribute('data-ltm-window', 'dark')
+  else root.removeAttribute('data-ltm-window')
   root.classList.toggle('dark', isDark)
   root.classList.toggle('theme-dark', isDark)
   root.classList.toggle('theme-light', !isDark)
@@ -90,7 +92,7 @@ export function applyUIThemeOrch(themeId: UIThemeId, options: ApplyUIThemeOption
   const currentColorMode = resolveStoredColorMode(
     normalizeUIColorModeIdBlock(documentRef.documentElement.getAttribute('data-ltm-color-mode')),
   )
-  applySchemeClasses(documentRef, isDarkScheme(normalizedTheme, currentColorMode))
+  applySchemeClasses(documentRef, normalizedTheme, isDarkScheme(normalizedTheme, currentColorMode))
 }
 
 /**
@@ -113,7 +115,7 @@ export function applyResolvedColorModeOrch(
   }
 
   const currentTheme = normalizeUIThemeIdBlock(root.getAttribute('data-ltm-theme'))
-  applySchemeClasses(documentRef, isDarkScheme(currentTheme, resolvedColorMode))
+  applySchemeClasses(documentRef, currentTheme, isDarkScheme(currentTheme, resolvedColorMode))
 }
 
 export function initializeUIThemeOrch(options: ApplyUIThemeOptions = {}): UIThemeId {

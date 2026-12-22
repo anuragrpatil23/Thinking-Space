@@ -1,0 +1,84 @@
+/* The window and the parts that lie on it: the rail, the explorer, a page's side menu, the top bar.
+   Each wears `ltm-window-part`, and only where it stands beside the page: on a phone a list is the
+   page itself, and has the page's colours. */
+
+/* The shell's surfaces and lines as painted, worked out from the theme's names. How far a panel
+   lets what is behind it through is set in index.css, once for the browser and once for the Mac. */
+.ltm-app-shell,
+[data-ltm-window='dark'] .ltm-window-part {
+  --panel-fill: hsl(var(--panel) / calc(1 - var(--panel-through) * var(--see-through)));
+  --panel-sunken-fill: hsl(var(--panel-sunken) / calc(1 - var(--panel-sunken-through) * var(--see-through)));
+  --page-fill: hsl(var(--background) / calc(1 - var(--page-through) * var(--see-through)));
+  --sidebar-fill: hsl(var(--sidebar) / calc(1 - var(--page-through) * var(--see-through)));
+  /* The shell's lines, four shares of the theme's one (`--divider`): round a panel, under a
+     panel's head, beside the rail, between the rail's groups. */
+  --edge: color-mix(in srgb, var(--divider) 54%, transparent);
+  --divider-strong: color-mix(in srgb, var(--divider) 48%, transparent);
+  --divider-soft: color-mix(in srgb, var(--divider) 32%, transparent);
+  --divider-group: color-mix(in srgb, var(--divider) 72%, transparent);
+}
+
+/* A page's own sidebar is the rail's colour. It lies on the page, so a see-through theme (whose
+   sidebar is the page's colour) lays only as much over it as it always did. */
+.ltm-app-shell .ltm-window-part.ltm-thinking-space-explorer-surface {
+  background: hsl(var(--sidebar) / calc(1 - var(--see-through)));
+}
+.ltm-app-shell .ltm-window-part.ltm-sidebar-ground,
+.ltm-app-shell .ltm-window-part .ltm-sidebar-ground {
+  background: hsl(var(--sidebar) / calc(1 - 0.6 * var(--see-through)));
+}
+
+/* A theme whose window is dark beside a light page (Moon by day; DARK_WINDOW_THEMES_BLOCK). Its own
+   file gives the parts their light text and lines; the tones take their night step (tones.css).
+   Here is what follows from that in any such theme. */
+[data-ltm-window='dark'] {
+  /* The page's colours, kept under a second name for what is white inside a dark part. */
+  --page-foreground: var(--foreground);
+  --page-muted-foreground: var(--muted-foreground);
+  --page-background: var(--background);
+  --page-card: var(--card);
+  --page-raised: var(--raised);
+  --page-muted: var(--muted);
+  --page-accent: var(--accent);
+  --page-border: var(--border);
+  --page-ring: var(--ring);
+  --page-info: var(--info);
+  --page-info-strong: var(--info-strong);
+  --page-success: var(--success);
+  --page-warning: var(--warning);
+  --page-destructive: var(--destructive);
+}
+[data-ltm-window='dark'] .ltm-window-part {
+  --card-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  color: hsl(var(--foreground));
+}
+/* What is selected, and a menu opened in place, are the page's white: so is all in them. */
+[data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover) {
+  --foreground: var(--page-foreground);
+  --card-foreground: var(--page-foreground);
+  --secondary-foreground: var(--page-foreground);
+  --accent-foreground: var(--page-foreground);
+  --muted-foreground: var(--page-muted-foreground);
+  --background: var(--page-background);
+  --card: var(--page-card);
+  --raised: var(--page-raised);
+  --muted: var(--page-muted);
+  --secondary: var(--page-muted);
+  --accent: var(--page-accent);
+  --border: var(--page-border);
+  --input: var(--page-border);
+  --info: var(--page-info);
+  --info-strong: var(--page-info-strong);
+  --success: var(--page-success);
+  --warning: var(--page-warning);
+  --destructive: var(--page-destructive);
+  color: hsl(var(--foreground));
+}
+[data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+[data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+  --ring: var(--page-ring);
+}

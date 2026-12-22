@@ -8,6 +8,7 @@ import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/share
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityDayTimelineBlockProps {
   /** ISO day this timeline represents (anchor for the 00:00 baseline). */
@@ -66,6 +67,7 @@ export default function AiActivityDayTimelineBlock({
   fitActive = false,
 }: AiActivityDayTimelineBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const [hoverId, setHoverId] = useState<string | null>(null)
 
   const dayStartMs = useMemo(
@@ -346,8 +348,8 @@ export default function AiActivityDayTimelineBlock({
                   left: x,
                   width: 1,
                   background: isMidnight
-                    ? 'rgba(148,163,184,0.35)'
-                    : 'rgba(148,163,184,0.10)',
+                    ? chart.nothing
+                    : chart.hour,
                 }}
               />
             )

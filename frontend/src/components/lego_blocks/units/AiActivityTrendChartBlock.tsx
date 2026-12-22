@@ -27,6 +27,7 @@ import {
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityTrendChartBlockProps {
   days: ActivityDay[]
@@ -186,6 +187,7 @@ export default function AiActivityTrendChartBlock({
   // Dark scope drives both the duration-pill text color and the dark palette
   // variant for project series colors.
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const node = hostRef.current
@@ -221,10 +223,10 @@ export default function AiActivityTrendChartBlock({
             }}
             style={{ cursor: onSelectDate ? 'pointer' : 'default' }}
           >
-            <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+            <CartesianGrid stroke={chart.grid} vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+              tick={{ fontSize: 10, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
@@ -233,14 +235,14 @@ export default function AiActivityTrendChartBlock({
             />
             <YAxis
               domain={[0, yMax]}
-              tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+              tick={{ fontSize: 10, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               width={CHART_GUTTER_PX}
               tickFormatter={(v: number) => `${v}h`}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(148,163,184,0.08)' }}
+              cursor={{ fill: chart.hover }}
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null
                 // Only the project bars carry a numeric hours value; sidecar/
@@ -293,7 +295,7 @@ export default function AiActivityTrendChartBlock({
             {selectedDate && (
               <ReferenceLine
                 x={selectedDate}
-                stroke="rgba(148,163,184,0.9)"
+                stroke={chart.strong}
                 strokeWidth={1.5}
                 strokeDasharray="3 3"
                 ifOverflow="extendDomain"
@@ -303,7 +305,7 @@ export default function AiActivityTrendChartBlock({
               <ReferenceLine
                 key={`month-${iso}`}
                 x={iso}
-                stroke="rgba(148,163,184,0.18)"
+                stroke={chart.period}
                 strokeWidth={1}
                 ifOverflow="extendDomain"
               />
@@ -312,7 +314,7 @@ export default function AiActivityTrendChartBlock({
               <ReferenceLine
                 key={`rest-${iso}`}
                 x={iso}
-                stroke="rgba(251,191,36,0.45)"
+                stroke={chart.restDay}
                 strokeWidth={1}
                 strokeDasharray="3 3"
                 ifOverflow="extendDomain"

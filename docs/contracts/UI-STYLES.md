@@ -1,7 +1,8 @@
 # UI Styles Contract (Enforced, 2026-12-16)
 
 Every screen uses the app's named styles. A colour, font size or shadow is
-chosen once, in `frontend/src/index.css` (the variables) and
+chosen once, in `frontend/src/themes/named/` (each theme's colours), `frontend/src/index.css`
+(what all themes share) and
 `frontend/tailwind.config.js` (the names), and screens use the names.
 
 ## Why
@@ -27,7 +28,8 @@ change to one file.
 | lines | `border-border` (the default), `divide-border`; a fainter row line is `border-border/60` | `border-gray-200`, `border-[#EFEFF2]` |
 | a link | `text-link`, `hover:text-info-strong` | `text-sky-700 dark:text-sky-400` |
 | status | `success`, `warning`, `destructive`, `info` (running, selected, focus), each in four steps, below | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
-| a category (a project, a tag, a chart series) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
+| a chart's axis, grid and series, the heatmap, the graph | `chartPaletteBlock.ts` ([themes.md](../reference/blocks/themes.md), "Charts and the graph") | `rgba(148,163,184,0.7)` |
+| a category (a tag, a kind of thing) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
 | font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12, `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
 | shadow | `shadow-hairline` (a 0.5px edge), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
@@ -55,11 +57,14 @@ toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
 `muted-foreground` are wrong: they follow the theme and the surface does not.
 
 **The themes.** Classic (the default), Kraft, Ink and Moon
-(`uiThemeBlock.ts`; a person picks one in Settings). A theme only gives other
-values to the same names, in `frontend/src/themes/<name>.css`; a screen never
-asks which theme is on. Moon takes its colours from the Home scene: navy from
-the night sky, text from the suit, blue from the visor, and the same moon by
-day in light mode. The creature's orange is not a name, so it cannot be mistaken
+(`uiThemeBlock.ts`; a person picks one in Settings). A theme is one file,
+`frontend/src/themes/named/<id>.css`, that gives **every** name a value, light and
+dark; `tests/themeNames.test.ts` fails when it leaves one out, when another file
+sets one, or when a fixed grey is back in the shell. A screen never asks which
+theme is on, and a theme never names the Mac app. Which name is which surface, and
+how to make a theme: [themes.md](../reference/blocks/themes.md). Moon takes its colours from the Home scene: navy from
+the night sky, text from the suit, blue from the visor; by day a light page in
+a window of that navy (rail, sidebars, top bar). The creature's orange is not a name, so it cannot be mistaken
 for a warning. `frontend/tests/themeContrast.test.ts` works out every theme's
 contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring, and that what is
 selected stands out from what it lies on. A new theme is
@@ -108,17 +113,18 @@ ring, all the way round (`FOCUS_RING_CLASS_BLOCK`).
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
 
-**Palette files.** Five files are many colours on purpose, and the check skips
+**Palette files.** Six files are many colours on purpose, and the check skips
 their colours (not their sizes or shadows): `tagBlock.ts` (tag colours, hashed
 from the name), `chipColorBlock.ts` (chip colours), `boardPaletteBlock.ts`
 (the canvas boards' fills, sampled from Freeform),
-`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the small picture of
-each theme, which shows a theme that is not on screen, and the selection colours) and
+`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the selection colours; the
+themes' pictures are painted with the themes' own names), `chartPaletteBlock.ts` (charts, heatmap, graph: data has its own
+colours, the same in every theme) and
 `connectionMarkPaletteBlock.ts` (Settings ▸ Accounts: each service's mark in its
 own colours, so Claude, OpenAI, GitHub and Google are told apart at a glance). A palette file is plain data
 in a `.ts` file, starts with the line `// style-drift: palette`, and is named
-here; a test fails if it is not. Reach for the `tone-` names first: a chart's
-series or a project's colour is not a palette file.
+here; a test fails if it is not. Reach for the `tone-` names first, and for
+`chartPaletteBlock.ts` when it is a chart: a new chart does not bring a palette of its own.
 
 ## Corners: three sizes
 

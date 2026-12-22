@@ -1,12 +1,17 @@
 @import "./themes/obsidian-cupertino.css";
-@import "./themes/moon.css";
-@import "./themes/kraft.css";
 @import "./themes/tones.css";
 @import "./themes/selection.css";
 @import "./themes/popover.css";
 @import "./themes/motion.css";
 @import "./themes/controls.css";
 @import "./themes/focus.css";
+@import "./themes/scrollbars.css";
+@import "./themes/window.css";
+/* The themes: every surface, line, text and status colour, one complete file each. */
+@import "./themes/named/classic.css";
+@import "./themes/named/kraft.css";
+@import "./themes/named/ink.css";
+@import "./themes/named/moon.css";
 
 @tailwind base;
 @tailwind components;
@@ -26,59 +31,34 @@
 }
 
 @layer base {
+  /* Names that always follow another one of the theme's. */
+  :root,
+  .dark {
+    --card-foreground: var(--foreground);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+    --input: var(--border);
+  }
+
   :root {
-    --background: var(--ltm-theme-bg-hsl, 240 14% 97%);
-    --foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
-    --card: var(--ltm-theme-card-hsl, 0 0% 100%);
-    --card-foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
-    --primary: var(--ltm-theme-primary-hsl, 0 0% 9%);
-    --primary-foreground: var(--ltm-theme-primary-foreground-hsl, 0 0% 100%);
-    --secondary: var(--ltm-theme-muted-hsl, 0 0% 96%);
-    --secondary-foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
-    --muted: var(--ltm-theme-muted-hsl, 0 0% 96%);
-    --muted-foreground: var(--ltm-theme-muted-fg-hsl, 0 0% 42%);
-    --accent: var(--ltm-theme-accent-hsl, 0 0% 96%);
-    --accent-foreground: var(--ltm-theme-fg-hsl, 0 0% 9%);
-    --border: var(--ltm-theme-border-hsl, 0 0% 90%);
-    --input: var(--ltm-theme-border-hsl, 0 0% 90%);
-    /* Focus and what is on (a tick, a switch): the Mac's accent, never the text colour (themes/focus.css). */
-    --ring: var(--ltm-theme-ring-hsl, 214 100% 44%);
-    --control-on: var(--ltm-theme-control-on-hsl, 214 100% 44%);
-    --radius: var(--ltm-theme-radius, 0.75rem);
-    /* Status tones and shadows (docs/contracts/UI-STYLES.md). Values match the
-       fixed classes the app used most (red-600, emerald-700, amber-700), so
-       moving onto them keeps today's look. --destructive was used by ~230
-       classes before it existed, which rendered with no colour at all. */
-    --destructive: var(--ltm-theme-destructive-hsl, 0 72% 48%);
+    --radius: 0.75rem;
+    /* What every theme shares: the tones' steps, shadows, the safe areas. Surfaces, lines, text
+       and the status colours are the theme's (themes/named/). */
     --destructive-foreground: 0 0% 100%;
-    --success: var(--ltm-theme-success-hsl, 163 94% 24%);
     --success-foreground: 0 0% 100%;
-    --warning: var(--ltm-theme-warning-hsl, 26 90% 37%);
     --warning-foreground: 0 0% 100%;
     --shadow-hairline: 0 0 0 0.5px rgba(0, 0, 0, 0.09);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.18);
     --shadow-float: 0 6px 24px -8px rgba(0, 0, 0, 0.18);
     --shadow-modal: 0 16px 60px rgba(20, 20, 24, 0.22);
     /* The tones, light: themes/tones.css. */
-    /* Surfaces beside card and background. sheet: a white page, near black in
-       dark. ground: what sheets lie on. band: an opaque row strip that can
-       cover what scrolls under it. raised: the picked part of a switch. glass:
-       a floating toolbar (with /85 and a blur). ink: dark in both modes
-       (tooltips, consoles, the reels page). */
-    --sheet: var(--ltm-theme-card-hsl, 0 0% 100%);
-    --ground: var(--ltm-theme-bg-hsl, 240 11% 96%);
-    --band: 240 11% 98%;
-    --raised: 0 0% 100%;
-    --glass: var(--ltm-theme-bg-hsl, 240 14% 97%);
-    --ink: 240 6% 10%;
-    --ink-foreground: 240 5% 96%;
     --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.12);
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.2);
     --shadow-knob: 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.2);
     --shadow-swatch: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
     --shadow-inset-top: inset 0 1px 0 rgba(0, 0, 0, 0.06);
     --shadow-inset-both: inset 0 1px 0 rgba(0, 0, 0, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
-    --popover: var(--ltm-theme-card-hsl, 0 0% 100%);
     --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
     --shadow-halo: 0 0 0 5px hsl(var(--destructive-vivid) / 0.12);
     --shadow-book: 0 1px 1px rgba(0, 0, 0, 0.25), 0 10px 18px -6px rgba(0, 0, 0, 0.42);
@@ -91,59 +71,14 @@
   }
 
   .dark {
-    --background: var(--ltm-theme-bg-hsl, 0 0% 9%);
-    --foreground: var(--ltm-theme-fg-hsl, 0 0% 95%);
-    --card: var(--ltm-theme-card-hsl, 0 0% 12%);
-    --card-foreground: var(--ltm-theme-fg-hsl, 0 0% 95%);
-    /* Neutral primary mirroring light mode (near-black there, near-white
-       here). The previous saturated blue (221 83% 53%) was a leftover shadcn
-       blue-theme default — light mode never had a colored accent, so dark
-       toggles/buttons glared blue against an otherwise neutral chrome. */
-    --primary: var(--ltm-theme-primary-hsl, 0 0% 95%);
-    --primary-foreground: var(--ltm-theme-primary-foreground-hsl, 0 0% 9%);
-    --secondary: var(--ltm-theme-muted-hsl, 0 0% 15%);
-    --secondary-foreground: var(--ltm-theme-fg-hsl, 0 0% 95%);
-    --muted: var(--ltm-theme-muted-hsl, 0 0% 15%);
-    --muted-foreground: var(--ltm-theme-muted-fg-hsl, 0 0% 65%);
-    --accent: var(--ltm-theme-accent-hsl, 0 0% 15%);
-    --accent-foreground: var(--ltm-theme-fg-hsl, 0 0% 95%);
-    --border: var(--ltm-theme-border-hsl, 0 0% 20%);
-    --input: var(--ltm-theme-border-hsl, 0 0% 20%);
-    --ring: var(--ltm-theme-ring-hsl, 212 100% 64%);
-    --control-on: var(--ltm-theme-control-on-hsl, 211 100% 50%);
-    /* red-400, emerald-400, amber-400: the dark-mode pairs the app used most. */
-    --destructive: var(--ltm-theme-destructive-hsl, 0 91% 71%);
     --destructive-foreground: 0 0% 9%;
-    --success: var(--ltm-theme-success-hsl, 158 64% 52%);
     --success-foreground: 0 0% 9%;
-    --warning: var(--ltm-theme-warning-hsl, 43 96% 56%);
     --warning-foreground: 0 0% 9%;
     --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
-    --info: 198 93% 60%; --info-strong: 199 95% 74%;
-    --tone-blue: 213 94% 68%; --tone-blue-strong: 213 97% 87%;
-    --tone-indigo: 230 94% 82%; --tone-indigo-strong: 228 96% 89%;
-    --tone-violet: 252 95% 85%; --tone-violet-strong: 250 95% 92%;
-    --tone-fuchsia: 291 93% 83%; --tone-fuchsia-strong: 288 96% 91%;
-    --tone-rose: 348 73% 78%; --tone-rose-strong: 353 96% 90%;
-    --tone-orange: 27 96% 61%; --tone-orange-strong: 32 98% 83%;
-    --tone-lime: 83 78% 55%; --tone-lime-strong: 81 88% 80%;
-    --tone-teal: 171 77% 64%; --tone-teal-strong: 168 84% 78%;
-    --tone-cyan: 188 86% 53%; --tone-cyan-strong: 186 94% 82%;
-    --tone-brown: 29 53% 66%; --tone-brown-strong: 30 60% 80%;
-    --tone-slate: 215 20% 65%; --tone-slate-strong: 213 27% 84%;
-    --success-strong: 156 72% 67%;
-    --warning-strong: 48 97% 77%;
-    --destructive-strong: 0 94% 82%;
-    --sheet: var(--ltm-theme-card-hsl, 240 10% 4%);
-    --ground: var(--ltm-theme-bg-hsl, 240 10% 4%);
-    --band: 240 3% 13%;
-    --raised: 240 5% 28%;
-    --glass: 240 3% 17%;
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
     --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --shadow-inset-both: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-    --popover: 240 4% 19%;
     --shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.5);
   }
 }
@@ -444,15 +379,14 @@
     --ltm-shell-gap: clamp(0.5rem, 0.9vw, 0.85rem);
     --ltm-shell-surface-radius: calc(var(--radius) + 0.45rem);
     --ltm-shell-main-panel-radius: calc(var(--radius) + 0.45rem);
-    --ltm-shell-surface-bg: hsl(var(--card) / 0.62);
-    --ltm-shell-surface-muted-bg: hsl(var(--card) / 0.5);
-    --ltm-shell-surface-border: hsl(var(--border) / 0.54);
+    /* The shell's surfaces as painted. The colours are the theme's; how far a panel lets what is
+       behind it through is the place's (here, and the Mac rule below), and only for a theme
+       that asks for it (`--see-through`: 1 or 0). A theme never names these. */
+    --panel-through: 0.38;
+    --panel-sunken-through: 0.5;
+    --page-through: 0.26;
     --ltm-shell-surface-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.5);
     --ltm-shell-surface-blur: 0px;
-    --ltm-shell-stage-bg: hsl(var(--background) / 0.74);
-    --ltm-shell-divider-strong: hsl(var(--border) / 0.48);
-    --ltm-shell-divider-soft: hsl(var(--border) / 0.32);
-    --ltm-shell-divider-group: hsl(var(--border) / 0.72);
     --ltm-shell-section-highlight: rgb(255 255 255 / 0.12);
     --ltm-anim-baseline: cubic-bezier(0.22, 1, 0.36, 1);
     --ltm-anim-fast: 100ms;
@@ -475,11 +409,10 @@
    * dark mode (dark-on-dark reads solid) but wash out badly over a light
    * blur, so both modes get explicit high-alpha backings here. */
   .ltm-app-shell[data-ltm-surface='electron'] {
-    --ltm-shell-vibrancy-tint: hsl(var(--background) / 0.22);
-    background-color: var(--ltm-shell-vibrancy-tint);
-    --ltm-shell-surface-bg: hsl(var(--card) / 0.94);
-    --ltm-shell-surface-muted-bg: hsl(var(--card) / 0.9);
-    --ltm-shell-stage-bg: hsl(var(--background) / 0.97);
+    background-color: hsl(var(--frame) / var(--frame-wash));
+    --panel-through: 0.06;
+    --panel-sunken-through: 0.1;
+    --page-through: 0.03;
     /* Concentric corners: a panel corner nested `gap` inside the window
      * corner looks right when its radius is the window radius minus that
      * gap. The frameless window's radius was measured from a screenshot
@@ -545,7 +478,7 @@
   /* The sidebar-toggle button matches the panel surface below it, so it reads
    * as an extension of the panel rather than a separate chip on the blur. */
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-sidebar-chrome-toggle {
-    background: var(--ltm-shell-stage-bg);
+    background: var(--page-fill);
     border-color: transparent;
   }
 
@@ -566,139 +499,6 @@
       0 2px 4px -2px rgb(0 0 0 / 0.3);
   }
 
-  [data-ltm-theme='ink'] .ltm-app-shell {
-    --ltm-shell-surface-bg: #1c2230;
-    --ltm-shell-surface-muted-bg: #232a3a;
-    --ltm-shell-surface-border: rgba(255, 255, 255, 0.08);
-    --ltm-shell-stage-bg: #1c2230;
-    --ltm-shell-divider-strong: rgba(255, 255, 255, 0.1);
-    --ltm-shell-divider-soft: rgba(255, 255, 255, 0.06);
-    --ltm-shell-divider-group: rgba(255, 255, 255, 0.16);
-  }
-
-  [data-ltm-theme='ink'] .ltm-shell-nav-surface,
-  [data-ltm-theme='ink'] .ltm-shell-drawer-surface,
-  [data-ltm-theme='ink'] .ltm-shell-command-surface,
-  [data-ltm-theme='ink'] .ltm-shell-fab-surface,
-  [data-ltm-theme='ink'] .ltm-shell-body-stage {
-    --foreground: 0 0% 96%;
-    --muted-foreground: 220 18% 70%;
-    --accent: 222 24% 24%;
-    --accent-foreground: 0 0% 100%;
-    --background: 222 28% 18%;
-    --border: 222 16% 30%;
-    color: hsl(var(--foreground));
-  }
-
-  .ltm-app-shell * {
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-    background: transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-track {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-thumb {
-    background-color: transparent;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-    transition: background-color 120ms var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
-  }
-
-  .ltm-app-shell *:hover {
-    scrollbar-color: rgb(224 224 224 / 0.72) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling * {
-    scrollbar-color: rgb(212 212 212 / 0.78) transparent;
-  }
-
-  .ltm-app-shell *:hover::-webkit-scrollbar-thumb,
-  .ltm-app-shell *:focus-within::-webkit-scrollbar-thumb {
-    background-color: rgb(224 224 224 / 0.72);
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling *::-webkit-scrollbar-thumb {
-    background-color: rgb(212 212 212 / 0.78);
-  }
-
-  /* Opt-in quiet scrollbar (the explorer tree): thin, faint while the
-     pointer is over the list, clearer while it is actually scrolling. The shell rule above lights every scroller
-     whenever the pointer is anywhere over the app (`*:hover` matches all
-     ancestors), which left a bright bar standing beside a calm list. With
-     `scrollbar-color` set, Chromium ignores the ::-webkit-scrollbar rules,
-     so width is `scrollbar-width`. */
-  .ltm-app-shell .ltm-quiet-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  /* Pointer over the list itself (not merely the app): a faint hint that it
-     scrolls — hidden entirely at rest read as no scrollbar at all. */
-  .ltm-app-shell .ltm-quiet-scrollbar:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-quiet-scrollbar,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-quiet-scrollbar:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
-  }
-
-  /* The whole F9 tab scrolls quietly, like the explorer: every scroller in
-     it (sidebar, pages, tables, the month timelines) is thin, hidden at
-     rest, faint while the pointer is inside it, clearer while scrolling.
-     `*:hover` here only lights the scrollers the pointer is in. */
-  /* A workspace tab's frame (WorkspaceShellBlock): F9, si-research, personal tabs. */
-  .ltm-app-shell .ltm-workspace-shell,
-  .ltm-app-shell .ltm-workspace-shell * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell .ltm-workspace-shell:hover,
-  .ltm-app-shell .ltm-workspace-shell *:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell * {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
-  }
-
-  /* New Note scrolls the same quiet way (2026-10-29). Under the shell rule
-     its writing area lit a bright 10px bar whenever the pointer was anywhere
-     over the app *or* focus was inside it — and while you type, focus is
-     always inside it, so the bar never left. Thin, hidden at rest, faint while
-     the pointer is over the page, clearer only while actually scrolling. */
-  .ltm-app-shell .ltm-newthought-shell,
-  .ltm-app-shell .ltm-newthought-shell * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell .ltm-newthought-shell:hover,
-  .ltm-app-shell .ltm-newthought-shell *:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.22) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-newthought-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-newthought-shell * {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
-  }
-
   .ltm-app-shell[data-ltm-surface='electron'][data-ltm-mode='desktop'] {
     --ltm-shell-surface-radius: calc(var(--radius) + 0.72rem);
     --ltm-shell-main-panel-radius: calc(var(--radius) + 0.72rem);
@@ -708,6 +508,7 @@
   }
 
   .ltm-app-shell[data-ltm-surface='browser'][data-ltm-mode='desktop'] {
+    background-color: hsl(var(--frame));
     --ltm-shell-main-panel-radius: calc(var(--radius) + 0.38rem);
   }
 
@@ -837,9 +638,9 @@
 
   .ltm-shell-content-stage {
     @apply min-h-0 min-w-0 flex-1 overflow-hidden;
-    border: 1px solid var(--ltm-shell-surface-border);
+    border: 1px solid var(--edge);
     border-radius: var(--ltm-shell-main-panel-radius);
-    background: var(--ltm-shell-stage-bg);
+    background: var(--page-fill);
     box-shadow: var(--ltm-shell-surface-shadow);
     width: 100%;
     max-width: 100%;
@@ -849,8 +650,8 @@
   .ltm-shell-drawer-surface,
   .ltm-shell-command-surface,
   .ltm-shell-fab-surface {
-    background: var(--ltm-shell-surface-bg);
-    border: 1px solid var(--ltm-shell-surface-border);
+    background: var(--panel-fill);
+    border: 1px solid var(--edge);
     box-shadow: var(--ltm-shell-surface-shadow);
   }
 
@@ -872,7 +673,7 @@
   }
 
   html[data-ltm-profile-accent='true'] .ltm-app-shell[data-ltm-surface='electron'] {
-    background-color: color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--background) / 0.22));
+    background-color: color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--frame) / var(--frame-wash)));
   }
 
   /* iOS-style rail edit mode: press-and-hold entered, icons jiggle while
@@ -944,7 +745,7 @@
     .ltm-shell-body-stage {
       gap: 0;
       border-radius: var(--ltm-shell-surface-radius);
-      background: var(--ltm-shell-surface-bg);
+      background: var(--panel-fill);
       box-shadow: var(--ltm-shell-surface-shadow), -3px -3px 10px -2px rgb(0 0 0 / 0.03), -3px 0 10px -2px rgb(0 0 0 / 0.03), 3px 0 10px -2px rgb(0 0 0 / 0.03);
       padding: 0;
     }
@@ -960,8 +761,8 @@
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
       border: 0;
-      border-right: 1px solid var(--ltm-shell-divider-soft);
-      background: var(--ltm-shell-stage-bg);
+      border-right: 1px solid var(--divider-soft);
+      background: var(--sidebar-fill);
       box-shadow: none;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -975,7 +776,7 @@
       border-bottom-left-radius: 0;
       border-top-right-radius: calc(var(--ltm-shell-main-panel-radius) - 0.22rem);
       border-bottom-right-radius: calc(var(--ltm-shell-main-panel-radius) - 0.22rem);
-      background: var(--ltm-shell-stage-bg);
+      background: var(--page-fill);
       box-shadow: none;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -994,7 +795,6 @@
     border: 0;
     border-left: 0;
     box-shadow: none;
-    background: transparent;
   }
 
   .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface .ltm-shell-segment-header,
@@ -1010,13 +810,9 @@
     border-bottom: 0;
   }
 
-  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] {
-    --ltm-explorer-icon-default: rgb(97 96 96);
-  }
-
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-folder-row .ltm-explorer-folder-icon,
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row .ltm-explorer-file-icon {
-    color: var(--ltm-explorer-icon-default);
+    color: var(--explorer-icon);
   }
 
   .dark .ltm-explorer-row {
@@ -1046,21 +842,13 @@
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.txt' i]:not([data-selected='true']) .ltm-explorer-file-icon {
-    color: rgb(203 201 201);
+    color: var(--explorer-icon-quiet);
   }
 
   /* Compact explorer view: denser rows + VS Code-style vertical indent guides.
      One line per indent level, rendered per-row so lines only appear where
      there's real nesting. Hidden until the explorer is hovered; the guide on
      the selected item's trail stays brighter. */
-  .ltm-explorer-compact {
-    --ltm-explorer-guide: rgba(128, 128, 128, 0.28);
-    --ltm-explorer-guide-active: rgba(120, 170, 255, 0.75);
-  }
-  .dark .ltm-explorer-compact {
-    --ltm-explorer-guide: rgba(180, 180, 180, 0.22);
-    --ltm-explorer-guide-active: rgba(120, 170, 255, 0.7);
-  }
   .ltm-explorer-compact .ltm-explorer-row {
     position: relative;
     padding-top: 0.14rem;
@@ -1077,7 +865,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background-color: var(--ltm-explorer-guide);
+    background-color: var(--explorer-guide);
     opacity: 0;
     transition: opacity 120ms ease;
     pointer-events: none;
@@ -1187,7 +975,7 @@
     border-top-right-radius: 0;
   }
   .ltm-explorer-guide-line[data-active='true'] {
-    background-color: var(--ltm-explorer-guide-active);
+    background-color: var(--explorer-guide-active);
     width: 1.5px;
   }
 
@@ -1199,7 +987,7 @@
     overflow: hidden;
     background:
       radial-gradient(circle at top left, rgb(255 255 255 / 0.08), transparent 48%),
-      var(--ltm-shell-stage-bg);
+      var(--page-fill);
   }
 
   /* No margin beside the explorer: the stage's own background already marks
@@ -1244,29 +1032,29 @@
   }
 
   .ltm-shell-drawer-surface {
-    background: var(--ltm-shell-surface-muted-bg);
+    background: var(--panel-sunken-fill);
   }
 
   .ltm-shell-segment-header,
   .ltm-shell-segment-footer {
     background:
       linear-gradient(180deg, var(--ltm-shell-section-highlight), transparent 72%),
-      var(--ltm-shell-surface-muted-bg);
+      var(--panel-sunken-fill);
   }
 
   .ltm-shell-segment-header {
-    box-shadow: inset 0 -1px 0 var(--ltm-shell-divider-strong);
+    box-shadow: inset 0 -1px 0 var(--divider-strong);
   }
 
   .ltm-shell-segment-footer {
-    box-shadow: inset 0 1px 0 var(--ltm-shell-divider-strong);
+    box-shadow: inset 0 1px 0 var(--divider-strong);
   }
 
   .ltm-shell-field-surface {
-    border: 1px solid var(--ltm-shell-divider-soft);
+    border: 1px solid var(--divider-soft);
     background:
       linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 78%),
-      var(--ltm-shell-surface-muted-bg);
+      var(--panel-sunken-fill);
   }
 
   .ltm-shell-mobile-drawer {
@@ -1455,14 +1243,14 @@
 
   .ltm-shell-logo,
   .ltm-shell-action {
-    background: var(--ltm-shell-surface-muted-bg);
-    border-color: var(--ltm-shell-surface-border);
+    background: var(--panel-sunken-fill);
+    border-color: var(--edge);
   }
 
   .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-nav-group + .ltm-sidebar-nav-group {
     margin-top: 1rem;
     padding-top: 0.75rem;
-    border-top: 1px solid var(--ltm-shell-divider-group);
+    border-top: 1px solid var(--divider-group);
   }
 
   .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions {
@@ -1473,7 +1261,7 @@
 
   .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions-group {
     padding-top: 0.75rem;
-    border-top: 1px solid var(--ltm-shell-divider-group);
+    border-top: 1px solid var(--divider-group);
   }
 
   .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions-group + .ltm-sidebar-actions-group {

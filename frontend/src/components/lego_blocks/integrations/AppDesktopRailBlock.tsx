@@ -59,7 +59,7 @@ export default function AppDesktopRailBlock({
     <>
     {!compactNav && (
       <aside
-        className={`ltm-shell-sidebar ltm-shell-nav-surface ltm-sidebar-collapsed hidden w-16 shrink-0 lg:block ${railEditMode ? 'ltm-rail-edit-mode' : ''}`}
+        className={`ltm-shell-sidebar ltm-window-part ltm-shell-nav-surface ltm-sidebar-collapsed hidden w-16 shrink-0 lg:block ${railEditMode ? 'ltm-rail-edit-mode' : ''}`}
         data-ltm-nav-region="rail"
         onClick={() => {
           // Click anywhere in the rail finishes edit mode — except the

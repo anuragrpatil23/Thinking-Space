@@ -7,6 +7,7 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /**
  * Home's stand-in for the AI activity card on a phone: today's date and one
@@ -23,6 +24,7 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
   const activity = useAiActivityBlock('7d')
   const { day, ordinal, month } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
 
   // The last seven days as bars: height is the day's tracked time, color is
   // the project that took most of it. The same two facts the full page's day
@@ -105,7 +107,7 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
                 style={{
                   // A stub for an empty day, so the week still reads as seven.
                   height: d.ms > 0 ? `${Math.max(12, d.share * 100)}%` : 4,
-                  background: d.top ? getProjectColor(d.top, isDark).stroke : 'rgba(148,163,184,0.35)',
+                  background: d.top ? getProjectColor(d.top, isDark).stroke : chart.nothing,
                   // Today at full strength, the days before it stepped back.
                   opacity: i === week.length - 1 ? 1 : 0.5,
                 }}

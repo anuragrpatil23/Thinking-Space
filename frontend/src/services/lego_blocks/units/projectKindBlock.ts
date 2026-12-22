@@ -24,6 +24,8 @@
 
 /** Unset ('') is distinct from `other`: it means nobody has classified this
  *  project yet, which the settings UI surfaces and the fold treats as `other`. */
+import { CHART_KINDS_BLOCK, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+
 export type ProjectKindBlock =
   | ''
   | 'thinking'
@@ -61,37 +63,37 @@ export const PROJECT_KIND_META_BLOCK: Record<
     kind: 'thinking',
     label: 'Thinking',
     hint: 'Work where the point is to arrive somewhere you were not.',
-    stroke: 'rgb(59,130,246)',
-    strokeDark: 'rgb(96,165,250)',
+    stroke: rgbBlock(CHART_KINDS_BLOCK.thinking.light),
+    strokeDark: rgbBlock(CHART_KINDS_BLOCK.thinking.dark),
   },
   building: {
     kind: 'building',
     label: 'Building',
     hint: 'Making the tools and systems that the thinking runs on.',
     // The project palette's amber — the yellow the strip showed building in.
-    stroke: 'rgb(251,191,36)',
-    strokeDark: 'rgb(251,191,36)',
+    stroke: rgbBlock(CHART_KINDS_BLOCK.building.light),
+    strokeDark: rgbBlock(CHART_KINDS_BLOCK.building.dark),
   },
   maintenance: {
     kind: 'maintenance',
     label: 'Maintenance',
     hint: 'The job, and anything else that has to keep running.',
-    stroke: 'rgb(100,116,139)',
-    strokeDark: 'rgb(148,163,184)',
+    stroke: rgbBlock(CHART_KINDS_BLOCK.maintenance.light),
+    strokeDark: rgbBlock(CHART_KINDS_BLOCK.maintenance.dark),
   },
   conditioning: {
     kind: 'conditioning',
     label: 'Conditioning',
     hint: 'Reading and input that keeps judgement sharp. Rarely visible here.',
-    stroke: 'rgb(139,92,246)',
-    strokeDark: 'rgb(167,139,250)',
+    stroke: rgbBlock(CHART_KINDS_BLOCK.conditioning.light),
+    strokeDark: rgbBlock(CHART_KINDS_BLOCK.conditioning.dark),
   },
   other: {
     kind: 'other',
     label: 'Other',
     hint: 'Everything that does not belong to the four above.',
-    stroke: 'rgb(16,185,129)',
-    strokeDark: 'rgb(52,211,153)',
+    stroke: rgbBlock(CHART_KINDS_BLOCK.other.light),
+    strokeDark: rgbBlock(CHART_KINDS_BLOCK.other.dark),
   },
 }
 

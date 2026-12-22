@@ -21,6 +21,7 @@ import {
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { cn } from '@/lib/utils'
 import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 // The Trend section's default view: one row per day, sessions placed on the
 // clock (12a → 12a). The same language as the day card's single-day timeline
@@ -40,8 +41,6 @@ const SCROLL_VIEW_PX = 448
 const ROW_GAP_PX = 6
 const ROW_OVERSCAN = 40
 
-/** Plan usage's axis-tick grey, so both charts' labels read as one set. */
-const AXIS_TEXT = 'rgba(148,163,184,0.7)'
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 /** Faint guides at the user's day markers (hours, fractional for :15 etc.).
  *  Fixed for now; the natural home is the thinking-window setting. */
@@ -110,6 +109,7 @@ export default function AiActivityTimeOfDayChartBlock({
   onSelectDate,
 }: Props) {
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const sortedDays = useMemo(() => [...days].sort(), [days])
   const segmentsByDay = useMemo(
     () => timeOfDaySegmentsBlock(sortedDays, chains.flatMap(c => c.sessions), filterProject),
@@ -257,7 +257,7 @@ export default function AiActivityTimeOfDayChartBlock({
                   'w-12 shrink-0 text-right text-micro tabular-nums',
                   selected && 'font-medium text-foreground',
                 )}
-                style={selected ? undefined : { color: AXIS_TEXT }}
+                style={selected ? undefined : { color: chart.axis }}
               >
                 {showEveryLabel || isMonday || i === 0 ? fmtRowDay(day, crossesMonth) : ''}
               </span>
@@ -331,7 +331,7 @@ export default function AiActivityTimeOfDayChartBlock({
               </span>
               {/* Left-aligned: the total reads as the end of its row, next to the plot,
                   not as a column pinned to the card edge. */}
-              <span className="ml-2 w-14 shrink-0 text-left text-micro tabular-nums" style={{ color: AXIS_TEXT }}>
+              <span className="ml-2 w-14 shrink-0 text-left text-micro tabular-nums" style={{ color: chart.axis }}>
                 {dayMin >= 1 ? fmtApproxMin(dayMin) : ''}
               </span>
             </button>
@@ -346,7 +346,7 @@ export default function AiActivityTimeOfDayChartBlock({
             <span
               key={h}
               className="absolute -translate-x-1/2 text-micro tabular-nums"
-              style={{ left: `${(h / 24) * 100}%`, color: AXIS_TEXT }}
+              style={{ left: `${(h / 24) * 100}%`, color: chart.axis }}
             >
               {fmtHourTick(h)}
             </span>

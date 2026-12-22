@@ -19,7 +19,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
         /* The icon's slot. A folder row's gap is 4px tighter than a file's; the
            margin evens it, so the names of one numbered list line up. */
         'ltm-explorer-number relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center',
-        'text-[rgb(97,96,96)] dark:text-[rgb(150,150,154)]',
+        'text-[color:var(--explorer-number)]',
         !isFile && 'ltm-explorer-folder-icon mr-1',
       )}
     >
@@ -35,7 +35,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
           /* Centred on the folder's front panel, which sits lower when open. */
           isFile ? 'text-mini' : kind === 'folder-open' ? 'top-[2.5px] text-mini' : 'top-px text-mini',
           /* 4.5:1 on its disc in every theme (tests/themeContrast.test.ts). */
-          !isFile ? 'text-white dark:text-background' : selected ? 'text-selected-accent-digit' : 'text-foreground/80',
+          !isFile ? 'text-[color:var(--explorer-number-digit)]' : selected ? 'text-selected-accent-digit' : 'text-foreground/80',
         )}
       >
         {value}

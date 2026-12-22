@@ -32,6 +32,7 @@ export default function AppTopBarBlock({
   leftAlignedSidebarChromeButtons,
   navigationHistory,
   needsVaultSetup,
+  onFrame,
   openCommandPalette,
   phoneMode,
   refreshRunning,
@@ -71,6 +72,8 @@ export default function AppTopBarBlock({
   leftAlignedSidebarChromeButtons: SidebarChromeButtonConfig[]
   navigationHistory: WorkspaceTabHistoryBlockApi
   needsVaultSetup: boolean
+  /** It lies on the window's frame (the Mac app, a wide browser window), not on the page. */
+  onFrame: boolean
   openCommandPalette: () => void
   phoneMode: boolean
   refreshRunning: boolean
@@ -95,7 +98,7 @@ export default function AppTopBarBlock({
   return (
     <>
     {!useNativeTopChrome && (
-    <header className="ltm-shell-top-chrome ltm-shell-motion-chrome relative">
+    <header className={`ltm-shell-top-chrome ltm-shell-motion-chrome relative ${onFrame ? 'ltm-window-part' : ''}`}>
       <div
         className={`absolute left-0 top-0 z-20 flex h-full items-center justify-start [-webkit-app-region:drag] ${
           iPhoneMode ? 'pl-2' : 'pl-0.5'
