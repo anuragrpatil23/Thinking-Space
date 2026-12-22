@@ -50,6 +50,11 @@ export async function checkSwap(opts, { openSession }) {
         layers: stage ? [...stage.children].filter(seen).map((el) => el.getAttribute('data-ltm-kept-place') || el.firstElementChild?.className?.toString().slice(0, 40) || el.tagName) : [],
         frames: [...document.querySelectorAll('iframe, webview')].filter((el) => !el.closest('[aria-hidden="true"]') ? false : seen(el)).length,
         top: main ? Math.round(main.scrollTop) : null,
+        // What the shell's own rules give the place in front: main's top inset, its snap, and
+        // where the page's title sits (under the clock when the inset is gone).
+        inset: main ? getComputedStyle(main).paddingTop : null,
+        snap: main ? getComputedStyle(main).scrollSnapType : null,
+        title: (() => { const h = [...document.querySelectorAll('main h1')].find(seen); return h ? Math.round(h.getBoundingClientRect().top) : null })(),
       })
       const out = [{ at: 0, ...look() }]
       const link = document.querySelector(`[data-ltm-nav-region="rail"] a[href="${href}"]`)
