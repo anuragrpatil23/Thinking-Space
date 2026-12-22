@@ -144,6 +144,21 @@ describe('a story whose page is a check', () => {
     expect(page()).not.toBeNull()
   })
 
+  it('opens each story\'s text at its top, wherever the last one was left', () => {
+    rememberSiteCheckBlock(SITE)
+    const view = show(item('a'))
+    const text = () => document.querySelector('article')!.parentElement!
+    text().scrollTop = 400
+    view.rerender(story(item('a', { important: true })))
+    expect(text().scrollTop).toBe(400) // the same story keeps its place
+    view.rerender(story(item('b')))
+    expect(text().scrollTop).toBe(0)
+    const scrollBy = vi.fn()
+    text().scrollBy = scrollBy
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(scrollBy).toHaveBeenCalled() // and the arrow keys move the new one
+  })
+
   it('opens in the browser when asked', () => {
     rememberSiteCheckBlock(SITE)
     show(item('a'))

@@ -547,7 +547,7 @@ export default function RssArticleViewBlock({
               )}
             </div>
             {aiOpen && more && (
-              <ul className="mt-1.5 max-h-[30vh] list-disc space-y-1 overflow-y-auto pl-4 marker:text-tone-violet-vivid">
+              <ul key={item.id} className="mt-1.5 max-h-[30vh] list-disc space-y-1 overflow-y-auto pl-4 marker:text-tone-violet-vivid">
                 {points.map(point => <li key={point}>{point}</li>)}
               </ul>
             )}
@@ -568,7 +568,8 @@ export default function RssArticleViewBlock({
           <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
         {textShown && !preparing ? (
-          <CachedArticleTextBlock item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
+          // Made anew for each story, so it opens at its top and not where the last one was left
+          <CachedArticleTextBlock key={item.id} item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
         ) : preparing ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
