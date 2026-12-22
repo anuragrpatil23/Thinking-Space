@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { FileText, FolderOpen, Save, Settings2, X } from 'lucide-react'
+import { FileText, FolderOpen, Save, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -357,7 +357,7 @@ function GoogleDocDocumentBlock({
                     showSettings ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >
-                  <Settings2 className="h-3.5 w-3.5" />
+                  <APP_ICONS.options className="h-3.5 w-3.5" />
                   Settings
                 </button>
                 <button

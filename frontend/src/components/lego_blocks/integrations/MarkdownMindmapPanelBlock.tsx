@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Save, Settings2, X } from 'lucide-react'
+import { Save, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -211,7 +211,7 @@ export default function MarkdownMindmapPanelBlock({
             onClick={() => setMindmapSettingsOpen(prev => !prev)}
             className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
           >
-            <Settings2 className="h-3.5 w-3.5" />
+            <APP_ICONS.options className="h-3.5 w-3.5" />
             {mindmapSettingsOpen ? 'Hide settings' : 'Show settings'}
           </button>
           <InlineEditorBlock
