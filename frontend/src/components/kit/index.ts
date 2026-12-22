@@ -214,7 +214,7 @@ export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSe
 export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
 export type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
-export { coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
+export { coordinateWordsBlock, coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
 export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
 export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'

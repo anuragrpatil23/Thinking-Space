@@ -3,6 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { planClaudeSessionStartBlock } from '../electron/src/lego_blocks/claudeSessionStartBlock'
+import { coordinateWordsBlock } from '../electron/src/lego_blocks/claudeSessionStartTypesBlock'
 
 // The rule under test (docs/contracts/SECURITY.md): a page picks a project and
 // a number; the folder, the name and the first message are made here.
@@ -30,6 +31,13 @@ describe('what a new session is started with', () => {
     expect(made.words).toContain('thinkspc skill get --name threads')
     expect(plan({ kind: 'coordinate', project: 'my-app', share: 10 }).words).toContain('at most 10% of this week')
     expect(plan({ kind: 'coordinate', project: 'the app', topic: 7 }).words).toContain('take on topic 7')
+  })
+
+  it('has the same words for a session that is open already, under its own name', () => {
+    const words = coordinateWordsBlock({ project: 'my-app', name: 'w-one', topic: 7 })
+    expect(words).toBe(plan({ kind: 'coordinate', project: 'my-app', topic: 7 }).words.replace('my-app-coordinator', 'w-one'))
+    // Pasted into a terminal, a second line would be sent apart from the first.
+    expect(words).not.toContain('\n')
   })
 
   it('works on one topic under a worker\'s name', () => {
