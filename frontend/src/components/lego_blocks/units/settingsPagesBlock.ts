@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  AppWindow, BookOpen, HardDrive, Eye, Info, KeyRound, PanelLeft, Sparkles, UserRound, Wrench,
+  AppWindow, BookOpen, HardDrive, Eye, Info, KeyRound, PanelLeft, Shapes, Sparkles, UserRound, Wrench,
 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -26,6 +26,7 @@ export type SettingsPageId =
   | 'folder'
   | 'advanced'
   | 'about'
+  | 'example_tabs'
 
 export type SettingsPageRefBlock = SettingsPageId | `tab:${string}`
 
@@ -81,6 +82,12 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
   },
 ]
 
+/** The last of "Your tabs", after the person's own. It is not in the groups above because that one is put together from the tabs. */
+export const EXAMPLE_TABS_PAGE_BLOCK: SettingsPageBlock = {
+  id: 'example_tabs', label: 'Example tabs', icon: Shapes, tone: 'cyan',
+  description: 'Whole tabs to try, each on made-up files. Nothing is added until you press Try it.',
+}
+
 /** Old page ids (and old spellings) → the page their settings are on now. */
 const SETTINGS_PAGE_ALIASES_BLOCK: Record<string, SettingsPageId> = {
   theme: 'appearance',
@@ -100,6 +107,7 @@ const SETTINGS_PAGE_ALIASES_BLOCK: Record<string, SettingsPageId> = {
 
 const ALL_PAGE_IDS_BLOCK = new Set<string>([
   'profile',
+  EXAMPLE_TABS_PAGE_BLOCK.id,
   ...SETTINGS_PAGE_GROUPS_BLOCK.flatMap(group => group.pages.map(page => page.id)),
 ])
 
@@ -115,6 +123,7 @@ export function resolveSettingsPageBlock(requested: string | null | undefined): 
 
 export function findSettingsPageBlock(id: string): SettingsPageBlock | undefined {
   if (id === 'profile') return { id: 'profile', label: 'About you', icon: UserRound, tone: 'violet' }
+  if (id === EXAMPLE_TABS_PAGE_BLOCK.id) return EXAMPLE_TABS_PAGE_BLOCK
   for (const group of SETTINGS_PAGE_GROUPS_BLOCK) {
     const page = group.pages.find(candidate => candidate.id === id)
     if (page) return page
@@ -215,9 +224,9 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'advanced', label: 'Repair note properties', words: 'auto-heal yaml fields repair wiki links flags' },
   { page: 'advanced', label: 'Debug console', words: 'logs errors developer' },
   { page: 'advanced', label: 'Show console warnings', words: 'devtools logs debug' },
-  { page: 'advanced', label: 'Show example tabs', words: 'sample starter tabs personal tabs' },
   { page: 'advanced', label: 'Change the app itself', words: 'developer edit mode source build' },
   { page: 'advanced', label: 'Reset this device', words: 'clear cache sign out start over' },
+  { page: 'example_tabs', label: 'Build your own', words: 'personal tab make ai agent tracker dashboard guide starter' },
   { page: 'about', label: 'Version', words: 'versions about build electron' },
 ]
 

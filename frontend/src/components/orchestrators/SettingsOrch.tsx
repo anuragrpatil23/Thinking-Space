@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
-import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { EXAMPLE_TABS_BLOCK, PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
+import { SettingsExampleTabsSectionBlock } from '@/components/lego_blocks/integrations/SettingsExampleTabsSectionBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
@@ -34,6 +35,7 @@ import { HOME_PAGE_CHOICES_BLOCK } from '@/services/lego_blocks/units/homePageSe
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import {
   DEFAULT_SETTINGS_PAGE_BLOCK,
+  EXAMPLE_TABS_PAGE_BLOCK,
   SETTINGS_PAGE_GROUPS_BLOCK,
   findSettingsPageBlock,
   lightSettingsRowBlock,
@@ -80,6 +82,7 @@ const TAB_GROUPS: SidebarGroup[] = [
     heading: 'Your tabs',
     items: [
       ...PERSONAL_TABS_BLOCK.map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label, icon: tab.icon, tone: 'teal' as const })),
+      ...(EXAMPLE_TABS_BLOCK.length ? [EXAMPLE_TABS_PAGE_BLOCK] : []),
     ],
   },
   toSidebarGroup(SETTINGS_PAGE_GROUPS_BLOCK[SETTINGS_PAGE_GROUPS_BLOCK.length - 1]),
@@ -97,10 +100,13 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
   .filter(group => group.items.length > 0)
 
 /** Each personal tab's page is found by its name and what it is for. */
-const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = PERSONAL_TABS_BLOCK.flatMap(tab => [
-  { page: `tab:${tab.id}` as const, label: tab.label, words: `${tab.description ?? ''} name icon rename folders fetch sync background closed` },
-  ...(tab.accounts ? [{ page: 'accounts' as const, label: 'Used by your tabs', words: `${tab.label} ${tab.description ?? ''} key secret login password sign-in` }] : []),
-])
+const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = [
+  ...PERSONAL_TABS_BLOCK.flatMap(tab => [
+    { page: `tab:${tab.id}` as const, label: tab.label, words: `${tab.description ?? ''} name icon rename folders fetch sync background closed` },
+    ...(tab.accounts ? [{ page: 'accounts' as const, label: 'Used by your tabs', words: `${tab.label} ${tab.description ?? ''} key secret login password sign-in` }] : []),
+  ]),
+  ...EXAMPLE_TABS_BLOCK.map(tab => ({ page: 'example_tabs' as const, label: tab.label, words: `example sample try tab ${tab.example?.who ?? ''}` })),
+]
 
 const PAGE_LABELS = new Map<string, string>([['profile', 'About you'], ...VISIBLE_TAB_GROUPS.flatMap(group => group.items.map(item => [item.id, item.label] as [string, string]))])
 
@@ -287,6 +293,7 @@ export default function SettingsOrch({
           <ProjectsSettingsBlock />
         </>
       )}
+      {activeTab === 'example_tabs' && <SettingsExampleTabsSectionBlock />}
       {activeTab === 'space_profiles' && <WorkspaceProfilesSettingsBlock />}
       {activeTab === 'folder' && <SettingsVaultSectionBlock onRequestVaultSwitch={onRequestVaultSwitch} />}
       {activeTab === 'navigation' && <NavRailSettingsBlock />}

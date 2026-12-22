@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   /** Sites whose page was a "verify you are human" check, and when (siteCheckMemoryBlock). */
   siteChecks: 'ltm-site-checks',
   exampleTabsShown: 'ltm-example-tabs-shown',
+  /** 'waiting' on a new install until the example tabs were mentioned once (exampleTabsShownBlock). */
+  exampleTabsMention: 'ltm-example-tabs-mention',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',

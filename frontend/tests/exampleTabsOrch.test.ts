@@ -4,12 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
+// @vitest-environment jsdom
 // Trying an example and taking it away. What matters most is what is NOT deleted.
 
 const vault = vi.hoisted(() => ({ current: null as ReturnType<typeof import('./helpers/memoryVaultFsBlock')['createMemoryVaultFsBlock']> | null }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async importOriginal => ({ ...await importOriginal<object>(), getVaultFS: () => vault.current!.fs, isCapacitorNative: () => false }))
 
-const { deleteExampleFilesOrch, EXAMPLE_LIST_NAME_ORCH, readExampleFilesOrch, writeExampleFilesOrch } = await import('@/services/orchestrators/exampleTabsOrch')
+const { shownExampleTabsBlock } = await import('@/services/lego_blocks/units/exampleTabsShownBlock')
+const { deleteExampleFilesOrch, EXAMPLE_LIST_NAME_ORCH, readExampleFilesOrch, removeExampleTabOrch, tryExampleTabOrch, writeExampleFilesOrch } = await import('@/services/orchestrators/exampleTabsOrch')
 
 const FILES: ExampleFileBlock[] = [
   { path: 'plants/fern.md', fields: { title: 'Fern: a "big" one', every: 7, tags: ['a', 'b'], none: null }, body: 'Likes shade.' },
@@ -80,5 +82,42 @@ describe.each(readdirSync(root).filter(name => statSync(join(root, name)).isDire
     const { deleted, kept } = await deleteExampleFilesOrch(tab.example!)
     expect([deleted, kept]).toEqual([written, []])
     expect(paths()).toEqual(['notes/mine.md'])
+  })
+})
+
+describe('Try it, and Remove', () => {
+  beforeEach(() => { localStorage.clear() })
+
+  it('puts the tab on the rail with its files, and leaves nothing of either behind', async () => {
+    const before = paths()
+    expect(shownExampleTabsBlock()).toEqual([])
+    await tryExampleTabOrch('example-plants', example())
+    expect(shownExampleTabsBlock()).toEqual(['example-plants'])
+    expect(paths().length).toBe(before.length + 4)
+    expect(await removeExampleTabOrch('example-plants', example(), true)).toEqual({ deleted: 3, kept: [] })
+    expect(shownExampleTabsBlock()).toEqual([])
+    expect(paths()).toEqual(before)
+  })
+
+  it('keeps what the person changed, and hands it back the next time they try it', async () => {
+    await tryExampleTabOrch('example-plants', example())
+    await vault.current!.fs.write('Examples/Plants/plants/fern.md', 'my own words')
+    expect((await removeExampleTabOrch('example-plants', example(), true)).kept).toEqual(['Examples/Plants/plants/fern.md'])
+    await tryExampleTabOrch('example-plants', example())
+    expect(vault.current!.files.get('Examples/Plants/plants/fern.md')).toBe('my own words')
+    expect(vault.current!.files.has('Examples/Plants/log.csv')).toBe(true)
+  })
+
+  it('deletes no file when the person chose to keep them', async () => {
+    await tryExampleTabOrch('example-plants', example())
+    const all = paths()
+    await removeExampleTabOrch('example-plants', example(), false)
+    expect(paths()).toEqual(all)
+    expect(shownExampleTabsBlock()).toEqual([])
+  })
+
+  it('does not put a tab on the rail when its files could not be written', async () => {
+    await expect(tryExampleTabOrch('example-plants', example([{ path: '../outside.md', fields: {} }]))).rejects.toThrow()
+    expect(shownExampleTabsBlock()).toEqual([])
   })
 })

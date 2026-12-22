@@ -1,3 +1,4 @@
+import ExampleTabsMentionBlock from '@/components/lego_blocks/integrations/ExampleTabsMentionBlock'
 import HomeFlatOrch from '@/components/orchestrators/HomeFlatOrch'
 
 // Home is the flat (non-spatial) frame — the iOS/web presentation of the same
@@ -5,5 +6,5 @@ import HomeFlatOrch from '@/components/orchestrators/HomeFlatOrch'
 // instead (see App.tsx). The old bespoke dashboard composition was retired in
 // favor of this shared-content frame so the two homes stay in lockstep.
 export default function Home() {
-  return <HomeFlatOrch />
+  return <><HomeFlatOrch /><ExampleTabsMentionBlock /></>
 }

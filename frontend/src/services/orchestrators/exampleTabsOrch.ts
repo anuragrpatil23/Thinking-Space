@@ -1,6 +1,8 @@
 import { getVaultFS, isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
+import { setExampleTabShownBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
+import { toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 // Trying an example tab, and taking it away again.
 //
@@ -127,4 +129,17 @@ async function removeEmptyFolders(folder: string): Promise<boolean> {
   for (const name of folders) if (!(await removeEmptyFolders(`${folder}/${name.split('/').pop()}`))) empty = false
   if (!empty) return false
   return fs.delete(folder).then(() => true, () => false)
+}
+
+/** Try it: its made-up files, then its place on the side rail. In that order, so a tab never opens on nothing. */
+export async function tryExampleTabOrch(id: string, example: ExampleTabBlock, today = toTabDayBlock()): Promise<void> {
+  await writeExampleFilesOrch(example, today)
+  setExampleTabShownBlock(id, true)
+}
+
+/** Remove: off the side rail, and its untouched files too when the person said so. */
+export async function removeExampleTabOrch(id: string, example: ExampleTabBlock, withFiles: boolean): Promise<{ deleted: number; kept: string[] }> {
+  const result = withFiles ? await deleteExampleFilesOrch(example) : { deleted: 0, kept: [] }
+  setExampleTabShownBlock(id, false)
+  return result
 }
