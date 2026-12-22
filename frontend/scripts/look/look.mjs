@@ -7,7 +7,7 @@
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
-//   npm run look -- switch [--url URL] [--out FILE]   (times every switch between the rail's places, and counts the work)
+//   npm run look -- switch [--url URL] [--out FILE] [--extra FILE]   (times every switch between the rail's places, and counts the work)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
@@ -44,6 +44,7 @@ function parseArgs(argv) {
     else if (a === '--minutes') opts.minutes = Number(argv[++i])
     else if (a === '--census') opts.census = true
     else if (a === '--shots') opts.shots = resolve(argv[++i])
+    else if (a === '--extra') opts.extra = resolve(argv[++i])
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -128,6 +129,8 @@ async function openSession(opts) {
   try {
     await page.goto(`${base}/`)
     const files = makeFixtureVault(opts.vault)
+    // --extra FILE: more made-up files, a JSON object of path -> text (a tab's own data, kept out of this repo).
+    if (opts.extra) for (const [path, text] of Object.entries(JSON.parse(readFileSync(opts.extra, 'utf8')))) files.push({ path, text })
     const started = Date.now()
     await seedVault(page, files)
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
