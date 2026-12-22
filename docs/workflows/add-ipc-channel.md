@@ -2,6 +2,8 @@
 
 **Use when:** the renderer needs something only the main process can do (files outside the page, the network, the system).
 
+For one person's tab, this is not the way: that is an [engine](../personal-tabs/ENGINES.md), and it never edits the app.
+
 1. Implement the logic as `frontend/electron/src/lego_blocks/<domain>Block.ts`.
 2. Register in `frontend/electron/src/index.ts`:
    ```ts

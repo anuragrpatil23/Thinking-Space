@@ -1,9 +1,9 @@
 // ⚠ SECURITY-CRITICAL — stores the GitHub access token via safeStorage. Never
 // log it, return it to the renderer, or send it anywhere but api.github.com
 // (githubLinkedSourceBlock.ts to read linked repos, githubThreadsBlock.ts for
-// the issues of the person's own `threads` repository) and git's https fetches from github.com for the
-// research sync (sfresearchClusterSyncBlock.ts, approved 2026-12-10: passed in a
-// child's environment, never on a command line). The renderer can save or clear
+// the issues of the person's own `threads` repository), and to an engine built into this copy of the
+// app (engineToolsBlock.ts), which may pass it to git for github.com in a child's environment, never
+// on a command line. The renderer can save or clear
 // it and read back its last four characters, nothing more.
 //
 // Same shape as libraryCredentialStoreBlock.ts: one encrypted JSON envelope in

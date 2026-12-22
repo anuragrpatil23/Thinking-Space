@@ -178,6 +178,8 @@ _build_frontend() {
 _build_electron_main() {
   do_step "Electron compile" \
     bash -c "cd '$ELECTRON_DIR' && npx tsc"
+  do_step "Engines" \
+    bash -c "cd '$ELECTRON_DIR' && node ../scripts/bundle-engines.mjs"
 
   do_step "Native rebuild" \
     bash -c "cd '$ELECTRON_DIR' && npx electron-rebuild -f"
@@ -277,6 +279,8 @@ cmd_win_lite() {
   _build_frontend
   do_step "Electron compile (lite)" \
     bash -c "cd '$ELECTRON_DIR' && npx tsc"
+  do_step "Engines" \
+    bash -c "cd '$ELECTRON_DIR' && node ../scripts/bundle-engines.mjs"
   do_step "Package (lite)" \
     bash -c "cd '$ELECTRON_DIR' && npx electron-builder build --win --x64 --publish never -c.npmRebuild=false -c.nodeGypRebuild=false -c electron-builder.win-lite.config.cjs"
   echo ""

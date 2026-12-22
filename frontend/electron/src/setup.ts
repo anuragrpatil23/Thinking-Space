@@ -363,10 +363,11 @@ export class ElectronCapacitorApp {
     return this.windows.length;
   }
 
+  isAppWindow = (window: BrowserWindow): boolean => this.windows.includes(window); // not a hidden reader or printer
+
   getWindowContextForWebContents(targetContents: WebContents): AppWindowContextBlock | null {
     const targetWindow = BrowserWindow.fromWebContents(targetContents);
-    if (!targetWindow) return null;
-    return this.buildWindowContextBlock(targetWindow);
+    return targetWindow ? this.buildWindowContextBlock(targetWindow) : null;
   }
 
   getCustomURLScheme(): string {
@@ -376,8 +377,7 @@ export class ElectronCapacitorApp {
   /** Profile id owning a renderer's window; 'default' for anything untracked. */
   getProfileIdForWebContents(targetContents: WebContents): string {
     const targetWindow = BrowserWindow.fromWebContents(targetContents);
-    if (!targetWindow) return DEFAULT_PROFILE_ID_BLOCK;
-    return this.windowProfileIdById.get(targetWindow.id) ?? DEFAULT_PROFILE_ID_BLOCK;
+    return (targetWindow && this.windowProfileIdById.get(targetWindow.id)) ?? DEFAULT_PROFILE_ID_BLOCK;
   }
 
   /** App windows whose profile operates on the given vault root — used to

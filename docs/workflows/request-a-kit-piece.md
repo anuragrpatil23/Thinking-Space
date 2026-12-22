@@ -28,9 +28,10 @@ Then ask: **could a stranger use it by changing settings, not code?**
 ## 2. Do not wait for it
 
 If the tab can have its own small copy, build that first, marked on its first line
-(`// kit-candidate: a five-star rating input`), and finish the tab. If the need is something a
-tab may not do at all ([personal-tabs/README.md](../personal-tabs/README.md#what-a-tab-cannot-do)),
-leave that part out, say so plainly, and ask.
+(`// kit-candidate: a five-star rating input`), and finish the tab. If no page can do it, the
+tab may have an engine ([ENGINES.md](../personal-tabs/ENGINES.md)), if the person says yes to one;
+ask for the general half all the same. What a tab may not do at all
+([README.md](../personal-tabs/README.md#what-a-tab-cannot-do)), leave out, and say so plainly.
 
 ## 3. Has someone asked already?
 
@@ -86,7 +87,7 @@ is always one `git pull`.
 | What the piece touches | What to send |
 |---|---|
 | The screen, data already in the tab, or the network and files through what the kit already has | The need and the code |
-| The main process, a password or key, a program, files elsewhere, sending or deleting, a new dependency | The need only. Say what you would build; the owner decides the design first |
+| The main process (anything from an engine), a password or key, a program, files elsewhere, sending or deleting, a new dependency | The need only. Say what you would build; the owner decides the design first |
 
 The code is the tab's own `kit-candidate` file, cleaned up:
 

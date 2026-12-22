@@ -11,6 +11,7 @@ This folder is everything an agent needs to build one.
 | [DESIGN.md](DESIGN.md) | how to decide what goes on the page, and the checks before calling it done |
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
 | [STARTERS.md](STARTERS.md) | the working tabs to copy from |
+| [ENGINES.md](ENGINES.md) | the rare tab that needs more than a page can do: its own code in the app's main process, with the person's yes |
 | [TESTS.md](TESTS.md) | how a tab tests its own code, against real documents kept out of every repository |
 
 To build one, follow the skill: `.claude/skills/build-personal-tab/SKILL.md`. It is the step-by-step version of these files. An agent that cannot load skills reads that file directly.
@@ -125,7 +126,7 @@ Two things an artifact has that a tab does differently:
 
 ## What a tab cannot do
 
-- Run anything in the main process, read files outside the vault, or start programs.
+- Read files outside the vault, start programs, or run anything else in the main process, **unless it has an engine and the person said yes to it** ([ENGINES.md](ENGINES.md)). Look in the kit first; most tabs never need one.
 - Keep a secret on the phone or in a browser (desktop app only), or send one anywhere but the one site it was saved for ([SECURITY.md](../contracts/SECURITY.md)).
 - Run a timer in the background ([ENERGY.md](../contracts/ENERGY.md)).
 - Appear in the iPhone app's own rail yet: that list is fixed in the native code. On the iPhone a tab is reached from search until the rail is made to take them.
