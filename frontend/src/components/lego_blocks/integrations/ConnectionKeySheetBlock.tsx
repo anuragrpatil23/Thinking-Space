@@ -193,7 +193,7 @@ export function ConnectionKeySheetBlock({
         ? (
           <>
             <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
-            <Button type="button" size="sm" className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={working !== null} onClick={() => { void onRemove() }}>
+            <Button type="button" size="sm" className="bg-destructive-solid text-white hover:opacity-90" disabled={working !== null} onClick={() => { void onRemove() }}>
               {working === 'removing' ? 'Removing…' : 'Remove key'}
             </Button>
           </>
