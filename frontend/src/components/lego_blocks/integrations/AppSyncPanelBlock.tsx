@@ -54,8 +54,10 @@ export default function AppSyncPanelBlock({
     { key: 'sync-line', kind: 'note', ...appSyncStatusLineBlock(status) },
     { key: 'line-2', kind: 'separator' },
     { key: 'runs', label: 'AI engine and runs', onClick: () => setAiRunsOpen(true) },
-    { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
     { key: 'ai-line', kind: 'note', ...aiEngineLineBlock(aiEngineStatus) },
+    // The whole app's log, not the AI's: its own group, last.
+    { key: 'line-3', kind: 'separator' },
+    { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
   ]
   if (statusOpen) return <AppSyncStatusDialogBlock {...status} onRebuild={() => { void runSyncAction('rebuild') }} onClose={close} />
   return <ContextMenuBlock entries={entries} position={menuButtonRef} align="end" maxShare={0.6} onClose={() => { if (!toStatus.current) close() }} />
