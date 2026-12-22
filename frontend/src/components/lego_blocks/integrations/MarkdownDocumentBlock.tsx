@@ -263,6 +263,8 @@ function MarkdownTextDocumentRuntimeBlock({
   )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
+  // iPhone: the reading view's Contents/Mindmap strip is folded into the header row until asked for.
+  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false)
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
@@ -1792,7 +1794,8 @@ function MarkdownTextDocumentRuntimeBlock({
         // invisible around a white note frames it in white. The page runs to
         // the pane's edges instead (the pane clips its rounded corners) and
         // the header alone keeps the inset.
-        htmlRunsToEdges ? (besideSidebar ? 'py-0 pl-2 pr-0' : 'p-0') : 'p-2',
+        // The phone's header sits right under the status bar, as a navigation bar does.
+        htmlRunsToEdges ? (besideSidebar ? 'py-0 pl-2 pr-0' : 'p-0') : isIosPhone ? 'px-2 pb-2 pt-0' : 'p-2',
         className,
       )}
       data-prevent-sheet-escape={isEditing ? 'true' : undefined}
@@ -1883,6 +1886,8 @@ function MarkdownTextDocumentRuntimeBlock({
             meta={meta}
             onClose={onClose}
             onOpenAsNotebook={onOpenAsNotebook}
+            phoneContentsOpen={phoneContentsOpen}
+            onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
             path={path}
             renameError={renameError}
             renaming={renaming}
@@ -1956,6 +1961,7 @@ function MarkdownTextDocumentRuntimeBlock({
               hideTopBarInView={hideTopBarInView}
               isHeaderHidden={isHeaderHidden}
               isIosPhone={isIosPhone}
+              phoneStripFolded={isIosPhone && !phoneContentsOpen}
               isLinkedDocument={isLinkedDocument}
               markdownComponents={markdownComponents}
               markdownRehypePlugins={markdownRehypePlugins}

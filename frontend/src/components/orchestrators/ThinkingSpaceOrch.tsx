@@ -1075,7 +1075,8 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           onOpenPathForEdit={handleInlineOpenPathForEdit}
           onOpenAsNotebook={openRuledNotebookView}
           onClose={handleInlineDocumentClose}
-          showCloseButton
+          // On the iPhone the dock's back closes the note (a native pop); an X would say it twice.
+          showCloseButton={!(isCapacitorNative() && isIPhoneIosSurface)}
           className="h-full min-h-0"
           topBarHidden={inlineDocHeaderHidden}
           besideSidebar={showInlineSidebar && !explorerCollapsed}
