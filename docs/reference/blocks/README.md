@@ -36,6 +36,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [reading-attention.md](reading-attention.md) | touching how the app decides what the person is reading or working on, and for how long |
 | [reading-marks-ink-and-position.md](reading-marks-ink-and-position.md) | touching highlights, Apple Pencil capture, PDF annotations, or where a reader resumes |
 | [rss-feeds.md](rss-feeds.md) | touching the feed store, article state, the merged views, or scroll position in the RSS reader |
+| [themes.md](themes.md) | making or changing a theme, choosing which surface colour to use, or touching the colours of charts, the heatmap or the graph |
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, the vault graph, or linked code folders |
