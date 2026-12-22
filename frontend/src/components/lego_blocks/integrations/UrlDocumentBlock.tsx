@@ -462,7 +462,7 @@ function UrlDocumentBlock({
   }
 
   const barButton = cn('shrink-0 text-muted-foreground', roomy
-    ? cn('inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING_CLASS_BLOCK)
+    ? cn('inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING_CLASS_BLOCK)
     : 'rounded-md p-1 hover:bg-muted/80 hover:text-foreground')
   const barIcon = roomy ? 'h-4 w-4' : 'h-3.5 w-3.5'
 
@@ -470,7 +470,7 @@ function UrlDocumentBlock({
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
       {/* URL bar */}
       {!hideHeader && (
-        <div className={cn('ts-doc-header flex shrink-0 items-center', roomy ? 'h-11 gap-0.5 pl-4 pr-3' : 'gap-2 border-b border-border/50 px-4 py-2')}>
+        <div className={cn('ts-doc-header flex shrink-0 items-center', roomy ? 'h-9 gap-0.5 pl-4 pr-3' : 'gap-2 border-b border-border/50 px-4 py-2')}>
           {isElectronRuntime && (
             <button
               type="button"
