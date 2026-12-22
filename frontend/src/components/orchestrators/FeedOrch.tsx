@@ -8,6 +8,7 @@ import { FeedThemeDigestViewBlock } from '@/components/lego_blocks/integrations/
 import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
 import { useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { useNativeDetailScreenBlock } from '@/components/lego_blocks/hooks/shared/useNativeDetailScreenBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { loadRssItemByIdOrch, readRssFeedPreferencesOrch } from '@/services/orchestrators/rssFeedOrch'
 import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -37,6 +38,11 @@ export default function FeedOrch() {
   const [article, setArticle] = useState<OpenArticleBlock | null>(null)
   const [digest, setDigest] = useState<RssThemeDigestEntryBlock | null>(null)
   const [nav, setNav] = useState<RssArticleNavStateBlock | null>(null)
+  // On the iPhone an open article or digest is a step of the phone's navigation:
+  // Back closes it. The reader has no close button there, so without the step
+  // an open article could not be left.
+  const articleScreen = useNativeDetailScreenBlock({ route: '/feed', shown: phone && article !== null, onBack: () => setArticle(null), seed: digest === null })
+  const digestScreen = useNativeDetailScreenBlock({ route: '/feed', shown: phone && digest !== null, onBack: () => setDigest(null) })
 
   const [searchParams, setSearchParams] = useSearchParams()
   const itemFromRoute = searchParams.get('rss')
@@ -50,29 +56,33 @@ export default function FeedOrch() {
         next.delete('rss')
         return next
       }, { replace: true })
-      if (item) setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: prefs.presetTags, tagColors: prefs.tagColors })
+      if (item) articleScreen.open(() => setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: prefs.presetTags, tagColors: prefs.tagColors }))
     })
     return () => { live = false }
-  }, [itemFromRoute, setSearchParams])
+  }, [itemFromRoute, setSearchParams, articleScreen])
 
   const openArticle = useCallback((item: RssFeedItemBlock, onItemUpdate: (updated: RssFeedItemBlock) => void, onItemRemove: () => void, presetTags: string[], tagColors: Record<string, string>) => {
-    setDigest(null)
-    setArticle({ item, onItemUpdate, onItemRemove, presetTags, tagColors })
-  }, [])
+    articleScreen.open(() => {
+      setDigest(null)
+      setArticle({ item, onItemUpdate, onItemRemove, presetTags, tagColors })
+    })
+  }, [articleScreen])
   const openDigest = useCallback((entry: RssThemeDigestEntryBlock) => {
-    setArticle(null)
-    setDigest(entry)
-  }, [])
+    digestScreen.open(() => {
+      setArticle(null)
+      setDigest(entry)
+    })
+  }, [digestScreen])
   // The digest stays under an article opened from it, so closing the article returns to it
   const openFromDigest = useCallback((item: RssFeedItemBlock) => {
-    setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: preferences?.presetTags ?? [], tagColors: preferences?.tagColors ?? {} })
-  }, [preferences])
+    articleScreen.open(() => setArticle({ item, onItemUpdate: NOTHING, onItemRemove: NOTHING, presetTags: preferences?.presetTags ?? [], tagColors: preferences?.tagColors ?? {} }))
+  }, [preferences, articleScreen])
 
   const reader = article ? (
     // Not keyed by article: the reader stays mounted, so stepping to the next one is immediate
     <RssArticleViewBlock
       item={article.item}
-      onClose={() => setArticle(null)}
+      onClose={articleScreen.close}
       onItemUpdate={(updated) => {
         setArticle(prev => (prev ? { ...prev, item: updated } : null))
         article.onItemUpdate(updated)
@@ -89,7 +99,7 @@ export default function FeedOrch() {
       sourceLabel={feeds.find(f => f.feedId === article.item.feedId)?.feedTitle}
     />
   ) : digest ? (
-    <FeedThemeDigestViewBlock entry={digest} feeds={feeds} onOpenItem={openFromDigest} onClose={() => setDigest(null)} />
+    <FeedThemeDigestViewBlock entry={digest} feeds={feeds} onOpenItem={openFromDigest} onClose={digestScreen.close} />
   ) : null
 
   // On a phone the open article is the next screen
