@@ -38,7 +38,6 @@ const MOVING: Record<string, string> = {
   'src/components/lego_blocks/integrations/SettingsMoonSceneSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/lego_blocks/integrations/SettingsRssSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/lego_blocks/integrations/SettingsSchedulerSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/SettingsThemeSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/lego_blocks/integrations/SettingsWebSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/orchestrators/AiSettingsOrch.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/personal_extension/thinkingspace-personal/siResearchSettings.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',

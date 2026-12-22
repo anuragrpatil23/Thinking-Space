@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
 import {
@@ -133,16 +134,17 @@ export default function SettingsAppearanceSectionBlock({
               ))}
               <label
                 title="Another colour"
-                className={cn(dot, 'relative flex cursor-pointer items-center justify-center text-muted-foreground ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
+                className={cn(dot, 'relative flex items-center justify-center text-muted-foreground ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
                 style={customPicked ? { background: selectionColor } : undefined}
               >
                 {!customPicked && <Plus className="h-3.5 w-3.5" aria-hidden />}
-                <input
+                {/* The shared colour well, laid over the dot unseen: the dot is what shows. */}
+                <InputBlock
                   type="color"
                   aria-label="Another colour"
                   value={selectionColor}
                   onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  className="absolute inset-0 h-full w-full opacity-0"
                 />
               </label>
             </div>
@@ -155,11 +157,11 @@ export default function SettingsAppearanceSectionBlock({
           label="Write dates and numbers"
           description={`${regionExample || 'As this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
           control={(
-            <select
+            <NativeSelectBlock
               id="ltm-settings-region-format-select"
               value={regionFormat}
               onChange={(event) => { setRegionFormatBlock(event.target.value); setRegionFormatState(event.target.value) }}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
+              className="min-w-[140px]"
               aria-label="Dates and numbers"
             >
               {REGION_FORMAT_CHOICES_BLOCK.map((option) => (
@@ -167,7 +169,7 @@ export default function SettingsAppearanceSectionBlock({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </NativeSelectBlock>
           )}
         />
       </SettingsGroupBlock>
