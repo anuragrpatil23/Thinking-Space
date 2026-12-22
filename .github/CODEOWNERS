@@ -8,6 +8,11 @@
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
+/frontend/electron/src/lego_blocks/aiKeysCoreBlock.ts                @anuragrpatil23
+/frontend/electron/src/lego_blocks/aiKeysStoreBlock.ts               @anuragrpatil23
+/frontend/electron/src/lego_blocks/aiKeysIpcBlock.ts                 @anuragrpatil23
+/frontend/electron/src/lego_blocks/aiMachineSignInBlock.ts           @anuragrpatil23
+/frontend/ios/App/App/SecretStorePlugin.swift                        @anuragrpatil23
 /frontend/electron/src/lego_blocks/enginesBlock.ts                   @anuragrpatil23
 /frontend/electron/src/lego_blocks/enginesIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/engineToolsBlock.ts               @anuragrpatil23

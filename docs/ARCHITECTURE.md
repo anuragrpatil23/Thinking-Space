@@ -95,6 +95,8 @@ personal tab may draw its own view of the same notes.
 ### AI chat (user-facing)
 `aiChatBlock.ts` + `chatOrch.ts`. Providers include Anthropic, OpenAI-compatible local servers,
 and `claude -p` CLI passthrough (`claudeCli:chat` IPC) so Pro-plan users aren't double-billed.
+The keys are held outside the page: main signs and sends each request on the Mac, the Keychain keeps them on iOS
+([SECURITY.md](contracts/SECURITY.md), "The AI keys").
 User chat **never** goes through the intelligence subsystem.
 
 ### Intelligence subsystem (internal AI tasks)
