@@ -859,7 +859,7 @@ function CardBlock({
             <NativeSelectBlock
               value={sectionKey ?? ''}
               onChange={event => onSection(event.target.value)}
-              className="border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
+              className="h-6 rounded-sm border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
             >
               {!sectionKey && <option value="">Pick a section…</option>}
               {sections.map(entry => (

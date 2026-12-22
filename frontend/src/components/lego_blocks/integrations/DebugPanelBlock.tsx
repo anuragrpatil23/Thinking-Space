@@ -400,7 +400,7 @@ function FrameRecorderSection() {
           onChange={e => setLabel(e.target.value)}
           placeholder="what are you doing?"
           disabled={recording}
-          className="min-w-0 flex-1 px-2 py-1 text-caption"
+          className="h-7 min-w-0 flex-1 px-2 py-1 text-caption"
         />
         <button
           type="button"

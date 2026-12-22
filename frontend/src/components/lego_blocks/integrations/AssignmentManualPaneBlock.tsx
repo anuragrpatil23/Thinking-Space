@@ -601,7 +601,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                   <NativeSelectBlock
                     value={draftSection}
                     onChange={event => setDraftSection(event.target.value)}
-                    className="border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
+                    className="h-6 rounded-sm border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
                   >
                     {sections.map(entry => (
                       <option key={entry.key} value={entry.key}>{entry.title}</option>
@@ -622,7 +622,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                       value={taskQuery}
                       onChange={event => setTaskQuery(event.target.value)}
                       placeholder="Did a task feed this? Search the ones nothing has answered…"
-                      className="w-full px-2.5 py-1 text-xs"
+                      className="h-7 w-full px-2.5 py-1 text-xs"
                     />
                   </div>
                   {taskQuery.trim() && (
