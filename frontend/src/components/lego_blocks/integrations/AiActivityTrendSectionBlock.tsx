@@ -62,6 +62,7 @@ export default function AiActivityTrendSectionBlock({
 
   return (
     <div
+      data-ltm-ai-activity-trend=""
       onContextMenu={e => {
         e.preventDefault()
         // The canvas this panel can sit on has its own context menu.

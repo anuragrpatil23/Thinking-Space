@@ -36,6 +36,8 @@ export function installSwitchProbe() {
         const [f, prev, at, parentRan] = stack.pop()
         let ran = parentRan
         let region = at
+        // A page's own sections (the AI activity page's PanelSection) count under their heading.
+        if (f.tag === 0 && f.type && f.type.name === 'PanelSection' && f.memoizedProps) region = typeof f.memoizedProps.title === 'string' ? f.memoizedProps.title : 'Days'
         if (f.tag === 5 && f.memoizedProps) {
           const pr = f.memoizedProps
           if (pr['aria-hidden'] === true && at === 'main') region = 'hidden'
