@@ -115,7 +115,7 @@ for example as `Documents/LookVault`. Then, with the app stopped, set two keys i
 (`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table
 `ItemTable`, values UTF-16LE): `ltm-vault-root` = `LookVault`, a path relative to Documents. Then set
 `ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md`. Only a
-build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Launch with `xcrun simctl launch`
+build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Such a build also runs `ltm-look-steps`, a JSON list of what a finger would do (`wait`, `scroll` the shell's main, `go` to an address as a tile does), and writes what the shell looked like after each to `ltm-look-result` (`lookStepsBlock.ts`): read it from the same database once the app is stopped. Launch with `xcrun simctl launch`
 and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
 `ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.
 
