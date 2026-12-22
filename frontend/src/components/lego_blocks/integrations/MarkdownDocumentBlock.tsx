@@ -40,19 +40,15 @@ import {
 } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
 import {
-  getAbsolutePathForClipboardOrch,
   getOpenInSystemLabelOrch,
-  openFileInNewTabOrch,
-  openFileInNewWindowOrch,
-  openVaultPathWithDefaultAppOrch,
   openVaultPathInSystemOrch,
   renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
-import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
@@ -69,7 +65,6 @@ import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadable
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { cn } from '@/lib/utils'
 import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
@@ -263,8 +258,7 @@ function MarkdownTextDocumentRuntimeBlock({
   )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
-  // iPhone: the reading view's Contents/Mindmap strip is folded into the header row until asked for.
-  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false)
+  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false) // iPhone: the Contents strip waits behind a header button
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
@@ -1719,57 +1713,7 @@ function MarkdownTextDocumentRuntimeBlock({
     })
   }, [canOpenInSystem, path])
 
-  const headerMenuEntries = useMemo<ContextMenuEntryBlock[]>(() => [
-    {
-      key: 'open-obsidian',
-      label: 'Open in Obsidian',
-      onClick: () => { window.location.assign(obsidianUrl) },
-    },
-    {
-      key: 'open-system',
-      label: `Open in ${openInSystemButtonLabel}`,
-      disabled: !canOpenInSystem,
-      onClick: handleOpenInSystem,
-    },
-    {
-      key: 'open-default-app',
-      label: 'Open With Default App',
-      disabled: !canOpenInSystem,
-      onClick: () => {
-        setNavigationError(null)
-        void openVaultPathWithDefaultAppOrch(path).catch((err) => {
-          setNavigationError(err instanceof Error ? err.message : 'Failed to open file in default app')
-        })
-      },
-    },
-    { key: 'sep-open', kind: 'separator' },
-    {
-      key: 'open-tab',
-      label: 'Open in New Tab',
-      onClick: () => { openFileInNewTabOrch(path) },
-    },
-    // A phone has one window.
-    ...(isIosPhone ? [] : [{
-      key: 'open-window',
-      label: 'Open in New Window',
-      onClick: () => { openFileInNewWindowOrch(path) },
-    }]),
-    { key: 'sep-copy', kind: 'separator' },
-    {
-      key: 'copy-abs',
-      label: 'Copy Absolute Path',
-      disabled: getAbsolutePathForClipboardOrch(path) === null,
-      onClick: () => {
-        const absolute = getAbsolutePathForClipboardOrch(path)
-        if (absolute) void navigator.clipboard.writeText(absolute)
-      },
-    },
-    {
-      key: 'copy-rel',
-      label: 'Copy Relative Path',
-      onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
-    },
-  ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path, isIosPhone])
+  const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, isIosPhone, setNavigationError })
 
   if (!active) {
     return <div className={cn('h-full min-h-0 bg-card', className)} aria-hidden="true" />
@@ -1794,8 +1738,7 @@ function MarkdownTextDocumentRuntimeBlock({
         // invisible around a white note frames it in white. The page runs to
         // the pane's edges instead (the pane clips its rounded corners) and
         // the header alone keeps the inset.
-        // The phone's header sits right under the status bar, as a navigation bar does.
-        htmlRunsToEdges ? (besideSidebar ? 'py-0 pl-2 pr-0' : 'p-0') : isIosPhone ? 'px-2 pb-2 pt-0' : 'p-2',
+        htmlRunsToEdges ? (besideSidebar ? 'py-0 pl-2 pr-0' : 'p-0') : isIosPhone ? 'px-2 pb-2 pt-0' /* the header right under the status bar, as a navigation bar */ : 'p-2',
         className,
       )}
       data-prevent-sheet-escape={isEditing ? 'true' : undefined}
@@ -1886,8 +1829,7 @@ function MarkdownTextDocumentRuntimeBlock({
             meta={meta}
             onClose={onClose}
             onOpenAsNotebook={onOpenAsNotebook}
-            phoneContentsOpen={phoneContentsOpen}
-            onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
+            phoneContentsOpen={phoneContentsOpen} onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
             path={path}
             renameError={renameError}
             renaming={renaming}
@@ -1960,8 +1902,7 @@ function MarkdownTextDocumentRuntimeBlock({
               headerHeight={headerHeight}
               hideTopBarInView={hideTopBarInView}
               isHeaderHidden={isHeaderHidden}
-              isIosPhone={isIosPhone}
-              phoneStripFolded={isIosPhone && !phoneContentsOpen}
+              isIosPhone={isIosPhone} phoneStripFolded={isIosPhone && !phoneContentsOpen}
               isLinkedDocument={isLinkedDocument}
               markdownComponents={markdownComponents}
               markdownRehypePlugins={markdownRehypePlugins}

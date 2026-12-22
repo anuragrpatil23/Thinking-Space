@@ -963,7 +963,6 @@ export default function PdfDocumentBlock({
 
   const { layout } = useUILayoutBlock()
   const isIosSurface = layout.surface === 'capacitor-ios'
-  const isIosPhone = isIosSurface && layout.mode === 'phone'
 
   const documentFile = useMemo(() => {
     if (!fileBytes) return null
@@ -1525,8 +1524,7 @@ export default function PdfDocumentBlock({
         {/* Buttons first, menu second: pinch and ⌘-scroll are imprecise on a
             trackpad, and a click that lands on a round number every time is
             what people actually reach for. */}
-        {/* The phone pinches to zoom; the steps would push the row past the screen. */}
-        {!isIosPhone && <Button
+        {!(isIosSurface && layout.mode === 'phone') && <Button /* the phone pinches to zoom; the steps would push the row past the screen */
           type="button"
           variant="ghost"
           size="sm"
@@ -1561,7 +1559,7 @@ export default function PdfDocumentBlock({
             },
           ]}
         />
-        {!isIosPhone && <Button
+        {!(isIosSurface && layout.mode === 'phone') && <Button
           type="button"
           variant="ghost"
           size="sm"
@@ -1752,7 +1750,7 @@ export default function PdfDocumentBlock({
 
           It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
-        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', isIosPhone && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
+        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', (isIosSurface && layout.mode === 'phone') && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
           {toolbarControls}
         </div>,
         toolbarHost,

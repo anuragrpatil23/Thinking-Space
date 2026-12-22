@@ -109,7 +109,7 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
 xcrun simctl boot <device id>; xcrun simctl install <device id> <scratch>/dd/Build/Products/Debug-iphonesimulator/App.app
 ```
 
-Give it a made-up vault, never the real one or iCloud. Write the files of `scripts/look/fixtureVault.mjs`
+Give it a made-up vault, never the real one or iCloud. Write the files of `frontend/scripts/look/fixtureVault.mjs`
 into the app's own Documents (`xcrun simctl get_app_container <device> com.anurag.thinking-space data`),
 for example as `Documents/LookVault`. Then, with the app stopped, set two keys in its web storage
 (`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table

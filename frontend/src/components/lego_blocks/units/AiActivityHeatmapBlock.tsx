@@ -62,9 +62,7 @@ interface AiActivityHeatmapBlockProps {
    * belong to whoever owns the drill state, so they arrive as entries rather
    * than as more callbacks this block would have to reason about.
    */
-  menuEntries?: ContextMenuEntryBlock[]
-  /** A phone page: the plain grid's cells grow to fill the width beside the weekday labels and month lines, up to 28px each, so a day is big enough to tap. */
-  fillWidth?: boolean
+  menuEntries?: ContextMenuEntryBlock[]; /** A phone page: the plain grid's days grow to fill the width beside the weekday labels and month lines (up to 28px), big enough to tap. */ fillWidth?: boolean
 }
 
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -241,8 +239,7 @@ export default function AiActivityHeatmapBlock({
   selectedRange = null,
   onSelectRange,
   kindByProject,
-  menuEntries,
-  fillWidth = false,
+  menuEntries, fillWidth = false,
 }: AiActivityHeatmapBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
   const restHatchId = useId()
@@ -915,10 +912,7 @@ export default function AiActivityHeatmapBlock({
   // mode overrides both — it has a fortnight of columns to spend the card's
   // width on instead of a year's, and the whole reason to switch layouts is
   // that the day becomes big enough to read.
-  const plainCellPx = fillWidth && containerWidth > 0 && columns.length > 0
-    ? Math.max(12, Math.min(28, Math.floor((containerWidth - (showDayNumbers ? 0 : 32) - monthDividerCols.length * 4 + 3) / columns.length) - 3))
-    : 12
-  const cellPx = stripMode ? stripCellPx : workMixMode ? WORK_MIX_CELL_PX : bigCells ? SET_CELL_PX : plainCellPx
+  const cellPx = stripMode ? stripCellPx : workMixMode ? WORK_MIX_CELL_PX : bigCells ? SET_CELL_PX : fillWidth && containerWidth > 0 && columns.length > 0 ? Math.max(12, Math.min(28, Math.floor((containerWidth - (showDayNumbers ? 0 : 32) - monthDividerCols.length * 4 + 3) / columns.length) - 3)) : 12
   const cellGap = stripMode ? stripGapPx : workMixMode ? WORK_MIX_CELL_GAP : bigCells ? SET_CELL_GAP : 3
   const step = cellPx + cellGap
   const rowsPerColumn = stripMode ? 1 : 7
