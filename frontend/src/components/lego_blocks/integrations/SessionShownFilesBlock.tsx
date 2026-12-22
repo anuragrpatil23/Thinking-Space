@@ -15,9 +15,15 @@ const LARGE_PX = 1500
  * sight, the earlier ones by name, each with the number it came in. They are
  * temporary, so one that was cleared keeps its line and says so.
  */
-export function SessionShownFilesBlock({ sessionId, label }: { sessionId: string; label: string }) {
+export function SessionShownFilesBlock({ sessionId, label, since, until }: {
+  sessionId: string
+  label: string
+  /** Only what was shown from this moment, and up to that one: a session can work on several things. */
+  since?: string | null
+  until?: string | null
+}) {
   const available = canSeeShownFilesOrch()
-  const [files, setFiles] = useState<SessionShownFileBlock[]>([])
+  const [all, setFiles] = useState<SessionShownFileBlock[]>([])
   const [large, setLarge] = useState<string | null>(null)
   const [isWhole, setWhole] = useState(false)
   const isHere = useRef(true)
@@ -33,6 +39,7 @@ export function SessionShownFilesBlock({ sessionId, label }: { sessionId: string
   useEffect(() => { if (available) look() }, [available, look])
   useVisibleIntervalBlock(look, available ? LOOK_AGAIN_MS : null)
 
+  const files = all.filter(file => (!since || file.at >= since) && (!until || file.at <= until))
   if (files.length === 0) return null
   const newest = files.find(file => file.canShow)
   const others = files.filter(file => file !== newest)
