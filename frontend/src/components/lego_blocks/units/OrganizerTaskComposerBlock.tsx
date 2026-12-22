@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { organizerSectionColorBlock } from '@/components/lego_blocks/units/OrganizerRowShellBlock'
@@ -138,7 +139,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
               disabled={saving || !title.trim()}
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:opacity-30"
             >
-              {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+              {saving && <APP_ICONS.loading className="h-3 w-3 animate-spin" />}
               Add
             </button>
           </div>

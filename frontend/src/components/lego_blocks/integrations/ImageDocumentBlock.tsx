@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import {
   isHeicImagePathBlock,
@@ -67,7 +68,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
       <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60 bg-muted/20 p-3">
         {loading && (
           <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <APP_ICONS.loading className="h-4 w-4 animate-spin" />
             Loading image...
           </div>
         )}

@@ -3,7 +3,8 @@
 // RssDayListBlock.
 
 import { memo, useEffect, useRef, type KeyboardEvent } from 'react'
-import { Bookmark, Check, ChevronRight, Circle, Layers, Star, Trash2 } from 'lucide-react'
+import { Bookmark, Check, ChevronRight, Circle, Layers, Star } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -285,7 +286,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
     >
       <span className={cn('flex w-[18px] shrink-0 flex-col items-center gap-1 pt-0.5 text-caption leading-tight tabular-nums', soft)}>
         {removal
-          ? removal === 'picked' ? <Trash2 className="mt-px h-3.5 w-3.5 text-destructive" aria-label="Will be removed" /> : <Circle className="mt-px h-3.5 w-3.5" aria-label="Stays" />
+          ? removal === 'picked' ? <APP_ICONS.delete className="mt-px h-3.5 w-3.5 text-destructive" aria-label="Will be removed" /> : <Circle className="mt-px h-3.5 w-3.5" aria-label="Stays" />
           : <>
               {place}
               {read ? <Check className="h-3 w-3" aria-label="Read" /> : <span role="img" aria-label="Unread" className="mt-0.5 h-2 w-2 rounded-full bg-info-vivid" />}

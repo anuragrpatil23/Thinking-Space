@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, Minus, Plus, Search } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -181,7 +181,7 @@ export default function HtmlDocumentBlock({
           />
           <div className="ml-auto flex items-center gap-0.5">
             <button type="button" className={toolButtonClassName} onClick={() => setFindOpen(true)} aria-label="Find in page" title="Find in page">
-              <Search className="h-3.5 w-3.5" />
+              <APP_ICONS.search className="h-3.5 w-3.5" />
             </button>
             <button type="button" className={toolButtonClassName} onClick={() => stepZoom(-1)} disabled={zoom <= ZOOM_STEPS[0]} aria-label="Zoom out" title="Zoom out">
               <Minus className="h-3.5 w-3.5" />
@@ -225,7 +225,7 @@ export default function HtmlDocumentBlock({
           className="h-full w-full bg-white"
           waiting={(
             <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
               Loading HTML preview...
             </div>
           )}

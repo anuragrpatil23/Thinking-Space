@@ -1,4 +1,5 @@
-import { X, AlertCircle, AlertTriangle, Info, ExternalLink } from 'lucide-react'
+import { X, AlertCircle, Info } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { DebugLogEntryBlock } from '@/services/lego_blocks/units/debugLogBlock'
 
 interface DebugToastBlockProps {
@@ -16,7 +17,7 @@ const LEVEL_CONFIG = {
     label: 'Error',
   },
   warn: {
-    icon: AlertTriangle,
+    icon: APP_ICONS.warning,
     accentClass: 'before:bg-warning-vivid',
     iconClass: 'text-warning',
     labelClass: 'text-warning',
@@ -82,7 +83,7 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
           onClick={onOpenPanel}
           className="mt-2 inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ExternalLink className="h-3 w-3" />
+          <APP_ICONS.openOutside className="h-3 w-3" />
           Open debug panel
         </button>
       </div>

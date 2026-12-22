@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout, Trash2 } from 'lucide-react'
+import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock,
   Button,
@@ -39,7 +39,7 @@ import {
   useTabSecretBlock,
   useTabPlaceBlock,
   useTabTaskBlock,
-  type WorkspaceNavSectionBlock,
+  type WorkspaceNavSectionBlock, APP_ICONS,
 } from '@/components/kit'
 import CompareViewBlock from './CompareViewBlock'
 
@@ -238,7 +238,7 @@ function TellView() {
             <SwitchFieldBlock label="Quiet mode" description="No reminders before 9 in the morning." checked={quiet} onChange={setQuiet} />
           </div>
           <IconButtonBlock icon={Bell} label="Remind me now" onClick={() => showTabNoticeBlock({ text: 'Reminder set' })} />
-          <IconButtonBlock icon={Trash2} label="Clear the whole history" onClick={() => setConfirming(true)} />
+          <IconButtonBlock icon={APP_ICONS.delete} label="Clear the whole history" onClick={() => setConfirming(true)} />
         </WorkspacePanelBlock>
         {confirming && (
           <ConfirmDialogBlock

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react'
-import { Search } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
 import { cn } from '@/lib/utils'
 
@@ -134,7 +134,7 @@ export default function UniversalSearchBlock<T>({
   return (
     <div className={cn('relative', className)}>
       <div className={cn('relative', inputWrapperClassName)}>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
           ref={inputRef}
           type="text"

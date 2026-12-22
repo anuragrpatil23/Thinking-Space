@@ -2,7 +2,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { X, Loader2, AlertTriangle, History, FileText, Search } from 'lucide-react'
+import { X, History, FileText } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   countReadableSessionsBlock,
@@ -77,7 +78,7 @@ function fmtSessionWhen(s: ParsedSession): string {
  *  state all have to agree about what a status means and looks like. */
 const STATUS_META: Record<
   ChainSessionStatusBlock,
-  { label: string; tone: string; icon: typeof AlertTriangle | null }
+  { label: string; tone: string; icon: typeof APP_ICONS.warning | null }
 > = {
   ok: { label: '', tone: '', icon: null },
   empty: {
@@ -93,7 +94,7 @@ const STATUS_META: Record<
   unavailable: {
     label: 'unavailable',
     tone: 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
-    icon: AlertTriangle,
+    icon: APP_ICONS.warning,
   },
 }
 
@@ -145,7 +146,7 @@ function SessionBody({
     )
   }
   const meta = STATUS_META[part.status]
-  const Icon = meta.icon ?? AlertTriangle
+  const Icon = meta.icon ?? APP_ICONS.warning
   return (
     <div className={cn('rounded-lg border p-4 text-sm', meta.tone)}>
       <div className="mb-1.5 flex items-center gap-2 font-medium">
@@ -457,7 +458,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             are the only place they are discoverable. */}
         {parts && !loading && (
           <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-5 py-1.5 font-mono text-caption text-muted-foreground">
-            <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
+            <APP_ICONS.search className="h-3.5 w-3.5 shrink-0 opacity-60" />
             <input
               ref={searchRef}
               value={query}
@@ -484,7 +485,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             <div>
               {loading && (
                 <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
                   Loading transcript…
                 </div>
               )}

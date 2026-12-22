@@ -1,6 +1,7 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, Loader2, Pencil, X } from 'lucide-react'
+import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
@@ -735,7 +736,7 @@ export default function RuledNotebookDocumentBlock({
     return (
       <div className={cn('flex h-full items-center justify-center', className)}>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
           <span>Loading notebook…</span>
         </div>
       </div>
@@ -777,7 +778,7 @@ export default function RuledNotebookDocumentBlock({
               title={tool === 'pen' ? 'Disable pencil' : 'Annotate with pencil'}
               aria-pressed={tool === 'pen'}
             >
-              <Pencil className="h-4 w-4" />
+              <APP_ICONS.edit className="h-4 w-4" />
             </Button>
             <Button
               variant={tool === 'eraser' ? 'default' : 'ghost'}

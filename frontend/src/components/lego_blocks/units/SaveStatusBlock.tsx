@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 import { cn } from '@/lib/utils'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -136,10 +136,10 @@ export function SaveStatusBlock({
   const label = saveStatusLabelBlock(status, location)
   const iconClass = 'h-3.5 w-3.5 shrink-0'
   const iconFor = (kind: SaveStatusKindBlock) => kind === 'failed'
-    ? <TriangleAlert className={iconClass} />
+    ? <APP_ICONS.warning className={iconClass} />
     : kind === 'saved'
       ? (location.synced ? <CloudCheckIcon /> : <HardDriveCheckIcon />)
-      : <RefreshCw className={cn(iconClass, 'animate-spin [animation-duration:2s]')} />
+      : <APP_ICONS.refresh className={cn(iconClass, 'animate-spin [animation-duration:2s]')} />
   const title = status === 'saved' && savedAt
     ? `${label} at ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
     : status === 'failed'

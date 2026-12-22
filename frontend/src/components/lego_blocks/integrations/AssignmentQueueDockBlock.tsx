@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Inbox, Loader2 } from 'lucide-react'
+import { Inbox } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AssignmentQueueBlock from '@/components/lego_blocks/integrations/AssignmentQueueBlock'
 import {
   getAssignmentQueueOrch,
@@ -86,7 +87,7 @@ export default function AssignmentQueueDockBlock() {
         }
       >
         {loading && !queue ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <Inbox className="h-3.5 w-3.5" />
         )}

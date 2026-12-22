@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, PlugZap } from 'lucide-react'
+import { PlugZap } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   invokeExtensionSlotActionOrch,
@@ -67,7 +68,7 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
 
         {loading && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
             Loading extension actions...
           </div>
         )}
@@ -118,7 +119,7 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
                 }}
               >
                 {runningActionKey === action.actionKey ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 ) : action.label}
               </Button>
             ))}

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { X, FileText, ExternalLink, FolderOpen } from 'lucide-react'
+import { X, FileText, FolderOpen } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathInSystemOrch } from '@/services/orchestrators/fileSystemOrch'
 import ImageDocumentBlock from '@/components/lego_blocks/integrations/ImageDocumentBlock'
 import { cn } from '@/lib/utils'
@@ -58,7 +59,7 @@ export function ImageDocumentRuntimeBlock({
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="Open in Thinking Space explorer"
               >
-                <ExternalLink className="h-4 w-4" />
+                <APP_ICONS.openOutside className="h-4 w-4" />
               </button>
             )}
             {showCloseButton && onClose && (

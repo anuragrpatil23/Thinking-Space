@@ -1,7 +1,8 @@
 // The feed panel's folders and sources, each source opening to its articles.
 
 import { useMemo, type KeyboardEvent } from 'react'
-import { ChevronDown, ChevronRight, FolderOpen, Loader2, Rss } from 'lucide-react'
+import { ChevronDown, ChevronRight, FolderOpen, Rss } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import SidebarGroupHeaderBlock from '@/components/lego_blocks/units/ui/SidebarGroupHeaderBlock'
 import { rssRowIdBlock, type RssFeedGroupTreeNodeBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -228,7 +229,7 @@ export function RssFeedSectionBlock({
         <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />
         <span className="min-w-0 flex-1 truncate font-medium">{feed.feedTitle}</span>
         {loading && (
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+          <APP_ICONS.loading className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
         )}
         {unread > 0 && (
           <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary">

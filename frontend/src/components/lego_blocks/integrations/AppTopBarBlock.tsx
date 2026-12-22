@@ -1,5 +1,6 @@
 import { lazy, Suspense, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { MoreHorizontal, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AppTabsBlock, { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import { describeEngineStateBlock, ENGINE_DOT_CLASS } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import SyncRefreshButtonBlock from '@/components/lego_blocks/units/SyncRefreshButtonBlock'
@@ -270,7 +271,7 @@ export default function AppTopBarBlock({
             aria-label="Menu"
             title="Menu"
           >
-            <MoreHorizontal className="h-3.5 w-3.5" />
+            <APP_ICONS.more className="h-3.5 w-3.5" />
             {debugUnreadCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
             )}

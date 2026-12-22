@@ -6,7 +6,8 @@
 // whoever owns the matches passes them in.
 
 import { useEffect, useRef } from 'react'
-import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 
 export interface NoteFindBarBlockProps {
@@ -61,7 +62,7 @@ export default function NoteFindBarBlock({
         className,
       )}
     >
-      <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-warning-vivid/80" />
+      <APP_ICONS.search aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-warning-vivid/80" />
       <input
         ref={inputRef}
         type="text"

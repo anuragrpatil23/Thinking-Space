@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentProps } from 'react'
-import { Loader2 } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 // Code-split boundary: MarkdownDocumentBlock pulls the markdown/katex pipeline,
 // and behind boundaries of its own CodeMirror, pdfjs and Excalidraw. Loading it
@@ -13,7 +13,7 @@ type MarkdownDocumentLazyBlockProps = ComponentProps<typeof MarkdownDocumentInne
 function MarkdownDocumentLoadingFallback({ className }: { className?: string }) {
   return (
     <div className={`flex items-center justify-center bg-background ${className ?? ''}`}>
-      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
     </div>
   )
 }

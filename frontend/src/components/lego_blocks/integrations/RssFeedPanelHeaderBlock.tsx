@@ -1,7 +1,8 @@
 // The feed panel's bar: its name, what the list shows, and what can be done to it.
 
 import type { ReactNode } from 'react'
-import { ArrowLeft, Check, ChevronsDownUp, ChevronsUpDown, Layers, List, RefreshCw, Rss, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronsDownUp, ChevronsUpDown, Layers, List, Rss, X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
@@ -174,7 +175,7 @@ export default function RssFeedPanelHeaderBlock({
             className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-caption font-medium text-destructive-strong hover:bg-destructive-vivid/10 disabled:opacity-40"
             title="Confirm deletion"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <APP_ICONS.delete className="h-3.5 w-3.5" />
             {pendingDeleteCount > 0 && pendingDeleteCount}
           </button>
         </>
@@ -185,7 +186,7 @@ export default function RssFeedPanelHeaderBlock({
           className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-destructive-vivid/10 hover:text-destructive-strong"
           title="Remove read articles"
         >
-          <Trash2 className="h-4 w-4" />
+          <APP_ICONS.delete className="h-4 w-4" />
         </button>
       ) : null}
 
@@ -198,7 +199,7 @@ export default function RssFeedPanelHeaderBlock({
             className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
             title="Refresh feeds"
           >
-            <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+            <APP_ICONS.refresh className={cn('h-4 w-4', refreshing && 'animate-spin')} />
           </button>
           {/* In F9 the feed is a page, not a panel: nothing to close */}
           {!native && (

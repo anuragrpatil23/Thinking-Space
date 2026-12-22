@@ -7,7 +7,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, ChevronDown, ChevronRight, Loader2, Play, Trash2 } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight, Play } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
@@ -275,7 +276,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
             </label>
             <Button size="sm" onClick={handleFire} disabled={!enabled || feedback.state === 'running'}>
               {feedback.state === 'running'
-                ? <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                ? <APP_ICONS.loading className="mr-1 h-4 w-4 animate-spin" />
                 : <Play className="mr-1 h-4 w-4" />}
               Fire now
             </Button>
@@ -287,7 +288,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
               className="text-destructive"
               title="Delete"
             >
-              <Trash2 className="h-4 w-4" />
+              <APP_ICONS.delete className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -318,7 +319,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
             </div>
             {feedback.state === 'running' && (
               <span className="flex items-center gap-1 text-micro text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 streaming
               </span>
             )}

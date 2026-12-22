@@ -9,7 +9,7 @@ import {
   type MutableRefObject,
 } from 'react'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
-import { Check, ChevronLeft, Link2, ExternalLink, Globe, Loader2, X } from 'lucide-react'
+import { Check, ChevronLeft, Link2, Globe, X } from 'lucide-react'
 import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/webviewShortcutRelayBlock'
@@ -443,7 +443,7 @@ function UrlDocumentBlock({
   if (loading) {
     return (
       <div className={cn('flex h-full items-center justify-center', className)}>
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     )
   }
@@ -508,7 +508,7 @@ function UrlDocumentBlock({
             className={barButton}
             title="Open in external browser"
           >
-            <ExternalLink className={barIcon} />
+            <APP_ICONS.openOutside className={barIcon} />
           </button>
           {showCloseButton && onClose && (
             <button

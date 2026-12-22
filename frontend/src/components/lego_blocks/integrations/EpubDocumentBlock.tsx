@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ALargeSmall, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { ALargeSmall, ChevronLeft, ChevronRight } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { FoliateRelocateDetail, FoliateTocItem, View } from '@/vendor/foliate-js/view.js'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
@@ -855,7 +856,7 @@ export default function EpubDocumentBlock({
         </div>
         {loading && !error && (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+            <APP_ICONS.refresh className="mr-2 h-4 w-4 animate-spin" />
             Opening book…
           </div>
         )}

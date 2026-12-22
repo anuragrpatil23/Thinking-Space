@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -356,7 +357,7 @@ export default function NotebookViewOrch({
         >
           {loading && (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
               Loading notebook...
             </div>
           )}

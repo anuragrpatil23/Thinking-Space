@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Loader2 } from 'lucide-react'
+import { X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import VaultGraphCanvasBlock, {
   type VaultGraphEmphasis,
@@ -153,7 +154,7 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
         <div className="relative min-h-0 flex-1">
           {loading && (
             <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
               Building the graph…
             </div>
           )}

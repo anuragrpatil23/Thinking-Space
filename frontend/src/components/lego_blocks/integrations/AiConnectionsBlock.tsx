@@ -4,7 +4,7 @@
 // device only (aiCredentialsOrch).
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
@@ -177,7 +177,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
                   .finally(() => setDetecting(false))
               }}
             >
-              {detecting ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Scanning…</span> : 'Detect local servers'}
+              {detecting ? <span className="inline-flex items-center gap-2"><APP_ICONS.loading className="h-4 w-4 animate-spin" />Scanning…</span> : 'Detect local servers'}
             </Button>
             {discovered.map(server => (
               <button

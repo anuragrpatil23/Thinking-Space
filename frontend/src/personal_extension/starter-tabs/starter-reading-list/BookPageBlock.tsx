@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import {
   ChipBadgeBlock,
   EmptyStateBlock,
@@ -11,7 +11,7 @@ import {
   WorkspaceSegmentedBlock,
   formatTabDayBlock,
   formatTabNumberBlock,
-  formatTabTimeAgoBlock,
+  formatTabTimeAgoBlock, APP_ICONS,
 } from '@/components/kit'
 import { BOOK_GROUPS, BOOK_STATUS_COLOR, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
 
@@ -52,9 +52,9 @@ export default function BookPageBlock({
       description={book.author || 'No author yet'}
       meta={`Changed ${formatTabTimeAgoBlock(book.updated)}`}
       actions={[
-        { key: 'edit', label: 'Edit', icon: Pencil, primary: true, onClick: onEdit },
+        { key: 'edit', label: 'Edit', icon: APP_ICONS.edit, primary: true, onClick: onEdit },
         { key: 'open', label: 'Open as a note', icon: FileText, onClick: onOpenFile },
-        { key: 'remove', label: 'Remove', icon: Trash2, destructive: true, onClick: onRemove },
+        { key: 'remove', label: 'Remove', icon: APP_ICONS.delete, destructive: true, onClick: onRemove },
       ]}
       // Where it stands is the one thing changed often, so it is one click, on the page, saved at once.
       // A choice between three things always in view is a segmented control, not a dropdown.
