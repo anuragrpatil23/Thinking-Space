@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
   fetchAndParseRssFeedOrch,
@@ -425,6 +425,24 @@ export function forgetRssItemBlock(itemId: string): void {
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
+
+/**
+ * An opened article, with what was written about it since: the AI may read a story, or a tool fill in its
+ * text, while it is open. A reader holds the copy it was given; without this the summary showed in the
+ * list only, and saving a tag wrote the old copy back over it (2026-12-22).
+ */
+export function useLiveRssItemBlock(opened: RssFeedItemBlock): RssFeedItemBlock {
+  const live = useSyncExternalStore(subscribeBlock, useCallback(
+    () => state.feeds.find(feed => feed.feedId === opened.feedId)?.items.find(item => item.id === opened.id),
+    [opened.feedId, opened.id],
+  ))
+  return useMemo(() => {
+    const newSummary = live?.aiSummary && live.aiSummary.at > (opened.aiSummary?.at ?? '')
+    const newText = live?.textInCache && !opened.textInCache
+    if (!newSummary && !newText) return opened
+    return { ...opened, ...(newSummary ? { aiSummary: live.aiSummary } : {}), ...(newText ? { textInCache: true, description: live.description } : {}) }
+  }, [live, opened])
+}
 
 export interface UseRssFeedsBlockResult extends RssFeedsStateBlock {
   /** Explicit user refresh — this is the moment read articles leave the inbox. */

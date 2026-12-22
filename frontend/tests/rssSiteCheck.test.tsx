@@ -33,6 +33,8 @@ const update = vi.fn()
 const CHECK = { 'CF-Mitigated': ['challenge'] }
 const page = () => document.querySelector('webview') as (HTMLElement & { getWebContentsId?: () => number }) | null
 const line = () => screen.queryByText(/asked for a check that does not finish here|asks for a check that only finishes in your browser/)
+/** The story stands as text, with nothing said about its page: the bar has the ways to it. */
+const asText = () => document.querySelector('article') !== null && page() === null && line() === null && screen.queryByRole('button', { name: 'Open in the browser' }) !== null
 
 /** The site answers the page now open, the way Electron tells it. */
 async function answer(next: Record<string, string[]>, code = 403) {
@@ -86,16 +88,14 @@ describe('a story whose page is a check', () => {
     await pass(SITE_CHECK_WAIT_MS_BLOCK - 100)
     expect(line()).toBeNull()
     await pass(200)
-    expect(line()).not.toBeNull()
-    expect(page()).toBeNull()
+    expect(asText()).toBe(true)
     expect(document.querySelector('article')!.textContent).toContain('sentence after sentence')
     // The feed's own text is neither fetched again nor marked as a page's article
     expect(fetchText).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
 
     view.rerender(story(item('b')))
-    expect(line()).not.toBeNull()
-    expect(page()).toBeNull()
+    expect(asText()).toBe(true)
   })
 
   it('is left to finish when it passes by itself', async () => {
@@ -114,7 +114,7 @@ describe('a story whose page is a check', () => {
     await pass(5000)
     await answer(CHECK)
     await pass(SITE_CHECK_WAIT_MS_BLOCK - 5000 + 100)
-    expect(line()).not.toBeNull()
+    expect(asText()).toBe(true)
   })
 
   it('is never taken away while the person is in it', async () => {
@@ -128,14 +128,14 @@ describe('a story whose page is a check', () => {
     await pass(SITE_CHECK_WAIT_MS_BLOCK - 100)
     expect(page()).not.toBeNull()
     await pass(200)
-    expect(line()).not.toBeNull()
+    expect(asText()).toBe(true)
   })
 
   it('opens again on "Try the page", and a page that loads is open for the next story too', async () => {
     const view = show(item('a'))
     await answer(CHECK)
     await pass(SITE_CHECK_WAIT_MS_BLOCK + 100)
-    fireEvent.click(screen.getByRole('button', { name: 'Try the page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show the page itself (R)' }))
     expect(page()).not.toBeNull()
     expect(siteAsksForCheckBlock(SITE)).toBe(true)
     await answer({}, 200)
@@ -214,8 +214,9 @@ describe('Slashdot', () => {
 })
 
 describe("the page's own buttons", () => {
-  it('stand in the bar over the story, and leave with the page', async () => {
+  it('stand in the bar over the story with its address, which stays when it turns to text', async () => {
     show(item('a'))
+    expect(screen.getByTitle(`${SITE}/a`).textContent).toBe('news.check.example/a')
     fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
     expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
     expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
@@ -224,6 +225,20 @@ describe("the page's own buttons", () => {
     fireEvent.keyDown(window, { key: 'r' })
     expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Close (Esc)' })).toBeTruthy()
+    expect(screen.getByTitle(`${SITE}/a`)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Open in the browser' })).toHaveLength(1)
+  })
+
+  it('follow the page to where a click in it went, and offer the way back', async () => {
+    show(item('a'))
+    const webview = page()! as HTMLElement & { getURL?: () => string; canGoBack?: () => boolean }
+    webview.getURL = () => 'https://www.elsewhere.example/b/'
+    webview.canGoBack = () => true
+    await act(async () => { webview.dispatchEvent(new Event('did-navigate')) })
+    expect(screen.getByTitle('https://www.elsewhere.example/b/').textContent).toBe('elsewhere.example/b')
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    expect(openExternal).toHaveBeenCalledWith('https://www.elsewhere.example/b/')
+    expect(screen.getByRole('button', { name: 'Back in the page' })).toBeTruthy()
   })
 })
 

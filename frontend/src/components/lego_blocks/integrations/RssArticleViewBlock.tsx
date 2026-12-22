@@ -7,6 +7,7 @@ import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock
 import { rssItemHasFeedTextBlock, rssTextParagraphsBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
 import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
 import RssSiteCheckLineBlock from './RssSiteCheckLineBlock'
+import { useLiveRssItemBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import {
   markRssItemViewedOrch,
@@ -71,7 +72,7 @@ interface RssArticleViewBlockProps {
 }
 
 export default function RssArticleViewBlock({
-  item,
+  item: openedItem,
   onClose,
   onItemUpdate,
   onMoved,
@@ -85,6 +86,7 @@ export default function RssArticleViewBlock({
   sourceLabel,
   belowSummary,
 }: RssArticleViewBlockProps) {
+  const item = useLiveRssItemBlock(openedItem)
   const native = appearance !== 'default'
   const reading = appearance === 'reading'
   // Native: the site opens by default (it has the pictures); R or the book
@@ -339,6 +341,7 @@ export default function RssArticleViewBlock({
           onToggleImportant={toggleImportant}
           onToggleTag={toggleTag}
           pageControlsRef={setPageControlsHost}
+          textUrl={textShown || preparing ? item.link || null : null}
           onMove={() => { setShowMoveDialog(true); setMoveError(null) }}
           onClose={onClose}
         />
@@ -352,6 +355,7 @@ export default function RssArticleViewBlock({
           onToggleTag={toggleTag}
           pointsOpen={aiOpen}
           onTogglePoints={toggleAiOpen}
+          pageShown={!textShown && !preparing}
           below={belowSummary}
         />
       )}
@@ -562,7 +566,8 @@ export default function RssArticleViewBlock({
 
       {!reading && belowSummary}
 
-      {checkText && !preparing && (
+      {/* The Feed's reading side has the ways to the page in its bar, so there a whole story needs no word about it */}
+      {checkText && !preparing && !(reading && hasText) && (
         <RssSiteCheckLineBlock link={item.link} short={!hasText} onTryPage={showPage} />
       )}
 
@@ -689,7 +694,7 @@ function CachedArticleTextBlock({ item, native = false, titled = true, sourceLab
   if (native) {
     return (
       <div ref={textScrollRef} className="absolute inset-0 overflow-y-auto">
-        <article className={cn('mx-auto max-w-[680px] pb-16', titled ? 'px-6 pt-10' : 'px-7 pt-6')}>
+        <article className={cn('pb-16', titled ? 'mx-auto max-w-[680px] px-6 pt-10' : 'max-w-[736px] px-7 pt-5')}>
           {titled && (
             <>
               <p className="text-label font-medium text-muted-foreground">

@@ -47,6 +47,7 @@ type ElectronWebviewRefBlock = React.MutableRefObject<ElectronWebviewElementBloc
 
 interface ElectronWebviewElementBlock extends HTMLElement {
   canGoBack?: () => boolean
+  getURL?: () => string
   canGoForward?: () => boolean
   goBack?: () => void
   goForward?: () => void
@@ -142,6 +143,8 @@ function UrlDocumentBlock({
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [canGoBack, setCanGoBack] = useState(false)
+  /** Where the page is now, once it has gone somewhere by itself or by a click */
+  const [pageUrl, setPageUrl] = useState<string | null>(null)
   const [electronWebviewInstanceKey, setElectronWebviewInstanceKey] = useState(0)
   const webviewRef = useRef<ElectronWebviewElementBlock | null>(null)
   const contentAreaRef = useRef<HTMLDivElement | null>(null)
@@ -223,6 +226,7 @@ function UrlDocumentBlock({
   }, [isElectronRuntime])
 
   const displayUrl = resolvedUrl ?? ''
+  const shownUrl = pageUrl ?? displayUrl
   const displayTitle = useMemo(() => {
     try { return new URL(displayUrl).hostname }
     catch { return 'Website' }
@@ -348,6 +352,7 @@ function UrlDocumentBlock({
   // Webview back-state tracking (Electron only)
   useEffect(() => {
     setCanGoBack(false)
+    setPageUrl(null)
   }, [resolvedUrl])
 
   useEffect(() => {
@@ -357,6 +362,10 @@ function UrlDocumentBlock({
 
     const updateCanGoBack = () => {
       setCanGoBack(Boolean(webview.canGoBack?.()))
+      try {
+        const now = webview.getURL?.() ?? ''
+        if (isValidHttpUrlBlock(now)) setPageUrl(now)
+      } catch { /* not ready yet: the address asked for stands */ }
     }
 
     const stopMagnifier = startWebviewMagnifierBlock(webview)
@@ -429,20 +438,20 @@ function UrlDocumentBlock({
   // The page's current address, with a brief check as the only confirmation
   const [linkCopied, setLinkCopied] = useState(false)
   const copyLink = useCallback(async () => {
-    if (!resolvedUrl) return
-    await copyTextToClipboardBlock(resolvedUrl)
+    if (!shownUrl) return
+    await copyTextToClipboardBlock(shownUrl)
     setLinkCopied(true)
     window.setTimeout(() => setLinkCopied(false), 1500)
-  }, [resolvedUrl])
+  }, [shownUrl])
 
   const openExternal = useCallback(() => {
-    if (!resolvedUrl) return
+    if (!shownUrl) return
     if (window.electronAPI?.openExternal) {
-      window.electronAPI.openExternal(resolvedUrl)
+      window.electronAPI.openExternal(shownUrl)
     } else {
-      window.open(resolvedUrl, '_blank', 'noopener,noreferrer')
+      window.open(shownUrl, '_blank', 'noopener,noreferrer')
     }
-  }, [resolvedUrl])
+  }, [shownUrl])
 
   if (loading) {
     return (
@@ -472,7 +481,7 @@ function UrlDocumentBlock({
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
       {controlsHost && createPortal(
-        <UrlPageControlsBlock url={displayUrl} canGoBack={isElectronRuntime && canGoBack} linkCopied={linkCopied} onBack={handleGoBack} onReload={handleReload} onCopyLink={() => { void copyLink() }} onOpenExternal={openExternal} />,
+        <UrlPageControlsBlock url={shownUrl} onBack={isElectronRuntime && canGoBack ? handleGoBack : undefined} onReload={handleReload} />,
         controlsHost,
       )}
       {/* URL bar */}
@@ -490,7 +499,7 @@ function UrlDocumentBlock({
             </button>
           )}
           <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{displayUrl}</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{shownUrl}</span>
           <button
             type="button"
             onClick={handleReload}
