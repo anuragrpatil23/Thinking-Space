@@ -92,7 +92,7 @@ export default function AccountConnectionsBlock() {
       <ConnectionRowBlock
         mark="google"
         name="Google Drive"
-        line={google.googleDriveConnected ? 'Signed in · Pick from Drive' : 'Only for Pick from Drive. Docs and Sheets open without it.'}
+        line={google.googleDriveConnected ? `${google.googleDriveEmail ?? 'Signed in'} · Pick from Drive` : 'Only for Pick from Drive. Docs and Sheets open without it.'}
         status={googleStatus}
         addLabel="Connect"
         onOpen={() => { setGoogleError(null); setOpen('google') }}
@@ -136,6 +136,9 @@ export default function AccountConnectionsBlock() {
           )}
         >
           <div className="space-y-3">
+            {google.googleDriveConnected && google.googleDriveEmail && (
+              <p className="text-body text-foreground">Signed in as {google.googleDriveEmail}</p>
+            )}
             <p className="text-body text-muted-foreground">
               Docs and Sheets open from the in-app Google view with no setup. Connecting is only for Pick from Drive, and needs an OAuth client ID from Google Cloud.
             </p>
