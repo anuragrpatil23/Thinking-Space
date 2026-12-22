@@ -2,16 +2,13 @@
 // something to look at beside where you are (one row's full detail), without
 // leaving it. For editing one thing in a form, the narrower SidePanelBlock fits better.
 // Escape, the close button or a click on the dimmed page closes it.
-import { useRef, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { overlayWrapperBlock, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
+import { type ReactNode } from 'react'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const overlay = useOverlayBlock(wrapperRef, { layer: 80, modal: true, onClose })
-  return createPortal(
-    <div ref={wrapperRef} {...overlayWrapperBlock(overlay)}>
+  return (
+    <OverlaySurfaceBlock layer={80} onClose={onClose}>
     <div className="fixed inset-0 flex justify-end pb-[var(--ltm-keyboard-inset,0px)] outline-none [-webkit-app-region:no-drag]" role="dialog" tabIndex={-1} aria-label={title}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 ltm-scrim cursor-default" />
       <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal ltm-opens-side">
@@ -27,8 +24,7 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
       </div>
     </div>
-    </div>,
-    document.body,
+    </OverlaySurfaceBlock>
   )
 }
 

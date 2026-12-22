@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { nextOverlayLayerBlock, openOverlayBlock, overlayStopsBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 
@@ -11,8 +11,8 @@ export interface OverlayBlock {
 
 /**
  * How everything that floats over the page behaves (overlayStackBlock): its layer, Escape, a press
- * outside, Tab, and focus going in and coming back. PopoverBlock, DialogBlock and the sheets are
- * built on it; use it directly only for a surface with a shape of its own.
+ * outside, Tab, and focus going in and coming back. PopoverBlock and OverlaySurfaceBlock
+ * are built on it, and everything else on those.
  */
 export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual, onClose, modal = false, focusIn = 'keyboard', anchor }: {
   /** Its layer when nothing is open beneath it. */
@@ -60,13 +60,4 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
   }, [scope, from, modal, focusIn])
 
   return { layer, shown }
-}
-
-/** The wrapper of a sheet or dialog: its own layer, and hidden, not removed, while its place is
- *  hidden, so what is typed in it stays (DURABILITY). */
-export function overlayWrapperBlock({ layer, shown }: OverlayBlock) {
-  return {
-    style: { position: 'relative', zIndex: layer, ...(shown ? null : { visibility: 'hidden', pointerEvents: 'none' }) } satisfies CSSProperties as CSSProperties,
-    'aria-hidden': shown ? undefined : true,
-  }
 }

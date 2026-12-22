@@ -1,6 +1,5 @@
 import { useRef, type FormEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { overlayWrapperBlock, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
@@ -34,14 +33,12 @@ export function DialogBlock({
    *  main button `type="submit"`. */
   onSubmit?: () => void
 }) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const overlay = useOverlayBlock(wrapperRef, { layer: 130, modal: true, focusIn: 'always', onClose: () => { if (!busy) onClose() } })
   const Surface = onSubmit ? 'form' : 'div'
   const surfaceRef = useRef<HTMLElement | null>(null)
   useOpensFromBlock(surfaceRef)
-  return createPortal(
+  return (
     // Centred in what the keyboard and the status bar leave of the screen (App.tsx sets both; 0 without them).
-    <div ref={wrapperRef} {...overlayWrapperBlock(overlay)} data-prevent-sheet-escape="true">
+    <OverlaySurfaceBlock layer={130} onClose={() => { if (!busy) onClose() }} focusIn="always" data-prevent-sheet-escape="true">
     <div className="fixed inset-0 flex items-center justify-center p-4 pb-[calc(1rem+var(--ltm-keyboard-inset,0px))] pt-[max(1rem,var(--ltm-safe-top,0px))] [-webkit-app-region:no-drag]">
       <div className="absolute inset-0 ltm-scrim" onClick={busy ? undefined : onClose} />
       <Surface
@@ -62,8 +59,7 @@ export function DialogBlock({
         <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-5 pb-5', children || description ? 'pt-5' : 'pt-4')}>{footer}</div>
       </Surface>
     </div>
-    </div>,
-    document.body,
+    </OverlaySurfaceBlock>
   )
 }
 

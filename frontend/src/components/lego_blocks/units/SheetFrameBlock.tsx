@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { overlayWrapperBlock, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
+import { useEffect, useState, type ReactNode } from 'react'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -45,9 +44,6 @@ export function SheetFrameBlock({
   aside?: ReactNode
   children: ReactNode
 }) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const overlay = useOverlayBlock(wrapperRef, { layer: 121, modal: true, onClose })
-
   const sheet = useResizableSheetBlock(sheetKey, defaultWidth, minWidth ? { minWidth } : undefined)
   // The aside needs room left of the sheet: in a narrow window it is not drawn at all rather than crushed.
   const [viewport, setViewport] = useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth))
@@ -61,9 +57,9 @@ export function SheetFrameBlock({
   // Without room, the aside waits behind a small button on the sheet's edge and opens over the sheet when asked.
   const [asideOpen, setAsideOpen] = useState(false)
 
-  return createPortal(
+  return (
     // The layers below are within the sheet's own.
-    <div ref={wrapperRef} {...overlayWrapperBlock(overlay)}>
+    <OverlaySurfaceBlock layer={121} onClose={onClose}>
     <>
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
@@ -123,8 +119,7 @@ export function SheetFrameBlock({
         {children}
       </Panel>
     </>
-    </div>,
-    document.body,
+    </OverlaySurfaceBlock>
   )
 }
 

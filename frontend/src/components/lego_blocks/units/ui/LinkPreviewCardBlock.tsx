@@ -3,7 +3,7 @@
 // it when there is no room below), and never takes the pointer: it is a glance,
 // the link is still what you click.
 
-import { createPortal } from 'react-dom'
+import { HoverCardBlock } from '@/components/lego_blocks/units/ui/HoverCardBlock'
 
 export interface LinkPreviewCardBlockProps {
   anchorRect: { left: number; top: number; bottom: number }
@@ -15,35 +15,19 @@ export interface LinkPreviewCardBlockProps {
   loading?: boolean
 }
 
-const CARD_WIDTH = 340
-const CARD_GAP = 8
-const ESTIMATED_HEIGHT = 180
 
 export default function LinkPreviewCardBlock({ anchorRect, title, summary, excerpt, path, loading }: LinkPreviewCardBlockProps) {
-  if (typeof document === 'undefined') return null
-  const viewportWidth = window.innerWidth
-  const viewportHeight = window.innerHeight
-  const left = Math.max(8, Math.min(anchorRect.left, viewportWidth - CARD_WIDTH - 8))
-  const below = anchorRect.bottom + CARD_GAP
-  const placeAbove = below + ESTIMATED_HEIGHT > viewportHeight && anchorRect.top > ESTIMATED_HEIGHT + CARD_GAP
-  const style: React.CSSProperties = placeAbove
-    ? { left, bottom: viewportHeight - anchorRect.top + CARD_GAP, width: CARD_WIDTH }
-    : { left, top: below, width: CARD_WIDTH }
   const folder = path.split('/').slice(0, -1).join('/')
 
-  return createPortal(
-    <div
-      role="tooltip"
-      className="ltm-popover pointer-events-none fixed z-[130] rounded-panel px-3.5 py-3 text-foreground ltm-motion-fast animate-in fade-in-0"
-      style={style}
-    >
+  const { left, top, bottom } = anchorRect
+  return (
+    <HoverCardBlock anchor={{ left, top, bottom, right: left }} width={340} className="rounded-panel px-3.5 py-3 text-foreground ltm-motion-fast animate-in fade-in-0">
       <div className="truncate text-body font-semibold leading-snug">{title}</div>
       {folder && <div className="mt-0.5 truncate text-caption text-muted-foreground">{folder}</div>}
       {summary && <div className="mt-2 text-label italic leading-relaxed text-muted-foreground line-clamp-2">{summary}</div>}
       {loading
         ? <div className="mt-2 h-10 animate-pulse rounded bg-muted/60" />
         : excerpt && <div className="mt-2 text-body leading-relaxed line-clamp-6">{excerpt}</div>}
-    </div>,
-    document.body,
+    </HoverCardBlock>
   )
 }

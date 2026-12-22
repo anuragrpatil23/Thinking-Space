@@ -66,7 +66,7 @@ function escape(event: KeyboardEvent, top: OverlayEntryBlock) {
   const held = event.target instanceof Element && event.target.closest('[data-prevent-sheet-escape="true"]')
   if (top.modal && held && held !== top.scope()) return
   event.preventDefault()
-  event.stopPropagation()
+  event.stopImmediatePropagation()
   top.onEscape()
 }
 
