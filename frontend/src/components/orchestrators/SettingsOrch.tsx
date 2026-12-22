@@ -1,7 +1,6 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -69,7 +68,6 @@ import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/us
 import {
   DEFAULT_SETTINGS_PAGE_BLOCK,
   SETTINGS_PAGE_GROUPS_BLOCK,
-  SETTINGS_PRIVATE_PAGES_BLOCK,
   findSettingsPageBlock,
   lightSettingsRowBlock,
   searchSettingsBlock,
@@ -99,7 +97,7 @@ import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared
 
 // Which page's work is busy (a save in flight). Not page ids: the keys predate the
 // 2026-12-22 regrouping and are only compared with each other.
-export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
+export type SettingsTabId = 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
 
 /** The page on screen. Kept under its old name for the private pages that read it. */
 export type SettingsTabWithProfileId = SettingsPageRefBlock
@@ -121,16 +119,13 @@ interface SettingsOrchProps {
 
 interface SidebarGroup { heading: string; items: Array<{ id: SettingsPageRefBlock; label: string; icon?: ComponentType<{ className?: string }>; tone?: SettingsToneBlock }> }
 
-const PRIVATE_PAGE_PRESENT: Record<string, boolean> = { si_research: Boolean(PrivateSiResearchSettingsBlock) }
-
-// The look, the work and AI, then every tab of one's own (the owner's private ones and each
-// personal tab: its folders, and its own page when its tab.tsx gives `settings`), then this device.
+// The look, the work and AI, then every tab of one's own (each personal tab: its folders, and its
+// own page when its tab.tsx gives `settings`), then this device.
 const TAB_GROUPS: SidebarGroup[] = [
   ...SETTINGS_PAGE_GROUPS_BLOCK.slice(0, -1).map(toSidebarGroup),
   {
     heading: 'Your tabs',
     items: [
-      ...SETTINGS_PRIVATE_PAGES_BLOCK.filter(page => PRIVATE_PAGE_PRESENT[page.id]).map(page => ({ id: page.id, label: page.label, icon: page.icon, tone: page.tone })),
       ...PERSONAL_TABS_BLOCK.map(tab => ({ id: `tab:${tab.id}` as const, label: tab.label, icon: tab.icon, tone: 'teal' as const })),
     ],
   },
@@ -155,7 +150,6 @@ const PAGE_LABELS = new Map<string, string>([['profile', 'Profile'], ...VISIBLE_
 /** A page this build leaves out, or a tab that is not here, falls back to the default page. */
 function visibleSettingsTab(tabId: SettingsPageRefBlock): SettingsPageRefBlock {
   if (tabId.startsWith('tab:')) return PERSONAL_TABS_BLOCK.some(tab => `tab:${tab.id}` === tabId) ? tabId : DEFAULT_SETTINGS_PAGE_BLOCK
-  if (tabId in PRIVATE_PAGE_PRESENT && !PRIVATE_PAGE_PRESENT[tabId]) return DEFAULT_SETTINGS_PAGE_BLOCK
   return isSettingsTabHiddenBlock(tabId) ? DEFAULT_SETTINGS_PAGE_BLOCK : tabId
 }
 
@@ -353,10 +347,8 @@ export default function SettingsOrch({
     return undefined
   }
 
-  // Private pages and tabs draw their own title; every other page's comes from the page list.
-  const header = activeTab === 'si_research'
-    ? { label: 'si-research', description: undefined }
-    : findSettingsPageBlock(activeTab)
+  // Tabs draw their own title; every other page's comes from the page list.
+  const header = findSettingsPageBlock(activeTab)
 
   return (
     <WorkspaceShellBlock
@@ -527,9 +519,6 @@ export default function SettingsOrch({
 
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
-      {activeTab === 'si_research' && PrivateSiResearchSettingsBlock && (
-        <Suspense fallback={null}><PrivateSiResearchSettingsBlock /></Suspense>
-      )}
 
       {activeTab === 'rss' && <SettingsRssSectionBlock />}
 

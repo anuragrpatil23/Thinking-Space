@@ -31,7 +31,7 @@ describe('the column of sources', () => {
   it('shortens a name, unless two sources would then read the same', () => {
     const names = (titles: string[]) => rssColumnSourcesBlock(titles.map((t, i) => feed(String(i), t, [item(String(i))])), null, today).map(s => s.name)
     expect(names(['Ars Technica - All content', 'The Register (hardware)', 'Semi-Analysis'])).toEqual(['Ars Technica', 'The Register', 'Semi-Analysis'])
-    expect(names(['Webull - TSLA', 'Webull - NVDA'])).toEqual(['Webull - TSLA', 'Webull - NVDA'])
+    expect(names(['Market - TSLA', 'Market - NVDA'])).toEqual(['Market - TSLA', 'Market - NVDA'])
   })
 
   it('treats a choice that is not in the column as all', () => {

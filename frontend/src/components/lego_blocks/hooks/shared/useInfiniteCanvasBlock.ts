@@ -17,7 +17,7 @@ export interface UseInfiniteCanvasOptions {
   /** When true, the effective min scale never drops below the value that fits
    * the entire world into the current viewport — i.e. the user can't zoom out
    * past "the whole board is visible". Use for surfaces that should behave
-   * like a bounded canvas (Webull F9) instead of an infinite-feeling space. */
+   * like a bounded canvas instead of an infinite-feeling space. */
   clampMinScaleToFit?: boolean
   /** Fires when a pan attempt is clamped at the board boundary. Only fires
    * for wheel/trackpad pan; not for programmatic resetZoom / centerOnWorld /

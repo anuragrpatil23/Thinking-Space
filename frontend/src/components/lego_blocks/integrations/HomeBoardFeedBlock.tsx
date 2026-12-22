@@ -1,4 +1,3 @@
-import { ArrowUp } from 'lucide-react'
 import HomeTileBlock, { HomeTileFigureBlock, HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -7,7 +6,8 @@ import {
   type BoardInboxNoteBlock,
 } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { ComposerBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { useNavigate } from 'react-router-dom'
 import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
@@ -404,19 +404,16 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
  *  in the board inbox; the desktop board places it where you are looking the
  *  next time it is open.
  *
- *  Drawn as one of the cards below it (same surface, same corner mark) rather
- *  than a yellow slab: the first version was louder than the notes it sits
- *  over, a third of the screen tall before anything was typed, and its
- *  disabled button went muddy on the yellow. One line that grows; the send
- *  arrow appears only once there is something to send. */
+ *  The shared composer on the cards' own surface, not a yellow slab: the first
+ *  version was louder than the notes it sits over, a third of the screen tall
+ *  before anything was typed, and its disabled button went muddy on the
+ *  yellow. One line that grows; ⌘↵ or the arrow adds it. */
 function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; onAdd: (text: string) => Promise<void> }) {
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => { preloadInlineEditorBlock() }, [])
   const trimmed = text.trim()
-  const palette = POST_IT_PALETTE[DEFAULT_POST_IT_COLOR]
-
   const submit = async () => {
     if (!trimmed || saving) return
     setSaving(true)
@@ -432,50 +429,23 @@ function BoardQuickCaptureBlock({ theme, onAdd }: { theme: CanvasThemeTokens; on
     }
   }
 
+  // The shared composer, in the board's card colours: the card's shadow sits on
+  // a wrapper so the composer's own focus ring is not overridden by it.
   return (
-    <div className="mb-3">
-      <div
-        className="relative flex items-end gap-2"
-        style={{
-          borderRadius: 12,
-          padding: '20px 10px 10px 16px',
-          background: theme.tileBg,
-          border: `1px solid ${theme.tileBorder}`,
-          boxShadow: theme.tileShadow,
-          color: theme.tileText,
-        }}
-      >
-        <span
-          aria-hidden
-          className="absolute left-2 top-2 h-2 w-2 rounded-[2px]"
-          style={{ background: palette.cornerMark, opacity: 0.85 }}
-        />
-        {/* 16px: anything smaller and iOS zooms the page in on focus. Grows
-            with its content, up to 40vh, then scrolls. */}
-        <div className="min-h-[24px] min-w-0 flex-1 overflow-y-auto pb-1 text-lead leading-6" style={{ maxHeight: '40vh' }}>
-          <InlineEditorBlock
-            value={text}
-            onChange={setText}
-            multiline
-            submitOn="mod-enter"
-            placeholder="Jot a thought…"
-            ariaLabel="Jot a thought"
-          />
-        </div>
-        {trimmed && (
-          <button
-            type="button"
-            onClick={() => void submit()}
-            disabled={saving}
-            aria-label="Add to board"
-            className="ltm-touch-target flex h-8 w-8 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
-            style={{ background: palette.cornerMark, color: '#fff' }}
-          >
-            <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
-          </button>
-        )}
-      </div>
-      {failed && <p className="mt-1.5 px-1 text-label text-destructive">Couldn't save — try again</p>}
+    <div className="mb-3 rounded-[12px]" style={{ boxShadow: theme.tileShadow }}>
+      <ComposerBlock
+        value={text}
+        onChange={setText}
+        onSend={() => void submit()}
+        busy={saving}
+        rows={1}
+        maxHeight={320}
+        textSize="reading"
+        placeholder="Jot a thought…"
+        ariaLabel="Jot a thought"
+        status={failed ? <span className="text-destructive">Couldn't save. Try again.</span> : undefined}
+        style={{ borderRadius: 12, background: theme.tileBg, color: theme.tileText }}
+      />
     </div>
   )
 }

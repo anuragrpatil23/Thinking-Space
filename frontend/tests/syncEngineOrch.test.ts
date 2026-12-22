@@ -206,7 +206,7 @@ describe('the sync engine', () => {
     engine.registerDataset(dataset('prices', 'yahoo', {}, t => ({ outcome: 'fetched', facts: { type: t === 'TQQQ' ? 'fund' : 'stock' } })).d)
     const estimates = dataset('estimates', 'other', { order: 20, needs: ['prices'], covers: c => c.facts?.type !== 'fund' }, () => new SyncNotCoveredBlock('No analyst revenue estimates'))
     engine.registerDataset(estimates.d)
-    const account = dataset('account', 'webull', { order: 1, job: true, covers: () => false }, () => new SyncNeedsYouBlock('Sign in again'))
+    const account = dataset('account', 'bank', { order: 1, job: true, covers: () => false }, () => new SyncNeedsYouBlock('Sign in again'))
     engine.registerDataset(account.d)
     await engine.syncNow('everyone')
     await run()

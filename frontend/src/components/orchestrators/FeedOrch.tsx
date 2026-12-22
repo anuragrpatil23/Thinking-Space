@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Settings2 } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
 import RssArticleViewBlock from '@/components/lego_blocks/integrations/RssArticleViewBlock'
 import RssFeedPanelBlock from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
@@ -38,8 +38,6 @@ export default function FeedOrch() {
   const [article, setArticle] = useState<OpenArticleBlock | null>(null)
   const [digest, setDigest] = useState<RssThemeDigestEntryBlock | null>(null)
   const [nav, setNav] = useState<RssArticleNavStateBlock | null>(null)
-  // The reels hold the whole iPhone screen: the page's title bar steps aside
-  const [reelsFullScreen, setReelsFullScreen] = useState(false)
   // On the iPhone an open article or digest is a step of the phone's navigation:
   // Back closes it. The reader has no close button there, so without the step
   // an open article could not be left.
@@ -110,7 +108,8 @@ export default function FeedOrch() {
   const list = (
     <RssFeedPanelBlock
       appearance={phone ? 'native' : 'reading'}
-      onFullScreenChange={setReelsFullScreen}
+      // The iPhone: the panel draws the whole screen, its large title included
+      phoneTitle={phone ? { title: 'Feed', menuEntries: [{ key: 'sources', label: 'Sources…', onClick: () => navigate('/settings?tab=rss') }] } : undefined}
       onOpenArticle={openArticle}
       onNavStateChange={setNav}
       articleOpen={article !== null}
@@ -123,10 +122,10 @@ export default function FeedOrch() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
-      {!(phone && reelsFullScreen) && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
+      {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="ghost" size="sm" onClick={() => navigate('/settings?tab=rss')}>
-          <Settings2 className="mr-1.5 h-4 w-4" />
+          <SlidersHorizontal className="mr-1.5 h-4 w-4" />
           Sources
         </Button>
       </header>}

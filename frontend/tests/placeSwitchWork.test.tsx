@@ -66,7 +66,7 @@ const ROUTES = (
     <Route path="/worked-on" element={<Page name="worked-on" />} />
     <Route path="/reading" element={<Page name="reading" />} />
     <Route path="/feed" element={<Page name="feed" />} />
-    <Route path="/si-research" element={<SheetPage />} />
+    <Route path="/ai-activity" element={<SheetPage />} />
   </Routes>
 )
 
@@ -174,7 +174,7 @@ describe('switching between kept places', () => {
 
   it('a hidden place hears no keys, and its sheet is hidden with what was typed in it', () => {
     render(<App />)
-    go('/si-research')
+    go('/ai-activity')
     const typed = () => document.querySelector('[data-testid="typed"]') as HTMLInputElement
     typed().value = 'half a sentence'
     const hidden = () => document.querySelector('[data-testid="sheet"]')?.closest('[aria-hidden="true"]') ?? null
@@ -184,7 +184,7 @@ describe('switching between kept places', () => {
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })) })
     expect(sheetKeys).toEqual([])
-    go('/si-research')
+    go('/ai-activity')
     expect(hidden()).toBeNull()
     expect(typed().value).toBe('half a sentence')
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
@@ -210,7 +210,7 @@ describe('switching between kept places', () => {
     go('/tab/f9')
     expect(since(before, 'tab').mounts).toBe(0)
     expect(document.querySelectorAll('[data-ltm-kept-place]')).toHaveLength(2) // the tab, and the one place the budget allows
-    go('/si-research')
+    go('/ai-activity')
     expect(document.querySelector('[data-ltm-kept-place="/tab/f9"]')?.getAttribute('aria-hidden')).toBe('true')
   })
 

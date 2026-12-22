@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
-import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
@@ -18,20 +16,16 @@ export function useTopBarLayoutBlock({
   isMacDesktopSurface,
   isMacPlatform,
   needsVaultSetup,
-  organizerSidebarChromeState,
   phoneMode,
   readingSidebarChromeState,
   settingsSidebarChromeState,
   showCapacitorTopChromeMenu,
   showGoogleWorkspaceChromeControls,
   showLeftAlignedGoogleWorkspaceChromeControls,
-  showOrganizerSidebarChromeControl,
   showReadingSidebarChromeControl,
   showSettingsSidebarChromeControl,
-  showSiResearchSidebarChromeControl,
   showToolsSidebarChromeControl,
   showWorkspaceTabSidebarChromeControl,
-  siResearchSidebarChromeState,
   thinkingSpaceGoogleWorkspaceChromeState,
   toolsSidebarChromeState,
   useNativeTopChrome,
@@ -41,20 +35,16 @@ export function useTopBarLayoutBlock({
   isMacDesktopSurface: boolean
   isMacPlatform: boolean
   needsVaultSetup: boolean
-  organizerSidebarChromeState: OrganizerSidebarChromeStateBlock
   phoneMode: boolean
   readingSidebarChromeState: ReadingSidebarChromeStateBlock
   settingsSidebarChromeState: SettingsSidebarChromeStateBlock
   showCapacitorTopChromeMenu: boolean
   showGoogleWorkspaceChromeControls: boolean
   showLeftAlignedGoogleWorkspaceChromeControls: boolean
-  showOrganizerSidebarChromeControl: boolean
   showReadingSidebarChromeControl: boolean
   showSettingsSidebarChromeControl: boolean
-  showSiResearchSidebarChromeControl: boolean
   showToolsSidebarChromeControl: boolean
   showWorkspaceTabSidebarChromeControl: boolean
-  siResearchSidebarChromeState: SiResearchSidebarChromeStateBlock
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   toolsSidebarChromeState: ToolsSidebarChromeStateBlock
   useNativeTopChrome: boolean
@@ -93,23 +83,6 @@ export function useTopBarLayoutBlock({
       headerToggleLabels: { show: 'Show document header', hide: 'Hide document header' },
       variant: 'soft',
       position: 'left-aligned',
-    },
-    {
-      id: 'organizer',
-      show: showOrganizerSidebarChromeControl,
-      block: organizerSidebarChromeBlock,
-      collapsed: organizerSidebarChromeState.collapsed,
-      headerVisible: organizerSidebarChromeState.headerVisible,
-      showHeaderToggle: organizerSidebarChromeState.showHeaderToggle,
-      toggleLabels: { show: 'Show organizer sidebar', hide: 'Hide organizer sidebar' },
-      headerToggleLabels: { show: 'Show document headers', hide: 'Hide document headers' },
-    },
-    {
-      id: 'si-research',
-      show: showSiResearchSidebarChromeControl,
-      block: siResearchSidebarChromeBlock,
-      collapsed: siResearchSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {
       id: 'workspace-tab',

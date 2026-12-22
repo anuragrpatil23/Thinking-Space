@@ -86,6 +86,7 @@ export function useNativeTopChromeBlock({
   topBarCollapsed,
   topBarDark,
   topScrimHidden,
+  topScrimColor,
   bottomBarCollapsed,
   showSearch,
   showTools,
@@ -181,6 +182,7 @@ export function useNativeTopChromeBlock({
       topBarCollapsed,
       topBarDark,
       topScrimHidden,
+      topScrimColor,
       bottomBarCollapsed,
       showSearch,
       showTools,
@@ -207,7 +209,7 @@ export function useNativeTopChromeBlock({
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsJson and personalTabsJson are stable serializations of the lists
   }, [
-    enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, bottomBarCollapsed,
+    enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, topScrimColor, bottomBarCollapsed,
     showSearch, showTools, toolsBadgeCount,
     canToggleSidebar, sidebarToggleActive, sidebarToggleLabel,
     canToggleHeader, headerToggleLabel, tabsJson,

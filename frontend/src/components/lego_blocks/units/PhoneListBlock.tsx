@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * iOS inset-grouped list primitives, for the phone pages whose "list" is a
- * reused desktop sidebar (Webull/F9, Thinking Organizer, Settings).
+ * reused desktop sidebar (a personal tab, Settings).
  *
  * The thing that makes those pages read as a web nav rather than an iOS list
  * is not the row height — it is that the rows float on the page background
@@ -120,10 +120,15 @@ export function PhoneListRowBlock({
  * `.ltm-app-main` by `--ltm-safe-top`, and padding here too stacked two status
  * bars' worth of dead space above the title.
  */
-export function PhoneLargeTitleBlock({ title, trailing }: {
+export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
   title: ReactNode
   /** Optional action rendered at the bar's trailing edge, always visible. */
   trailing?: ReactNode
+  /** What the bar shows once the large title has gone under it, when that is
+   *  not the title itself (the title is a menu; the bar adds the day). */
+  compactTitle?: ReactNode
+  /** A line under the large title (the day, a count), scrolling with it. */
+  below?: ReactNode
 }) {
   const barRef = useRef<HTMLDivElement | null>(null)
   const titleRef = useRef<HTMLHeadingElement | null>(null)
@@ -190,7 +195,7 @@ export function PhoneLargeTitleBlock({ title, trailing }: {
             'transition-opacity duration-150 ease-out',
             collapsed ? 'opacity-100' : 'opacity-0',
           )}>
-            {title}
+            {compactTitle ?? title}
           </span>
           {trailing && <div className="absolute right-2 flex items-center">{trailing}</div>}
         </div>
@@ -201,6 +206,7 @@ export function PhoneLargeTitleBlock({ title, trailing }: {
       >
         {title}
       </h1>
+      {below && <div className="px-4 pb-2">{below}</div>}
     </>
   )
 }

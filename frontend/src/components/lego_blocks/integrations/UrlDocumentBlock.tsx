@@ -8,6 +8,8 @@ import {
   useState,
   type MutableRefObject,
 } from 'react'
+import { createPortal } from 'react-dom'
+import { UrlPageControlsBlock } from '@/components/lego_blocks/units/UrlPageControlsBlock'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { Check, ChevronLeft, Link2, Globe, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -33,7 +35,6 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { cn } from '@/lib/utils'
 import { getCurrentWorkspaceProfileBlock } from '@/services/lego_blocks/units/profileContextBlock'
 
@@ -66,8 +67,10 @@ interface UrlDocumentBlockProps {
   partition?: string
   /** Hide the URL bar (e.g. when top chrome provides a header toggle). */
   hideHeader?: boolean
-  /** Larger buttons (F9's reading side) */
+  /** The page's edges as the Feed's reading side draws them: to the edge by day, a margin in the dark. */
   roomy?: boolean
+  /** Where the page's buttons are drawn instead of in a bar of its own above it. Null until that place is there. */
+  controlsHost?: HTMLElement | null
   /** Suspend the native WKWebView (iOS) — use when a native-layer overlay (e.g. drawer) is open. */
   suspended?: boolean
   /** The look the page is asked for, where this place has a mode of its own (the home canvas). Left out: the app's. */
@@ -127,6 +130,7 @@ function UrlDocumentBlock({
   partition,
   hideHeader,
   roomy = false,
+  controlsHost,
   suspended,
   scrollerRef,
   onCheckUnfinished,
@@ -462,16 +466,18 @@ function UrlDocumentBlock({
     )
   }
 
-  const barButton = cn('shrink-0 text-muted-foreground', roomy
-    ? cn('inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING_CLASS_BLOCK)
-    : 'rounded-md p-1 hover:bg-muted/80 hover:text-foreground')
-  const barIcon = roomy ? 'h-4 w-4' : 'h-3.5 w-3.5'
+  const barButton = 'shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+  const barIcon = 'h-3.5 w-3.5'
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
+      {controlsHost && createPortal(
+        <UrlPageControlsBlock url={displayUrl} canGoBack={isElectronRuntime && canGoBack} linkCopied={linkCopied} onBack={handleGoBack} onReload={handleReload} onCopyLink={() => { void copyLink() }} onOpenExternal={openExternal} />,
+        controlsHost,
+      )}
       {/* URL bar */}
-      {!hideHeader && (
-        <div className={cn('ts-doc-header flex shrink-0 items-center', roomy ? 'h-11 gap-0.5 pl-4 pr-3' : 'gap-2 border-b border-border/50 px-4 py-2')}>
+      {!hideHeader && controlsHost === undefined && (
+        <div className="ts-doc-header flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-2">
           {isElectronRuntime && (
             <button
               type="button"
@@ -484,7 +490,7 @@ function UrlDocumentBlock({
             </button>
           )}
           <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
-          <span className={cn('min-w-0 flex-1 truncate text-muted-foreground', roomy ? 'mx-2 text-body' : 'text-xs')}>{displayUrl}</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{displayUrl}</span>
           <button
             type="button"
             onClick={handleReload}
@@ -524,7 +530,7 @@ function UrlDocumentBlock({
       )}
 
       {/* Content area */}
-      <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'border-t border-border dark:mx-3 dark:mb-3 dark:rounded-xl dark:border-t-0')}>
+      <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'dark:mx-3 dark:mb-3 dark:mt-2 dark:rounded-xl')}>
         {/* The site would not load: say so here, with the ways out */}
         {pageLoadError && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">

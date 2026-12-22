@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock, siteOfUrlBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
+import { SITE_CHECK_KEPT_MS_BLOCK, rememberSiteCheckBlock, siteAsksForCheckBlock, siteOfUrlBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
 import { SITE_CHECK_WAIT_MS_BLOCK } from '@/components/lego_blocks/hooks/shared/useWebviewSiteCheckBlock'
 import { pageAnswerBlock } from '../electron/src/lego_blocks/pageAnswerBlock'
 
@@ -32,7 +32,7 @@ const update = vi.fn()
 
 const CHECK = { 'CF-Mitigated': ['challenge'] }
 const page = () => document.querySelector('webview') as (HTMLElement & { getWebContentsId?: () => number }) | null
-const line = () => screen.queryByText(/asked for a check that does not finish here/)
+const line = () => screen.queryByText(/asked for a check that does not finish here|asks for a check that only finishes in your browser/)
 
 /** The site answers the page now open, the way Electron tells it. */
 async function answer(next: Record<string, string[]>, code = 403) {
@@ -51,7 +51,7 @@ beforeEach(() => {
   document.hasFocus = () => true
   for (const fn of [fetchText, openExternal, update, keptText]) fn.mockReset()
   fetchText.mockResolvedValue({ status: 403, body: '' })
-  forgetSiteCheckBlock(SITE)
+  localStorage.clear()
   window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
   Object.assign(window, { electronAPI: { isElectron: true, fetchText, openExternal, webviewPageAnswer: async () => pageAnswerBlock(status, headers) } })
 })
@@ -144,6 +144,21 @@ describe('a story whose page is a check', () => {
     expect(page()).not.toBeNull()
   })
 
+  it('opens each story\'s text at its top, wherever the last one was left', () => {
+    rememberSiteCheckBlock(SITE)
+    const view = show(item('a'))
+    const text = () => document.querySelector('article')!.parentElement!
+    text().scrollTop = 400
+    view.rerender(story(item('a', { important: true })))
+    expect(text().scrollTop).toBe(400) // the same story keeps its place
+    view.rerender(story(item('b')))
+    expect(text().scrollTop).toBe(0)
+    const scrollBy = vi.fn()
+    text().scrollBy = scrollBy
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(scrollBy).toHaveBeenCalled() // and the arrow keys move the new one
+  })
+
   it('opens in the browser when asked', () => {
     rememberSiteCheckBlock(SITE)
     show(item('a'))
@@ -172,6 +187,43 @@ describe('a story whose page is a check', () => {
     show(item('a', { description: `<img src=x onerror=alert(1)> ${LONG}` }))
     expect(document.querySelector('article img')).toBeNull()
     expect(document.querySelector('article')!.textContent).toContain('<img src=x')
+  })
+})
+
+describe('Slashdot', () => {
+  const short = item('s', { link: 'https://science.slashdot.org/story/1', description: 'SpaceX launched its rocket.\n\nIt landed.\n\n\n\nRead more of this story at Slashdot.' })
+
+  it('is read whole from its feed, however short, with nothing fetched and no talk of a teaser', async () => {
+    rememberSiteCheckBlock(short.link)
+    show(short)
+    await pass(0)
+    expect(fetchText).not.toHaveBeenCalled()
+    expect(screen.queryByText(/teaser/)).toBeNull()
+    expect(document.querySelector('article')!.textContent).toContain('It landed.')
+    expect(document.querySelector('article')!.textContent).not.toContain('Read more of this story')
+  })
+
+  it('stays text after a restart, and its page is tried again some days later', () => {
+    rememberSiteCheckBlock(short.link)
+    expect(Object.keys(JSON.parse(localStorage.getItem('ltm-site-checks')!))).toEqual(['slashdot.org'])
+    vi.setSystemTime(Date.now() + SITE_CHECK_KEPT_MS_BLOCK - 1000)
+    expect(siteAsksForCheckBlock(short.link)).toBe(true)
+    vi.setSystemTime(Date.now() + 2000)
+    expect(siteAsksForCheckBlock(short.link)).toBe(false)
+  })
+})
+
+describe("the page's own buttons", () => {
+  it('stand in the bar over the story, and leave with the page', async () => {
+    show(item('a'))
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Back in the page' })).toBeNull() // nowhere to go back to
+    expect(document.querySelector('.ts-doc-header')).toBeNull()
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close (Esc)' })).toBeTruthy()
   })
 })
 

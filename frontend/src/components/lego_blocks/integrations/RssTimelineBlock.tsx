@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { Bookmark, CalendarDays, Check, Circle, ListChecks, Rss, X } from 'lucide-react'
+import { Bookmark, CalendarDays, Check, Circle, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssTimelineDayGroupsBlock,
@@ -392,9 +392,10 @@ export default function RssTimelineBlock({
               onClick={() => setSelectionMode(true)}
               aria-label="Select articles"
               title="Select articles"
-              className="ltm-touch-target -mt-0.5 shrink-0 self-start rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              // The word, as in iOS Mail: a list-and-ticks icon means a task elsewhere in the app
+              className="ltm-touch-target -mt-0.5 shrink-0 self-start rounded-md px-2 py-1 text-body font-medium text-link hover:text-info-strong"
             >
-              <ListChecks className="h-4 w-4" />
+              Select
             </button>
           </div>
         )}
@@ -674,7 +675,7 @@ function TimelineCard({
             aria-label={selected ? 'Deselect article' : 'Select article'}
             className={cn(
               'ltm-touch-target grid h-8 w-8 place-items-center rounded-full border transition-colors',
-              selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-transparent',
+              selected ? 'border-control-on bg-control-on text-white' : 'border-border text-transparent',
             )}
           >
             <Check className="h-3.5 w-3.5" />

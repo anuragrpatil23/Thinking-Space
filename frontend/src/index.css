@@ -1334,7 +1334,7 @@
   }
 
   .ltm-shell-command-surface {
-    background: #ffffff;
+    background: hsl(var(--popover));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

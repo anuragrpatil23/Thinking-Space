@@ -30,7 +30,6 @@ const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/integrations/DebugPanelBlock.tsx': 'stays mounted while closed and slides',
   'src/components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx': 'must draw when the rest of the app cannot',
   'src/components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx': 'the phone sheet pushed over New Note settings',
-  'src/components/lego_blocks/integrations/AssignmentQueueDockBlock.tsx': 'the queue inside owns the keyboard, Escape too',
   'src/components/lego_blocks/integrations/ExcalidrawImmersiveEditBlock.tsx': 'a whole-window editor, not something over a page',
   'src/components/lego_blocks/integrations/EpubDocumentBlock.tsx': 'the reader filling the window (focus mode)',
   'src/components/lego_blocks/integrations/PdfDocumentBlock.tsx': 'the reader filling the window (focus mode)',

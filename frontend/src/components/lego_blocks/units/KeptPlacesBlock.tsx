@@ -1,8 +1,7 @@
 import { Suspense, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location } from 'react-router-dom'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
-import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
+import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 
 /**
@@ -16,8 +15,8 @@ import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/s
  * `useNavigate` (Home does) redraws on it: Home's charts animated every bar again on each switch
  * to or from it, ~650 ms.
  *
- * A hidden place: `visibility: hidden`, its tree frozen (FrozenRouteBlock), `useRouteActivityBlock()`
- * false (useVisibleIntervalBlock pauses), and it cannot navigate: a late `navigate()` from a page
+ * A hidden place is hidden as every kept layer is (KeptLayerBlock: unseen, inert, clipped, frozen,
+ * `useRouteActivityBlock()` false), and it cannot navigate: a late `navigate()` from a page
  * you left would otherwise pull you back to it.
  */
 export default function KeptPlacesBlock({
@@ -67,26 +66,15 @@ function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBloc
   const navigationTypeRef = useRef(navigationType)
   const value = useMemo(() => ({ location: place.location as Location, navigationType: navigationTypeRef.current }), [place.location])
   return (
-    <div
-      className="absolute inset-0 min-h-0"
-      style={active ? undefined : HIDDEN_STYLE}
-      aria-hidden={!active}
-      data-ltm-kept-place={place.key}
-    >
-      <LocationContext.Provider value={value}>
-        <RouteActivityProviderBlock active={active}>
-          <InactiveNavigationGuardBlock active={active}>
-            <FrozenRouteBlock active={active}>
-              <Suspense fallback={SPINNER}>{routes}</Suspense>
-            </FrozenRouteBlock>
-          </InactiveNavigationGuardBlock>
-        </RouteActivityProviderBlock>
-      </LocationContext.Provider>
-    </div>
+    <LocationContext.Provider value={value}>
+      <InactiveNavigationGuardBlock active={active}>
+        <KeptLayerBlock active={active} className="absolute inset-0 min-h-0" layerKey={place.key}>
+          <Suspense fallback={SPINNER}>{routes}</Suspense>
+        </KeptLayerBlock>
+      </InactiveNavigationGuardBlock>
+    </LocationContext.Provider>
   )
 }
-
-const HIDDEN_STYLE = { visibility: 'hidden', pointerEvents: 'none' } as const
 
 /** Navigation from inside a hidden place is dropped. The navigator object is stable and checks
  *  at call time, because a frozen tree keeps the callbacks it made while shown. */

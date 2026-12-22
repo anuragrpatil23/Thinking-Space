@@ -48,6 +48,7 @@ import {
 } from './services/orchestrators/storageOrch'
 import {
   getTabLabel,
+  getPlaceLabelBlock,
 } from './services/lego_blocks/integrations/workspaceTabsBlock'
 import { useWorkspaceTabsOrch } from './components/orchestrators/useWorkspaceTabsOrch'
 import {
@@ -90,7 +91,7 @@ import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 // Not in the startup bundle: read from disk the first time the menu opens (STARTUP-PERFORMANCE.md).
 const AppSyncPanelBlock = lazy(() => import('@/components/lego_blocks/integrations/AppSyncPanelBlock'))
@@ -128,7 +129,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -163,10 +164,6 @@ function App() {
   const { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange } = useVaultUiPreferencesBlock({ needsVaultSetup, setSchedulerSettings })
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
-  const showOrganizerSidebarChromeControl = (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer')
-    && organizerSidebarChromeState.enabled
-  const showOrganizerHeaderToggle = showOrganizerSidebarChromeControl && organizerSidebarChromeState.showHeaderToggle
-  const showSiResearchSidebarChromeControl = location.pathname === '/si-research' && siResearchSidebarChromeState.enabled
   const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
   const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled
     && (TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname) || location.pathname.startsWith('/ai/schedules/'))
@@ -176,8 +173,6 @@ function App() {
   // On Capacitor, each of these tabs owns its own edge-swipe gesture.
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
-    || showOrganizerSidebarChromeControl
-    || showSiResearchSidebarChromeControl
     || showWorkspaceTabSidebarChromeControl
     || showToolsSidebarChromeControl
     || showSettingsSidebarChromeControl
@@ -240,7 +235,6 @@ function App() {
     entries.set('/', 'Home')
     entries.set('/tools', 'Tools')
     entries.set('/feed', 'Feed')
-    entries.set('/file-organizer', 'Thinking Organizer')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)
     })
@@ -266,12 +260,11 @@ function App() {
     activeWorkspaceTab,
     persistentRouteMounts,
     mountedTabIdSet,
-    isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
     usesPersistentRouteSurface,
     activeThinkingSpaceTabIds: renderedPersistentThinkingSpaceTabIds,
-    activeOrganizerRoute,
+    keptTabRoutes,
     derivedActiveWorkspaceTabLabel,
     activeWorkspaceTabLabel,
     pendingWorkspaceTabNavigationRef,
@@ -294,7 +287,6 @@ function App() {
     pendingNavigationRef: pendingWorkspaceTabNavigationRef,
   })
   const getRecentNavigationVisits = navigationHistory.getRecentVisits
-  const organizerNavRoute = activeOrganizerRoute ?? '/thinking-organizer'
   void derivedActiveWorkspaceTabLabel
   void activeWorkspaceTab
 
@@ -302,20 +294,26 @@ function App() {
     currentRouteRef.current = currentRoute
   }, [currentRoute])
 
-  const resolveWorkspaceNavigationRoute = useCallback((route: string) => (
-    route === '/thinking-organizer' ? organizerNavRoute : route
-  ), [organizerNavRoute])
+  // A tab that stays loaded is come back to where it was left, not at its first page
+  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? route, [keptTabRoutes])
 
+  // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
+  // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).
+  const placeLabelByPath = useMemo(() => (() => {
+    const items = [...allPrimaryNavItems, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]
+    return new Map([...items.flatMap(item => (item.activePaths ?? []).map(path => [path, railLabelOfBlock(item)] as const)), ...routeLabelByPath, ...items.map(item => [item.to, railLabelOfBlock(item)] as const)])
+  })(), [allPrimaryNavItems, routeLabelByPath])
+  const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(
     () => workspaceTabs.map(tab => ({
       id: tab.id,
       label: tab.id === activeWorkspaceTabId
-        ? activeWorkspaceTabLabel
+        ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
             ? tab.label
             : getTabLabel(tab.route, routeLabelByPath)),
     })),
-    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs],
+    [activeWorkspaceTabId, shellTabLabel, routeLabelByPath, workspaceTabs],
   )
 
   const shell = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
@@ -334,7 +332,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
+  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -590,7 +588,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock()
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
 
   // Keeps the vault-shared full-text index current (desktop only, one window).
@@ -699,7 +697,6 @@ function App() {
             inlineSidebarChromeButtons={inlineSidebarChromeButtons}
             isMacPlatform={isMacPlatform}
             leftAlignedSidebarChromeButtons={leftAlignedSidebarChromeButtons}
-            location={location}
             navigationHistory={navigationHistory}
             needsVaultSetup={needsVaultSetup}
             openCommandPalette={openCommandPalette}
@@ -759,7 +756,6 @@ function App() {
             handleRequestVaultSwitch={handleRequestVaultSwitch}
             handleSchedulerSettingsChange={handleSchedulerSettingsChange}
             isNewThoughtRoute={isNewThoughtRoute}
-            isOrganizerRoute={isOrganizerRoute}
             isThinkingSpaceRoute={isThinkingSpaceRoute}
                 mainContentRef={mainContentRef}
             mainStageStyle={mainStageStyle}

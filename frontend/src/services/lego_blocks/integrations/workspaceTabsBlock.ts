@@ -1,3 +1,5 @@
+import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
+import { HOME_SECTION_PAGES_BLOCK } from '@/services/lego_blocks/units/homeSectionPagesBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import {
   STORAGE_KEYS,
@@ -143,14 +145,6 @@ export function readScopedAppShellActiveTabIdBlock(windowContext: WindowContextB
   return getStorageItem(STORAGE_KEYS.appShellActiveTabId) ?? ''
 }
 
-export function toTitleCase(value: string): string {
-  return value
-    .split(/[\s_-]+/)
-    .filter(Boolean)
-    .map(part => `${part[0]?.toUpperCase() ?? ''}${part.slice(1)}`)
-    .join(' ')
-}
-
 export function safeDecodeURIComponent(value: string): string {
   try {
     return decodeURIComponent(value)
@@ -170,14 +164,30 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>): st
     }
   }
 
-  if (pathname === '/thinking-organizer' || pathname === '/file-organizer') {
-    const tab = search.get('tab')?.trim()
-    if (tab) return `Organizer · ${toTitleCase(tab)}`
-  }
-
   return labelByPath.get(pathname) ?? 'Workspace'
 }
 
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
   return cachedLabel?.trim() || derivedLabel
+}
+
+/**
+ * The name of the place a route shows, for the iPhone's one tab pill, which names what is on
+ * screen rather than the tab: the Feed even when a tab shows it inside its own page
+ * (feedAddressBlock), and a note by its own name, without the desktop strip's "Space ·".
+ */
+export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, feedAddress: string = feedAddressBlock()): string {
+  const { pathname, search } = parseTabRoute(route)
+  const feed = parseTabRoute(feedAddress)
+  // `show` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK) only tells the tab to open the page, and is gone from its address at once.
+  const feedParams = [...feed.search].filter(([key]) => key !== 'show')
+  if (pathname === feed.pathname && feedParams.every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
+  const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
+  if (homeSection) return homeSection.title
+  const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
+  if (filePath) {
+    const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'
+    return name.replace(/(\.excalidraw)?\.md$/i, '') || name
+  }
+  return getTabLabel(route, labelByPath)
 }

@@ -2,6 +2,7 @@
 // and the sources menu in its bar. The iPhone's; the desktop draws
 // the same days with RssReadingListBlock.
 
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown, ChevronRight, Layers } from 'lucide-react'
 import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -67,8 +68,8 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             {sorted.map(option => (
-              <label key={option.feedId} className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-muted">
-                <input type="checkbox" checked={chosenSet.has(option.feedId)} onChange={() => toggle(option.feedId)} className="h-3.5 w-3.5 accent-[var(--ltm-explorer-selected-color,#c73773)]" />
+              <label key={option.feedId} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-muted">
+                <InputBlock type="checkbox" checked={chosenSet.has(option.feedId)} onChange={() => toggle(option.feedId)} />
                 <span className="truncate text-foreground/80">{option.title}</span>
               </label>
             ))}

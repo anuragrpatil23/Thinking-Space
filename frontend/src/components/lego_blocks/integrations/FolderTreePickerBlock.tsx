@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { Check, ChevronRight, Folder, FolderOpen, FolderPlus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
@@ -107,7 +108,6 @@ export default function FolderTreePickerBlock({
   const [creating, setCreating] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [createError, setCreateError] = useState('')
-  const newFolderInputRef = useRef<HTMLInputElement | null>(null)
 
   const loadChildren = useCallback(async (path: string) => {
     setState(previous => {
@@ -358,27 +358,18 @@ export default function FolderTreePickerBlock({
       <div className="shrink-0 space-y-1.5">
         {creating ? (
           <div className="flex gap-1.5">
-            <InputBlock
-              ref={newFolderInputRef}
-              value={newFolderName}
-              onChange={(event) => { setNewFolderName(event.target.value); setCreateError('') }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') { event.preventDefault(); void handleCreateFolder() }
-                if (event.key === 'Escape') { setCreating(false); setNewFolderName(''); setCreateError('') }
-              }}
+            <FieldActionBlock
+              className="flex-1"
               autoFocus
+              value={newFolderName}
+              onChange={(next) => { setNewFolderName(next); setCreateError('') }}
+              onAction={() => void handleCreateFolder()}
+              onCancel={() => { setCreating(false); setNewFolderName(''); setCreateError('') }}
+              actionLabel="Create"
+              canAct={Boolean(newFolderName.trim() && value)}
               placeholder={value ? `New folder in ${value.split('/').pop()}` : 'Pick a parent folder first'}
-              aria-label="New folder name"
-              className="h-8 min-w-0 flex-1 px-2.5 text-xs"
+              ariaLabel="New folder name"
             />
-            <button
-              type="button"
-              onClick={() => void handleCreateFolder()}
-              disabled={!newFolderName.trim() || !value}
-              className="ltm-motion-fast inline-flex h-8 shrink-0 items-center rounded-lg border border-border/70 bg-background px-2.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-40"
-            >
-              Create
-            </button>
             <button
               type="button"
               onClick={() => { setCreating(false); setNewFolderName(''); setCreateError('') }}

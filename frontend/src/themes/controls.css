@@ -62,6 +62,10 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):
   color: hsl(var(--foreground));
   border-radius: 3px;
 }
+/* iPhone Safari draws a date as a native button with its own minimum width and
+   centred text, so it ran past the fields above it. Same width, text at the start. */
+input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) { -webkit-appearance: none; appearance: none; min-width: 0; }
+input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-date-and-time-value { text-align: start; margin: 0; }
 /* A select with words only (NativeSelectBlock `bare`): the arrow sits close. */
 select.ltm-select-bare:not([multiple]):not([size]) { padding-right: 1.125rem; background-position: right 0.125rem center; }
 select.ltm-select-bare:focus-visible { box-shadow: none; }

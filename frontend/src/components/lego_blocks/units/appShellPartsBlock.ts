@@ -1,12 +1,10 @@
 // The app shell's fixed data, moved out of App.tsx unchanged (2026-12-18): the rail's list of
 // tabs, and the small formatters the shell's panels use. Its icons come from the icon store (appIconsBlock.ts).
 import { createElement } from 'react'
-import { FlaskConical } from 'lucide-react'
 import { TextNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
-import { PrivateSiResearchBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
@@ -103,18 +101,10 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: APP_ICONS.explorer },
   { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: APP_ICONS.newNote },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
-  {
-    to: '/thinking-organizer',
-    label: 'Thinking Organizer',
-    railLabel: 'Organizer',
-    icon: APP_ICONS.organizer,
-    activePaths: ['/file-organizer'],
-  },
   // Reading holds the highlights and their review; AI Textbooks is one of its
   // views when the private folder provides it (privateFolderBlock), and
   // keeps its own address.
   { to: '/reading', label: 'Reading', icon: APP_ICONS.reading, activePaths: ['/textbooks'] },
-  ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
   // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
   // One whose order is below 0 sits near the top, above.
   ...PERSONAL_TABS_BLOCK.filter(tab => !isFrontTabBlock(tab)).map(personalNavItem),
@@ -129,9 +119,9 @@ export function withPersonalTabNamesBlock(items: NavItem[], tabs: PersonalTabMan
   })
 }
 
-// The native iOS rail is a fixed list (RailView.swift); the owner's rows (Reading,
+// The native iOS rail is a fixed list (RailView.swift); the owner's row (Reading)
 
-// si-research) show there only when this build has them, so it is told which ones exist.
+// shows there only when this build has it, so it is told which ones exist.
 
 export const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
   .map(item => item.to)

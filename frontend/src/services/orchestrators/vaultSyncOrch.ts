@@ -278,7 +278,7 @@ async function runIncrementalSync(
 
   // Detect deleted files — batch delete instead of N individual queries.
   // A cached entry under an excluded prefix is not a delete: it was indexed
-  // before the exclusion existed (an older webull node, or a folder a
+  // before the exclusion existed (an older data file, or a folder a
   // personal tab has since declared `indexed: false`). It leaves the cache
   // here, quietly, without going through move reconciliation or the count.
   const currentPaths = new Set(allEntries.map(e => e.path))

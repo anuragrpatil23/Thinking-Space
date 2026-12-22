@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import {
   applyStewardMetadataToFileOrch,
@@ -7,7 +7,8 @@ import {
 } from '@/services/orchestrators/stewardMetadataOrch'
 import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
 import { cn } from '@/lib/utils'
-import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 
 interface AiStewardPanelBlockProps {
   filePath?: string
@@ -23,69 +24,13 @@ interface PurposeProposalState {
   generatedAt: string
 }
 
-/** A labelled multi-line box in the proposal editor (Enter is a new line, as before). */
-function ProposalTextField({ label, value, onChange, disabled }: {
-  label: string
-  value: string
-  onChange: (next: string) => void
-  disabled?: boolean
-}) {
-  const labelId = useId()
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
-  return (
-    <div className="space-y-1">
-      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-caption font-medium uppercase tracking-[0.12em] text-muted-foreground">
-        {label}
-      </label>
-      <div
-        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className="w-full rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground focus-within:ring-2 focus-within:ring-ring"
-      >
-        <InlineEditorBlock
-          ref={editorRef}
-          value={value}
-          onChange={onChange}
-          multiline
-          submitOn="mod-enter"
-          disabled={disabled}
-          ariaLabelledBy={labelId}
-          style={{ minHeight: `${3 * 1.625}em` }}
-        />
-      </div>
-    </div>
-  )
+/** The proposal editor's fields: the kit's labelled fields. */
+function ProposalTextField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (next: string) => void; disabled?: boolean }) {
+  return <TextAreaFieldBlock label={label} value={value} onChange={onChange} disabled={disabled} rows={3} />
 }
 
-/** A labelled one-line box in the proposal editor. */
-function ProposalLineField({ label, value, onChange, disabled }: {
-  label: string
-  value: string
-  onChange: (next: string) => void
-  disabled?: boolean
-}) {
-  const labelId = useId()
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
-  return (
-    <>
-      <label id={labelId} onClick={() => editorRef.current?.focus()} className="text-caption font-medium uppercase tracking-[0.12em] text-muted-foreground">
-        {label}
-      </label>
-      <div
-        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className="flex h-8 w-full items-center rounded-md border border-border/60 bg-background px-2.5 text-xs text-foreground focus-within:ring-2 focus-within:ring-ring"
-      >
-        <InlineEditorBlock
-          ref={editorRef}
-          className="min-w-0 flex-1 overflow-hidden"
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          markdown={false}
-          ariaLabelledBy={labelId}
-        />
-      </div>
-    </>
-  )
+function ProposalLineField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (next: string) => void; disabled?: boolean }) {
+  return <TextFieldBlock label={label} value={value} onChange={onChange} disabled={disabled} />
 }
 
 function parseTagsInput(raw: string): string[] {
@@ -329,7 +274,7 @@ export default function AiStewardPanelBlock({
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
                   <ProposalLineField
-                    label="Suggested Epic Key"
+                    label="Suggested epic key"
                     value={proposal.suggestion.suggestedEpicKey ?? ''}
                     onChange={(next) => updateProposalSuggestion({ suggestedEpicKey: next.trim() || undefined })}
                     disabled={disabled}
@@ -337,7 +282,7 @@ export default function AiStewardPanelBlock({
                 </div>
                 <div className="space-y-1">
                   <ProposalLineField
-                    label="Suggested Idea Key"
+                    label="Suggested idea key"
                     value={proposal.suggestion.suggestedIdeaKey ?? ''}
                     onChange={(next) => updateProposalSuggestion({ suggestedIdeaKey: next.trim() || undefined })}
                     disabled={disabled}

@@ -8,10 +8,9 @@ import { preloadableComponentBlock } from '@/components/lego_blocks/units/Preloa
 // idle after first paint, so opening one is still immediate.
 export const ThinkingSpace = preloadableComponentBlock(() => import('@/pages/ThinkingSpace'))
 export const NewThought = preloadableComponentBlock(() => import('@/pages/NewThought'))
-export const ThinkingOrganizer = preloadableComponentBlock(() => import('@/pages/ThinkingOrganizer'))
 export const Settings = preloadableComponentBlock(() => import('@/pages/Settings'))
 export const Schedules = preloadableComponentBlock(() => import('@/pages/Schedules'))
-export const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules]
+export const PRELOADED_PAGES = [ThinkingSpace, NewThought, Settings, Schedules]
 
 // Heavy / rarely-used pages — lazy loaded (code-split into separate chunks)
 export const ReadingPage = lazy(() => import('@/components/orchestrators/ReadingOrch'))
