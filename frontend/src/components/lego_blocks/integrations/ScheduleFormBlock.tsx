@@ -13,6 +13,7 @@ import type {
   ScheduleTriggerSpecBlock,
   ScheduleSessionModeBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 const KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/
 const LABEL_PREFIX = 'com.thinkingspace.'
@@ -233,7 +234,7 @@ function buildSpec(s: FormState, originalCreatedAt?: string): ScheduleSpecBlock 
 }
 
 const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
-const INPUT_BASE = 'w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const INPUT_BASE = 'w-full px-2.5'
 
 /** A several-line box in INPUT_BASE's frame. Enter is a new line. */
 function ScheduleTextAreaBlock({ value, onChange, placeholder, ariaLabel, rows, markdown, className }: {
@@ -446,7 +447,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
         <h3 className="text-sm font-semibold">Schedule</h3>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-1.5">
-            <input
+            <InputBlock
               type="radio"
               checked={state.triggerKind === 'calendar'}
               onChange={() => setState((s) => ({ ...s, triggerKind: 'calendar' }))}
@@ -454,7 +455,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             Calendar (specific times)
           </label>
           <label className="flex items-center gap-1.5">
-            <input
+            <InputBlock
               type="radio"
               checked={state.triggerKind === 'interval'}
               onChange={() => setState((s) => ({ ...s, triggerKind: 'interval' }))}
@@ -462,7 +463,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             Interval (every N seconds)
           </label>
           <label className="flex items-center gap-1.5">
-            <input
+            <InputBlock
               type="radio"
               checked={state.triggerKind === 'window'}
               onChange={() => setState((s) => ({ ...s, triggerKind: 'window' }))}
@@ -475,7 +476,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
           <div className="space-y-2">
             {state.calendarEntries.map((entry, idx) => (
               <div key={idx} className="flex items-center gap-2">
-                <input
+                <InputBlock
                   className={cn(INPUT_BASE, 'w-20')}
                   type="number"
                   min={0}
@@ -490,7 +491,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
                   }}
                 />
                 <span className="text-muted-foreground">:</span>
-                <input
+                <InputBlock
                   className={cn(INPUT_BASE, 'w-20')}
                   type="number"
                   min={0}
@@ -541,7 +542,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
         ) : state.triggerKind === 'interval' ? (
           <div>
             <div className={FIELD_LABEL}>Seconds between fires</div>
-            <input
+            <InputBlock
               className={cn(INPUT_BASE, 'w-40')}
               type="number"
               min={1}
@@ -559,14 +560,14 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
               <div>
                 <div className={FIELD_LABEL}>Start (HH:MM)</div>
                 <div className="flex items-center gap-2">
-                  <input
+                  <InputBlock
                     className={cn(INPUT_BASE, 'w-20')}
                     type="number" min={0} max={23}
                     value={state.windowStartHour}
                     onChange={(e) => setState((s) => ({ ...s, windowStartHour: Number.parseInt(e.target.value, 10) }))}
                   />
                   <span className="text-muted-foreground">:</span>
-                  <input
+                  <InputBlock
                     className={cn(INPUT_BASE, 'w-20')}
                     type="number" min={0} max={59}
                     value={state.windowStartMinute}
@@ -577,14 +578,14 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
               <div>
                 <div className={FIELD_LABEL}>Stop (HH:MM)</div>
                 <div className="flex items-center gap-2">
-                  <input
+                  <InputBlock
                     className={cn(INPUT_BASE, 'w-20')}
                     type="number" min={0} max={23}
                     value={state.windowStopHour}
                     onChange={(e) => setState((s) => ({ ...s, windowStopHour: Number.parseInt(e.target.value, 10) }))}
                   />
                   <span className="text-muted-foreground">:</span>
-                  <input
+                  <InputBlock
                     className={cn(INPUT_BASE, 'w-20')}
                     type="number" min={0} max={59}
                     value={state.windowStopMinute}
@@ -609,7 +610,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
         <h3 className="text-sm font-semibold">Execution</h3>
         <div className="flex gap-4 text-sm">
           <label className="flex items-center gap-1.5">
-            <input
+            <InputBlock
               type="radio"
               checked={state.executionKind === 'shell'}
               onChange={() => setState((s) => ({ ...s, executionKind: 'shell' }))}
@@ -617,7 +618,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             Shell command
           </label>
           <label className="flex items-center gap-1.5">
-            <input
+            <InputBlock
               type="radio"
               checked={state.executionKind === 'claude-code'}
               onChange={() => setState((s) => ({ ...s, executionKind: 'claude-code' }))}
@@ -682,7 +683,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className={FIELD_LABEL}>Session mode</div>
-                <select
+                <NativeSelectBlock
                   className={INPUT_BASE}
                   value={state.ccSessionMode}
                   onChange={(e) => setState((s) => ({ ...s, ccSessionMode: e.target.value as ScheduleSessionModeBlock }))}
@@ -690,7 +691,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
                   <option value="new">New (fresh context)</option>
                   <option value="continue">Continue (last session in cwd)</option>
                   <option value="resume">Resume (specific id)</option>
-                </select>
+                </NativeSelectBlock>
               </div>
               {state.ccSessionMode === 'resume' && (
                 <div>

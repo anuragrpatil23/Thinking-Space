@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
@@ -7,12 +6,13 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock, NativeSelectBlock, TextAreaBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import AiTelemetryPanelBlock from '@/components/lego_blocks/integrations/AiTelemetryPanelBlock'
 import AiConnectionsBlock from '@/components/lego_blocks/integrations/AiConnectionsBlock'
+import AccountConnectionsBlock from '@/components/lego_blocks/integrations/AccountConnectionsBlock'
 import AiPerAreaBlock from '@/components/lego_blocks/integrations/AiPerAreaBlock'
 import IntelligenceRecentRequestsBlock from '@/components/lego_blocks/integrations/IntelligenceRecentRequestsBlock'
 import IntelligenceTuningBlock from '@/components/lego_blocks/integrations/IntelligenceTuningBlock'
@@ -97,7 +97,8 @@ function errorMessage(value: unknown, fallback: string): string {
   return fallback
 }
 
-export default function AiSettingsOrch() {
+/** `models`: which AI does the work (Settings ▸ AI models). `connections`: how the app reaches each, and what ran lately (Settings ▸ Connections). */
+export default function AiSettingsOrch({ part }: { part: 'models' | 'connections' }) {
   const nativeRuntime = isElectron() || isCapacitorNative()
   const [providers, setProviders] = useState<AiProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
@@ -112,7 +113,8 @@ export default function AiSettingsOrch() {
   const [generatingTransferCode, setGeneratingTransferCode] = useState(false)
   const [telemetryEvents, setTelemetryEvents] = useState<AiTelemetryEvent[]>([])
   const [loadingTelemetry, setLoadingTelemetry] = useState(false)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  // What sat folded under "Advanced" is the connections page now.
+  const advancedOpen = part === 'connections'
   const [chatTest, setChatTest] = useState<TestResultBlock | 'running' | null>(null)
   const [backgroundTest, setBackgroundTest] = useState<TestResultBlock | 'running' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -174,7 +176,7 @@ export default function AiSettingsOrch() {
     loadTelemetry()
   }, [loadProviders, probe, loadTelemetry])
 
-  // The chat log only refreshes while Advanced is open (no timer otherwise)
+  // The chat log only refreshes while the connections page is open (no timer otherwise)
   useVisibleIntervalBlock(loadTelemetry, advancedOpen ? 3000 : null)
 
   const knownModels = selectedProvider ? listProviderModelsBlock(selectedProvider) : []
@@ -285,10 +287,6 @@ export default function AiSettingsOrch() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="AI"
-        description="Which AI does the work, and how the app reaches it."
-      />
 
       {message && (
         <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex items-center gap-1.5 text-label text-success')}>
@@ -297,6 +295,8 @@ export default function AiSettingsOrch() {
       )}
       {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
 
+      {part === 'models' && (
+      <>
       {loadingProviders ? (
         <SettingsGroupBlock heading="Chat & writing">
           <SettingsRowBlock label={<span className="inline-flex items-center gap-2"><APP_ICONS.loading className="h-4 w-4 animate-spin" />Detecting providers…</span>} />
@@ -308,6 +308,7 @@ export default function AiSettingsOrch() {
       ) : (
         <SettingsGroupBlock
           heading="Chat & writing"
+          scope="device"
           description="What you ask for: the Chat tab, inline assist in the editor, New Note."
         >
             <div>
@@ -323,17 +324,17 @@ export default function AiSettingsOrch() {
                   {modelDirty && (
                     <Button size="sm" onClick={onSaveModel} disabled={!modelInput.trim()}>Save</Button>
                   )}
-                  <select
+                  <NativeSelectBlock
                     value={selectedProvider ?? ''}
                     onChange={(event) => onProviderChange(event.target.value as AiProvider)}
                     aria-label="Chat and writing provider"
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-40')}
+                    className="w-40"
                   >
                     {providers.map(p => (
                       <option key={p.provider} value={p.provider} disabled={!p.available}>{p.label}{p.available ? '' : ' (unavailable)'}</option>
                     ))}
-                  </select>
-                  <input
+                  </NativeSelectBlock>
+                  <InputBlock
                     value={modelInput}
                     onChange={(event) => setModelInput(event.target.value)}
                     onKeyDown={(event) => { if (event.key === 'Enter' && modelDirty) onSaveModel() }}
@@ -341,7 +342,7 @@ export default function AiSettingsOrch() {
                     list="ai-default-models"
                     aria-label="Chat and writing model"
                     placeholder={selectedProvider === 'opensource-ai' ? 'Model id' : 'Model'}
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-64', modelDirty && 'border-info-vivid/70')}
+                    className={cn('w-64', modelDirty && 'border-info-vivid/70')}
                   />
                   <datalist id="ai-default-models">{knownModels.map(m => <option key={m} value={m} />)}</datalist>
                 </span>
@@ -360,7 +361,7 @@ export default function AiSettingsOrch() {
 
       {nativeRuntime && (
         <SettingsGroupBlock
-          heading="Background tasks"
+          heading="Background tasks" scope="device"
           description="What the app does on its own: session titles, digests, the Feed's AI reader."
         >
               <div>
@@ -377,7 +378,7 @@ export default function AiSettingsOrch() {
                     />
                   )}
                   <Button size="sm" variant="outline" disabled={backgroundTest === 'running'} onClick={() => { void onTestBackground() }}>Test</Button>
-                  <select
+                  <NativeSelectBlock
                     value={backgroundProvider}
                     onChange={(event) => {
                       const id = event.target.value as ProviderId
@@ -386,12 +387,12 @@ export default function AiSettingsOrch() {
                       say(`Background tasks now use ${BACKGROUND_PROVIDER_LABELS[id]}.`)
                     }}
                     aria-label="Background tasks provider"
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-40')}
+                    className="w-40"
                   >
                     {(Object.keys(BACKGROUND_PROVIDER_LABELS) as ProviderId[]).map(id => (
                       <option key={id} value={id}>{BACKGROUND_PROVIDER_LABELS[id]}</option>
                     ))}
-                  </select>
+                  </NativeSelectBlock>
                   <span className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'inline-flex w-64 items-center truncate text-muted-foreground')} title="The model comes from the provider (for the local server: Connections)">
                     {backgroundStatus?.defaultModel ?? '—'}
                   </span>
@@ -428,8 +429,13 @@ export default function AiSettingsOrch() {
         </SettingsGroupBlock>
       )}
 
+      </>
+      )}
+
+      {part === 'connections' && (
+      <>
       {nativeRuntime && (
-        <SettingsGroupBlock heading="Connections" description="How the app reaches each AI. Kept on this device only.">
+        <SettingsGroupBlock heading="AI" scope="device" description="How the app reaches each AI. Kept on this device only.">
           <AiConnectionsBlock
             snapshot={snapshot}
             refreshing={probing}
@@ -440,6 +446,10 @@ export default function AiSettingsOrch() {
         </SettingsGroupBlock>
       )}
 
+      <SettingsGroupBlock heading="Accounts" scope="device" description="Services the app reads from for you. Kept on this device only.">
+        <AccountConnectionsBlock />
+      </SettingsGroupBlock>
+
       {nativeRuntime && (
         <SettingsGroupBlock heading="Recent requests" description="Background tasks as they run: model, thinking, tokens and time.">
           <SettingsRowBlock stacked>
@@ -448,23 +458,11 @@ export default function AiSettingsOrch() {
         </SettingsGroupBlock>
       )}
 
-      <div className={SETTINGS_PANE_WIDTH_BLOCK}>
-        <button
-          type="button"
-          onClick={() => setAdvancedOpen(v => !v)}
-          aria-expanded={advancedOpen}
-          className="inline-flex items-center gap-1 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground"
-        >
-          <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', advancedOpen && 'rotate-90')} />
-          Advanced
-        </button>
-      </div>
 
-      {advancedOpen && (
         <>
           {nativeRuntime && (
             <SettingsGroupBlock
-              heading="Intelligence tuning"
+              heading="Intelligence tuning" scope="device"
               description="What a local digest costs, and the measurements behind each choice. Judgement calls that depend on your machine and model."
             >
               <SettingsRowBlock stacked>
@@ -481,13 +479,13 @@ export default function AiSettingsOrch() {
           />
 
           {nativeRuntime && (
-            <SettingsGroupBlock heading="Desktop login transfer code" description="Move a Claude or Codex login from the desktop app to this device.">
+            <SettingsGroupBlock heading="Desktop login transfer code" scope="device" description="Move a Claude or Codex login from the desktop app to this device.">
               <SettingsRowBlock stacked className="gap-2">
-                <textarea
+                <TextAreaBlock
                   value={transferCodeInput}
                   onChange={(event) => setTransferCodeInput(event.target.value)}
                   aria-label="Desktop login transfer code"
-                  className="min-h-[110px] w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs outline-none focus:border-ring"
+                  className="min-h-[110px] w-full font-mono text-xs"
                   placeholder="Paste a transfer code from the desktop app's AI settings"
                 />
                 <div className="flex flex-wrap items-center gap-2">
@@ -515,6 +513,7 @@ export default function AiSettingsOrch() {
             />
           </SettingsGroupBlock>
         </>
+      </>
       )}
     </>
   )

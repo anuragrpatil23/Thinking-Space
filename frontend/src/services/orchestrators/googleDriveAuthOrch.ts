@@ -87,6 +87,20 @@ export function writeGoogleDriveAuthOrch(input: GoogleDriveAuthStateOrch | null)
 
 export function clearGoogleDriveAuthOrch(): void {
   writeGoogleDriveAuthOrch(null)
+  setStorageItem(STORAGE_KEYS.googleDriveAccountEmail, '')
+}
+
+/**
+ * The email of the Google account Drive is connected with, read once when it
+ * connects (googleDrivePickerOrch) so Settings ▸ Connections can show it. On this
+ * device only: never the token, never the vault, and forgotten on disconnect.
+ */
+export function readGoogleDriveAccountEmailOrch(): string | null {
+  return (getStorageItem(STORAGE_KEYS.googleDriveAccountEmail) ?? '').trim() || null
+}
+
+export function writeGoogleDriveAccountEmailOrch(email: string | null): void {
+  setStorageItem(STORAGE_KEYS.googleDriveAccountEmail, (email ?? '').trim())
 }
 
 export async function startGoogleDeviceFlowOrch(input?: {

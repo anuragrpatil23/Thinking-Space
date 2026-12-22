@@ -53,6 +53,8 @@ export const STORAGE_KEYS = {
   githubSourceToken: 'ltm-github-source-token',
   githubSourceRepos: 'ltm-github-source-repos',
   googleDriveOauthClientId: 'ltm-google-drive-oauth-client-id',
+  connectionsLastTested: 'ltm-connections-last-tested',
+  googleDriveAccountEmail: 'ltm-google-drive-account-email',
   rssFeedConfigs: 'ltm-rss-feed-configs',
   rssReadItemIds: 'ltm-rss-read-item-ids',
   rssFeedRetentionDays: 'ltm-rss-feed-retention-days',

@@ -37,6 +37,7 @@ import {
 } from '@/services/orchestrators/aiActivityUndertakingOrch'
 import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The page behind an index entry, as a right-hand drawer — the index stays
 // mounted behind it. Everything an undertaking carries that is Anurag's judgment
@@ -468,7 +469,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                   <div className="min-w-0">
                     <RailLabel>Section</RailLabel>
                     <SelectShell className="mt-2">
-                      <select
+                      <NativeSelectBlock
                         value={record.section}
                         onChange={e => changeSection(e.target.value)}
                         disabled={busy}
@@ -480,7 +481,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         {sections.map(s => (
                           <option key={s.key} value={s.key}>{s.title}</option>
                         ))}
-                      </select>
+                      </NativeSelectBlock>
                     </SelectShell>
                   </div>
 
@@ -555,7 +556,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                     )}
                     {linkCandidates.length > 0 && (
                       <SelectShell className="mt-2">
-                        <select
+                        <NativeSelectBlock
                           value=""
                           onChange={e => { addParent(e.target.value); e.currentTarget.value = '' }}
                           disabled={busy}
@@ -565,7 +566,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                           {linkCandidates.map(c => (
                             <option key={c.key} value={c.key}>{c.title}</option>
                           ))}
-                        </select>
+                        </NativeSelectBlock>
                       </SelectShell>
                     )}
                   </div>

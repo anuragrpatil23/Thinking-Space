@@ -4,6 +4,7 @@ import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Same-source same-doc rows that overlap the edited window with this much
 // grace on each side will be absorbed on save. Mirrors the backend constants
@@ -169,33 +170,33 @@ export default function ReadingSessionEditModalBlock({
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
-          <input
+          <InputBlock
             type="datetime-local"
             value={startStr}
             onChange={e => setStartStr(e.target.value)}
-            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+            className="px-2 py-1.5 text-xs"
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">End</span>
-          <input
+          <InputBlock
             type="datetime-local"
             value={endStr}
             onChange={e => setEndStr(e.target.value)}
-            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+            className="px-2 py-1.5 text-xs"
           />
         </label>
       </div>
 
       <label className="flex flex-col gap-1">
         <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
-        <input
+        <InputBlock
           type="number"
           min={1}
           step={1}
           value={pages}
           onChange={e => setPages(e.target.value)}
-          className="w-24 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground tabular-nums focus:border-border focus:outline-none"
+          className="w-24 px-2 py-1.5 text-xs tabular-nums"
         />
       </label>
 

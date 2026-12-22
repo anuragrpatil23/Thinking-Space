@@ -5,6 +5,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { nodeTypeLabel } from '@/components/lego_blocks/units/BacklogListDomainBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface BacklogInlineCreateBlockProps {
   allowedTypes: NodeType[]
@@ -45,18 +46,18 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
   return (
     <div className="ltm-backlog-inline-create space-y-2 border-t border-border/70 bg-background px-3 py-2">
       <div className="ltm-backlog-inline-create-top-row flex items-center gap-2">
-        <select
+        <NativeSelectBlock
           value={selectedType}
           onChange={event => onTypeChange(event.target.value as NodeType)}
-          className="ltm-backlog-inline-create-field h-7 shrink-0 rounded-md border border-input bg-background px-2 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="ltm-backlog-inline-create-field h-7 shrink-0 px-2 text-caption text-muted-foreground"
         >
           {allowedTypes.map(type => (
             <option key={`inline-create-${type}`} value={type}>
               {nodeTypeLabel(type)}
             </option>
           ))}
-        </select>
-        <input
+        </NativeSelectBlock>
+        <InputBlock
           ref={titleInputRef}
           value={titleDraft}
           onChange={event => onTitleChange(event.target.value)}
@@ -66,7 +67,7 @@ export const BacklogInlineCreateBlock = memo(function BacklogInlineCreateBlock({
             onSubmit()
           }}
           placeholder={`${placeholder} (${selectedTypeLabel})`}
-          className="ltm-backlog-inline-create-field ltm-backlog-inline-create-title h-7 flex-1 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+          className="ltm-backlog-inline-create-field ltm-backlog-inline-create-title h-7 flex-1 px-2 text-xs"
         />
         <Button
           type="button"

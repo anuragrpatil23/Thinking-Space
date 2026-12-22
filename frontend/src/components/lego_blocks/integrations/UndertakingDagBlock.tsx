@@ -100,7 +100,7 @@ export default function UndertakingDagBlock({ projectId, onOpenUndertaking }: Pr
               <g
                 key={n.key}
                 transform={`translate(${p.x}, ${p.y})`}
-                className="cursor-pointer"
+               
                 onClick={() => onOpenUndertaking?.(n.key)}
               >
                 <rect

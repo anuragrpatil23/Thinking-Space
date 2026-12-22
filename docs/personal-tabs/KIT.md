@@ -269,6 +269,11 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
+| `InputBlock` | The bare control under every field, for a box that is not a whole labelled field: a toolbar's filter, a cell, a page number. Takes an `<input>`'s own props; `controlSize` `sm` (28px), `md` (32px), `lg` (36px, a form's); `bare` for one inside a frame of its own. `type="checkbox"`, `radio`, `range` (set `--range-fill` to show the filled part) and `color` are drawn by the app. `InputBlockProps`, `ControlSizeBlock`. Never write a plain `<input>`: `tests/plainControls.test.ts` fails on one. |
+| `TextAreaBlock` | The same for several lines, where a native `<textarea>` is needed (`TextAreaBlockProps`). Prefer `InlineEditorBlock`. |
+| `NativeSelectBlock` | A pick that opens the system's own menu, in a field's frame; `bare` for words only (`NativeSelectBlockProps`). |
+| `PasswordInputBlock` | A key or password: dots, an eye to see it in a fixed-width face, nothing offered by autofill or a password manager (`PasswordInputBlockProps`). `SecretFieldBlock` is built on it. |
+| `fieldClassBlock` | A field's look as a class, for a control the kit does not have; `FIELD_FRAME_CLASS_BLOCK` lights a frame while anything in it has focus. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
@@ -375,12 +380,12 @@ For choices made once and then left alone: a key, which account, how often, a go
 `settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
 "Your tabs". The app draws its heading (the tab's `label` and `description`) and, for every tab, the rows that change its name and icon; the page draws the rest
 and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
-working (which view, a filter) stay in the tab. The Daily log starter has one.
+working (which view, a filter) stay in the tab. The Daily log starter has one. Settings' search finds the page by the tab's `label` and `description`.
 
 | Piece | What it does |
 |---|---|
-| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. |
-| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. |
+| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. `scope` says where its choices are kept, beside the heading: `"everywhere"` ("All your devices": `useTabSettingsBlock` keeps them in the vault, so this is the usual one) or `"device"` ("This Mac", "This iPhone": a key or a login kept on the device). A group never mixes the two. |
+| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. On a phone a row with a `description` puts any other control under the words, full width. A choice saves the moment it is made: Settings has no Save buttons. |
 
 ## Data the tab fetches by itself
 

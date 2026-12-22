@@ -19,6 +19,7 @@ body[data-ltm-theme='moon'] {
   --ltm-theme-accent-hsl: 220 42% 91%;
   --ltm-theme-border-hsl: 221 33% 87%;
   --ltm-theme-ring-hsl: 211 79% 43%;
+  --ltm-theme-control-on-hsl: 211 79% 43%;
   --ltm-theme-destructive-hsl: 0 72% 45%;
   --ltm-theme-warning-hsl: 26 90% 35%;
   --band: 220 43% 97%;
@@ -44,6 +45,7 @@ body.dark[data-ltm-theme='moon'] {
   --ltm-theme-accent-hsl: 226 41% 24%;
   --ltm-theme-border-hsl: 226 36% 29%;
   --ltm-theme-ring-hsl: 200 100% 68%;
+  --ltm-theme-control-on-hsl: 205 76% 44%;
   --ltm-theme-destructive-hsl: 0 91% 71%;
   --ltm-theme-warning-hsl: 43 96% 56%;
   --band: 226 42% 20%;

@@ -3,90 +3,51 @@ import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
-import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
 /** Settings ▸ the explorer tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export default function SettingsExplorerSectionBlock({
-  busyAction,
   explorerFolderColorRulesDraft,
   explorerIconStyle,
-  explorerRulesDirty,
-  explorerSelectedColor,
   onAddExplorerColorRule,
   onExplorerIconStyleChange,
-  onExplorerSelectedColorChange,
   onRemoveExplorerColorRule,
-  onResetExplorerColorRules,
-  onSaveExplorerColorRules,
   onUpdateExplorerColorRule,
-  selectionColor,
 }: {
-  busyAction: SettingsTabId | null
   explorerFolderColorRulesDraft: ExplorerFolderColorPreferenceBlock[]
   explorerIconStyle: ExplorerIconStyleBlock
-  explorerRulesDirty: boolean
-  explorerSelectedColor: string
   onAddExplorerColorRule: () => void
   onExplorerIconStyleChange: (nextStyle: ExplorerIconStyleBlock) => void
-  onExplorerSelectedColorChange: (nextColor: string) => void
   onRemoveExplorerColorRule: (ruleId: string) => void
-  onResetExplorerColorRules: () => void
-  onSaveExplorerColorRules: () => Promise<void>
   onUpdateExplorerColorRule: (ruleId: string, patch: Partial<ExplorerFolderColorPreferenceBlock>) => void
-  selectionColor: string
 }) {
   const numbersShown = useExplorerNumbersShownBlock()
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Explorer"
-        description="Icon style and folder colors for the file tree. Saved in your Thinking Space UI preferences."
-      />
-
-      <SettingsGroupBlock heading="Appearance">
+      <SettingsGroupBlock heading="Icons" scope="everywhere">
         <SettingsRowBlock
           label="Icon style"
           description="Outline reads lighter; filled reads denser."
           control={(
-            <select
-              id="ltm-settings-explorer-icon-style-select"
+            <WorkspaceSegmentedBlock
+              ariaLabel="Explorer icon style"
+              size="md"
+              equalWidths
               value={explorerIconStyle}
-              onChange={(event) => onExplorerIconStyleChange(event.target.value as ExplorerIconStyleBlock)}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
-              aria-label="Explorer icon style"
-            >
-              <option value="outline">Outline</option>
-              <option value="filled">Filled</option>
-            </select>
+              onChange={onExplorerIconStyleChange}
+              options={[{ value: 'outline', label: 'Outline' }, { value: 'filled', label: 'Filled' }]}
+            />
           )}
         />
-        <SettingsRowBlock
-          label="Selected item color"
-          description="One accent, everywhere something is selected: the explorer file, the RSS feed row, the editor caret, and selected text and its matches. Follows your Mac's own color until you pick one; blue on other devices."
-          control={(
-            <>
-              <input
-                type="color"
-                aria-label="Selected item color"
-                value={selectionColor}
-                onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
-                className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
-              />
-              <button
-                type="button"
-                onClick={() => onExplorerSelectedColorChange(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)}
-                disabled={explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
-                className="rounded-md border border-input px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Reset
-              </button>
-            </>
-          )}
-        />
+      </SettingsGroupBlock>
+
+      <SettingsGroupBlock heading="Numbers" scope="device">
         <SettingsRowBlock
           as="label"
           label="Number the open folder's items"
@@ -102,7 +63,8 @@ export default function SettingsExplorerSectionBlock({
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="Folder color rules"
+        heading="Folder colours"
+        scope="everywhere"
         description="Each rule colors a folder icon by relative path. Enable descendants to apply the color to nested folders."
       >
         {explorerFolderColorRulesDraft.length === 0 && (
@@ -121,22 +83,18 @@ export default function SettingsExplorerSectionBlock({
                 ariaLabel="Folder path"
                 className="w-full"
               />
-              <input
+              <InputBlock
                 type="color"
                 value={rule.color}
                 onChange={(event) => onUpdateExplorerColorRule(rule.id, { color: event.target.value })}
-                className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
                 aria-label={`Color for ${rule.folderPath || 'new rule'}`}
               />
-              <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={rule.includeDescendants}
-                  onChange={(event) => onUpdateExplorerColorRule(rule.id, { includeDescendants: event.target.checked })}
-                  className="h-4 w-4"
-                />
-                Descendants
-              </label>
+              <CheckboxBlock
+                checked={rule.includeDescendants}
+                onChange={(next) => onUpdateExplorerColorRule(rule.id, { includeDescendants: next })}
+                label="Descendants"
+                className="h-8 text-label text-muted-foreground"
+              />
               <Button
                 type="button"
                 variant="ghost"
@@ -152,27 +110,8 @@ export default function SettingsExplorerSectionBlock({
       </SettingsGroupBlock>
 
       <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          onClick={() => { void onSaveExplorerColorRules() }}
-          disabled={busyAction === 'explorer' || !explorerRulesDirty}
-        >
-          {busyAction === 'explorer' ? 'Saving...' : 'Save Explorer Settings'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onAddExplorerColorRule}
-        >
-          Add Rule
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onResetExplorerColorRules}
-          disabled={busyAction === 'explorer' || !explorerRulesDirty}
-        >
-          Reset
+        <Button type="button" variant="outline" onClick={onAddExplorerColorRule}>
+          Add a folder colour
         </Button>
       </div>
     </>

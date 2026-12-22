@@ -169,7 +169,7 @@ function RunRowBlock({
       tabIndex={0}
       onClick={onToggle}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}
-      className={cn(grid, 'group cursor-pointer px-1 py-1.5 tabular-nums hover:bg-muted/30')}
+      className={cn(grid, 'group px-1 py-1.5 tabular-nums hover:bg-muted/30')}
     >
       {cells.map((cell, i) => (
         <span

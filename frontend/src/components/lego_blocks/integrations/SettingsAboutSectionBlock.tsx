@@ -1,4 +1,4 @@
-import { SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 
 /** Settings ▸ About. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export function SettingsAboutSectionBlock() {
@@ -14,7 +14,6 @@ export function SettingsAboutSectionBlock() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock title="About" description="Runtime and version information." />
       <SettingsGroupBlock heading="Versions">
         {rows.length === 0 ? (
           <SettingsRowBlock label="Version info is only available in the Electron desktop app." />

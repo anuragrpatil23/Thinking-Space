@@ -247,7 +247,7 @@ export default function UndertakingIndexBlock({ projectId, onOpenUndertaking, on
                 'ltm-motion-fast',
                 ORGANIZER_STRIP_PILL,
                 managingSections
-                  ? 'border-transparent bg-foreground text-background hover:bg-foreground/90'
+                  ? 'border-transparent bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25'
                   : 'text-muted-foreground hover:text-foreground',
               )}
               title="Create, rename, reorder, or delete sections"

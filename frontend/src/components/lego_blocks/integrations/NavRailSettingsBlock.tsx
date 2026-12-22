@@ -9,7 +9,6 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
@@ -53,7 +52,7 @@ export function NavRailSettingsBlock() {
       { order: prefs.order, hidden: [], homePosition: prefs.homePosition },
     ).map((entry) => entry.to)
     return (
-      <SettingsGroupBlock heading={heading}>
+      <SettingsGroupBlock heading={heading} scope="device">
         {orderedVisible.map((id, index) => {
           const item = groupItems.find((entry) => entry.id === id)
           if (!item) return null
@@ -108,25 +107,16 @@ export function NavRailSettingsBlock() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="Navigation"
-        description={(
-          <>
-            Reorder or hide sidebar icons for this profile. Hidden pages stay reachable from quick
-            search (⌘K) — this only shapes the rail. Shortcuts ⌘1…⌘{'n'} follow the visible order.
-          </>
-        )}
-      />
-
-      <SettingsGroupBlock heading="Look">
+      <SettingsGroupBlock heading="Look" scope="device">
         <SettingsRowBlock
+          as="label"
           label="Show names under the icons"
           description="Writes each page's name under its icon in the side rail."
           control={<Switch checked={labelsShown} onCheckedChange={setNavRailLabelsShownBlock} aria-label="Show names under the icons" />}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Home glyph">
+      <SettingsGroupBlock heading="Home glyph" scope="device">
         <SettingsRowBlock
           label="Home position"
           control={(

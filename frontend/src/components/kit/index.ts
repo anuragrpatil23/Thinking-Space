@@ -109,6 +109,19 @@ export {
   SecretFieldBlock,
   type SelectOptionBlock,
 } from '@/components/lego_blocks/units/ui/FieldsBlock'
+export {
+  InputBlock,
+  TextAreaBlock,
+  NativeSelectBlock,
+  PasswordInputBlock,
+  fieldClassBlock,
+  FIELD_FRAME_CLASS_BLOCK,
+  type ControlSizeBlock,
+  type InputBlockProps,
+  type TextAreaBlockProps,
+  type NativeSelectBlockProps,
+  type PasswordInputBlockProps,
+} from '@/components/lego_blocks/units/ui/ControlsBlock'
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'

@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import { normalizeHexColorBlock } from '@/services/lego_blocks/units/tagBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Excalidraw color palette — open-color values at shade indexes [0, 2, 4, 6, 8]
 // Columns: gray | red | pink | grape | violet | indigo | blue | cyan | teal | green | lime | yellow | orange
@@ -57,11 +58,11 @@ export default function ColorPaletteGridBlock({
         ))}
       </div>
       {showNativeInput && (
-        <input
+        <InputBlock
           type="color"
           value={normalizeHexColorBlock(value) ?? '#0ea5e9'}
           onChange={(event) => onChange(event.target.value)}
-          className={cn('h-6 w-full rounded border border-border/70 bg-background px-1', inputClassName)}
+          className={cn('h-6 w-full border px-1', inputClassName)}
           title="Choose color"
         />
       )}

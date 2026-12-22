@@ -8,6 +8,7 @@ import {
   fetchFolderChildrenBlock,
   invalidateFolderChildrenBlock,
 } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // A small vault explorer for picking a destination folder.
 //
@@ -236,12 +237,12 @@ export default function FolderTreePickerBlock({
       {controlledFilter === undefined && (
       <div className="relative shrink-0">
         <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
-        <input
+        <InputBlock
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           placeholder="Filter folders"
           aria-label="Filter folders"
-          className="h-9 w-full rounded-lg border border-input bg-background pl-8 pr-2.5 text-sm outline-none transition-colors focus:border-foreground/30"
+          className="h-9 w-full pl-8 pr-2.5 text-sm"
         />
       </div>
       )}
@@ -357,7 +358,7 @@ export default function FolderTreePickerBlock({
       <div className="shrink-0 space-y-1.5">
         {creating ? (
           <div className="flex gap-1.5">
-            <input
+            <InputBlock
               ref={newFolderInputRef}
               value={newFolderName}
               onChange={(event) => { setNewFolderName(event.target.value); setCreateError('') }}
@@ -368,7 +369,7 @@ export default function FolderTreePickerBlock({
               autoFocus
               placeholder={value ? `New folder in ${value.split('/').pop()}` : 'Pick a parent folder first'}
               aria-label="New folder name"
-              className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-xs outline-none transition-colors focus:border-foreground/30"
+              className="h-8 min-w-0 flex-1 px-2.5 text-xs"
             />
             <button
               type="button"

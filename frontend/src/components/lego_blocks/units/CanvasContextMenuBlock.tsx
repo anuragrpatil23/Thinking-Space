@@ -63,7 +63,7 @@ export default function CanvasContextMenuBlock({
           background: 'transparent',
           color: theme.popoverText,
           fontSize: 13,
-          cursor: 'pointer',
+          cursor: 'default',
           borderRadius: 4,
           textAlign: 'left',
         }}
@@ -85,7 +85,7 @@ export default function CanvasContextMenuBlock({
           background: 'transparent',
           color: theme.popoverText,
           fontSize: 13,
-          cursor: 'pointer',
+          cursor: 'default',
           borderRadius: 4,
           textAlign: 'left',
         }}

@@ -177,7 +177,7 @@ export const BacklogNodeRowBlock = memo(function BacklogNodeRowBlock({
       }}
       className={cn(
         // Native rows don't scroll on their own: the table's viewport does, so the title can pin to it.
-        native ? 'group/noderow cursor-pointer' : 'cursor-pointer overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+        native ? 'group/noderow' : 'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
         native ? 'px-4 py-2 transition-colors' : 'border-l-[3px] px-3 py-2 transition-colors',
         // Native: solid colours, matching the pinned title cell, which can't be see-through
         native ? 'bg-card hover:bg-muted/50' : 'bg-card hover:bg-muted/50',

@@ -548,7 +548,7 @@ export default function AiActivityDayTableBlock({
                       )}
                   <tr
                     className={cn(
-                      'cursor-pointer border-b border-border/20 transition-colors last:border-0',
+                      'border-b border-border/20 transition-colors last:border-0',
                       'hover:bg-foreground/[0.04]',
                       // Stacked: the row is a two-column grid and each cell is
                       // placed by line, whatever its order in the markup.

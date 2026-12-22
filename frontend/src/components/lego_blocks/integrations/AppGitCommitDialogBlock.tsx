@@ -2,6 +2,7 @@ import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /** The shell's git commit-message dialog, moved out of App.tsx unchanged (2026-12-18). */
 export default function AppGitCommitDialogBlock({
@@ -53,14 +54,14 @@ export default function AppGitCommitDialogBlock({
           </>
         )}
       >
-        <input
+        <InputBlock
           ref={gitCommitMessageInputRef}
           type="text"
           value={gitCommitMessageDraft}
           onChange={(event) => setGitCommitMessageDraft(event.target.value)}
           disabled={gitActionRunning === 'commit'}
           placeholder="Commit message"
-          className="h-10 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:border-muted-foreground/70 focus:ring-2 focus:ring-muted-foreground/25 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-10 w-full px-3 text-sm"
         />
       </DialogBlock>
     )}

@@ -31,6 +31,7 @@ import {
   type GoogleDriveFilePickerItemOrch,
 } from '@/services/orchestrators/googleDrivePickerOrch'
 import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 type ViewerModeBlock = 'view' | 'edit'
 
@@ -470,12 +471,12 @@ function GoogleDocDocumentBlock({
 
             {pickerOpen && hasGoogleConnection && (
               <div className="space-y-2">
-                <input
+                <InputBlock
                   type="text"
                   value={pickerQuery}
                   onChange={(event) => setPickerQuery(event.target.value)}
                   placeholder="Search Google Docs"
-                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"
+                  className="h-8 w-full px-2 text-xs"
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {pickerLoading && (
@@ -507,7 +508,7 @@ function GoogleDocDocumentBlock({
 
             {!hasGoogleConnection && (
               <div className="text-caption text-muted-foreground">
-                Connect Google in Settings {'>'} Google Docs and Sheets only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
+                Connect Google in Settings {'>'} Connections only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
               </div>
             )}
           </div>

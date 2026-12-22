@@ -20,8 +20,16 @@ it('does not take a screenshot shortcut for keyboard navigation', () => {
   expect(shown()).toBe(false)
 })
 
+it('is not turned on by arrow keys: the caret in a note, the highlight in a menu opened with a click', () => {
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageDown', 'Escape', 'Enter']) press(key)
+  expect(shown()).toBe(false)
+})
+
 it('starts with a key that moves the focus and ends with a click', () => {
   press('Tab')
+  expect(shown()).toBe(true)
+  window.dispatchEvent(new Event('pointerdown'))
+  press('F6')
   expect(shown()).toBe(true)
   window.dispatchEvent(new Event('pointerdown'))
   expect(shown()).toBe(false)

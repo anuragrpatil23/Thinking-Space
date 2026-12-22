@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 export interface NoteFindBarBlockProps {
   value: string
@@ -63,7 +64,7 @@ export default function NoteFindBarBlock({
       )}
     >
       <APP_ICONS.search aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-warning-vivid/80" />
-      <input
+      <InputBlock bare
         ref={inputRef}
         type="text"
         value={value}
@@ -79,7 +80,7 @@ export default function NoteFindBarBlock({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-40 min-w-0 bg-transparent font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground/70"
+        className="w-40 min-w-0 bg-transparent font-medium"
       />
       {/* Fixed slot: the bar keeps one size whatever is typed or counted. */}
       <span

@@ -157,7 +157,7 @@ export default function CanvasWebWidgetPickerBlock({ onPick, onClose }: Props) {
                   border: 'none',
                   background: 'transparent',
                   color: theme.popoverTextMuted,
-                  cursor: 'pointer',
+                  cursor: 'default',
                   padding: 2,
                 }}
               >
@@ -179,7 +179,7 @@ export default function CanvasWebWidgetPickerBlock({ onPick, onClose }: Props) {
               border: 'none',
               background: 'transparent',
               color: theme.popoverTextMuted,
-              cursor: 'pointer',
+              cursor: 'default',
               padding: 4,
             }}
           >
@@ -210,7 +210,7 @@ export default function CanvasWebWidgetPickerBlock({ onPick, onClose }: Props) {
                       border: 'none',
                       background: 'transparent',
                       color: theme.popoverText,
-                      cursor: 'pointer',
+                      cursor: 'default',
                       textAlign: 'left',
                       borderRadius: 6,
                     }}

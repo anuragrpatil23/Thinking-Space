@@ -18,6 +18,7 @@ import {
 } from '@/services/lego_blocks/units/frameTimingBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface DebugPanelBlockProps {
   entries: DebugLogEntryBlock[]
@@ -395,12 +396,12 @@ function FrameRecorderSection() {
   return (
     <MetricSection title="Frame Timing">
       <div className="flex items-center gap-1.5 pb-2">
-        <input
+        <InputBlock
           value={label}
           onChange={e => setLabel(e.target.value)}
           placeholder="what are you doing?"
           disabled={recording}
-          className="min-w-0 flex-1 rounded border border-border/50 bg-background px-2 py-1 text-caption disabled:opacity-50"
+          className="min-w-0 flex-1 px-2 py-1 text-caption"
         />
         <button
           type="button"

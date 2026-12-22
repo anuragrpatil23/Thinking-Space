@@ -11,6 +11,7 @@ import {
   type MindmapPreviewData,
 } from '@/services/orchestrators/mindmapBuilderOrch'
 import { suggestMindmapOutputPathBlock } from '@/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The panel sits closed inside every note and every editor, so the canvas it
 // draws with loads when it is opened.
@@ -247,8 +248,8 @@ export default function MarkdownMindmapPanelBlock({
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Growth mode</span>
-                <select
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                <NativeSelectBlock
+                  className="h-8 w-full px-2"
                   value={mindmapOptions.growthMode}
                   onChange={(event) => setMindmapOptions(prev => ({
                     ...prev,
@@ -261,12 +262,12 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="right-left">Right-left</option>
                   <option value="up-facing">Up-facing</option>
                   <option value="down-facing">Down-facing</option>
-                </select>
+                </NativeSelectBlock>
               </label>
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Connector type</span>
-                <select
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                <NativeSelectBlock
+                  className="h-8 w-full px-2"
                   value={mindmapOptions.arrowType}
                   onChange={(event) => setMindmapOptions(prev => ({
                     ...prev,
@@ -276,12 +277,12 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="curved">Curved</option>
                   <option value="straight">Straight</option>
                   <option value="elbow">Elbow</option>
-                </select>
+                </NativeSelectBlock>
               </label>
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Font scale</span>
-                <select
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                <NativeSelectBlock
+                  className="h-8 w-full px-2"
                   value={mindmapOptions.fontScale}
                   onChange={(event) => setMindmapOptions(prev => ({
                     ...prev,
@@ -290,12 +291,12 @@ export default function MarkdownMindmapPanelBlock({
                 >
                   <option value="normal">Normal</option>
                   <option value="fibonacci">Fibonacci</option>
-                </select>
+                </NativeSelectBlock>
               </label>
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Font family</span>
-                <select
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                <NativeSelectBlock
+                  className="h-8 w-full px-2"
                   value={mindmapOptions.fontFamily}
                   onChange={(event) => setMindmapOptions(prev => ({
                     ...prev,
@@ -306,11 +307,11 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="excalidraw">Excalidraw Script</option>
                   <option value="cascadia">Cascadia</option>
                   <option value="virgil">Virgil</option>
-                </select>
+                </NativeSelectBlock>
               </label>
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Max heading depth</span>
-                <input
+                <InputBlock
                   type="number"
                   min={1}
                   max={6}
@@ -319,12 +320,12 @@ export default function MarkdownMindmapPanelBlock({
                     ...prev,
                     maxDepth: Math.max(1, Math.min(6, Number(event.target.value) || 1)),
                   }))}
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                  className="h-8 w-full px-2"
                 />
               </label>
               <label className="space-y-1 text-xs">
                 <span className="font-medium text-foreground">Wrap width (px)</span>
-                <input
+                <InputBlock
                   type="number"
                   min={100}
                   max={10000}
@@ -333,14 +334,14 @@ export default function MarkdownMindmapPanelBlock({
                     ...prev,
                     maxWrapWidth: Math.max(100, Math.min(10000, Number(event.target.value) || 10000)),
                   }))}
-                  className="h-8 w-full rounded-md border border-border/60 bg-background px-2"
+                  className="h-8 w-full px-2"
                 />
               </label>
             </div>
             <div className="grid gap-2 md:grid-cols-2">
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Include full section text
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.includeFullText}
                   onChange={() => toggleMindmapOption('includeFullText')}
@@ -349,7 +350,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Fill sweep
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.fillSweep}
                   onChange={() => toggleMindmapOption('fillSweep')}
@@ -358,7 +359,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Center text
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.centerText}
                   onChange={() => toggleMindmapOption('centerText')}
@@ -367,7 +368,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Multicolor branches
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.multicolorBranches}
                   onChange={() => toggleMindmapOption('multicolorBranches')}
@@ -376,7 +377,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Box nodes
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.boxNodes}
                   onChange={() => toggleMindmapOption('boxNodes')}
@@ -385,7 +386,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
               <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
                 Rounded corners
-                <input
+                <InputBlock
                   type="checkbox"
                   checked={mindmapOptions.roundedCorners}
                   onChange={() => toggleMindmapOption('roundedCorners')}

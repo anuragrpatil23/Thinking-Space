@@ -141,9 +141,6 @@
  "components/lego_blocks/units/ZoomIndicatorBlock.tsx": {
   "capitals": 1
  },
- "components/orchestrators/AiSettingsOrch.tsx": {
-  "capitals": 1
- },
  "components/orchestrators/CommandPaletteOrch.tsx": {
   "capitals": 1
  },

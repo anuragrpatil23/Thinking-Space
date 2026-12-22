@@ -46,6 +46,7 @@ Status (what is in progress or next) is in none of them. It lives in the organiz
 | [contracts/HIGHLIGHTS.md](contracts/HIGHLIGHTS.md) | the reading highlights store |
 | [contracts/DIAGRAM-FORMATS.md](contracts/DIAGRAM-FORMATS.md) | the model, run and method diagram file formats |
 | [contracts/UI-STYLES.md](contracts/UI-STYLES.md) | named colours, font sizes and shadows; the style-drift check |
+| [contracts/APPLE-HIG.md](contracts/APPLE-HIG.md) | behaving like a Mac and iPhone app: pointer, focus, fields, sizes, menus and sheets, and the kit piece for each |
 | [contracts/IOS-NATIVE-CHROME.md](contracts/IOS-NATIVE-CHROME.md) | native iPhone chrome, sync indicator, settings roaming |
 
 ## Personal tabs (a workspace built for one person)

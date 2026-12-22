@@ -7,6 +7,7 @@ import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderT
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { NOTE_KINDS_BLOCK, type NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // What this note is and where it lives — the breadcrumb, opened up and made
 // editable (2026-10-29). It replaced a five-section form whose first row
@@ -106,7 +107,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
     <>
       {props.isTodo ? (
         <RowBlock label="Date" touch={props.touch}>
-          <input
+          <InputBlock bare
             type="date"
             value={props.todoDate}
             onChange={(event) => props.onTodoDateChange(event.target.value)}
@@ -213,7 +214,7 @@ function FolderPickerViewBlock({
       <div className="shrink-0 px-5 pb-2 pt-3">
         <div className="relative">
           <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-          <input
+          <InputBlock bare
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -223,7 +224,7 @@ function FolderPickerViewBlock({
             autoFocus
             placeholder="Search folders"
             aria-label="Search folders"
-            className="h-10 w-full rounded-lg bg-muted/60 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:bg-muted"
+            className="h-10 w-full rounded-control bg-muted/60 pl-9 pr-3 text-body transition-colors focus:bg-muted"
           />
         </div>
       </div>

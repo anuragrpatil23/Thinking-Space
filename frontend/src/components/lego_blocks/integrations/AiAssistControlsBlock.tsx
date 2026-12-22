@@ -112,7 +112,7 @@ export default function AiAssistControlsBlock({
             onEscapeKeyDown={() => setPromptHistoryOpen(false)}
             disabled={actionDisabled}
             className="w-full"
-            inputClassName="h-8 rounded-md border border-border/60 bg-background pl-8 pr-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0"
+            inputClassName="h-8 pl-8 pr-2.5 text-label"
             dropdownClassName="z-50 mt-1 rounded-md border border-border/70 bg-background shadow-lg"
             listClassName="max-h-52 overflow-auto p-1"
             itemClassName="rounded-sm"
