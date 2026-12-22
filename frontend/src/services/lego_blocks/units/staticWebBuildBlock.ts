@@ -16,7 +16,6 @@ export const IS_STATIC_WEB_BUILD_BLOCK = import.meta.env.VITE_HASH_ROUTER === 't
 const STATIC_WEB_HIDDEN_ROUTES_BLOCK = new Set([
   '/personal-extension',
   '/textbooks',
-  '/si-research',
   '/ai/schedules',
 ])
 
@@ -26,7 +25,6 @@ const STATIC_WEB_HIDDEN_SETTINGS_TABS_BLOCK = new Set([
   'web_bookmarks',
   'google_docs_sheets',
   'rss',
-  'si_research',
 ])
 
 /** Whether `route` is left out of the static web build. */

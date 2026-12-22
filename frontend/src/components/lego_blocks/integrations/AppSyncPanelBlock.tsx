@@ -92,10 +92,13 @@ export default function AppSyncPanelBlock({
     {syncPanelOpen && createPortal(
       <div
         ref={syncPanelRef}
-        className="ltm-popover fixed z-[80] w-[380px] rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
+        className="ltm-popover fixed z-[80] w-[380px] overflow-y-auto overscroll-contain rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
         style={{
           top: `${syncPanelAnchor.top}px`,
           right: `${syncPanelAnchor.right}px`,
+          // It grows with what it reports: past the window's bottom it scrolls
+          // inside itself instead of running off screen.
+          maxHeight: `calc(100dvh - ${syncPanelAnchor.top}px - 12px - var(--ltm-safe-bottom, 0px))`,
           backgroundColor: 'hsl(var(--card))',
           opacity: 1,
           filter: 'none',

@@ -89,12 +89,6 @@ cd Thinking-Space
   <em>The folder on the left, a note on the right</em>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/organizer-workspace.jpg" alt="The organizer" width="900" />
-  <br />
-  <em>The organizer</em>
-</p>
-
 ## How it's built
 
 Your notes are Markdown files with a few lines of metadata at the top. There's no database and no server. The app keeps a cache so it's fast, and it can always rebuild that cache from your files.

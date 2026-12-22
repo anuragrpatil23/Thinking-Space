@@ -1,0 +1,31 @@
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+
+/**
+ * Each place keeps its own position in the shell's shared scroller (`main`, which scrolls the page
+ * on the iPhone). The scroller is one element for every place, so without this a place opened
+ * after Home, scrolled 890pt down, opened 890pt down too and looked blank.
+ *
+ * `placeKey` names the place in front. A place that stays mounted (`keeps`) comes back where it
+ * was left; any other place is drawn new, so it starts at the top. Positions are read from the
+ * scroller's own scroll events (no timer), and put back before the first frame of the switch.
+ */
+export function usePlaceScrollBlock(scrollerRef: RefObject<HTMLElement | null>, placeKey: string, keeps: boolean): void {
+  const positions = useRef(new Map<string, number>())
+  const inFront = useRef(placeKey)
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const remember = () => { positions.current.set(inFront.current, scroller.scrollTop) }
+    scroller.addEventListener('scroll', remember, { passive: true })
+    return () => scroller.removeEventListener('scroll', remember)
+  }, [scrollerRef])
+  useLayoutEffect(() => {
+    if (inFront.current === placeKey) return
+    inFront.current = placeKey
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const top = keeps ? positions.current.get(placeKey) ?? 0 : 0
+    if (scroller.scrollTop !== top) scroller.scrollTop = top
+    positions.current.set(placeKey, top)
+  }, [keeps, placeKey, scrollerRef])
+}

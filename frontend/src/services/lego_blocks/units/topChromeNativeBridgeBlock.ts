@@ -48,7 +48,7 @@ export interface TopChromeStateBlock {
   canGitCommit?: boolean
   canGitPush?: boolean
   /** Comma-joined route ids of the optional rail tabs this build has (the
-   *  private folder's Textbooks and si-research). The native rail lists them
+   *  private folder's Reading). The native rail lists them
    *  only when named here; an empty string means the build has none. */
   optionalNavItemIds?: string
   /** The person's own tabs, in rail order. The native rail keeps the last list it was given, so its rows are there at launch. */
@@ -61,6 +61,9 @@ export interface TopChromeStateBlock {
    *  scrolls beneath it; over an opaque page it has nothing to refract and
    *  reads as a grey smudge with a feathered edge (New Note, 2026-08-02). */
   topScrimHidden?: boolean
+  /** The theme's page colour, `#rrggbb` (useThemeSurfaceColorBlock): the top veil's base, so it
+   *  lands on the page in every theme instead of the blur's own grey. '' = none (the bare blur). */
+  topScrimColor?: string
 }
 
 export type TopChromeEventPayload = {

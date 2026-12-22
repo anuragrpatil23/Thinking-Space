@@ -364,7 +364,7 @@ export default function CanvasTileToolbarBlock({
               </button>
             )
           })}
-          <InputBlock bare
+          <InputBlock
             type="number"
             min={6}
             max={96}
@@ -391,27 +391,13 @@ export default function CanvasTileToolbarBlock({
               onSetFontSize(tile.id, clamped)
             }}
             title="Custom size in px (6–96)"
+            controlSize="sm"
+            className="ml-0.5 h-[26px] w-11 rounded-sm px-1.5 text-center text-caption tabular-nums"
+            // The canvas's own colours (its toolbar can differ from the page); the frame, hover and focus are the shared field's.
             style={{
-              width: 44,
-              height: 26,
-              marginLeft: 2,
-              padding: '0 6px',
-              borderRadius: 6,
-              border: `1px solid ${theme.toolbarBorder}`,
-              background:
-                typeof activeFontSize === 'number'
-                  ? theme.toolbarHighlight
-                  : 'transparent',
-              color:
-                typeof activeFontSize === 'number'
-                  ? theme.tileText
-                  : theme.toolbarTextMuted,
-              fontSize: 11,
-              fontFamily: 'inherit',
-              outline: 'none',
-              textAlign: 'center',
-              // hide native spinner (cleaner look in a chip toolbar)
-              MozAppearance: 'textfield',
+              borderColor: theme.toolbarBorder,
+              background: typeof activeFontSize === 'number' ? theme.toolbarHighlight : 'transparent',
+              color: typeof activeFontSize === 'number' ? theme.tileText : theme.toolbarTextMuted,
             }}
           />
         </>

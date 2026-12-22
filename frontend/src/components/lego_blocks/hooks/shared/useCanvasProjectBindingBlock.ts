@@ -12,7 +12,7 @@ import type { ProjectBlock } from '@/services/lego_blocks/units/projectBlock'
  * is bound to. Returns the bound project (or the first project as a graceful
  * default when no binding exists), plus a setter that persists a new binding.
  *
- * Surfaces (Home anchor, Webull F9 anchor) call this with their `surfaceId`
+ * Surfaces (Home anchor, a tab's own canvas) call this with their `surfaceId`
  * and render the resulting `name` / `mission`.
  */
 export interface UseCanvasProjectBindingBlockResult {

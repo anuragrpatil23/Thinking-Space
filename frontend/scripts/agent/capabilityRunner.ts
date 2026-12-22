@@ -881,51 +881,51 @@ const CAPABILITY_EXAMPLES: Record<string, string[]> = {
     'thinkspc telegram.close_conversation --convId "conv-20260529-..." --reason ttl --deleteClaudeSession false',
   ],
   'ai_activity.undertakings.list': [
-    'thinkspc ai_activity.undertakings.list --projectId F9',
-    'thinkspc ai_activity.undertakings.list --projectId F9 --section "Semis"',
+    'thinkspc ai_activity.undertakings.list --projectId Garden',
+    'thinkspc ai_activity.undertakings.list --projectId Garden --section "Beds"',
   ],
   'ai_activity.undertaking.get': [
-    'thinkspc ai_activity.undertaking.get --projectId F9 --key f9-und-micron-memory-cycle',
+    'thinkspc ai_activity.undertaking.get --projectId Garden --key garden-und-soil-tests',
   ],
   'ai_activity.undertaking.density': [
-    'thinkspc ai_activity.undertaking.density --projectId F9 --key f9-und-micron-memory-cycle --buckets 12',
-    'thinkspc ai_activity.undertaking.density --projectId F9 --key f9-und-micron-memory-cycle --buckets 12 --from 2026-05-01 --to 2026-07-31',
+    'thinkspc ai_activity.undertaking.density --projectId Garden --key garden-und-soil-tests --buckets 12',
+    'thinkspc ai_activity.undertaking.density --projectId Garden --key garden-und-soil-tests --buckets 12 --from 2026-05-01 --to 2026-07-31',
   ],
   'ai_activity.undertaking.update_head': [
-    'thinkspc ai_activity.undertaking.update_head --projectId F9 --key f9-und-micron-memory-cycle --text "HBM is the whole thesis; the commodity DRAM cycle is noise around it."',
+    'thinkspc ai_activity.undertaking.update_head --projectId Garden --key garden-und-soil-tests --text "Drainage is the whole question; the fertiliser is noise around it."',
   ],
   'ai_activity.undertaking.tag': [
-    'thinkspc ai_activity.undertaking.tag --projectId F9 --key f9-und-micron-memory-cycle --add "held,bucket 1"',
-    'thinkspc ai_activity.undertaking.tag --projectId F9 --key f9-und-micron-memory-cycle --accept "machinery" --reject "source"',
-    'thinkspc ai_activity.undertaking.tag --projectId F9 --key f9-und-micron-memory-cycle --add "fab-equipment" --allowNew',
+    'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --add "spring,bed 1"',
+    'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --accept "machinery" --reject "source"',
+    'thinkspc ai_activity.undertaking.tag --projectId Garden --key garden-und-soil-tests --add "raised-beds" --allowNew',
   ],
   'ai_activity.assignment.record': [
     '# Look first: resolves the keys and shows what each strand already holds. Writes nothing.',
-    'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings f9-und-micron-memory-cycle',
+    'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests',
     '# Then record.',
-    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings f9-und-micron-memory-cycle',
-    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings "f9-und-tsmc,f9-und-semiconductor-physics"',
+    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests',
+    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings "garden-und-compost,garden-und-watering"',
     '# A key that does not exist is refused unless --newTitle says it is a mint.',
-    'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings f9-und-new-thing --newTitle "Coherent optics teardown" --projectId F9',
-    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings f9-und-micron-memory-cycle --head HBM capacity is the whole thesis; the DRAM cycle is noise',
+    'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-new-thing --newTitle "Raised bed plan" --projectId Garden',
+    'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests --head Drainage is the whole question; the fertiliser is noise',
   ],
   'ai_activity.assignment.queue': [
     'thinkspc ai_activity.assignment.queue',
-    'thinkspc ai_activity.assignment.queue --projectId F9',
+    'thinkspc ai_activity.assignment.queue --projectId Garden',
   ],
   'ai_activity.assignment.propose': [
     'thinkspc ai_activity.assignment.propose --proposals-file ./proposals.json --proposedBy kai',
-    'thinkspc ai_activity.assignment.propose --proposals \'[{"chainId":"abc","projectId":"F9","target":{"kind":"existing","key":"f9-und-micron"},"confidence":0.9,"rationale":"same 10-K"}]\'',
+    'thinkspc ai_activity.assignment.propose --proposals \'[{"chainId":"abc","projectId":"Garden","target":{"kind":"existing","key":"garden-und-soil"},"confidence":0.9,"rationale":"same bed"}]\'',
   ],
   'ai_activity.chains.list': [
-    'thinkspc ai_activity.chains.list --projectId F9 --from 2026-07-01',
-    'thinkspc ai_activity.chains.list --projectId F9 --undertaking f9-und-micron-memory-cycle',
+    'thinkspc ai_activity.chains.list --projectId Garden --from 2026-07-01',
+    'thinkspc ai_activity.chains.list --projectId Garden --undertaking garden-und-soil-tests',
   ],
   'ai_activity.chain.set_project': [
-    'thinkspc ai_activity.chain.set_project --projectId Thinking-Space --chainKey "2026-07-14-abc123" --toProjectId F9',
+    'thinkspc ai_activity.chain.set_project --projectId Thinking-Space --chainKey "2026-07-14-abc123" --toProjectId Garden',
   ],
   'ai_activity.chain.set_files': [
-    'thinkspc ai_activity.chain.set_files --projectId F9 --chainKey "2026-07-14-abc123" --written "vault://F9/notes/micron.md"',
+    'thinkspc ai_activity.chain.set_files --projectId Garden --chainKey "2026-07-14-abc123" --written "vault://F9/notes/micron.md"',
   ],
 }
 

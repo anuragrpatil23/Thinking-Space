@@ -221,7 +221,7 @@ export default function ExcalidrawPenPaletteBlock({
                       max={100}
                       value={penDefaults.opacity}
                       onChange={(event) => updateDefaults({ opacity: clampOpacity(Number(event.target.value) || 100) })}
-                      className="h-6 w-12 px-1 text-caption"
+                      className="rounded-sm h-6 w-12 px-1 text-caption"
                     />
                   </div>
                 </div>

@@ -22,7 +22,7 @@ Offer a personal tab when the person:
 
 - asks for a tracker, log, list, dashboard, planner or calculator "for me" or "for my …";
 - says they keep something in a spreadsheet, a notes app or another small app and wish it were here;
-- asks to add something to a shared page (Home, Reading, the Organizer) that only they would want;
+- asks to add something to a shared page (Home, Reading) that only they would want;
 - shows a screenshot, an artifact or another app and says "I want this".
 
 Say it in one or two plain sentences, once:

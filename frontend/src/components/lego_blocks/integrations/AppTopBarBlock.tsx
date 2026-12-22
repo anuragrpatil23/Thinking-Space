@@ -1,4 +1,4 @@
-import { lazy, Suspense, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AppTabsBlock, { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
@@ -9,17 +9,8 @@ import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChro
 import { type SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
-import { type Location } from 'react-router-dom'
 import { type WorkspaceTabHistoryBlockApi } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 
-
-// The assignment queue's entry point, next to the organizer's sidebar toggle.
-// Lazy without exception: it reaches chain derivation and the markdown
-// transcript reader, neither of which may be statically reachable from the
-// entry (see docs/contracts/STARTUP-PERFORMANCE.md).
-const AssignmentQueueDockBlock = lazy(
-  () => import('@/components/lego_blocks/integrations/AssignmentQueueDockBlock'),
-)
 
 /** The shell's top bar off iPhone and iPad (back and forward, tabs, side-panel buttons, sync), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppTopBarBlock({
@@ -39,7 +30,6 @@ export default function AppTopBarBlock({
   inlineSidebarChromeButtons,
   isMacPlatform,
   leftAlignedSidebarChromeButtons,
-  location,
   navigationHistory,
   needsVaultSetup,
   openCommandPalette,
@@ -80,7 +70,6 @@ export default function AppTopBarBlock({
   inlineSidebarChromeButtons: SidebarChromeButtonConfig[]
   isMacPlatform: boolean
   leftAlignedSidebarChromeButtons: SidebarChromeButtonConfig[]
-  location: Location
   navigationHistory: WorkspaceTabHistoryBlockApi
   needsVaultSetup: boolean
   openCommandPalette: () => void
@@ -178,17 +167,6 @@ export default function AppTopBarBlock({
               variant={cfg.variant}
               wrap={false}
             />
-            {/* The assignment queue rides next to the organizer's sidebar
-                toggle, and only there. It is unscoped by design — chains
-                land under project keys nothing has adopted yet — so it
-                cannot hang off a project page, but it also has no meaning
-                outside the organizer. `/file-organizer` shares the
-                sidebar control and is deliberately excluded. */}
-            {cfg.id === 'organizer' && location.pathname === '/thinking-organizer' && (
-              <Suspense fallback={null}>
-                <AssignmentQueueDockBlock />
-              </Suspense>
-            )}
           </div>
         ))}
 

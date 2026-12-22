@@ -1,5 +1,5 @@
 // Maintains a Thinking-Space-managed section inside the vault root .gitignore.
-// Used to keep high-churn, intentionally-unindexed paths (e.g. Webull tick
+// Used to keep high-churn, intentionally-unindexed paths (e.g. price tick
 // data) out of git commits without disturbing entries the user added by hand.
 //
 // The managed section is delimited by sentinel comments and rebuilt in full
@@ -17,7 +17,7 @@ const END_MARKER = '# END Thinking Space managed exclusions'
 // auto-generated activity dumps + AI-derived digests: high-churn, machine-
 // written, and often containing sensitive signal (screen-time streams,
 // per-doc reading windows). Baked in so the ignore lands even for users
-// who never touch settings that today explicitly call the sync (e.g. Webull).
+// who never touch settings that today explicitly call the sync (e.g. a personal tab).
 // `.thinking-space/search-index` is the shared full-text index: derived,
 // rebuilt weekly, tens of MB — git history would only accumulate copies.
 const APP_MANAGED_GITIGNORE_BASELINE = ['ai-raw', 'ai-activity', '.thinking-space/search-index']

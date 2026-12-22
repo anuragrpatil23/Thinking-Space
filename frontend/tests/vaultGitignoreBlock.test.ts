@@ -93,15 +93,15 @@ describe('vaultGitignoreBlock', () => {
   })
 
   it('still applies exceptions when the caller passes the prefix explicitly', async () => {
-    const result = await writeAndRead(['ai-activity', 'webull-data'])
+    const result = await writeAndRead(['ai-activity', 'price-data'])
     expect(result).toContain('/ai-activity/*')
     expect(result).toContain('!/ai-activity/thinking-organizer/')
-    expect(result).toContain('/webull-data/')
+    expect(result).toContain('/price-data/')
   })
 
   it('leaves a folder with its own .gitignore to that file', async () => {
-    const result = await writeAndRead(['webull-data', 'tracked-data'], { 'tracked-data/.gitignore': 'prices.csv\n' })
-    expect(result).toContain('/webull-data/')
+    const result = await writeAndRead(['price-data', 'tracked-data'], { 'tracked-data/.gitignore': 'prices.csv\n' })
+    expect(result).toContain('/price-data/')
     expect(result).not.toContain('/tracked-data/')
   })
 })

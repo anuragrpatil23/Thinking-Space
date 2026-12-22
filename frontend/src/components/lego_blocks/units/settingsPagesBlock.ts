@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  BookOpen, FlaskConical, HardDrive, Code2, Eye, FileText, Info, PanelLeft, Plug, Sparkles, RefreshCw, UserRound,
+  BookOpen, HardDrive, Code2, Eye, FileText, Info, PanelLeft, Plug, Sparkles, RefreshCw, UserRound,
 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -23,7 +23,6 @@ export type SettingsPageId =
   | 'google_docs_sheets'
   | 'ai'
   | 'ai_connections'
-  | 'si_research'
   | 'vault'
   | 'sync'
   | 'developer'
@@ -87,11 +86,6 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
   },
 ]
 
-/** Pages of the owner's own tabs that are not personal tabs yet; they sit under "Your tabs". */
-export const SETTINGS_PRIVATE_PAGES_BLOCK: Array<{ id: Extract<SettingsPageId, 'si_research'>; label: string; icon: ComponentType<{ className?: string }>; tone: SettingsToneBlock }> = [
-  { id: 'si_research', label: 'si-research', icon: FlaskConical, tone: 'indigo' },
-]
-
 /** Old page ids (and old spellings) → the page their settings are on now. */
 const SETTINGS_PAGE_ALIASES_BLOCK: Record<string, SettingsPageId> = {
   theme: 'appearance',
@@ -107,7 +101,6 @@ const SETTINGS_PAGE_ALIASES_BLOCK: Record<string, SettingsPageId> = {
 const ALL_PAGE_IDS_BLOCK = new Set<string>([
   'profile',
   ...SETTINGS_PAGE_GROUPS_BLOCK.flatMap(group => group.pages.map(page => page.id)),
-  ...SETTINGS_PRIVATE_PAGES_BLOCK.map(page => page.id),
 ])
 
 export const DEFAULT_SETTINGS_PAGE_BLOCK: SettingsPageId = 'appearance'
@@ -206,7 +199,6 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'ai_connections', label: 'Recent requests', words: 'ai log telemetry tokens' },
   { page: 'ai_connections', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
   { page: 'ai_connections', label: 'Check again', words: 'ai providers refresh signed in' },
-  { page: 'si_research', label: 'GitHub repos', words: 'github token repository code' },
   { page: 'vault', label: 'Switch Thinking Space', words: 'vault folder select change choose' },
   { page: 'vault', label: 'Profiles', words: 'workspace profiles windows' },
   { page: 'sync', label: 'Vault Sync', words: 'scheduler schedule sync times rebuild' },

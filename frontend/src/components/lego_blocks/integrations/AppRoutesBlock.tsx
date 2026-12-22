@@ -1,8 +1,9 @@
 import { Suspense, memo, useMemo, type CSSProperties, type MutableRefObject } from 'react'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
-import { KEPT_PLACES_BUDGET_BLOCK } from '@/services/lego_blocks/units/keptPlacesBlock'
+import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
 import ToolsShellBlock from '@/components/lego_blocks/integrations/ToolsShellBlock'
@@ -10,16 +11,16 @@ import ToolsLandingBlock from '@/components/lego_blocks/units/ui/ToolsLandingBlo
 import PersonalTabHostBlock from '@/components/lego_blocks/integrations/PersonalTabHostBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
-import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
-import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
-import { PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
+import { usePlaceScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
+import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
-import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/components/lego_blocks/units/appPagesBlock'
+import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/components/lego_blocks/units/appPagesBlock'
 
 // Pages a kept place shows (KeptPlacesBlock), memoised: shown again with the same props, the page
 // is not drawn again (one that reads the address, like Feed, still follows it while shown).
@@ -29,7 +30,6 @@ const FeedPage = memo(FeedPageBlock)
 const VaultGraph = memo(VaultGraphBlock)
 const HomeSection = memo(HomeSectionBlock)
 const PersonalTabPage = memo(PersonalTabHostBlock)
-const PrivateSiResearchPage = PrivateSiResearchBlock && memo(PrivateSiResearchBlock)
 
 // Personal tabs that asked to stay loaded (`keepMounted`, F9): kept by KeptPlacesBlock outside its
 // budget, with the same guards as every kept place.
@@ -47,7 +47,6 @@ export default function AppRoutesBlock({
   handleRequestVaultSwitch,
   handleSchedulerSettingsChange,
   isNewThoughtRoute,
-  isOrganizerRoute,
   isThinkingSpaceRoute,
   mainContentRef,
   mainStageStyle,
@@ -68,7 +67,6 @@ export default function AppRoutesBlock({
   handleRequestVaultSwitch: () => void
   handleSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => void
   isNewThoughtRoute: boolean
-  isOrganizerRoute: boolean
   isThinkingSpaceRoute: boolean
   mainContentRef: MutableRefObject<HTMLElement | null>
   mainStageStyle: CSSProperties | undefined
@@ -80,6 +78,11 @@ export default function AppRoutesBlock({
   workspaceTabs: AppWorkspaceTab[]
 }) {
   const homeIsCanvas = homeIsCanvasBlock(useHomePageChoiceBlock())
+  // The place in front, for its own scroll position: a kept place or a kept surface comes back
+  // where it was left, a page drawn new starts at the top.
+  const { pathname } = useLocation()
+  const keptKey = isNewThoughtRoute ? '/new-thought' : isThinkingSpaceRoute ? `/thinking-space#${activeWorkspaceTabId}` : keptPlaceKeyBlock(pathname, homeIsCanvas)
+  usePlaceScrollBlock(mainContentRef, keptKey ?? pathname, keptKey !== null)
   // Memoised: a new table draws every kept place's page again (KeptPlacesBlock).
   const routes = useMemo(() => (
     <Routes>
@@ -104,7 +107,6 @@ export default function AppRoutesBlock({
       {PERSONAL_TABS_BLOCK.map(tab => (
         <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabPage tab={tab} /></div>} />
       ))}
-      {PrivateSiResearchPage && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchPage /></div>} />}
       <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
       <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
       <Route path="/board" element={<HomeSection section="board" />} />
@@ -128,6 +130,7 @@ export default function AppRoutesBlock({
         }
       />
       <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
+      <Route path="*" element={<UnknownAddressBlock />} />
     </Routes>
   ), [explorerFolderColorRules, explorerIconStyle, explorerSelectedColor, handleExplorerFolderColorRulesChange, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleRequestVaultSwitch, handleSchedulerSettingsChange, homeIsCanvas, schedulerSettings])
   return (
@@ -138,39 +141,15 @@ export default function AppRoutesBlock({
       style={mainStageStyle}
     >
       <div className="relative h-full min-h-0">
-        {persistentRouteMounts.organizer && (
-          <div
-            className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
-            style={{ visibility: isOrganizerRoute ? 'visible' : 'hidden', pointerEvents: isOrganizerRoute ? 'auto' : 'none' }}
-            aria-hidden={!isOrganizerRoute}
-          >
-            <RouteActivityProviderBlock active={isOrganizerRoute}>
-              <FrozenRouteBlock active={isOrganizerRoute}>
-                <Suspense fallback={null}>
-                  <ThinkingOrganizer active={isOrganizerRoute} />
-                </Suspense>
-              </FrozenRouteBlock>
-            </RouteActivityProviderBlock>
-          </div>
-        )}
         {persistentRouteMounts.newThought && (
-          <div
-            // `overflow-hidden`, not `overflow-y-auto`: since the iA
-            // layout (2026-07-31) New Note is a fixed full-bleed surface
-            // and CodeMirror owns the only scroller. An outer scroller
-            // here just showed an inert scrollbar on an empty note.
-            className="absolute inset-0 min-h-0 overflow-hidden"
-            style={{ visibility: isNewThoughtRoute ? 'visible' : 'hidden', pointerEvents: isNewThoughtRoute ? 'auto' : 'none' }}
-            aria-hidden={!isNewThoughtRoute}
-          >
-            <RouteActivityProviderBlock active={isNewThoughtRoute}>
-              <FrozenRouteBlock active={isNewThoughtRoute}>
-                <Suspense fallback={null}>
-                  <NewThought />
-                </Suspense>
-              </FrozenRouteBlock>
-            </RouteActivityProviderBlock>
-          </div>
+          // `overflow-hidden`, not `overflow-y-auto`: since the iA layout (2026-07-31) New Note is a
+          // fixed full-bleed surface and CodeMirror owns the only scroller. An outer scroller here
+          // just showed an inert scrollbar on an empty note.
+          <KeptLayerBlock active={isNewThoughtRoute} className="absolute inset-0 min-h-0 overflow-hidden">
+            <Suspense fallback={null}>
+              <NewThought />
+            </Suspense>
+          </KeptLayerBlock>
         )}
         {renderedPersistentThinkingSpaceTabIds.map((tabId) => {
           const thinkingSpaceTabMounted = mountedTabIdSet.has(tabId)
@@ -178,20 +157,15 @@ export default function AppRoutesBlock({
           const thinkingSpaceSurfaceActive = isThinkingSpaceRoute && activeWorkspaceTabId === tabId
           const thinkingSpaceTabRoute = workspaceTabs.find((tab) => tab.id === tabId)?.route ?? '/thinking-space'
           return (
-            <div
+            <KeptLayerBlock
               key={`thinking-space-surface:${tabId}`}
+              active={thinkingSpaceSurfaceActive}
               className="absolute inset-0 min-h-0 overflow-hidden"
-              style={{ visibility: thinkingSpaceSurfaceActive ? 'visible' : 'hidden', pointerEvents: thinkingSpaceSurfaceActive ? 'auto' : 'none' }}
-              aria-hidden={!thinkingSpaceSurfaceActive}
             >
-              <RouteActivityProviderBlock active={thinkingSpaceSurfaceActive}>
-                <FrozenRouteBlock active={thinkingSpaceSurfaceActive}>
-                  <Suspense fallback={null}>
-                    <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
-                  </Suspense>
-                </FrozenRouteBlock>
-              </RouteActivityProviderBlock>
-            </div>
+              <Suspense fallback={null}>
+                <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
+              </Suspense>
+            </KeptLayerBlock>
           )
         })}
         <KeptPlacesBlock

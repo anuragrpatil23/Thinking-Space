@@ -912,7 +912,7 @@ function TableDocumentBlock({
               />
             </label>
             <NativeSelectBlock
-              className="px-2 py-1 text-xs"
+              className="h-7 px-2 py-1 text-xs"
               value={currentFormat.numberFormat || 'general'}
               onChange={(event) => setNumberFormat(event.target.value as TableCellFormatBlock['numberFormat'])}
               disabled={!canPersistCellFormatting}

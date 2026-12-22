@@ -25,7 +25,7 @@ export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 6, ios: 2 } as const
 // and Textbooks (the readers' page keys, the pacer, reading time, the keep-awake lease), Feed
 // (reels video and audio, the phone's immersion lease) and the Home canvas (live web cards, its
 // notes' editors; Home is the canvas in the Mac app unless Settings says otherwise).
-const KEEPABLE_PATHS = new Set(['/', '/vault-graph', '/si-research', '/settings', '/ai-activity', '/worked-on', '/board'])
+const KEEPABLE_PATHS = new Set(['/', '/vault-graph', '/settings', '/ai-activity', '/worked-on', '/board'])
 
 const NONE: ReadonlySet<string> = new Set()
 

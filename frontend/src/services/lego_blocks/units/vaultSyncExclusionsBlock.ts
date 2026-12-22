@@ -3,12 +3,12 @@
 // prefixes still live on disk and remain accessible across devices, but
 // they don't get indexed, parsed, or trigger sync churn.
 //
-// Primary use case: high-frequency app-data writes (e.g. Webull tick/quote
+// Primary use case: high-frequency app-data writes (e.g. price tick/quote
 // snapshots) where the data belongs in the vault for cross-device access
 // but has no business being a first-class hierarchy node.
 
 //
-// Two sources: the prefixes stored on this device (extensions such as Webull
+// Two sources: the prefixes stored on this device (extensions and tabs
 // add them), and the data folders personal tabs declare `indexed: false`
 // (tabDataFoldersBlock.ts), which come with the tab's code on every device.
 // Only the stored ones go into the vault's managed .gitignore: a tab's data

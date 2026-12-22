@@ -2,6 +2,7 @@
 import type { ComponentType } from 'react'
 import {
   TreeView as PhosphorTreeView,
+  MagnifyingGlass as PhosphorMagnifyingGlass,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import treeOfLifeLogo from '@/assets/tree-of-life-logo.jpg'
@@ -33,6 +34,7 @@ export function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }
 }
 
 export const OrganizerNavIcon = phosphorNavIcon(PhosphorTreeView)
+export const SearchNavIcon = phosphorNavIcon(PhosphorMagnifyingGlass)
 
 export const ToolsNavIcon = ToolsShapesNavIcon
 

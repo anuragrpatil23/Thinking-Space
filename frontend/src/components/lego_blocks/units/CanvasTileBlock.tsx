@@ -4,7 +4,8 @@ import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCa
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
-import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 
 interface Props {
   tile: CanvasTile
@@ -59,7 +60,7 @@ function CanvasTileBlockImpl({
   onResize,
   onRemove,
 }: Props) {
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
+  const editorRef = useRef<ComposerBlockHandle | null>(null)
 
   useEffect(() => {
     if (tile.type === 'post-it') preloadInlineEditorBlock()
@@ -172,14 +173,11 @@ function CanvasTileBlockImpl({
         <CanvasWebWidgetBlock tile={tile} suspended={offscreen} reloadKey={reloadKey} />
       ) : isPostIt ? (
         focused ? (
-          <div
-            // The tile below the last line still puts the caret in the text,
-            // as the old full-height textarea did.
-            onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
+          <ComposerBlock
+            ref={editorRef}
+            variant="quiet"
+            className="h-full w-full"
             style={{
-              width: '100%',
-              height: '100%',
-              overflowY: 'auto',
               color:
                 isPostIt && tile.textColor
                   ? POST_IT_PALETTE[tile.textColor].cornerMark
@@ -187,19 +185,13 @@ function CanvasTileBlockImpl({
               fontSize: postItFontSizePx,
               lineHeight: 1.5,
             }}
-          >
-            <InlineEditorBlock
-              ref={editorRef}
-              value={tile.text}
-              onChange={next => onChange(tile.id, next)}
-              onCancel={handleEscape}
-              multiline
-              submitOn="mod-enter"
-              autoFocus
-              placeholder="Type something…"
-              ariaLabel="Post-it text"
-            />
-          </div>
+            value={tile.text}
+            onChange={next => onChange(tile.id, next)}
+            onCancel={handleEscape}
+            autoFocus
+            placeholder="Type something…"
+            ariaLabel="Post-it text"
+          />
         ) : (
           <div
             style={{

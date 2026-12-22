@@ -28,8 +28,6 @@ const INVISIBLE_TYPES = new Set(['file', 'hidden'])
  * nothing: delete a line when its file is moved.
  */
 const MOVING: Record<string, string> = {
-  'src/components/lego_blocks/integrations/RssDayListBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
-  'src/personal_extension/thinkingspace-personal/components/lego_blocks/integrations/FeedDropsViewBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
 }
 
 function tsxFiles(dir: string): string[] {

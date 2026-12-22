@@ -8,6 +8,7 @@
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
+//   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
 //   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
@@ -29,6 +30,7 @@ import { benchExplorer } from './explorerBench.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
+import { checkSwap } from './swapCheck.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -56,6 +58,8 @@ function parseArgs(argv) {
     else if (a === '--roots') opts.roots = true
     else if (a === '--throttle') opts.throttle = Number(argv[++i])
     else if (a === '--stills') opts.stills = resolve(argv[++i])
+    else if (a === '--home-canvas') opts.homeCanvas = true
+    else if (a === '--scroll') opts.scroll = Number(argv[++i])
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -63,7 +67,7 @@ function parseArgs(argv) {
 }
 
 async function startDevServer() {
-  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true })
+  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look' } })
   const url = `http://localhost:${OWN_PORT}/thinking-space`
   const started = Date.now()
   for (let i = 0; i < 120; i++) {
@@ -274,6 +278,7 @@ const argv = process.argv.slice(2)
 try {
   if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })

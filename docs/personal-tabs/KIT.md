@@ -56,7 +56,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | show a state or a label on a thing | `ChipBadgeBlock` |
-| show a line or two the AI wrote (bold and headings only) | `LightMarkdownTextBlock` |
+| show a line or two the AI wrote (bold, italic, bullets) | `LightMarkdownTextBlock` |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
 | look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
@@ -109,7 +109,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
-A tab stays mounted, hidden, after you leave it (with the last few places visited: [switching-places.md](../reference/blocks/switching-places.md)), so going back is instant and its state is as it was. While hidden it is not drawn and cannot navigate; a timer of its own pauses if it is `useVisibleIntervalBlock`. Start no other timer or loop; a window key listener checks `useRouteActivityListenerBlock`. The kit's sheets and dialogs hide with the tab, and its data hooks keep its data fresh while hidden.
+A tab never mounts, hides, shows or unmounts itself: the app does it for every tab the same way ([switching-places.md](../reference/blocks/switching-places.md)). It stays mounted, hidden, after you leave it (with the last few places visited, or always with `keepMounted`), so going back is instant and its state and scroll are as they were; the switch is an instant swap. It hears when it is shown or hidden through `useRouteActivityBlock` or `useRouteActivityListenerBlock`. While hidden it is not drawn and cannot navigate; a timer of its own pauses if it is `useVisibleIntervalBlock`. Start no other timer or loop; a window key listener checks `useRouteActivityListenerBlock`. The kit's sheets and dialogs hide with the tab, and its data hooks keep its data fresh while hidden.
 
 Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 
@@ -143,7 +143,10 @@ Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
 | `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
-| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
+| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). `label` puts words (or a title) in place of the dots, `align="left"` hangs the menu from the left edge, and `on` fills the trigger while something the menu sets is on (a filter). | Page or row actions: those have `actions` / `rowActions`. |
+| `SwipeRowBlock` | A row of a phone list with Mail's gestures: `leading` is one action on a swipe right (read), `trailing` a few on a swipe left (save, more; a long swipe does the first), `onLongPress` a menu. Each action is a `SwipeActionBlock` (`{ key, label, icon, tone, onAction }`, tone `accent`, `warning`, `muted` or `destructive`). Only a finger swipes: a mouse gets the plain row. | The only way to do something: a swipe is hidden, so put the same actions in the long-press menu or on the row's page. |
+| `PreviewMenuBlock` | What a press and hold opens on a phone: the thing larger (`preview`), its actions under it (`entries`, the same `ContextMenuEntryBlock[]` as a right-click menu), over a dimmed page. | A menu from a button: `OverflowMenuButtonBlock`. |
+| `usePullToRefreshBlock` | Pull down at the top of a list to refresh it: `const { pull } = usePullToRefreshBlock(scrollerRef, refresh)`; `pull` runs 0 to 1 for a small indicator you draw. Touch only, no timers. | A list that fetches nothing: leave it out. |
 
 ## A board on a canvas, and what is selected on it
 
@@ -192,7 +195,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones, `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
 | `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
-| `LightMarkdownTextBlock` | A line or two from the AI: bold, `code` and headings only, everything else as typed. | A note's text: `MarkdownTextBlock`. |
+| `LightMarkdownTextBlock` | A line or two from the AI: bold, italic, ~~struck~~, `code`, bullets and headings, everything else as typed. `tone="inherit"` keeps bold in the text's own colour. | A note's text: `MarkdownTextBlock`. |
 
 ### What the table can do
 
@@ -270,12 +273,15 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
+| `ColorPickerBlock` | A small round swatch that opens a palette: the colour of a category, a tag, a project. `value` is a hex or null, `onChange(hex)`, and `onReset` offers going back to no colour (props: `ColorPickerBlockProps`). |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
 | `InputBlock` | The bare control under every field, for a box that is not a whole labelled field: a toolbar's filter, a cell, a page number. Takes an `<input>`'s own props; `controlSize` `sm` (28px), `md` (32px), `lg` (36px, a form's); `bare` for one inside a frame of its own. `type="checkbox"`, `radio`, `range` (set `--range-fill` to show the filled part) and `color` are drawn by the app. `InputBlockProps`, `ControlSizeBlock`. Never write a plain `<input>`: `tests/plainControls.test.ts` fails on one. |
 | `TextAreaBlock` | The same for several lines, where a native `<textarea>` is needed (`TextAreaBlockProps`). Prefer `InlineEditorBlock`. |
 | `NativeSelectBlock` | A pick that opens the system's own menu, in a field's frame; `bare` for words only (`NativeSelectBlockProps`). |
 | `PasswordInputBlock` | A key or password: dots, an eye to see it in a fixed-width face, nothing offered by autofill or a password manager (`PasswordInputBlockProps`). `SecretFieldBlock` is built on it. |
 | `fieldClassBlock` | A field's look as a class, for a control the kit does not have; `FIELD_FRAME_CLASS_BLOCK` lights a frame while anything in it has focus. |
+| `ComposerBlock` | Writing more than a line with actions beside it: a reply, a question for the AI, a quick note. The text and a bottom row in one container that lights up as one (`ComposerBlockProps`): `onSend` (Cmd-Enter, or `sendOn="enter"` for a chat), `sendLabel` for words instead of the arrow, `busy`, `sendsEmpty` (send with nothing written, when the send also takes fields beside it), `leading` (`ComposerPillBlock` pickers), `trailing` (`ComposerActionBlock` icons), `status`; grows to `maxHeight`. `variant="quiet"` drops the frame and the bottom row for text written straight onto a surface (a canvas card): same caret, placeholder, selection and 16px-on-iPhone rules, with `style` for the surface's own colour and size. `ComposerBlockHandle` gives `focus()`. |
+| `FieldActionBlock` | One line with the action that takes it inside the same frame: "Add a tag", "New folder". Enter acts, Esc cancels; `actionIcon` for a + instead of words; `canAct`, `busy`. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
@@ -364,6 +370,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `known` (what was read last, at once), `look` (ask what is new, or everything), `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. `known` and `look` give the `GithubThreadIssueBlock`s with a `revision`; pass the one on screen to `look` and it gives `null` when nothing changed. Call `known` after a write: it already has it. No other repository can be reached. Desktop app only. |
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only`, `public` or `failed`, so the page can say what to fix. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window and the tab are on screen (a tab stays mounted, hidden, after you leave it): `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useRouteActivityBlock` | Whether the tab is on screen, drawn again when that changes: `const shown = useRouteActivityBlock()`. For something drawn differently while hidden, such as a portal of the tab's own; for a listener or a timer, the next one. |
 | `useRouteActivityListenerBlock` | Whether the tab is on screen, without drawing it again: `const shown = useRouteActivityListenerBlock(onShowOrHide)`, then `shown.current`. A key listener of the tab's own on `window` or `document` returns at once when `shown.current` is false, or it hears keys meant for the place in front. |
 | `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |
 | `useOpenSessionsBlock` | The Claude Code sessions open on this Mac (a `UseOpenSessionsBlock`): `sessions` are `OpenSessionBlock`s (`state` is `busy`, `waiting` or `quiet`, `waitingFor`, `since`, `projectLabel`, `about`), `show(id)` goes to one's iTerm tab or opens a tab that resumes it, `searchClosed(words)` finds `ClosedSessionBlock`s. Nothing can be typed into a session from here. Desktop app only: `available` says so. |
