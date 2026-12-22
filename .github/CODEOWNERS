@@ -12,6 +12,7 @@
 /frontend/electron/src/lego_blocks/enginesIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/engineToolsBlock.ts               @anuragrpatil23
 /frontend/scripts/bundle-engines.mjs                                 @anuragrpatil23
+/frontend/scripts/compile-electron.mjs                               @anuragrpatil23
 /frontend/electron/src/lego_blocks/extensionRuntimeSandboxBlock.ts   @anuragrpatil23
 /scripts/checkpoint-ship.sh                                          @anuragrpatil23
 /.github/CODEOWNERS                                                  @anuragrpatil23
