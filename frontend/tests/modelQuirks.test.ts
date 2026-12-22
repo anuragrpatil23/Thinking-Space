@@ -29,20 +29,20 @@ describe('modelQuirks table', () => {
   it('falls back conservatively for an unrecognized model', () => {
     const profile = resolveModelProfileBlock('some-brand-new-thing')
     expect(profile.supportsTools).toBe(false)
-    expect(profile.hasReasoningMode).toBe(false)
-    // ...but still lets the user reach for a thinking toggle.
-    expect(profile.thinkingToggleVisible).toBe(true)
+    // It may think, so it is sent the off switch and the user is offered one.
+    expect(profile.hasReasoningMode).toBe(true)
+    expect(profile.basis).toBe('unlisted')
   })
 
   it('hides the thinking toggle for known non-reasoning families', () => {
     for (const model of ['gemma-4-26b-it', 'llama-3.3-70b', 'mistral-small', 'phi-4']) {
-      expect(resolveModelProfileBlock(model).thinkingToggleVisible).toBe(false)
+      expect(resolveModelProfileBlock(model).hasReasoningMode).toBe(false)
     }
   })
 
   it('shows the thinking toggle for known reasoning families', () => {
     for (const model of ['qwen3.8-27b', 'qwq-32b', 'deepseek-r1-distill-llama-8b']) {
-      expect(resolveModelProfileBlock(model).thinkingToggleVisible).toBe(true)
+      expect(resolveModelProfileBlock(model).hasReasoningMode).toBe(true)
     }
   })
 

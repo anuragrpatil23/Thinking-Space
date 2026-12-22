@@ -17,10 +17,8 @@ import {
   requestAiBlock,
   startAiKeysBlock,
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
-import {
-  normalizeBaseUrlBlock,
-  probeServerProfileBlock,
-} from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
+import { refreshEngineStateBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
+import { localThinkingFieldsBlock, sendToLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
 const CLAUDE_MAX_OUTPUT_TOKENS = 64000
@@ -150,19 +148,9 @@ async function sendOpenSourceAiDirectBlock(
   await startAiKeysBlock()
   const server = localAiServerBlock(draft)
   if (!server.saved) throw new Error('No local server is set up')
-  const baseUrl = normalizeBaseUrlBlock(server.baseUrl)
   const think = options?.opensourceAi?.think ?? resolveAiThinkingForProviderBlock('opensource-ai')
   const sentinel = defaultProviderModelBlock('opensource-ai')
-  const optionModel = typeof model === 'string' ? model.trim() : ''
-  // Treat empty AND the `local-model` sentinel as "not set" — fall back to
-  // the user's configured model, then auto-discover whatever is loaded on
-  // the local server, then the sentinel as last resort.
-  let requestedModel = optionModel && optionModel !== sentinel ? optionModel : server.model
-  if (!requestedModel || requestedModel === sentinel) {
-    const profile = await probeServerProfileBlock(baseUrl, signal => requestAiBlock({ route: 'local-models', draft }, signal), draft)
-    const discovered = profile?.models[0] ?? null
-    requestedModel = discovered || optionModel || sentinel
-  }
+  let requestedModel = sentinel
   const client = new OpenAI({
     apiKey: HELD_AI_KEY_BLOCK,
     fetch: aiFetchBlock('local-chat', draft),
@@ -172,18 +160,18 @@ async function sendOpenSourceAiDirectBlock(
   const started = performance.now()
   let response: Awaited<ReturnType<typeof client.chat.completions.create>>
   try {
-    const payload: Record<string, unknown> = {
-      model: requestedModel,
-      messages: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-      extra_body: {
-        chat_template_kwargs: {
-          enable_thinking: think,
-        },
-        enable_thinking: think,
-      },
-    }
-    response = await client.chat.completions.create(payload as never)
+    response = await sendToLocalModelBlock({ requested: model, draft }, (local) => {
+      requestedModel = local.model ?? sentinel
+      return client.chat.completions.create({
+        model: requestedModel,
+        messages: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+        ...localThinkingFieldsBlock(local, think),
+      } as never)
+    })
   } catch (error) {
+    // So the menu and Settings say what is wrong with it now.
+    if (!draft) void refreshEngineStateBlock().catch(() => undefined)
+    const { baseUrl } = server
     const msg = error instanceof Error ? error.message : String(error)
     const hostHint = (
       baseUrl.includes('127.0.0.1') || baseUrl.includes('localhost')

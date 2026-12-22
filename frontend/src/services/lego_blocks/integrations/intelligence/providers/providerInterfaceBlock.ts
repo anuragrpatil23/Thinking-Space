@@ -7,7 +7,7 @@ import type {
   IntelligenceRequest,
   IntelligenceResponse,
 } from '@/services/lego_blocks/units/intelligence/intelligenceRequestBlock'
-import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
+import type { ModelProfile, ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 
 export interface ProviderAvailability {
   available: boolean
@@ -27,6 +27,9 @@ export interface IntelligenceProvider {
   /** Full network probe. Cached inside the provider so repeated calls are
    *  cheap; caller can force-refresh via `force`. */
   availability(force?: boolean): Promise<ProviderAvailability>
+  /** The model a run would use and what is known about it, for a provider that
+   *  can say more than the table does. Null when it has no model. */
+  resolveModel?(requested?: string): Promise<{ model: string; profile: ModelProfile } | null>
   /** Execute a normalized request. Providers MUST honor `signal` for
    *  cancellation and MUST return within the caller's timeout window (they
    *  don't set their own timeout — orchestrator does). */

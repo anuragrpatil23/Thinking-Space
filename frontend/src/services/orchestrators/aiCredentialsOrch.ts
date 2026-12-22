@@ -7,7 +7,7 @@ import {
   unmovedAiKeysBlock,
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import type { AiKeyIdBlock, AiKeyInputBlock, AiKeysStatusBlock } from '@/services/lego_blocks/units/aiKeysTypesBlock'
-import { invalidateServerProfileBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
+import { forgetLocalServerBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 
 export type { AiKeysStatusBlock }
 
@@ -35,20 +35,20 @@ export async function tryAndSaveAiKeyOrch<R extends { ok: boolean }>(id: AiKeyId
     })
   } finally {
     // What a server answered with the tried key or address is not what the saved one gets.
-    if (id === 'local') invalidateServerProfileBlock()
+    if (id === 'local') forgetLocalServerBlock()
   }
   return result!
 }
 
 export async function removeAiKeyOrch(id: AiKeyIdBlock): Promise<void> {
   await clearAiKeysBlock([id])
-  if (id === 'local') invalidateServerProfileBlock()
+  if (id === 'local') forgetLocalServerBlock()
 }
 
 /** A local server that turned up at another address, with no key. */
 export async function moveLocalServerOrch(baseUrl: string): Promise<void> {
   await saveAiKeyBlock('local', { baseUrl })
-  invalidateServerProfileBlock()
+  forgetLocalServerBlock()
 }
 
 export async function retryMovingAiKeysOrch(): Promise<void> {

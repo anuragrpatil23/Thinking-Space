@@ -1,23 +1,18 @@
 // Provider adapter for any OpenAI-compatible server: mlx_lm.server, LM Studio,
 // Ollama's `/v1` shim, llama.cpp server, vLLM, OpenAI proper.
 //
-// The one non-obvious thing this file does is put `chat_template_kwargs` in
-// the right place per server family — the previous implementation put it
-// inside `extra_body`, which mlx_lm.server silently ignores, causing Qwen 3
-// models to always reason regardless of the disable flag. See serverProfile
-// for the family → location mapping.
+// Which model, how much it reads, and whether it thinks are localModelBlock's to
+// decide; this file only puts them into the request.
 
-import { knownAiKeysBlock, requestAiBlock, startAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
+import { knownAiKeysBlock, requestAiBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import {
-  normalizeBaseUrlBlock,
-  probeServerProfileBlock,
-  type ServerProfile,
-} from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
+  askLocalModelBlock,
+  localThinkingFieldsBlock,
+  sendToLocalModelBlock,
+  type LocalModelBlock,
+} from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { toJsonSchemaBlock } from '@/services/lego_blocks/units/intelligence/schemaBlock'
-import {
-  getEngineStateBlock,
-  isEngineSupervisedBlock,
-} from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
+import { isEngineSupervisedBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
 import type {
   IntelligenceFinishReason,
   IntelligenceRequest,
@@ -53,20 +48,8 @@ function normalizeMessages(request: IntelligenceRequest): Array<Record<string, u
   ]
 }
 
-function attachReasoningToggle(body: Record<string, unknown>, profile: ServerProfile, disable: boolean): void {
-  if (!disable || !profile.reasoningToggleLocation) return
-  const payload = { chat_template_kwargs: { enable_thinking: false }, enable_thinking: false }
-  if (profile.reasoningToggleLocation === 'top-level') {
-    Object.assign(body, payload)
-  } else {
-    // extra-body for vLLM-style servers
-    const existing = (body.extra_body as Record<string, unknown> | undefined) ?? {}
-    body.extra_body = { ...existing, ...payload }
-  }
-}
-
-function attachResponseFormat(body: Record<string, unknown>, request: IntelligenceRequest, profile: ServerProfile): void {
-  if (!request.responseSchema || !profile.supportsJsonSchema) return
+function attachResponseFormat(body: Record<string, unknown>, request: IntelligenceRequest, local: LocalModelBlock): void {
+  if (!request.responseSchema || !local.profile.supportsJsonSchema) return
   body.response_format = {
     type: 'json_schema',
     json_schema: {
@@ -91,34 +74,28 @@ function normalizeFinishReason(raw: string | undefined, sawToolCall: boolean): I
   }
 }
 
-function resolveConfig(): { baseUrl: string; model: string } | null {
-  const { baseUrl, model } = knownAiKeysBlock().local
-  return baseUrl ? { baseUrl, model } : null
-}
-
-const askModels = (signal: AbortSignal) => requestAiBlock({ route: 'local-models' }, signal)
-
 export class OpenaiCompatProviderBlock implements IntelligenceProvider {
   readonly id = 'openai-compat' as const
 
   isConfigured(): boolean {
-    return !!resolveConfig()
+    return !!knownAiKeysBlock().local.baseUrl
+  }
+
+  async resolveModel(requested?: string) {
+    const { model, profile } = await askLocalModelBlock({ requested })
+    return model ? { model, profile } : null
   }
 
   async availability(force = false): Promise<ProviderAvailability> {
-    await startAiKeysBlock()
-    const cfg = resolveConfig()
-    if (!cfg) {
+    const local = await askLocalModelBlock({ force })
+    const { baseUrl, model, engine, server, profile } = local
+    if (!local.saved) {
       return { available: false, defaultModel: null, details: {}, reason: 'Base URL not configured' }
     }
-    const baseUrl = normalizeBaseUrlBlock(cfg.baseUrl)
-    const profile = await probeServerProfileBlock(baseUrl, askModels, force)
-    if (!profile) {
+    if (!server) {
       // A supervised engine that is down is coming back: report available so
       // work still queues — the dispatch gate holds it until the engine is
       // ready — instead of every caller skipping its job for the restart window.
-      const engine = getEngineStateBlock()
-      const model = cfg.model || engine.model || null
       if (isEngineSupervisedBlock() && model) {
         return {
           available: true,
@@ -129,54 +106,46 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
       }
       return { available: false, defaultModel: null, details: { baseUrl }, reason: 'Server unreachable' }
     }
-    const defaultModel = cfg.model || profile.models[0] || null
-    if (!defaultModel) {
+    if (!model) {
       return {
         available: false,
         defaultModel: null,
-        details: { baseUrl, family: profile.family },
+        details: { baseUrl, family: server.family },
         reason: 'Server has no loaded model',
       }
     }
     return {
       available: true,
-      defaultModel,
+      defaultModel: model,
       details: {
         baseUrl,
-        family: profile.family,
-        models: profile.models,
+        family: server.family,
+        models: server.models,
         supportsTools: profile.supportsTools,
         supportsJsonSchema: profile.supportsJsonSchema,
-        reasoningToggleLocation: profile.reasoningToggleLocation,
-        fingerprint: profile.fingerprint,
+        reasoningToggleLocation: server.reasoningToggleLocation,
+        fingerprint: server.fingerprint,
       },
     }
   }
 
   async chat(request: IntelligenceRequest, signal: AbortSignal): Promise<IntelligenceResponse> {
-    await startAiKeysBlock()
-    const cfg = resolveConfig()
-    if (!cfg) throw new Error('openai-compat provider not configured')
-    const baseUrl = normalizeBaseUrlBlock(cfg.baseUrl)
-    const profile = (await probeServerProfileBlock(baseUrl, askModels)) ?? {
-      family: 'unknown-openai-compat',
-      baseUrl,
-      models: [],
-      reasoningToggleLocation: null,
-      supportsTools: false,
-      supportsJsonSchema: false,
-      probedAt: 0,
-      fingerprint: null,
-    } satisfies ServerProfile
+    // Asked again here: the job may have waited in the queue through a model switch.
+    return sendToLocalModelBlock({ requested: request.model }, local => this.send(request, local, signal))
+  }
 
+  private async send(request: IntelligenceRequest, local: LocalModelBlock, signal: AbortSignal): Promise<IntelligenceResponse> {
+    if (!local.saved) throw new Error('openai-compat provider not configured')
+    const model = local.model ?? request.model
     const body: Record<string, unknown> = {
-      model: request.model,
+      model,
       messages: normalizeMessages(request),
       max_tokens: request.maxTokens,
       temperature: request.temperature,
+      // Off unless asked for: a model that thinks unasked spends the answer's budget on it.
+      ...(request.disableReasoning === false ? {} : localThinkingFieldsBlock(local, false)),
     }
-    attachReasoningToggle(body, profile, !!request.disableReasoning)
-    attachResponseFormat(body, request, profile)
+    attachResponseFormat(body, request, local)
 
     const startedAt = performance.now()
     const res = await requestAiBlock({
@@ -204,7 +173,7 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
         promptTokens: parsed.usage?.prompt_tokens ?? 0,
         completionTokens: parsed.usage?.completion_tokens ?? 0,
       },
-      providerModel: parsed.model || request.model,
+      providerModel: parsed.model || model,
       latencyMs,
     }
   }

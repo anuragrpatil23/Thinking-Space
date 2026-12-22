@@ -15,7 +15,7 @@ import {
   type AiAssistPromptHistoryEntryBlock,
 } from '@/services/orchestrators/aiAssistPromptHistoryOrch'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
-import { resolveModelProfileBlock } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
+import { currentLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 
 export interface AiAssistResultPill {
   tone: 'neutral' | 'success' | 'error'
@@ -63,15 +63,9 @@ function errorMessage(value: unknown, fallback: string): string {
   return fallback
 }
 
-/** Toggle visibility comes from the shared model quirks table rather than a
- *  substring list local to this hook — one place to update when a family
- *  lands. Unknown local models stay default-open via the unknownLocal entry's
- *  thinkingToggleVisible. */
+/** Offered when the local model that would answer thinks, or may. */
 function modelSupportsThinkingToggleBlock(provider: AiProvider | null, model: string | null): boolean {
-  if (provider !== 'opensource-ai') return false
-  const normalized = (model ?? '').trim()
-  if (!normalized || normalized.toLowerCase() === 'local-model') return true
-  return resolveModelProfileBlock(normalized, 'openai-compat').thinkingToggleVisible
+  return provider === 'opensource-ai' && currentLocalModelBlock(model).profile.hasReasoningMode
 }
 
 export function useAiAssistRuntimeBlock(options: UseAiAssistRuntimeBlockOptions): AiAssistRuntimeBlockState {

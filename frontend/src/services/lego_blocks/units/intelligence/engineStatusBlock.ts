@@ -18,6 +18,12 @@
 // engineMonitorBlock.
 
 import { isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import {
+  parseAvailableModelsBlock,
+  parseLocalModelFactsBlock,
+  type AvailableLocalModelBlock,
+  type LocalModelFactsBlock,
+} from '@/services/lego_blocks/units/intelligence/localModelProfileBlock'
 import { normalizeBaseUrlBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
 
 /** Where a supervisor managing a loopback engine reports. Only consulted when
@@ -81,6 +87,14 @@ export interface EngineStateBlock {
   /** When the current state began (ISO), when the supervisor says. */
   since?: string
   model?: string | null
+  /** What the supervisor says about that model. */
+  modelFacts?: LocalModelFactsBlock
+  /** Every model on disk, when the supervisor lists them. */
+  availableModels?: Omit<AvailableLocalModelBlock, 'loaded'>[] | null
+  /** The program running it, as the supervisor names it: "omlx". */
+  engineName?: string
+  /** The supervisor gave up on its first choice of engine and runs the spare one. */
+  isFallback?: boolean
   failuresLastHour?: number
   lastFailure?: EngineFailureBlock | null
   memoryPressure?: string
@@ -197,6 +211,10 @@ export function parseSupervisorStatusBlock(body: unknown, engineUrl: URL, now = 
     retryAfterS: asNumber(b.retry_after_s) ?? null,
     since: asString(b.since),
     model: asString(engine.model) ?? null,
+    modelFacts: parseLocalModelFactsBlock(engine),
+    availableModels: parseAvailableModelsBlock(b.available_models),
+    engineName: asString(engine.name),
+    isFallback: engine.is_fallback === true,
     failuresLastHour: asNumber(b.failures_last_hour),
     lastFailure: parseEngineFailureBlock(b.last_failure),
     memoryPressure: asString(system.memory_pressure),
@@ -259,7 +277,8 @@ export async function probeEngineStateBlock(
 
   try {
     const res = await fetchWithTimeoutBlock(`${baseUrl}/models`, HEALTH_TIMEOUT_MS)
-    if (res.ok) return { kind: 'unmanaged', source: 'models', checkedAt: now }
+    // This probe has no key. A server that asks for one is up.
+    if (res.ok || res.status === 401 || res.status === 403) return { kind: 'unmanaged', source: 'models', checkedAt: now }
     return { kind: 'down', source: 'models', reason: `Server answered HTTP ${res.status}`, checkedAt: now }
   } catch {
     return { kind: 'down', source: 'models', reason: 'Server unreachable', checkedAt: now }
