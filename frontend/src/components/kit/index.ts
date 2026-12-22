@@ -45,6 +45,9 @@ export {
 export { default as MarkdownTextBlock } from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
 export { MarkdownTableBlock, markdownTableComponentsBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 
+// ── Icons: one for each thing the app names ──
+export { APP_ICONS, type AppIconBlock, type AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
+
 // ── Showing things ──
 export { DataTableBlock, TableCellBlock, TableTreeCellBlock, type DataTableColumnBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'

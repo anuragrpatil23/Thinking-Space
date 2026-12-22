@@ -98,6 +98,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
+| draw the icon for a place, a kind of thing or a common action (delete, copy, refresh, back, a note, a folder, Settings) | `APP_ICONS` ([Icons](#icons)) |
 
 ## Declaring a tab
 
@@ -158,6 +159,12 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
 | `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. For text from an untrusted page, `linkFor` decides every link and raw HTML is skipped. | Editing. |
 | `markdownTableComponentsBlock` | You render markdown yourself (a page with its own headings or links) and its tables should look like the app's: spread it into react-markdown's `components`. `look` is `lines` (in running text) or `panel` (in a hairline frame); `size`; `className` for margins. `MarkdownTableBlock` is the box and table alone, for drawing one kind of table another way. | Rows you hold as data: `DataTableBlock`. |
+
+## Icons
+
+`APP_ICONS` is the app's icon store: one icon for each thing the app names, so a place, a kind of thing or a common action looks the same in the rail, ⌘K, Settings and every tab. `APP_ICONS.delete` is the bin, `APP_ICONS.back` the left chevron, `APP_ICONS.note` a note, `APP_ICONS.explorer` Thinking Space. Pass it wherever an icon goes: `<IconButtonBlock icon={APP_ICONS.refresh} label="Fetch again" />`. The list, and a line on when to use each, is in the store's own file (the kit's index names it); `AppIconMeaningBlock` is the name of one meaning, `AppIconBlock` what the store holds.
+
+**It is not a fence.** For a meaning the store does not have, import any icon from `lucide-react`, or draw your own (24 box, 2 wide, round ends, `currentColor`). Use the store's icon when you mean the store's thing: a delete is always `APP_ICONS.delete`, never another bin. When a meaning you add is likely to be shared (a second tab or screen will name the same thing), add it to the store in one line, with its note; `tests/appIcons.test.ts` checks that no two meanings share an icon without a note saying why.
 
 ## Showing things
 
