@@ -38,6 +38,8 @@ html.dark[data-ltm-theme='ink'],
 body.dark[data-ltm-theme='ink'] {
   --raised: 221 25% 35%;
   --popover: 221 25% 26%;
+  /* The accent's blue would sink into Ink's slate: a paler one. */
+  --ltm-theme-ring-hsl: 205 100% 76%;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
@@ -61,7 +63,7 @@ body.dark[data-ltm-theme='ink'] {
 }
 
 .dark .ltm-tile > * {
-  --ring: 0 0% 9%;
+  --ring: 214 100% 44%;
 }
 
 html.dark[data-ltm-theme='moon'] .ltm-tile {

@@ -19,7 +19,7 @@ export const UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK: UniversalSearchPresetK
   dismissOnOutsideClick: false,
   closeOnSelect: false,
   inputWrapperClassName: 'ltm-shell-field-surface flex items-center gap-2 rounded-lg px-2.5',
-  inputClassName: 'h-10 border-0 bg-transparent text-sm placeholder:text-muted-foreground focus:ring-0 focus:ring-offset-0',
+  inputClassName: 'h-10 border-0 bg-transparent text-body shadow-none focus:ring-0',
   dropdownClassName: 'static z-auto mt-2 max-h-[min(96vh,1040px)] overflow-y-auto border-0 bg-transparent shadow-none',
   listClassName: '!max-h-none h-[min(84vh,44rem)] overflow-auto space-y-0 p-2',
   emptyClassName: 'rounded-lg px-3 py-4 text-sm text-muted-foreground',
@@ -31,7 +31,7 @@ export const UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK: UniversalSearchPresetKeysBl
   dismissOnOutsideClick: true,
   closeOnSelect: true,
   inputWrapperClassName: 'ltm-shell-field-surface flex items-center gap-2 rounded-lg px-2.5',
-  inputClassName: 'h-10 border-0 bg-transparent text-sm placeholder:text-muted-foreground focus:ring-0 focus:ring-offset-0',
+  inputClassName: 'h-10 border-0 bg-transparent text-body shadow-none focus:ring-0',
   listClassName: 'max-h-[min(52vh,420px)] overflow-auto space-y-0 p-2',
   emptyClassName: 'rounded-lg px-3 py-4 text-sm text-muted-foreground',
   emptyMessage: 'No matches. Try another keyword.',
@@ -42,7 +42,7 @@ export const UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK: UniversalSearchPresetK
   showDropdown: false,
   dismissOnOutsideClick: false,
   closeOnSelect: false,
-  inputClassName: 'h-8 rounded-md border border-input bg-background pl-8 pr-2 text-xs text-foreground outline-none ring-0 transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-0 focus:ring-offset-0',
+  inputClassName: 'h-8 pl-8 pr-2 text-label',
 }
 
 export const UNIVERSAL_SEARCH_PILL_FILTER_PRESET_BLOCK: UniversalSearchPresetKeysBlock<unknown> = {
@@ -50,7 +50,7 @@ export const UNIVERSAL_SEARCH_PILL_FILTER_PRESET_BLOCK: UniversalSearchPresetKey
   showDropdown: false,
   dismissOnOutsideClick: false,
   closeOnSelect: false,
-  inputClassName: 'h-9 w-56 rounded-full border border-input bg-background pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  inputClassName: 'h-9 w-56 rounded-full pl-10 pr-4',
 }
 
 function appendUniqueCandidateBlock(target: string[], value: string): void {

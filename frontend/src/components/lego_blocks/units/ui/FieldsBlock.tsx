@@ -4,6 +4,7 @@ import { Check, Search, X } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/lego_blocks/units/ui/select'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
+import { FIELD_FRAME_CLASS_BLOCK, InputBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import type { UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +17,8 @@ import { cn } from '@/lib/utils'
 // The two text fields type through `InlineEditorBlock`, so a form in any tab
 // writes with the New Note caret and selection; the other controls stay native.
 
-const CONTROL_CLASS =
-  'w-full rounded-control border border-input bg-background px-3 text-body text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50 max-sm:text-base'
+// The look is ControlsBlock's, at a form's height (lg, 36px).
+const CONTROL_CLASS = fieldClassBlock('lg')
 
 interface FieldChromeProps {
   label?: string
@@ -30,8 +31,7 @@ interface FieldChromeProps {
 
 /** The control's frame for a text field: the same box as CONTROL_CLASS, lit
  *  while anything inside it has focus (the editor is not an <input>). */
-const TEXT_CONTROL_CLASS =
-  'w-full cursor-text rounded-control border border-input bg-background px-3 text-body text-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:text-base'
+const TEXT_CONTROL_CLASS = `${FIELD_FRAME_CLASS_BLOCK} cursor-text px-3 text-body`
 
 /** The label-control-hint wrapper. Use it directly only around a control the kit does not have. */
 export function FieldBlock({ label, hint, error, htmlFor, labelId, onLabelClick, className, children }: FieldChromeProps & {
@@ -183,7 +183,7 @@ export function NumberFieldBlock({
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <div className="relative">
-        <input
+        <InputBlock
           id={id}
           type="text"
           inputMode="decimal"
@@ -209,7 +209,8 @@ export function NumberFieldBlock({
             const clamped = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped))
             if (clamped !== value) onChange(clamped)
           }}
-          className={cn(CONTROL_CLASS, 'h-9 tabular-nums', unit && 'pr-12', chrome.error && 'border-destructive-vivid/60')}
+          controlSize="lg"
+          className={cn('tabular-nums', unit && 'pr-12')}
         />
         {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-muted-foreground">{unit}</span>}
       </div>
@@ -235,7 +236,7 @@ export function DateFieldBlock({
   const id = useId()
   return (
     <FieldBlock {...chrome} htmlFor={id}>
-      <input
+      <InputBlock
         id={id}
         type="date"
         value={value ?? ''}
@@ -244,7 +245,8 @@ export function DateFieldBlock({
         disabled={disabled}
         aria-invalid={Boolean(chrome.error)}
         onChange={event => onChange(event.target.value || null)}
-        className={cn(CONTROL_CLASS, 'h-9', !value && 'text-muted-foreground', chrome.error && 'border-destructive-vivid/60')}
+        controlSize="lg"
+        className={cn(!value && 'text-muted-foreground')}
       />
     </FieldBlock>
   )
@@ -345,11 +347,11 @@ export function CheckboxBlock({
         onChange(!checked)
       }}
       className={cn(
-        'relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors before:absolute before:-inset-2.5 before:content-[\'\'] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50',
-        checked ? 'border-foreground bg-foreground text-background' : 'border-foreground/30 bg-background hover:border-foreground/60',
+        'relative flex h-4 w-4 shrink-0 items-center justify-center rounded border shadow-[0_1px_1px_hsl(0_0%_0%/0.04)] transition-[background-color,border-color,filter] duration-150 before:absolute before:-inset-2.5 before:content-[\'\'] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-90 disabled:opacity-45',
+        checked ? 'border-control-on bg-control-on text-white' : 'border-foreground/30 bg-background hover:border-foreground/50',
       )}
     >
-      {checked && <Check className="h-3 w-3" strokeWidth={3} />}
+      {checked && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
     </button>
   )
   if (!label) return <span className={className}>{box}</span>
@@ -378,7 +380,7 @@ export function SearchFieldBlock({
   return (
     <div className={cn('relative w-full max-w-[280px]', className)}>
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <input
+      <InputBlock
         type="search"
         autoFocus={autoFocus}
         value={value}
@@ -391,14 +393,14 @@ export function SearchFieldBlock({
             onChange('')
           }
         }}
-        className={cn(CONTROL_CLASS, 'h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden')}
+        className="pl-8 pr-8"
       />
       {value && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange('')}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -435,7 +437,7 @@ export function TagsFieldBlock({
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <div
-        className={cn(CONTROL_CLASS, 'flex min-h-9 flex-wrap items-center gap-1.5 px-2 py-1.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20')}
+        className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex min-h-9 cursor-text flex-wrap items-center gap-1.5 px-2 py-1.5 text-body')}
         onClick={() => inputRef.current?.focus()}
       >
         {value.map(tag => (
@@ -446,7 +448,8 @@ export function TagsFieldBlock({
             </button>
           </span>
         ))}
-        <input
+        <InputBlock
+          bare
           ref={inputRef}
           id={id}
           value={draft}
@@ -465,7 +468,7 @@ export function TagsFieldBlock({
             }
           }}
           onBlur={() => add(draft)}
-          className="min-w-[80px] flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/70 max-sm:text-base"
+          className="min-w-[80px] flex-1"
         />
       </div>
       {offered.length > 0 && (
@@ -521,10 +524,10 @@ export function SecretFieldBlock({
       hint={hint ?? (secret.saved ? `Saved ${secret.hint} · only ever sent to ${secret.host}` : 'Kept encrypted on this Mac. The page cannot read it back.')}
     >
       <div className="flex items-center gap-2">
-        <input
+        <PasswordInputBlock
           id={id}
-          type="password"
-          autoComplete="off"
+          controlSize="lg"
+          revealLabel="Show key"
           value={draft}
           placeholder={secret.saved ? 'Paste a new key to replace it' : placeholder}
           onChange={event => setDraft(event.target.value)}
@@ -534,7 +537,6 @@ export function SecretFieldBlock({
               void save()
             }
           }}
-          className={cn(CONTROL_CLASS, 'h-9')}
         />
         <Button type="button" size="sm" disabled={!draft.trim() || busy} onClick={() => void save()}>Save</Button>
         {secret.saved && <Button type="button" size="sm" variant="outline" onClick={() => void secret.clear()}>Clear</Button>}
