@@ -31,7 +31,8 @@ export function WorkspacePanelBlock({ children, className, id }: { children: Rea
 export function WorkspaceSectionLabelBlock({ children, trailing, large = false, className }: { children: ReactNode; trailing?: ReactNode; large?: boolean; className?: string }) {
   return (
     <div className={cn('mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
-      <p className={cn('font-semibold text-foreground', large ? 'text-title tracking-tight' : 'text-body')}>{children}</p>
+      {/* A div, not a p: a label may hold a control (F9's company page puts a segmented switch in one). */}
+      <div className={cn('font-semibold text-foreground', large ? 'text-title tracking-tight' : 'text-body')}>{children}</div>
       {trailing}
     </div>
   )
