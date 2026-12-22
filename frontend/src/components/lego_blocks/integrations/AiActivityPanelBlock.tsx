@@ -583,7 +583,7 @@ export default function AiActivityPanelBlock({
         )}
         {/* Two words in the corner say what is in effect — source, then range
             — and each opens its own short list. */}
-        <div className="-ml-2 flex items-center sm:-mr-2 sm:ml-0">
+        <div className={cn('-ml-2 flex items-center sm:-mr-2 sm:ml-0', /* a phone page: 44pt words, and 44pt rows in their lists */ phonePage && '[&>span>button]:min-h-11 [&>span>button]:px-3 [&>span>button]:text-body [&_[role=menu]_button]:min-h-11 [&_[role=menu]_button]:text-title')}>
           <ActorMenu
             value={activity.actorView}
             onChange={next => {
@@ -684,7 +684,7 @@ export default function AiActivityPanelBlock({
             : cn(onPage ? 'mt-8' : stripRange ? 'mt-[54px]' : 'mt-10', onPage ? 'space-y-10' : 'space-y-14')
         }
       >
-        <PanelSection
+        <PanelSection touch={phonePage}
           title={heatmapSectionTitle}
           // px-3: the day view's body takes the same 12px inset as its date
           // heading, both sides. Only this section — Trend and Totals run to
@@ -696,7 +696,7 @@ export default function AiActivityPanelBlock({
           open={sectionsOpen.heatmap}
           onToggle={() => toggleSection('heatmap')}
         >
-          <AiActivityHeatmapBlock
+          <AiActivityHeatmapBlock fillWidth={phonePage}
             todayIso={activity.todayIso}
             days={activity.days}
             loading={activity.loading}
@@ -751,7 +751,7 @@ export default function AiActivityPanelBlock({
           {drillSource === 'heatmap' && drillActive && renderDrillDetail(true)}
         </PanelSection>
 
-        <PanelSection
+        <PanelSection touch={phonePage}
           title="Trend"
           open={sectionsOpen.trend}
           onToggle={() => toggleSection('trend')}
@@ -772,7 +772,7 @@ export default function AiActivityPanelBlock({
         </PanelSection>
 
         {planUsageProvider && (
-          <PanelSection
+          <PanelSection touch={phonePage}
             title="Plan usage"
             // More air under the heading than Trend takes: the first thing
             // here is a line of hairline meters, and at Trend's 12px they read
@@ -802,7 +802,7 @@ export default function AiActivityPanelBlock({
           </PanelSection>
         )}
 
-        <PanelSection
+        <PanelSection touch={phonePage}
           title="Totals"
           open={sectionsOpen.totals}
           onToggle={() => toggleSection('totals')}
@@ -858,12 +858,12 @@ function PanelSection({
   onToggle,
   headerRight,
   bodyClassName,
-  flush = false,
+  flush = false, touch = false,
   children,
 }: {
   /** Drop the heading's 12px inset — for a host whose own margin is the only
    *  one the section should have. */
-  flush?: boolean
+  flush?: boolean; /** A phone page: the heading is a 44pt row on the page's own margin. */ touch?: boolean
   title: React.ReactNode
   open: boolean
   onToggle: () => void
@@ -884,7 +884,7 @@ function PanelSection({
           // three share the inset so the headings line up with each other.
           className={cn(
             'flex flex-1 items-center gap-1.5 text-foreground/70 hover:text-foreground',
-            !flush && 'pl-3',
+            !flush && !touch && 'pl-3', touch && 'min-h-11',
           )}
           aria-expanded={open}
         >

@@ -79,13 +79,26 @@ export async function readVaultUiPreferencesOrch(): Promise<VaultUiPreferencesBl
   }
 }
 
+/** What the file holds under names this build does not know: a newer build's settings, or a tab's from before it kept its own. */
+async function unknownPreferencesOrch(known: VaultUiPreferencesBlock): Promise<Record<string, unknown>> {
+  try {
+    const raw = JSON.parse(await getVaultFS().read(UI_PREFERENCES_FILE_ORCH)) as unknown
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+    return Object.fromEntries(Object.entries(raw).filter(([key]) => !(key in known)))
+  } catch {
+    return {}
+  }
+}
+
 async function writeVaultUiPreferencesOrch(
   preferences: VaultUiPreferencesBlock,
 ): Promise<VaultUiPreferencesBlock> {
   const normalized = normalizeVaultUiPreferencesBlock(preferences)
   const fs = getVaultFS()
   await ensurePreferencesDirOrch()
-  await fs.write(UI_PREFERENCES_FILE_ORCH, serializeVaultUiPreferencesBlock(normalized))
+  // The file roams between devices on different versions: a setting this one does not know is kept.
+  const unknown = await unknownPreferencesOrch(normalized)
+  await fs.write(UI_PREFERENCES_FILE_ORCH, serializeVaultUiPreferencesBlock({ ...normalized, ...unknown }))
   return normalized
 }
 
@@ -141,22 +154,6 @@ export async function setExplorerSelectedColorPreferenceOrch(
 ): Promise<VaultUiPreferencesBlock> {
   // Anything but a hex falls back to 'system' in normalizeVaultUiPreferencesBlock.
   return updateVaultUiPreferencesOrch({ explorerSelectedColor: color, explorerSelectedColorPicked: true })
-}
-
-export async function setWebullTabPreferencesOrch(
-  label: string,
-  iconText: string,
-): Promise<VaultUiPreferencesBlock> {
-  return updateVaultUiPreferencesOrch({
-    webullTabLabel: label.trim() || 'Webull',
-    webullTabIconText: iconText.trim(),
-  })
-}
-
-export async function setWebullSimTabEnabledPreferenceOrch(
-  enabled: boolean,
-): Promise<VaultUiPreferencesBlock> {
-  return updateVaultUiPreferencesOrch({ webullSimTabEnabled: enabled })
 }
 
 export async function setFileActivityIgnoredPathsOrch(

@@ -31,7 +31,27 @@ interface ContextMenuBlockProps {
   onClose: () => void
 }
 
-export default function ContextMenuBlock({ entries, position, onClose }: ContextMenuBlockProps) {
+/**
+ * On the iPhone a disabled item is something this device cannot do (open in Finder, copy an
+ * absolute path), so it is left out, as an iOS menu leaves it out; separators that end up at an
+ * edge or next to each other go with it.
+ */
+export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phone: boolean): ContextMenuEntryBlock[] {
+  if (!phone) return entries
+  const kept: ContextMenuEntryBlock[] = []
+  for (const entry of entries) {
+    const separator = 'kind' in entry && entry.kind === 'separator'
+    if (!separator && (entry as ContextMenuItemBlock).disabled) continue
+    if (separator && (kept.length === 0 || ('kind' in kept[kept.length - 1]))) continue
+    kept.push(entry)
+  }
+  while (kept.length > 0 && 'kind' in kept[kept.length - 1]) kept.pop()
+  return kept
+}
+
+export default function ContextMenuBlock({ entries: givenEntries, position, onClose }: ContextMenuBlockProps) {
+  const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
+  const entries = entriesForThisDeviceBlock(givenEntries, phone)
   const menuRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -78,7 +98,7 @@ export default function ContextMenuBlock({ entries, position, onClose }: Context
   const itemCount = entries.filter((e) => !('kind' in e)).length
   const sepCount = entries.filter((e) => 'kind' in e && e.kind === 'separator').length
   /* A long list is capped at 70vh below and scrolls. */
-  const estimatedHeight = Math.min(itemCount * 28 + sepCount * 9 + 10, window.innerHeight * 0.7)
+  const estimatedHeight = Math.min(itemCount * (phone ? 44 : 28) + sepCount * 9 + 10, window.innerHeight * 0.7)
   const maxX = Math.max(8, window.innerWidth - menuWidth - 8)
   const maxY = Math.max(8, window.innerHeight - estimatedHeight - 8)
   const style = {

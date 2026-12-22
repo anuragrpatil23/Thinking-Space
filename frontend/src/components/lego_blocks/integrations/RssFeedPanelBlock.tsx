@@ -73,6 +73,9 @@ interface RssFeedPanelBlockProps {
    *  ↑/↓, because in that mode those keys scroll the article body — only the
    *  owner of the reader knows when it closed, so this can't be derived here. */
   articleOpen?: boolean
+  /** The reels hold the whole iPhone screen, under the status bar: the host
+   *  hides its own title and bar while this is true. */
+  onFullScreenChange?: (fullScreen: boolean) => void
   className?: string
   /** Native: only the articles that arrived on this day (YYYY-MM-DD, local). */
   day?: string | null
@@ -97,6 +100,7 @@ export default function RssFeedPanelBlock({
   onClose,
   onNavStateChange,
   articleOpen,
+  onFullScreenChange,
   className,
   appearance = 'default',
   day = null,
@@ -521,6 +525,10 @@ export default function RssFeedPanelBlock({
     // TEMP: why the deck drops out of full-screen ("half white frames").
     console.info(`[reels] full-screen ${reelsOnScreen ? 'on' : 'off'} · view=${viewMode} mode=${layout.mode} route=${routeActive} article=${Boolean(articleOpen)}`)
   }, [reelsOnScreen, viewMode, layout.mode, routeActive, articleOpen])
+  useEffect(() => {
+    onFullScreenChange?.(reelsOnScreen)
+  }, [onFullScreenChange, reelsOnScreen])
+  useEffect(() => () => onFullScreenChange?.(false), [onFullScreenChange])
   useEffect(() => {
     if (!reelsOnScreen) return
     const releaseInset = claimPageTopInsetBlock('flush')

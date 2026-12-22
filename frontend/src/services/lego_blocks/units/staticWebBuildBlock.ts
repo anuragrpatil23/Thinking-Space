@@ -14,7 +14,6 @@
 export const IS_STATIC_WEB_BUILD_BLOCK = import.meta.env.VITE_HASH_ROUTER === 'true'
 
 const STATIC_WEB_HIDDEN_ROUTES_BLOCK = new Set([
-  '/webull',
   '/personal-extension',
   '/textbooks',
   '/si-research',
@@ -27,7 +26,6 @@ const STATIC_WEB_HIDDEN_SETTINGS_TABS_BLOCK = new Set([
   'web_bookmarks',
   'google_docs_sheets',
   'rss',
-  'webull',
   'si_research',
 ])
 

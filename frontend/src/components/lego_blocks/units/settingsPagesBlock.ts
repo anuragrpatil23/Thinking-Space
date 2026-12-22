@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Activity, BookOpen, Compass, FlaskConical, HardDrive, LineChart, Code2, Eye, FileText, FolderTree, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
+  Activity, BookOpen, Compass, FlaskConical, HardDrive, Code2, Eye, FileText, FolderTree, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
 } from 'lucide-react'
 
 // The pages of Settings, how they are grouped, and the old names that still open them.
@@ -22,7 +22,6 @@ export type SettingsPageId =
   | 'google_docs_sheets'
   | 'ai'
   | 'ai_connections'
-  | 'webull'
   | 'si_research'
   | 'vault'
   | 'sync'
@@ -88,8 +87,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
 ]
 
 /** Pages of the owner's own tabs that are not personal tabs yet; they sit under "Your tabs". */
-export const SETTINGS_PRIVATE_PAGES_BLOCK: Array<{ id: Extract<SettingsPageId, 'webull' | 'si_research'>; label: string; icon: ComponentType<{ className?: string }>; tone: SettingsToneBlock }> = [
-  { id: 'webull', label: 'Webull', icon: LineChart, tone: 'lime' },
+export const SETTINGS_PRIVATE_PAGES_BLOCK: Array<{ id: Extract<SettingsPageId, 'si_research'>; label: string; icon: ComponentType<{ className?: string }>; tone: SettingsToneBlock }> = [
   { id: 'si_research', label: 'si-research', icon: FlaskConical, tone: 'indigo' },
 ]
 
@@ -207,7 +205,6 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'ai_connections', label: 'Recent requests', words: 'ai log telemetry tokens' },
   { page: 'ai_connections', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
   { page: 'ai_connections', label: 'Check again', words: 'ai providers refresh signed in' },
-  { page: 'webull', label: 'Webull', words: 'brokerage api key secret library login f9 folder sync in the background' },
   { page: 'si_research', label: 'GitHub repos', words: 'github token repository code' },
   { page: 'vault', label: 'Switch Thinking Space', words: 'vault folder select change choose' },
   { page: 'vault', label: 'Profiles', words: 'workspace profiles windows' },

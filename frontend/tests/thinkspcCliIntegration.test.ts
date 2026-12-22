@@ -292,7 +292,7 @@ function execFileAsync(
       },
       (error, stdout, stderr) => {
         if (error) {
-          reject(new Error(`Command failed: ${error.message}\nstdout=${stdout}\nstderr=${stderr}`))
+          reject(new Error(`Command failed: ${error.message}\ncode=${String((error as NodeJS.ErrnoException).code)} signal=${String((error as { signal?: string }).signal)}\nstdout=${stdout}\nstderr=${stderr}`))
           return
         }
         resolve({ stdout, stderr })

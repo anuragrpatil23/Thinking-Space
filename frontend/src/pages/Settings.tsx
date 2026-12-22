@@ -17,9 +17,6 @@ interface SettingsPageProps {
   schedulerSettings: SchedulerSettingsBlock
   onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
   onRequestVaultSwitch: () => void
-  webullTabLabel?: string
-  webullTabIconText?: string
-  onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
 }
 
 export default function Settings({
@@ -32,9 +29,6 @@ export default function Settings({
   schedulerSettings,
   onSchedulerSettingsChange,
   onRequestVaultSwitch,
-  webullTabLabel,
-  webullTabIconText,
-  onWebullTabPreferencesChange,
 }: SettingsPageProps) {
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
@@ -57,9 +51,6 @@ export default function Settings({
         onRequestVaultSwitch={onRequestVaultSwitch}
         initialTab={initialTab}
         openInitialTab={requestedTab !== null}
-        webullTabLabel={webullTabLabel}
-        webullTabIconText={webullTabIconText}
-        onWebullTabPreferencesChange={onWebullTabPreferencesChange}
       />
     </div>
   )

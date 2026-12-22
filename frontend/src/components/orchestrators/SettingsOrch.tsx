@@ -1,7 +1,8 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { PrivateF9SettingsBlock, PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
@@ -98,7 +99,7 @@ import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared
 
 // Which page's work is busy (a save in flight). Not page ids: the keys predate the
 // 2026-12-22 regrouping and are only compared with each other.
-export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'webull' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
+export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
 
 /** The page on screen. Kept under its old name for the private pages that read it. */
 export type SettingsTabWithProfileId = SettingsPageRefBlock
@@ -116,14 +117,11 @@ interface SettingsOrchProps {
   initialTab?: SettingsPageRefBlock
   /** The link named a page (`?tab=`): on the iPhone it opens that page instead of the list. */
   openInitialTab?: boolean
-  webullTabLabel?: string
-  webullTabIconText?: string
-  onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
 }
 
 interface SidebarGroup { heading: string; items: Array<{ id: SettingsPageRefBlock; label: string; icon?: ComponentType<{ className?: string }>; tone?: SettingsToneBlock }> }
 
-const PRIVATE_PAGE_PRESENT: Record<string, boolean> = { webull: Boolean(PrivateF9SettingsBlock), si_research: Boolean(PrivateSiResearchSettingsBlock) }
+const PRIVATE_PAGE_PRESENT: Record<string, boolean> = { si_research: Boolean(PrivateSiResearchSettingsBlock) }
 
 // The look, the work and AI, then every tab of one's own (the owner's private ones and each
 // personal tab: its folders, and its own page when its tab.tsx gives `settings`), then this device.
@@ -173,9 +171,6 @@ export default function SettingsOrch({
   onRequestVaultSwitch,
   initialTab = DEFAULT_SETTINGS_PAGE_BLOCK,
   openInitialTab = false,
-  webullTabLabel: webullTabLabelProp = 'Webull',
-  webullTabIconText: webullTabIconTextProp = '',
-  onWebullTabPreferencesChange,
 }: SettingsOrchProps) {
   const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   const { profile, loading: profileLoading, saveProfile, reloadProfile } = useUserProfileBlock()
@@ -232,6 +227,9 @@ export default function SettingsOrch({
     return counts
   }, [results])
   const homePageChoice = useHomePageChoiceBlock()
+  // A personal tab can be renamed by its owner; the sidebar shows the name it has now.
+  const namedTabs = useNamedPersonalTabsBlock()
+  const tabNames = new Map<string, string>(namedTabs.map(tab => [`tab:${tab.id}`, tab.label]))
   const selectTab = useCallback((tabId: SettingsPageRefBlock) => {
     shell.select(() => setActiveTab(tabId))
   }, [shell])
@@ -387,7 +385,7 @@ export default function SettingsOrch({
                 const value = searching ? undefined : phoneValueOf(tab.id)
                 return {
                   id: tab.id,
-                  label: tab.label,
+                  label: tab.id.startsWith('tab:') ? tabNames.get(tab.id) ?? tab.label : tab.label,
                   icon: tab.icon,
                   phoneLeading: tab.icon && tab.tone ? <SettingsTileBlock icon={tab.icon} tone={tab.tone} /> : undefined,
                   trailing: count ? <span className="tabular-nums">{count}</span> : undefined,
@@ -527,20 +525,6 @@ export default function SettingsOrch({
         <SettingsGoogleDocsSectionBlock />
       )}
 
-      {activeTab === 'webull' && PrivateF9SettingsBlock && (
-        <Suspense fallback={null}>
-          <PrivateF9SettingsBlock
-            tabLabel={webullTabLabelProp}
-            tabIconText={webullTabIconTextProp}
-            onTabPreferencesChange={onWebullTabPreferencesChange}
-            busyAction={busyAction}
-            setBusyAction={setBusyAction}
-            setError={setError}
-            setMessage={setMessage}
-          />
-        </Suspense>
-      )}
-
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
       {activeTab === 'si_research' && PrivateSiResearchSettingsBlock && (
@@ -563,7 +547,7 @@ export default function SettingsOrch({
         </>
       )}
 
-      {activeTab === 'navigation' && <NavRailSettingsBlock webullLabel={webullTabLabelProp} />}
+      {activeTab === 'navigation' && <NavRailSettingsBlock />}
 
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
 

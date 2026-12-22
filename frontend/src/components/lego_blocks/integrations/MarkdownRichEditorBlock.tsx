@@ -1537,7 +1537,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       {/* Formatting toolbar */}
       {showToolbar && (
-        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-border/20 bg-background p-2", toolbarClassName)}>
+        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-border/20 bg-background p-2", /* a phone: one sideways row of 44pt controls, as iOS's format bar */ compactMobile && 'flex-nowrap gap-0 overflow-x-auto overscroll-x-contain px-1 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&_button]:inline-flex [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:items-center [&_button]:justify-center', toolbarClassName)}>
           {TOOLBAR_COMMAND_IDS_BLOCK.map((id) => {
             const command = getEditorCommandBlock(id)
             if (!command) return null

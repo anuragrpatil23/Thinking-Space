@@ -7,6 +7,19 @@ export interface NativeTopChromeTabBridgeItem {
   active: boolean
 }
 
+/** One personal tab's row in the native rail. */
+export interface NativePersonalTabBridgeItem {
+  /** Its address, `/tab/<id>`. */
+  id: string
+  label: string
+  /** Drawn as text when given, else `iconPng`. */
+  iconText?: string
+  /** The icon as a PNG (base64, no prefix), one colour on clear: the native side tints it. */
+  iconPng?: string
+  /** Right after New Note, instead of after the app's own pages. */
+  front: boolean
+}
+
 export interface TopChromeStateBlock {
   title: string
   visible?: boolean
@@ -34,16 +47,12 @@ export interface TopChromeStateBlock {
   canRebuild?: boolean
   canGitCommit?: boolean
   canGitPush?: boolean
-  /** User-configured label for the Webull tab in the native iPhone rail. */
-  webullTabLabel?: string
-  /** User-configured text glyph for the Webull tab icon (Settings → Webull tab
-   *  icon text, e.g. "f9"). Empty string means unset — the native side falls
-   *  back to the Webull-horns mark, mirroring Electron's WebullNavIcon. */
-  webullTabIconText?: string
   /** Comma-joined route ids of the optional rail tabs this build has (the
    *  private folder's Textbooks and si-research). The native rail lists them
    *  only when named here; an empty string means the build has none. */
   optionalNavItemIds?: string
+  /** The person's own tabs, in rail order. The native rail keeps the last list it was given, so its rows are there at launch. */
+  personalTabs?: NativePersonalTabBridgeItem[]
   /** True when the content under the status bar is dark (night backdrop or
    *  dark app theme) — flips the native status-bar glyphs + top scrim. */
   topBarDark?: boolean
@@ -82,7 +91,7 @@ export type TopChromeEventName =
   | 'topChromeNavDidFinish'
 
 interface TopChromePluginBlock {
-  setState(options: Omit<TopChromeStateBlock, 'tabs'> & { tabsPayload?: string }): Promise<void>
+  setState(options: Omit<TopChromeStateBlock, 'tabs' | 'personalTabs'> & { tabsPayload?: string; personalTabsPayload?: string }): Promise<void>
   show(): Promise<void>
   hide(): Promise<void>
   addListener(
@@ -100,10 +109,11 @@ interface TopChromePluginBlock {
 const TopChrome = registerPlugin<TopChromePluginBlock>('TopChrome')
 
 export async function setTopChromeStateBlock(options: TopChromeStateBlock): Promise<void> {
-  const { tabs, ...rest } = options
+  const { tabs, personalTabs, ...rest } = options
   await TopChrome.setState({
     ...rest,
     tabsPayload: JSON.stringify(tabs ?? []),
+    ...(personalTabs ? { personalTabsPayload: JSON.stringify(personalTabs) } : {}),
   })
 }
 

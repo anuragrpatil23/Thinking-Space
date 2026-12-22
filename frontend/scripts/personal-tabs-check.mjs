@@ -21,6 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readEngineMeta } from './engines.mjs'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/starter-tabs']
@@ -58,6 +59,21 @@ const OFF_LIMITS = [
   [/(api[_-]?key|secret|token|password)\s*[:=]\s*['"`][A-Za-z0-9_\-]{16,}['"`]/i, 'what looks like a key written into the code', 'useTabSecretBlock + SecretFieldBlock: a key is typed by the person and kept encrypted, never committed'],
 ]
 
+// A tab's engine (engine.ts and the engine/ folder) runs in the app's main process, not in the
+// page: docs/personal-tabs/ENGINES.md. It may use Node, and these; the kit gives it types only.
+const isEngineFile = file => file === 'engine.ts' || file.startsWith('engine/')
+const ENGINE_PACKAGES = new Set(['electron', `${KIT_IMPORT}/engine`])
+// What an engine would otherwise build a second time. The general form is the kit's or the app's.
+const ENGINE_REBUILDS = [
+  [/\bsafeStorage\b/, 'its own encrypted storage', "useTabSecretBlock when one site's key is all you need, else the engine's tools.secureStore"],
+  [/\b(?:exec|execFile|execSync|execFileSync|spawn|spawnSync|fork)\s*\(/, 'its own way of running a program', 'tools.run: no shell, and from a folder that raises no macOS prompt'],
+  [/\bnew\s+BrowserWindow\b/, 'a window of its own', 'printTabWebPageOrch to keep a page as a PDF'],
+  [/(?<![\w.])fetch\s*\(|\bnet\.(?:fetch|request)\s*\(|\bhttps?\.(?:get|request)\s*\(/, 'its own web request', 'fetchTabWebTextOrch, fetchTabWebBytesOrch or requestWithTabSecretOrch in the page. When the site needs what they cannot send, say what in the exception'],
+  [/['"](?:imapflow|mailparser|nodemailer|node:tls|tls|node:net)['"]/, 'its own mail or socket connection', "the kit's mail: fetchTabMailOrch, markTabMailOrch"],
+  [/\bipcMain\b/, 'a door of its own into the app', 'a call returned from start(): pages reach it through useTabEngineBlock'],
+  [/\bsetInterval\s*\(/, 'a repeating timer', 'defineTabSyncOrch in the tab (docs/contracts/ENERGY.md)'],
+]
+
 function listFiles(dir) {
   const out = []
   for (const name of readdirSync(dir)) {
@@ -80,7 +96,7 @@ function codeOnly(text) {
  * Check one tab. `files` maps each path relative to the tab's folder to its
  * text. Returns problems (must be fixed) and notes (exceptions and candidates).
  */
-export function checkTabBlock(folderName, files) {
+export function checkTabBlock(folderName, files, { starter = false } = {}) {
   const problems = []
   const notes = []
   const add = (file, line, what, instead) => problems.push({ file, line, what, instead })
@@ -112,9 +128,19 @@ export function checkTabBlock(folderName, files) {
   if (pageFile && !/<TabWorkspaceBlock[\s>]/.test(files[pageFile])) add(pageFile, 1, 'the tab is not built in a TabWorkspaceBlock', 'wrap the whole tab in <TabWorkspaceBlock tab=… title=… sections=…>: it is the frame (sidebar, ground, notices) every tab shares with F9')
   if (!Object.values(files).some(text => /<TabPageBlock[\s>]/.test(text))) add(pageFile ?? '', 1, 'no page is built in a TabPageBlock', 'each view and each thing gets a <TabPageBlock title=…>: it owns the title, the actions and the summary column')
 
+  const engineText = files['engine.ts']
+  if (engineText !== undefined) {
+    if (starter) add('engine.ts', 1, 'a starter tab with an engine', 'nothing: starters show what the kit does, and never ask for more')
+    const meta = readEngineMeta(engineText)
+    if (!meta.label) add('engine.ts', 1, 'an engine with no label', "label: '…', the tab's name, as one plain string on its own line")
+    if (!meta.does || meta.does.length < 20) add('engine.ts', 1, 'an engine that does not say what it does', "does: '…', a sentence the person reads before saying yes, as one plain string on its own line")
+    if (!meta.why || meta.why.length < 20) add('engine.ts', 1, 'an engine that does not say why the kit could not do it', "why: '…', as one plain string on its own line. If the kit can do it, there is no engine; if any tab could use the piece, ask for it (docs/workflows/request-a-kit-piece.md)")
+  } else if (Object.keys(files).some(isEngineFile)) add('', 0, 'an engine/ folder without an engine.ts', 'engine.ts is the way in (docs/personal-tabs/ENGINES.md)')
+
   for (const [file, text] of Object.entries(files)) {
+    const engine = isEngineFile(file)
     const base = file.split('/').pop()
-    if (file !== manifestPath && !isTestFile(file) && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
+    if (file !== manifestPath && file !== 'engine.ts' && !isTestFile(file) && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
       add(file, 1, `"${base}" does not follow the naming rule`, 'name files …Block.ts(x), use….ts or …Orch.tsx (docs/contracts/CODE-ARCHITECTURE.md)')
     }
     const rawLines = text.split('\n')
@@ -141,9 +167,16 @@ export function checkTabBlock(folderName, files) {
         if (source.startsWith('.')) {
           const target = relative('.', join(dirname(file), source)).split('\\').join('/')
           if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
+          else if (!engine && !isTestFile(file) && /^engine(?:\/|$)/.test(target) && !/^\s*(?:import|export)\s+type\b/.test(rawLines[index])) add(file, index + 1, `the engine's code imported into the page ("${source}")`, 'import type { … }: the page calls the engine through useTabEngineBlock and never loads it')
+        } else if (engine && (source.startsWith('node:') || ENGINE_PACKAGES.has(source))) {
+          // Node and Electron are what an engine is for
         } else if (!ALLOWED_PACKAGES.has(source) && !(isTestFile(file) && TEST_PACKAGES.has(source))) {
           add(file, index + 1, `an import from "${source}"`, `import from '${KIT_IMPORT}'. If the kit has no such piece, build it in this folder and mark it "// kit-candidate: …"`)
         }
+      }
+      if (engine) {
+        for (const [pattern, what, instead] of ENGINE_REBUILDS) if (line.trim() && pattern.test(rawLines[index].replace(/\/\/.*$/, ''))) add(file, index + 1, what, `use ${instead}`)
+        return
       }
       for (const [pattern, what, instead] of HAND_BUILT) if (pattern.test(line)) add(file, index + 1, what, `use ${instead} from the kit`)
       // Rules about values look at the raw line: the stripped one has no string contents left... except
@@ -169,7 +202,7 @@ function run() {
       const files = Object.fromEntries(listFiles(tabDir).map(full => [relative(tabDir, full).split('\\').join('/'), readFileSync(full, 'utf-8')]))
       if (Object.keys(files).length === 0) continue
       tabCount += 1
-      const { problems, notes } = checkTabBlock(name, files)
+      const { problems, notes } = checkTabBlock(name, files, { starter: root.endsWith('starter-tabs') })
       for (const note of notes) allNotes.push({ ...note, tab: `${root}/${name}` })
       if (problems.length === 0) {
         console.log(`ok    ${root}/${name}`)

@@ -7,13 +7,16 @@ import SwiftUI
 ///   - `template`: a monochrome vector asset (the real lucide/phosphor glyphs
 ///                 bundled from the web nav) rendered as a tintable template so
 ///                 the drawer is pixel-identical to the Electron rail.
-///   - `text`:     a short user-configured text glyph (e.g. "f9" for the
-///                 Webull tab) — mirrors Electron's WebullTextNavIcon.
+///   - `text`:     a personal tab's short text glyph (e.g. "f9"), as Electron's
+///                 TextNavIcon draws it.
+///   - `drawn`:    a personal tab's own icon, drawn once by the web side and
+///                 sent as a PNG; one colour on clear, tinted like a template.
 enum RailIcon: Equatable {
     case system(String)
     case asset(String)
     case template(String)
     case text(String)
+    case drawn(Data)
 }
 
 /// `id` is the canonical route path — same value the React side sends as
@@ -27,33 +30,78 @@ struct RailTab: Identifiable, Equatable {
     let activePaths: [String]
 }
 
+/// One of the person's own tabs, as React describes it
+/// (`NativePersonalTabBridgeItem` in topChromeNativeBridgeBlock.ts).
+struct PersonalRailTab: Decodable, Equatable {
+    let id: String
+    let label: String
+    let iconText: String?
+    let iconPng: String?
+    let front: Bool
+
+    /// nil when the text is not such a list; rows that are not a personal
+    /// tab's address are left out.
+    static func list(from json: String) -> [PersonalRailTab]? {
+        guard let rows = try? JSONDecoder().decode([PersonalRailTab].self, from: Data(json.utf8)) else { return nil }
+        return rows.filter { $0.id.hasPrefix("/tab/") && !$0.label.isEmpty }
+    }
+
+    var railTab: RailTab {
+        let icon: RailIcon
+        if let iconText, !iconText.isEmpty {
+            icon = .text(iconText)
+        } else if let iconPng, let data = Data(base64Encoded: iconPng) {
+            icon = .drawn(data)
+        } else {
+            icon = .system("square.dashed")
+        }
+        return RailTab(id: id, title: label, icon: icon, activePaths: [])
+    }
+}
+
 final class RailState: ObservableObject {
     @Published var tabs: [RailTab] = RailState.visibleTabs(
-        from: RailState.defaultTabs,
-        optionalIds: RailState.storedOptionalIds()
+        optionalIds: RailState.storedOptionalIds(),
+        personal: RailState.storedPersonalTabs()
     )
     @Published var selectedId: String = "/"
 
-    /// Every tab, with any label/icon override applied; `tabs` is this list
-    /// minus the optional tabs this build does not have.
-    private var allTabs: [RailTab] = RailState.defaultTabs
     private var availableOptionalIds: Set<String> = RailState.storedOptionalIds()
+    private var personalTabs: [PersonalRailTab] = RailState.storedPersonalTabs()
 
     /// Tabs that exist only when the web build carries the owner's private
-    /// folder: Webull, Reading and si-research (hiddenSurfacesBlock.ts).
+    /// folder: Reading and si-research (hiddenSurfacesBlock.ts).
     /// React reports which ones it has through TopChrome.setState
     /// (`optionalNavItemIds`); until it does, the last reported answer is used
     /// so the rows do not pop in on every launch.
-    static let optionalTabIds: Set<String> = ["/webull", "/reading", "/si-research"]
+    static let optionalTabIds: Set<String> = ["/reading", "/si-research"]
     private static let optionalIdsDefaultsKey = "rail.optionalNavItemIds"
+    private static let personalTabsDefaultsKey = "rail.personalTabs"
 
     private static func storedOptionalIds() -> Set<String> {
         Set(UserDefaults.standard.stringArray(forKey: optionalIdsDefaultsKey) ?? [])
             .intersection(optionalTabIds)
     }
 
-    private static func visibleTabs(from all: [RailTab], optionalIds: Set<String>) -> [RailTab] {
-        all.filter { !optionalTabIds.contains($0.id) || optionalIds.contains($0.id) }
+    private static func storedPersonalTabs() -> [PersonalRailTab] {
+        UserDefaults.standard.string(forKey: personalTabsDefaultsKey).flatMap(PersonalRailTab.list(from:)) ?? []
+    }
+
+    /// The app's own tabs this build has, with the personal tabs in the places
+    /// PRIMARY_NAV_ITEMS gives them: the `front` ones after New Note, the rest
+    /// before Tools.
+    private static func visibleTabs(optionalIds: Set<String>, personal: [PersonalRailTab]) -> [RailTab] {
+        var tabs: [RailTab] = []
+        for tab in defaultTabs where !optionalTabIds.contains(tab.id) || optionalIds.contains(tab.id) {
+            if tab.id == "/tools" { tabs += personal.filter { !$0.front }.map(\.railTab) }
+            tabs.append(tab)
+            if tab.id == "/new-thought" { tabs += personal.filter(\.front).map(\.railTab) }
+        }
+        return tabs
+    }
+
+    private func rebuildTabs() {
+        tabs = RailState.visibleTabs(optionalIds: availableOptionalIds, personal: personalTabs)
     }
 
     /// Show exactly the optional tabs React says this build has.
@@ -62,19 +110,24 @@ final class RailState: ObservableObject {
         guard next != availableOptionalIds else { return }
         availableOptionalIds = next
         UserDefaults.standard.set(Array(next).sorted(), forKey: RailState.optionalIdsDefaultsKey)
-        tabs = RailState.visibleTabs(from: allTabs, optionalIds: next)
+        rebuildTabs()
     }
 
-    private func replaceTab(at idx: Int, with tab: RailTab) {
-        allTabs[idx] = tab
-        tabs = RailState.visibleTabs(from: allTabs, optionalIds: availableOptionalIds)
+    /// Show exactly the personal tabs React says this build has. The list is
+    /// kept, so the next launch draws them before the web side is up.
+    func setPersonalTabs(json: String) {
+        guard let next = PersonalRailTab.list(from: json), next != personalTabs else { return }
+        personalTabs = next
+        UserDefaults.standard.set(json, forKey: RailState.personalTabsDefaultsKey)
+        rebuildTabs()
     }
 
     /// MANUAL SYNC REQUIRED: this list is hardcoded and must be kept in sync by
     /// hand with the React nav source of truth — `PRIMARY_NAV_ITEMS` and
-    /// `TOOLS_NAV_ITEM` in frontend/src/App.tsx. (We deliberately do NOT
-    /// data-drive this from React via the bridge — that caused ordering/timing
-    /// problems, so the rail stays static here.)
+    /// `TOOLS_NAV_ITEM` in appShellPartsBlock.ts. (An earlier try at sending
+    /// the whole rail from React had ordering and timing problems, so the app's
+    /// own rows stay static here. The person's own tabs cannot be known here:
+    /// they come from React and are kept between launches, setPersonalTabs.)
     ///
     /// AI, Web and Insights are intentionally NOT top-level rail tabs: they live
     /// inside the Tools shell now. The Tools tab (`/tools`) covers them via
@@ -89,9 +142,8 @@ final class RailState: ObservableObject {
     ///   Home             RailHomeIcon      (tree-of-life, full color)
     ///   Thinking Space   RailExplorerIcon  ↔ lucide Compass
     ///   New Note         RailNewNoteIcon   ↔ NewNoteNavIcon (rounded SquarePen)
-    ///   Webull           RailWebullIcon    ↔ WebullNavIcon horns SVG (user-renamable;
-    ///                    swaps to .text when webullTabIconText is set — see
-    ///                    RootShellViewController's chrome-state subscription)
+    ///   personal tabs    their own text or drawn icon (order below 0 here,
+    ///                    the others before Tools)
     ///   Thinking Organizer RailOrganizerIcon ↔ phosphor TreeView
     ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (optional; AI Textbooks is a view inside it, at /textbooks)
     ///   si-research      RailSiResearchIcon ↔ lucide FlaskConical (optional, see optionalTabIds)
@@ -100,7 +152,6 @@ final class RailState: ObservableObject {
         RailTab(id: "/",                   title: "Home",               icon: .asset("RailHomeIcon"),                  activePaths: []),
         RailTab(id: "/thinking-space",     title: "Thinking Space Explorer", icon: .template("RailExplorerIcon"),      activePaths: []),
         RailTab(id: "/new-thought",        title: "New Note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
-        RailTab(id: "/webull",             title: "Webull",             icon: .template("RailWebullIcon"),             activePaths: []),
         RailTab(id: "/thinking-organizer", title: "Thinking Organizer", icon: .template("RailOrganizerIcon"),          activePaths: ["/file-organizer"]),
         RailTab(id: "/reading",            title: "Reading",            icon: .template("RailTextbooksIcon"),          activePaths: ["/textbooks"]),
         RailTab(id: "/si-research",        title: "si-research",        icon: .template("RailSiResearchIcon"),         activePaths: []),
@@ -127,24 +178,6 @@ final class RailState: ObservableObject {
         }
     }
 
-    /// Override the label for a tab. Used when React tells us a user-configured
-    /// label (e.g. the user-renamed Webull → "F9"). No-op if no tab matches.
-    func setLabel(forPath path: String, _ label: String) {
-        guard !label.isEmpty else { return }
-        guard let idx = allTabs.firstIndex(where: { $0.id == path }) else { return }
-        let old = allTabs[idx]
-        guard old.title != label else { return }
-        replaceTab(at: idx, with: RailTab(id: old.id, title: label, icon: old.icon, activePaths: old.activePaths))
-    }
-
-    /// Override the icon for a tab. Used when React pushes the user-configured
-    /// Webull icon text (or clears it back to the horns mark).
-    func setIcon(forPath path: String, _ icon: RailIcon) {
-        guard let idx = allTabs.firstIndex(where: { $0.id == path }) else { return }
-        let old = allTabs[idx]
-        guard old.icon != icon else { return }
-        replaceTab(at: idx, with: RailTab(id: old.id, title: old.title, icon: icon, activePaths: old.activePaths))
-    }
 }
 
 struct RailView: View {
@@ -268,13 +301,20 @@ private struct RailRow: View {
                 .frame(width: 21, height: 21)
                 .foregroundColor(isSelected ? .primary : mutedIconColor)
         case .text(let value):
-            // User-configured text glyph — Electron renders the same value at
-            // text-[12px] font-medium tracking-tight (WebullTextNavIcon).
+            // Electron renders the same value at text-[12px] font-medium
+            // tracking-tight (TextNavIcon).
             Text(value)
                 .font(.system(size: 13, weight: .medium))
                 .kerning(-0.2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .frame(width: 21, height: 21)
+                .foregroundColor(isSelected ? .primary : mutedIconColor)
+        case .drawn(let png):
+            Image(uiImage: UIImage(data: png) ?? UIImage())
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
                 .frame(width: 21, height: 21)
                 .foregroundColor(isSelected ? .primary : mutedIconColor)
         case .asset(let name):

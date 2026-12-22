@@ -1,6 +1,6 @@
 ---
 name: drawings
-description: Make a 3D drawing of anything as one HTML page that opens offline. Use when asked for a 3D drawing, model or interactive picture, or to change one. Covers starting, checking and building a page, and the optional kit for labels, camera, steps, light and dark.
+description: Make a 3D drawing or diagram of anything (a machine, a cell, an AI model and its insides) as one HTML page that opens offline. Use when asked for a 3D drawing, diagram, model or interactive picture, or to change one. Covers starting, checking and building a page, the optional kit for labels, camera, steps, light and dark, and the drawing kit's shared components, which drawings reuse like packages.
 ---
 
 # Drawings
@@ -41,6 +41,27 @@ thinkspc drawing build jet-engine
 - **Data**: `data.json` beside the page arrives as `window.__DATA__`. Any other file named in quotes (`'rotor.glb'`, `'sky.jpg'`, `'./parts.js'`) goes inside too.
 - **Walls**: things the titles should keep off (a circle, a panel, the controls) go to `kit.labels({ ..., avoid: () => [circle, panelEl] })`, as 3D things or page elements, or as boxes to `kit.placeLabels(boxes, walls, stage)`. Titles that read as a row take `crowded: 'row'`: they step sideways a little before they move to another line.
 - **Fonts**: link the npm package, as in `https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css`, and the font travels with the page. A Google Fonts link stays outside.
+
+## Components: pieces drawings share
+
+The drawing kit is a shelf of components: pieces that more than one drawing uses, like packages in a program (a table of weights, a row of tokens, a whole drawing). Each drawing holds its own copy, at the version it chose, so a finished page never changes by itself. The shelf is its own repo (`drawing-kit`, linked in the app, or `THINKSPC_DRAWING_KIT`); its `CONVENTIONS.md` is what every component keeps to.
+
+**Look first.** Before you write a piece, see whether the shelf has it: `thinkspc drawing components`.
+
+```
+thinkspc drawing components                               the shelf: name, newest version, what it draws
+thinkspc drawing add weight-table --drawing <d>           a copy in <d>; the page calls kit.weightTable({ THREE, ... })
+thinkspc drawing add token-strip --new --drawing <d>      start a new one inside <d>, at version "local"
+thinkspc drawing share token-strip --drawing <d>          put <d>'s copy on the shelf as the next version, committed there
+thinkspc drawing update weight-table --drawing <d>        move <d> to the newest; or --page <finished page> to swap only that block
+thinkspc drawing components <d>                           what <d> holds, and whether its copies were changed or the shelf has newer
+```
+
+- **A component is one script** in `components/<name>/<version>/index.js` that says `kit.component('<name>', ({ THREE, ...options }, kit) => { ...; return { object } })`. The page calls it as `kit.<name in camelCase>(options)`. Its `README.md` says its options and units.
+- **Change your copy freely.** It is yours. `components <d>` then says it was changed; share it if a second drawing would want the change. Nothing is updated for you.
+- **Make a component when a second drawing needs a piece,** not before. Take it out of the first drawing (`add <name> --new`, move the code in, check the pictures are the same), then `share`.
+- **The page directs, the component draws**: a component makes no renderer, camera, controls, lights or step bar, and returns its words for the page to put up. That is what lets a whole drawing sit inside another. A drawing written as a component (its picture in `kit.component(...)`, its page a thin shell) can be added to another drawing like any other.
+- **In the finished page** each component is one block of readable code, `<script data-drawing-component="weight-table@1" data-sha256="...">`, and the page's first line lists them.
 
 ## The kit
 
@@ -199,4 +220,4 @@ By hand: put `detail` on your moments and `details: { things: [{ id, title, text
 
 ## Send back what you solved
 
-If you solved a chore that the next drawing will have too (not a look, a chore), it can join the kit. Create an organizer task with `thinkspc organizer.node.create --type task --projectRoot lifeblood_systems/thinkingspace.ai --parentKey development-agent-operations --title "Kit: <the chore>" --description "<what it does, and the path of the page that has it>"`.
+A piece the next drawing could use goes on the shelf as a component (`thinkspc drawing share`, above). If you solved a chore that every drawing has (not a look, a chore), it can join the kit itself. Create an organizer task with `thinkspc organizer.node.create --type task --projectRoot lifeblood_systems/thinkingspace.ai --parentKey development-agent-operations --title "Kit: <the chore>" --description "<what it does, and the path of the page that has it>"`.

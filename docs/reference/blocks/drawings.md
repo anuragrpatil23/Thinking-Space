@@ -6,6 +6,8 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 
 **The rule everything is tested against: do not limit the author.** Any page is accepted, every kit part is optional, and the checker reports without blocking.
 
+**How a person asks for one:** "Make a 3D drawing of how <thing> works, for <subject>. Use the shared components." The session reads the guide (`thinkspc skill get --name drawings`); the guide does the rest.
+
 | Part | Where |
 |---|---|
 | the kit: steps, frames, taps, size, handshake | `drawingKitBlock` |
@@ -16,6 +18,7 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 | what counts as a fault, and the report | `drawingCheckBlock` (pure, plus the scripts that run in the page) |
 | a headless Chrome | `integrations/headlessChromeBlock.ts` |
 | the three commands | `integrations/drawingToolsBlock.ts`, through `drawingCapabilityBlock` |
+| components: `kit.component`, and the commands `components`, `add`, `update`, `share` | `drawingKitComponentsBlock` (in the page), `drawingComponentsBlock` (files and tags, pure), `integrations/drawingComponentToolsBlock.ts` (disk) |
 
 ## Decisions
 
@@ -35,6 +38,10 @@ A drawing is a free-form 3D HTML page, made by an agent working in a vault. This
 - **20 MB is the most a drawing may put in the vault** (Anurag, 2026-12-18), because the vault syncs to every device. `build` writes a larger page to Downloads and says why. It never drops anything by itself.
 
 - **One placer for the kit and the model engine** (`modelDiagramLabelsBlock`). The kit's `crowded: 'row'` is a mode only the kit uses: a short step sideways costs less than a small step up or down, and a whole line most, then it falls back to the nudge. The engine never asks for it, so its pictures and scene hashes stay as they are.
+
+## Components
+
+The drawing kit's shared components, and why they are shaped as they are: [drawing-kit-components.md](drawing-kit-components.md).
 
 ## The checker
 

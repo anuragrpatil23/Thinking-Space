@@ -29,6 +29,9 @@ import {
   setDynamicStorageItemBlock,
 } from '../../services/lego_blocks/integrations/workspaceTabsBlock'
 import type { WindowContextBlock } from '../../services/lego_blocks/units/windowContextBlock'
+import { personalTabRouteBlock } from '../lego_blocks/units/personalTabManifestBlock'
+import { PERSONAL_TABS_BLOCK } from '../lego_blocks/units/personalTabsBlock'
+import { currentAddressBlock } from '../../services/lego_blocks/units/movedAddressesBlock'
 import { perfTraceEnabled } from '../../services/lego_blocks/units/perfTraceBlock'
 
 export const MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES = 2
@@ -37,7 +40,8 @@ export interface WorkspaceTabsPersistentMounts {
   organizer: boolean
   newThought: boolean
   thinkingSpace: boolean
-  webull: boolean
+  /** Addresses of the opened personal tabs that asked to stay loaded (`keepMounted`), in the order they were opened. */
+  keptTabs: string[]
 }
 
 export interface WorkspaceTabsState {
@@ -73,7 +77,7 @@ type Action =
       tabIds: Set<string>
       activeThinkingSpaceTabId: string | null
     }
-  | { type: 'mergeMounts'; flags: Partial<WorkspaceTabsPersistentMounts> }
+  | { type: 'mergeMounts'; flags: Partial<Omit<WorkspaceTabsPersistentMounts, 'keptTabs'>>; keptTab: string | null }
 
 function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState {
   switch (action.type) {
@@ -169,13 +173,13 @@ function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState 
         organizer: cur.organizer || Boolean(action.flags.organizer),
         newThought: cur.newThought || Boolean(action.flags.newThought),
         thinkingSpace: cur.thinkingSpace || Boolean(action.flags.thinkingSpace),
-        webull: cur.webull || Boolean(action.flags.webull),
+        keptTabs: action.keptTab && !cur.keptTabs.includes(action.keptTab) ? [...cur.keptTabs, action.keptTab] : cur.keptTabs,
       }
       if (
         next.organizer === cur.organizer
         && next.newThought === cur.newThought
         && next.thinkingSpace === cur.thinkingSpace
-        && next.webull === cur.webull
+        && next.keptTabs === cur.keptTabs
       ) return state
       return { ...state, persistentRouteMounts: next }
     }
@@ -183,6 +187,9 @@ function reducer(state: WorkspaceTabsState, action: Action): WorkspaceTabsState 
       return state
   }
 }
+
+const KEPT_TAB_ADDRESSES = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
+const keptTabAddress = (pathname: string): string | null => (KEPT_TAB_ADDRESSES.has(pathname) ? pathname : null)
 
 function buildInitialState(
   windowContext: WindowContextBlock,
@@ -200,7 +207,7 @@ function buildInitialState(
     .slice(0, 24)
     .map(c => ({
       id: c.id.trim(),
-      route: normalizeTabRoute(c.route),
+      route: normalizeTabRoute(currentAddressBlock(c.route)),
       label: typeof c.label === 'string' && c.label.trim().length > 0 ? c.label.trim() : undefined,
     }))
   const workspaceTabs = savedTabs.length > 0
@@ -226,7 +233,7 @@ function buildInitialState(
       organizer: initialPathname === '/thinking-organizer' || initialPathname === '/file-organizer',
       newThought: initialPathname === '/new-thought',
       thinkingSpace: initialPathname === '/thinking-space',
-      webull: initialPathname === '/webull',
+      keptTabs: keptTabAddress(initialPathname) ? [initialPathname] : [],
     },
   }
 }
@@ -236,7 +243,6 @@ export interface WorkspaceTabsOrchInputs {
   location: { pathname: string; search: string }
   currentRoute: string
   routeLabelByPath: Map<string, string>
-  webullTabLabel: string
 }
 
 export interface WorkspaceTabsOrchApi {
@@ -254,7 +260,8 @@ export interface WorkspaceTabsOrchApi {
   isOrganizerRoute: boolean
   isNewThoughtRoute: boolean
   isThinkingSpaceRoute: boolean
-  isWebullRoute: boolean
+  /** The kept personal tab in front, by address; null when another page is. */
+  activeKeptTab: string | null
   usesPersistentRouteSurface: boolean
 
   // augmented surface arrays (always include active tab even before record effect runs)
@@ -284,7 +291,6 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     location,
     currentRoute,
     routeLabelByPath,
-    webullTabLabel,
   } = inputs
 
   const navigate = useNavigate()
@@ -317,8 +323,8 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
   const isOrganizerRoute = pathname === '/thinking-organizer' || pathname === '/file-organizer'
   const isNewThoughtRoute = pathname === '/new-thought'
   const isThinkingSpaceRoute = pathname === '/thinking-space'
-  const isWebullRoute = pathname === '/webull'
-  const usesPersistentRouteSurface = isOrganizerRoute || isNewThoughtRoute || isThinkingSpaceRoute || isWebullRoute
+  const activeKeptTab = keptTabAddress(pathname)
+  const usesPersistentRouteSurface = isOrganizerRoute || isNewThoughtRoute || isThinkingSpaceRoute || activeKeptTab !== null
 
   const appShellTabsStorageKey = useMemo(
     () => getWindowScopedAppShellTabsStorageKey(windowContext),
@@ -351,8 +357,8 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
   }, [activeWorkspaceTabId, currentRoute])
 
   const derivedActiveWorkspaceTabLabel = useMemo(
-    () => getTabLabel(activeWorkspaceTabDisplayRoute, routeLabelByPath, webullTabLabel),
-    [activeWorkspaceTabDisplayRoute, routeLabelByPath, webullTabLabel],
+    () => getTabLabel(activeWorkspaceTabDisplayRoute, routeLabelByPath),
+    [activeWorkspaceTabDisplayRoute, routeLabelByPath],
   )
 
   const activeWorkspaceTabLabel = useMemo(
@@ -385,8 +391,8 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
         organizer: isOrganizerRoute,
         newThought: isNewThoughtRoute,
         thinkingSpace: isThinkingSpaceRoute,
-        webull: isWebullRoute,
       },
+      keptTab: activeKeptTab,
     })
     if (!activeWorkspaceTabId) return
     const normalizedCurrentRoute = normalizeTabRoute(currentRoute)
@@ -405,7 +411,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
       if (activeTabRoutePending) return
       dispatch({ type: 'recordOrganizerRoute', tabId: activeWorkspaceTabId, route: normalizedCurrentRoute })
     }
-  }, [activeWorkspaceTabId, currentRoute, isNewThoughtRoute, isOrganizerRoute, isThinkingSpaceRoute, isWebullRoute])
+  }, [activeKeptTab, activeWorkspaceTabId, currentRoute, isNewThoughtRoute, isOrganizerRoute, isThinkingSpaceRoute])
 
   // Fallback-tab + reactivate-on-vanished-active effect (was App.tsx:2410).
   useEffect(() => {
@@ -602,7 +608,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
-    isWebullRoute,
+    activeKeptTab,
     usesPersistentRouteSurface,
 
     activeThinkingSpaceTabIds,

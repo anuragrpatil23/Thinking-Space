@@ -220,7 +220,7 @@ export class NodeVaultFS implements VaultFS {
 
 const NUMBER_FIELDS = new Set(['limit', 'lineNumber', 'buckets'])
 const ARRAY_FIELDS = new Set(['tags', 'items', 'artifacts', 'relatedNodes', 'emotions', 'comments', 'derived_from', 'changed_paths', 'concept_subpath', 'insights', 'files_touched', 'linked_notes', 'add', 'remove', 'accept', 'reject', 'written', 'read', 'undertakings'])
-const BOOLEAN_FIELDS = new Set(['quick', 'again', 'standalone', 'dryRun', 'dry-run', 'date_header', 'text-stdin', 'overwrite', 'deleteClaudeSession', 'allowNew'])
+const BOOLEAN_FIELDS = new Set(['quick', 'again', 'standalone', 'dryRun', 'dry-run', 'date_header', 'text-stdin', 'overwrite', 'deleteClaudeSession', 'allowNew', 'new', 'force'])
 const JSON_FIELDS = new Set(['frontmatter', 'set', 'append_unique'])
 /** Arrays of *objects*, unlike ARRAY_FIELDS which coerces every element to a
  *  string. A batch of assignment proposals is structured — target, confidence,

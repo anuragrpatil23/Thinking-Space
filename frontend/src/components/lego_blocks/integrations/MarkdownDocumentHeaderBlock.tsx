@@ -1,5 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { X, FileText, Pencil, BookOpenText, Maximize2 } from 'lucide-react'
+import { X, FileText, Pencil, BookOpenText, Maximize2, ListTree } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
@@ -35,6 +36,7 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta,
   handleSave,
   headerMenuEntries,
+  pacerScrollRef,
   headerPeek,
   headerRenameInputRef,
   hideTopBarInView,
@@ -54,7 +56,9 @@ export default function MarkdownDocumentHeaderBlock({
   meta,
   onClose,
   onOpenAsNotebook,
+  onTogglePhoneContents,
   path,
+  phoneContentsOpen,
   renameError,
   renaming,
   saveConfirmToken,
@@ -87,6 +91,8 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta: MarkdownFrontmatterMetaState
   handleSave: (trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>
   headerMenuEntries: ContextMenuEntryBlock[]
+  /** The note's scroller, for the reading pacer. */
+  pacerScrollRef?: MutableRefObject<HTMLDivElement | null>
   headerPeek: { peeking: boolean; zoneProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; regionProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; }
   headerRenameInputRef: MutableRefObject<HTMLInputElement | null>
   hideTopBarInView: boolean
@@ -106,6 +112,9 @@ export default function MarkdownDocumentHeaderBlock({
   meta: MarkdownMeta | null
   onClose: (() => void) | undefined
   onOpenAsNotebook: ((path: string) => void) | undefined
+  /** iPhone reading view: the Contents/Mindmap strip is folded into this header's row and opens from it. */
+  onTogglePhoneContents?: () => void
+  phoneContentsOpen?: boolean
   path: string
   renameError: string | null
   renaming: boolean
@@ -124,6 +133,19 @@ export default function MarkdownDocumentHeaderBlock({
   startEditing: () => void
   startHeaderRename: () => void
 }) {
+  // On the iPhone every header control is a 44pt square (\`.ltm-touch-target\`); the glyphs stay their size.
+  const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
+  const canOpenAsNotebook = !isEditing && !!onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
+  // The phone keeps one row: the name, edit (or Done) and the menu. Details and the notebook view,
+  // used less, go to the top of the menu.
+  const menuEntries: ContextMenuEntryBlock[] = isIosPhone
+    ? [
+        { key: 'phone-details', label: showMeta ? 'Hide details' : 'Details', onClick: () => setShowMeta(v => !v) },
+        ...(canOpenAsNotebook ? [{ key: 'phone-notebook', label: 'Notebook view', disabled: loading || !!error, onClick: () => onOpenAsNotebook?.(path) }] : []),
+        { key: 'phone-sep', kind: 'separator' as const },
+        ...headerMenuEntries,
+      ]
+    : headerMenuEntries
   return (
     <>
     <div
@@ -165,12 +187,12 @@ export default function MarkdownDocumentHeaderBlock({
       <div
         className={cn(
           'ts-md-header ts-doc-header flex items-start justify-between gap-3 border-b border-border/50',
-          isIosPhone ? 'flex-col items-stretch px-4 py-3.5' : 'px-6 py-5',
-          htmlRunsToEdges && (isIosPhone ? 'pr-6' : 'pr-8'),
+          isIosPhone ? 'items-center py-0 pl-4 pr-1' : 'px-6 py-5',
+          htmlRunsToEdges && (isIosPhone ? 'pr-1' : 'pr-8'),
           htmlRunsToEdges && !besideSidebar && (isIosPhone ? 'pl-6' : 'pl-8'),
         )}
       >
-        <div className={cn('min-w-0 flex-1', isIosPhone && 'w-full')}>
+        <div className="min-w-0 flex-1">
           <div className="flex w-full min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
@@ -247,28 +269,33 @@ export default function MarkdownDocumentHeaderBlock({
 
         <div className={cn(
           'flex shrink-0 items-center gap-1',
-          isIosPhone && 'w-full min-w-0 flex-wrap justify-start gap-1.5',
+          // Each button keeps its 44pt square, flush with the row's right edge.
+          isIosPhone && 'gap-0',
         )}>
           <TooltipProvider delayDuration={200}>
           {/* First, so its reserved width opens into the empty space on
               its left (see SaveStatusBlock) instead of between controls. */}
           {isEditing && <SaveStatusBlock status={saveStatus} savedAt={lastSavedAt} compact={isIosPhone} confirmToken={saveConfirmToken} onSaveNow={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }} />}
-          <Tooltip>
+          {!isIosPhone && <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex">
-                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" />
+                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" className={phoneTap} />
               </span>
             </TooltipTrigger>
             <TooltipContent side="bottom">Metadata</TooltipContent>
-          </Tooltip>
+          </Tooltip>}
 
-          {!isEditing && onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
+          {!isEditing && pacerScrollRef && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
+            <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
+          )}
+
+          {canOpenAsNotebook && !isIosPhone && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  onClick={() => onOpenAsNotebook(path)}
+                  onClick={() => onOpenAsNotebook?.(path)}
                   disabled={loading || !!error}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                   aria-label="Notebook view"
                 >
                   <BookOpenText className="h-4 w-4" />
@@ -286,7 +313,7 @@ export default function MarkdownDocumentHeaderBlock({
                     <button
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                       aria-label="Edit file"
                     >
                       <Pencil className="h-4 w-4" />
@@ -303,7 +330,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
-                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                     aria-label="Edit file"
                   >
                     <Pencil className="h-4 w-4" />
@@ -323,7 +350,7 @@ export default function MarkdownDocumentHeaderBlock({
                 title="Back to reading (Esc)"
                 className={cn(
                   'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
+                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
                 )}
               >
                 Done
@@ -340,7 +367,7 @@ export default function MarkdownDocumentHeaderBlock({
                 title="Back to reading (Esc)"
                 className={cn(
                   'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
+                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
                 )}
               >
                 Done
@@ -350,7 +377,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     type="button"
                     onClick={() => setExcalidrawImmersive(true)}
-                    className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className={cn('rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
                     aria-label="Focus canvas"
                   >
                     <Maximize2 className="h-4 w-4" />
@@ -361,7 +388,19 @@ export default function MarkdownDocumentHeaderBlock({
             </>
           )}
 
-          <OverflowMenuButtonBlock entries={headerMenuEntries} title="More actions" />
+          {isIosPhone && !isEditing && onTogglePhoneContents && (
+            <button
+              type="button"
+              onClick={onTogglePhoneContents}
+              aria-label={phoneContentsOpen ? 'Hide contents' : 'Contents'}
+              aria-expanded={phoneContentsOpen}
+              className={cn('text-muted-foreground', phoneTap, phoneContentsOpen && 'bg-muted text-foreground')}
+            >
+              <ListTree className="h-4 w-4" />
+            </button>
+          )}
+
+          <OverflowMenuButtonBlock entries={menuEntries} title="More actions" className={phoneTap} />
 
           {showCloseButton && onClose && (
             <Tooltip>
@@ -370,7 +409,7 @@ export default function MarkdownDocumentHeaderBlock({
                   onClick={() => { void closeDocument() }}
                   className={cn(
                     'transition-colors hover:bg-muted',
-                    isIosPhone ? 'rounded-md p-1.5' : 'rounded-lg p-1.5',
+                    isIosPhone ? cn('rounded-md p-1.5', phoneTap) : 'rounded-lg p-1.5',
                   )}
                   aria-label="Close"
                 >

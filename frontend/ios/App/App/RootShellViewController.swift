@@ -21,8 +21,7 @@ final class RootShellViewController: UIViewController {
     private var bottomBarVisibilityCancellable: AnyCancellable?
     private var bottomBarLayoutCancellable: AnyCancellable?
     private var activeNavItemCancellable: AnyCancellable?
-    private var webullLabelCancellable: AnyCancellable?
-    private var webullIconCancellable: AnyCancellable?
+    private var personalTabsCancellable: AnyCancellable?
     private var optionalNavItemsCancellable: AnyCancellable?
     private var topBarDarkCancellable: AnyCancellable?
     private var bottomChromeHeightConstraint: NSLayoutConstraint?
@@ -200,7 +199,7 @@ final class RootShellViewController: UIViewController {
             configurePhoneShell()
             observeBottomChromeState()
             observeRailSelection()
-            observeRailTabOverrides()
+            observeRailTabs()
         } else {
             embedBridgeFullscreen()
         }
@@ -224,24 +223,14 @@ final class RootShellViewController: UIViewController {
             }
     }
 
-    /// Mirror user-configured tab labels + icons from chromeState into
-    /// RailState. Today this only covers the Webull/F9 tab; if more
-    /// user-renameable tabs land in the future, extend this subscription.
-    private func observeRailTabOverrides() {
-        webullLabelCancellable = chromeState.$webullTabLabel
+    /// Mirror which tabs this web build has from chromeState into RailState:
+    /// the optional ones, and the person's own.
+    private func observeRailTabs() {
+        personalTabsCancellable = chromeState.$personalTabsPayload
             .receive(on: RunLoop.main)
-            .sink { [weak self] label in
-                self?.railState.setLabel(forPath: "/webull", label)
-            }
-        webullIconCancellable = chromeState.$webullTabIconText
-            .receive(on: RunLoop.main)
-            .sink { [weak self] iconText in
-                // Same fallback as Electron's resolvedWebullIcon: text glyph
-                // when configured, otherwise the Webull-horns mark.
-                self?.railState.setIcon(
-                    forPath: "/webull",
-                    iconText.isEmpty ? .template("RailWebullIcon") : .text(iconText)
-                )
+            .sink { [weak self] json in
+                guard let json else { return }
+                self?.railState.setPersonalTabs(json: json)
             }
         optionalNavItemsCancellable = chromeState.$optionalNavItemIds
             .receive(on: RunLoop.main)

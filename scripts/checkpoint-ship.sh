@@ -142,8 +142,34 @@ if [ -z "$SIGN_ID" ]; then
   fi
 fi
 
+# The app's own processes: every process of its binary except a thinkspc run.
+# The CLI runs that same binary as Node (ELECTRON_RUN_AS_NODE) with
+# thinkspc-runner.mjs, and other sessions, tests and the scheduler's commands
+# are in the middle of those; a pkill -f on the binary's path killed them with
+# no output (tests/thinkspcCliIntegration.test.ts failed so on 2026-12-22).
+# A running thinkspc keeps the old binary open and is not harmed by the swap.
+app_pids() {
+  local p
+  for p in $(pgrep -f "Thinking Space.app/Contents/MacOS" 2>/dev/null); do
+    case "$(ps -o command= -p "$p" 2>/dev/null)" in
+      *thinkspc-runner.mjs*) ;;
+      *) echo "$p" ;;
+    esac
+  done
+}
+stop_app() {
+  local p
+  p="$(app_pids)"
+  if [ -n "$p" ]; then kill -9 $p 2>/dev/null || true; fi
+  # Poll instead of a fixed sleep — usually gone in <1s.
+  for _ in $(seq 1 30); do
+    [ -z "$(app_pids)" ] && break
+    sleep 0.2
+  done
+}
+
 INSIDE_APP=0
-if pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1; then
+if [ -n "$(app_pids)" ]; then
   # If our own ancestry includes the app, we're in its embedded terminal.
   p=$$
   while [ "$p" -gt 1 ]; do
@@ -182,14 +208,9 @@ fi
 # Quit the running app before building when we're NOT inside it: building and
 # running concurrently causes memory contention (12s Vite builds ballooning to
 # minutes — see docs/workflows/build-macos-local.md).
-if [ $INSIDE_APP = 0 ] && pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1; then
+if [ $INSIDE_APP = 0 ] && [ -n "$(app_pids)" ]; then
   say "quitting running app..."
-  pkill -9 -f "Thinking Space.app/Contents/MacOS" || true
-  # Poll instead of a fixed sleep — usually gone in <1s.
-  for _ in $(seq 1 30); do
-    pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1 || break
-    sleep 0.2
-  done
+  stop_app
 fi
 
 say "building (unpacked .app; log: $LOG)"
@@ -245,15 +266,11 @@ codesign --deep --force --sign "$SIGN_ID" "$APP_SRC" >>"$LOG" 2>&1 || fail "code
 #   rm -rf "/Applications/Thinking Space.app" && ditto ~/.thinking-space/backup/"Thinking Space.app" "/Applications/Thinking Space.app"
 BACKUP_DIR="$HOME/.thinking-space/backup"
 SWAP="$TMP_DIR/checkpoint-swap-$STAMP.sh"
-cat >"$SWAP" <<EOF
-#!/usr/bin/env bash
+{ printf '#!/usr/bin/env bash\n'; declare -f app_pids stop_app; } >"$SWAP"
+cat >>"$SWAP" <<EOF
 set -e
 exec >>"$LOG" 2>&1
-pkill -9 -f "Thinking Space.app/Contents/MacOS" || true
-for _ in \$(seq 1 30); do
-  pgrep -f "Thinking Space.app/Contents/MacOS" >/dev/null 2>&1 || break
-  sleep 0.2
-done
+stop_app
 if [ -d "$APP_DST" ]; then
   mkdir -p "$BACKUP_DIR"
   rm -rf "$BACKUP_DIR/Thinking Space.app"

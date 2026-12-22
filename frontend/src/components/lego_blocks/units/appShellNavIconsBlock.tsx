@@ -58,15 +58,8 @@ export function ToolsShapesNavIcon({ className = 'h-4 w-4' }: { className?: stri
   )
 }
 
-export function WebullNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 100 70" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M4 8 C4 72 96 72 96 8 C72 52 28 52 4 8 Z" />
-    </svg>
-  )
-}
-
-export function WebullTextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {
+/** A tab's `iconText` (`f9`), drawn where the others have a glyph. */
+export function TextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {
   return (
     <span aria-hidden="true" className={`${className} inline-flex items-center justify-center text-label font-medium leading-none tracking-tight`}>
       {text}

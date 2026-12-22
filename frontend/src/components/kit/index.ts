@@ -171,6 +171,7 @@ export { useTabDocumentPasswordsBlock, type UseTabDocumentPasswordsBlock } from 
 export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blocks/hooks/useTabThingsBlock'
 export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
+export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
@@ -217,6 +218,7 @@ export {
   fetchTabWebTextOrch,
   fetchTabWebJsonOrch,
   fetchTabWebBytesOrch,
+  printTabWebPageOrch,
   requestWithTabSecretOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
@@ -230,6 +232,8 @@ export {
   type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
+// The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
+export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 
 // ── The tab's page in Settings (`settings` in tab.tsx) ──

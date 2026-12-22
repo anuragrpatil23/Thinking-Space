@@ -96,6 +96,18 @@ export async function fetchTabWebBytesOrch(url: string): Promise<TabWebBytesBloc
   return { status: response.status, ok: response.ok, bytes: new Uint8Array(await response.arrayBuffer()), contentType: response.headers.get('content-type') }
 }
 
+/**
+ * A public web page as the PDF it would print to, for keeping a page as it looked.
+ * Desktop app only. The page's scripts do not run and nothing is loaded from another
+ * site, so it suits documents and articles, not web apps. `userAgent` is for a site
+ * that asks callers to say who they are.
+ */
+export async function printTabWebPageOrch(url: string, options: { userAgent?: string } = {}): Promise<Uint8Array> {
+  if (!/^https:\/\//i.test(url)) throw new Error('A web address starts with https://')
+  if (!isElectron() || !window.electronAPI?.webPagePdf) throw new Error('A page can be saved as a PDF in the desktop app only.')
+  return base64ToBytesBlock((await window.electronAPI.webPagePdf(url, options)).bytesBase64)
+}
+
 // ── secrets ──
 
 export interface TabSecretStatusBlock {
@@ -162,7 +174,7 @@ export class GithubThreadsErrorBlock extends Error {
 
 async function threadsAnswer<T>(ask: ((api: NonNullable<typeof window.electronAPI>) => Promise<GithubThreadsAnswerBlock<T>> | undefined)): Promise<T> {
   const answer = isElectron() && window.electronAPI ? await ask(window.electronAPI) : undefined
-  if (!answer) throw new GithubThreadsErrorBlock('failed', 'Threads can be reached from the desktop app only.')
+  if (!answer) throw new GithubThreadsErrorBlock('not-desktop', 'Threads can be reached from the desktop app only.')
   if (!answer.ok) throw new GithubThreadsErrorBlock(answer.problem, answer.message)
   return answer.value
 }

@@ -16,8 +16,9 @@ export interface GithubThreadIssueBlock {
   comments: Array<{ id: string; body: string; createdAt: string }>
 }
 
-/** No token saved, the token cannot see the repository or may only read it, or the repository is public. */
-export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'public' | 'failed'
+/** No token saved, the token cannot see the repository or may only read it, the repository is public, or this
+ *  is not the desktop app (which alone reaches GitHub for a tab; a page shows that calmly, not as a failure). */
+export type GithubThreadsProblemBlock = 'no-token' | 'no-access' | 'read-only' | 'public' | 'not-desktop' | 'failed'
 /** The issues, and which state of them it is; `issues` is null when the caller has that state already. */
 export interface GithubThreadsStateBlock { revision: number; issues: GithubThreadIssueBlock[] | null }
 export type GithubThreadsAnswerBlock<T> = { ok: true; value: T } | { ok: false; problem: GithubThreadsProblemBlock; message: string }
