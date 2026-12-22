@@ -130,6 +130,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Working tabs to copy from | `frontend/src/personal_extension/starter-tabs/` |
 | Why a part of the code is shaped the way it is, one file per area | [docs/reference/blocks/README.md](docs/reference/blocks/README.md) |
 | `thinkspc` CLI + multi-agent discipline | [docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md) |
+| A copy's own name and icon, and the data folder, Keychain name and bundle id that never change | [docs/reference/APP-IDENTITY.md](docs/reference/APP-IDENTITY.md) |
 | Checkpoint ship ritual + Telegram notification channel | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md) |
 | YAML schema (source of truth for hierarchy) | [docs/ADR-004-YAML-Architecture.md](docs/ADR-004-YAML-Architecture.md) |
 | Capability system / workspace schema | [docs/ADR-005-Agent-Capabilities.md](docs/ADR-005-Agent-Capabilities.md), [docs/ADR-006-Agent-Workspace-Schema.md](docs/ADR-006-Agent-Workspace-Schema.md) |

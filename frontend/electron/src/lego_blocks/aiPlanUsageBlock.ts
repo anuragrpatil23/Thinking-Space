@@ -5,6 +5,7 @@ import {
   CLAUDE_STATUSLINE_SCRIPT_NAME_BLOCK,
   connectClaudeStatusLineBlock,
   disconnectClaudeStatusLineBlock,
+  repointClaudeStatusLineBlock,
   isOurStatusLineCommandBlock,
   type ClaudeStatusLineConnectResultBlock,
   type ClaudeStatusLineDisconnectResultBlock,
@@ -500,6 +501,11 @@ export function connectClaudeStatusLineForAppBlock(): ClaudeStatusLineConnectRes
   const result = connectClaudeStatusLineBlock(claudeStatusLinePathsBlock());
   logPlanUsageBlock(`claude connect: ${JSON.stringify(result)}`);
   return result;
+}
+
+/** At launch: an app that was renamed has moved, so the connected status line follows it. */
+export function repointClaudeStatusLineForAppBlock(): void {
+  if (repointClaudeStatusLineBlock(claudeStatusLinePathsBlock())) logPlanUsageBlock('claude status line: now points at this app');
 }
 
 /** Undo for the Connect button. */

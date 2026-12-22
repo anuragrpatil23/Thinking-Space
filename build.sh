@@ -225,14 +225,17 @@ cmd_electron_pack() {
   _build_frontend
   _build_electron_main
   do_step "Pack (unpacked)" \
-    bash -c "cd '$ELECTRON_DIR' && npx electron-builder build --dir --publish never -c electron-builder.config.json"
+    bash -c "cd '$ELECTRON_DIR' && npx electron-builder build --dir --publish never -c electron-builder.config.cjs"
   echo ""
   _divider
   ok "electron/dist/  ${DIM}in $(_total_time)${NC}"
   echo ""
 }
 
+# An installer is for other people, so it is plain Thinking Space whatever this copy is called.
+# TS_APP_IDENTITY=personal keeps the person's own name and icon (docs/reference/APP-IDENTITY.md).
 _cmd_platform() {
+  export TS_APP_IDENTITY="${TS_APP_IDENTITY:-off}"
   local eb_flag="$1" label="$2" artifact_glob="$3"
 
   check_node && check_npm
@@ -245,7 +248,7 @@ _cmd_platform() {
   _build_frontend
   _build_electron_main
   do_step "Package" \
-    bash -c "cd '$ELECTRON_DIR' && npx electron-builder build $eb_flag --publish never -c electron-builder.config.json"
+    bash -c "cd '$ELECTRON_DIR' && npx electron-builder build $eb_flag --publish never -c electron-builder.config.cjs"
   echo ""
   _divider
   local artifact
@@ -269,6 +272,7 @@ cmd_win()   { _cmd_platform "--win --x64" "Windows" "*.exe"; }
 cmd_linux() { _cmd_platform "--linux" "Linux"   "*.AppImage"; }
 
 cmd_win_lite() {
+  export TS_APP_IDENTITY="${TS_APP_IDENTITY:-off}"
   check_node && check_npm
   ensure_frontend_deps
   ensure_electron_deps
@@ -308,6 +312,8 @@ cmd_ios() {
     bash -c "cd '$FRONTEND_DIR' && BUILD_TARGET=capacitor npx vite build --logLevel warn"
   do_step "Capacitor iOS sync" \
     bash -c "cd '$FRONTEND_DIR' && npx cap sync ios"
+  do_step "Name and icon" \
+    node "$FRONTEND_DIR/scripts/app-identity.cjs" --ios
   do_step "Open Xcode" \
     bash -c "cd '$FRONTEND_DIR' && npx cap open ios"
   echo ""

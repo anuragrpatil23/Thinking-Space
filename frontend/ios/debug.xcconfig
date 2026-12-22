@@ -1,1 +1,2 @@
+#include "Identity.xcconfig"
 CAPACITOR_DEBUG = true

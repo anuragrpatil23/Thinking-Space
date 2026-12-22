@@ -184,6 +184,35 @@ export function connectClaudeStatusLineBlock(
   }
 }
 
+/**
+ * After the app was renamed, the path of our script in its bundle is gone. Points our own entry (or the
+ * wrapper around theirs) at the script's new place. Only ever a path of ours that no longer exists: a
+ * working entry, someone else's, or a settings file we cannot read is left alone.
+ */
+export function repointClaudeStatusLineBlock(paths: ClaudeStatusLinePathsBlock): boolean {
+  if (!paths.scriptPath || !fs.existsSync(paths.scriptPath)) return false;
+  const settings = readSettingsBlock(paths.settingsPath);
+  const statusLine = settings?.statusLine as Record<string, unknown> | undefined;
+  const command = typeof statusLine?.command === 'string' ? statusLine.command : '';
+  try {
+    const direct = /^"([^"]*\/claude-statusline\.sh)"$/.exec(command)?.[1];
+    if (direct) {
+      if (fs.existsSync(direct)) return false;
+      writeSettingsBlock(paths.settingsPath, { ...settings, statusLine: { ...statusLine, command: `"${paths.scriptPath}"` } });
+      return true;
+    }
+    const wrapper = path.join(paths.stateDir, CLAUDE_STATUSLINE_WRAPPER_NAME_BLOCK);
+    if (command !== `"${wrapper}"`) return false;
+    const text = fs.readFileSync(wrapper, 'utf8');
+    const quoted = /^printf '%s' "\$input" \| ('(?:[^']|'\\'')*') >\/dev\/null/m.exec(text)?.[1];
+    if (!quoted || fs.existsSync(quoted.slice(1, -1).replace(/'\\''/g, "'"))) return false;
+    writeFileAtomicBlock(wrapper, text.replace(quoted, () => shellQuoteBlock(paths.scriptPath)), 0o755);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function disconnectClaudeStatusLineBlock(
   paths: ClaudeStatusLinePathsBlock,
 ): ClaudeStatusLineDisconnectResultBlock {

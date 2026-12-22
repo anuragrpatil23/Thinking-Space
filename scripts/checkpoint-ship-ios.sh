@@ -26,7 +26,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 IOS_PROJ="$FRONTEND_DIR/ios/App/App.xcodeproj"
-BUNDLE_ID="com.anurag.thinking-space"
 LOG_DIR="$HOME/.thinking-space/logs"
 TMP_DIR="$HOME/.thinking-space/tmp"
 # Persistent derived data → incremental native builds (~15s instead of ~2min).
@@ -120,6 +119,9 @@ done
 
 # ─── Preflight: tree state ────────────────────────────────────────────────────
 cd "$ROOT_DIR"
+# This copy's name and bundle id: HOME_SCREEN_NAME, BUNDLE_ID (docs/reference/APP-IDENTITY.md).
+IDENTITY="$(node "$FRONTEND_DIR/scripts/app-identity.cjs" --shell 2>&1)" || fail "$IDENTITY"
+eval "$IDENTITY"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 HEAD_SHA="$(git rev-parse --short HEAD)"
 TREE_LABEL="$BRANCH@$HEAD_SHA"
@@ -331,6 +333,11 @@ caffeinate -dis xcodebuild \
   }
 
 [ -d "$APP_PATH" ] || fail "expected artifact missing: $APP_PATH"
+# The app's data on the phone lives under its bundle id: another one would install a second, empty app.
+BUILT_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP_PATH/Info.plist")"
+[ "$BUILT_ID" = "$BUNDLE_ID" ] || fail "app identity: the built app is $BUILT_ID, not $BUNDLE_ID"
+BUILT_NAME="$(plutil -extract CFBundleDisplayName raw -o - "$APP_PATH/Info.plist")"
+[ "$BUILT_NAME" = "$HOME_SCREEN_NAME" ] || fail "app identity: the built app is called '$BUILT_NAME', not '$HOME_SCREEN_NAME'"
 
 # ─── Install + relaunch on each device ───────────────────────────────────────
 # Needs each device on USB or the same Wi-Fi as this Mac. The first wireless
@@ -419,6 +426,7 @@ for i in "${!DEVICE_IDS[@]}"; do
   fi
 done
 
+node "$FRONTEND_DIR/scripts/app-identity.cjs" --record >>"$LOG" 2>&1 || true
 [ $ANY_INSTALLED = 1 ] || fail "install failed on every device — ${RESULTS[*]}"
 
 # Profile expiry belongs in the summary. It was invisible until the day it

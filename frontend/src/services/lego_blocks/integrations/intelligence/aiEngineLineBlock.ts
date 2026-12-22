@@ -1,16 +1,17 @@
-import { getManualOpenSourceAiCredentialsBlock } from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+import { localAiServerBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import { ANY_LOCAL_MODEL, spokenAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { describeEngineStateBlock, type EngineStateBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { readTelemetryBlock } from '@/services/lego_blocks/units/intelligence/intelligenceTelemetryBlock'
 
 /** Whether there is a local engine to speak of: one was set up, or one has answered. */
 export function hasAiEngineBlock(engine: EngineStateBlock): boolean {
-  return engine.kind !== 'unknown' || getManualOpenSourceAiCredentialsBlock() !== null
+  return engine.kind !== 'unknown' || localAiServerBlock().saved
 }
 
 /** The model the engine runs: its own word, else the one chosen in Settings, else the last run's. */
 export function aiEngineModelBlock(engine: EngineStateBlock): string | null {
-  const chosen = getManualOpenSourceAiCredentialsBlock()?.model
+  const local = localAiServerBlock()
+  const chosen = local.saved ? local.model : undefined
   return engine.model
     || (chosen !== ANY_LOCAL_MODEL && chosen)
     || readTelemetryBlock().find(run => run.providerId === 'openai-compat' && run.model !== ANY_LOCAL_MODEL)?.model

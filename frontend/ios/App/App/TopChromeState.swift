@@ -11,7 +11,10 @@ struct TopChromeTabItem: Identifiable, Decodable, Equatable {
 }
 
 final class TopChromeState: ObservableObject {
-    @Published var title: String = "Thinking Space"
+    @Published var title: String = TopChromeState.appDisplayName
+
+    /// This copy's name, as on the home screen (docs/reference/APP-IDENTITY.md).
+    static let appDisplayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Thinking Space"
     @Published var isVisible: Bool = true
     @Published var activeNavItemId: String? = nil
     @Published var isTopBarCollapsed: Bool = false
