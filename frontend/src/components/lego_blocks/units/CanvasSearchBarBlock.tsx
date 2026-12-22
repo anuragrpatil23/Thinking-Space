@@ -151,7 +151,7 @@ export default function CanvasSearchBarBlock({
                 border: 'none',
                 background: i === highlightIndex ? theme.popoverHighlight : 'transparent',
                 color: theme.popoverText,
-                cursor: 'pointer',
+                cursor: 'default',
                 textAlign: 'left',
                 gap: 1,
               }}

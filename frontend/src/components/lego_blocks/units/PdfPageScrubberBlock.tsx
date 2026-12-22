@@ -67,7 +67,7 @@ export default function PdfPageScrubberBlock({
              queues dozens of competing animations and the page never settles
              where the thumb is. */
           onChange={(event) => onSeek(Number(event.target.value), scrubbing)}
-          className="h-1 w-full cursor-pointer rounded-full bg-border"
+          className="h-1 w-full rounded-full bg-border"
           aria-label="Page"
         />
       </div>

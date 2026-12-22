@@ -199,7 +199,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           </div>
           {local && Object.keys(local.details).length > 0 && (
             <details className="text-xs">
-              <summary className="cursor-pointer text-muted-foreground">Detected capabilities</summary>
+              <summary className="text-muted-foreground">Detected capabilities</summary>
               <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-micro text-muted-foreground">{JSON.stringify(local.details, null, 2)}</pre>
             </details>
           )}

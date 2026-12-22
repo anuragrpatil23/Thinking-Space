@@ -259,7 +259,7 @@ export default function ChartCanvasBlock({
     margin: { top: labelled ? 18 : 8, right: 8, bottom: 0, left: 0 },
     barCategoryGap: bars.spacing ?? '28%',
     barGap: bars.gap ?? 2,
-    className: onPick && 'cursor-pointer',
+    className: onPick && '',
     onClick: onPick && ((state: { activeTooltipIndex?: unknown } | undefined) => {
       const row = data[Number(state?.activeTooltipIndex ?? NaN)]
       if (row) onPick(row)

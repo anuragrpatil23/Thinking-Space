@@ -28,3 +28,13 @@ button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role
 button img, button svg, [role="button"] img, [role="tab"] img, a:not(.prose a) img, nav img, svg {
   -webkit-user-drag: none;
 }
+
+/* The arrow over every control, as in a Mac app; the pointing hand is a link's
+   (docs/contracts/APPLE-HIG.md, "Pointer"). Tailwind's preflight gives buttons
+   the hand, so this sits in its layer, after it. */
+@layer base {
+  button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"],
+  [role="checkbox"], [role="radio"], summary, label, select {
+    cursor: default;
+  }
+}

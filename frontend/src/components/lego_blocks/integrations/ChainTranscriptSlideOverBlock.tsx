@@ -420,7 +420,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       // button, which is nowhere near the row you just clicked.
                       onClick={() => setSelected(isSelected ? 'all' : part.index)}
                       className={cn(
-                        'cursor-pointer border-t border-border/30 transition-colors',
+                        'border-t border-border/30 transition-colors',
                         isSelected ? 'bg-foreground/[0.06]' : 'hover:bg-foreground/[0.04]',
                       )}
                       title={part.session.topic || '(no topic)'}

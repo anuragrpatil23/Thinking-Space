@@ -121,7 +121,7 @@ export default function CanvasTileToolbarBlock({
     background: 'transparent',
     border: 'none',
     color: theme.toolbarText,
-    cursor: 'pointer',
+    cursor: 'default',
     transition: 'background 120ms ease, color 120ms ease',
     fontFamily: 'inherit',
   }
@@ -248,7 +248,7 @@ export default function CanvasTileToolbarBlock({
                             tile.type === 'post-it' && tile.color === c
                               ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                               : `1px solid ${theme.toolbarBorder}`,
-                          cursor: 'pointer',
+                          cursor: 'default',
                           padding: 0,
                         }}
                       />
@@ -288,7 +288,7 @@ export default function CanvasTileToolbarBlock({
                         border: !textColor
                           ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                           : `1px solid ${theme.toolbarBorder}`,
-                        cursor: 'pointer',
+                        cursor: 'default',
                         padding: 0,
                         display: 'flex',
                         alignItems: 'center',
@@ -316,7 +316,7 @@ export default function CanvasTileToolbarBlock({
                             textColor === c
                               ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                               : `1px solid ${theme.toolbarBorder}`,
-                          cursor: 'pointer',
+                          cursor: 'default',
                           padding: 0,
                           display: 'flex',
                           alignItems: 'center',
@@ -509,7 +509,7 @@ export default function CanvasTileToolbarBlock({
                       border: 'none',
                       background: active ? theme.popoverHighlight : 'transparent',
                       color: active ? theme.popoverText : theme.popoverTextMuted,
-                      cursor: 'pointer',
+                      cursor: 'default',
                       borderRadius: 4,
                       fontSize: 12,
                       textAlign: 'left',

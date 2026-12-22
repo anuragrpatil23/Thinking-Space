@@ -419,7 +419,7 @@ export default function MarkdownMiniNavBlock({
           onPointerMove={handleTrackPointerMove}
           onPointerUp={handleTrackPointerUp}
           onPointerCancel={() => setDragging(false)}
-          className="relative h-full w-4 cursor-pointer touch-none"
+          className="relative h-full w-4 touch-none"
           aria-hidden="true"
         >
           {ticks.map((mark, i) => (

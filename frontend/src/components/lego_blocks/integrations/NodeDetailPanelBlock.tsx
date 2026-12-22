@@ -732,8 +732,7 @@ export default function NodeDetailPanelBlock({
             {node.type === 'epic' && onUpdateEpicCompletedAt ? (
               <div className="space-y-1">
                 <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Completion Date</label>
-                <InputBlock
-                  type="date"
+                <InputBlock type="date"
                   value={epicCompletionDateDraft}
                   onChange={event => setEpicCompletionDateDraft(event.target.value)}
                   onBlur={() => { void commitEpicCompletionDate() }}
@@ -1061,7 +1060,7 @@ export default function NodeDetailPanelBlock({
           </div>
 
           <details className="rounded-md border border-border/60 bg-muted/15 p-2.5">
-            <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Advanced metadata</summary>
+            <summary className="text-xs font-medium text-muted-foreground">Advanced metadata</summary>
             <div className="mt-2 space-y-2">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-muted-foreground">File Path</label>

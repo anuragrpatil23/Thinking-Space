@@ -86,7 +86,7 @@ export default function TranscriptRailBlock({ scrollRef, version }: TranscriptRa
 
   return (
     <div
-      className="absolute bottom-2 right-1 top-2 w-3 cursor-pointer"
+      className="absolute bottom-2 right-1 top-2 w-3"
       onClick={onRailClick}
       title="Timeline — prompts, edits (green), failures (red)"
     >

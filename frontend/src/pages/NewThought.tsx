@@ -117,7 +117,6 @@ function CreateTab() {
   // State, not a ref: the editor must re-render once the node exists.
   const [editorControlsSlot, setEditorControlsSlot] = useState<HTMLDivElement | null>(null)
 
-
   // Dismiss the settings popover the way every other popover behaves: Escape,
   // or a click anywhere that isn't the panel or the button that opened it.
   // (Phone uses a sheet with its own scrim, so this only matters on desktop.)

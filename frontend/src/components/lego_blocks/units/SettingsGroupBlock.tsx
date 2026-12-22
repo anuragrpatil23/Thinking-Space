@@ -97,7 +97,7 @@ export function SettingsRowBlock({
       {...(as === 'label' && htmlFor ? { htmlFor } : {})}
       className={cn(
         'flex gap-4 px-3.5 py-3',
-        as === 'label' && 'cursor-pointer',
+        as === 'label' && '',
         stacked ? 'flex-col' : 'items-center justify-between',
         className,
       )}

@@ -988,7 +988,6 @@ function TableDocumentBlock({
             {googlePickerOpen && hasGoogleConnection && (
               <div className="space-y-2">
                 <InputBlock
-                  type="text"
                   value={googlePickerQuery}
                   onChange={(event) => setGooglePickerQuery(event.target.value)}
                   placeholder="Search Google Sheets"

@@ -131,7 +131,7 @@ export default function IntelligenceTuningBlock() {
           </div>
 
           <details className="mt-3">
-            <summary className="cursor-pointer text-muted-foreground">
+            <summary className="text-muted-foreground">
               Measured prefill cost on this machine
             </summary>
             <table className="mt-2 w-full text-caption text-muted-foreground">

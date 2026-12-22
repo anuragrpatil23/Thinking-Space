@@ -264,7 +264,7 @@ export function BacklogProgramRowBlock({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        native ? 'group/programrow cursor-pointer' : 'cursor-pointer overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+        native ? 'group/programrow' : 'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
         native
           ? 'border-b-[0.5px] border-border bg-band px-4 py-2 transition-colors hover:bg-muted'
           : 'border-b border-border/70 bg-card px-3 py-2 transition-colors hover:bg-muted/50',

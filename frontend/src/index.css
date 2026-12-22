@@ -2085,7 +2085,7 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   z-index: 40;
   border: 0;
   padding: 0;
-  cursor: pointer;
+  cursor: default;
 }
 .ltm-ruled-notebook-toc-panel {
   position: absolute;
@@ -2132,7 +2132,7 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   font-family: "Iowan Old Style", "Charter", Georgia, serif;
   font-size: 14px;
   color: #2a3a55;
-  cursor: pointer;
+  cursor: default;
   border-radius: 0;
 }
 .ltm-ruled-notebook-toc-item:hover {

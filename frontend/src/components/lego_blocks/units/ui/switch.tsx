@@ -25,7 +25,7 @@ const Switch = React.forwardRef<
 >(({ className, size = 'default', ...props }, ref) => (
     <SwitchPrimitives.Root
       className={cn(
-        "ltm-switch peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-control-on data-[state=unchecked]:bg-input",
+        "ltm-switch peer inline-flex shrink-0 items-center rounded-full border-2 border-transparent transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-control-on data-[state=unchecked]:bg-input",
         SWITCH_ROOT_SIZE_BLOCK[size],
         className
       )}

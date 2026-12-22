@@ -639,8 +639,7 @@ export default function AssignmentQueueBlock({ queue, loading, onReload, onClose
             <footer className="shrink-0 border-t border-border px-6 py-3">
               {retargeting ? (
                 <div>
-                  <InputBlock
-                    ref={retargetInputRef}
+                  <InputBlock ref={retargetInputRef}
                     value={retargetQuery}
                     onChange={event => setRetargetQuery(event.target.value)}
                     placeholder="Filter undertakings, or type a new title…"

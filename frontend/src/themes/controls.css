@@ -14,7 +14,7 @@ select:not([multiple]):not([size]) {
   background-position: right 0.5rem center;
   background-repeat: no-repeat;
   text-overflow: ellipsis;
-  cursor: pointer;
+  cursor: default;
   transition: border-color 150ms, box-shadow 150ms;
 }
 select:hover:not(:disabled):not(:focus) { border-color: hsl(var(--muted-foreground) / 0.55); }
@@ -43,7 +43,7 @@ input[type='search']::-webkit-search-cancel-button,
 input[type='search']::-webkit-search-decoration { -webkit-appearance: none; }
 /* Date and time: the calendar glyph in the muted colour, at the field's right. */
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-calendar-picker-indicator {
-  cursor: pointer;
+  cursor: default;
   opacity: 0.55;
   margin-left: 0.25rem;
   transition: opacity 150ms;

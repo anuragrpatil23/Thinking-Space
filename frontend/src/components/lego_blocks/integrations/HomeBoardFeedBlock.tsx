@@ -193,7 +193,7 @@ function NoteCard({ tile, theme }: { tile: CanvasNoteTile; theme: CanvasThemeTok
         border: `1px solid ${theme.tileBorder}`,
         boxShadow: theme.tileShadow,
         color: theme.tileText,
-        cursor: 'pointer',
+        cursor: 'default',
       }}
     >
       <span aria-hidden style={{ fontSize: 15, opacity: 0.7 }}>📄</span>
