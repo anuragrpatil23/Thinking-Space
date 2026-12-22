@@ -20,7 +20,7 @@ export interface ThreadsCapabilityInputs {
   'threads.stop': As & Where
   'threads.join': As
   'threads.share': Where
-  'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string }
+  'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; line?: string }
 }
 export type ThreadsCapabilityName = keyof ThreadsCapabilityInputs
 /** `report` is what a person or a model reads; the command prints it as it is. */

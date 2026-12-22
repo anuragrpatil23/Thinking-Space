@@ -26,10 +26,19 @@ Threads are conversations between the person and their AI sessions, kept as issu
 2. `thinkspc threads work <number> --as <name>`, with `--brief <file>` when you work from one. The topic's record now says who is on it, and it leaves `ideas`.
 3. If something only the person can decide stands in the way, ask it before building: in your window if they are there, else `thinkspc threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. If it changes files in a git repository, do it in a worktree and branch of your own ("Your own copy").
-5. `thinkspc threads result <number> "<what they can do now, and where to look>" --as <name> --checks "<what was checked, and how it went>" --review "<what a review found>" --link <pull request or commit>`. Leave out what there is none of. It then waits for the person.
+5. `thinkspc threads result <number> "<what they can do now, and where to look>" --as <name> --checks "<what was checked, and how it went>" --review "<what a review found>" --link <pull request or commit>`. Leave out what there is none of. Add `--line <key>` for the line in So Far it belongs under ("The line it belongs under"). It then waits for the person.
 6. Without a result: `thinkspc threads stop <number> --as <name>`, after a post that says how far it got.
 
 Do not settle a topic you worked on. The person does, or tells you to.
+
+## The line it belongs under
+
+So Far is the index of what the person has taken on: sections, and in them lines, each one undertaking. A result with `--line` puts the topic and the sessions that worked on it under that line, by itself.
+
+1. `thinkspc ai_activity.undertakings.list --projectId <project>` shows the lines. Read them all; the work of a week is usually under a line that is there.
+2. If one fits, use its key.
+3. If none does, add one: `thinkspc ai_activity.assignment.record --sessionId <your session's id> --undertakings new --newTitle "<the undertaking, not the task>" --section <key> --why "<what makes none of them fit>" --projectId <project>`, with `--dryRun` first. It answers with the new line's key. The person sees it marked as new.
+4. Small things that belong nowhere get no line. Leave `--line` out.
 
 ## Your own copy
 
@@ -49,7 +58,7 @@ You are the session the person talks to about this project. You hold the whole o
 1. Join. Read the project's open topics, and the end of its `general`.
 2. Say in a few lines where things stand: what waits for them, what is being worked on, what you would take on next. Then wait for them, unless your first message already gave you something to do.
 3. Hand work to another session the way their instructions say, with a brief, and have it follow "Working on a topic". Two at work in one repository each have their own worktree, and so do you when you change code. If they say nothing about handing out work, do it yourself, one topic at a time.
-4. When a session reports, look at the work itself before you post its result. A result you post ends that session's time on the topic.
+4. When a session reports, look at the work itself before you post its result, with `--line`: which line a piece of work belongs under is yours to say. A result you post ends that session's time on the topic.
 
 ## Working through ideas
 

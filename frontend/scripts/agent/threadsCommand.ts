@@ -9,6 +9,7 @@ import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/l
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
 import { createThreadsToolsBlock } from '../../src/services/lego_blocks/integrations/threadsToolsBlock'
 import { normalizeProjectsFileBlock } from '../../src/services/lego_blocks/units/projectBlock'
+import { fileTopicOrch } from '../../src/services/orchestrators/sessionFilingOrch'
 import type { ThreadsToolsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 
 /** Every name each of the person's projects goes by, the main one first. */
@@ -40,6 +41,7 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     github: async (method, below, body) => askGithubBlock(fetch, await threadsBotTokenBlock(settings.botFolder, repo, fetch), method, below, body),
     projects: async () => readProjectNames(vaultRoot),
     usageLog: readUsageLog,
+    file: fileTopicOrch,
     listeners: threadsListenersBlock(settings.botFolder, sessionId),
   })
 }
@@ -83,5 +85,6 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
     { flag: 'checks', required: false, note: 'what was checked, and how it went' },
     { flag: 'review', required: false, note: 'what a review found' },
     { flag: 'link', required: false, note: 'a pull request or a commit on GitHub' },
+    { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' },
   ],
 }

@@ -79,12 +79,11 @@ import {
   getUndertakingDensityOrch,
   listChainsOrch,
   listUndertakingsOrch,
-  previewAssignmentRecordOrch,
-  recordAssignmentOrch,
   setSessionProjectOrch,
   tagUndertakingOrch,
   updateUndertakingHeadOrch,
 } from './aiActivityUndertakingOrch'
+import { previewAssignmentRecordOrch, recordAssignmentOrch } from './assignmentRecordOrch'
 import { getAssignmentQueueOrch, proposeAssignmentsOrch } from './assignmentQueueOrch'
 
 export interface CapabilityInvokeRequest<Name extends CapabilityName = CapabilityName> {

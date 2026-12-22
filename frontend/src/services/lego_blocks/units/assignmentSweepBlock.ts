@@ -1,23 +1,7 @@
 /**
- * The two facts a disposition sweep needs about a session.
- *
- * ## What used to be here
- *
- * This file was the other half of `ai-activity/pending-assignments/`: pure
- * decision logic that turned a parked in-session answer into a stamp, with
- * `planAssignmentBlock` deciding what to apply, what to hold for a human, and
- * what to wait on. It was careful code and it never ran once — the directory it
- * drained had a writer and no reader, so the plan it computed had no input, and
- * every answer an agent ever gave about its own work sat in a file nothing
- * opened.
- *
- * It is deleted rather than wired up because the case it existed to handle no
- * longer exists. An in-session answer is now written as an ordinary proposal
- * (`recordAssignmentOrch`), so it reaches a person through the queue — the same
- * path every other claim takes. Its careful rule about minting survives where it
- * belongs, at the write: a key naming no undertaking is refused unless a
- * `newTitle` justifies it, because a typo and a deliberate mint are
- * indistinguishable and only one is safe to act on.
+ * The two facts filing needs about a session: which conversation a sitting is
+ * part of, and whether it is under a line yet. What to file where is
+ * sessionFilingBlock.ts.
  *
  * Contract: [ASSIGNMENT.md](../../../../../docs/contracts/ASSIGNMENT.md).
  */

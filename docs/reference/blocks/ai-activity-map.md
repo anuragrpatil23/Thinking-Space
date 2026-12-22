@@ -1,6 +1,6 @@
 # AI activity: from transcript to screen
 
-Part of the [key blocks reference](README.md). **Open when:** you need to know which file owns a step between a raw AI session and what AI Activity, the organizer or the assignment queue shows.
+Part of the [key blocks reference](README.md). **Open when:** you need to know which file owns a step between a raw AI session and what AI Activity, the organizer or its list of unfiled sessions shows.
 
 This is the map. Why each piece is shaped as it is: [ai-activity.md](ai-activity.md). The rules: [DERIVATION.md](../../contracts/DERIVATION.md) and [ASSIGNMENT.md](../../contracts/ASSIGNMENT.md).
 
@@ -20,14 +20,14 @@ nativeAiSessionParserBlock               aiActivityParserBlock                  
    useAiActivityBlock (what is on     deriveCanonicalChainsOrch
    screen, filtered)                  (everything, unfiltered)
                  │                          │
-   panel: heatmap, trend,             session transcripts for the queue
+   panel: heatmap, trend,             session transcripts beside it
    totals, day table
                  │ a row asks for its title
                  ▼
    session digest ─► chain digest ─► range summary        (model calls, kept on disk)
         │
         ▼ the stored digests, never the transcripts
-   assignment queue ─► a person decides ─► undertaking on the digest ─► organizer
+   a session's own claim ─► filed by itself ─► undertaking on the digest ─► organizer
 ```
 
 The type everything shares is `ParsedSession`, in `services/lego_blocks/units/aiActivityParserBlock.ts`. One transcript can give several: a gap of more than an hour, or a change in who is asking, starts a new one. Each is a **sitting**, and "session" in the code mostly means that.
@@ -47,6 +47,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | A title and summary per sitting | `services/orchestrators/aiActivitySessionDigestOrch.ts` | The only layer that gives a transcript to a model |
 | A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
+| What files a claim, and what a person undoes, takes back or merges | `services/orchestrators/sessionFilingOrch.ts`; which claim speaks for which sitting is `units/sessionFilingBlock.ts`, and a session's answer comes in by `assignmentRecordOrch.ts` | A claim is filed when the sitting's digest is there, however late |
 | What still needs a home | `services/orchestrators/assignmentQueueOrch.ts` | Lists stored digests with no undertaking, with the proposals for them |
 | Undertakings, tasks, sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | Everything an index of undertakings reads and writes: the `thinkspc` command, and the owner's private tab |
 
@@ -65,8 +66,8 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 
 - **Only the Mac can read transcripts, so only it writes the parse cache.** Other devices show what it wrote. They carry rows they cannot check through unchanged, because dropping them would delete them for everyone.
 - **There are two chain lists and they are for different things.** The hook's chains change with the filters on screen. Anything that stores or joins uses `deriveCanonicalChainsOrch`.
-- **The queue sees digests, not sessions.** A sitting with no stored digest is not in the queue. Digests are made when a row or a range summary asks for one, and only if AI titles are on, the sitting has ended, and the machine is on wall power. The plain title shown meanwhile is not stored.
-- **The queue and the organizer read digests from the vault only**, so that they see what another device wrote. Copying digests into the vault is a setting. With it off, AI Activity still shows titles from the cache while the queue stays empty.
+- **Filing sees digests, not sessions.** A sitting with no stored digest is not filed yet, nor counted as unfiled. Digests are made when a row or a range summary asks for one, and only if AI titles are on, the sitting has ended, and the machine is on wall power. The plain title shown meanwhile is not stored.
+- **Filing and the organizer read digests from the vault only**, so that they see what another device wrote. Copying digests into the vault is a setting. With it off, AI Activity still shows titles from the cache while nothing is filed.
 - **An automatic run never replaces a digest.** A stale one is shown and marked. Only a person pressing regenerate pays for a new one.
 - **If you change code that makes a stored value, old values stay** until you move the right lever: `CACHE_VERSION` for the parser, `promptVersion` for a prompt. The table is in DERIVATION.md. When only a few rows lack a new field, test for that field in `performLoad`, as `limitReadings` and `aiTitle` do, instead of parsing every transcript again.
 - **A very large transcript can exhaust memory.** Read through `runNativeSessionReads`, which takes big ones one at a time, or ask for a time range with `readNativeAiSessionBetween`. Digests are also made one at a time.
@@ -87,5 +88,5 @@ All in `components/lego_blocks/`.
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
 | "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
-| The assignment queue | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. Its screen is in the owner's private tab (So Far) |
+| What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. Its screen is in the owner's private tab (So Far) |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

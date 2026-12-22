@@ -67,7 +67,8 @@ async function readIfPresent(path: string): Promise<string | null> {
   }
 }
 
-export async function listUndertakingsBlock(projectId: string): Promise<UndertakingRecord[]> {
+/** Every record there is a file of, merged ones as well: for whoever needs the keys in use, or where one leads. */
+export async function listUndertakingFilesBlock(projectId: string): Promise<UndertakingRecord[]> {
   const fs = getVaultFS()
   const dir = undertakingDirBlock(projectId)
   let names: string[] = []
@@ -90,6 +91,26 @@ export async function listUndertakingsBlock(projectId: string): Promise<Undertak
 
   records.sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt))
   return records
+}
+
+/** Where a key leads now: itself, the line it was merged into, or null when there is none. */
+export function lineResolverBlock(files: UndertakingRecord[]): (key: string) => string | null {
+  const byKey = new Map(files.map(record => [record.key, record]))
+  return (key) => {
+    let record = byKey.get(key)
+    // Merged on and on; never round in a circle.
+    for (let step = 0; record?.mergedInto && step < 20; step += 1) record = byKey.get(record.mergedInto)
+    return record && !record.mergedInto ? record.key : null
+  }
+}
+
+/** A project's lines. One that was merged is not among them, and what grew out of it grew out of the line it is in now. */
+export async function listUndertakingsBlock(projectId: string): Promise<UndertakingRecord[]> {
+  const files = await listUndertakingFilesBlock(projectId)
+  const living = files.filter(record => !record.mergedInto)
+  if (living.length === files.length) return living
+  const resolve = lineResolverBlock(files)
+  return living.map(record => ({ ...record, grewOutOf: [...new Set(record.grewOutOf.map(key => resolve(key) ?? key))].filter(key => key !== record.key) }))
 }
 
 /** A section heading an undertaking files under (the `parent` of a record). */
@@ -154,11 +175,20 @@ export async function getUndertakingBlock(
   key: string,
 ): Promise<UndertakingRecord | null> {
   const direct = await readIfPresent(undertakingPathBlock(projectId, key))
-  if (direct) return parseUndertakingBlock(direct)
+  const record = direct ? parseUndertakingBlock(direct) : null
+  if (record && !record.mergedInto) return record
   // The filename is derived from the key, but a hand-renamed file should still
-  // be findable by the key its frontmatter actually carries.
-  const all = await listUndertakingsBlock(projectId)
-  return all.find(record => record.key === key) ?? null
+  // be findable by the key its frontmatter actually carries; and a merged line
+  // is found where it went.
+  const files = await listUndertakingFilesBlock(projectId)
+  const living = lineResolverBlock(files)(key)
+  return files.find(entry => entry.key === living) ?? null
+}
+
+/** Take a line's file away. Only for one that was added by itself and is not wanted: a merged one keeps its file. */
+export async function deleteUndertakingBlock(projectId: string, key: string): Promise<void> {
+  const path = await existingPathForKeyBlock(projectId, key)
+  if (path) await getVaultFS().delete(path)
 }
 
 /**

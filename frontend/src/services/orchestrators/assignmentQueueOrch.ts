@@ -5,6 +5,7 @@ import {
 } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import {
   getUndertakingBlock,
+  listUndertakingFilesBlock,
   listUndertakingsBlock,
   writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
@@ -47,35 +48,15 @@ import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserB
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 
 /**
- * The assignment queue: every session that still owes a disposition, grouped by
- * what an AI pass proposed for it, ordered so the cheapest judgements come
- * first.
+ * What is under no line yet, with what was suggested for it, and what a person
+ * does about one: file it, or make a line for it. What sessions file by
+ * themselves is sessionFilingOrch.ts.
  *
- * The queue is the product, not the index. The constraint that shapes every
- * decision here is that involvement is expensive — so grouping is by proposal
- * rather than by session (one keystroke disposes of the six sittings that were
- * obviously one piece of work), ordering is by confidence descending (abandon
- * the pass at any point having done the most good), and skipping is free.
+ * The unit is the session and not the chain: a chain groups by time and can hold
+ * two topics, and a line is one. `chainKey` is only for showing rows of one
+ * sitting together. Every decision is logged, also one made without a suggestion.
  *
- * ## Why the session and not the chain
- *
- * This queue used to dispose of *chains*. A chain groups by time, so it can
- * hold two unrelated topics — and an undertaking is a topic. That mismatch is
- * how a Broadcom undertaking came to list four Important-Personalities notes as
- * its pages: a 20-second gap made them one chain, and a chain-level disposition
- * had no way to say "this half, not that half".
- *
- * The unit is now the session, which is the finest thing the transcript
- * actually distinguishes, so that misattribution is no longer representable.
- * The cost is roughly 1.5x the rows (chains average 1.49 sessions), which the
- * UI absorbs by *displaying* rows grouped into their sitting via `chainKey`
- * while *deciding* per session. Grouping is presentation; disposition is data.
- *
- * Contract: [ASSIGNMENT.md](../../../docs/contracts/ASSIGNMENT.md). The two
- * rules this file exists to enforce are that **minting is never automatic** —
- * a `new` target is surfaced for a human and `createUndertakingOrch` is the only
- * path that mints — and that **every disposition is logged**, including the ones
- * a human made without a proposal on the table.
+ * Contract: [ASSIGNMENT.md](../../../docs/contracts/ASSIGNMENT.md).
  */
 
 const BUCKET_TITLE = 'Not an undertaking'
@@ -387,18 +368,13 @@ export async function proposeAssignmentsOrch(
   return { written: proposals.length, paths }
 }
 
-// ── Minting (human-only) ───────────────────────────────────────────────────
+// ── A new line ──
 
 /**
- * Create an undertaking. The only path that mints a key, and it is deliberately
- * not reachable from an automated pass.
- *
- * A key is an address: sections file under it, chains point at it, and renaming
- * it later orphans every one of them. So a proposal that wants a new
- * undertaking is surfaced in the queue and a person presses the key — the
- * mechanism proposes, only a person commits. Auto-minting at high confidence
- * was considered and rejected: confidence is about *which* undertaking, and says
- * nothing about whether a permanent address should exist.
+ * Make a line. The only path that makes a key, and a key is an address: sections
+ * file under it and sessions point at it, so it is never changed. A person makes
+ * one here, or a session that said why none there is fits
+ * (assignmentRecordOrch.ts), whose line is marked new.
  */
 export async function createUndertakingOrch(
   projectId: string,
@@ -411,13 +387,16 @@ export async function createUndertakingOrch(
     /** Task tickets this undertaking fed on, written at birth. Only ever set by
      *  a human path — the seam derives the reverse edge, it never invents one. */
     fedBy?: string[]
+    /** Added by a session: marked until the person has seen it. */
+    isNew?: boolean
   },
 ): Promise<{ path: string; record: UndertakingRecord }> {
   const title = params.title.trim()
   if (!title) throw new Error('Undertaking title cannot be empty')
 
   const existing = await listUndertakingsBlock(projectId)
-  const key = undertakingKeyFromTitleBlock(projectId, title, existing.map(r => r.key))
+  // A merged line's key is still an address, so it is not given out again.
+  const key = undertakingKeyFromTitleBlock(projectId, title, (await listUndertakingFilesBlock(projectId)).map(r => r.key))
   const sections = await listSectionsBlock(projectId)
   const section = params.section?.trim() || sections[0]?.key || ''
   const today = new Date().toISOString().slice(0, 10)
@@ -443,6 +422,7 @@ export async function createUndertakingOrch(
     files: [],
     origin: params.origin ?? 'assignment-queue',
     bucket: params.bucket === true,
+    ...(params.isNew ? { isNew: true } : {}),
     head: params.head?.trim() ?? '',
     comments: [],
   }
