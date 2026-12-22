@@ -1,7 +1,7 @@
 import { noteRouteReplaceBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 // The two homes are the first screen, so they are the only pages in the entry.
@@ -76,7 +76,6 @@ import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPick
 import { useRuntimeErrorsAndDebugLogBlock } from '@/components/lego_blocks/hooks/shared/useRuntimeErrorsAndDebugLogBlock'
 import { useGitActionsBlock } from '@/components/lego_blocks/hooks/shared/useGitActionsBlock'
 import { useSidebarChromeStatesBlock } from '@/components/lego_blocks/hooks/shared/useSidebarChromeStatesBlock'
-import AppSyncPanelBlock from '@/components/lego_blocks/integrations/AppSyncPanelBlock'
 import AppGitCommitDialogBlock from '@/components/lego_blocks/integrations/AppGitCommitDialogBlock'
 import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobileDrawerBlock'
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
@@ -92,6 +91,9 @@ import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/us
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
 import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+
+// Not in the startup bundle: read from disk the first time the menu opens (STARTUP-PERFORMANCE.md).
+const AppSyncPanelBlock = lazy(() => import('@/components/lego_blocks/integrations/AppSyncPanelBlock'))
 
 function App() {
   const location = useLocation()
@@ -800,30 +802,34 @@ function App() {
         setDrawerOpen={setDrawerOpen}
         utilityNavItems={utilityNavItems}
       />
-      <AppSyncPanelBlock
-        aiEngineStatus={aiEngineStatus}
-        debugUnreadCount={debugUnreadCount}
-        gitActionRunning={gitActionRunning}
-        gitSyncToolsSupported={gitSyncToolsSupported}
-        lastGitActionSummary={lastGitActionSummary}
-        lastGitCommitAt={lastGitCommitAt}
-        lastGitPushAt={lastGitPushAt}
-        lastSyncAttemptAt={lastSyncAttemptAt}
-        lastSyncSummary={lastSyncSummary}
-        lastSyncedAt={lastSyncedAt}
-        needsVaultSetup={needsVaultSetup}
-        onNewTab={handleCreateWorkspaceTab}
-        onSearch={openCommandPalette}
-        openDebugPanel={openDebugPanel}
-        openGitCommitDialog={openGitCommitDialog}
-        runGitAction={runGitAction}
-        runSyncAction={runSyncAction}
-        setAiRunsOpen={setAiRunsOpen}
-        setSyncPanelOpen={setSyncPanelOpen}
-        syncActionRunning={syncActionRunning}
-        menuButtonRef={syncToggleButtonRef}
-        syncPanelOpen={syncPanelOpen}
-      />
+      {syncPanelOpen && (
+        <Suspense fallback={null}>
+          <AppSyncPanelBlock
+            aiEngineStatus={aiEngineStatus}
+            debugUnreadCount={debugUnreadCount}
+            gitActionRunning={gitActionRunning}
+            gitSyncToolsSupported={gitSyncToolsSupported}
+            lastGitActionSummary={lastGitActionSummary}
+            lastGitCommitAt={lastGitCommitAt}
+            lastGitPushAt={lastGitPushAt}
+            lastSyncAttemptAt={lastSyncAttemptAt}
+            lastSyncSummary={lastSyncSummary}
+            lastSyncedAt={lastSyncedAt}
+            needsVaultSetup={needsVaultSetup}
+            onNewTab={handleCreateWorkspaceTab}
+            onSearch={openCommandPalette}
+            openDebugPanel={openDebugPanel}
+            openGitCommitDialog={openGitCommitDialog}
+            runGitAction={runGitAction}
+            runSyncAction={runSyncAction}
+            setAiRunsOpen={setAiRunsOpen}
+            setSyncPanelOpen={setSyncPanelOpen}
+            syncActionRunning={syncActionRunning}
+            menuButtonRef={syncToggleButtonRef}
+            syncPanelOpen={syncPanelOpen}
+          />
+        </Suspense>
+      )}
       <CommandPaletteOrch
         open={commandPaletteOpen}
         openCount={commandPaletteOpenCount}
