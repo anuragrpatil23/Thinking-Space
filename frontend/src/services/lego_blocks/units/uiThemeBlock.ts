@@ -17,6 +17,12 @@ export interface UIColorModeOptionBlock {
   description: string
 }
 
+/** Dark whatever the colour mode: one look, one rule in the theme's file. */
+export const ALWAYS_DARK_THEMES_BLOCK: ReadonlySet<UIThemeId> = new Set<UIThemeId>(['ink'])
+
+/** By day a dark window (rail, sidebars, top bar) beside a light page (themes/window.css). */
+export const DARK_WINDOW_THEMES_BLOCK: ReadonlySet<UIThemeId> = new Set<UIThemeId>(['moon'])
+
 export const DEFAULT_UI_THEME_ID_BLOCK: UIThemeId = 'classic'
 // New profiles come up in auto (follows the canvas day/night) rather than a
 // hard light — a fresh profile window shouldn't force itself bright regardless

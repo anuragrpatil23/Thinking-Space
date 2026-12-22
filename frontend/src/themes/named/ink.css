@@ -1,4 +1,4 @@
-/* Ink: slate chrome. It is dark whatever the colour mode (DARK_THEMES in uiThemeOrch.ts), so it
+/* Ink: slate chrome. It is dark whatever the colour mode (ALWAYS_DARK_THEMES_BLOCK in uiThemeBlock.ts), so it
    has one look and one block. How a theme file works: docs/reference/blocks/themes.md. */
 
 [data-ltm-theme='ink'],
