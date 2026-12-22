@@ -352,7 +352,7 @@ export default function VaultGraphOrch() {
               setUnabsorbedLens(prev => !prev)
             }}
             aria-pressed={unabsorbedLens}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               unabsorbedLens
                 ? 'border-tone-orange-vivid/60 bg-tone-orange-vivid/10 text-tone-orange-vivid'
                 : 'border-border text-muted-foreground hover:text-foreground'
@@ -403,7 +403,7 @@ export default function VaultGraphOrch() {
                       ? `Add ${label} to the view`
                       : `Show only ${label}`
                 }
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-opacity ${
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-opacity ${
                   focused ? 'border-foreground/50' : 'border-border'
                 } ${shown ? 'opacity-100' : 'opacity-35'} hover:opacity-80`}
               >
@@ -429,7 +429,7 @@ export default function VaultGraphOrch() {
               })
             }
             aria-pressed={cardOpen}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               cardOpen
                 ? 'border-foreground/60 bg-foreground/10 text-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground'
@@ -487,7 +487,8 @@ export default function VaultGraphOrch() {
 
       {/* Growth timeline scrubber */}
       {data && !error && (
-        <div className="border-t border-border px-4 py-2">
+        // iPhone: the dock floats over the bottom of the page, so the scrubber sits above it.
+        <div className="border-t border-border px-4 py-2 [html[data-ltm-ios-phone=true]_&]:pb-[calc(var(--ltm-safe-bottom,0px)+4.5rem)]">
           <VaultGraphTimelineBlock
             minMs={data.minBirthMs}
             maxMs={data.maxBirthMs}
