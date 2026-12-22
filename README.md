@@ -9,9 +9,9 @@ Everyone thinks differently, and hence the best possible app is the one that you
 You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy), or [download the app](#download) and try it first.
 
 <p align="center">
-  <img src="docs/screenshots/personal-tab.jpg" alt="A reading list built as a personal tab" width="900" />
+  <img src="docs/screenshots/note.jpg" alt="A folder of notes, with one open" width="900" />
   <br />
-  <em>A personal tab: a reading list, one of the samples that come with the app. Each book is a plain file.</em>
+  <em>Your folder on the left, a note on the right</em>
 </p>
 
 ## What you get
@@ -30,12 +30,6 @@ AI is not the point of Thinking Space, and you can use it with none.
 But everything in it is a plain file, so any AI can read what you wrote and write next to it. Working together needs no special feature. What you work out is kept in your files, so the next session starts where the last one ended.
 
 Anything more is a tab you can build. If you run several AI agents, for example, a page to keep an eye on them is a personal tab like any other.
-
-<p align="center">
-  <img src="docs/screenshots/note.jpg" alt="A folder of notes, with one open" width="900" />
-  <br />
-  <em>Your folder on the left, a note on the right</em>
-</p>
 
 ## Set up your own copy
 
