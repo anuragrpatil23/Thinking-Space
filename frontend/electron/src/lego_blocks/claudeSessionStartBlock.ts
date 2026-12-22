@@ -9,7 +9,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { coordinatorNameBlock, threadsProjectSlugBlock } from './claudeSessionStartTypesBlock';
+import { THREADS_GUIDE_WORDS_BLOCK, coordinateWordsBlock, coordinatorNameBlock, threadsProjectSlugBlock } from './claudeSessionStartTypesBlock';
 
 export interface ClaudeSessionStartPlanBlock {
   project: string;
@@ -22,7 +22,6 @@ export interface ClaudeSessionStartPlanBlock {
 
 const MOST_FOLDERS = 3;
 const TITLE = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}$/u;
-const GUIDE = 'First run `thinkspc skill get --name threads` and follow it.';
 
 const isWhole = (value: unknown, most: number): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= most;
 
@@ -63,11 +62,7 @@ export function planClaudeSessionStartBlock(input: unknown, vaultRoot: string): 
   if (folders.length === 0) throw new Error(`None of the folders of ${title} is on this Mac.`);
 
   if (kind === 'topic') {
-    return { project: title, name: `w-${slug}-${topic}`, folders, words: `Work on topic ${topic} of the project ${title} in Threads. ${GUIDE} The part for you is "Working on a topic". Your name there is w-${slug}-${topic}.` };
+    return { project: title, name: `w-${slug}-${topic}`, folders, words: `Work on topic ${topic} of the project ${title} in Threads. ${THREADS_GUIDE_WORDS_BLOCK} The part for you is "Working on a topic". Your name there is w-${slug}-${topic}.` };
   }
-  const name = coordinatorNameBlock(title);
-  const next = share !== undefined ? `Then work through its #ideas with at most ${share}% of this week's usage, as "Working through ideas" says.`
-    : topic !== undefined ? `Then take on topic ${topic}.`
-      : 'Then tell me where the project stands and what you would take on first.';
-  return { project: title, name, folders, words: `You are the coordinator of the project ${title} in Threads. ${GUIDE} The part for you is "Coordinating a project". Your name there is ${name}. ${next}` };
+  return { project: title, name: coordinatorNameBlock(title), folders, words: coordinateWordsBlock({ project: title, topic: isWhole(topic, 1_000_000) ? topic : undefined, share: isWhole(share, 100) ? share : undefined }) };
 }
