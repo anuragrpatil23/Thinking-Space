@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   type TimeOfDaySegmentBlock,
@@ -32,6 +32,9 @@ import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 // belonged to nobody. Same-project blocks a few minutes apart are fused first.
 
 const DAY_MIN = 24 * 60
+/** More days than this scroll inside the chart instead of growing it. */
+const SCROLL_AFTER_DAYS = 31
+
 /** Plan usage's axis-tick grey, so both charts' labels read as one set. */
 const AXIS_TEXT = 'rgba(148,163,184,0.7)'
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
@@ -115,6 +118,15 @@ export default function AiActivityTimeOfDayChartBlock({
   // Long ranges compress: a 90-day view is a texture, not 90 readable rows.
   const rowH = sortedDays.length <= 14 ? 14 : sortedDays.length <= 31 ? 9 : 5
   const showEveryLabel = sortedDays.length <= 31
+  // Past a month the rows scroll inside a fixed height instead of growing the
+  // card without end (a year was ~4,000px tall). It opens at the newest day.
+  const scrolls = sortedDays.length > SCROLL_AFTER_DAYS
+  const rowsRef = useRef<HTMLDivElement>(null)
+  const newestDay = sortedDays[sortedDays.length - 1]
+  useLayoutEffect(() => {
+    const rows = rowsRef.current
+    if (scrolls && rows) rows.scrollTop = rows.scrollHeight
+  }, [scrolls, sortedDays.length, newestDay])
   const crossesMonth =
     sortedDays.length > 0 && sortedDays[0].slice(0, 7) !== sortedDays[sortedDays.length - 1].slice(0, 7)
 
@@ -180,7 +192,13 @@ export default function AiActivityTimeOfDayChartBlock({
       className="relative select-none"
       onMouseLeave={() => setHover(null)}
     >
-      <div className="space-y-1.5">
+      <div
+        ref={rowsRef}
+        className={cn('space-y-1.5', scrolls && 'max-h-[28rem] overflow-y-auto overscroll-contain')}
+        // Home's canvas pans on the wheel; this list scrolls itself.
+        data-canvas-own-scroll={scrolls ? '' : undefined}
+        onScroll={scrolls ? () => setHover(null) : undefined}
+      >
         {sortedDays.map((day, i) => {
           const drawn = [...packTimeOfDayRowBlock(segmentsByDay.get(day) ?? []).items].sort(
             (a, b) => b.endMin - b.startMin - (a.endMin - a.startMin),
