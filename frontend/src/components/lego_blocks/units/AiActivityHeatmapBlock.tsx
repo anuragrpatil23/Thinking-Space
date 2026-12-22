@@ -1368,8 +1368,8 @@ export default function AiActivityHeatmapBlock({
               : setMode
               ? 'Numbers are day-of-month · thin lines mark 3-day set boundaries · ringed cells are today’s set'
               : calendarMode
-                ? 'Numbers are day-of-month · click a day · drag or shift-click for range · click a month label for the whole month'
-                : 'Hover for details · click a day · drag or shift-click for range · click a month label for the whole month'}
+                ? ((typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) ? 'Numbers are day-of-month · tap a day, or a month for all of it' : 'Numbers are day-of-month · click a day · drag or shift-click for range · click a month label for the whole month')
+                : (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) /* a touch screen has no hover and no shift */ ? 'Tap a day, or a month for all of it' : 'Hover for details · click a day · drag or shift-click for range · click a month label for the whole month'}
           </span>
         )}
       </div>
