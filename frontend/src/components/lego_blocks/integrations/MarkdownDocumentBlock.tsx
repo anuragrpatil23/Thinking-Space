@@ -1746,11 +1746,12 @@ function MarkdownTextDocumentRuntimeBlock({
       label: 'Open in New Tab',
       onClick: () => { openFileInNewTabOrch(path) },
     },
-    {
+    // A phone has one window.
+    ...(isIosPhone ? [] : [{
       key: 'open-window',
       label: 'Open in New Window',
       onClick: () => { openFileInNewWindowOrch(path) },
-    },
+    }]),
     { key: 'sep-copy', kind: 'separator' },
     {
       key: 'copy-abs',
@@ -1766,7 +1767,7 @@ function MarkdownTextDocumentRuntimeBlock({
       label: 'Copy Relative Path',
       onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
-  ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path])
+  ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path, isIosPhone])
 
   if (!active) {
     return <div className={cn('h-full min-h-0 bg-card', className)} aria-hidden="true" />
