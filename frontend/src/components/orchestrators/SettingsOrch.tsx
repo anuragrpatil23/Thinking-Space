@@ -1,7 +1,7 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { PrivateSiResearchSettingsBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
+import { PrivateF9SettingsBlock, PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
@@ -36,7 +36,6 @@ import { isCapacitorNative, isElectron } from '@/services/orchestrators/runtimeO
 import {
   readVaultUiPreferencesOrch,
   setShowDailyHighlightsPreferenceOrch,
-  setWebullSimTabEnabledPreferenceOrch,
   type ExplorerFolderColorPreferenceBlock,
   type ExplorerIconStyleBlock,
 } from '@/services/orchestrators/vaultUiPreferencesOrch'
@@ -67,10 +66,8 @@ import SettingsAiActivitySectionBlock from '@/components/lego_blocks/integration
 import SettingsSchedulerSectionBlock from '@/components/lego_blocks/integrations/SettingsSchedulerSectionBlock'
 import SettingsProfileSectionBlock from '@/components/lego_blocks/integrations/SettingsProfileSectionBlock'
 import SettingsGoogleDocsSectionBlock from '@/components/lego_blocks/integrations/SettingsGoogleDocsSectionBlock'
-import SettingsWebullSectionBlock from '@/components/lego_blocks/integrations/SettingsWebullSectionBlock'
 import SettingsCacheSectionBlock from '@/components/lego_blocks/integrations/SettingsCacheSectionBlock'
 import SettingsVaultSectionBlock from '@/components/lego_blocks/integrations/SettingsVaultSectionBlock'
-import { useWebullSettingsBlock } from '@/components/lego_blocks/hooks/shared/useWebullSettingsBlock'
 import { useGoogleDocsSettingsBlock } from '@/components/lego_blocks/hooks/shared/useGoogleDocsSettingsBlock'
 import { useMoonSceneSettingsBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneSettingsBlock'
 import { useProfileSettingsBlock } from '@/components/lego_blocks/hooks/shared/useProfileSettingsBlock'
@@ -147,7 +144,7 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
   {
     heading: 'Integrations',
     items: [
-      { id: 'webull', label: 'Webull' },
+      ...(PrivateF9SettingsBlock ? [{ id: 'webull' as const, label: 'Webull' }] : []),
       ...(PrivateSiResearchSettingsBlock ? [{ id: 'si_research' as const, label: 'si-research' }] : []),
     ],
   },
@@ -204,14 +201,9 @@ export default function SettingsOrch({
   )
   const [readingKeepScreenAwake, setReadingKeepScreenAwakeState] = useState(getReadingKeepScreenAwake)
   const [showDailyHighlights, setShowDailyHighlights] = useState(false)
-  const [webullSimTabEnabled, setWebullSimTabEnabled] = useState(false)
   const updateShowDailyHighlights = (next: boolean) => {
     setShowDailyHighlights(next)
     void setShowDailyHighlightsPreferenceOrch(next).catch(err => tellFailureBlock('The daily tiles setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
-  }
-  const updateWebullSimTabEnabled = (next: boolean) => {
-    setWebullSimTabEnabled(next)
-    void setWebullSimTabEnabledPreferenceOrch(next).catch(err => tellFailureBlock('The simulator tab setting could not be saved. It may be back to the old choice after a restart.', err, 'Settings'))
   }
 
   const [busyAction, setBusyAction] = useState<SettingsTabId | null>(null)
@@ -286,7 +278,6 @@ export default function SettingsOrch({
         setMoonSceneMessagesSaved(prefs.moonSceneMessages)
         setMoonSceneMessagesDraft(prefs.moonSceneMessages)
         setMoonSceneIdleAnimationsEnabled(prefs.moonSceneIdleAnimationsEnabled)
-        setWebullSimTabEnabled(prefs.webullSimTabEnabled)
       })
       .catch(() => {
         /* leave default */
@@ -296,7 +287,6 @@ export default function SettingsOrch({
     }
   }, [setMoonSceneIdleAnimationsEnabled, setMoonSceneMessagesDraft, setMoonSceneMessagesSaved])
   const { googleOauthClientIdInput, setGoogleOauthClientIdInput, googleDriveConnected, googleDriveAuthBusy, onSaveGoogleOauthClientId, onConnectGoogleDrive, onDisconnectGoogleDrive } = useGoogleDocsSettingsBlock({ setError, setMessage })
-  const { webullExecutionFolderPathInput, setWebullExecutionFolderPathInput, webullSavedExecutionFolderPath, webullAppKeyInput, setWebullAppKeyInput, webullAppSecretInput, setWebullAppSecretInput, webullCredentialsConfigured, webullAppKeyHint, webullSecureStorageAvailable, webullTabLabelInput, setWebullTabLabelInput, webullTabIconTextInput, setWebullTabIconTextInput, webullCredentialEditingSupported, onSaveWebullTabPreferences, onSaveWebullSettings, onSaveWebullCredentials, onClearWebullCredentials } = useWebullSettingsBlock({ activeTab, onWebullTabPreferencesChange, setBusyAction, setError, setMessage, webullTabIconTextProp, webullTabLabelProp })
 
   useEffect(() => {
     setActiveTab(visibleSettingsTab(initialTab))
@@ -475,33 +465,18 @@ export default function SettingsOrch({
         />
       )}
 
-      {activeTab === 'webull' && (
-        <SettingsWebullSectionBlock
-          webullTabLabelProp={webullTabLabelProp}
-          webullTabIconTextProp={webullTabIconTextProp}
-          busyAction={busyAction}
-          onClearWebullCredentials={onClearWebullCredentials}
-          onSaveWebullCredentials={onSaveWebullCredentials}
-          onSaveWebullSettings={onSaveWebullSettings}
-          onSaveWebullTabPreferences={onSaveWebullTabPreferences}
-          setWebullAppKeyInput={setWebullAppKeyInput}
-          setWebullAppSecretInput={setWebullAppSecretInput}
-          setWebullExecutionFolderPathInput={setWebullExecutionFolderPathInput}
-          setWebullTabIconTextInput={setWebullTabIconTextInput}
-          setWebullTabLabelInput={setWebullTabLabelInput}
-          updateWebullSimTabEnabled={updateWebullSimTabEnabled}
-          webullAppKeyHint={webullAppKeyHint}
-          webullAppKeyInput={webullAppKeyInput}
-          webullAppSecretInput={webullAppSecretInput}
-          webullCredentialEditingSupported={webullCredentialEditingSupported}
-          webullCredentialsConfigured={webullCredentialsConfigured}
-          webullExecutionFolderPathInput={webullExecutionFolderPathInput}
-          webullSavedExecutionFolderPath={webullSavedExecutionFolderPath}
-          webullSecureStorageAvailable={webullSecureStorageAvailable}
-          webullSimTabEnabled={webullSimTabEnabled}
-          webullTabIconTextInput={webullTabIconTextInput}
-          webullTabLabelInput={webullTabLabelInput}
-        />
+      {activeTab === 'webull' && PrivateF9SettingsBlock && (
+        <Suspense fallback={null}>
+          <PrivateF9SettingsBlock
+            tabLabel={webullTabLabelProp}
+            tabIconText={webullTabIconTextProp}
+            onTabPreferencesChange={onWebullTabPreferencesChange}
+            busyAction={busyAction}
+            setBusyAction={setBusyAction}
+            setError={setError}
+            setMessage={setMessage}
+          />
+        </Suspense>
       )}
 
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
@@ -536,7 +511,7 @@ export default function SettingsOrch({
 
       {activeTab === 'workspace_profiles' && <WorkspaceProfilesSettingsBlock />}
 
-      {activeTab === 'navigation' && <NavRailSettingsBlock webullLabel={webullTabLabelInput} />}
+      {activeTab === 'navigation' && <NavRailSettingsBlock webullLabel={webullTabLabelProp} />}
 
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
 

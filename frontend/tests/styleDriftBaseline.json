@@ -162,12 +162,6 @@
  "pages/NewThought.tsx": {
   "capitals": 1
  },
- "personal_extension/components/lego_blocks/integrations/WebullWorkspaceBlock.tsx": {
-  "capitals": 3
- },
- "personal_extension/services/lego_blocks/integrations/webullStudyVaultBlock.ts": {
-  "capitals": 1
- },
  "services/lego_blocks/units/outlineCounterBlock.ts": {
   "capitals": 1
  }

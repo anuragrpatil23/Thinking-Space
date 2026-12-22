@@ -10,14 +10,14 @@ import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTa
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
-import { PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'
+import { PrivateF9PageBlock, PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
-import { ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection, WebullPage } from '@/components/lego_blocks/units/appPagesBlock'
+import { ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
@@ -136,7 +136,7 @@ export default function AppRoutesBlock({
             </div>
           )
         })}
-        {persistentRouteMounts.webull && (
+        {PrivateF9PageBlock && persistentRouteMounts.webull && (
           <div
             className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
             style={{ visibility: isWebullRoute ? 'visible' : 'hidden', pointerEvents: isWebullRoute ? 'auto' : 'none' }}
@@ -145,7 +145,7 @@ export default function AppRoutesBlock({
             <RouteActivityProviderBlock active={isWebullRoute}>
               <FrozenRouteBlock active={isWebullRoute}>
                 <Suspense fallback={null}>
-                  <WebullPage pageLabel={webullTabLabel} />
+                  <PrivateF9PageBlock pageLabel={webullTabLabel} />
                 </Suspense>
               </FrozenRouteBlock>
             </RouteActivityProviderBlock>
@@ -181,7 +181,7 @@ export default function AppRoutesBlock({
             <Route element={<ToolsShellBlock />}>
               <Route path="/tools" element={<ToolsLandingBlock />} />
             </Route>
-            <Route path="/webull" element={<WebullPage pageLabel={webullTabLabel} />} />
+            {PrivateF9PageBlock && <Route path="/webull" element={<PrivateF9PageBlock pageLabel={webullTabLabel} />} />}
             <Route
               path="/settings"
               element={

@@ -17,4 +17,3 @@ export const PRELOADED_PAGES = [ThinkingSpace, NewThought, ThinkingOrganizer, Se
 export const ReadingPage = lazy(() => import('@/components/orchestrators/ReadingOrch'))
 export const VaultGraph = lazy(() => import('@/pages/VaultGraph'))
 export const HomeSection = lazy(() => import('@/pages/HomeSection'))
-export const WebullPage = lazy(() => import('@/personal_extension/pages/WebullPage'))
