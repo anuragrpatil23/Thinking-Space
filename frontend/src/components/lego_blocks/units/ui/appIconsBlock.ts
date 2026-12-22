@@ -18,8 +18,8 @@ import {
   Activity,
   ArrowUpRight,
   ChevronLeft,
-  CircleAlert,
   CircleCheck,
+  CircleX,
   Compass,
   Copy,
   ExternalLink,
@@ -103,7 +103,7 @@ export const APP_ICONS = {
   loading: Loader2,
   done: CircleCheck,
   warning: TriangleAlert,
-  error: CircleAlert,
+  error: CircleX,
 } as const satisfies Record<string, AppIconBlock>
 
 export type AppIconMeaningBlock = keyof typeof APP_ICONS

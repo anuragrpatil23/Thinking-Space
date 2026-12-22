@@ -5,7 +5,7 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { RefreshCw } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 
 /** "5:12 PM" today, "Mon 5:12 PM" this week, else "Nov 3" */
@@ -103,7 +103,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
         title={action.title}
         className={cn(SYNC_ACTION, 'inline-flex shrink-0 items-center gap-1 px-1.5 py-1 font-medium')}
       >
-        <RefreshCw className={cn('h-3 w-3', action.spinning && 'animate-spin motion-reduce:animate-none')} />{action.label}
+        <APP_ICONS.refresh className={cn('h-3 w-3', action.spinning && 'animate-spin motion-reduce:animate-none')} />{action.label}
       </button>
       {open && anchor && createPortal(sheet(anchor, () => onOpenChange(false)), document.body)}
     </div>

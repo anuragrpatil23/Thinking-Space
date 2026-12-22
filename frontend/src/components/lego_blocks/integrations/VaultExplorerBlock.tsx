@@ -3,7 +3,7 @@ import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFold
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
-import ExcalidrawIcon from '@/components/lego_blocks/units/ExcalidrawIconBlock'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   Captions,
   ChevronRight,
@@ -221,7 +221,7 @@ export interface VaultExplorerHandle {
 }
 
 function getFileIcon(name: string) {
-  return isExcalidrawPathBlock(name.toLowerCase()) ? ExcalidrawIcon : explorerBaseFileIconBlock(name)
+  return isExcalidrawPathBlock(name.toLowerCase()) ? APP_ICONS.drawing : explorerBaseFileIconBlock(name)
 }
 
 
@@ -1964,7 +1964,7 @@ function VaultExplorerBlockInner({
                   onClick={() => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) }}
                 />
                 <ToolbarBtn
-                  icon={ExcalidrawIcon}
+                  icon={APP_ICONS.drawing}
                   label="New Drawing"
                   disabled={!onCreateDrawing}
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}

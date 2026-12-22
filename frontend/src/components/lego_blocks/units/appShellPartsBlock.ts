@@ -1,8 +1,9 @@
 // The app shell's fixed data, moved out of App.tsx unchanged (2026-12-18): the rail's list of
-// tabs, and the small formatters the shell's panels use. Its icons: appShellNavIconsBlock.tsx.
+// tabs, and the small formatters the shell's panels use. Its icons come from the icon store (appIconsBlock.ts).
 import { createElement } from 'react'
-import { Compass, FlaskConical, LibraryBig, Waypoints } from 'lucide-react'
-import { NewNoteNavIcon, OrganizerNavIcon, TextNavIcon, ToolsNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { FlaskConical } from 'lucide-react'
+import { TextNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PrivateSiResearchBlock } from '@/components/lego_blocks/units/privateFolderBlock'
@@ -104,20 +105,20 @@ const personalNavItem = (tab: PersonalTabManifestBlock): NavItem => {
 }
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: Compass },
-  { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: NewNoteNavIcon },
+  { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: APP_ICONS.explorer },
+  { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: APP_ICONS.newNote },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
   {
     to: '/thinking-organizer',
     label: 'Thinking Organizer',
     railLabel: 'Organizer',
-    icon: OrganizerNavIcon,
+    icon: APP_ICONS.organizer,
     activePaths: ['/file-organizer'],
   },
   // Reading holds the highlights and their review; AI Textbooks is one of its
   // views when the private folder provides it (privateFolderBlock), and
   // keeps its own address.
-  { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
+  { to: '/reading', label: 'Reading', icon: APP_ICONS.reading, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
   // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
   // One whose order is below 0 sits near the top, above.
@@ -136,7 +137,7 @@ export const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
 export const TOOLS_NAV_ITEM: NavItem = {
   to: '/tools',
   label: 'Tools',
-  icon: ToolsNavIcon,
+  icon: APP_ICONS.tools,
   activePaths: TOOLS_NAV_ACTIVE_PATHS as string[],
 }
 
@@ -148,7 +149,7 @@ export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   to: '/vault-graph',
   label: 'Thinking Space Graph',
   railLabel: 'Graph',
-  icon: Waypoints,
+  icon: APP_ICONS.graph,
 }
 
 // Custom Shapes glyph for Tools — lucide's Shapes layout (triangle top,

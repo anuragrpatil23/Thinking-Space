@@ -4,7 +4,8 @@
 // when there are too many), and beside them what last came in. It is given plain data and
 // knows nothing of what is fetched; SyncEngineLineBlock fills it in from a sync engine.
 import { useState, type ReactNode } from 'react'
-import { ChevronRight, RefreshCw, Square, X } from 'lucide-react'
+import { ChevronRight, Square } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { WorkspaceSegmentedBlock, type WorkspaceSegmentedOptionBlock } from './WorkspacePartsBlock'
 import { SYNC_ACTION, SYNC_INK, SYNC_TONE_DOT, SyncSheetFrameBlock, syncWhenBlock, type SyncToneBlock } from './SyncSheetPartsBlock'
@@ -93,7 +94,7 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
             title={row.run.title}
             className={cn(SYNC_ACTION, 'shrink-0 self-center p-1 opacity-50 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-30')}
           >
-            <RefreshCw className={cn('h-3 w-3', row.spinning && 'animate-spin motion-reduce:animate-none')} />
+            <APP_ICONS.refresh className={cn('h-3 w-3', row.spinning && 'animate-spin motion-reduce:animate-none')} />
           </button>
         )}
       </div>
@@ -149,7 +150,7 @@ export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline
                 <Square className="h-2.5 w-2.5 fill-current" />Stop
               </button>
             )}
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"><APP_ICONS.close className="h-4 w-4" /></button>
           </div>
         </div>
         {(tabs || action) && (

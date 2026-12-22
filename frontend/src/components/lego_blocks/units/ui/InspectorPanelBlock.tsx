@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 // The inspector: a narrow column at the right of a workspace, beside the page,
 // for the thing that is selected on it (a box on a canvas board, a row). The
@@ -33,7 +33,7 @@ export function InspectorPanelBlock({
     <aside aria-label={title} className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-sheet p-4 dark:border-white/10">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-muted-foreground">{meta}</p>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-muted-foreground hover:bg-border/70"><X className="h-4 w-4" /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-muted-foreground hover:bg-border/70"><APP_ICONS.close className="h-4 w-4" /></button>
       </div>
       <h2 className="mt-1 text-lead font-semibold leading-snug first-letter:uppercase">{title}</h2>
       {action && (

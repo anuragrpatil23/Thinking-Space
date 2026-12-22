@@ -3,7 +3,7 @@
 // this and not the whole shell.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import { APP_ICONS } from '@/components/lego_blocks/units/ui/appIconsBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
@@ -232,7 +232,7 @@ export default memo(function CommandPaletteOrch({
                       )}
                     </div>
                     <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
-                      {item.group === 'Files' ? <FileText className="h-3 w-3" /> : null}
+                      {item.group === 'Files' ? <APP_ICONS.note className="h-3 w-3" /> : null}
                       <span>{item.group}</span>
                     </div>
                   </div>
