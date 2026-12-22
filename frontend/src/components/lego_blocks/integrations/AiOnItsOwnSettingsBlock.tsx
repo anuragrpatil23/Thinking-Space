@@ -27,7 +27,8 @@ import {
   type AiActivityRangeSummaryProvider,
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
-import { feedAiReadAvailableOrch, readFeedAiReaderOrch, subscribeFeedAiReadOrch, writeFeedAiReaderOrch } from '@/services/orchestrators/rssAiReadOrch'
+import { readFeedAiReaderBlock, subscribeFeedAiReaderBlock, writeFeedAiReaderBlock } from '@/services/lego_blocks/integrations/feedAiReaderSettingBlock'
+import { feedAiReadAvailableOrch } from '@/services/orchestrators/rssAiReadOrch'
 
 const BACKGROUND_NAMES: Record<ProviderId, string> = {
   'openai-compat': 'Local model',
@@ -126,7 +127,7 @@ export default function AiOnItsOwnSettingsBlock({ snapshot }: { snapshot: Diagno
   const [provider, setProvider] = useState<ProviderId>(() => readDefaultProviderBlock())
   const [titles, setTitles] = useState(() => getAiActivityAiTitlesEnabled())
   const [ranges, setRanges] = useState<AiActivityRangeSummaryProvider>(() => getAiActivityRangeSummaryProvider())
-  const feed = useSyncExternalStore(subscribeFeedAiReadOrch, () => readFeedAiReaderOrch().on)
+  const feed = useSyncExternalStore(subscribeFeedAiReaderBlock, () => readFeedAiReaderBlock().on)
   const [open, setOpen] = useState<'titles' | 'feed' | null>(null)
 
   // As resolveProviderBlock does: one that is not set up gives way to the first that is.
@@ -200,7 +201,7 @@ export default function AiOnItsOwnSettingsBlock({ snapshot }: { snapshot: Diagno
           <SettingsOpenRowBlock
             label="Article points and story cards"
             description="While the Feed is open."
-            control={<Switch checked={feed} onCheckedChange={(on) => writeFeedAiReaderOrch({ on })} aria-label="Article points and story cards" />}
+            control={<Switch checked={feed} onCheckedChange={(on) => writeFeedAiReaderBlock({ on })} aria-label="Article points and story cards" />}
             onOpen={() => setOpen('feed')}
           />
         )}
@@ -222,7 +223,7 @@ export default function AiOnItsOwnSettingsBlock({ snapshot }: { snapshot: Diagno
               label="On"
               control={open === 'titles'
                 ? <Switch checked={titles} onCheckedChange={setTitlesOn} aria-label="On" />
-                : <Switch checked={feed} onCheckedChange={(on) => writeFeedAiReaderOrch({ on })} aria-label="On" />}
+                : <Switch checked={feed} onCheckedChange={(on) => writeFeedAiReaderBlock({ on })} aria-label="On" />}
             />
             {local && <AiThinkingRowBlock key={open} scope={open === 'titles' ? 'ai_activity' : 'feed'} />}
             {open === 'titles' && <SessionReadRowBlock />}

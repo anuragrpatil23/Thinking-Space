@@ -18,7 +18,8 @@ import {
 } from '@/services/lego_blocks/units/feedNoteBlock'
 import { feedFolderOrch } from './feedFolderOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
-import { feedAiReadAvailableOrch, feedAiReaderProviderOrch, readFeedAiReaderOrch } from '@/services/orchestrators/rssAiReadOrch'
+import { feedAiReadAvailableOrch, feedAiReaderProviderOrch } from '@/services/orchestrators/rssAiReadOrch'
+import { readFeedAiReaderBlock } from '@/services/lego_blocks/integrations/feedAiReaderSettingBlock'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import {
   ARTICLE_COMPANIES_TEXT_CHARS_BLOCK,
@@ -217,7 +218,7 @@ let naming: Promise<number> | null = null
  */
 export function nameNoteCompaniesOrch(feeds: RssFeedResultBlock[]): Promise<number> {
   if (naming) return naming
-  if (!feedAiReadAvailableOrch() || !readFeedAiReaderOrch().on) return Promise.resolve(0)
+  if (!feedAiReadAvailableOrch() || !readFeedAiReaderBlock().on) return Promise.resolve(0)
   naming = (async () => {
     await loadFeedNotesOrch()
     const waiting = new Map<string, FeedNoteBlock[]>()

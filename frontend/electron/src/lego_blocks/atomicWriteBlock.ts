@@ -126,6 +126,7 @@ async function writeAtomicBlock(
   targetFullPath: string,
   data: string | Uint8Array,
   encoding: BufferEncoding | null,
+  newFileMode?: number,
 ): Promise<void> {
   const resolvedTarget = await resolveWriteTargetBlock(targetFullPath);
   const dir = path.dirname(resolvedTarget);
@@ -143,7 +144,7 @@ async function writeAtomicBlock(
 
   let handle: fsPromises.FileHandle | null = null;
   try {
-    handle = await fsPromises.open(tempPath, 'wx');
+    handle = await fsPromises.open(tempPath, 'wx', newFileMode);
     if (typeof data === 'string') {
       await handle.writeFile(data, encoding ?? 'utf-8');
     } else {
@@ -167,13 +168,16 @@ async function writeAtomicBlock(
   await syncDirectoryBlock(dir);
 }
 
-/** Atomically write text. Replaces `fsPromises.writeFile(full, data, 'utf-8')`. */
+/** Atomically write text. Replaces `fsPromises.writeFile(full, data, 'utf-8')`.
+ *  `newFileMode` is for a file that is not there yet: it has it from its first
+ *  moment, where a chmod afterwards could find the file already taken away. */
 export async function atomicWriteFileBlock(
   targetFullPath: string,
   data: string,
   encoding: BufferEncoding = 'utf-8',
+  newFileMode?: number,
 ): Promise<void> {
-  await writeAtomicBlock(targetFullPath, data, encoding);
+  await writeAtomicBlock(targetFullPath, data, encoding, newFileMode);
 }
 
 /** Atomically write bytes. Replaces `fsPromises.writeFile(full, bytes)`. */

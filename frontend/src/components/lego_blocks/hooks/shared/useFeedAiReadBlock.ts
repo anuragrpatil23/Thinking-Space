@@ -1,9 +1,9 @@
+import { readFeedAiReaderBlock } from '@/services/lego_blocks/integrations/feedAiReaderSettingBlock'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { replaceRssItemBlock, useRssFeedsBlock } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
 import {
   feedAiReadAvailableOrch,
   feedAiUnreadItemsBlock,
-  readFeedAiReaderOrch,
   readFeedAiReadProgressOrch,
   readLastFeedAiReadOrch,
   runFeedAiNextOrch,
@@ -21,7 +21,7 @@ export function useFeedAiReadBlock() {
   const { feeds, preferences } = useRssFeedsBlock()
   const progress = useSyncExternalStore(subscribeFeedAiReadOrch, readFeedAiReadProgressOrch)
   // Settings changes notify the same subscribers; re-read them each time
-  const settings = useMemo(() => readFeedAiReaderOrch(), [progress]) // eslint-disable-line react-hooks/exhaustive-deps
+  const settings = useMemo(() => readFeedAiReaderBlock(), [progress]) // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = useMemo(() => feedAiUnreadItemsBlock(feeds).length, [feeds])
   const available = feedAiReadAvailableOrch()
   // Opening a past day asks for its topics: that is something to do

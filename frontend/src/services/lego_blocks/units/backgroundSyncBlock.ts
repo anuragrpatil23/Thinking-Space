@@ -14,7 +14,8 @@ export interface BackgroundSyncBlock {
   refresh(): Promise<unknown>
 }
 
-function switchedOff(): string[] {
+/** The ids of what fetches only while it is open. */
+export function readBackgroundSyncOffBlock(): string[] {
   try {
     const ids = JSON.parse(getStorageItem(STORAGE_KEYS.backgroundSyncOff) ?? '[]') as unknown
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
@@ -23,11 +24,13 @@ function switchedOff(): string[] {
   }
 }
 
-export const isBackgroundSyncOnBlock = (id: string): boolean => !switchedOff().includes(id)
+export const isBackgroundSyncOnBlock = (id: string): boolean => !readBackgroundSyncOffBlock().includes(id)
+
+export const writeBackgroundSyncOffBlock = (ids: string[]): void => setStorageItem(STORAGE_KEYS.backgroundSyncOff, JSON.stringify(ids))
 
 export function setBackgroundSyncOnBlock(id: string, on: boolean): void {
-  const others = switchedOff().filter(x => x !== id)
-  setStorageItem(STORAGE_KEYS.backgroundSyncOff, JSON.stringify(on ? others : [...others, id]))
+  const others = readBackgroundSyncOffBlock().filter(x => x !== id)
+  writeBackgroundSyncOffBlock(on ? others : [...others, id])
 }
 
 /** One way to get at a sync without loading its code: the id is known, the rest is fetched when wanted. */

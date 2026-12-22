@@ -31,6 +31,8 @@ import { createDrawingToolsBlock } from '../../src/services/lego_blocks/integrat
 import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
 import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
 import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
+import { isSettingsCapabilityBlock, registerSettingsToolsBlock, settingsArgsBlock } from '../../src/services/lego_blocks/units/settingsCapabilityBlock'
+import { SETTINGS_COMMAND_EXAMPLES, SETTINGS_COMMAND_FIELDS, createSettingsTools } from './settingsCommand'
 import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
 
 interface InvokePayload {
@@ -278,6 +280,7 @@ export function resolveCommandShortcut(
   if (sub >= 0) return resolveCommandShortcut(`${normalized}.${args[sub]}`, [...args.slice(sub + 1), ...args.slice(0, sub)])
   if (isDrawingCapabilityBlock(normalized) && args[0] && !args[0].startsWith('-')) return { command: normalized, args: ['--name', ...args], warnings: [] }
   if (isThreadsCapabilityBlock(normalized)) return { command: normalized, args: threadsArgsBlock(normalized, args), warnings: [] }
+  if (isSettingsCapabilityBlock(normalized)) return { command: normalized, args: settingsArgsBlock(normalized, args), warnings: [] }
 
   const taskStatusShortcut: Record<string, string> = {
     done: 'done',
@@ -743,6 +746,7 @@ export function buildCLIInvokePayload(
 const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ...DRAWING_COMMAND_EXAMPLES,
   ...THREADS_COMMAND_EXAMPLES,
+  ...SETTINGS_COMMAND_EXAMPLES,
   'read_note': [
     'thinkspc read_note --path "areas/Health/thoughts/2025-12-19.md"',
   ],
@@ -981,6 +985,7 @@ export function renderRunnerHelp(): string {
 const CAPABILITY_INPUT_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
   ...DRAWING_COMMAND_FIELDS,
   ...THREADS_COMMAND_FIELDS,
+  ...SETTINGS_COMMAND_FIELDS,
   'read_note': [{ flag: 'path', required: true }],
   'write_note': [
     { flag: 'path', required: true },
@@ -1682,8 +1687,8 @@ async function main(): Promise<void> {
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
     writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
-    // a post that was refused must not look posted to the command after it
-    if (isThreadsCapabilityBlock(resolvedCommand) && asRecord(answer)?.ok !== true) process.exitCode = 1
+    // a post or a setting that was refused must not look done to the command after it
+    if ((isThreadsCapabilityBlock(resolvedCommand) || isSettingsCapabilityBlock(resolvedCommand)) && asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
 
@@ -1719,6 +1724,10 @@ export async function runCapabilityRunnerCommand(
   }
   if (isThreadsCapabilityBlock(payload.request.capability)) {
     registerThreadsToolsBlock(createThreadsTools(path.resolve(payload.vaultRoot)))
+    return invokeCapabilityOrch(payload.request, { fs })
+  }
+  if (isSettingsCapabilityBlock(payload.request.capability)) {
+    registerSettingsToolsBlock(createSettingsTools(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
   const isWrite = capabilityRequiresVaultSync(payload.request.capability)

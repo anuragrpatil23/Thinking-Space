@@ -1,4 +1,5 @@
 import { DRAWING_CAPABILITIES_BLOCK, type DrawingCapabilityInputs, type DrawingCapabilityName, type DrawingCapabilityOutputs } from '@/services/lego_blocks/units/drawingCapabilityBlock'
+import { SETTINGS_CAPABILITIES_BLOCK, type SettingsCapabilityInputs, type SettingsCapabilityName, type SettingsCapabilityOutputs } from '@/services/lego_blocks/units/settingsCapabilityBlock'
 import { THREADS_CAPABILITIES_BLOCK, type ThreadsCapabilityInputs, type ThreadsCapabilityName, type ThreadsCapabilityOutputs } from '@/services/lego_blocks/units/threadsCapabilityBlock'
 import type { SkillCheckBlock, SkillContractBlock } from '@/services/lego_blocks/units/skillContractBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
@@ -31,6 +32,7 @@ export interface CapabilityActor {
 export type CapabilityName =
   | DrawingCapabilityName
   | ThreadsCapabilityName
+  | SettingsCapabilityName
   | 'read_note'
   | 'write_note'
   | 'patch_note_frontmatter'
@@ -86,7 +88,7 @@ export type CapabilityName =
   | 'ai_activity.chains.list'
   | 'ai_activity.session.set_project'
 
-export interface CapabilityInputMap extends DrawingCapabilityInputs, ThreadsCapabilityInputs {
+export interface CapabilityInputMap extends DrawingCapabilityInputs, SettingsCapabilityInputs, ThreadsCapabilityInputs {
   'read_note': {
     path: string
   }
@@ -417,7 +419,7 @@ export interface CapabilityInputMap extends DrawingCapabilityInputs, ThreadsCapa
   }
 }
 
-export interface CapabilityOutputMap extends DrawingCapabilityOutputs, ThreadsCapabilityOutputs {
+export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SettingsCapabilityOutputs, ThreadsCapabilityOutputs {
   'read_note': {
     path: string
     exists: boolean
@@ -686,6 +688,7 @@ export interface CapabilityDefinition {
 export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
   ...DRAWING_CAPABILITIES_BLOCK,
   ...THREADS_CAPABILITIES_BLOCK,
+  ...SETTINGS_CAPABILITIES_BLOCK,
   {
     name: 'read_note',
     description: 'Read a markdown note as structured frontmatter plus body.',

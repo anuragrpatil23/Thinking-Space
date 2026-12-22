@@ -1,4 +1,6 @@
 import './services/lego_blocks/units/promiseWithResolversPolyfillBlock'
+// Before anything that reads a setting: what an agent changed while the app was closed.
+import './services/orchestrators/pageSettingsStartOrch'
 import { installConsoleNoiseFilterBlock } from './services/lego_blocks/units/consoleNoiseFilterBlock'
 import { enforceIPhoneViewportNoZoomBlock } from './services/lego_blocks/units/iphoneViewportBlock'
 import { requestPersistentStorageBlock } from './services/lego_blocks/units/persistentStorageBlock'

@@ -1,5 +1,7 @@
+import type { SettingsQueueApiBlock } from './settingsQueueApiBlock'
+
 /** What the desktop app tells a window about the computer it runs on (main: `systemIpcBlock.ts`). */
-export interface SystemApiBlock {
+export interface SystemApiBlock extends SettingsQueueApiBlock {
   powerStateGet?(): Promise<{ onBattery: boolean; lowPowerMode: boolean; known: boolean }>
   /** The first name on the Mac's account; null when there is none. */
   accountFirstNameGet?(): Promise<string | null>

@@ -3,8 +3,8 @@ import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/us
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { type SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { sanitizeSchedulerSettingsBlock, writeSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
-import { writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
-import { setExplorerFolderColorPreferencesOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { adoptFileActivityIgnoredPathsOrch } from '@/services/orchestrators/fileActivityOrch'
+import { VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, setExplorerFolderColorPreferencesOrch, setFileActivityIgnoredPathsOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -74,33 +74,38 @@ export function useVaultUiPreferencesBlock({
   useEffect(() => {
     if (needsVaultSetup) return
     let cancelled = false
-    void loadPersonalTabNamesOrch(PERSONAL_TABS_BLOCK)
-    void readVaultUiPreferencesOrch()
-      .then((preferences) => {
-        if (cancelled) return
-        setExplorerIconStyle(preferences.explorerIconStyle)
-        setExplorerFolderColorRules(preferences.explorerFolderColorRules)
-        setExplorerSelectedColor(preferences.explorerSelectedColor)
-        // Sync scheduler tasks from vault (overrides localStorage)
-        if (preferences.schedulerTasks.length > 0) {
-          const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
-            tasks: preferences.schedulerTasks as unknown as ScheduledTaskBlock[],
-          })
-          setSchedulerSettings(vaultSchedulerSettings)
-          writeSchedulerSettingsBlock(vaultSchedulerSettings)
-        }
-        // Sync file activity ignored paths from vault
-        if (preferences.fileActivityIgnoredPaths.length > 0) {
-          writeFileActivityIgnoredPaths(preferences.fileActivityIgnoredPaths)
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          console.warn('[App] Failed to load vault UI preferences:', error)
-        }
-      })
+    const load = () => {
+      void loadPersonalTabNamesOrch(PERSONAL_TABS_BLOCK)
+      void readVaultUiPreferencesOrch()
+        .then((preferences) => {
+          if (cancelled) return
+          setExplorerIconStyle(preferences.explorerIconStyle)
+          setExplorerFolderColorRules(preferences.explorerFolderColorRules)
+          setExplorerSelectedColor(preferences.explorerSelectedColor)
+          // Sync scheduler tasks from vault (overrides localStorage)
+          if (preferences.schedulerTasks.length > 0) {
+            const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
+              tasks: preferences.schedulerTasks as unknown as ScheduledTaskBlock[],
+            })
+            setSchedulerSettings(vaultSchedulerSettings)
+            writeSchedulerSettingsBlock(vaultSchedulerSettings)
+          }
+          // Sync file activity ignored paths from vault, or to it the first time
+          const onlyHere = adoptFileActivityIgnoredPathsOrch(preferences.fileActivityIgnoredPaths)
+          if (onlyHere) void setFileActivityIgnoredPathsOrch(onlyHere).catch(error => console.warn('[App] Failed to save the files left out:', error))
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            console.warn('[App] Failed to load vault UI preferences:', error)
+          }
+        })
+    }
+    load()
+    // An agent or another device changed the file: a page that kept the old lists would save them back.
+    window.addEventListener(VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, load)
     return () => {
       cancelled = true
+      window.removeEventListener(VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, load)
     }
   }, [needsVaultSetup, setSchedulerSettings])
 

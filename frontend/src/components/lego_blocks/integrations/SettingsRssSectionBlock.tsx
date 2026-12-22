@@ -10,7 +10,8 @@ import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsPageLinkBlock, Setti
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { groupPathLabelBlock, orderGroupsBlock } from '@/services/lego_blocks/units/groupTreeBlock'
-import { addRssFeedOrch, addRssFeedGroupOrch, getRssRetentionDaysOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, setRssRetentionDaysOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
+import { addRssFeedOrch, addRssFeedGroupOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
+import { getRssRetentionDaysBlock, setRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { type RssFeedPreferencesBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { splitTagInputBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 
@@ -30,7 +31,7 @@ export function SettingsRssSectionBlock() {
   const [group, setGroup] = useState<GroupDraftBlock | null>(null)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [tagDraft, setTagDraft] = useState('')
-  const [retentionDays, setRetentionDays] = useState<number>(() => getRssRetentionDaysOrch())
+  const [retentionDays, setRetentionDays] = useState<number>(() => getRssRetentionDaysBlock())
 
   useEffect(() => { void readRssFeedPreferencesOrch().then(setPrefs) }, [])
 
@@ -121,7 +122,7 @@ export function SettingsRssSectionBlock() {
           label="Keep articles for"
           description="Anything you tagged or kept stays."
           control={(
-            <NativeSelectBlock value={retentionDays} aria-label="Keep articles for" onChange={(event) => { const days = Number(event.target.value); setRetentionDays(days); setRssRetentionDaysOrch(days) }}>
+            <NativeSelectBlock value={retentionDays} aria-label="Keep articles for" onChange={(event) => { const days = Number(event.target.value); setRetentionDays(days); setRssRetentionDaysBlock(days) }}>
               {/* A number set some other way is shown as it is, not quietly changed. */}
               {[...new Set([...RETENTION_OPTIONS, retentionDays])].sort((a, b) => a - b).map(days => <option key={days} value={days}>{days} days</option>)}
             </NativeSelectBlock>

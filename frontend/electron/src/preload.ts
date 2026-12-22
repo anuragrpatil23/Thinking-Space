@@ -518,6 +518,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Which repository that is, and what never goes there; main asks the person before opening anything up (threadsSettingsIpcBlock.ts)
   threadsSettingsRead: () => ipcRenderer.invoke('threadsSettings:read'),
   threadsSettingsSave: (next: unknown) => ipcRenderer.invoke('threadsSettings:save', next),
+  // Settings changed from outside the page by an agent of the person's (settingsQueueIpcBlock.ts): the page takes them, it cannot make one
+  settingsQueueWaiting: () => ipcRenderer.sendSync('settingsQueue:waitingSync'),
+  settingsQueueDone: (id: string, problem?: string) => ipcRenderer.invoke('settingsQueue:done', id, problem),
+  settingsQueueNow: (now: unknown) => ipcRenderer.invoke('settingsQueue:now', now),
+  onSettingsQueueChanges: (handler: (changes: unknown) => void) => {
+    const listener = (_event: unknown, changes: unknown) => handler(changes)
+    ipcRenderer.on('settingsQueue:changes', listener)
+    return () => { ipcRenderer.removeListener('settingsQueue:changes', listener) }
+  },
   // Claude Code sessions open on this Mac, and one of them on screen in iTerm: an id only, main looks up the rest (claudeSessionTabsBlock.ts)
   claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
   claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
