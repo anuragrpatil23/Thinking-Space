@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
@@ -48,6 +48,7 @@ export function useWorkspaceShellBlock({
   releaseChromeOnUnmount = true,
   hasSidebar = true,
   active = true,
+  pageWhenAddressHas,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
   route: string
@@ -65,6 +66,10 @@ export function useWorkspaceShellBlock({
   hasSidebar?: boolean
   /** False while a tab that stays mounted is behind another one: it leaves the top bar's button and the iPad's swipe alone. */
   active?: boolean
+  /** On the iPhone, an address that names this (F9's `subtab`) when the tab
+   *  first opens shows the page it names, not the list: a cold start on
+   *  `/webull?subtab=feed` is the Feed. Later visits pass `show=page`. */
+  pageWhenAddressHas?: string
 }): WorkspaceShellStateBlock {
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
@@ -109,6 +114,14 @@ export function useWorkspaceShellBlock({
     }, { replace: true })
     if (hasSidebar && isIPhoneIosSurface && !phonePickedItem) select(() => {})
   }, [showPage, active, hasSidebar, isIPhoneIosSurface, phonePickedItem, select, setSearchParams])
+  // Read once, as the tab opens: the address it was opened at
+  const [openedOnPage] = useState(() => Boolean(pageWhenAddressHas) && location.pathname === route && searchParams.has(pageWhenAddressHas as string) && !showPage)
+  const openedOnPageDone = useRef(false)
+  useEffect(() => {
+    if (!openedOnPage || openedOnPageDone.current || !active || !hasSidebar || !isIPhoneIosSurface) return
+    openedOnPageDone.current = true
+    select(() => {})
+  }, [openedOnPage, active, hasSidebar, isIPhoneIosSurface, select])
 
   const [collapsed, setCollapsed] = useState(() => readCollapsedBlock(collapsedStorage, collapsedStorageKey))
   useEffect(() => {

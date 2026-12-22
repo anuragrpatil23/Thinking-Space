@@ -20,10 +20,10 @@ vi.mock('@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock', () => (
 const { useWorkspaceShellBlock } = await import('@/components/lego_blocks/hooks/useWorkspaceShellBlock')
 
 const chrome = { id: 't', stateEvent: 's', toggleEvent: 'x', toggleHeaderEvent: 'h', dispatchState: () => {}, dispatchToggle: () => {}, dispatchToggleHeader: () => {} }
-function shellAt(address: string) {
+function shellAt(address: string, pageWhenAddressHas?: string) {
   const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
   return renderHook(() => ({
-    shell: useWorkspaceShellBlock({ route: '/webull', chrome, label: 'webull', collapsedStorageKey: 'k', collapsedStorage: 'session' }),
+    shell: useWorkspaceShellBlock({ route: '/webull', chrome, label: 'webull', collapsedStorageKey: 'k', collapsedStorage: 'session', pageWhenAddressHas }),
     search: useLocation().search,
   }), { wrapper })
 }
@@ -51,5 +51,30 @@ describe('a link that asks for the page', () => {
     const { result } = shellAt('/reading?show=page')
     await settle()
     expect(result.current.shell.phoneListMode).toBe(true)
+  })
+})
+
+// A cold start on `/webull?subtab=feed` showed F9's company list while the
+// tab's pill said Feed: the address names the page, so the iPhone opens it.
+describe('an address that names the page as the tab opens', () => {
+  it('opens that page on the iPhone, once', async () => {
+    const { result } = shellAt('/webull?subtab=feed', 'subtab')
+    await settle()
+    expect(result.current.shell.phoneDetailMode).toBe(true)
+    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(result.current.search).toBe('?subtab=feed')
+  })
+
+  it('with show=page as well, pushes only once', async () => {
+    shellAt('/webull?subtab=feed&show=page', 'subtab')
+    await settle()
+    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+  })
+
+  it('an address without it shows the list', async () => {
+    const { result } = shellAt('/webull', 'subtab')
+    await settle()
+    expect(result.current.shell.phoneListMode).toBe(true)
+    expect(env.calls).toEqual([])
   })
 })
