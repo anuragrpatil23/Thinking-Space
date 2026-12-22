@@ -233,7 +233,7 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
   const Icon = item.icon
   return (
     <PhoneListRowBlock
-      icon={Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.phoneLeading ?? item.leading}
+      icon={item.phoneLeading ?? (Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.leading)}
       label={item.detail
         ? <>{item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
         : item.label}
@@ -250,6 +250,7 @@ export function WorkspaceSidebarBlock({
   openGroupsStorageKey,
   foldGroupsEvent,
   ariaLabel,
+  header,
 }: {
   /** The tab's name: the phone list's large title. */
   title: string
@@ -260,6 +261,8 @@ export function WorkspaceSidebarBlock({
   /** A window event that folds every group, for a view that needs the room. */
   foldGroupsEvent?: string
   ariaLabel?: string
+  /** Above the sections: a search field, a card. On the phone it comes under the large title. */
+  header?: ReactNode
 }) {
   const [turnedGroups, setTurnedGroups] = useState<Set<string>>(() => readTurnedGroups(openGroupsStorageKey))
   const [drag, setDrag] = useState<{ id: string | null; over: string | null }>({ id: null, over: null })
@@ -296,6 +299,7 @@ export function WorkspaceSidebarBlock({
     return (
       <>
         <PhoneLargeTitleBlock title={title} />
+        {header}
         {sections.map((section, sectionIndex) => {
           const heading = section.phoneLabel ?? (section.label === title ? '' : section.label)
           return (
@@ -328,6 +332,7 @@ export function WorkspaceSidebarBlock({
 
   return (
     <>
+      {header}
       {sections.map((section, sectionIndex) => (
         <div key={section.id} className={cn(sectionIndex > 0 && 'mt-5')}>
           {(section.label || section.trailing) && (
