@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { groupFeedNotesByDayBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
-import { useFeedNotesBlock } from '../hooks/useFeedNotesBlock'
+import { groupFeedNotesByDayBlock } from '@/services/lego_blocks/units/feedNoteBlock'
+import { useFeedNotesBlock } from '@/components/lego_blocks/hooks/shared/useFeedNotesBlock'
 import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { FeedNotesByDayBlock } from './FeedNotesByDayBlock'
+import { FeedNotesByDayBlock } from '@/components/lego_blocks/integrations/FeedNotesByDayBlock'
 
 /** Days shown on the Overview; everything stays in Noticed and the notes file. */
 const OVERVIEW_DAYS_BLOCK = 5

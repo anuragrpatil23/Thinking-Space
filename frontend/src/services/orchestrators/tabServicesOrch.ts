@@ -1,3 +1,4 @@
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -198,10 +199,7 @@ export function tabVaultFileRouteOrch(path: string): string {
 
 /** Rows as CSV text, for a download or the clipboard. */
 export function toTabCsvOrch(header: string[], rows: Array<Array<string | number | boolean | null | undefined>>): string {
-  const cell = (value: string | number | boolean | null | undefined): string => {
-    const text = value === null || value === undefined ? '' : String(value)
-    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-  }
+  const cell = (value: string | number | boolean | null | undefined): string => csvCellBlock(value === null || value === undefined ? '' : String(value))
   return `${[header, ...rows].map(row => row.map(cell).join(',')).join('\n')}\n`
 }
 

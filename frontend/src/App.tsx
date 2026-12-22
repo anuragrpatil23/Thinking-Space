@@ -35,7 +35,7 @@ import {
   applyNavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
 import { useF9AppSyncBlock } from './personal_extension/components/lego_blocks/hooks/useF9AppSyncBlock'
-import { useAppFrontTriggerBlock } from './personal_extension/components/lego_blocks/hooks/useAppFrontTriggerBlock'
+import { useAppFrontTriggerBlock } from '@/components/lego_blocks/hooks/shared/useAppFrontTriggerBlock'
 import { privateResearchSyncDueBlock } from './personal_extension/components/lego_blocks/units/privatePersonalBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'

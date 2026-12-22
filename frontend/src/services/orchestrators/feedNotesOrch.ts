@@ -1,6 +1,6 @@
 // Reads and writes the Feed's reading notes (feedNoteBlock): questions and
 // comments typed while reading, and articles picked up by their tags. One
-// file in the execution folder, so the phone and Obsidian see the same notes.
+// file in the Feed's folder, so the phone and Obsidian see the same notes.
 // Every change touches only its own line; writes go one at a time.
 
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -15,8 +15,8 @@ import {
   replaceFeedNoteBlock,
   type FeedNoteBlock,
   type FeedNoteKindBlock,
-} from '../lego_blocks/units/feedNoteBlock'
-import { readWebullExecutionSettingsOrch } from './webullExecutionSettingsOrch'
+} from '@/services/lego_blocks/units/feedNoteBlock'
+import { feedFolderOrch } from './feedFolderOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { feedAiReadAvailableOrch, feedAiReaderProviderOrch, readFeedAiReaderOrch } from '@/services/orchestrators/rssAiReadOrch'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
@@ -46,8 +46,8 @@ export function readFeedNotesOrch(): FeedNoteBlock[] {
 }
 
 async function notesPathBlock(): Promise<string | null> {
-  const { executionFolderPath } = await readWebullExecutionSettingsOrch()
-  return executionFolderPath ? feedNotesPathBlock(executionFolderPath) : null
+  const folder = await feedFolderOrch()
+  return folder ? feedNotesPathBlock(folder) : null
 }
 
 async function readFileBlock(path: string): Promise<string | null> {
@@ -71,7 +71,7 @@ export function loadFeedNotesOrch(force = false): Promise<void> {
 function editBlock(change: (content: string | null) => string | null): Promise<void> {
   const next = queue.then(async () => {
     const path = await notesPathBlock()
-    if (!path) throw new Error('Choose the F9 folder in Settings → Webull first.')
+    if (!path) throw new Error('The Feed has no folder to keep notes in. Choose one in Settings first.')
     const current = await readFileBlock(path)
     const updated = change(current)
     if (updated === null || updated === current) return

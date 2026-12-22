@@ -2240,7 +2240,7 @@ export default function WebullWorkspaceBlock({
   useEffect(() => {
     if (!executionRoot || universeTickers.length === 0) return
     // Once the list has settled: it grows as the page's sources load, and each change would be a vault write
-    const settled = window.setTimeout(() => { void loadF9SyncEngineBlock().then(engine => engine.publishYours(universeTickers.filter((t): t is string => Boolean(t)))) }, 5000)
+    const settled = window.setTimeout(() => { void loadF9SyncEngineBlock().then(engine => engine.publishYours(universeTickers.filter((t): t is string => Boolean(t)).map(t => t.toUpperCase()))) }, 5000)
     return () => window.clearTimeout(settled)
   }, [executionRoot, universeTickers])
   const [createPositionOpen, setCreatePositionOpen] = useState(false)

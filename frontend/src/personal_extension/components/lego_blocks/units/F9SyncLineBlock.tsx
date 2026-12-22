@@ -17,14 +17,11 @@ import { SYNC_ACTION as ACTION, SyncLineBlock, syncWhenBlock as whenBlock } from
 import { SyncPanelBlock, type SyncRecentGroupBlock, type SyncRowBlock } from '@/components/lego_blocks/units/ui/SyncPanelBlock'
 import { useF9SyncBlock } from '../hooks/useF9AppSyncBlock'
 import { WebullApiAccessCheckBlock } from '../integrations/WebullApiAccessCheckBlock'
-import type {
-  F9SyncDatasetViewBlock,
-  F9SyncEngineBlock,
-  F9SyncSnapshotBlock,
-} from '@/personal_extension/services/orchestrators/f9SyncOrch'
-import type { F9SyncScopeBlock } from '@/personal_extension/services/lego_blocks/units/f9SyncPlanBlock'
+import type { F9SyncEngineBlock } from '@/personal_extension/services/orchestrators/f9SyncOrch'
+import type { SyncDatasetViewBlock, SyncSnapshotBlock } from '@/services/orchestrators/syncEngineOrch'
+import type { SyncScopeBlock } from '@/services/lego_blocks/units/syncPlanBlock'
 
-type SheetTabBlock = F9SyncScopeBlock | 'account'
+type SheetTabBlock = SyncScopeBlock | 'account'
 
 /** The Webull account's own sync, shown as the sheet's third tab. */
 export interface F9SyncAccountBlock {
@@ -39,7 +36,7 @@ export function openF9SyncPanelBlock(tab: SheetTabBlock = 'yours'): void {
   window.dispatchEvent(new CustomEvent<SheetTabBlock>(OPEN_EVENT, { detail: tab }))
 }
 
-const CADENCE: Record<F9SyncDatasetViewBlock['cadence'], string> = {
+const CADENCE: Record<SyncDatasetViewBlock['cadence'], string> = {
   daily: 'after each trading day',
   'six-hours': 'every six hours',
   weekly: 'once a week',
@@ -53,7 +50,7 @@ const companiesBlock = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'compan
  * The state of yours in one sentence, for the line and the sheet's heading, and
  * a second line for what else is going on (the market catching up, when it last synced).
  */
-function headlineBlock(snap: F9SyncSnapshotBlock): { text: string; tone: 'busy' | 'bad' | 'due' | 'good' | 'idle'; lastAt: string | null; sub: string } {
+function headlineBlock(snap: SyncSnapshotBlock): { text: string; tone: 'busy' | 'bad' | 'due' | 'good' | 'idle'; lastAt: string | null; sub: string } {
   const lastAt = snap.datasets.map(d => d.yours.lastAt).filter((x): x is string => Boolean(x)).sort().pop() ?? null
   if (snap.run && snap.left.yours > 0) return { text: 'Syncing your businesses', tone: 'busy', lastAt, sub: `${companiesBlock(snap.left.yours)} to go` }
   const sub = snap.run ? `The rest of the market is catching up in the background: ${companiesBlock(snap.left.others)} to go`
@@ -61,7 +58,7 @@ function headlineBlock(snap: F9SyncSnapshotBlock): { text: string; tone: 'busy' 
       : lastAt ? `Last synced ${whenBlock(lastAt)}. Runs by itself after each trading day.` : 'Runs by itself after each trading day'
   const failed = snap.datasets.reduce((n, d) => n + d.yours.failed, 0)
   if (failed > 0) return { text: `${failed} didn't update`, tone: 'bad', lastAt, sub }
-  const due = new Set(snap.datasets.flatMap(d => d.cells.filter(c => c.state === 'due').map(c => c.ticker))).size
+  const due = new Set(snap.datasets.flatMap(d => d.cells.filter(c => c.state === 'due').map(c => c.id))).size
   if (due > 0) return { text: lastAt ? `${companiesBlock(due)} to bring up to date` : 'Not synced yet', tone: 'due', lastAt, sub }
   return lastAt ? { text: 'Your businesses are up to date', tone: 'good', lastAt, sub } : { text: 'Nothing to sync yet', tone: 'idle', lastAt, sub }
 }
@@ -74,12 +71,12 @@ function lineTextBlock(head: ReturnType<typeof headlineBlock>): string {
 }
 
 /** One kind of data, as the sync sheet's row: for yours a mark per company, for the market a bar. */
-function datasetRowBlock(v: F9SyncDatasetViewBlock, scope: F9SyncScopeBlock, canSync: boolean, onRun: () => void): SyncRowBlock {
+function datasetRowBlock(v: SyncDatasetViewBlock, scope: SyncScopeBlock, canSync: boolean, onRun: () => void): SyncRowBlock {
   const tally = scope === 'yours' ? v.yours : v.everyone
   const failures = scope === 'yours' ? v.failures.filter(f => f.yours) : v.failures
   const waiting = scope === 'yours' ? v.waitingYours : v.waiting
   // On Yours, a company of someone else's being fetched is not this row's business
-  const mine = v.working !== null && v.cells.some(c => c.ticker === v.working)
+  const mine = v.working !== null && v.cells.some(c => c.id === v.working)
   const fetching = v.working !== null && (scope === 'everyone' || mine)
   const busy = fetching || waiting > 0
   return {
@@ -89,8 +86,8 @@ function datasetRowBlock(v: F9SyncDatasetViewBlock, scope: F9SyncScopeBlock, can
     status: fetching ? (v.working ? `Fetching ${v.working}` : 'Running') : waiting > 0 ? `${waiting} waiting` : tally.lastAt ? whenBlock(tally.lastAt) : 'Not yet',
     busy,
     spinning: fetching,
-    failures: tally.failed > 0 ? failures.map(f => ({ key: f.ticker, label: f.ticker || 'Job', error: f.error })) : [],
-    ...(scope === 'yours' ? { marks: v.cells.map(c => ({ key: c.ticker, title: c.ticker, state: c.state })) } : { share: tally }),
+    failures: tally.failed > 0 ? failures.map(f => ({ key: f.id, label: f.id || 'Job', error: f.error })) : [],
+    ...(scope === 'yours' ? { marks: v.cells.map(c => ({ key: c.id, title: c.id, state: c.state })) } : { share: tally }),
     run: {
       label: `Fetch ${v.label} now`,
       title: canSync ? `Fetch ${v.label.toLowerCase()} now, for ${scope === 'yours' ? 'your businesses' : 'the whole market'}` : 'Fetching needs the desktop app',
@@ -102,7 +99,7 @@ function datasetRowBlock(v: F9SyncDatasetViewBlock, scope: F9SyncScopeBlock, can
 
 function F9SyncSheetBlock({ engine, snap, anchor, account, tab, onTab, onClose }: {
   engine: F9SyncEngineBlock
-  snap: F9SyncSnapshotBlock
+  snap: SyncSnapshotBlock
   anchor: DOMRect
   account?: F9SyncAccountBlock
   tab: SheetTabBlock
@@ -110,7 +107,7 @@ function F9SyncSheetBlock({ engine, snap, anchor, account, tab, onTab, onClose }
   onClose: () => void
 }) {
   const head = headlineBlock(snap)
-  const scope: F9SyncScopeBlock = tab === 'everyone' ? 'everyone' : 'yours'
+  const scope: SyncScopeBlock = tab === 'everyone' ? 'everyone' : 'yours'
   const rows = snap.datasets.filter(d => d.id !== 'webull-account' && (scope === 'yours' ? d.yours.total > 0 : d.everyone.total > d.yours.total))
   const webull = snap.datasets.find(d => d.id === 'webull-account')
   const webullFailure = webull?.failures[0] ?? null
@@ -122,10 +119,10 @@ function F9SyncSheetBlock({ engine, snap, anchor, account, tab, onTab, onClose }
   const byCompany = new Map<string, { at: string; events: typeof snap.recent }>()
   for (const e of snap.recent) {
     if (scope === 'yours' && !e.yours) continue
-    const group = byCompany.get(e.ticker) ?? { at: e.at, events: [] }
+    const group = byCompany.get(e.id) ?? { at: e.at, events: [] }
     // Newest first: a later result for the same kind of data replaces the earlier one
     if (!group.events.some(x => x.dataset === e.dataset)) group.events.push(e)
-    byCompany.set(e.ticker, group)
+    byCompany.set(e.id, group)
   }
   const wordBlock = (e: (typeof snap.recent)[number]) =>
     e.state === 'failed' ? e.detail ?? 'Failed' : e.state === 'retrying' ? `Will try again${e.detail ? `: ${e.detail}` : ''}`
@@ -138,8 +135,8 @@ function F9SyncSheetBlock({ engine, snap, anchor, account, tab, onTab, onClose }
       .map(e => ({ key: e.dataset, label: labelOf(e.dataset), text: wordBlock(e), ...(e.state === 'failed' ? { tone: 'bad' as const } : e.state === 'retrying' ? { tone: 'warn' as const } : {}) })),
   }))
   const tabs: Array<WorkspaceSegmentedOptionBlock<SheetTabBlock>> = [
-    { value: 'yours', label: 'My businesses', count: snap.companies.yours },
-    { value: 'everyone', label: 'Whole market', count: snap.companies.everyone },
+    { value: 'yours', label: 'My businesses', count: snap.things.yours },
+    { value: 'everyone', label: 'Whole market', count: snap.things.everyone },
     ...(account ? [{
       value: 'account' as const,
       label: 'Webull account',
@@ -220,7 +217,7 @@ export function F9SyncLineBlock({ account }: { account?: F9SyncAccountBlock }) {
       onOpenChange={setOpen}
       action={{
         label: 'Sync mine',
-        title: snap.canSync ? `Bring your ${snap.companies.yours} businesses up to date, with a fresh quote and your Webull positions. The whole market is in the sheet.` : 'Fetching needs the desktop app',
+        title: snap.canSync ? `Bring your ${snap.things.yours} businesses up to date, with a fresh quote and your Webull positions. The whole market is in the sheet.` : 'Fetching needs the desktop app',
         disabled: !snap.canSync || (Boolean(snap.run) && snap.left.yours > 0),
         spinning: Boolean(snap.run) && snap.left.yours > 0,
         onClick: () => { void engine.syncNow('yours') },

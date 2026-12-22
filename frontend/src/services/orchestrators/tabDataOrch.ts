@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
 import {
   coerceTabFieldBlock,
@@ -402,11 +403,10 @@ function parseLog(text: string): RawLog {
   return { header, rows }
 }
 
-const csvCell = (value: string): string => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
 
 function stringifyLog(log: RawLog): string {
   return `${[log.header, ...log.rows.map(row => log.header.map(name => row[name] ?? ''))]
-    .map(row => row.map(csvCell).join(','))
+    .map(row => row.map(csvCellBlock).join(','))
     .join('\n')}\n`
 }
 

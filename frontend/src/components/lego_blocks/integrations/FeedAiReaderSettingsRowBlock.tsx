@@ -13,7 +13,7 @@ import {
 } from '@/services/orchestrators/rssAiReadOrch'
 
 /**
- * Settings → Webull: whether the AI reads the Feed. The model is Settings →
+ * A settings row: whether the AI reads the Feed. The model is Settings →
  * AI's; how far it has got shows on the Feed's Overview.
  */
 export function FeedAiReaderSettingsRowBlock() {

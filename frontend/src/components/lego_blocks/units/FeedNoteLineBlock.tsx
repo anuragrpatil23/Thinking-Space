@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { removeFeedNoteOrch, setFeedNoteDoneOrch } from '@/personal_extension/services/orchestrators/feedNotesOrch'
-import type { FeedNoteBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
+import { removeFeedNoteOrch, setFeedNoteDoneOrch } from '@/services/orchestrators/feedNotesOrch'
+import type { FeedNoteBlock } from '@/services/lego_blocks/units/feedNoteBlock'
 
 /** "Q" or "C": which kind of note, at a glance. */
 export function FeedNoteKindBadgeBlock({ kind, className }: { kind: 'question' | 'comment'; className?: string }) {

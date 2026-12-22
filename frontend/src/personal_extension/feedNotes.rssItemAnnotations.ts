@@ -4,8 +4,8 @@
 // knows nothing else about it; clicking a mark opens the article in the Feed.
 
 import { registerRssItemAnnotationProviderBlock } from '@/services/lego_blocks/units/rssItemAnnotationBlock'
-import { loadFeedNotesOrch, readFeedNotesOrch, subscribeFeedNotesOrch } from './services/orchestrators/feedNotesOrch'
-import type { FeedNoteBlock } from './services/lego_blocks/units/feedNoteBlock'
+import { loadFeedNotesOrch, readFeedNotesOrch, subscribeFeedNotesOrch } from '@/services/orchestrators/feedNotesOrch'
+import type { FeedNoteBlock } from '@/services/lego_blocks/units/feedNoteBlock'
 
 let byItem = new Map<string, { questions: number; comments: number }>()
 let indexed: FeedNoteBlock[] | null = null

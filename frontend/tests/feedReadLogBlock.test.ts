@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import type { RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
-import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '@/personal_extension/services/lego_blocks/units/feedReadLogBlock'
+import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '@/services/lego_blocks/units/feedReadLogBlock'
 
 const item = (id: string, title: string, pubDate: string, extra: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock => ({
   id, feedId: 'f', title, link: `https://example.com/${id}`, description: '', pubDate, imageUrl: null,

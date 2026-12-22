@@ -6,7 +6,7 @@ import {
   parseFeedNotesBlock,
   replaceFeedNoteBlock,
   type FeedNoteBlock,
-} from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
+} from '@/services/lego_blocks/units/feedNoteBlock'
 import { cleanArticleSummaryBlock, articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { feedArrivalsByHourBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedOverviewBlock'
 

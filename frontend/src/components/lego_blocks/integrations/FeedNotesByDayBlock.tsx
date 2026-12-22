@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { rssDayLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
-import { removeFeedNotesOrch } from '@/personal_extension/services/orchestrators/feedNotesOrch'
-import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '../units/FeedNoteLineBlock'
-import type { FeedNoteArticleBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
+import { removeFeedNotesOrch } from '@/services/orchestrators/feedNotesOrch'
+import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '@/components/lego_blocks/units/FeedNoteLineBlock'
+import type { FeedNoteArticleBlock } from '@/services/lego_blocks/units/feedNoteBlock'
 
 /**
  * What reading left behind, by day: one row per article with its tags, and

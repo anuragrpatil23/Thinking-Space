@@ -1,4 +1,4 @@
-// Write the feed's daily record (feedReadLogBlock) into F9-execution/feed/.
+// Write the feed's daily record (feedReadLogBlock) into the Feed's folder.
 //
 // Desktop only, so one device writes. Only the last week is rewritten: older
 // days are settled, and the article cache that rebuilds them expires. A day's
@@ -8,8 +8,8 @@
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { rssReaderFeedsBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { buildRssDayInboxBlock, recentRssFeedsBlock } from '@/services/lego_blocks/units/rssStoryBlock'
-import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '../lego_blocks/units/feedReadLogBlock'
-import { readWebullExecutionSettingsOrch } from './webullExecutionSettingsOrch'
+import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '@/services/lego_blocks/units/feedReadLogBlock'
+import { feedFolderOrch } from './feedFolderOrch'
 
 const REWRITE_DAYS = 7
 
@@ -20,15 +20,15 @@ export function writeFeedReadLogsOrch(feeds: RssFeedResultBlock[], preferences: 
   if (writing) return writing
   writing = (async () => {
     if (!isElectron() || !preferences || feeds.length === 0) return 0
-    const { executionFolderPath } = await readWebullExecutionSettingsOrch()
-    if (!executionFolderPath) return 0
+    const folder = await feedFolderOrch()
+    if (!folder) return 0
     const days = buildRssDayInboxBlock({ feeds: recentRssFeedsBlock(rssReaderFeedsBlock(feeds, preferences), REWRITE_DAYS + 1), configs: preferences.feeds })
       .filter(day => day.day !== 'undated')
       .slice(0, REWRITE_DAYS)
     const fs = getVaultFS()
     let written = 0
     for (const day of days) {
-      const path = feedReadLogPathBlock(executionFolderPath, day.day)
+      const path = feedReadLogPathBlock(folder, day.day)
       const next = buildFeedReadLogBlock(day)
       const current = await fs.read(path).catch(() => null)
       if (current === next) continue

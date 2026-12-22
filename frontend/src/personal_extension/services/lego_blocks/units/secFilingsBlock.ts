@@ -6,7 +6,7 @@
 // filings.csv:  date,form,report_date,accession,document,cik,items
 // (items: an 8-K's item numbers, "2.02 9.01"; files from before it was kept have none)
 
-import { csvCellBlock } from './csvLineBlock'
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 
 export interface SecFilingBlock {
   /** The day it was filed, YYYY-MM-DD */

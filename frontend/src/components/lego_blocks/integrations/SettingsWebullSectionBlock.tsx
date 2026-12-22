@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction } from 'react'
-import { FeedAiReaderSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/FeedAiReaderSettingsRowBlock'
+import { FeedAiReaderSettingsRowBlock } from '@/components/lego_blocks/integrations/FeedAiReaderSettingsRowBlock'
 import { IgnoredCompaniesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/IgnoredCompaniesSettingsRowBlock'
 import { WebullAccountNamesSettingsRowBlock } from '@/personal_extension/components/lego_blocks/integrations/WebullAccountNamesSettingsRowBlock'
 import { SIM_TAB_AVAILABLE } from '@/personal_extension/components/lego_blocks/units/privatePersonalBlock'

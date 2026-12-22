@@ -7,9 +7,10 @@
 // "Refresh everything" (the rail icon's menu) is Sync now for yours.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { REFRESH_ALL_EVENT_BLOCK } from '@/services/lego_blocks/units/refreshAllEventBlock'
-import type { F9SyncEngineBlock, F9SyncSnapshotBlock } from '@/personal_extension/services/orchestrators/f9SyncOrch'
+import type { F9SyncEngineBlock } from '@/personal_extension/services/orchestrators/f9SyncOrch'
+import type { SyncSnapshotBlock } from '@/services/orchestrators/syncEngineOrch'
 import { registerPrivateF9SyncBlock } from '../units/privatePersonalBlock'
-import { useAppFrontTriggerBlock } from './useAppFrontTriggerBlock'
+import { useAppFrontTriggerBlock } from '@/components/lego_blocks/hooks/shared/useAppFrontTriggerBlock'
 
 let engine: Promise<F9SyncEngineBlock> | null = null
 
@@ -30,10 +31,10 @@ export function loadF9SyncEngineBlock(): Promise<F9SyncEngineBlock> {
 }
 
 const noSubscribe = () => () => undefined
-const noSnapshot = (): F9SyncSnapshotBlock | null => null
+const noSnapshot = (): SyncSnapshotBlock | null => null
 
 /** The engine and its live state, for anything that shows or starts a sync; null until loaded. */
-export function useF9SyncBlock(): { engine: F9SyncEngineBlock | null; snap: F9SyncSnapshotBlock | null } {
+export function useF9SyncBlock(): { engine: F9SyncEngineBlock | null; snap: SyncSnapshotBlock | null } {
   const [loaded, setLoaded] = useState<F9SyncEngineBlock | null>(null)
   useEffect(() => {
     let live = true

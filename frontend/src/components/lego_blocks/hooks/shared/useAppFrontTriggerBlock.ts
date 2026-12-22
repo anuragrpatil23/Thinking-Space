@@ -1,6 +1,6 @@
 // Run something whenever the app comes to the front, built not to be felt: it waits until the
 // app has been in front for a few seconds and the main thread is idle, and going to the back
-// again before then cancels it. Desktop only. Shared by F9's sync and sfresearch's sync.
+// again before then cancels it. Desktop only. For syncs: what is due is fetched then, never on a timer.
 import { useEffect, useRef } from 'react'
 
 const SETTLE_MS = 4000

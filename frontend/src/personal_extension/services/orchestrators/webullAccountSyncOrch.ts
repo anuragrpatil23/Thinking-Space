@@ -5,12 +5,12 @@
 //
 // It never asks Webull for a new sign-in on its own: that sends a 2FA prompt to
 // your phone. When the sign-in has run out it stops and waits for you
-// (F9SyncNeedsYouBlock); a pull you ask for may sign in again.
+// (SyncNeedsYouBlock); a pull you ask for may sign in again.
 
 import { readWebullCredentialStatusBlock } from '../lego_blocks/units/webullConfigBlock'
 import { webullSignedInBlock } from '../lego_blocks/integrations/webullApiBlock'
 import type { SyncWebullExecutionResultBlock } from '../lego_blocks/integrations/webullExecutionStorageBlock'
-import { F9SyncNeedsYouBlock } from './f9SyncOrch'
+import { SyncNeedsYouBlock } from '@/services/orchestrators/syncEngineOrch'
 import { syncWebullExecutionFromOverallOrch } from './webullExecutionOrch'
 import { fetchWebullOverallSnapshotOrch, type WebullOverallSnapshotOrch } from './webullOverallOrch'
 
@@ -37,16 +37,16 @@ const SIGN_IN = /token|2FA|sign.?in|credential|unauthori[sz]ed|HTTP 401|HTTP 403
 /** Pull the account now. `mayAskToSignIn`: only when you asked (it can send a 2FA prompt). */
 export async function pullWebullAccountOrch(mayAskToSignIn: boolean): Promise<WebullAccountPullBlock> {
   const credentials = await readWebullCredentialStatusBlock()
-  if (!credentials.configured) throw new F9SyncNeedsYouBlock('Add your Webull app key and secret in Settings → Webull.')
+  if (!credentials.configured) throw new SyncNeedsYouBlock('Add your Webull app key and secret in Settings → Webull.')
   if (!mayAskToSignIn && !(await webullSignedInBlock())) {
-    throw new F9SyncNeedsYouBlock('Webull needs you to sign in again. Pull from Webull here and approve the prompt on your phone.')
+    throw new SyncNeedsYouBlock('Webull needs you to sign in again. Pull from Webull here and approve the prompt on your phone.')
   }
   let snapshot: WebullOverallSnapshotOrch
   try {
     snapshot = await fetchWebullOverallSnapshotOrch()
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    if (SIGN_IN.test(message)) throw new F9SyncNeedsYouBlock(message)
+    if (SIGN_IN.test(message)) throw new SyncNeedsYouBlock(message)
     throw err
   }
   let execution: SyncWebullExecutionResultBlock | null = null

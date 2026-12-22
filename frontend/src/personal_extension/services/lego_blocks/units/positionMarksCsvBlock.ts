@@ -12,7 +12,7 @@
 // by the position file's name. Those were moved here that day, so the oldest
 // rows carry that name as their position id.
 
-import { csvCellBlock } from './csvLineBlock'
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 
 export const POSITION_HISTORY_DIR_BLOCK = 'position-history'
 

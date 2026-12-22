@@ -4,7 +4,8 @@
 
 import { issueDetailBlock } from '@/services/lego_blocks/units/passQueueBlock'
 import { isOperatingCompanyBlock } from '../lego_blocks/units/f9SyncPlanBlock'
-import { F9SyncLaneStopBlock, type F9SyncEngineBlock } from './f9SyncOrch'
+import { SyncLaneStopBlock } from '@/services/orchestrators/syncEngineOrch'
+import type { F9SyncEngineBlock } from './f9SyncOrch'
 import { earningsCallsAvailableOrch, syncEarningsCallsOrch } from './webullEarningsCallsOrch'
 import { pricesAvailableOrch, syncPricesOrch } from './webullPricesOrch'
 import { pullWebullAccountOrch, webullAccountAvailableOrch } from './webullAccountSyncOrch'
@@ -68,7 +69,7 @@ export function registerF9SyncDatasetsOrch(engine: F9SyncEngineBlock): void {
     sync: async (company, { root }) => {
       const result = await syncValueLineOrch(root, company!.ticker)
       if (result.outcome === 'error') {
-        if (LIBRARY_SIGN_IN.test(result.error ?? '')) throw new F9SyncLaneStopBlock(result.error)
+        if (LIBRARY_SIGN_IN.test(result.error ?? '')) throw new SyncLaneStopBlock(result.error)
         throw new Error(result.error)
       }
       return { outcome: result.outcome, detail: issueDetailBlock(result.issueDate) }

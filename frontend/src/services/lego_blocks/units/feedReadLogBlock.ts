@@ -1,5 +1,5 @@
 // The lasting record of the feed: one small Markdown file per day in
-// F9-execution/feed/, every story that reached the inbox, whoever read it.
+// <folder>/feed/ (feedFolderOrch), every story that reached the inbox, whoever read it.
 // The article cache expires after 30 days; this does not. Kept as small as
 // possible: one line per story (time, source, linked headline, how many other
 // sources carried it, whether it was read, its tags), and a second line only
@@ -9,13 +9,13 @@ import type { RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBloc
 
 export const FEED_LOG_FOLDER_BLOCK = 'feed'
 
-export function feedReadLogPathBlock(executionRoot: string, day: string): string {
-  return `${executionRoot.replace(/\/+$/, '')}/${FEED_LOG_FOLDER_BLOCK}/${day}.md`
+export function feedReadLogPathBlock(folder: string, day: string): string {
+  return `${folder.replace(/\/+$/, '')}/${FEED_LOG_FOLDER_BLOCK}/${day}.md`
 }
 
 /** The AI's theme list for the Feed's topics, beside the day logs. */
-export function feedThemeListPathBlock(executionRoot: string): string {
-  return `${executionRoot.replace(/\/+$/, '')}/${FEED_LOG_FOLDER_BLOCK}/themes.md`
+export function feedThemeListPathBlock(folder: string): string {
+  return `${folder.replace(/\/+$/, '')}/${FEED_LOG_FOLDER_BLOCK}/themes.md`
 }
 
 function oneLineBlock(text: string): string {

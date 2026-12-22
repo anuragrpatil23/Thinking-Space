@@ -1,20 +1,34 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { createF9SyncOrch, F9SyncLaneStopBlock, F9SyncNeedsYouBlock, F9SyncNotCoveredBlock, type F9SyncDatasetBlock, type F9SyncDepsBlock } from '@/personal_extension/services/orchestrators/f9SyncOrch'
-import type { F9SyncLedgerBlock, F9SyncResultBlock } from '@/personal_extension/services/lego_blocks/units/f9SyncPlanBlock'
+import { createSyncEngineOrch, SyncLaneStopBlock, SyncNeedsYouBlock, SyncNotCoveredBlock, type SyncDatasetBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
+import type { SyncLedgerBlock, SyncResultBlock, SyncThingBlock } from '@/services/lego_blocks/units/syncPlanBlock'
+
+interface FactsBlock { type?: string }
+type CompanyBlock = SyncThingBlock<FactsBlock>
+
+/** A day that settles at 22:00 UTC on weekdays, the way a market's does. */
+const dayStart = (now: Date): Date => {
+  const at = new Date(now)
+  at.setUTCHours(22, 0, 0, 0)
+  while (at > now || at.getUTCDay() === 0 || at.getUTCDay() === 6) at.setUTCDate(at.getUTCDate() - 1)
+  return at
+}
 
 // Tuesday 2026-11-10, 5:30 PM New York
 const START = Date.parse('2026-11-10T22:30:00Z')
 
 function rig(yours = ['AAPL', 'MSFT', 'NVDA']) {
-  const vault: Record<string, F9SyncLedgerBlock> = {}
+  const vault: Record<string, SyncLedgerBlock> = {}
   const clock = { at: START }
   const pauses: number[] = []
-  const deps: F9SyncDepsBlock = {
+  const deps: SyncEngineDepsBlock<CompanyBlock, FactsBlock> = {
+    label: 'Test sync',
+    dayStart,
+    roster: async (_root, mine) => [...mine].sort().map(id => ({ id, yours: true })),
     now: () => new Date(clock.at),
     // A real turn of the event loop, so lanes interleave as they would
     sleep: (ms) => { pauses.push(ms); return new Promise(r => setTimeout(r, 0)) },
-    root: async () => '/f9',
+    root: async () => '/data',
     readLedger: async (_root, id) => ({ ...vault[id] }),
     writeLedger: async (_root, id, ledger) => { vault[id] = { ...ledger } },
     readFacts: async () => ({}),
@@ -23,7 +37,7 @@ function rig(yours = ['AAPL', 'MSFT', 'NVDA']) {
     writeYours: async () => undefined,
     tracked: async () => [],
   }
-  const engine = createF9SyncOrch(deps)
+  const engine = createSyncEngineOrch(deps)
   /** Sync now for yours, and wait for the run to close (the ledgers are written then). */
   const run = async () => {
     const closed = new Promise<void>(r => engine.onDrained(() => r()))
@@ -35,13 +49,13 @@ function rig(yours = ['AAPL', 'MSFT', 'NVDA']) {
 }
 
 /** A dataset whose sync is scripted per ticker and which records what ran together. */
-function dataset(id: string, lane: string, over: Partial<F9SyncDatasetBlock> = {}, script: (ticker: string, nth: number) => F9SyncResultBlock | Error = () => ({ outcome: 'fetched' })) {
+function dataset(id: string, lane: string, over: Partial<SyncDatasetBlock<CompanyBlock, FactsBlock>> = {}, script: (ticker: string, nth: number) => SyncResultBlock<FactsBlock> | Error = () => ({ outcome: 'fetched' })) {
   const calls: string[] = []
   const seen = new Map<string, number>()
-  const d: F9SyncDatasetBlock = {
+  const d: SyncDatasetBlock<CompanyBlock, FactsBlock> = {
     id, label: id, about: '', lane, cadence: 'daily', order: 10, covers: () => true, available: () => true,
     sync: async (company) => {
-      const ticker = company?.ticker ?? ''
+      const ticker = company?.id ?? ''
       const nth = (seen.get(ticker) ?? 0) + 1
       seen.set(ticker, nth)
       calls.push(ticker)
@@ -70,7 +84,7 @@ function mostAtOnce(match: (key: string) => boolean): number {
   return most
 }
 
-describe('the F9 sync engine', () => {
+describe('the sync engine', () => {
   it('runs one item per site and one per company at a time, with sites side by side', async () => {
     trace = []
     const { engine } = rig()
@@ -108,7 +122,7 @@ describe('the F9 sync engine', () => {
     expect(flaky.calls).toEqual(['AAPL', 'MSFT', 'NVDA', 'AAPL'])
     expect(states['prices|AAPL']).toBe('fetched')
     expect(vault.prices.AAPL.failedAt).toBeUndefined()
-    expect(engine.read().recent.some(e => e.state === 'retrying' && e.ticker === 'AAPL')).toBe(true)
+    expect(engine.read().recent.some(e => e.state === 'retrying' && e.id === 'AAPL')).toBe(true)
   })
 
   it('gives a site that is limiting requests room, then leaves its lane for the next check', async () => {
@@ -130,7 +144,7 @@ describe('the F9 sync engine', () => {
   it('stops a lane at once when a dataset says every item would fail the same way', async () => {
     trace = []
     const { engine, vault, run } = rig()
-    const library = dataset('value-line', 'library', {}, () => new F9SyncLaneStopBlock('The library login did not work'))
+    const library = dataset('value-line', 'library', {}, () => new SyncLaneStopBlock('The library login did not work'))
     engine.registerDataset(library.d)
     await run()
     expect(library.calls).toEqual(['AAPL'])
@@ -185,9 +199,9 @@ describe('the F9 sync engine', () => {
     trace = []
     const { engine, vault, run } = rig(['AAPL', 'TQQQ'])
     engine.registerDataset(dataset('prices', 'yahoo', {}, t => ({ outcome: 'fetched', facts: { type: t === 'TQQQ' ? 'fund' : 'stock' } })).d)
-    const estimates = dataset('estimates', 'other', { order: 20, needs: ['prices'], covers: c => c.facts?.type !== 'fund' }, () => new F9SyncNotCoveredBlock('No analyst revenue estimates'))
+    const estimates = dataset('estimates', 'other', { order: 20, needs: ['prices'], covers: c => c.facts?.type !== 'fund' }, () => new SyncNotCoveredBlock('No analyst revenue estimates'))
     engine.registerDataset(estimates.d)
-    const account = dataset('account', 'webull', { order: 1, job: true, covers: () => false }, () => new F9SyncNeedsYouBlock('Sign in again'))
+    const account = dataset('account', 'webull', { order: 1, job: true, covers: () => false }, () => new SyncNeedsYouBlock('Sign in again'))
     engine.registerDataset(account.d)
     await engine.syncNow('everyone')
     await run()

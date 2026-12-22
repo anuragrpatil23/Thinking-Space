@@ -1,9 +1,8 @@
-// One CSV line, read and written: the small pieces F9's data files share. A
-// whole file as rows by column name is parseCsvBlock (webullTrackRecordBlock).
+// One CSV line, read and written: the small pieces every data file shares.
 
 /** A value as a CSV cell: quoted only when it holds a comma, a quote or a line break. */
 export function csvCellBlock(value: string): string {
-  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
+  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
 }
 
 /** Splits one CSV line, honouring double quotes. */

@@ -1,5 +1,5 @@
 // F9 sync's files in the vault, under <F9-execution>/sync/:
-//   <dataset>.json  one dataset's ledger (f9SyncPlanBlock): ticker -> last sync
+//   <dataset>.json  one dataset's ledger (syncPlanBlock): ticker -> last sync
 //   yours.json      the companies in your lists, as the F9 page last saw them
 //   companies.json  what kind of thing each company is (f9SyncPlanBlock.F9SyncFactsBlock)
 // They live in the vault, not in this computer's storage, so every device
@@ -7,7 +7,8 @@
 
 import { f9CompaniesRootBlock, f9CompanyFolderBlock } from '@/personal_extension/services/lego_blocks/units/f9CompanyFolderBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import type { F9SyncFactsBlock, F9SyncLedgerBlock } from '../units/f9SyncPlanBlock'
+import type { SyncLedgerBlock } from '@/services/lego_blocks/units/syncPlanBlock'
+import type { F9SyncFactsBlock } from '../units/f9SyncPlanBlock'
 
 const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/
 const trim = (root: string) => root.replace(/\/+$/, '')
@@ -32,11 +33,11 @@ async function writeJsonBlock(root: string, name: string, value: unknown): Promi
   await fs.write(path, text)
 }
 
-export function readF9SyncLedgerBlock(root: string, dataset: string): Promise<F9SyncLedgerBlock> {
-  return readJsonBlock<F9SyncLedgerBlock>(`${syncDir(root)}/${dataset}.json`, {})
+export function readF9SyncLedgerBlock(root: string, dataset: string): Promise<SyncLedgerBlock> {
+  return readJsonBlock<SyncLedgerBlock>(`${syncDir(root)}/${dataset}.json`, {})
 }
 
-export function writeF9SyncLedgerBlock(root: string, dataset: string, ledger: F9SyncLedgerBlock): Promise<void> {
+export function writeF9SyncLedgerBlock(root: string, dataset: string, ledger: SyncLedgerBlock): Promise<void> {
   // Sorted, so two devices write the same file for the same facts
   return writeJsonBlock(root, `${dataset}.json`, Object.fromEntries(Object.entries(ledger).sort(([a], [b]) => a.localeCompare(b))))
 }

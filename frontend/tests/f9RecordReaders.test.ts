@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvCellBlock, splitCsvLineBlock } from '@/personal_extension/services/lego_blocks/units/csvLineBlock'
+import { csvCellBlock, splitCsvLineBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { parseFrontmatterBlock, readFrontmatterAndBodyBlock, splitRecordFrontmatterBlock } from '@/personal_extension/services/lego_blocks/units/recordFrontmatterBlock'
 
 // F9's shared file readers, each on the shapes its files really have. They

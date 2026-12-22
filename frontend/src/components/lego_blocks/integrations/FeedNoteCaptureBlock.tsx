@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { addFeedNoteOrch } from '@/personal_extension/services/orchestrators/feedNotesOrch'
-import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '../units/FeedNoteLineBlock'
-import type { FeedNoteKindBlock } from '@/personal_extension/services/lego_blocks/units/feedNoteBlock'
-import { useFeedNotesBlock } from '../hooks/useFeedNotesBlock'
+import { addFeedNoteOrch } from '@/services/orchestrators/feedNotesOrch'
+import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '@/components/lego_blocks/units/FeedNoteLineBlock'
+import type { FeedNoteKindBlock } from '@/services/lego_blocks/units/feedNoteBlock'
+import { useFeedNotesBlock } from '@/components/lego_blocks/hooks/shared/useFeedNotesBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/kit'
 
 type TypedKindBlock = Exclude<FeedNoteKindBlock, 'tagged'>

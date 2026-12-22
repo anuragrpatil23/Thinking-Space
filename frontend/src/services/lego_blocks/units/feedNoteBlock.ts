@@ -1,7 +1,7 @@
 // Notes made while reading the Feed: questions (Q) and comments (C) typed
 // against an article, and articles the user tagged for later (`new company`,
 // `understand more`, `interesting`, `research more`), picked up without being
-// asked. One file, <executionRoot>/feed/notes.md, one line per note, readable
+// asked. One file, <folder>/feed/notes.md, one line per note, readable
 // and editable in any Markdown app:
 //
 //   - [ ] How does nanosecond OCS fit with CPO? <!-- {"id":"…","kind":"question",…} -->
@@ -148,8 +148,8 @@ export function replaceFeedNoteBlock(content: string, id: string, next: FeedNote
     .join('\n')
 }
 
-export function feedNotesPathBlock(executionRoot: string): string {
-  return `${executionRoot.replace(/\/+$/, '')}/feed/${FEED_NOTES_FILE_BLOCK}`
+export function feedNotesPathBlock(folder: string): string {
+  return `${folder.replace(/\/+$/, '')}/feed/${FEED_NOTES_FILE_BLOCK}`
 }
 
 /** One article and everything reading left on it: its tags, questions and comments. */
