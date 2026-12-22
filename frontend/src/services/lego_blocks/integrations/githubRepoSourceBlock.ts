@@ -7,15 +7,21 @@ import {
   type GithubRepoStatusBlock,
 } from '../../../../electron/src/lego_blocks/githubRepoSourceCoreBlock'
 import { githubSourceDexieStoreBlock } from '@/services/lego_blocks/integrations/githubRepoCacheBlock'
+import {
+  clearPageGithubTokenBlock,
+  isPageGithubTokenUnmovedBlock,
+  readPageGithubTokenBlock,
+  savePageGithubTokenBlock,
+} from '@/services/lego_blocks/integrations/githubTokenStoreBlock'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { githubFolderIdBlock, githubFolderPathBlock, parseGithubRepoBlock } from '@/services/lego_blocks/units/githubRepoTreeBlock'
 import type { LinkedCodeReadKindBlock } from '@/services/lego_blocks/units/linkedCodeRulesBlock'
-import { getJsonStorageItem, getStorageItem, setJsonStorageItem, setStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
+import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Linked GitHub repos, as the renderer uses them. The reading itself is in
 // electron/src/lego_blocks/githubRepoSourceCoreBlock.ts, and who runs it
 // depends on the platform:
-//  - on the iPad the renderer runs it, with the token in this device's storage;
+//  - on the iPad the renderer runs it, with the token in the Keychain (githubTokenStoreBlock.ts);
 //  - in the desktop app the main process runs it and holds the token, and this
 //    file only passes names across. The renderer never sees the token there.
 // The list of repos is the same on both: it is kept in local storage and roams
@@ -42,7 +48,8 @@ export interface GithubLinkedSourceBlock {
   refresh(id: string): Promise<GithubRepoStatusBlock>
   status(id: string): Promise<GithubRepoStatusBlock>
   watch(id: string, onChange: () => void): () => void
-  tokenHint(): Promise<{ saved: boolean; hint: string }>
+  /** `unmoved`: still in the app's own storage, because the Keychain would not take it. */
+  tokenHint(): Promise<{ saved: boolean; hint: string; unmoved?: boolean }>
   saveToken(token: string): Promise<void>
   /** Removes the token and everything downloaded with it. The repo list stays, so a new token brings it back. */
   clearToken(): Promise<void>
@@ -78,7 +85,7 @@ function localGithubSourceBlock(): GithubLinkedSourceBlock {
   const core = createGithubRepoSourceBlock({
     fetch: (url, init) => fetch(url, init),
     store: githubSourceDexieStoreBlock,
-    token: () => getStorageItem(STORAGE_KEYS.githubSourceToken) || null,
+    token: readPageGithubTokenBlock,
     decodeBase64: base64ToBytesBlock,
     repos: readRepos,
     saveRepos,
@@ -88,18 +95,18 @@ function localGithubSourceBlock(): GithubLinkedSourceBlock {
   return {
     ...core,
     async tokenHint() {
-      const token = getStorageItem(STORAGE_KEYS.githubSourceToken) ?? ''
-      return { saved: token.length > 0, hint: token.length >= 12 ? `…${token.slice(-4)}` : '' }
+      const token = await readPageGithubTokenBlock() ?? ''
+      return { saved: token.length > 0, hint: token.length >= 12 ? `…${token.slice(-4)}` : '', unmoved: isPageGithubTokenUnmovedBlock() }
     },
     async saveToken(input) {
       const token = input.trim()
       if (token.length < 20 || token.length > 400 || !/^[\w-]+$/.test(token)) throw new Error('That does not look like a GitHub token.')
       // Kept only after GitHub accepts it; a refused one leaves the saved token as it was.
       await checkGithubTokenBlock((url, init) => fetch(url, init), token, readRepos()[0] ?? null)
-      setStorageItem(STORAGE_KEYS.githubSourceToken, token)
+      await savePageGithubTokenBlock(token)
     },
     async clearToken() {
-      setStorageItem(STORAGE_KEYS.githubSourceToken, '')
+      await clearPageGithubTokenBlock()
       await core.forgetDownloads()
     },
   }

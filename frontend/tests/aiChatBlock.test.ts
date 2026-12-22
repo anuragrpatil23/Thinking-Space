@@ -1,176 +1,91 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAiKeysBlock, type AiKeysDocBlock } from '../electron/src/lego_blocks/aiKeysCoreBlock'
+import { installLocalStorageMock } from './helpers/localStorageMock'
 
-describe('aiChatBlock native routing', () => {
+// A chat message, from sendChatBlock through the real libraries to the one address
+// it is sent to, with the key put in only where the keys are held.
+
+const SIGN_IN = { accessToken: 'codex-access-123456', refreshToken: 'codex-refresh-123456', expiresAt: '2099-01-01T00:00:00Z', accountId: 'acct-123' }
+
+async function chatOn(platform: 'electron' | 'capacitor', saved: AiKeysDocBlock, answer: { status?: number; body: string }) {
+  const sent: Array<{ url: string; headers: Record<string, string>; body: string }> = []
+  const pageFetch = vi.fn()
+  const core = createAiKeysBlock({
+    store: { read: async () => saved, write: async () => undefined },
+    fetch: async (url, init) => {
+      sent.push({ url, headers: init.headers as Record<string, string>, body: String(init.body ?? '') })
+      return new Response(answer.body, { status: answer.status ?? 200 })
+    },
+    fromPage: platform === 'capacitor',
+  })
+  vi.stubGlobal('fetch', pageFetch)
+  vi.doMock('@/services/lego_blocks/integrations/fsBlock', () => ({ isElectron: () => platform === 'electron', isCapacitorNative: () => platform === 'capacitor' }))
+  vi.doMock('@/services/lego_blocks/integrations/keychainAiKeysBlock', () => ({ createKeychainAiKeysBlock: () => core }))
+  const { request, ...rest } = core
+  const toMain: unknown[] = []
+  vi.stubGlobal('window', platform === 'electron'
+    ? { electronAPI: { isElectron: true, aiKeys: { ...rest, request: (_id: string, input: Parameters<typeof request>[0]) => { toMain.push(input); return request(input) }, cancel: async () => undefined } } }
+    : {})
+  const { sendChatBlock } = await import('@/services/lego_blocks/integrations/aiChatBlock')
+  return { sendChatBlock, sent, pageFetch, toMain }
+}
+
+const HELLO = [{ role: 'user' as const, content: 'hello' }]
+
+describe.each(['electron', 'capacitor'] as const)('aiChatBlock on %s', (platform) => {
   beforeEach(() => {
     vi.resetModules()
+    vi.unstubAllGlobals()
+    installLocalStorageMock()
   })
 
-  it('uses direct Claude call on Capacitor when manual key exists', async () => {
-    const fetchMock = vi.fn()
-    ;(globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = fetchMock as unknown as typeof fetch
-
-    vi.doMock('@/services/lego_blocks/integrations/fsBlock', () => ({
-      isElectron: () => false,
-      isCapacitorNative: () => true,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiCredentialStoreBlock', () => ({
-      getManualClaudeApiKeyBlock: () => 'claude-key',
-      getManualOpenAiApiKeyBlock: () => null,
-      getManualAzureCredentialsBlock: () => null,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiProviderBlock', () => ({
-      defaultProviderModelBlock: () => 'claude-sonnet-4-5-20250929',
-      getClaudeCredentialsBlock: async () => null,
-      getCodexCredentialsBlock: async () => null,
-      getAzureCredentialsBlock: async () => null,
-    }))
-    vi.doMock('@anthropic-ai/sdk', () => ({
-      default: class Anthropic {
-        messages = {
-          create: async () => ({
-            content: [{ type: 'text', text: 'claude-native-ok' }],
-            usage: { input_tokens: 5, output_tokens: 3 },
-          }),
-        }
-      },
-    }))
-
-    const { sendChatBlock } = await import('@/services/lego_blocks/integrations/aiChatBlock')
-    const response = await sendChatBlock('claude', [{ role: 'user', content: 'hello' }])
-
-    expect(response.provider).toBe('claude')
-    expect(response.content).toContain('claude-native-ok')
-    expect(fetchMock).not.toHaveBeenCalled()
+  it('sends Claude its key', async () => {
+    const { sendChatBlock, sent, pageFetch, toMain } = await chatOn(platform, { claude: { apiKey: 'sk-ant-key-123456' } }, {
+      body: JSON.stringify({ content: [{ type: 'text', text: 'claude-ok' }], usage: { input_tokens: 5, output_tokens: 3 } }),
+    })
+    const response = await sendChatBlock('claude', HELLO)
+    expect(response).toMatchObject({ provider: 'claude', content: 'claude-ok', total_tokens: 8 })
+    expect(sent[0].url).toBe('https://api.anthropic.com/v1/messages')
+    expect(sent[0].headers['x-api-key']).toBe('sk-ant-key-123456')
+    expect(JSON.parse(sent[0].body).messages).toEqual(HELLO)
+    expect(pageFetch).not.toHaveBeenCalled()
+    expect(JSON.stringify(toMain)).not.toContain('sk-ant')
   })
 
-  it('uses direct OpenAI call on Capacitor when manual key exists', async () => {
-    const fetchMock = vi.fn()
-    ;(globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = fetchMock as unknown as typeof fetch
-
-    vi.doMock('@/services/lego_blocks/integrations/fsBlock', () => ({
-      isElectron: () => false,
-      isCapacitorNative: () => true,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiCredentialStoreBlock', () => ({
-      getManualClaudeApiKeyBlock: () => null,
-      getManualOpenAiApiKeyBlock: () => 'openai-key',
-      getManualAzureCredentialsBlock: () => null,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiProviderBlock', () => ({
-      defaultProviderModelBlock: () => 'gpt-5.3-codex',
-      getClaudeCredentialsBlock: async () => null,
-      getCodexCredentialsBlock: async () => null,
-      getAzureCredentialsBlock: async () => null,
-    }))
-    vi.doMock('openai', () => ({
-      default: class OpenAI {
-        chat = {
-          completions: {
-            create: async () => ({
-              model: 'gpt-5.3-codex',
-              choices: [{ message: { content: 'openai-native-ok' } }],
-              usage: { prompt_tokens: 11, completion_tokens: 7, total_tokens: 18 },
-            }),
-          },
-        }
-      },
-    }))
-
-    const { sendChatBlock } = await import('@/services/lego_blocks/integrations/aiChatBlock')
-    const response = await sendChatBlock('openai-codex', [{ role: 'user', content: 'hello' }])
-
-    expect(response.provider).toBe('openai-codex')
-    expect(response.content).toContain('openai-native-ok')
-    expect(fetchMock).not.toHaveBeenCalled()
+  it('sends OpenAI its key, and says why it was refused', async () => {
+    const { sendChatBlock, sent } = await chatOn(platform, { openai: { apiKey: 'sk-openai-123456' } }, { status: 401, body: '{"error":{"message":"Incorrect API key provided"}}' })
+    await expect(sendChatBlock('openai-codex', HELLO)).rejects.toThrow('401 Incorrect API key provided')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].url).toBe('https://api.openai.com/v1/chat/completions')
   })
 
-  it('uses imported Codex OAuth credentials on Capacitor when API key is missing', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      text: async () => [
+  it('uses a Codex sign-in when there is no OpenAI key', async () => {
+    const { sendChatBlock, sent } = await chatOn(platform, { codexSignIn: SIGN_IN }, {
+      body: [
         'data: {"type":"response.output_text.delta","delta":"oauth-"}',
         'data: {"type":"response.output_text.delta","delta":"codex-ok"}',
         'data: {"type":"response.completed","response":{"model":"gpt-5.3-codex","usage":{"input_tokens":3,"output_tokens":2,"total_tokens":5}}}',
       ].join('\n'),
     })
-    ;(globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = fetchMock as unknown as typeof fetch
-
-    vi.doMock('@/services/lego_blocks/integrations/fsBlock', () => ({
-      isElectron: () => false,
-      isCapacitorNative: () => true,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiCredentialStoreBlock', () => ({
-      getManualClaudeApiKeyBlock: () => null,
-      getManualOpenAiApiKeyBlock: () => null,
-      getManualAzureCredentialsBlock: () => null,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiOauthCredentialStoreBlock', () => ({
-      getNativeClaudeOauthCredentialsBlock: () => null,
-      getNativeCodexOauthCredentialsBlock: () => ({
-        accessToken: 'codex-access',
-        refreshToken: 'codex-refresh',
-        expiresAt: '2026-02-19T00:00:00Z',
-        accountId: 'acct-123',
-      }),
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiProviderBlock', () => ({
-      defaultProviderModelBlock: () => 'gpt-5.3-codex',
-      getClaudeCredentialsBlock: async () => null,
-      getCodexCredentialsBlock: async () => null,
-      getAzureCredentialsBlock: async () => null,
-    }))
-
-    const { sendChatBlock } = await import('@/services/lego_blocks/integrations/aiChatBlock')
-    const response = await sendChatBlock('openai-codex', [{ role: 'user', content: 'hello' }])
-
-    expect(response.provider).toBe('openai-codex')
-    expect(response.content).toContain('oauth-codex-ok')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://chatgpt.com/backend-api/codex/responses')
+    const response = await sendChatBlock('openai-codex', HELLO)
+    expect(response).toMatchObject({ content: 'oauth-codex-ok', total_tokens: 5 })
+    expect(sent[0].url).toBe('https://chatgpt.com/backend-api/codex/responses')
+    expect(sent[0].headers).toMatchObject({ Authorization: `Bearer ${SIGN_IN.accessToken}`, 'ChatGPT-Account-Id': 'acct-123' })
   })
 
-  it('uses imported Codex OAuth credentials on Electron when keychain credentials are unavailable', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      text: async () => [
-        'data: {"type":"response.output_text.delta","delta":"electron-"}',
-        'data: {"type":"response.output_text.delta","delta":"oauth-ok"}',
-        'data: {"type":"response.completed","response":{"model":"gpt-5.3-codex","usage":{"input_tokens":4,"output_tokens":3,"total_tokens":7}}}',
-      ].join('\n'),
+  it('sends Azure to the endpoint kept with its key', async () => {
+    const { sendChatBlock, sent } = await chatOn(platform, { azure: { apiKey: 'azure-key-123456', endpoint: 'https://mine.openai.azure.com', deployment: 'gpt-5', apiVersion: 'v1' } }, {
+      body: '{"choices":[{"message":{"content":"azure-ok"}}]}',
     })
-    ;(globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = fetchMock as unknown as typeof fetch
+    expect((await sendChatBlock('azure-gpt', HELLO)).content).toBe('azure-ok')
+    expect(sent[0].url).toBe('https://mine.openai.azure.com/openai/deployments/gpt-5/chat/completions?api-version=v1')
+  })
 
-    vi.doMock('@/services/lego_blocks/integrations/fsBlock', () => ({
-      isElectron: () => true,
-      isCapacitorNative: () => false,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiCredentialStoreBlock', () => ({
-      getManualClaudeApiKeyBlock: () => null,
-      getManualOpenAiApiKeyBlock: () => null,
-      getManualAzureCredentialsBlock: () => null,
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiOauthCredentialStoreBlock', () => ({
-      getNativeClaudeOauthCredentialsBlock: () => null,
-      getNativeCodexOauthCredentialsBlock: () => ({
-        accessToken: 'codex-access',
-        refreshToken: 'codex-refresh',
-        expiresAt: '2026-02-19T00:00:00Z',
-        accountId: 'acct-electron',
-      }),
-    }))
-    vi.doMock('@/services/lego_blocks/integrations/aiProviderBlock', () => ({
-      defaultProviderModelBlock: () => 'gpt-5.3-codex',
-      getClaudeCredentialsBlock: async () => null,
-      getCodexCredentialsBlock: async () => null,
-      getAzureCredentialsBlock: async () => null,
-    }))
-
-    const { sendChatBlock } = await import('@/services/lego_blocks/integrations/aiChatBlock')
-    const response = await sendChatBlock('openai-codex', [{ role: 'user', content: 'hello' }])
-
-    expect(response.provider).toBe('openai-codex')
-    expect(response.content).toContain('electron-oauth-ok')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://chatgpt.com/backend-api/codex/responses')
+  it('says there are no credentials rather than sending without', async () => {
+    const { sendChatBlock, sent } = await chatOn(platform, {}, { body: '{}' })
+    await expect(sendChatBlock('claude', HELLO)).rejects.toThrow('Claude credentials not available')
+    await expect(sendChatBlock('openai-codex', HELLO)).rejects.toThrow('Codex credentials not available')
+    await expect(sendChatBlock('opensource-ai', HELLO)).rejects.toThrow('No local server')
+    expect(sent).toEqual([])
   })
 })

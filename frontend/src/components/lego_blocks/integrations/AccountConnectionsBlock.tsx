@@ -12,7 +12,7 @@ import { ConnectionRowBlock, ConnectionStatusBlock, type ConnectionStatusBlock a
 import { ConnectionMarkBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
 import { ConnectionKeySheetBlock, type KeyTestResultBlock } from '@/components/lego_blocks/integrations/ConnectionKeySheetBlock'
 import { useGoogleDocsSettingsBlock } from '@/components/lego_blocks/hooks/shared/useGoogleDocsSettingsBlock'
-import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
+import { keptHowBlock, thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import {
   clearGithubTokenOrch,
@@ -83,7 +83,7 @@ export default function AccountConnectionsBlock() {
           mark="github"
           name="GitHub"
           line={githubSaved
-            ? `Token ending …${github?.token.hint ?? ''}${repoCount ? ` · reads ${plural(repoCount, 'repo')}` : ''}`
+            ? `Token ending …${github?.token.hint ?? ''}${repoCount ? ` · reads ${plural(repoCount, 'repo')}` : ''}${github?.token.unmoved ? ' · not in the Keychain yet: it did not answer' : ''}`
             : 'A token that can read your code repos. Make one at github.com/settings/tokens'}
           status={githubStatus}
           addLabel="Add token"
@@ -116,6 +116,7 @@ export default function AccountConnectionsBlock() {
           removeWarning="Removing it also deletes what was downloaded with it. Code folders that are not on this device stop opening until you add a token again."
           savedNotice="GitHub token saved."
           keptWhere={device}
+          keptHow={github?.token.unmoved ? '' : keptHowBlock()}
           testedId="github"
           onClose={() => setOpen(null)}
         />

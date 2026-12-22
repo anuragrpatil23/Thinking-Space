@@ -1,23 +1,14 @@
 /**
- * AI provider abstraction — credential sourcing per platform.
+ * AI provider abstraction — which AIs this device has a key or a sign-in for.
  *
- * Electron: reads credentials via IPC (Keychain / az CLI).
- * Capacitor: reads locally saved API-key logins.
+ * Electron: the saved keys, and the sign-ins of Claude Code, Codex and az; main holds them all.
+ * Capacitor: the keys and sign-ins in the Keychain.
  * Web: no AI. The web app is for seeing a change, and AI runs only in the apps (the Python backend
  *   that once carried it from the browser was removed, 2026-12-18).
  */
 
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  getManualAzureCredentialsBlock,
-  getManualClaudeApiKeyBlock,
-  getManualOpenSourceAiCredentialsBlock,
-  getManualOpenAiApiKeyBlock,
-} from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
-import {
-  getNativeClaudeOauthCredentialsBlock,
-  getNativeCodexOauthCredentialsBlock,
-} from '@/services/lego_blocks/integrations/aiOauthCredentialStoreBlock'
+import { knownAiKeysBlock, readAiKeysBlock, readMachineAiSignInsBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import { aiDebugBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
 // ── Types ──
@@ -55,24 +46,6 @@ type ProviderMetadataMap = Partial<Record<AiProvider, {
   model?: string
 }>>
 
-export interface ClaudeCredentials {
-  accessToken: string
-  refreshToken: string
-  expiresAt: string
-}
-
-export interface CodexCredentials {
-  accessToken: string
-  refreshToken: string
-  expiresAt: string
-  accountId?: string
-}
-
-export interface AzureCredentials {
-  accessToken: string
-  expiresOn: string
-}
-
 export function isAiProvider(value: unknown): value is AiProvider {
   return value === 'opensource-ai'
     || value === 'claude'
@@ -108,154 +81,19 @@ function toProviderStatusRows(
   })
 }
 
-function readLocalCredentialAvailabilityBlock(): ProviderAvailabilityMap {
-  const manualOpenSourceAi = !!getManualOpenSourceAiCredentialsBlock()?.baseUrl
-  const manualClaude = !!getManualClaudeApiKeyBlock()
-  const manualCodex = !!getManualOpenAiApiKeyBlock()
-  const manualAzure = !!getManualAzureCredentialsBlock()
-  const oauthClaude = !!getNativeClaudeOauthCredentialsBlock()
-  const oauthCodex = !!getNativeCodexOauthCredentialsBlock()
-
+async function readSavedAvailabilityBlock(): Promise<ProviderAvailabilityMap> {
+  const keys = await readAiKeysBlock().catch(knownAiKeysBlock)
   return {
-    'opensource-ai': manualOpenSourceAi,
-    claude: manualClaude || oauthClaude,
-    'openai-codex': manualCodex || oauthCodex,
-    'azure-gpt': manualAzure,
+    'opensource-ai': keys.local.saved,
+    claude: keys.claude.saved || keys.claudeSignIn,
+    'openai-codex': keys.openai.saved || keys.codexSignIn,
+    'azure-gpt': keys.azure.saved,
   }
 }
 
-async function readElectronCredentialAvailabilityBlock(): Promise<ProviderAvailabilityMap> {
-  if (!isElectron()) return {}
-  const api = (
-    typeof window !== 'undefined'
-      ? window.electronAPI
-      : (globalThis as typeof globalThis & { electronAPI?: Window['electronAPI'] }).electronAPI
-  )
-  if (!api) return {}
-
-  const [claude, codex, azure] = await Promise.all([
-    api.aiGetClaudeCredentials().then(Boolean).catch(() => false),
-    api.aiGetCodexCredentials().then(Boolean).catch(() => false),
-    api.aiGetAzureCredentials().then(Boolean).catch(() => false),
-  ])
-
-  return {
-    claude,
-    'openai-codex': codex,
-    'azure-gpt': azure,
-  }
-}
-
-// ── Credential cache (Electron only) ──
-
-let _claudeCache: ClaudeCredentials | null = null
-let _codexCache: CodexCredentials | null = null
-let _azureCache: { creds: AzureCredentials; fetchedAt: number } | null = null
-
-const AZURE_CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
-const TOKEN_EXPIRY_BUFFER_MS = 60_000
-
-// ── Electron credential helpers ──
-
-function parseExpiresAt(value: string): number {
-  if (!value) return NaN
-  // Handle numeric strings (ms timestamps) that slipped through
-  if (/^\d+$/.test(value)) return Number(value)
-  return new Date(value).getTime()
-}
-
-function isTokenExpired(expiresAt: string, bufferMs = TOKEN_EXPIRY_BUFFER_MS): boolean {
-  const ts = parseExpiresAt(expiresAt)
-  // If we can't parse the expiry, assume expired to force refresh
-  if (isNaN(ts)) return true
-  return Date.now() >= ts - bufferMs
-}
-
-export async function getClaudeCredentialsBlock(): Promise<ClaudeCredentials | null> {
-  if (!isElectron()) return null
-  const api = window.electronAPI!
-
-  // Return cached if not expired
-  if (_claudeCache) {
-    if (!isTokenExpired(_claudeCache.expiresAt)) return _claudeCache
-    if (_claudeCache.refreshToken) {
-      try {
-        _claudeCache = await api.aiRefreshClaudeToken(_claudeCache.refreshToken)
-        return _claudeCache
-      } catch {
-        _claudeCache = null
-      }
-    }
-    _claudeCache = null
-  }
-
-  // Fresh read
-  const creds = await api.aiGetClaudeCredentials()
-  if (!creds) return null
-
-  // Check if token expired and needs refresh
-  if (isTokenExpired(creds.expiresAt)) {
-    if (!creds.refreshToken) return null
-    try {
-      _claudeCache = await api.aiRefreshClaudeToken(creds.refreshToken)
-      return _claudeCache
-    } catch {
-      // Token expired and refresh failed
-      return null
-    }
-  }
-
-  _claudeCache = creds
-  return creds
-}
-
-export async function getCodexCredentialsBlock(): Promise<CodexCredentials | null> {
-  if (!isElectron()) return null
-  const api = window.electronAPI!
-
-  // Return cached if not expired
-  if (_codexCache) {
-    if (!isTokenExpired(_codexCache.expiresAt)) return _codexCache
-    try {
-      _codexCache = await api.aiRefreshCodexToken(_codexCache.refreshToken)
-      return _codexCache
-    } catch {
-      _codexCache = null
-    }
-  }
-
-  // Fresh read
-  const creds = await api.aiGetCodexCredentials()
-  if (!creds) return null
-
-  // Check if token expired and needs refresh
-  if (isTokenExpired(creds.expiresAt)) {
-    try {
-      _codexCache = await api.aiRefreshCodexToken(creds.refreshToken)
-      return _codexCache
-    } catch {
-      return null
-    }
-  }
-
-  _codexCache = creds
-  return creds
-}
-
-export async function getAzureCredentialsBlock(): Promise<AzureCredentials | null> {
-  if (!isElectron()) return null
-
-  // Return cached if fresh
-  if (_azureCache && Date.now() - _azureCache.fetchedAt < AZURE_CACHE_TTL_MS) {
-    const expiresOn = new Date(_azureCache.creds.expiresOn).getTime()
-    if (Date.now() < expiresOn - 60_000) return _azureCache.creds
-  }
-
-  const creds = await window.electronAPI!.aiGetAzureCredentials()
-  if (!creds) return null
-
-  _azureCache = { creds, fetchedAt: Date.now() }
-  return creds
+async function readMachineAvailabilityBlock(): Promise<ProviderAvailabilityMap> {
+  const { claude, codex, azure } = await readMachineAiSignInsBlock()
+  return { claude, 'openai-codex': codex, 'azure-gpt': azure }
 }
 
 // ── Provider listing ──
@@ -266,8 +104,8 @@ export async function listProvidersBlock(): Promise<AiProviderStatus[]> {
     aiDebugBlock('provider_status_rows_web_none', { rows: rows.length })
     return rows
   }
-  const localAvailability = readLocalCredentialAvailabilityBlock()
-  const electronAvailability = await readElectronCredentialAvailabilityBlock()
+  const localAvailability = await readSavedAvailabilityBlock()
+  const electronAvailability = await readMachineAvailabilityBlock()
   const rows = toProviderStatusRows({
     'opensource-ai': !!localAvailability['opensource-ai'],
     claude: !!localAvailability.claude || !!electronAvailability.claude,

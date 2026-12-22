@@ -1,34 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
+import { keptHowBlock, thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import {
   clearImportedAiLoginsOrch,
-  generateDesktopAiLoginTransferCodeOrch,
+  copyDesktopAiLoginTransferCodeOrch,
   getImportedAiLoginStateOrch,
   importAiLoginTransferCodeOrch,
 } from '@/services/orchestrators/aiLoginTransferOrch'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 
-const namesOf = (state: ReturnType<typeof getImportedAiLoginStateOrch>) =>
+const namesOf = (state: Awaited<ReturnType<typeof getImportedAiLoginStateOrch>>) =>
   [state.hasClaudeOauth && 'Claude', state.hasCodexOauth && 'Codex'].filter(Boolean).join(' and ')
 
 /** Settings ▸ Accounts: the Mac's Claude and Codex sign-ins, carried to a phone by a code. The Mac copies it, the phone pastes it. */
 export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged: () => void }) {
-  const [brought, setBrought] = useState(() => namesOf(getImportedAiLoginStateOrch()))
+  const [brought, setBrought] = useState('')
   const [code, setCode] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => { void getImportedAiLoginStateOrch().then(state => setBrought(namesOf(state)), () => undefined) }, [])
 
   const device = thisDeviceLabelBlock().replace(/^This /, 'this ')
 
   const copy = async () => {
     setBusy(true)
     try {
-      await navigator.clipboard.writeText(await generateDesktopAiLoginTransferCodeOrch())
+      await copyDesktopAiLoginTransferCodeOrch()
       showTabNoticeBlock({ text: 'Code copied. Whoever has it can use your AI sign-ins, so paste it only on your own device.' })
     } catch (error) {
       showTabErrorNoticeBlock('Could not copy a code', error)
@@ -36,10 +38,10 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
       setBusy(false)
     }
   }
-  const bring = () => {
+  const bring = async () => {
     if (!code?.trim()) return
     try {
-      const names = namesOf(importAiLoginTransferCodeOrch(code.trim()))
+      const names = namesOf(await importAiLoginTransferCodeOrch(code.trim()))
       setBrought(names)
       setCode(null)
       showTabNoticeBlock({ text: names ? `Signed in to ${names}.` : 'The code held no sign-ins.' })
@@ -48,9 +50,17 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
       setRefused(error instanceof Error ? error.message : 'That code could not be read.')
     }
   }
+  const removeBrought = async () => {
+    try {
+      setBrought(namesOf(await clearImportedAiLoginsOrch()))
+      onChanged()
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not remove the sign-ins', error)
+    }
+  }
 
   return (
-    <SettingsGroupBlock footnote={`Kept on ${device} only, never in your Thinking Space folder.`}>
+    <SettingsGroupBlock footnote={`Kept on ${device} only${keptHowBlock() && `, ${keptHowBlock()}`}, never in your Thinking Space folder.`}>
       {isElectron() ? (
         <SettingsRowBlock
           label="Use these AI sign-ins on your phone"
@@ -73,7 +83,7 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
           description="Signed in with a code."
           inline
           control={(
-            <Button type="button" size="sm" variant="outline" onClick={() => { setBrought(namesOf(clearImportedAiLoginsOrch())); onChanged() }}>Remove</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => { void removeBrought() }}>Remove</Button>
           )}
         />
       )}
@@ -83,7 +93,7 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
           title="Bring AI sign-ins from your Mac"
           description="On the Mac: Settings, Accounts, Copy code. Paste it here."
           onClose={() => setCode(null)}
-          onSubmit={bring}
+          onSubmit={() => { void bring() }}
           footer={(
             <>
               <Button type="button" size="sm" variant="outline" onClick={() => setCode(null)}>Cancel</Button>
