@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { AtSign, Leaf, Mic, Plus, Sparkles } from 'lucide-react'
+import { AtSign, Leaf, Mic, Sparkles } from 'lucide-react'
 import {
+  APP_ICONS,
   Button,
   CheckboxBlock,
   ComposerActionBlock,
@@ -78,7 +79,7 @@ export default function TypeViewBlock() {
             onSend={() => { setSending(true); setTimeout(() => { setSending(false); setNote(''); showTabNoticeBlock({ text: 'Would save the note' }) }, 900) }}
             busy={sending}
             placeholder="Write a note about this plant"
-            leading={<><ComposerPillBlock icon={Leaf} label="Monstera" menu /><ComposerPillBlock icon={Sparkles} label="Ask AI" /><ComposerPillBlock icon={Plus} title="Add" /></>}
+            leading={<><ComposerPillBlock icon={Leaf} label="Monstera" menu /><ComposerPillBlock icon={Sparkles} label="Ask AI" /><ComposerPillBlock icon={APP_ICONS.add} title="Add" /></>}
             trailing={<><ComposerActionBlock icon={AtSign} label="Mention" onClick={() => {}} /><ComposerActionBlock icon={Mic} label="Dictate" onClick={() => {}} /></>}
           />
           <div className="flex flex-wrap gap-1.5">

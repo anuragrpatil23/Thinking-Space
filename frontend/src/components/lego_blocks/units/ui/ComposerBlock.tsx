@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, Loader2, type LucideIcon } from 'lucide-react'
+import { ArrowUp, ChevronDown, type LucideIcon } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
 
@@ -171,7 +172,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
                   canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
                 )}
               >
-                {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {busy && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
                 {sendLabel}
               </button>
             ) : (
@@ -187,7 +188,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
                   canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
                 )}
               >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.25} />}
+                {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.25} />}
               </button>
             ))}
           </div>
@@ -315,7 +316,7 @@ export function FieldActionBlock({ value, onChange, onAction, actionLabel, actio
           TARGET,
         )}
       >
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : ActionIcon ? <ActionIcon className="h-3.5 w-3.5" strokeWidth={2} /> : actionLabel}
+        {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : ActionIcon ? <ActionIcon className="h-3.5 w-3.5" strokeWidth={2} /> : actionLabel}
       </button>
     </div>
   )
