@@ -173,7 +173,7 @@ export interface RssFeedItemBlock {
    *  marked `textInCache: true` in its frontmatter). The reader shows that
    *  text instead of opening the link, which may need a login. */
   textInCache?: boolean
-  /** The source's own summary of the story (Webull writes one for each), not
+  /** The source's own summary of the story (some write one for each), not
    *  the AI's: shown where no AI summary has been written yet, and never
    *  counted as read by the AI. */
   sourceSummary?: string

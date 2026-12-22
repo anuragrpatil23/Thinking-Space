@@ -294,8 +294,8 @@ export function readCachedProjectTaskSourcesBlock(): Record<string, { dir: strin
  *
  *  The mission is one sentence about a project, so a copy per surface looks
  *  harmless until the copies disagree — which is what happened: the organizer
- *  header read its own from `organizer-ui-state.json` while Settings and the
- *  Webull canvas read `projects.json`, and F9 ended up with two different
+ *  header read its own from `organizer-ui-state.json` while Settings
+ *  read `projects.json`, and one project ended up with two different
  *  missions and no way to tell which one was current. One key, one mission. */
 export function setCachedProjectMissionsBlock(missions: Record<string, string>): void {
   _missionCache = missions

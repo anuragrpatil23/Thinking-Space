@@ -109,8 +109,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   ]
 }
 
-// Hand-picked leading colors — calm, cool tones first (sky blue at slot 0 so
-// F9's forced preference lands on a recognizable blue). These keep the curated
+// Hand-picked leading colors — calm, cool tones first. These keep the curated
 // feel for the first several projects; the rest of the palette is generated.
 const CURATED_RGB: ReadonlyArray<[number, number, number]> = [
   [56, 189, 248], // sky
@@ -145,13 +144,6 @@ function buildPalette(isDark: boolean): ReadonlyArray<ProjectColorEntry> {
 
 const PALETTE: ReadonlyArray<ProjectColorEntry> = buildPalette(false)
 const DARK_PALETTE: ReadonlyArray<ProjectColorEntry> = buildPalette(true)
-
-// Forced color preferences by project name. F9 → slot 0 (sky blue) per user
-// request; still overridable in Settings. Extend here for any project that
-// should own a specific color regardless of hashing.
-const PREFERRED_SLOT: Record<string, number> = {
-  F9: 0,
-}
 
 // Warm clay/terracotta — distinct from the grey empty-cell background so an
 // unknown-project day actually shows up on the heatmap (previously it blended
@@ -221,15 +213,7 @@ export function registerProjectColors(namesBusiestFirst: readonly string[]): voi
   const assignable = namesBusiestFirst.filter(
     n => !isBucketName(n) && !resolveProjectColorOverrideBlock(n),
   )
-  // Pass 1: forced preferences (e.g. F9 → blue) claim their slot first.
-  for (const name of assignable) {
-    const pref = PREFERRED_SLOT[name]
-    if (pref == null || slotByName.has(name)) continue
-    const slot = firstFreeSlot(pref, used)
-    slotByName.set(name, slot)
-    used.add(slot)
-  }
-  // Pass 2: everyone else prefers their hashed slot, probing past collisions.
+  // Each prefers its hashed slot, probing past collisions.
   for (const name of assignable) {
     if (slotByName.has(name)) continue
     const slot = firstFreeSlot(hashSlot(name), used)

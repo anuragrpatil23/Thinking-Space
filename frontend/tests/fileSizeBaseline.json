@@ -12,7 +12,7 @@
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1182,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1411,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1168,
- "src/components/orchestrators/BacklogOrch.tsx": 1813,
+ "src/components/orchestrators/BacklogOrch.tsx": 1812,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
  "src/index.css": 2864,

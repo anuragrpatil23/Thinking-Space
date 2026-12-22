@@ -38,8 +38,6 @@ export default function Settings({
         ? 'ai'
         : requestedTab === 'rss'
           ? 'rss'
-        : requestedTab === 'si_research'
-          ? 'si_research'
           : requestedTab === 'google-docs-sheets'
             ? 'google_docs_sheets'
           : requestedTab === 'explorer'

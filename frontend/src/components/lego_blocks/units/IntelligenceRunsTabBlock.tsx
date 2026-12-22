@@ -290,7 +290,7 @@ const RUN_ORIGINS: Array<RunOriginBlock & { match: (taskId: string) => boolean }
   },
   {
     id: 'feed',
-    label: 'F9 feed',
+    label: 'Feed',
     match: t => t.startsWith('article-') || t.startsWith('feed-') || t === 'story-card',
   },
   { id: 'reading', label: 'Reading', match: t => t.startsWith('reading-') },

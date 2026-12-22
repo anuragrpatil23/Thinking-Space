@@ -36,7 +36,7 @@ interface BacklogProgramRowBlockProps {
   canToggleDetails: boolean
   linksSlot?: ReactNode
   /** Rendered immediately before the program's title text — used by callers
-   * (e.g. Webull workspace) to surface a logo or other per-program marker
+   * (e.g. a personal tab) to surface a logo or other per-program marker
    * without coupling this generic row to domain-specific concepts. */
   titlePrefixSlot?: ReactNode
   rowColumns: BacklogRowColumnBlock[]

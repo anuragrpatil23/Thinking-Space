@@ -69,7 +69,7 @@ final class TopChromeState: ObservableObject {
     @Published var personalTabsPayload: String? = nil
 
     /// Route ids of the optional rail tabs this web build has (Reading,
-    /// si-research). nil until React reports — RailState then keeps showing
+    /// Reading). nil until React reports — RailState then keeps showing
     /// what the last launch reported.
     @Published var optionalNavItemIds: [String]? = nil
 

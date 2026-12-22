@@ -253,8 +253,7 @@ function isTaskLikeNode(node: Pick<NodeRecord, 'type' | 'recordKind' | 'taskStat
 type BacklogNodeStatus = NodeStatus
 export type BacklogView = 'list' | 'canvas'
 
-// Bounded canvas world for the Backlog board view. Mirrors the Webull F9
-// pattern: fixed-width content with side breathing room, mission text above,
+// Bounded canvas world for the Backlog board view. Fixed-width content with side breathing room, mission text above,
 // then stacked anchor cards (execution progress + backlog list), each with a
 // ResizeObserver-driven height that grows the world.
 const BACKLOG_CANVAS_CONTENT_WIDTH = 1400

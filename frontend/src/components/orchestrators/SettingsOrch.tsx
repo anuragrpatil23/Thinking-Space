@@ -1,7 +1,6 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -78,7 +77,7 @@ import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared
 
 // 'activity' is no longer a tab — it folded into 'ai_activity' — but it stays
 // here as the busyAction key for saving the file-activity paths.
-export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
+export type SettingsTabId = 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
 export type SettingsTabWithProfileId = SettingsTabId | 'profile' | `tab:${string}`
 
 interface SettingsOrchProps {
@@ -137,12 +136,6 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
       { id: 'web_bookmarks', label: 'Web' },
       { id: 'google_docs_sheets', label: 'Google Docs and Sheets' },
       { id: 'rss', label: 'RSS Feeds' },
-    ],
-  },
-  {
-    heading: 'Integrations',
-    items: [
-      ...(PrivateSiResearchSettingsBlock ? [{ id: 'si_research' as const, label: 'si-research' }] : []),
     ],
   },
   // Every personal tab: its folders, and its own page when its tab.tsx gives `settings`
@@ -463,9 +456,6 @@ export default function SettingsOrch({
 
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
-      {activeTab === 'si_research' && PrivateSiResearchSettingsBlock && (
-        <Suspense fallback={null}><PrivateSiResearchSettingsBlock /></Suspense>
-      )}
 
       {activeTab === 'rss' && (
         <SettingsRssSectionBlock />

@@ -11,7 +11,6 @@ import { isNativeChromeImmersedBlock, subscribeNativeChromeImmersionBlock } from
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { isPersonalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { useNativePersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/useNativePersonalTabsBlock'
-import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import { NATIVE_OPTIONAL_NAV_ITEM_IDS } from '@/components/lego_blocks/units/appShellPartsBlock'
@@ -63,10 +62,8 @@ export function useNativeChromeBridgeBlock({
   showOrganizerHeaderToggle,
   showOrganizerSidebarChromeControl,
   showSettingsSidebarChromeControl,
-  showSiResearchSidebarChromeControl,
   showThinkingSpaceHeaderToggle,
   showWorkspaceTabSidebarChromeControl,
-  siResearchSidebarChromeState,
   syncActionRunning,
   thinkingSpaceGoogleWorkspaceChromeState,
   useNativeTopChrome,
@@ -112,10 +109,8 @@ export function useNativeChromeBridgeBlock({
   showOrganizerHeaderToggle: boolean | undefined
   showOrganizerSidebarChromeControl: boolean
   showSettingsSidebarChromeControl: boolean
-  showSiResearchSidebarChromeControl: boolean
   showThinkingSpaceHeaderToggle: boolean
   showWorkspaceTabSidebarChromeControl: boolean
-  siResearchSidebarChromeState: SiResearchSidebarChromeStateBlock
   syncActionRunning: "sync" | "rebuild" | null
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   useNativeTopChrome: boolean
@@ -176,7 +171,6 @@ export function useNativeChromeBridgeBlock({
       case '/thinking-space':
       case '/new-thought':
       case '/reading':
-      case '/si-research':
       case '/settings':
         return location.pathname
       case '/textbooks':
@@ -222,14 +216,6 @@ export function useNativeChromeBridgeBlock({
         label: organizerSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
       }
     }
-    if (showSiResearchSidebarChromeControl) {
-      return {
-        kind: 'si-research-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !siResearchSidebarChromeState.collapsed,
-        label: siResearchSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
     if (showWorkspaceTabSidebarChromeControl) {
       return {
         kind: 'workspace-tab-sidebar',
@@ -271,8 +257,6 @@ export function useNativeChromeBridgeBlock({
     showGoogleWorkspaceChromeControls,
     showOrganizerSidebarChromeControl,
     showSettingsSidebarChromeControl,
-    showSiResearchSidebarChromeControl,
-    siResearchSidebarChromeState.collapsed,
     showWorkspaceTabSidebarChromeControl,
     workspaceTabSidebarChromeState.collapsed,
     settingsSidebarChromeState.collapsed,
@@ -315,7 +299,6 @@ export function useNativeChromeBridgeBlock({
       case '/vault-graph':
       case '/reading':
       case '/textbooks':
-      case '/si-research':
         navigate(resolveWorkspaceNavigationRoute(navItemId))
         return
       case 'search':
@@ -337,9 +320,6 @@ export function useNativeChromeBridgeBlock({
         return
       case 'organizer-sidebar':
         organizerSidebarChromeBlock.dispatchToggle()
-        return
-      case 'si-research-sidebar':
-        siResearchSidebarChromeBlock.dispatchToggle()
         return
       case 'workspace-tab-sidebar':
         workspaceTabSidebarChromeBlock.dispatchToggle()

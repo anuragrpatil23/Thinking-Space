@@ -10,7 +10,7 @@ import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTa
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
-import { PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
@@ -173,7 +173,6 @@ export default function AppRoutesBlock({
             {PERSONAL_TABS_BLOCK.filter(tab => !tab.keepMounted).map(tab => (
               <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabHostBlock tab={tab} /></div>} />
             ))}
-            {PrivateSiResearchBlock && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchBlock /></div>} />}
             <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
             <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
             <Route path="/board" element={<HomeSection section="board" />} />

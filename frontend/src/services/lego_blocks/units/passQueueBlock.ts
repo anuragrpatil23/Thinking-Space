@@ -1,4 +1,4 @@
-// Where each company stands in a fetch pass (Value Line, earnings calls):
+// Where each thing stands in a fetch pass:
 // waiting, being fetched, or what came of it. The pass keeps the list as it
 // goes, so Feed → Sources can show the queue live, and saves it with the last
 // pass, so what happened stays readable afterwards.

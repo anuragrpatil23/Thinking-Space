@@ -51,7 +51,7 @@ const SYSTEM_PROMPT = [
   '',
   'Naming themes:',
   '  - 2-5 words. No dates. No punctuation-heavy titles.',
-  '  - Name the workstream, not the session ("Webull work", "AMD study",',
+  '  - Name the workstream, not the session ("Billing work", "Thesis study",',
   '    "auth pipeline overhaul" — NOT "logo fix", "credential decryption").',
   '  - Sessions that touch the same product/file/company almost always',
   '    belong together, even when session titles use different words.',

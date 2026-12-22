@@ -143,13 +143,13 @@ class MutableVaultFS implements VaultFS {
 describe('todoScannerBlock (VaultFS abstraction)', () => {
   it('creates new todo files with YAML frontmatter metadata', async () => {
     const fs = new MutableVaultFS()
-    const result = await createTodo(fs, 'acceleration_core/Webull/todos', '2026-02-15', ['First task', 'Second task'])
+    const result = await createTodo(fs, 'projects/alpha/todos', '2026-02-15', ['First task', 'Second task'])
 
-    expect(result.output_path).toBe('acceleration_core/Webull/todos/2026-02-15.md')
+    expect(result.output_path).toBe('projects/alpha/todos/2026-02-15.md')
     expect(result.items_added).toBe(2)
     expect(result.appended).toBe(false)
 
-    const content = await fs.read('acceleration_core/Webull/todos/2026-02-15.md')
+    const content = await fs.read('projects/alpha/todos/2026-02-15.md')
     const note = parseNote(content)
     expect(note).not.toBeNull()
     expect(note!.frontmatter.type).toBe('thought')

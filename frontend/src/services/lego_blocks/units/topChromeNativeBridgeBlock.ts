@@ -48,7 +48,7 @@ export interface TopChromeStateBlock {
   canGitCommit?: boolean
   canGitPush?: boolean
   /** Comma-joined route ids of the optional rail tabs this build has (the
-   *  private folder's Textbooks and si-research). The native rail lists them
+   *  private folder's Reading). The native rail lists them
    *  only when named here; an empty string means the build has none. */
   optionalNavItemIds?: string
   /** The person's own tabs, in rail order. The native rail keeps the last list it was given, so its rows are there at launch. */

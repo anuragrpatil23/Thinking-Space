@@ -24,4 +24,4 @@ Both came out of the owner's F9 tab when its code moved to a private repository 
 - **A tab** declares a sync with `defineTabSyncOrch` (`tabSyncOrch.ts`, in the kit) and gets the records, the line, the sheet and the switch. How: [KIT.md](../../personal-tabs/KIT.md#data-the-tab-fetches-by-itself).
 - **Something larger** makes its own engine with `createSyncEngineOrch`, when its things or its day are its own, and draws it with `SyncEngineLineBlock`. The owner's F9 does.
 - `syncEngineViewBlock` turns an engine's state into sentences and rows, for both. A sentence that is wrong is fixed there, once.
-- **Syncing while a tab is closed** (`BackgroundSyncBlock`): each tab with `sync` in its `tab.tsx`, and each `*.backgroundSync.ts` file in the private folder, loaded only when the app comes to the front. The switch (`backgroundSyncBlock`) is kept per device. Off, a tab still syncs while it is open.
+- **Syncing while a tab is closed** (`BackgroundSyncBlock`): each tab with `sync` in its `tab.tsx`, loaded only when the app comes to the front. The switch (`backgroundSyncBlock`) is kept per device. Off, a tab still syncs while it is open.

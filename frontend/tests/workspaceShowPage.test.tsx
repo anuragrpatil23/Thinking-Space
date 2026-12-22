@@ -23,7 +23,7 @@ const chrome = { id: 't', stateEvent: 's', toggleEvent: 'x', toggleHeaderEvent: 
 function shellAt(address: string) {
   const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
   return renderHook(() => ({
-    shell: useWorkspaceShellBlock({ route: '/webull', chrome, label: 'webull', collapsedStorageKey: 'k', collapsedStorage: 'session' }),
+    shell: useWorkspaceShellBlock({ route: '/sample', chrome, label: 'sample', collapsedStorageKey: 'k', collapsedStorage: 'session' }),
     search: useLocation().search,
   }), { wrapper })
 }
@@ -33,15 +33,15 @@ beforeEach(() => { env.surface = 'capacitor-ios'; env.calls = [] })
 
 describe('a link that asks for the page', () => {
   it('opens the page on the iPhone, and leaves the address without the ask', async () => {
-    const { result } = shellAt('/webull?subtab=feed&show=page')
+    const { result } = shellAt('/sample?subtab=feed&show=page')
     await settle()
     expect(result.current.shell.phoneDetailMode).toBe(true)
-    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(env.calls).toEqual(['stack /sample', 'push /sample'])
     expect(result.current.search).toBe('?subtab=feed')
   })
 
   it('without it, the iPhone shows the list as before', async () => {
-    const { result } = shellAt('/webull?subtab=feed')
+    const { result } = shellAt('/sample?subtab=feed')
     await settle()
     expect(result.current.shell.phoneListMode).toBe(true)
     expect(env.calls).toEqual([])

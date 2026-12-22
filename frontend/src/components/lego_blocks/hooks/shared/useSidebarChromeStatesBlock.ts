@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useChromeStateEventBlock } from '@/components/lego_blocks/hooks/shared/useChromeStateEventBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
-import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
@@ -26,11 +25,6 @@ export function useSidebarChromeStatesBlock() {
     label: 'Organizer',
     headerVisible: true,
     showHeaderToggle: false,
-  })
-  const [siResearchSidebarChromeState, setSiResearchSidebarChromeState] = useState<SiResearchSidebarChromeStateBlock>({
-    enabled: false,
-    collapsed: false,
-    label: 'si-research',
   })
   const [workspaceTabSidebarChromeState, setWorkspaceTabSidebarChromeState] = useState<WorkspaceTabSidebarChromeStateBlock>({
     enabled: false,
@@ -73,17 +67,6 @@ export function useSidebarChromeStatesBlock() {
         label: typeof detail.label === 'string' ? detail.label : 'Organizer',
         headerVisible: detail.headerVisible !== false,
         showHeaderToggle: Boolean(detail.showHeaderToggle),
-      })
-    },
-  )
-
-  useChromeStateEventBlock<SiResearchSidebarChromeStateBlock>(
-    siResearchSidebarChromeBlock.stateEvent,
-    (detail) => {
-      setSiResearchSidebarChromeState({
-        enabled: Boolean(detail.enabled),
-        collapsed: Boolean(detail.collapsed),
-        label: typeof detail.label === 'string' ? detail.label : 'si-research',
       })
     },
   )
@@ -131,5 +114,5 @@ export function useSidebarChromeStatesBlock() {
     },
   )
 
-  return { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState }
+  return { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState }
 }
