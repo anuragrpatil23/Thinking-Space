@@ -15,7 +15,7 @@ export type ExampleFilesBlock = (today: string) => ExampleFileBlock[]
 export interface ExampleTabBlock {
   /** One line on whom it is for and what it does for them, for its card. */
   who: string
-  /** The vault folder its files go in: always inside `Examples/`, so whose they are is plain. */
+  /** The vault folder its files go in: always inside `Example-tabs/`, so whose they are is plain. */
   folder: string
   /** `() => import('./exampleFilesBlock')`: a file whose default export makes the files. */
   files: () => Promise<{ default: ExampleFilesBlock }>

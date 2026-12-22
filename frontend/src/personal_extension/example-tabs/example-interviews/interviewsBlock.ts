@@ -2,7 +2,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 
 // What is kept, and where:
 //
-//   Examples/Interviews/
+//   Example-tabs/Interviews/
 //     interviews/p07.md    one note per person: who they are (never a name), and the transcript as its text
 //     themes/….md          one note per theme: its colour, and what belongs in it
 //     passages.csv         a line per marked passage: whose, which theme, the words themselves
@@ -13,7 +13,7 @@ import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBloc
 // transcript does not move every mark below it. It never points at a line number.
 
 export const TAB = 'example-interviews'
-export const FOLDER = 'Examples/Interviews'
+export const FOLDER = 'Example-tabs/Interviews'
 
 /** `withdrawn`: asked to be left out, still in. `out`: in no page and no count. */
 export const CONSENTS = ['given', 'withdrawn', 'out'] as const

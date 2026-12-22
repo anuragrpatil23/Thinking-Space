@@ -6,7 +6,7 @@ import { toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 // Trying an example tab, and taking it away again.
 //
-// `Try it` writes the example's made-up files into its own folder (`Examples/Interviews`) and keeps
+// `Try it` writes the example's made-up files into its own folder (`Example-tabs/Interviews`) and keeps
 // a list of them there, each with its fingerprint. Taking it away looks each one up: a file still
 // exactly as it was written may be deleted, once the person has said so; one that changed since,
 // or that they added, is theirs and stays (docs/contracts/DURABILITY.md, no silent deletes).
@@ -40,7 +40,7 @@ export function exampleFileBytesOrch(file: ExampleFileBlock): Uint8Array {
 
 /** Only inside the example's own folder, whatever its files say. */
 function placeOf(example: ExampleTabBlock, path: string): string {
-  if (!/^Examples\/[^/]+$/.test(example.folder) || path.startsWith('/') || path.split('/').some(part => !part || part.startsWith('.')) || path === EXAMPLE_LIST_NAME_ORCH) {
+  if (!/^Example-tabs\/[^/]+$/.test(example.folder) || path.startsWith('/') || path.split('/').some(part => !part || part.startsWith('.')) || path === EXAMPLE_LIST_NAME_ORCH) {
     throw new Error(`"${path}" is not a place for an example's file.`)
   }
   return `${example.folder}/${path}`

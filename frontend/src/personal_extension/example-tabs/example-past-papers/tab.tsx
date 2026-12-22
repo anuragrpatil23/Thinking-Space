@@ -11,8 +11,8 @@ export default definePersonalTabBlock({
   order: 902,
   example: {
     who: 'For a student with exams coming. It cuts old papers into questions, keeps every try, and says what to do tonight for the most marks.',
-    folder: 'Examples/Past papers',
+    folder: 'Example-tabs/Past papers',
     files: () => import('./exampleFilesBlock'),
   },
-  dataFolders: [{ path: 'Examples/Past papers', indexed: false }],
+  dataFolders: [{ path: 'Example-tabs/Past papers', indexed: false }],
 })
