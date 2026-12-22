@@ -12,9 +12,7 @@ import type { DrawingModelPart } from './drawingModelEntryBlock'
 import { createDrawingAnswersBlock } from '../units/drawingAnswersBlock'
 import { createDrawingDetailsPanelBlock, type DrawingDetailsHandshake } from '../units/drawingKitDetailsBlock'
 import type { DrawingTransformerPart } from './drawingTransformerEntryBlock'
-import { createDrawingComponentRegistryBlock, type DrawingComponentFn, type DrawingComponentRegistry } from '../units/drawingKitComponentsBlock'
-
-let registry: DrawingComponentRegistry
+import { createDrawingComponentRegistryBlock, type DrawingComponentFn } from '../units/drawingKitComponentsBlock'
 
 const transformerPart = (): DrawingTransformerPart => {
   const part = (window as unknown as { __thinkspcDrawingTransformer?: DrawingTransformerPart }).__thinkspcDrawingTransformer
@@ -68,7 +66,8 @@ const kit = {
   /** The components this page holds, as name@version. */
   components: () => registry.components(),
 }
-registry = createDrawingComponentRegistryBlock(kit)
+// made after the kit, so its list of core calls is the kit's own
+const registry = createDrawingComponentRegistryBlock(kit)
 
 export type DrawingKit = typeof kit
 ;(window as unknown as { kit: DrawingKit }).kit = kit
