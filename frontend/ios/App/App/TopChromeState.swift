@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import SwiftUI
 import CoreGraphics
 import UIKit
 
@@ -23,6 +24,12 @@ final class TopChromeState: ObservableObject {
     /// strip up there (New Note). The scrim keeps the clock legible over
     /// content scrolling beneath it; over opaque paper it is just a smudge.
     @Published var isTopScrimHidden: Bool = false
+    /// The theme's page colour, from the web (`topScrimColor`, checked as
+    /// `#rrggbb` in TopChromePlugin). The veil paints it under its material:
+    /// a native blur cannot read the web page, so without it the veil showed
+    /// the material's own grey, a light strip over dark pages. nil = not
+    /// reported yet, the bare material as before.
+    @Published var topScrimColor: Color? = nil
     @Published var isBottomBarCollapsed: Bool = false
     @Published var showSearch: Bool = true
     @Published var showTools: Bool = true
