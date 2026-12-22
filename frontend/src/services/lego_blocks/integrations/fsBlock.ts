@@ -14,7 +14,7 @@ import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncB
 import type { SystemApiBlock } from '@/services/lego_blocks/units/systemApiBlock'
 import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
-import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionsApiBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -143,7 +143,7 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 /** A linked GitHub repo as the desktop's main process is told of it: names only, never an address. */
 interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string }
 
-interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiBlock {
+interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiBlock, ClaudeSessionsApiBlock {
   isElectron: true
   windowGetContext?(): {
     browserWindowId: number | null
@@ -194,8 +194,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
     dryRun?: boolean
   }): Promise<unknown>
   selectVaultFolder(): Promise<string | null>
-  claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
-  claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretSave?(tab: string, name: string, value: string, host: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretClear?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>

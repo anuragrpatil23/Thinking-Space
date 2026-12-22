@@ -9,7 +9,7 @@ import {
   type CapabilityOutputMap,
 } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
-import { isDrawingCapabilityBlock, runDrawingCapabilityBlock } from '@/services/lego_blocks/units/drawingCapabilityBlock'
+import { isCommandLineCapabilityBlock, runCommandLineCapabilityBlock } from '@/services/lego_blocks/units/commandLineCapabilityBlock'
 import { ALLOWED_RECORD_KINDS, NODE_TYPES, type NodeType, type YAMLCommentEntry } from '@/services/lego_blocks/units/yamlNoteBlock'
 import {
   deriveEpicStatusFromTaskStatuses,
@@ -391,7 +391,7 @@ async function executeCapability<Name extends CapabilityName>(
   input: CapabilityInputMap[Name],
   fs?: VaultFS,
 ): Promise<CapabilityOutputMap[Name]> {
-  if (isDrawingCapabilityBlock(capability)) return await runDrawingCapabilityBlock(capability, input) as CapabilityOutputMap[Name]
+  if (isCommandLineCapabilityBlock(capability)) return await runCommandLineCapabilityBlock(capability, input) as CapabilityOutputMap[Name]
   switch (capability) {
     case 'read_note': {
       const payload = input as CapabilityInputMap['read_note']

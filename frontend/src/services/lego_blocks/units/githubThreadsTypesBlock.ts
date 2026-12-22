@@ -1,4 +1,6 @@
-// What the desktop app answers about the person's own `threads` repository.
+import type { ThreadsSettingsApiBlock } from './threadsSettingsBlock'
+
+// What the desktop app answers about the person's own threads repository.
 // The same shapes as electron/src/lego_blocks/githubThreadsBlock.ts, which makes
 // the requests: change both together.
 
@@ -24,7 +26,7 @@ export interface GithubThreadsStateBlock { revision: number; issues: GithubThrea
 export type GithubThreadsAnswerBlock<T> = { ok: true; value: T } | { ok: false; problem: GithubThreadsProblemBlock; message: string }
 
 /** The doors to it on `window.electronAPI`; absent outside the desktop app. */
-export interface GithubThreadsApiBlock {
+export interface GithubThreadsApiBlock extends ThreadsSettingsApiBlock {
   githubThreadsKnown?(): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock | null>>
   githubThreadsLook?(has: number, isWhole: boolean): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock>>
   githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>

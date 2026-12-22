@@ -13,11 +13,13 @@
 // new topic is moved into place just after it is made), so a look also asks for
 // every issue's place, labels and state, which is little.
 //
-// The repository is never named by the caller. It is the one called `threads`
-// that belongs to the token's own account, as GitHub answers it, so no caller
-// can point this at another repository the token happens to reach. It must be
-// private: someone can own a public repository that happens to be called
-// `threads`, and these are conversations. The caller passes numbers and words,
+// The repository is never named by the caller. It is the one the person chose in
+// Settings, which main asks them about in its own window before keeping it
+// (threadsSettingsIpcBlock.ts); until they choose, it is the one called
+// `threads` that belongs to the token's own account, as GitHub answers it. So
+// no caller can point this at another repository the token happens to reach. It
+// must be private: a repository of that name can be public, and these are
+// conversations. The caller passes numbers and words,
 // each checked; never an address, a header or a token.
 
 import { createHash } from 'crypto';
@@ -63,18 +65,23 @@ export interface GithubThreadsCopyStoreBlock {
   drop: () => Promise<void>;
 }
 
-const IN_REPO = (asked: string) => `viewer { login repository(name: "${REPO}", followRenames: false) { isPrivate ${asked} } }`;
+type ChosenRepo = { owner: string; name: string } | null;
+/** Every question is asked inside the one repository. Its two names were checked before they got here (threadsRepoBlock). */
+const inRepo = (repo: ChosenRepo) => (asked: string) => (repo
+  ? `viewer { login } repository(owner: "${repo.owner}", name: "${repo.name}", followRenames: false) { isPrivate ${asked} }`
+  : `viewer { login repository(name: "${REPO}", followRenames: false) { isPrivate ${asked} } }`);
+type Question = (within: ReturnType<typeof inRepo>) => string;
 const ISSUE = `number title body state createdAt updatedAt parent { number }
   labels(first: 10) { nodes { name } }
   comments(last: 100) { totalCount nodes { id body createdAt } }`;
 
-const WHO_QUERY = `query { ${IN_REPO('')} }`;
-const ALL_QUERY = `query($after: String) { ${IN_REPO(`
+const WHO_QUERY: Question = within => `query { ${within('')} }`;
+const ALL_QUERY: Question = within => `query($after: String) { ${within(`
   issues(first: ${PAGE_SIZE}, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
     pageInfo { hasNextPage endCursor } nodes { ${ISSUE} }
   }`)} }`;
 /** What changed, and where each of the newest issues is now. */
-const NEWS_QUERY = `query($since: DateTime!) { ${IN_REPO(`
+const NEWS_QUERY: Question = within => `query($since: DateTime!) { ${within(`
   issues(first: 50, filterBy: { since: $since }, orderBy: { field: UPDATED_AT, direction: ASC }) {
     pageInfo { hasNextPage endCursor } nodes { ${ISSUE} }
   }
@@ -89,7 +96,7 @@ interface IssueNode extends PlaceNode {
 }
 interface IssuesPage { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: Array<IssueNode | null> }
 interface Repository { isPrivate: boolean; issues: IssuesPage; places: { totalCount: number; nodes: Array<PlaceNode | null> } }
-interface Answer { data?: null | { viewer?: null | { login: string; repository: null | Repository } } }
+interface Answer { data?: null | { viewer?: null | { login: string; repository?: null | Repository }; repository?: null | Repository } }
 
 const present = <T>(entry: T | null): entry is T => entry !== null;
 
@@ -131,19 +138,26 @@ export function createGithubThreadsBlock(deps: {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   token: () => Promise<string | null>;
   copy: GithubThreadsCopyStoreBlock;
+  /** The repository chosen in Settings; null for the token's own `threads`. */
+  repo?: () => ChosenRepo;
 }) {
-  /** Whose `threads` it is, learnt from GitHub with the token in use; asked again when the token changes. */
-  let owner: { token: string; login: string } | null = null;
+  const chosen = (): ChosenRepo => deps.repo?.() ?? null;
+  const called = (): string => { const repo = chosen(); return repo ? `${repo.owner}/${repo.name}` : REPO; };
+  /** Where the threads are, learnt from GitHub with the token in use; asked again when the token or the choice changes. */
+  let owner: { token: string; home: string } | null = null;
   /** What was read last, with the token it was read with. */
   let known: { token: string; since: string; issues: GithubThreadIssueBlock[] } | null = null;
   /** Goes up whenever `known` changes, and never down, so a page can say which state it has. */
   let revision = 0;
   /** Counts what was written here: an answer asked for before a write does not have it, and is not used. */
   let writes = 0;
+  /** The repository everything here is about. */
+  let place: string | null = null;
   /** One look at a time; the next waits for it. */
   let looking: Promise<unknown> = Promise.resolve();
 
-  const accountOf = (token: string) => createHash('sha256').update(token).digest('hex');
+  /** Stands for the token and the repository, so that what was read with another of either is never shown. */
+  const accountOf = (token: string) => createHash('sha256').update(chosen() ? `${token} ${called()}` : token).digest('hex');
 
   function keep(next: NonNullable<typeof known>): void {
     const isNew = !known || known.token !== next.token || !isSame(known.issues, next.issues);
@@ -201,8 +215,8 @@ export function createGithubThreadsBlock(deps: {
     if (response.status === 410 || (response.status === 404 && method === 'GET')) throw new Problem('failed', 'That topic is no longer on GitHub.');
     if (response.status === 403 || response.status === 404) {
       throw path === 'graphql'
-        ? new Problem('no-access', `The saved token cannot see your ${REPO} repository.`)
-        : new Problem('read-only', `The saved token can read your ${REPO} repository but not post in it.`);
+        ? new Problem('no-access', `The saved token cannot see your ${called()} repository.`)
+        : new Problem('read-only', `The saved token can read your ${called()} repository but not post in it.`);
     }
     if (response.status === 422 && path.endsWith('/sub_issues')) throw new Problem('failed', 'GitHub would not put it there. Topics can sit at most eight levels deep, and never inside themselves.');
     if (!response.ok) throw new Problem('failed', `GitHub answered ${response.status}. Try again in a moment.`);
@@ -213,22 +227,27 @@ export function createGithubThreadsBlock(deps: {
   async function savedToken(): Promise<string> {
     const token = await deps.token();
     if (!token) throw new Problem('no-token', 'No GitHub token is saved.');
+    // The choice can change under a running app: what was read elsewhere goes, and nothing is written there.
+    if (place !== called()) { if (place !== null) await forget(); place = called(); }
     return token;
   }
 
   /** One of the fixed questions above. Nothing in the answer is used before the repository is known to be the person's own and private. */
-  async function read(token: string, query: string, variables: Record<string, string | null> = {}): Promise<{ login: string; repository: Repository }> {
-    const answer = await ask(token, 'POST', 'graphql', { query, variables }) as Answer;
+  async function read(token: string, question: Question, variables: Record<string, string | null> = {}): Promise<{ home: string; repository: Repository }> {
+    const repo = chosen();
+    const answer = await ask(token, 'POST', 'graphql', { query: question(inRepo(repo)), variables }) as Answer;
     const viewer = answer.data?.viewer;
     // No account in the answer means GitHub could not answer, not that the token lacks something.
     if (!viewer) throw new Problem('failed', 'GitHub could not answer. Try again in a moment.');
-    if (!viewer.repository) throw new Problem('no-access', `The saved token cannot see your ${REPO} repository.`);
+    const repository = repo ? answer.data?.repository : viewer.repository;
+    if (!repository) throw new Problem('no-access', `The saved token cannot see your ${called()} repository.`);
     if (!/^[A-Za-z0-9-]{1,39}$/.test(viewer.login)) throw new Problem('failed', 'GitHub gave no usable account name.');
-    if (viewer.repository.isPrivate !== true) {
-      throw new Problem('public', `Your ${REPO} repository on GitHub is public, so nothing is read or posted there. Make it private first.`);
+    if (repository.isPrivate !== true) {
+      throw new Problem('public', `Your ${called()} repository on GitHub is public, so nothing is read or posted there. Make it private first.`);
     }
-    owner = { token, login: viewer.login };
-    return { login: viewer.login, repository: viewer.repository };
+    const home = repo ? `${repo.owner}/${repo.name}` : `${viewer.login}/${REPO}`;
+    owner = { token, home };
+    return { home, repository };
   }
 
   async function readAll(token: string): Promise<NonNullable<typeof known>> {
@@ -277,10 +296,10 @@ export function createGithubThreadsBlock(deps: {
     if (!known) throw new Problem('failed', 'GitHub could not answer. Try again in a moment.');
   }
 
-  /** The address of something in the person's own `threads`; the only place an address is put together. */
+  /** The address of something in the person's threads repository; the only place an address is put together. */
   async function write(token: string, method: string, below: string, body?: unknown): Promise<unknown> {
-    const login = owner?.token === token ? owner.login : (await read(token, WHO_QUERY)).login;
-    return ask(token, method, `repos/${login}/${REPO}/issues${below}`, body);
+    const home = owner?.token === token ? owner.home : (await read(token, WHO_QUERY)).home;
+    return ask(token, method, `repos/${home}/issues${below}`, body);
   }
 
   async function answered<T>(work: () => Promise<T>): Promise<GithubThreadsAnswerBlock<T>> {
@@ -359,7 +378,7 @@ export function createGithubThreadsBlock(deps: {
       await write(token, 'DELETE', `/${from}/labels/${name}`);
       wrote(token, changed(from, issue => ({ ...issue, labels: issue.labels.filter(entry => entry !== label) })));
     }),
-    /** The token is gone or another: nothing that was read with it stays. */
+    /** The token or the repository is gone or another: nothing that was read with it stays. */
     forget,
   };
 }

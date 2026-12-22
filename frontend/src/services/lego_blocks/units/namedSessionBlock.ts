@@ -15,6 +15,8 @@ export interface NamedSessionSittingBlock {
   startedAt: string
   endedAt: string
   promptCount: number
+  /** Time at work in it, pauses cut short; 0 when not measured. */
+  activeMs: number
 }
 
 export interface NamedSessionBlock {
@@ -66,7 +68,7 @@ export function namedSessionsBlock(
       isLive: isLiveBlock(lastActiveAt, now),
       lastActiveAt,
       activeMs: own.reduce((sum, session) => sum + (session.activeDurationMs ?? 0), 0),
-      sittings: own.map(session => ({ id: session.path, title: null, startedAt: session.startedIso, endedAt: endOf(session), promptCount: session.userMsgCount })),
+      sittings: own.map(session => ({ id: session.path, title: null, startedAt: session.startedIso, endedAt: endOf(session), promptCount: session.userMsgCount, activeMs: session.activeDurationMs ?? 0 })),
       files: [...new Set(own.flatMap(session => session.touchedPaths ?? []))],
     }
   }

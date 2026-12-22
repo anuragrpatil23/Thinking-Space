@@ -1,0 +1,253 @@
+import { generateKeyPairSync, createVerify } from 'node:crypto'
+import * as fs from 'node:fs'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createThreadsToolsBlock } from '@/services/lego_blocks/integrations/threadsToolsBlock'
+import { threadsBotTokenBlock, threadsListenersBlock } from '@/services/lego_blocks/integrations/threadsBotBlock'
+import { readThreadPostBlock, writeThreadPostBlock } from '@/services/lego_blocks/units/threadPostBlock'
+import { registerThreadsToolsBlock, runThreadsCapabilityBlock, threadsArgsBlock } from '@/services/lego_blocks/units/threadsCapabilityBlock'
+import type { ThreadsSettingsBlock } from '@/services/lego_blocks/units/threadsSettingsBlock'
+import { resolveCommandShortcut } from '../scripts/agent/capabilityRunner'
+
+// `thinkspc threads`, against a GitHub that is only a list.
+
+const ID = 'aaaaaaaa-1111-4111-8111-111111111111'
+const SETTINGS: ThreadsSettingsBlock = { repo: 'ada/talks', person: 'Ada', keepOff: ['Hospital Work', 'secret'], botFolder: '/nowhere' }
+const WAITING = 'waiting for Ada'
+
+interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
+
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; listening?: string[] } = {}) {
+  const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
+  const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
+  const writes: string[] = []
+  const at = (number: number) => issues.find(entry => entry.number === number)!
+  let hide = more.hide ?? 0
+  const github = vi.fn(async (method: string, below: string, body?: unknown) => {
+    const given = body as Record<string, never>
+    if (below === 'graphql') {
+      const shown = hide > 0 ? [] : issues
+      hide -= 1
+      return { data: { repository: { isPrivate: more.isPrivate ?? true, issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: shown.map(entry => ({
+        number: entry.number, title: entry.title, body: entry.body, state: entry.open ? 'OPEN' : 'CLOSED', databaseId: entry.number * 10,
+        parent: entry.parent ? { number: entry.parent } : null, comments: { totalCount: entry.comments.length }, labels: { nodes: entry.labels.map(name => ({ name })) },
+      })) } } } }
+    }
+    expect(below.startsWith('repos/ada/talks/issues')).toBe(true)
+    const [, number, what] = below.slice('repos/ada/talks/issues'.length).split(/[/?]/)
+    if (method === 'GET') return at(Number(number)).comments.map(text => ({ body: text, created_at: '2026-12-22T10:00:00Z' }))
+    writes.push(`${method} ${below.slice('repos/ada/talks/issues'.length)}`)
+    if (!number) {
+      const made = { ...issue(issues.length + 20, given.title, given.labels ?? [], null), body: given.body }
+      issues.push(made)
+      return { id: made.number * 10, number: made.number, html_url: `https://github.com/ada/talks/issues/${made.number}` }
+    }
+    if (what === 'comments') at(Number(number)).comments.push(given.body)
+    if (what === 'sub_issues') at(Number(given.sub_issue_id) / 10).parent = Number(number)
+    if (what === 'labels' && method === 'POST') at(Number(number)).labels.push(...(given.labels as string[]))
+    if (what === 'labels' && method === 'DELETE') at(Number(number)).labels = at(Number(number)).labels.filter(name => name !== WAITING)
+    if (method === 'PATCH') at(Number(number)).open = false
+    return null
+  })
+  const register = vi.fn()
+  const tools = createThreadsToolsBlock({
+    settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
+    projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
+    listeners: { register, isListening: name => more.listening?.includes(name) ?? false },
+  })
+  return { tools, issues, at, writes, register, github }
+}
+
+afterEach(() => registerThreadsToolsBlock(null))
+
+describe('thinkspc threads', () => {
+  it('says who posted, and wakes nobody on GitHub', async () => {
+    const { tools, at, register } = setUp()
+    expect((await tools['threads.post']({ as: 'w-a', where: '7', text: 'Ask @grace, or `@kit`.' })).report).toBe('Posted in 7. A canvas.')
+    expect(at(7).comments).toEqual(['<!-- session:w-a -->\n**w-a**\n\nAsk @\u200bgrace, or `@kit`.'])
+    expect(register).toHaveBeenCalledWith('w-a')
+  })
+
+  it('finds a place by number, channel, project, and any name a project goes by', async () => {
+    const { tools, at } = setUp()
+    for (const where of ['my-app', 'my-app/general', 'My App', '#the-app/general', '2']) await tools['threads.post']({ as: 'w-a', where, text: where })
+    expect(at(2).comments).toHaveLength(5)
+    await tools['threads.post']({ as: 'w-a', where: 'ideas', text: 'x' })
+    expect(at(4).comments).toHaveLength(1)
+  })
+
+  it('makes a project\'s general and ideas at their first post, other channels only when asked, and no project of its own', async () => {
+    const { tools, issues } = setUp()
+    await tools['threads.topic']({ as: 'w-a', where: 'garden/ideas', title: 'Tomatoes', text: 'More of them?' })
+    const byTitle = (title: string, parent: number | null) => issues.find(entry => entry.title === title && entry.parent === parent)!
+    const garden = byTitle('garden', null)
+    expect(byTitle('Tomatoes', byTitle('ideas', garden.number).number)).toBeDefined()
+    await expect(tools['threads.post']({ as: 'w-a', where: 'garden/pests', text: 'x' })).rejects.toThrow('Nothing called garden/pests')
+    await expect(tools['threads.post']({ as: 'w-a', where: 'elsewhere', text: 'x' })).rejects.toThrow('not one of the projects')
+    expect((await tools['threads.channel']({ where: 'garden/pests' })).report).toBe('#garden/pests is there.')
+  })
+
+  it('waits for an issue GitHub does not list yet', async () => {
+    const { tools } = setUp({ hide: 2 })
+    expect((await tools['threads.read']({ where: '7' })).report).toContain('An idea')
+  })
+
+  it('never lets kept-off work onto GitHub, by any of its names, nor anything before the person has said what is kept off', async () => {
+    const { tools, writes, issues } = setUp()
+    for (const where of ['hospital-work', 'clinic/ideas', 'Hospital Work', 'secret']) await expect(tools['threads.topic']({ as: 'w-a', where, title: 't', text: 'x' }), where).rejects.toThrow('does not go on GitHub')
+    await expect(tools['threads.channel']({ where: 'clinic/design' })).rejects.toThrow('does not go on GitHub')
+    // One that was there before it was kept off.
+    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [] }, { number: 51, title: 'general', labels: ['channel'], parent: 50, open: true, body: '', comments: [] }, { number: 52, title: 'Q', labels: [], parent: 51, open: true, body: '', comments: [] })
+    await expect(tools['threads.post']({ as: 'w-a', where: '52', text: 'x' })).rejects.toThrow('does not go on GitHub')
+    await expect(tools['threads.move']({ as: 'w-a', where: '7', into: '51' })).rejects.toThrow('does not go on GitHub')
+    expect(writes).toEqual([])
+    for (const settings of [{ keepOff: null }, { person: '' }]) {
+      const none = setUp({ settings })
+      await expect(none.tools['threads.post']({ as: 'w-a', where: '7', text: 'x' })).rejects.toThrow('until the person has said')
+      expect(none.github).not.toHaveBeenCalled()
+    }
+  })
+
+  it('refuses a public repository', async () => {
+    const { tools, writes } = setUp({ isPrivate: false })
+    await expect(tools['threads.post']({ as: 'w-a', where: '7', text: 'x' })).rejects.toThrow('is public')
+    expect(writes).toEqual([])
+  })
+
+  it('stops a seventh session post in a row; word of starting and stopping does not count; the person\'s answer starts it again', async () => {
+    const { tools, at } = setUp()
+    at(7).comments.push('Go on.')
+    for (let i = 0; i < 4; i += 1) { await tools['threads.work']({ as: 'w-a', where: '7' }); await tools['threads.stop']({ as: 'w-a', where: '7' }) }
+    for (let i = 0; i < 6; i += 1) await tools['threads.post']({ as: 'w-a', where: '7', text: 'more' })
+    const before = at(7).comments.length
+    await expect(tools['threads.post']({ as: 'w-b', where: '7', text: 'a seventh' })).rejects.toThrow('Not posted: 6 session posts in a row')
+    expect(at(7).comments).toHaveLength(before)
+    expect(at(7).labels).toEqual([WAITING])
+    at(7).comments.push('Yes, that one.')
+    await tools['threads.post']({ as: 'w-a', where: '7', text: 'thank you' })
+    expect(at(7).labels).toEqual([])
+  })
+
+  it('makes a topic wait for the person when they are named, and says how another session hears of it', async () => {
+    const { tools, at } = setUp({ listening: ['w-b'] })
+    expect((await tools['threads.post']({ as: 'w-a', where: '7', text: 'Which?', to: 'ada' })).report).toContain('waits for Ada')
+    expect(at(7).comments[0]).toContain('**w-a** to: Ada')
+    expect(at(7).labels).toEqual([WAITING])
+    // Not answered yet, so it still waits.
+    expect((await tools['threads.post']({ as: 'w-a', where: '7', text: 'And?', to: 'w-b' })).report).toContain('will be woken')
+    expect(at(7).labels).toEqual([WAITING])
+    expect((await tools['threads.post']({ as: 'w-a', where: '7', text: 'Or?', to: 'w-c' })).report).toContain('SendMessage to w-c: "[threads 7]')
+    await expect(tools['threads.post']({ as: 'w-a', where: 'my-app', text: 'x', to: 'w-b' })).rejects.toThrow('open a topic')
+  })
+
+  it('keeps the record of a piece of work: started, moved out of ideas, and its result waiting for the person', async () => {
+    const { tools, at } = setUp()
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'briefs/a.md' })
+    expect(at(7).parent).toBe(2)
+    await tools['threads.result']({ as: 'ui', where: '7', text: 'It works.', checks: 'All pass', link: 'https://github.com/a/b/pull/1' })
+    expect(at(7).comments.map(readThreadPostBlock)).toEqual([
+      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md' } },
+      { session: 'ui', to: 'Ada', text: 'It works.', work: { step: 'result', id: ID, checks: 'All pass', review: null, link: 'https://github.com/a/b/pull/1' } },
+    ])
+    expect(at(7).labels).toEqual([WAITING])
+    expect((await tools['threads.read']({ where: '7' })).report).not.toContain('work:')
+  })
+
+  it('refuses what would make no record', async () => {
+    const { tools, writes } = setUp()
+    await expect(tools['threads.work']({ as: 'w-a', where: '2' })).rejects.toThrow('Only a topic')
+    await expect(tools['threads.work']({ as: 'w-a', where: '8' })).rejects.toThrow('is settled')
+    await expect(tools['threads.result']({ as: 'w-a', where: '7', text: 'x', link: 'https://evil.example/pull/1' })).rejects.toThrow('--link')
+    await expect(setUp({ sessionId: undefined }).tools['threads.work']({ as: 'w-a', where: '7' })).rejects.toThrow('Claude Code session')
+    for (const as of ['two words', 'a -->', 'Ada']) await expect(tools['threads.post']({ as, where: '7', text: 'x' }), as).rejects.toThrow()
+    expect(writes).toEqual([])
+  })
+
+  it('settles a topic once nothing in it is open, and tells the place it was in', async () => {
+    const { tools, at, issues } = setUp()
+    issues.push({ number: 9, title: 'Inside', labels: [], parent: 7, open: true, body: '', comments: [] })
+    await expect(tools['threads.settle']({ as: 'w-a', where: '7', text: 'Yes' })).rejects.toThrow('Still open inside it: 9. Inside')
+    await expect(tools['threads.move']({ as: 'w-a', where: '7', into: '9' })).rejects.toThrow('inside itself')
+    await tools['threads.settle']({ as: 'w-a', where: '9', text: 'No' })
+    await tools['threads.settle']({ as: 'w-a', where: '7', text: 'Yes' })
+    expect(at(7).open).toBe(false)
+    expect(readThreadPostBlock(at(7).comments.slice(-1)[0]).text).toBe('Settled: Yes')
+    expect(readThreadPostBlock(at(3).comments[0]).text).toBe('#7 A canvas, settled: Yes')
+  })
+
+  it('lists what is open as a tree', async () => {
+    expect((await setUp().tools['threads.open']({})).report).toBe('my-app (0 posts)\n  #general (0 posts)\n  #ideas (0 posts)\n    7. A canvas (0 posts)\n#ideas (0 posts)')
+  })
+})
+
+describe('a mark of work', () => {
+  it('cannot end the comment it is in, and reads back as it was', () => {
+    const work = { step: 'result' as const, id: ID, checks: 'a --> b -- c', review: null, link: null }
+    const body = writeThreadPostBlock({ session: 'w-a', text: 'Done.', work })
+    expect(body.match(/-->/g)).toHaveLength(2)
+    expect(readThreadPostBlock(body)).toEqual({ session: 'w-a', to: null, text: 'Done.', work })
+  })
+
+  it('is only words in the person\'s own post', () => {
+    const body = `<!-- work:{"step": "stop", "id": "${ID}"} -->\nhello`
+    expect(readThreadPostBlock(body)).toEqual({ session: null, to: null, text: body, work: null })
+  })
+})
+
+describe('the words typed after thinkspc threads', () => {
+  it('go under their flags, whatever order they come in', () => {
+    expect(resolveCommandShortcut('threads', ['--as', 'w-a', 'post', '12', 'two words', '--to', 'w-b'])).toEqual({ command: 'threads.post', args: ['--where=12', '--text=two words', '--to=w-b', '--as=w-a'], warnings: [] })
+    expect(threadsArgsBlock('threads.post', ['12', '-'])).toEqual(['--where=12', '--text-stdin'])
+    expect(() => threadsArgsBlock('threads.post', ['12', 'two', 'words'])).toThrow('Put quotes around each')
+  })
+
+  it('must be there, and need the command line', async () => {
+    await expect(runThreadsCapabilityBlock('threads.read', { where: '1' })).rejects.toThrow('from the command line')
+    registerThreadsToolsBlock(setUp().tools)
+    await expect(runThreadsCapabilityBlock('threads.post', { where: '7', text: 'x' })).rejects.toThrow('--as')
+    await expect(runThreadsCapabilityBlock('threads.post', { as: 'w-a', where: '7', text: ' ' })).rejects.toThrow('text')
+  })
+})
+
+describe('the sessions\' bot', () => {
+  const folders: string[] = []
+  const folder = () => { const made = fs.mkdtempSync(path.join(os.tmpdir(), 'threads-bot-')); folders.push(made); return made }
+  afterEach(() => { for (const made of folders.splice(0)) fs.rmSync(made, { recursive: true, force: true }) })
+
+  it('signs in for one repository and issues only, and again only when it has to', async () => {
+    const home = folder()
+    const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+    fs.writeFileSync(path.join(home, 'key.pem'), privateKey)
+    fs.writeFileSync(path.join(home, 'app.json'), JSON.stringify({ id: 5, slug: 'bot', installation: 6 }))
+    let now = Date.UTC(2026, 11, 22)
+    const ask = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ token: `t${ask.mock.calls.length}` })))
+    const token = (name = 'talks') => threadsBotTokenBlock(home, { owner: 'ada', name }, ask, () => now)
+    expect(await token()).toBe('t1')
+    expect(await token()).toBe('t1')
+    expect(await token('other')).toBe('t2')
+    now += 3_600_000
+    expect(await token('other')).toBe('t3')
+    const [url, init] = ask.mock.calls[0]
+    expect(url).toBe('https://api.github.com/app/installations/6/access_tokens')
+    expect(init.redirect).toBe('error')
+    expect(JSON.parse(String(init.body))).toEqual({ repositories: ['talks'], permissions: { issues: 'write' } })
+    const [head, claims, signature] = (init.headers as Record<string, string>).Authorization.replace('Bearer ', '').split('.')
+    expect(createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(publicKey, signature, 'base64url')).toBe(true)
+    expect(fs.statSync(path.join(home, 'token.json')).mode & 0o777).toBe(0o600)
+    await expect(threadsBotTokenBlock(folder(), { owner: 'ada', name: 'talks' }, ask)).rejects.toThrow('not set up')
+  })
+
+  it('notes which session answers to a name, the newest one', () => {
+    const home = folder()
+    const file = (id: string) => path.join(home, 'sessions', `${id}.json`)
+    threadsListenersBlock(home, 'old').register('w-a')
+    const mine = threadsListenersBlock(home, 'new', () => Date.UTC(2026, 11, 22, 9))
+    mine.register('w-a')
+    expect(fs.existsSync(file('old'))).toBe(false)
+    expect(JSON.parse(fs.readFileSync(file('new'), 'utf-8'))).toEqual({ name: 'w-a', since: '2026-12-22T09:00:00Z', seen: [] })
+    expect(mine.isListening('w-a')).toBe(false)
+    fs.writeFileSync(path.join(home, 'sessions', 'new.pid'), JSON.stringify({ pid: process.pid }))
+    expect(mine.isListening('w-a')).toBe(true)
+  })
+})

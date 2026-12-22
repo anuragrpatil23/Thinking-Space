@@ -23,3 +23,22 @@ export interface OpenClaudeSessionBlock {
 /** What showing a session did: its tab was brought forward, or a new one was opened for it. */
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab'
 export type ClaudeSessionTabsAnswerBlock<T> = { ok: true; value: T } | { ok: false; message: string }
+
+/** A file a session showed the person; from claudeShownFilesBlock.ts, change both together. */
+export interface ClaudeShownFileBlock {
+  key: string
+  name: string
+  /** What the session said about it; files shown together share it. */
+  caption: string | null
+  at: string
+  /** It is a picture, and still there to look at. */
+  canShow: boolean
+}
+
+/** What the desktop app offers a page about them; absent on the web and on iPhone. */
+export interface ClaudeSessionsApiBlock {
+  claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
+  claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
+  claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>
+  claudeSessionsShownPicture?(id: string, key: string): Promise<ClaudeSessionTabsAnswerBlock<string>>
+}

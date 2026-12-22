@@ -21,10 +21,9 @@ import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
-import * as os from 'os';
 import * as path from 'path';
 import * as https from 'https';
-import { execFile, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import { randomUUID } from 'crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
@@ -57,7 +56,7 @@ import {
 import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { registerGithubThreadsIpcBlock } from './lego_blocks/githubThreadsIpcBlock';
-import { createClaudeSessionTabsBlock } from './lego_blocks/claudeSessionTabsBlock';
+import { registerClaudeSessionsIpcBlock } from './lego_blocks/claudeSessionsIpcBlock';
 import { readLinkedFolderGitRemoteBlock } from './lego_blocks/linkedFolderGitRemoteBlock';
 import {
   readAiPlanUsageBlock,
@@ -68,7 +67,6 @@ import {
   repointClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
-import { resolveChildCwdBlock } from './lego_blocks/childProcessCwdBlock';
 import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
 import {
   VAULT_HTML_PAGE_PARTITION_BLOCK,
@@ -1324,23 +1322,8 @@ ipcMain.handle('githubSource:tokenClear', async () => { const hint = await githu
 // -- The person's own `threads` repository: a few fixed actions on its issues, with the saved GitHub token --
 const githubThreads = registerGithubThreadsIpcBlock(readGithubTokenBlock);
 
-// -- Claude Code sessions open on this Mac: list them, and bring one on screen in iTerm by its id alone --
-const claudeSessionTabs = createClaudeSessionTabsBlock({
-  sessionsDir: path.join(os.homedir(), '.claude', 'sessions'),
-  transcriptsDir: () => readNativeAiRootsBlock().claude,
-  launchDir: path.join(os.tmpdir(), 'thinking-space-session-tabs'),
-  isAlive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
-  run: (program, args, stdin) => new Promise((resolve, reject) => {
-    // Two minutes: the first time, macOS asks the person whether the app may control iTerm.
-    const child = execFile(program, args, { cwd: resolveChildCwdBlock(), timeout: 120_000, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error) reject(new Error(error.killed ? 'timed out' : stderr || error.message));
-      else resolve(stdout);
-    });
-    child.stdin?.end(stdin ?? '');
-  }),
-});
-ipcMain.handle('claudeSessions:list', async () => claudeSessionTabs.list());
-ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => claudeSessionTabs.show(id));
+// -- Claude Code sessions on this Mac: which are open, going to one in iTerm, and the pictures one showed --
+registerClaudeSessionsIpcBlock();
 
 // A personal tab's secrets and documents (docs/contracts/SECURITY.md).
 registerTabServicesIpcBlock({ scheme: myCapacitorApp.getCustomURLScheme(), appDir: path.join(app.getAppPath(), 'app'), assertPublicFetchUrl: assertPublicFetchUrlBlock });

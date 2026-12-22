@@ -1,0 +1,92 @@
+// The `threads.*` capabilities: conversations between the person and their AI
+// sessions, kept as issues in a private GitHub repository of theirs. As with
+// drawings, only `thinkspc` has the tools (integrations/threadsToolsBlock.ts,
+// registered by scripts/agent/capabilityRunner.ts): they sign in as the
+// sessions' bot, whose key no page may use. A page has githubThreadsOrch.
+
+type As = { as: string }
+type Where = { where: string }
+export interface ThreadsCapabilityInputs {
+  'threads.open': Partial<Where>
+  'threads.read': Where
+  'threads.post': As & Where & { text: string; to?: string }
+  'threads.topic': As & Where & { title: string; text: string; to?: string }
+  'threads.move': As & Where & { into: string }
+  'threads.settle': As & Where & { text: string }
+  'threads.channel': Where
+  'threads.work': As & Where & { brief?: string }
+  'threads.stop': As & Where
+  'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string }
+}
+export type ThreadsCapabilityName = keyof ThreadsCapabilityInputs
+/** `report` is what a person or a model reads; the command prints it as it is. */
+export interface ThreadsToolResult { report: string }
+export type ThreadsCapabilityOutputs = Record<ThreadsCapabilityName, ThreadsToolResult>
+
+export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; description: string; readOnly: boolean }[] = [
+  { name: 'threads.open', description: 'The open topics in Threads, as a tree: everywhere, or inside one place.', readOnly: true },
+  { name: 'threads.read', description: 'A topic or channel in Threads: the path down to it, then its conversation.', readOnly: true },
+  { name: 'threads.post', description: 'Post in a channel or topic.', readOnly: false },
+  { name: 'threads.topic', description: 'Open a topic inside a channel or topic.', readOnly: false },
+  { name: 'threads.move', description: 'Put a topic, with all it holds, somewhere else.', readOnly: false },
+  { name: 'threads.settle', description: 'Close a topic with its answer, which is also posted one level up.', readOnly: false },
+  { name: 'threads.channel', description: 'Make a channel in a project. Only when the person asks for one.', readOnly: false },
+  { name: 'threads.work', description: 'Say this session starts on a topic; it moves from its project\'s ideas to its general.', readOnly: false },
+  { name: 'threads.stop', description: 'Say this session stopped on a topic without a result.', readOnly: false },
+  { name: 'threads.result', description: 'Post what came of a topic, for the person to look at.', readOnly: false },
+]
+
+/** What may be written without its flag, in this order: `threads post 12 "words"`. */
+export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = {
+  'threads.open': ['where'],
+  'threads.read': ['where'],
+  'threads.post': ['where', 'text'],
+  'threads.topic': ['where', 'title', 'text'],
+  'threads.move': ['where', 'into'],
+  'threads.settle': ['where', 'text'],
+  'threads.channel': ['where'],
+  'threads.work': ['where'],
+  'threads.stop': ['where'],
+  'threads.result': ['where', 'text'],
+}
+
+export type ThreadsToolsBlock = { [Name in ThreadsCapabilityName]: (input: ThreadsCapabilityInputs[Name]) => Promise<ThreadsToolResult> }
+
+let tools: ThreadsToolsBlock | null = null
+export function registerThreadsToolsBlock(next: ThreadsToolsBlock | null): void { tools = next }
+
+export const isThreadsCapabilityBlock = (name: string): name is ThreadsCapabilityName => THREADS_CAPABILITIES_BLOCK.some(capability => capability.name === name)
+
+export async function runThreadsCapabilityBlock(name: ThreadsCapabilityName, input: unknown): Promise<ThreadsToolResult> {
+  if (!tools) throw new Error('Sessions post in Threads from the command line: thinkspc threads.')
+  const given = Object.fromEntries(Object.entries((input ?? {}) as Record<string, unknown>).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]))
+  const isRead = THREADS_CAPABILITIES_BLOCK.some(capability => capability.name === name && capability.readOnly)
+  const needed = name === 'threads.open' ? [] : [...THREADS_POSITIONS_BLOCK[name], ...(isRead || name === 'threads.channel' ? [] : ['as'])]
+  for (const field of needed) {
+    if (!given[field]) throw new Error(field === 'as' ? 'Say who is posting: --as <your session name>.' : `Missing required field: ${field}`)
+  }
+  for (const [field, value] of Object.entries(given)) if (value !== undefined && typeof value !== 'string') throw new Error(`${field} should be words.`)
+  return (tools[name] as (input: unknown) => Promise<ThreadsToolResult>)(given)
+}
+
+/** Words without a flag, put under theirs. `-` for the text means it comes on stdin. */
+export function threadsArgsBlock(name: ThreadsCapabilityName, args: string[]): string[] {
+  const positions = THREADS_POSITIONS_BLOCK[name]
+  const out: string[] = []
+  let at = 0
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]
+    if (arg === '-h' || arg === '--help' || arg === '--text-stdin' || arg === '--dryRun' || arg === '--dry-run' || /^--[\w-]+=/.test(arg)) { out.push(arg); continue }
+    if (/^--[\w-]+$/.test(arg)) {
+      if (i + 1 >= args.length) throw new Error(`Missing value for ${arg}`)
+      i += 1
+      out.push(`${arg}=${args[i]}`)
+      continue
+    }
+    if (at >= positions.length) throw new Error(`Too many words for ${name.replace('.', ' ')}: it takes ${positions.map(field => `<${field}>`).join(' ')}. Put quotes around each.`)
+    const field = positions[at]
+    at += 1
+    out.push(field === 'text' && arg === '-' ? '--text-stdin' : `--${field}=${arg}`)
+  }
+  return out
+}

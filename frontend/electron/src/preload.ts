@@ -515,9 +515,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),
   githubThreadsClose: (number: number) => ipcRenderer.invoke('githubThreads:close', number),
   githubThreadsRemoveLabel: (number: number, label: string) => ipcRenderer.invoke('githubThreads:removeLabel', number, label),
+  // Which repository that is, and what never goes there; main asks the person before opening anything up (threadsSettingsIpcBlock.ts)
+  threadsSettingsRead: () => ipcRenderer.invoke('threadsSettings:read'),
+  threadsSettingsSave: (next: unknown) => ipcRenderer.invoke('threadsSettings:save', next),
   // Claude Code sessions open on this Mac, and one of them on screen in iTerm: an id only, main looks up the rest (claudeSessionTabsBlock.ts)
   claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
   claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
+  claudeSessionsShownFiles: (id: string) => ipcRenderer.invoke('claudeSessions:shownFiles', id),
+  claudeSessionsShownPicture: (id: string, key: string) => ipcRenderer.invoke('claudeSessions:shownPicture', id, key),
   tabSecretStatus: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:status', tab, name),
   tabSecretSave: (tab: string, name: string, value: string, host: string) => ipcRenderer.invoke('tabSecrets:save', tab, name, value, host),
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),
