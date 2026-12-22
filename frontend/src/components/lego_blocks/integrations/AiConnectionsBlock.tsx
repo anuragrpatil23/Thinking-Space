@@ -2,7 +2,8 @@
 // keys. One quiet row each (its mark, one line, a status, an arrow); the row opens
 // the connection's sheet, where its key is typed, tested, replaced or removed.
 // Save tests a key with one small request and puts the old one back if it is
-// refused. Stored on this device only (aiCredentialsOrch), as before.
+// refused. Stored on this device only (aiCredentialsOrch). The ones not set up are folded
+// under "Add an AI", so the list shows what is in use.
 
 import { useEffect, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -14,6 +15,11 @@ import { ConnectionMarkBlock } from '@/components/lego_blocks/units/ConnectionMa
 import { ConnectionKeySheetBlock, type KeyTestResultBlock } from '@/components/lego_blocks/integrations/ConnectionKeySheetBlock'
 import { sendChatWithTelemetryOrch } from '@/services/orchestrators/chatOrch'
 import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderBlock'
+import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import ClaudePlanUsageRowBlock from '@/components/lego_blocks/integrations/ClaudePlanUsageRowBlock'
+import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { shortAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import type { DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
 import {
@@ -87,13 +93,12 @@ async function pingProviderBlock(provider: AiProvider, name: string, keyName: st
   }
 }
 
-export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, onChanged, onMessage }: {
+export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, onChanged }: {
   snapshot: DiagnosticsSnapshot | null
   refreshing: boolean
   onRefresh: () => void
   /** A connection changed: re-read providers and status */
   onChanged: () => Promise<void> | void
-  onMessage: (text: string, isError?: boolean) => void
 }) {
   const [login, setLogin] = useState(() => getNativeAiLoginStateOrch())
   const [open, setOpen] = useState<ConnectionIdBlock | null>(null)
@@ -140,56 +145,79 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
   const localSaved = Boolean(login.openSourceAiBaseUrl)
   const localModel = local?.defaultModel ?? login.openSourceAiModel
   const localStatus: Status = !localSaved ? 'not-set' : local?.available ? 'connected' : 'not-answering'
-  const claudeStatus = statusOf('claude-api', Boolean(login.claudeApiKey), claudeApi ? claudeApi.available : undefined)
+  const claudeStatus = statusOf('claude-api', Boolean(login.claudeApiKey), claudeApi && !claudeApi.available ? false : undefined) // a key that is there is not a key that was tried
   const openAiStatus = statusOf('openai', Boolean(login.openAiApiKey), undefined)
   const azureStatus = statusOf('azure', Boolean(login.azureApiKey), undefined)
 
+  // One entry per AI; the ones with nothing saved wait under "Add an AI". Claude Code is the
+  // Mac's own sign-in, so it is listed only there, and only once it has been looked for.
+  const rows = [
+    ...(isElectron() && cli ? [{
+      id: 'claude-cli' as const,
+      mark: 'claudeCode' as const,
+      name: 'Claude Code',
+      set: cli.available || cli.configured,
+      line: cli.available ? `Signed in with your plan${cli.defaultModel ? ` · ${shortAiModelNameBlock(cli.defaultModel)}` : ''}` : (cli.reason ?? 'Uses the Claude Code signed in on this Mac.'),
+      status: (cli.available ? 'connected' : cli.configured ? 'not-answering' : 'not-set') as Status,
+      add: 'Set up',
+    }] : []),
+    {
+      id: 'local' as const,
+      mark: 'server' as const,
+      name: 'Local model',
+      set: localSaved,
+      line: localSaved
+        ? `${localModel ? `${shortAiModelNameBlock(localModel)} at ` : ''}${hostOfBlock(login.openSourceAiBaseUrl)}`
+        : `LM Studio, MLX or any server that speaks OpenAI’s format.`,
+      status: localStatus,
+      add: 'Add',
+    },
+    {
+      id: 'claude-api' as const,
+      mark: 'claude' as const,
+      name: 'Claude API',
+      set: Boolean(login.claudeApiKey),
+      line: login.claudeApiKey ? `Key ending …${lastFourBlock(login.claudeApiKey)}` : 'A key from console.anthropic.com, paid per use.',
+      status: claudeStatus,
+      add: 'Add key',
+    },
+    {
+      id: 'openai' as const,
+      mark: 'openai' as const,
+      name: 'OpenAI',
+      set: Boolean(login.openAiApiKey),
+      line: login.openAiApiKey ? `Key ending …${lastFourBlock(login.openAiApiKey)}` : 'A key from platform.openai.com, paid per use.',
+      status: openAiStatus,
+      add: 'Add key',
+    },
+    {
+      id: 'azure' as const,
+      mark: 'azure' as const,
+      name: 'Azure OpenAI',
+      set: Boolean(login.azureApiKey),
+      line: login.azureApiKey ? `Key ending …${lastFourBlock(login.azureApiKey)}${login.azureDeployment ? ` · ${login.azureDeployment}` : ''}` : 'A key, endpoint and deployment from Azure.',
+      status: azureStatus,
+      add: 'Add key',
+    },
+  ]
+  const rowOf = (row: (typeof rows)[number]) => (
+    <ConnectionRowBlock key={row.id} mark={row.mark} name={row.name} line={row.line} status={row.status} addLabel={row.add} onOpen={() => openSheet(row.id)} />
+  )
+  const unset = rows.filter(row => !row.set)
+
   return (
     <>
-      <ConnectionRowBlock
-        mark="server"
-        name="Local model server"
-        line={localSaved ? `${hostOfBlock(login.openSourceAiBaseUrl)}${localModel ? ` · ${localModel}` : ''}${local?.reason && !local.available ? ` · ${local.reason}` : ''}` : 'LM Studio, MLX or any OpenAI-compatible server on this Mac.'}
-        status={localStatus}
-        addLabel="Add server"
-        onOpen={() => openSheet('local')}
-      />
-      <ConnectionRowBlock
-        mark="claudeCode"
-        name="Claude Code"
-        line={cli?.available ? `Your Claude subscription, through the CLI on this Mac${cli.defaultModel ? ` · ${cli.defaultModel}` : ''}` : (cli?.reason ?? 'Uses the Claude Code CLI signed in on this Mac.')}
-        status={cli?.available ? 'connected' : cli?.configured ? 'not-answering' : 'not-set'}
-        onOpen={() => openSheet('claude-cli')}
-      />
-      <ConnectionRowBlock
-        mark="claude"
-        name="Claude API"
-        line={login.claudeApiKey ? `Key ending …${lastFourBlock(login.claudeApiKey)}` : <>An Anthropic API key, billed per use. Create one at console.anthropic.com</>}
-        status={claudeStatus}
-        addLabel="Add key"
-        onOpen={() => openSheet('claude-api')}
-      />
-      <ConnectionRowBlock
-        mark="openai"
-        name="OpenAI"
-        line={login.openAiApiKey ? `Key ending …${lastFourBlock(login.openAiApiKey)}` : 'An OpenAI API key. Create one at platform.openai.com'}
-        status={openAiStatus}
-        addLabel="Add key"
-        onOpen={() => openSheet('openai')}
-      />
-      <ConnectionRowBlock
-        mark="azure"
-        name="Azure OpenAI"
-        line={login.azureApiKey ? `Key ending …${lastFourBlock(login.azureApiKey)}${login.azureDeployment ? ` · ${login.azureDeployment}` : ''}` : 'A key, endpoint and deployment from Azure.'}
-        status={azureStatus}
-        addLabel="Add key"
-        onOpen={() => openSheet('azure')}
-      />
+      {rows.filter(row => row.set).map(rowOf)}
+      {unset.length > 0 && (
+        <SettingsFoldRowBlock label="Add an AI" description={unset.map(row => row.name).join(', ')} defaultOpen={rows.every(row => !row.set)}>
+          {unset.map(rowOf)}
+        </SettingsFoldRowBlock>
+      )}
 
       {open === 'local' && (
         <ConnectionKeySheetBlock
           mark="server"
-          name="Local model server"
+          name="Local model"
           status={localStatus}
           savedHint={localSaved ? (lastFourBlock(login.openSourceAiApiKey) ?? 'none') : null}
           facts={[['Address', hostOfBlock(login.openSourceAiBaseUrl)], ['Model', localModel || 'Found on its own']]}
@@ -205,7 +233,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
                     // Base URL only: an empty model id means "auto-detect", and a pinned one stays as chosen
                     setManualOpenSourceAiCredentialsBlock({ baseUrl })
                     setLocalDraft(prev => ({ ...prev, baseUrl }))
-                    void reread().then(() => onMessage(`Local model server moved to ${hostOfBlock(baseUrl)}.`))
+                    void reread().then(() => showTabNoticeBlock({ text: `Local model moved to ${hostOfBlock(baseUrl)}.` }))
                   }}
                 />
               )}
@@ -220,9 +248,9 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
                     void discoverLocalServersBlock()
                       .then((found) => {
                         setDiscovered(found)
-                        if (found.length === 0) onMessage('No local servers on the usual ports. Enter the address by hand.')
+                        if (found.length === 0) showTabNoticeBlock({ text: 'No local servers on the usual ports. Enter the address by hand.' })
                       })
-                      .catch(() => onMessage('Could not scan for local servers.', true))
+                      .catch(() => showTabNoticeBlock({ text: 'Could not scan for local servers.' }))
                       .finally(() => setDetecting(false))
                   }}
                 >
@@ -255,7 +283,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           test={() => pingProviderBlock('opensource-ai', 'The local server', 'check the key it was started with.')}
           remove={localSaved ? async () => { setNativeOpenSourceAiLoginOrch({ baseUrl: '', apiKey: '', model: '' }); await reread() } : undefined}
           removeWarning="Anything set to use the local server stops until you add it again."
-          savedNotice="Local model server saved."
+          savedNotice="Local model saved."
           keptWhere={device}
           testedId="server"
           onClose={() => setOpen(null)}
@@ -279,6 +307,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
               ? `Your Claude subscription, through the Claude Code CLI signed in on this Mac${cli.defaultModel ? `, using ${cli.defaultModel}` : ''}. It needs no key here: sign in or out in your terminal with claude.`
               : (cli?.reason ?? 'Install the Claude Code CLI and sign in with claude in your terminal, then Check again.')}
           </p>
+          <ClaudePlanUsageRowBlock />
         </DialogBlock>
       )}
 

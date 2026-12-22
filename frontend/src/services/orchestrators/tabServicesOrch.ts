@@ -27,7 +27,7 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
     import('@/services/orchestrators/chatOrch'),
   ])
   const selection = await resolveAiSelectionOrch()
-  if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under AI.')
+  if (!selection) throw new Error('No AI is set up yet. Add one in Settings, under Accounts.')
   const content = options.instructions?.trim() ? `${options.instructions.trim()}\n\n${question}` : question
   const { response } = await sendChatWithTelemetryOrch(
     selection.provider,

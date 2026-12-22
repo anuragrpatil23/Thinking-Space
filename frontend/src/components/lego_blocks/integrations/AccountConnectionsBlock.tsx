@@ -1,4 +1,4 @@
-// The accounts in Settings ▸ Connections: GitHub (the token that reads code repos)
+// The services in Settings ▸ Accounts: GitHub (the token that reads code repos)
 // and Google Drive (the sign-in behind Pick from Drive). The same quiet rows as the
 // AI connections, each opening its own sheet. Nothing about how either is stored
 // changes: the GitHub token stays with githubReposOrch on this device, the Google
@@ -159,7 +159,7 @@ export default function AccountConnectionsBlock() {
               </span>
             </label>
             {googleError && <p className="text-label text-destructive">{googleError}</p>}
-            <p className="text-caption text-muted-foreground">Kept on {device} only, never in your vault.</p>
+            <p className="text-caption text-muted-foreground">Kept on {device} only, never in your Thinking Space folder.</p>
           </div>
         </DialogBlock>
       )}

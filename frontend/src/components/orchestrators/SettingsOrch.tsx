@@ -15,7 +15,8 @@ import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/Works
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { WorkspaceProfilesSettingsBlock } from '@/components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock'
 import { NavRailSettingsBlock } from '@/components/lego_blocks/integrations/NavRailSettingsBlock'
-import AiSettingsOrch from '@/components/orchestrators/AiSettingsOrch'
+import SettingsAiSectionBlock from '@/components/lego_blocks/integrations/SettingsAiSectionBlock'
+import SettingsAccountsSectionBlock from '@/components/lego_blocks/integrations/SettingsAccountsSectionBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import {
@@ -272,8 +273,8 @@ export default function SettingsOrch({
       )}
       {activeTab === 'ai_activity' && <SettingsAiActivitySectionBlock />}
       {activeTab === 'profile' && <SettingsProfileSectionBlock />}
-      {activeTab === 'ai' && <AiSettingsOrch part="models" />}
-      {activeTab === 'accounts' && <AiSettingsOrch part="connections" />}
+      {activeTab === 'ai' && <SettingsAiSectionBlock />}
+      {activeTab === 'accounts' && <SettingsAccountsSectionBlock />}
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
       {activeTab === 'rss' && <SettingsRssSectionBlock />}

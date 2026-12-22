@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 import { CONNECTION_MARK_PALETTE_BLOCK as P } from '@/components/lego_blocks/units/connectionMarkPaletteBlock'
 
-// Each service's own small mark, drawn on its tile: Settings ▸ Connections' rows and sheets.
+// Each service's own small mark, drawn on its tile: Settings ▸ Accounts' rows and sheets.
 
 export type ConnectionMarkIdBlock = 'server' | 'claude' | 'claudeCode' | 'openai' | 'azure' | 'github' | 'google'
 

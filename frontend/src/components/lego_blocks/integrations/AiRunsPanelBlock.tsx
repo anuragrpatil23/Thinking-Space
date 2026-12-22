@@ -5,6 +5,7 @@
 
 import { Sparkles, X } from 'lucide-react'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
+import AiAskedRunsBlock from '@/components/lego_blocks/integrations/AiAskedRunsBlock'
 import IntelligenceRunsTabBlock from '@/components/lego_blocks/units/IntelligenceRunsTabBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 
@@ -52,7 +53,7 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
         {/* Mounted only while open: the list subscribes to the queue and ticks
             a clock while work is in flight, none of which a closed sheet needs. */}
         <div className="ltm-nav-scroll min-h-0 flex-1 overflow-y-auto">
-          {isOpen && <IntelligenceRunsTabBlock />}
+          {isOpen && <><IntelligenceRunsTabBlock /><AiAskedRunsBlock /></>}
         </div>
       </div>
     </>

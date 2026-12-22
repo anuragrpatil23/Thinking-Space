@@ -26,12 +26,6 @@
  "components/lego_blocks/integrations/HomeWelcomeBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/integrations/IntelligenceRecentRequestsBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/integrations/IntelligenceTuningBlock.tsx": {
-  "capitals": 2
- },
  "components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx": {
   "capitals": 7
  },

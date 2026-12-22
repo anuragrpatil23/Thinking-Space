@@ -183,9 +183,12 @@ export function setSelectedAiModelBlock(provider: AiProvider, model: string): Ai
   })
 }
 
-export function setSelectedAiThinkingBlock(provider: AiProvider, enabled: boolean): AiSettings {
+/** `null` forgets the choice: chat thinks, background work does not (the two defaults below). */
+export function setSelectedAiThinkingBlock(provider: AiProvider, enabled: boolean | null): AiSettings {
   const current = readAiSettingsBlock()
-  const nextThinking = { ...current.selectedThinkingByProvider, [provider]: !!enabled }
+  const nextThinking = { ...current.selectedThinkingByProvider }
+  if (enabled === null) delete nextThinking[provider]
+  else nextThinking[provider] = enabled
   return writeAiSettingsBlock({
     ...current,
     selectedThinkingByProvider: nextThinking,
