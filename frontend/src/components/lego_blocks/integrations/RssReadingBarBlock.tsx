@@ -4,7 +4,8 @@
 // under them does not move.
 
 import type { ReactNode } from 'react'
-import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { filterChipClassBlock, FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -60,7 +61,7 @@ export default function RssReadingBarBlock({
             disabled={picked === 0}
             className={cn(button, 'gap-1.5 bg-destructive-solid text-white hover:opacity-90 disabled:opacity-40')}
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            <APP_ICONS.delete className="h-3.5 w-3.5" aria-hidden />
             <span className="tabular-nums">Remove {picked > 0 && picked}</span>
           </button>
         </div>
@@ -93,8 +94,8 @@ export default function RssReadingBarBlock({
           onClick={onToggleViewMode}
         />
         <IconButtonBlock className={icon} icon={Check} label="Mark all read" onClick={onMarkAllRead} />
-        <IconButtonBlock className={icon} icon={Trash2} label="Remove read articles" onClick={onStartRemoval} />
-        <IconButtonBlock className={cn(icon, '-mr-1.5', refreshing && '[&_svg]:animate-spin')} icon={RefreshCw} label="Refresh feeds" disabled={refreshing} onClick={onRefresh} />
+        <IconButtonBlock className={icon} icon={APP_ICONS.delete} label="Remove read articles" onClick={onStartRemoval} />
+        <IconButtonBlock className={cn(icon, '-mr-1.5', refreshing && '[&_svg]:animate-spin')} icon={APP_ICONS.refresh} label="Refresh feeds" disabled={refreshing} onClick={onRefresh} />
       </div>
       <div className="flex h-7 items-center gap-1.5">
         <button type="button" aria-pressed={unreadOnly} onClick={onToggleUnreadOnly} title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'} className={filterChipClassBlock(unreadOnly)}>Unread</button>

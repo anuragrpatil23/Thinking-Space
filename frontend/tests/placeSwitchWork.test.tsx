@@ -70,11 +70,11 @@ const ROUTES = (
   </Routes>
 )
 
-function App({ budget = 6 }: { budget?: number }) {
+function App({ budget = 6, alwaysKept = new Set<string>() }: { budget?: number; alwaysKept?: ReadonlySet<string> }) {
   return (
     <MemoryRouter initialEntries={['/']}>
       <Shell />
-      <KeptPlacesBlock budget={budget} homeIsCanvas={false} routes={ROUTES} showRoutes />
+      <KeptPlacesBlock budget={budget} alwaysKept={alwaysKept} homeIsCanvas={false} routes={ROUTES} showRoutes />
     </MemoryRouter>
   )
 }
@@ -195,6 +195,20 @@ describe('switching between kept places', () => {
     act(() => { void shellNavigate('/tools?view=b', { replace: true }) })
     expect(document.querySelector('[data-ltm-kept-place="/vault-graph"]')).not.toBeNull()
     expect(document.querySelector('[data-ltm-kept-place="/"]')).not.toBeNull()
+  })
+
+  it('a tab that asked to stay loaded (keepMounted) is never let go, and takes no place in the budget', () => {
+    render(<App budget={1} alwaysKept={new Set(['/tab/f9'])} />)
+    go('/tab/f9')
+    go('/vault-graph')
+    go('/settings')
+    const before = snapshot()
+    go('/tab/f9')
+    expect(since(before, 'tab').mounts).toBe(0)
+    expect(document.querySelectorAll('[data-ltm-kept-place]')).toHaveLength(2) // the tab, and the one place the budget allows
+    go('/si-research')
+    expect(document.querySelector('[data-ltm-kept-place="/tab/f9"]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
   })
 
   it('lets the oldest place go past the budget', () => {

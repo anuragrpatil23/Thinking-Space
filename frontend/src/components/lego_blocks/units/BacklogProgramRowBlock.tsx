@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Check, Copy, FolderTree, Info, Loader2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, FolderTree, Info } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { NodeStatus } from '@/services/lego_blocks/units/yamlNoteBlock'
@@ -376,7 +377,7 @@ export function BacklogProgramRowBlock({
             onClick={(event) => { event.stopPropagation() }}
           >
             {statusBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+              <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
             ) : (
               <NodeStatusSelectBlock
                 status={program.status}
@@ -418,7 +419,7 @@ export function BacklogProgramRowBlock({
           title={copied ? 'Copied' : 'Copy row label'}
           aria-label={copied ? `Copied row label ${nodeDisplayTitle(program)}` : `Copy row label ${nodeDisplayTitle(program)}`}
         >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? <Check className="h-3.5 w-3.5" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
         </button>
       )}
       {showPriorityDot && <span className="self-center"><PriorityDot priority={program.priority} /></span>}

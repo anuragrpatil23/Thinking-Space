@@ -22,7 +22,7 @@ export function useNavRailEditBlock({
   // mode: press-and-hold a rail icon to enter, drag to reorder, x to hide,
   // Escape / click-away to finish.
   const [navRailPrefs, setNavRailPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
-  // Right-click menu on a rail icon (today: Refresh everything on the Webull icon).
+  // Right-click menu on a rail icon (Refresh everything, on a tab that fetches things).
   const [railMenu, setRailMenu] = useState<{ x: number; y: number } | null>(null)
   useEffect(() => {
     if (!railMenu) return

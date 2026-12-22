@@ -302,7 +302,7 @@ function writeStoredPreset(preset: AiActivityPreset): void {
 }
 
 export function useAiActivityBlock(
-  initialPreset: AiActivityPreset = '90d',
+  initialPreset: AiActivityPreset = '7d',
 ): UseAiActivityResult {
   const todayIso = useTodayIsoBlock()
   // Persisted choice wins over the caller's initialPreset so the user's range

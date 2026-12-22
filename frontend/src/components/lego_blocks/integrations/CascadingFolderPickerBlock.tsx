@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   Select,
   SelectContent,
@@ -331,7 +332,7 @@ export default function CascadingFolderPicker({
             <div key={index}>
               {level.loading ? (
                 <div className="flex h-10 w-full items-center justify-center rounded-lg border border-input">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <APP_ICONS.loading className="h-4 w-4 animate-spin text-muted-foreground" />
                 </div>
               ) : (
                 <Select

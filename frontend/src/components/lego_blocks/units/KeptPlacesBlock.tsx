@@ -1,6 +1,6 @@
 import { Suspense, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
@@ -22,11 +22,14 @@ import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/s
  */
 export default function KeptPlacesBlock({
   budget,
+  alwaysKept,
   homeIsCanvas,
   routes,
   showRoutes,
 }: {
   budget: number
+  /** Addresses kept once opened, outside the budget (personal tabs with `keepMounted`, F9). */
+  alwaysKept: ReadonlySet<string>
   /** Home is the canvas, which is not kept (keptPlacesBlock.ts). */
   homeIsCanvas: boolean
   /** The route table, memoised by the caller: a new element draws every kept place's page again. */
@@ -42,7 +45,7 @@ export default function KeptPlacesBlock({
   const lastLocationRef = useRef(location)
   const replaced = lastLocationRef.current !== location && navigationType === 'REPLACE' ? lastLocationRef.current.pathname : null
   lastLocationRef.current = location
-  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, replaced, homeIsCanvas)
+  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, replaced, homeIsCanvas, alwaysKept)
   const activeKey = keptPlaceKeyBlock(location.pathname, homeIsCanvas)
 
   return (
@@ -57,7 +60,7 @@ export default function KeptPlacesBlock({
   )
 }
 
-const SPINNER = <div className="flex items-center justify-center h-full"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+const SPINNER = <div className="flex items-center justify-center h-full"><APP_ICONS.loading className="w-6 h-6 animate-spin text-muted-foreground" /></div>
 
 function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBlock; active: boolean; routes: ReactNode }) {
   const { navigationType } = useContext(LocationContext)

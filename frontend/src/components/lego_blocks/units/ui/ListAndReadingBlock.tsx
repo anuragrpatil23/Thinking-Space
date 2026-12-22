@@ -6,7 +6,8 @@
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
@@ -57,7 +58,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
             {(bar || isNarrow) && (
               <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow ? 'pl-2' : 'pl-11')}>
-                {isNarrow && <IconButtonBlock icon={ArrowLeft} label={`Back to ${title}`} onClick={onBack} />}
+                {isNarrow && <IconButtonBlock icon={APP_ICONS.back} label={`Back to ${title}`} onClick={onBack} />}
                 {bar}
               </div>
             )}

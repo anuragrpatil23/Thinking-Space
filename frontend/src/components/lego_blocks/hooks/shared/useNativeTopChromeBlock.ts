@@ -105,9 +105,8 @@ export function useNativeTopChromeBlock({
   canRebuild,
   canGitCommit,
   canGitPush,
-  webullTabLabel,
-  webullTabIconText,
   optionalNavItemIds,
+  personalTabs,
 }: UseNativeTopChromeOptions): void {
   const callbackRegistryRef = useRef<NativeTopChromeCallbackRegistry>({
     onMenuTap,
@@ -166,6 +165,7 @@ export function useNativeTopChromeBlock({
   // Serialize tabs to a stable string so the dependency array uses a primitive
   // instead of an object reference that changes every render.
   const tabsJson = JSON.stringify(tabs)
+  const personalTabsJson = JSON.stringify(personalTabs)
 
   useEffect(() => {
     if (!enabled || !isCapacitorNative()) return
@@ -200,20 +200,19 @@ export function useNativeTopChromeBlock({
       canRebuild,
       canGitCommit,
       canGitPush,
-      webullTabLabel,
-      webullTabIconText,
       optionalNavItemIds,
+      personalTabs,
     }).catch((error: unknown) => {
       console.warn('[useNativeTopChromeBlock] Failed to push native chrome state:', error)
     })
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsJson is a stable serialization of tabs
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsJson and personalTabsJson are stable serializations of the lists
   }, [
     enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, bottomBarCollapsed,
     showSearch, showTools, toolsBadgeCount,
     canToggleSidebar, sidebarToggleActive, sidebarToggleLabel,
     canToggleHeader, headerToggleLabel, tabsJson,
     bottomBarHidden, canRefresh, syncActive, syncCompleted, syncTotal, canSync, canRebuild, canGitCommit, canGitPush,
-    webullTabLabel, webullTabIconText, optionalNavItemIds,
+    optionalNavItemIds, personalTabsJson,
   ])
 
   useEffect(() => {

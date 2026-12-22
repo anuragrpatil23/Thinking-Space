@@ -12,7 +12,7 @@ import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTa
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { FrozenRouteBlock } from '@/components/lego_blocks/units/FrozenRouteBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
-import { PrivateF9PageBlock, PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { PrivateSiResearchBlock, PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
@@ -31,6 +31,10 @@ const HomeSection = memo(HomeSectionBlock)
 const PersonalTabPage = memo(PersonalTabHostBlock)
 const PrivateSiResearchPage = PrivateSiResearchBlock && memo(PrivateSiResearchBlock)
 
+// Personal tabs that asked to stay loaded (`keepMounted`, F9): kept by KeptPlacesBlock outside its
+// budget, with the same guards as every kept place.
+const ALWAYS_KEPT_TABS = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
+
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
   activeWorkspaceTabId,
@@ -42,11 +46,9 @@ export default function AppRoutesBlock({
   handleExplorerSelectedColorChange,
   handleRequestVaultSwitch,
   handleSchedulerSettingsChange,
-  handleWebullTabPreferencesChange,
   isNewThoughtRoute,
   isOrganizerRoute,
   isThinkingSpaceRoute,
-  isWebullRoute,
   mainContentRef,
   mainStageStyle,
   mountedTabIdSet,
@@ -54,8 +56,6 @@ export default function AppRoutesBlock({
   renderedPersistentThinkingSpaceTabIds,
   schedulerSettings,
   usesPersistentRouteSurface,
-  webullTabIconText,
-  webullTabLabel,
   workspaceTabs,
 }: {
   activeWorkspaceTabId: string
@@ -67,11 +67,9 @@ export default function AppRoutesBlock({
   handleExplorerSelectedColorChange: (nextColor: string) => void
   handleRequestVaultSwitch: () => void
   handleSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => void
-  handleWebullTabPreferencesChange: (label: string, iconText: string) => Promise<void>
   isNewThoughtRoute: boolean
   isOrganizerRoute: boolean
   isThinkingSpaceRoute: boolean
-  isWebullRoute: boolean
   mainContentRef: MutableRefObject<HTMLElement | null>
   mainStageStyle: CSSProperties | undefined
   mountedTabIdSet: Set<string>
@@ -79,8 +77,6 @@ export default function AppRoutesBlock({
   renderedPersistentThinkingSpaceTabIds: string[]
   schedulerSettings: SchedulerSettingsBlock
   usesPersistentRouteSurface: boolean
-  webullTabIconText: string
-  webullTabLabel: string
   workspaceTabs: AppWorkspaceTab[]
 }) {
   const homeIsCanvas = homeIsCanvasBlock(useHomePageChoiceBlock())
@@ -115,7 +111,6 @@ export default function AppRoutesBlock({
       <Route element={<ToolsShellBlock />}>
         <Route path="/tools" element={<ToolsLandingBlock />} />
       </Route>
-      {PrivateF9PageBlock && <Route path="/webull" element={<PrivateF9PageBlock pageLabel={webullTabLabel} />} />}
       <Route
         path="/settings"
         element={
@@ -129,15 +124,12 @@ export default function AppRoutesBlock({
             schedulerSettings={schedulerSettings}
             onSchedulerSettingsChange={handleSchedulerSettingsChange}
             onRequestVaultSwitch={handleRequestVaultSwitch}
-            webullTabLabel={webullTabLabel}
-            webullTabIconText={webullTabIconText}
-            onWebullTabPreferencesChange={handleWebullTabPreferencesChange}
           />
         }
       />
       <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
     </Routes>
-  ), [explorerFolderColorRules, explorerIconStyle, explorerSelectedColor, handleExplorerFolderColorRulesChange, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleRequestVaultSwitch, handleSchedulerSettingsChange, handleWebullTabPreferencesChange, homeIsCanvas, schedulerSettings, webullTabIconText, webullTabLabel])
+  ), [explorerFolderColorRules, explorerIconStyle, explorerSelectedColor, handleExplorerFolderColorRulesChange, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleRequestVaultSwitch, handleSchedulerSettingsChange, homeIsCanvas, schedulerSettings])
   return (
     <>
     <main
@@ -202,23 +194,9 @@ export default function AppRoutesBlock({
             </div>
           )
         })}
-        {PrivateF9PageBlock && persistentRouteMounts.webull && (
-          <div
-            className="absolute inset-0 min-h-0 overflow-y-auto overflow-x-hidden"
-            style={{ visibility: isWebullRoute ? 'visible' : 'hidden', pointerEvents: isWebullRoute ? 'auto' : 'none' }}
-            aria-hidden={!isWebullRoute}
-          >
-            <RouteActivityProviderBlock active={isWebullRoute}>
-              <FrozenRouteBlock active={isWebullRoute}>
-                <Suspense fallback={null}>
-                  <PrivateF9PageBlock pageLabel={webullTabLabel} />
-                </Suspense>
-              </FrozenRouteBlock>
-            </RouteActivityProviderBlock>
-          </div>
-        )}
         <KeptPlacesBlock
           budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : KEPT_PLACES_BUDGET_BLOCK.desktop}
+          alwaysKept={ALWAYS_KEPT_TABS}
           homeIsCanvas={homeIsCanvas}
           showRoutes={!usesPersistentRouteSurface}
           routes={routes}

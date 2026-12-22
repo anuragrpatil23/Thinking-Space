@@ -12,7 +12,7 @@
 // under the name because two projects can read alike and the path is the thing
 // actually being chosen.
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
@@ -71,7 +71,7 @@ export default function ProjectDestinationListBlock({
     <div className={cn('space-y-1.5', className)}>
       {showSearch && (
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
+          <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
           <input
             value={query}
             onChange={event => setQuery(event.target.value)}

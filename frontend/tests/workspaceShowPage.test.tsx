@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// A link into a tab's page (Home's feed tile to F9's Feed) carries `show=page`.
+// On the iPhone the tab then pushes to its page; before, it showed its list and
+// the Feed was one more tap away.
+
+const env = vi.hoisted(() => ({ surface: 'capacitor-ios', calls: [] as string[] }))
+vi.mock('@/components/lego_blocks/hooks/shared/useUILayoutBlock', () => ({ useUILayoutBlock: () => ({ layout: { surface: env.surface, mode: 'phone', keyboardVisible: false } }) }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ isCapacitorNative: () => env.surface === 'capacitor-ios' }))
+vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', () => ({
+  setNativeNavigationStackBlock: async (stack: string[]) => { env.calls.push(`stack ${stack.join(',')}`) },
+  pushNativeWithForwardBlock: async (path: string, onForward: () => void) => { env.calls.push(`push ${path}`); onForward() },
+}))
+// The iPad's edge swipe talks to the native web view; not part of this
+vi.mock('@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock', () => ({ useIosSidebarSwipeBlock: () => {} }))
+const { useWorkspaceShellBlock } = await import('@/components/lego_blocks/hooks/useWorkspaceShellBlock')
+
+const chrome = { id: 't', stateEvent: 's', toggleEvent: 'x', toggleHeaderEvent: 'h', dispatchState: () => {}, dispatchToggle: () => {}, dispatchToggleHeader: () => {} }
+function shellAt(address: string) {
+  const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
+  return renderHook(() => ({
+    shell: useWorkspaceShellBlock({ route: '/webull', chrome, label: 'webull', collapsedStorageKey: 'k', collapsedStorage: 'session' }),
+    search: useLocation().search,
+  }), { wrapper })
+}
+const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+beforeEach(() => { env.surface = 'capacitor-ios'; env.calls = [] })
+
+describe('a link that asks for the page', () => {
+  it('opens the page on the iPhone, and leaves the address without the ask', async () => {
+    const { result } = shellAt('/webull?subtab=feed&show=page')
+    await settle()
+    expect(result.current.shell.phoneDetailMode).toBe(true)
+    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(result.current.search).toBe('?subtab=feed')
+  })
+
+  it('without it, the iPhone shows the list as before', async () => {
+    const { result } = shellAt('/webull?subtab=feed')
+    await settle()
+    expect(result.current.shell.phoneListMode).toBe(true)
+    expect(env.calls).toEqual([])
+  })
+
+  it('is for the tab it names only', async () => {
+    const { result } = shellAt('/reading?show=page')
+    await settle()
+    expect(result.current.shell.phoneListMode).toBe(true)
+  })
+})

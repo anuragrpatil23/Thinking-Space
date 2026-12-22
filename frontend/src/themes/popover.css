@@ -39,3 +39,18 @@
   transform: scale(0.985);
   opacity: 0.92;
 }
+
+/* iPhone: a menu is touched, not pointed at. Rows are 44pt and the type is the size an iOS
+   menu uses; ContextMenuBlock also leaves out what this device cannot do. */
+html[data-ltm-ios-phone='true'] .context-menu-surface {
+  min-width: 250px;
+  padding: 6px;
+}
+
+html[data-ltm-ios-phone='true'] .context-menu-item {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  font-size: theme('fontSize.section');
+  line-height: 1.375rem;
+  border-radius: 8px;
+}

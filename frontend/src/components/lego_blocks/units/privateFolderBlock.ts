@@ -1,5 +1,4 @@
-import { lazy, type ComponentType, type Dispatch, type SetStateAction } from 'react'
-import type { SettingsTabId } from '@/components/orchestrators/SettingsOrch'
+import { lazy, type ComponentType } from 'react'
 
 // The app's only way into the owner's private folder (personal_extension/thinkingspace-personal),
 // a repository of its own that most checkouts do not have. Each entry is one file at the top of
@@ -15,22 +14,6 @@ function privateLazyBlock<P>(modules: Record<string, () => Promise<{ default: Co
   const load = Object.values(modules)[0]
   return load ? lazy(load) : null
 }
-
-/** The owner's F9 tab (route `/webull`): the page. */
-export const PrivateF9PageBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<{ pageLabel?: string }> }>('../../../personal_extension/thinkingspace-personal/f9.tsx'))
-
-/** The F9 tab's page in Settings. */
-export interface PrivateF9SettingsPropsBlock {
-  /** The tab's name and icon text, which the app's shell draws */
-  tabLabel: string
-  tabIconText: string
-  onTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
-  busyAction: SettingsTabId | null
-  setBusyAction: Dispatch<SetStateAction<SettingsTabId | null>>
-  setError: Dispatch<SetStateAction<string | null>>
-  setMessage: Dispatch<SetStateAction<string | null>>
-}
-export const PrivateF9SettingsBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<PrivateF9SettingsPropsBlock> }>('../../../personal_extension/thinkingspace-personal/f9Settings.tsx'))
 
 // Home canvas: sorting a note's lines into the owner's records.
 export interface PrivateCanvasNoteSortPropsBlock {

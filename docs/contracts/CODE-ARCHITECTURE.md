@@ -86,7 +86,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - The files already over that may shrink, never grow. `frontend/tests/fileSize.test.ts`, part of `npm run check`, compares each with its number in `frontend/tests/fileSizeBaseline.json`.
 - **It says a file is too long:** move a part with one job into its own block, hook or orchestrator. Do not raise the number, and do not cut a file in two at an arbitrary line.
 - **It says a file got shorter:** run `npm run size:tighten` in `frontend/` and commit the baseline. It refuses to save a higher number.
-- `npm run size` lists the files over the limit. Private folders are not counted; they are separate repositories.
+- `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there (tighten it with `node scripts/file-size.mjs --root <folder> --baseline <file> --write`).
 
 ## Orchestrator Template Rule
 

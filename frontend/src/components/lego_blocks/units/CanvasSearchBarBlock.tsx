@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { listMarkdownPaths } from '@/services/orchestrators/fileSystemOrch'
@@ -116,7 +116,7 @@ export default function CanvasSearchBarBlock({
           borderBottom: filteredItems.length > 0 ? `1px solid ${theme.popoverBorder}` : 'none',
         }}
       >
-        <Search size={14} style={{ color: theme.popoverTextMuted }} />
+        <APP_ICONS.search size={14} style={{ color: theme.popoverTextMuted }} />
         <input
           ref={inputRef}
           value={query}

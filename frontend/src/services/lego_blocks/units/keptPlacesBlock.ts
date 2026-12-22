@@ -27,6 +27,8 @@ export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 6, ios: 2 } as const
 // notes' editors; Home is the canvas in the Mac app unless Settings says otherwise).
 const KEEPABLE_PATHS = new Set(['/', '/vault-graph', '/si-research', '/settings', '/ai-activity', '/worked-on', '/board'])
 
+const NONE: ReadonlySet<string> = new Set()
+
 /** The key a pathname is kept under, or null when the place is not kept. */
 export function keptPlaceKeyBlock(pathname: string, homeIsCanvas = false): string | null {
   if (pathname === '/' && homeIsCanvas) return null
@@ -40,7 +42,15 @@ export function keptPlaceKeyBlock(pathname: string, homeIsCanvas = false): strin
  * old location object kept when the address is the same), the oldest beyond `budget` dropped.
  * Returns `kept` itself when nothing changed, so a caller can compare by identity.
  */
-export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceBlock['location'], budget: number, replacedPathname: string | null = null, homeIsCanvas = false): KeptPlaceBlock[] {
+export function visitKeptPlaceBlock(
+  kept: KeptPlaceBlock[],
+  location: KeptPlaceBlock['location'],
+  budget: number,
+  replacedPathname: string | null = null,
+  homeIsCanvas = false,
+  /** Kept once opened and never let go, not counted in `budget` (a personal tab with `keepMounted`). */
+  alwaysKept: ReadonlySet<string> = NONE,
+): KeptPlaceBlock[] {
   // Home turned into the canvas while its dashboard was kept: let the dashboard go.
   if (homeIsCanvas && kept.some(place => place.key === '/')) kept = kept.filter(place => place.key !== '/')
   // `replacedPathname`: the address this one replaced, if it arrived by a replace. A kept place
@@ -48,7 +58,7 @@ export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceB
   // runs only when it mounts; let it go. (A page rewriting its own address, as F9 does on
   // arrival, replaces an address of its own and changes nothing here.)
   const replacedKey = replacedPathname === null ? null : keptPlaceKeyBlock(replacedPathname, homeIsCanvas)
-  if (replacedKey !== null && replacedKey !== keptPlaceKeyBlock(location.pathname, homeIsCanvas)) kept = kept.filter(place => place.key !== replacedKey)
+  if (replacedKey !== null && !alwaysKept.has(replacedKey) && replacedKey !== keptPlaceKeyBlock(location.pathname, homeIsCanvas)) kept = kept.filter(place => place.key !== replacedKey)
   const key = keptPlaceKeyBlock(location.pathname, homeIsCanvas)
   if (!key) return kept
   const at = kept.findIndex(place => place.key === key)
@@ -56,5 +66,7 @@ export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceB
   // Back at the same address: keep the location it was shown with, so its page sees no change.
   const same = known !== null && known.location.search === location.search && known.location.hash === location.hash && known.location.state === location.state
   if (same && at === 0) return kept
-  return [same ? known : { key, location }, ...kept.filter(place => place.key !== key)].slice(0, Math.max(1, budget))
+  const next = [same ? known : { key, location }, ...kept.filter(place => place.key !== key)]
+  let room = Math.max(1, budget)
+  return next.filter(place => alwaysKept.has(place.key) || room-- > 0)
 }

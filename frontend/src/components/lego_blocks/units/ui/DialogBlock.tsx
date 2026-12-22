@@ -51,7 +51,8 @@ export function DialogBlock({
   useOpensFromBlock(surfaceRef)
   if (!shown) return null
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 [-webkit-app-region:no-drag]" data-prevent-sheet-escape="true">
+    // Centred in what the keyboard leaves of the screen (App.tsx sets --ltm-keyboard-inset; 0 without one).
+    <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 pb-[calc(1rem+var(--ltm-keyboard-inset,0px))] [-webkit-app-region:no-drag]" data-prevent-sheet-escape="true">
       <div className="absolute inset-0 ltm-scrim" onClick={busy ? undefined : onClose} />
       <Surface
         ref={(node: HTMLElement | null) => { surfaceRef.current = node }}
@@ -59,7 +60,7 @@ export function DialogBlock({
         aria-modal="true"
         aria-label={title}
         style={{ width: `min(100%, ${width}px)` }}
-        className="relative z-[131] flex max-h-[85vh] flex-col overflow-hidden rounded-dialog border border-border/70 bg-card shadow-modal ltm-opens"
+        className="relative z-[131] flex max-h-[calc(85vh-var(--ltm-keyboard-inset,0px))] flex-col overflow-hidden rounded-dialog border border-border/70 bg-card shadow-modal ltm-opens"
         onSubmit={onSubmit ? (event: FormEvent) => { event.preventDefault(); onSubmit() } : undefined}
       >
         <div className="px-5 pt-5">

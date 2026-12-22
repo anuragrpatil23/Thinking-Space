@@ -26,6 +26,11 @@ if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/styleDriftBaseline.json'))) {
   jobs.push(['private style', 'node', ['scripts/style-drift.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/styleDriftBaseline.json`]])
 }
 
+// … and its own list of files over the size limit.
+if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
+  jobs.push(['private sizes', 'node', ['scripts/file-size.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/fileSizeBaseline.json`, '--check']])
+}
+
 const started = Date.now()
 const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
   const t0 = Date.now()

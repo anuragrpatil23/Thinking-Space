@@ -80,10 +80,23 @@ function resolveWindowRef(windowRef?: UILayoutWindowLike | null): UILayoutWindow
   return window as unknown as UILayoutWindowLike
 }
 
+/**
+ * `npm run look -- --phone` sets this on the dev server so a headless browser lays the app out as the
+ * iPhone app does (list/detail pages, no web top bar). Layout only: the vault and every native call
+ * stay on the web path, and a production build never reads it.
+ */
+function lookAsIosSurface(): boolean {
+  return import.meta.env.DEV && typeof window !== 'undefined' && (window as { __ltmLookIosSurface?: boolean }).__ltmLookIosSurface === true
+}
+
+/** The iPhone's status bar and home indicator, which a browser does not have (59 and 34 points). */
+const LOOK_IOS_SAFE_AREA: UISafeAreaInsets = { top: 59, right: 0, bottom: 34, left: 0 }
+
 function resolveRuntimeFlags(flags?: Partial<UILayoutRuntimeFlags>): UILayoutRuntimeFlags {
+  const look = !flags && lookAsIosSurface()
   const electron = flags?.isElectron ?? isElectron()
-  const capacitor = flags?.isCapacitorNative ?? isCapacitorNative()
-  const platform = flags?.platformName ?? getPlatformName()
+  const capacitor = flags?.isCapacitorNative ?? (look || isCapacitorNative())
+  const platform = flags?.platformName ?? (look ? 'ios' : getPlatformName())
   return {
     isElectron: electron,
     isCapacitorNative: capacitor,
@@ -154,7 +167,7 @@ export function getUILayoutStateOrch(options: UILayoutSnapshotOptions = {}): UIL
     : readKeyboardInset(windowRef)
   const safeAreaInsets = options.safeAreaInsets
     ? normalizeSafeAreaInsetsBlock(options.safeAreaInsets)
-    : readSafeAreaInsetsFromWindow(windowRef)
+    : (!options.runtimeFlags && lookAsIosSurface() ? LOOK_IOS_SAFE_AREA : readSafeAreaInsetsFromWindow(windowRef))
 
   return deriveUILayoutStateBlock({
     viewportWidth: viewport.width,

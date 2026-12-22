@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { Grip, Maximize2, Minimize2, Minus, Plus } from 'lucide-react'
+import { Grip, Minimize2, Minus, Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { BOARD_CENTRE_EVENT_BLOCK } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
@@ -614,7 +615,7 @@ export default function FreeformCanvasOrch({
           aria-label={expanded ? 'Exit full screen' : 'Full screen'}
           className="rounded-full p-1.5 hover:bg-muted"
         >
-          {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <APP_ICONS.expand className="h-3.5 w-3.5" />}
         </button>
       </div>
     </div>

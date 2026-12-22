@@ -329,8 +329,10 @@ describe('what must never be mistaken for something else', () => {
     engine.registerDataset(d)
     await run()
     root = 'two'; failing = false
+    // The run the change starts is not awaited by changed(): wait for it to end, not for a time.
+    const ended = new Promise<void>(resolve => { const stop = engine.onDrained(() => { stop(); resolve() }) })
     await engine.changed()
-    await new Promise(r => setTimeout(r, 30))
+    await ended
     expect(calls).toEqual(['AAPL', 'AAPL'])
     expect(vaults.one).toEqual({})
     expect(Object.keys(vaults.two.prices)).toEqual(['AAPL'])

@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronDown,  ChevronRight,  Loader2,  Layers,  RefreshCw,  Rss,  Sparkles,  X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Layers, Rss, Sparkles, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -73,6 +74,9 @@ interface RssFeedPanelBlockProps {
    *  ↑/↓, because in that mode those keys scroll the article body — only the
    *  owner of the reader knows when it closed, so this can't be derived here. */
   articleOpen?: boolean
+  /** The reels hold the whole iPhone screen, under the status bar: the host
+   *  hides its own title and bar while this is true. */
+  onFullScreenChange?: (fullScreen: boolean) => void
   className?: string
   /** Native: only the articles that arrived on this day (YYYY-MM-DD, local). */
   day?: string | null
@@ -97,6 +101,7 @@ export default function RssFeedPanelBlock({
   onClose,
   onNavStateChange,
   articleOpen,
+  onFullScreenChange,
   className,
   appearance = 'default',
   day = null,
@@ -522,6 +527,10 @@ export default function RssFeedPanelBlock({
     console.info(`[reels] full-screen ${reelsOnScreen ? 'on' : 'off'} · view=${viewMode} mode=${layout.mode} route=${routeActive} article=${Boolean(articleOpen)}`)
   }, [reelsOnScreen, viewMode, layout.mode, routeActive, articleOpen])
   useEffect(() => {
+    onFullScreenChange?.(reelsOnScreen)
+  }, [onFullScreenChange, reelsOnScreen])
+  useEffect(() => () => onFullScreenChange?.(false), [onFullScreenChange])
+  useEffect(() => {
     if (!reelsOnScreen) return
     const releaseInset = claimPageTopInsetBlock('flush')
     dispatchTopChromeAppearanceBlock({ dark: true })
@@ -534,7 +543,7 @@ export default function RssFeedPanelBlock({
   if (loading) {
     return (
       <div className={cn('flex h-full flex-col items-center justify-center gap-2 text-muted-foreground', className)}>
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <APP_ICONS.loading className="h-5 w-5 animate-spin" />
         <span className="text-xs">Loading feeds...</span>
       </div>
     )
@@ -578,7 +587,7 @@ export default function RssFeedPanelBlock({
         className="ltm-touch-target shrink-0 rounded-full p-2 text-white/85 hover:bg-white/10 hover:text-white disabled:opacity-40"
         title="Refresh feeds"
       >
-        <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+        <APP_ICONS.refresh className={cn('h-4 w-4', refreshing && 'animate-spin')} />
       </button>
       <button
         type="button"

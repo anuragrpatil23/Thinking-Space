@@ -20,7 +20,7 @@ import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 // memo: Home redraws on every address change (useNavigate), and each redraw of this tile animated
 // every bar of its chart again. With a stable onOpen it is skipped.
 export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
-  const activity = useAiActivityBlock('90d')
+  const activity = useAiActivityBlock('7d')
   const { day, ordinal, month } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
 

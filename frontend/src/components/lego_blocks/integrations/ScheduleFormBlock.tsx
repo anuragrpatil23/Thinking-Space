@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
@@ -379,7 +380,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <APP_ICONS.loading className="h-4 w-4 animate-spin" />
         Loading…
       </div>
     )
@@ -393,7 +394,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
 
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <APP_ICONS.error className="mt-0.5 h-4 w-4 shrink-0" />
           {error}
         </div>
       )}
@@ -513,7 +514,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
                     }))}
                     title="Remove"
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    <APP_ICONS.delete className="h-3.5 w-3.5 text-muted-foreground" />
                   </Button>
                 )}
               </div>
@@ -737,7 +738,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       {/* ── Actions ── */}
       <div className="flex items-center justify-end">
         <Button onClick={handleSave} disabled={busy}>
-          {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          {busy && <APP_ICONS.loading className="mr-1 h-4 w-4 animate-spin" />}
           {mode === 'create' ? 'Create schedule' : 'Save changes'}
         </Button>
       </div>

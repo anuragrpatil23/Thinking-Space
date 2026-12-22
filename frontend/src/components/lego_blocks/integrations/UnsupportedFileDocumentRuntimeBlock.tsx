@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import { X, FileText, ExternalLink } from 'lucide-react'
+import { X, FileText } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathWithDefaultAppOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -46,7 +47,7 @@ export function UnsupportedFileDocumentRuntimeBlock({
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 title="Open in Thinking Space explorer"
               >
-                <ExternalLink className="h-4 w-4" />
+                <APP_ICONS.openOutside className="h-4 w-4" />
               </button>
             )}
             {showCloseButton && onClose && (
@@ -78,7 +79,7 @@ export function UnsupportedFileDocumentRuntimeBlock({
               className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-background/95 px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background"
               title={canOpenInSystem ? 'Open file in default app' : 'Opening files directly is unavailable on web'}
             >
-              <ExternalLink className="h-4 w-4" />
+              <APP_ICONS.openOutside className="h-4 w-4" />
               Open in Default App
             </button>
             <p className="mt-4 text-sm text-muted-foreground">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Highlighter, MoreHorizontal } from 'lucide-react'
+import { Highlighter } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /* What a text selection offers: highlight it, in one tap.
 
@@ -161,7 +162,7 @@ export default function ReadingMarkSelectionBarBlock({
           className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           style={{ width: target, height: target }}
         >
-          <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
+          <APP_ICONS.more className="h-4 w-4" strokeWidth={1.75} />
         </button>
       )}
 
@@ -175,7 +176,7 @@ export default function ReadingMarkSelectionBarBlock({
         className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         style={{ width: target, height: target }}
       >
-        <Copy className="h-4 w-4" strokeWidth={1.75} />
+        <APP_ICONS.copy className="h-4 w-4" strokeWidth={1.75} />
       </button>
     </div>,
     document.body,

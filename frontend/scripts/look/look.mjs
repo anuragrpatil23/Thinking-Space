@@ -3,11 +3,11 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
-//   npm run look -- switch [--url URL] [--out FILE] [--extra FILE]   (times every switch between the rail's places, and counts the work)
+//   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
@@ -17,7 +17,7 @@
 // Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
 // with the person's own Chrome.
 
-/* global indexedDB, localStorage, Image, OffscreenCanvas, document, atob -- used inside page.evaluate, which runs in the browser */
+/* global window, indexedDB, localStorage, Image, OffscreenCanvas, document, atob -- used inside page.evaluate, which runs in the browser */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -38,16 +38,18 @@ function parseArgs(argv) {
     const a = argv[i]
     if (a === '--vault') opts.vault = argv[++i]
     else if (a === '--dark') opts.dark = true
+    else if (a === '--phone') opts.phone = true
+    else if (a === '--samples') opts.samples = true
+    else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
     else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
     else if (a === '--minutes') opts.minutes = Number(argv[++i])
     else if (a === '--census') opts.census = true
     else if (a === '--shots') opts.shots = resolve(argv[++i])
-    else if (a === '--extra') opts.extra = resolve(argv[++i])
+    else if (a === '--extra') opts.addFiles = resolve(argv[++i]) // the switch bench's older name for --add-files
     else if (a === '--profile') opts.profile = argv[++i]
     else if (a === '--why') opts.why = argv[++i]
-    else if (a === '--phone') opts.phone = true
     else opts.pages.push(a.replace(/^\//, ''))
   }
   if (opts.pages.length === 0) opts.pages = ['', 'thinking-space', 'settings']
@@ -109,10 +111,31 @@ async function openSession(opts) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed
   // seed (Home's stars and moments are random), so `compare` sees only what a change did.
+  // --phone: an iPhone 15/16 screen. The app takes an iPhone user agent at phone width as a handset
+  // (App.tsx iPhoneHandsetMode), and the dev server lays the app out as the iOS app (uiLayoutOrch.ts
+  // lookAsIosSurface), so the phone layouts run. The native dock and top veil do not exist in a
+  // browser, so it also fakes the safe areas (59pt top, 34pt bottom) to show where they fall.
   const device = opts.phone
-    ? { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
+    ? { viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
     : { viewport: { width: 1440, height: 900 } }
   const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
+  if (opts.phone) {
+    await context.addInitScript(() => {
+      window.__ltmLookIosSurface = true // uiLayoutOrch.ts: lay out as the iPhone app, dev server only
+      // The native plugins (top chrome, inline web view) do not exist in a browser; their refusals are expected here.
+      window.addEventListener('unhandledrejection', (event) => {
+        if (/plugin is not implemented on web/.test(String(event.reason?.message ?? event.reason))) { event.preventDefault(); event.stopImmediatePropagation() }
+      }, true)
+      // CSS that reads env(safe-area-inset-*) through these variables sees the same faked insets.
+      const safe = () => {
+        const style = document.createElement('style')
+        style.textContent = ':root { --safe-area-inset-top: 59px !important; --safe-area-inset-bottom: 34px !important; }'
+        document.head.append(style)
+      }
+      if (document.head) safe()
+      else document.addEventListener('DOMContentLoaded', safe, { once: true })
+    })
+  }
   await context.addInitScript(() => {
     let seed = 42
     Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
@@ -134,11 +157,14 @@ async function openSession(opts) {
   const close = async () => { await browser.close(); own?.stop() }
   try {
     await page.goto(`${base}/`)
-    const files = makeFixtureVault(opts.vault)
-    // --extra FILE: more made-up files, a JSON object of path -> text (a tab's own data, kept out of this repo).
-    if (opts.extra) for (const [path, text] of Object.entries(JSON.parse(readFileSync(opts.extra, 'utf8')))) files.push({ path, text })
+    // --add-files FILE.json: more made-up files ({ "path": "text", ... }) on top of the fixture, such as a
+    // private tab's folder, which the public fixture must not name.
+    const extra = opts.addFiles ? Object.entries(JSON.parse(readFileSync(opts.addFiles, 'utf8'))).map(([path, text]) => ({ path, text })) : []
+    const files = [...makeFixtureVault(opts.vault), ...extra]
     const started = Date.now()
     await seedVault(page, files)
+    // --samples: the starter tabs, which every build hides until Settings → Developer turns them on.
+    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-sample-tabs-shown', 'on'))
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
   } catch (error) {
     await close()
