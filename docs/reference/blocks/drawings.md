@@ -45,11 +45,7 @@ The drawing kit's shared components, and why they are shaped as they are: [drawi
 
 ## The checker
 
-- It opens the page with the network off, so what it sees is what an offline reader sees. A page given by address keeps its network, and requests to its own server are reported as a fact.
-- Pictures are taken with reduced motion, then speed is measured once with motion allowed. Light and dark run side by side in two Chromes.
-- **Words on each other** are found line by line, and so are words hidden under another label's box: the gene page's overlaps were of the second kind, where no letters meet.
-- **An empty stage** means almost every pixel is one colour with the words hidden. A dark picture with faint lights passes; constant motion is not a fault.
-- **A Mac that falls asleep during a check** (a closed lid does it every minute or so) is not a page that hangs: time limits count only time awake. After 12 waking seconds without a picture, which a sleeping display can cause, the check starts again in software and says so.
+What `thinkspc drawing check` looks at and why: [drawing-check.md](drawing-check.md). What moving the older pages onto the kit taught it and the kit is there too.
 
 ## kit.model: a model as a part of a drawing
 

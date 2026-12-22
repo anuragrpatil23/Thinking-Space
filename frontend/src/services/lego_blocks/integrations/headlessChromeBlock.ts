@@ -42,6 +42,14 @@ const awakeLimit = (ms: number, late: () => void): (() => void) => {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** A socket once it is open; undefined when it failed or did not open in `ms`. */
+export const openSocketBlock = (url: string, ms = 8000): Promise<WebSocket | undefined> => new Promise((done) => {
+  const ws = new WebSocket(url)
+  const stop = awakeLimit(ms, () => { ws.onopen = ws.onerror = null; try { ws.close() } catch { /* it never opened */ } done(undefined) })
+  ws.onopen = () => { stop(); done(ws) }
+  ws.onerror = () => { stop(); done(undefined) }
+})
+
 export async function openHeadlessChromeBlock(o: { width: number; height: number; scale?: number; chrome?: string; args?: string[]; /** Draw without the graphics chip: slower, but it works while the display sleeps. */ software?: boolean }): Promise<HeadlessChromeBlock> {
   const profile = mkdtempSync(join(tmpdir(), 'thinking-space-chrome-'))
   // a chosen --chrome may be a small script that adds its own flags, so it is run as it is
@@ -73,15 +81,18 @@ export async function openHeadlessChromeBlock(o: { width: number; height: number
     let page: { type: string; webSocketDebuggerUrl: string } | undefined
     // the first page can take a moment to be listed
     for (let tries = 0; tries < 40 && !page; tries++) {
-      page = ((await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')
+      page = ((await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(10000) })).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')
       if (!page) await sleep(250)
     }
     if (!page) throw new Error('Chrome opened no page.')
-    const ws = new WebSocket(page.webSocketDebuggerUrl)
-    await new Promise((r) => { ws.onopen = r })
+    // now and then a connection to a Chrome just started never opens: it is tried again, not waited on for good
+    let ws: WebSocket | undefined
+    for (let tries = 0; tries < 3 && !ws; tries++) ws = await openSocketBlock(page.webSocketDebuggerUrl)
+    if (!ws) throw new Error('Chrome started, but its debugging connection did not open.')
+    const socket = ws
     let seq = 0
     const waiting = new Map<number, [(v: never) => void, (e: Error) => void]>(), told = new Map<string, ((params: never) => void)[]>()
-    ws.onmessage = (m) => {
+    socket.onmessage = (m) => {
       const msg = JSON.parse(String(m.data)) as { id?: number; method?: string; params?: never; result?: never; error?: { message: string } }
       if (msg.id) { const w = waiting.get(msg.id); waiting.delete(msg.id); if (msg.error) w?.[1](new Error(msg.error.message)); else w?.[0](msg.result!) }
       else if (msg.method) for (const f of told.get(msg.method) ?? []) f(msg.params!)
@@ -92,7 +103,7 @@ export async function openHeadlessChromeBlock(o: { width: number; height: number
       const picture = method === 'Page.captureScreenshot', limit = picture && !o.software ? PICTURE_LIMIT : CALL_LIMIT
       const done = awakeLimit(limit, () => { waiting.delete(id); bad(new (picture ? ChromePictureStalledError : Error)(`Chrome did not answer ${method} in ${limit / 1000} s.`)) })
       waiting.set(id, [(v) => { done(); ok(v) }, (e) => { done(); bad(e) }])
-      ws.send(JSON.stringify({ id, method, params }))
+      socket.send(JSON.stringify({ id, method, params }))
     })
     return {
       cdp,
@@ -104,7 +115,7 @@ export async function openHeadlessChromeBlock(o: { width: number; height: number
         if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
         return r.result.value
       },
-      async close() { ws.close(); await clean() },
+      async close() { socket.close(); await clean() },
     }
   } catch (e) { await clean(); throw e }
 }

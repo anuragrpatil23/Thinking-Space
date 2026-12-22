@@ -15,6 +15,8 @@ export interface DrawingLabelOptions {
   side?: 'top' | 'bottom' | 'left' | 'right' | 'middle'
   /** What gives when labels would meet: 'move' steps aside (default), 'row' steps aside but keeps its line when it can (one of a row of titles), 'stay' never moves, 'hide' gives way. */
   crowded?: 'move' | 'row' | 'stay' | 'hide'
+  /** It may go a long way for clear ground, with a line back: for words that read on their own (a written-out sum). A large block of text does so unasked. */
+  far?: boolean
   /** Higher is placed first. */
   rank?: number
   /** Extra offset in pixels. */
@@ -153,7 +155,7 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
       else hide(l)
     }
     const boxes: ModelDiagramLabelBoxBlock[] = live.map(({ l, x, y }) => ({
-      x, y, w: l.w, h: l.h, rank: l.options.rank ?? 0,
+      x, y, w: l.w, h: l.h, rank: l.options.rank ?? 0, far: l.options.far,
       mode: l.options.crowded === 'stay' ? 'fixed' : l.options.crowded === 'hide' ? undefined : l.options.crowded === 'row' ? 'row' : 'nudge',
     }))
     // the four edges of the stage, and what is laid over it, are ground a label keeps off

@@ -24,8 +24,8 @@ export interface DrawingRenderer {
 
 /** A place in the drawing that can be gone to: a step, a view, a point in a timeline. */
 export interface DrawingMomentOptions {
-  /** Where the camera goes. Left where it is unless given. */
-  look?: DrawingLook
+  /** Where the camera goes, or a function that says so on arrival, after `enter`, and again when the stage changes size. Left where it is unless given. */
+  look?: DrawingLook | (() => DrawingLook | null | undefined)
   from?: DrawingLookOptions['from']
   fill?: number
   distance?: number
@@ -190,7 +190,7 @@ export function createDrawingBlock(o: DrawingOptions) {
     flight.to(at, { ...opts, quick: opts.quick || calm.matches })
     frames.draw()
   }
-  const lookOf = (m: DrawingMoment, quick: boolean) => { if (m.look) look(m.look, { from: m.from, fill: m.fill, distance: m.distance, seconds: m.seconds, quick }) }
+  const lookOf = (m: DrawingMoment, quick: boolean) => { const at = typeof m.look === 'function' ? m.look() : m.look; if (at) look(at, { from: m.from, fill: m.fill, distance: m.distance, seconds: m.seconds, quick }) }
 
   // ---- moments
   let waiting: string | null = (o.links !== false && drawingHashBlock().get('step')) || '1', begun = false

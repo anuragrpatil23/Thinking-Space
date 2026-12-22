@@ -161,8 +161,10 @@ export function stackPngsBlock(parts: DrawingPixelsBlock[]): Uint8Array {
 
 /** The share of a picture that is not its commonest colour. A dark picture with a few faint lights is not empty. */
 export function drawnShareBlock(p: DrawingPixelsBlock): number {
-  const seen = new Map<number, number>(), n = p.width * p.height
-  for (let i = 0; i < n; i++) { const k = i * p.channels, c = (p.data[k] << 16) | (p.data[k + 1] << 8) | p.data[k + 2]; seen.set(c, (seen.get(c) ?? 0) + 1) }
+  // the outermost pixels are half the page's own border, which is not something drawn
+  const edge = Math.min(p.width, p.height) > 40 ? 2 : 0, n = (p.width - 2 * edge) * (p.height - 2 * edge)
+  const seen = new Map<number, number>()
+  for (let y = edge; y < p.height - edge; y++) for (let x = edge; x < p.width - edge; x++) { const k = (y * p.width + x) * p.channels, c = (p.data[k] << 16) | (p.data[k + 1] << 8) | p.data[k + 2]; seen.set(c, (seen.get(c) ?? 0) + 1) }
   let ground = 0, most = 0
   for (const [c, k] of seen) if (k > most) { most = k; ground = c }
   const r = ground >> 16, g = (ground >> 8) & 255, b = ground & 255

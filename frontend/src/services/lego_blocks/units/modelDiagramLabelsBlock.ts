@@ -16,6 +16,8 @@ export interface ModelDiagramLabelBoxBlock {
   shortH?: number
   /** 'fixed' shows where it is; 'nudge' shows, moved a little to clear others; 'row' is a nudge that keeps its line (a title in a row of titles) and steps sideways before up or down; 'slide' moves whole lines; the default gives way. */
   mode?: 'fixed' | 'slide' | 'nudge' | 'row' | 'dock'
+  /** A nudged label that may go a long way for clear ground, as a block of text that reads on its own does. A large block does so unasked. */
+  far?: boolean
   /** A fixed label that is one of a run (a row's name, a column's number): dropped when it would sit on its neighbour, like the ticks of an axis. */
   thin?: boolean
   /** In a thinned run, the one that always shows (the row in use). */
@@ -95,7 +97,7 @@ export function placeModelDiagramLabelsBlock(boxes: ModelDiagramLabelBoxBlock[],
     const b = boxes[i]
     const inside = (dx: number, dy: number) => !!stage && b.x + dx - b.w / 2 >= 8 && b.x + dx + b.w / 2 <= stage.w - 8 && b.y + dy - b.h / 2 >= 8 && b.y + dy + b.h / 2 <= stage.h - 8
     // a block of text goes further for clear ground than a caption may: it reads on its own, a caption only beside its thing
-    const far = stage && b.w * b.h > 40000 ? FAR.find(([dx, dy]) => inside(dx, dy) && free(b, b.w, b.h, dx, dy)) : undefined
+    const block = b.far || b.w * b.h > 40000, far = stage && block ? FAR.find(([dx, dy]) => inside(dx, dy) && free(b, b.w, b.h, dx, dy)) : undefined
     // a caption hemmed in above and below steps out to one side of its thing, level with where it was
     const side = (): [number, number] | undefined => {
       for (let k = 0; k <= 12; k++) for (const dy of [0, b.h / 2, b.h, -b.h / 2]) for (const sx of [1, -1]) {
@@ -104,7 +106,7 @@ export function placeModelDiagramLabelsBlock(boxes: ModelDiagramLabelBoxBlock[],
       }
       return undefined
     }
-    const d = (b.mode === 'row' ? rowMoves(b).find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) : undefined) ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) ?? (b.w * b.h > 40000 ? far : side()) ?? far ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy, false)) ?? NUDGES[0]
+    const d = (b.mode === 'row' ? rowMoves(b).find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) : undefined) ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy)) ?? (block ? far : side()) ?? far ?? NUDGES.find(([dx, dy]) => free(b, b.w, b.h, dx, dy, false)) ?? NUDGES[0]
     take(i, b.w, b.h, d[0], d[1])
   }
   for (const i of byRank(of('slide'))) {
