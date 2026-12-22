@@ -114,7 +114,7 @@ into the app's own Documents (`xcrun simctl get_app_container <device> com.anura
 for example as `Documents/LookVault`. Then, with the app stopped, set two keys in its web storage
 (`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table
 `ItemTable`, values UTF-16LE): `ltm-vault-root` = `LookVault`, a path relative to Documents. Then set
-`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md`. Only a
+`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md` or `/settings?tab=ai` (as in the routes: the web's `/thinking-space` prefix is not part of it). Only a
 build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Launch with `xcrun simctl launch`
 and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
 `ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.
