@@ -31,7 +31,7 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
   -webkit-text-fill-color: hsl(var(--foreground));
   caret-color: hsl(var(--ring));
-  box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+  box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
   transition: background-color 99999s;
 }
 /* A number field has no spinner arrows (a Mac field has none); arrow keys still step it. */
@@ -82,7 +82,7 @@ input.ltm-radio {
   margin: 0;
   vertical-align: -3px;
   border: 1px solid hsl(var(--foreground) / 0.3);
-  background: hsl(var(--background));
+  background: hsl(var(--card));
   box-shadow: 0 1px 1px hsl(0 0% 0% / 0.04);
   cursor: default;
   transition: background-color 120ms, border-color 120ms, filter 120ms;

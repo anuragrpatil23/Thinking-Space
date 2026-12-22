@@ -47,6 +47,7 @@ export default function TypeViewBlock() {
   const [size, setSize] = useState<'s' | 'm' | 'l'>('m')
   const [light, setLight] = useState(60)
   const [pot, setPot] = useState('clay')
+  const [key, setKey] = useState('')
   return (
     <>
       <Part title="A form" note="FormBlock, TextFieldBlock, TextAreaFieldBlock, NumberFieldBlock, DateFieldBlock, SelectFieldBlock, TagsFieldBlock, FormActionsBlock. A field is lit in the accent while you type in it; Enter saves.">
@@ -85,7 +86,7 @@ export default function TypeViewBlock() {
               <option value="plastic">Plastic pot</option>
               <option value="glass">Glass jar</option>
             </NativeSelectBlock>
-            <PasswordInputBlock aria-label="A key" placeholder="Paste a key" revealLabel="Show key" className="w-56" />
+            <PasswordInputBlock aria-label="A key" placeholder="sk-…" revealLabel="Show key" value={key} onChange={event => setKey(event.target.value)} onPasteText={setKey} className="w-64" />
           </div>
           <div className="flex items-center gap-4 text-body">
             <label className="inline-flex items-center gap-2">

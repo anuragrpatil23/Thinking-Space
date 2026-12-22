@@ -23,7 +23,7 @@ const SIZE_CLASS: Record<ControlSizeBlock, string> = {
 
 /** What a field's frame looks like at rest, hovered, invalid and disabled. */
 const FIELD_LOOK =
-  'w-full min-w-0 rounded-control border border-input bg-background text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
+  'w-full min-w-0 rounded-control border border-input bg-card text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
 
 /** Focus on the field itself. */
 export const FIELD_FOCUS_CLASS_BLOCK = 'outline-none focus:border-ring/70 focus:ring-[3px] focus:ring-ring/20 focus:hover:border-ring/70'
@@ -110,22 +110,31 @@ export const NativeSelectBlock = forwardRef<HTMLSelectElement, NativeSelectBlock
 export interface PasswordInputBlockProps extends Omit<InputBlockProps, 'type' | 'bare'> {
   /** What the eye button says it does, for a screen reader: "Show key". */
   revealLabel?: string
+  /** Shows a Paste button in the field; called with what the clipboard holds, trimmed. */
+  onPasteText?: (text: string) => void
 }
 
 /**
- * A key, token or password: hidden as dots, with an eye at the right edge to
- * see what was pasted (in a fixed-width face, where 0 and O differ). Nothing
- * offers to remember it or fill it in: an API key is not a sign-in, and a
- * password manager filling a stored password here would overwrite a key.
+ * A key, token or password, in a fixed-width face (0 and O, l and 1 differ):
+ * dots until the eye is pressed, and a Paste button when `onPasteText` is
+ * given. Nothing offers to remember it or fill it in: an API key is not a
+ * sign-in, and a password manager filling a stored password here would
+ * overwrite a key. `aria-invalid` gives the red edge; the message goes under
+ * it (FieldBlock's `error`).
  */
 export const PasswordInputBlock = forwardRef<HTMLInputElement, PasswordInputBlockProps>(function PasswordInputBlock(
-  { controlSize = 'md', className, revealLabel = 'Show', disabled, ...props },
+  { controlSize = 'md', className, revealLabel = 'Show', onPasteText, disabled, 'aria-invalid': invalid, ...props },
   ref,
 ) {
   const [shown, setShown] = useState(false)
   const Icon = shown ? EyeOff : Eye
+  const canPaste = Boolean(onPasteText) && typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.readText)
+  const tool = 'flex h-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border disabled:pointer-events-none'
   return (
-    <span className={cn('relative block w-full', className)}>
+    <span
+      aria-invalid={invalid}
+      className={cn(FIELD_FRAME_CLASS_BLOCK, SIZE_CLASS[controlSize], 'flex items-center gap-1 pr-1 font-mono aria-[invalid=true]:ring-[3px] aria-[invalid=true]:ring-destructive-vivid/15', disabled && 'cursor-not-allowed opacity-50', className)}
+    >
       <input
         ref={ref}
         type={shown ? 'text' : 'password'}
@@ -138,9 +147,21 @@ export const PasswordInputBlock = forwardRef<HTMLInputElement, PasswordInputBloc
         data-bwignore=""
         data-form-type="other"
         disabled={disabled}
-        className={cn(fieldClassBlock(controlSize), 'pr-9', shown && 'font-mono tracking-normal')}
+        aria-invalid={invalid}
+        className={cn(BARE_CLASS, 'h-full flex-1 font-mono tracking-[0.02em]', !shown && '[&:not(:placeholder-shown)]:tracking-[0.12em]')}
         {...props}
       />
+      {canPaste && (
+        <button
+          type="button"
+          disabled={disabled}
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => { void navigator.clipboard.readText().then(text => onPasteText?.(text.trim()), () => {}) }}
+          className={cn(tool, 'bg-muted/70 px-2 font-sans text-label font-medium')}
+        >
+          Paste
+        </button>
+      )}
       <button
         type="button"
         tabIndex={-1}
@@ -150,7 +171,7 @@ export const PasswordInputBlock = forwardRef<HTMLInputElement, PasswordInputBloc
         // Keep the caret in the field while the eye is pressed.
         onMouseDown={event => event.preventDefault()}
         onClick={() => setShown(value => !value)}
-        className="absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-r-control text-muted-foreground transition-colors hover:text-foreground active:opacity-60 disabled:pointer-events-none"
+        className={cn(tool, 'w-7')}
       >
         <Icon className="h-4 w-4" strokeWidth={1.75} />
       </button>
