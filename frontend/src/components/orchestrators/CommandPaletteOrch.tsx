@@ -195,11 +195,13 @@ export default memo(function CommandPaletteOrch({
         onClick={onClose}
       >
         <div
-          className={`ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal w-full max-w-3xl overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          className={`ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
           onClick={e => e.stopPropagation()}
         >
-          <div className="p-3">
+          {/* The list gives way to a short window and scrolls; the field and the hint stay. */}
+          <div className="flex min-h-0 flex-col p-3">
             <UniversalSearchBlock
+              className="flex min-h-0 flex-col"
               {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK}
               items={phone && !query.trim() ? [] : paletteItems}
               preRanked
@@ -239,7 +241,7 @@ export default memo(function CommandPaletteOrch({
               }}
             />
           </div>
-          <div className="ltm-shell-segment-footer px-3 py-2 text-caption text-muted-foreground">
+          <div className="ltm-shell-segment-footer shrink-0 px-3 py-2 text-caption text-muted-foreground">
             Enter to open first result · Esc to close · Cmd/Ctrl+K to reopen
           </div>
         </div>
