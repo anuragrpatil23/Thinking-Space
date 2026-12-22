@@ -82,7 +82,13 @@ A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A 
 button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
 to page, so click a folder once.
 
-Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`,
+`--phone` shoots at iPhone size (393x852, touch, an iPhone user agent) and has the dev server lay the
+app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
+areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
+on a phone. `--samples` turns on the starter tabs (`tab/starter-plants` and the rest), which every
+build hides until Settings → Developer shows them.
+
+Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
 `--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
 numbers and animations are fixed, so two runs of unchanged code give identical pictures. It also
