@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Activity, BookOpen, FlaskConical, HardDrive, LineChart, Code2, Eye, FileText, FolderOpen, FolderTree, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
+  Activity, BookOpen, Compass, FlaskConical, HardDrive, LineChart, Code2, Eye, FileText, FolderOpen, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
 } from 'lucide-react'
 
 // The pages of Settings, how they are grouped, and the old names that still open them.
@@ -57,7 +57,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
       { id: 'writing', label: 'Writing and reading', icon: BookOpen, tone: 'fuchsia', description: 'How a document is drawn while you read and write. None of these change the file.' },
       { id: 'home', label: 'Home', icon: Home, tone: 'orange', description: 'What Home opens on, and what is on it.' },
       { id: 'navigation', label: 'Side rail', icon: PanelLeft, tone: 'slate', description: 'The icons down the left edge of the window.' },
-      { id: 'explorer', label: 'Explorer', icon: FolderTree, tone: 'lime', description: 'The file list of Thinking Space.' },
+      { id: 'explorer', label: 'Explorer', icon: Compass, tone: 'lime', description: 'The file list of Thinking Space.' },
     ],
   },
   {
