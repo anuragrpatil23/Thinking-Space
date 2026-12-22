@@ -6,20 +6,11 @@ local Qwen model) against real examples instead of vibes.
 
 ## Sample set
 
-Nine days, three projects, spread across low/medium/high chain counts so the
-prompt has to handle both "1 focused chain" and "sprawling multi-thread" days.
-
-| Project              | Date       | Chains | Sample file |
-|----------------------|------------|-------:|-------------|
-| Thinking-Space       | 2026-06-26 |      1 | [samples/Thinking-Space/2026-06-26.md](samples/Thinking-Space/2026-06-26.md) |
-| Thinking-Space       | 2026-07-02 |      4 | [samples/Thinking-Space/2026-07-02.md](samples/Thinking-Space/2026-07-02.md) |
-| Thinking-Space       | 2026-06-19 |      7 | [samples/Thinking-Space/2026-06-19.md](samples/Thinking-Space/2026-06-19.md) |
-| F9                   | 2026-06-11 |      2 | [samples/F9/2026-06-11.md](samples/F9/2026-06-11.md) |
-| F9                   | 2026-06-28 |      2 | [samples/F9/2026-06-28.md](samples/F9/2026-06-28.md) |
-| F9                   | 2026-06-24 |      3 | [samples/F9/2026-06-24.md](samples/F9/2026-06-24.md) |
-| Understanding_Myself | 2026-06-11 |      1 | [samples/Understanding_Myself/2026-06-11.md](samples/Understanding_Myself/2026-06-11.md) |
-| Understanding_Myself | 2026-07-02 |      1 | [samples/Understanding_Myself/2026-07-02.md](samples/Understanding_Myself/2026-07-02.md) |
-| Understanding_Myself | 2026-07-03 |      4 | [samples/Understanding_Myself/2026-07-03.md](samples/Understanding_Myself/2026-07-03.md) |
+Real samples are digests of someone's own AI sessions, so they are private and
+are never committed to this repository. Keep them in a private repository or
+the vault. Pick about nine days from three projects, spread across low, medium
+and high chain counts, so the prompt has to handle both "1 focused chain" and
+"sprawling multi-thread" days.
 
 Each sample file contains:
 1. **Inputs** — the raw chain-digest markdown for that project+day, exactly as
