@@ -36,6 +36,7 @@
    one small request before keeping it, only its last characters come back, and removing
    it is asked once in the sheet. Pass `testedId` to show when it last answered. A secret
    stays on the device in its existing store and is never written to the vault
-   ([SECURITY.md](../contracts/SECURITY.md)); the sheet says where it is kept.
+   ([SECURITY.md](../contracts/SECURITY.md)); the sheet says where it is kept. Connections is the one place to type it: anywhere
+   else that needs it shows `SettingsSetInConnectionsRowBlock`, which says so and opens Connections.
 
 **Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).

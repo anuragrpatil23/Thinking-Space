@@ -507,7 +507,7 @@ function GoogleDocDocumentBlock({
 
             {!hasGoogleConnection && (
               <div className="text-caption text-muted-foreground">
-                Connect Google in Settings {'>'} Google Docs and Sheets only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
+                Connect Google in Settings {'>'} Connections only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
               </div>
             )}
           </div>

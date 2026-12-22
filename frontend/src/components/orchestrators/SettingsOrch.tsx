@@ -89,7 +89,6 @@ import SettingsProfileSectionBlock from '@/components/lego_blocks/integrations/S
 import SettingsGoogleDocsSectionBlock from '@/components/lego_blocks/integrations/SettingsGoogleDocsSectionBlock'
 import SettingsCacheSectionBlock from '@/components/lego_blocks/integrations/SettingsCacheSectionBlock'
 import SettingsVaultSectionBlock from '@/components/lego_blocks/integrations/SettingsVaultSectionBlock'
-import { useGoogleDocsSettingsBlock } from '@/components/lego_blocks/hooks/shared/useGoogleDocsSettingsBlock'
 import { useMoonSceneSettingsBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneSettingsBlock'
 import { useProfileSettingsBlock } from '@/components/lego_blocks/hooks/shared/useProfileSettingsBlock'
 import { useCacheSettingsBlock } from '@/components/lego_blocks/hooks/shared/useCacheSettingsBlock'
@@ -303,7 +302,6 @@ export default function SettingsOrch({
       cancelled = true
     }
   }, [setMoonSceneIdleAnimationsEnabled, setMoonSceneMessagesDraft, setMoonSceneMessagesSaved])
-  const { googleOauthClientIdInput, setGoogleOauthClientIdInput, googleDriveConnected, googleDriveAuthBusy, onSaveGoogleOauthClientId, onConnectGoogleDrive, onDisconnectGoogleDrive } = useGoogleDocsSettingsBlock({ setError, setMessage })
 
   useEffect(() => {
     setActiveTab(visibleSettingsTab(initialTab))
@@ -519,15 +517,7 @@ export default function SettingsOrch({
       {activeTab === 'ai_connections' && <AiSettingsOrch part="connections" />}
 
       {activeTab === 'google_docs_sheets' && (
-        <SettingsGoogleDocsSectionBlock
-          googleDriveAuthBusy={googleDriveAuthBusy}
-          googleDriveConnected={googleDriveConnected}
-          googleOauthClientIdInput={googleOauthClientIdInput}
-          onConnectGoogleDrive={onConnectGoogleDrive}
-          onDisconnectGoogleDrive={onDisconnectGoogleDrive}
-          onSaveGoogleOauthClientId={onSaveGoogleOauthClientId}
-          setGoogleOauthClientIdInput={setGoogleOauthClientIdInput}
-        />
+        <SettingsGoogleDocsSectionBlock />
       )}
 
       {activeTab === 'webull' && PrivateF9SettingsBlock && (

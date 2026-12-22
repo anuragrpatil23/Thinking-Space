@@ -198,7 +198,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'rss', label: 'Feed groups', words: 'rss groups' },
   { page: 'rss', label: 'Global preset tags', words: 'rss tags chips' },
   { page: 'rss', label: 'Article retention', words: 'rss keep purge days delete old' },
-  { page: 'google_docs_sheets', label: 'OAuth client ID', words: 'google drive picker connect sheets docs' },
+  { page: 'google_docs_sheets', label: 'Google Drive sign-in', words: 'google drive picker sheets docs' },
   { page: 'ai', label: 'Default', words: 'ai model provider claude codex ollama chat writing' },
   { page: 'ai', label: 'Background tasks provider', words: 'ai background model thinking' },
   { page: 'ai_connections', label: 'Connections', words: 'ai ollama local server endpoint api key login' },

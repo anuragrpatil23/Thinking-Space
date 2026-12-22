@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { clearGoogleDriveAuthOrch, connectGoogleDriveAuthOrch, getGoogleOauthClientIdOrch, readGoogleDriveAccountEmailOrch, readGoogleDriveAuthOrch, setGoogleOauthClientIdOrch } from '@/services/orchestrators/googleDriveAuthOrch'
 
-/** Settings ▸ Google Docs & Sheets: the OAuth client id and connecting Drive. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
+/** Settings ▸ Connections ▸ Google Drive: the OAuth client id and connecting Drive. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export function useGoogleDocsSettingsBlock({
   setError,
   setMessage,
@@ -30,7 +30,7 @@ export function useGoogleDocsSettingsBlock({
     const typedClientId = googleOauthClientIdInput.trim()
     const resolvedClientId = typedClientId || getGoogleOauthClientIdOrch() || ''
     if (!resolvedClientId) {
-      setError('Google OAuth client ID is required. Add it in this tab before connecting.')
+      setError('Google OAuth client ID is required. Add it above before connecting.')
       return
     }
     setGoogleDriveAuthBusy(true)

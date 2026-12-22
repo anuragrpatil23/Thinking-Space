@@ -3,21 +3,19 @@ import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHand
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
-import { PasswordInputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { SettingsSetInConnectionsRowBlock } from '@/components/lego_blocks/units/SettingsSetInConnectionsRowBlock'
 import {
   addGithubRepoOrch,
-  clearGithubTokenOrch,
   loadGithubReposOrch,
   refreshGithubRepoOrch,
   removeGithubRepoOrch,
-  saveGithubTokenOrch,
   type GithubReposStateOrch,
 } from '@/services/orchestrators/githubReposOrch'
 
 // Settings for code repos read from GitHub: always on the iPad, and on the
 // desktop when a linked folder cannot be reached. The desktop finds the repos
 // itself from its linked code folders and shares the list, so here a person
-// mostly pastes a token, once per device.
+// mostly checks the list; the token is entered in Settings ▸ Connections, once per device.
 
 const held = (repo: GithubReposStateOrch['repos'][number]) => {
   if (!repo.commitSha) return 'not read yet'
@@ -27,7 +25,6 @@ const held = (repo: GithubReposStateOrch['repos'][number]) => {
 
 export default function GithubReposSettingsBlock() {
   const [state, setState] = useState<GithubReposStateOrch | null>(null)
-  const [token, setToken] = useState('')
   const [name, setName] = useState('')
   const [branch, setBranch] = useState('')
   const [busy, setBusy] = useState(false)
@@ -63,27 +60,12 @@ export default function GithubReposSettingsBlock() {
         : 'Code repos this device reads from GitHub, so records can open their code and runs here. Repos linked as folders on your Mac appear on their own.'}
       footnote="Read only, and only from api.github.com. Files show as text inside the app and nothing in them is ever run. Hidden files and likely secrets are never read or shown. The list of repos is shared between your devices. The token is not: each device keeps its own, and it is never written to the vault. Use a fine-grained token with read-only Contents access to just these repos. One exception to read only: if you keep conversations in a repo of your own called threads, give the token Issues read and write there, and a tab can post in it."
     >
-      <SettingsRowBlock
-        stacked
+      <SettingsSetInConnectionsRowBlock
         label="Access token"
-        description={error && errorAt === 'token'
-          ? <span className="text-destructive">{error}</span>
-          : saved ? `A token is saved${state?.token.hint ? ` (${state.token.hint})` : ''}. Removing it also deletes what was downloaded.` : 'Paste a GitHub token that can read the repos.'}
-      >
-        <div className="flex items-center gap-2">
-          <PasswordInputBlock
-            aria-label="GitHub access token"
-            revealLabel="Show token"
-            placeholder={saved ? 'Paste a new token to replace it' : 'github_pat_…'}
-            value={token}
-            onChange={event => setToken(event.target.value)}
-            onPasteText={setToken}
-            className="min-w-0 flex-1"
-          />
-          <Button size="sm" disabled={busy || !token.trim()} onClick={() => { void run(() => saveGithubTokenOrch(token), () => setToken(''), 'token') }}>Save</Button>
-          {saved && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(clearGithubTokenOrch, undefined, 'token') }}>Remove</Button>}
-        </div>
-      </SettingsRowBlock>
+        description={saved
+          ? `A token ending ${state?.token.hint || '…'} is saved on this device. It is set in Connections, with your other accounts.`
+          : 'Reading these repos needs a GitHub token. Add one in Connections, with your other accounts.'}
+      />
       {state?.repos.map(repo => (
         <SettingsRowBlock
           key={repo.id}
