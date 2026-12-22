@@ -74,3 +74,12 @@ body.dark[data-ltm-theme='moon'] {
   --ltm-shell-surface-bg: hsl(227 46% 13%);
   --ltm-shell-surface-muted-bg: hsl(227 46% 12%);
 }
+
+/* The Mac window's frame and top bar: the system's grey blur under a wash of Moon's own sky,
+   nearly opaque, so the frame is navy-tinted and not grey (Classic keeps the plain blur). */
+[data-ltm-theme='moon'] .ltm-app-shell[data-ltm-surface='electron'] {
+  --ltm-shell-vibrancy-tint: hsl(var(--background) / 0.88);
+}
+[data-ltm-theme='moon'] .ltm-explorer-compact {
+  --ltm-explorer-guide: hsl(var(--border));
+}

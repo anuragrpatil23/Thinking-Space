@@ -14,10 +14,11 @@ body[data-ltm-theme='kraft'] {
    weight and comes later, so the theme names it too or the Mac app shows its grey. */
 [data-ltm-theme='kraft'] .ltm-app-shell,
 [data-ltm-theme='kraft'] .ltm-app-shell[data-ltm-surface='electron'] {
-  --ltm-shell-surface-bg: #ece4d2;
-  --ltm-shell-surface-muted-bg: #e3dac4;
+  /* Dark to light, as its preview in Settings: taupe frame, sand rail and sidebar, cream page. */
+  --ltm-shell-surface-bg: #e6dac6;
+  --ltm-shell-surface-muted-bg: #ddd0b9;
   --ltm-shell-surface-border: rgba(120, 102, 70, 0.22);
-  --ltm-shell-stage-bg: #f3ecdb;
+  --ltm-shell-stage-bg: #fbf7ef;
   --ltm-shell-divider-strong: rgba(120, 102, 70, 0.28);
   --ltm-shell-divider-soft: rgba(120, 102, 70, 0.16);
   --ltm-shell-divider-group: rgba(120, 102, 70, 0.4);
@@ -40,4 +41,41 @@ body.dark[data-ltm-theme='kraft'] {
   --ltm-shell-divider-strong: rgba(224, 204, 164, 0.18);
   --ltm-shell-divider-soft: rgba(224, 204, 164, 0.1);
   --ltm-shell-divider-group: rgba(224, 204, 164, 0.26);
+}
+
+/* The fills and lines everything shares (a folder on the open file's path, hover, a row's
+   border) are Classic's neutral greys unless the theme names its own: warm paper ones here. */
+html[data-ltm-theme='kraft'],
+body[data-ltm-theme='kraft'] {
+  --ltm-theme-bg-hsl: 40 60% 96%;
+  --ltm-theme-card-hsl: 42 70% 98%;
+  --ltm-theme-muted-hsl: 41 40% 92%;
+  --ltm-theme-accent-hsl: 40 38% 90%;
+  --ltm-theme-border-hsl: 38 24% 80%;
+}
+
+html.dark[data-ltm-theme='kraft'],
+body.dark[data-ltm-theme='kraft'] {
+  --ltm-theme-bg-hsl: 40 18% 10%;
+  --ltm-theme-card-hsl: 37 14% 13%;
+  --ltm-theme-muted-hsl: 37 12% 17%;
+  --ltm-theme-accent-hsl: 37 12% 21%;
+  --ltm-theme-border-hsl: 37 11% 26%;
+}
+
+/* The Mac window's frame and top bar are the system's grey blur under a light wash of the
+   page colour. Kraft's paper is not grey, so the wash is its own and nearly opaque: the
+   taupe of its preview in Settings (settingsThemePreviewPaletteBlock.ts, `rail`). */
+[data-ltm-theme='kraft'] .ltm-app-shell[data-ltm-surface='electron'] {
+  --ltm-shell-vibrancy-tint: rgba(216, 201, 177, 0.92);
+}
+.dark[data-ltm-theme='kraft'] .ltm-app-shell[data-ltm-surface='electron'] {
+  --ltm-shell-vibrancy-tint: rgba(27, 24, 18, 0.92);
+}
+
+[data-ltm-theme='kraft'] .ltm-explorer-compact {
+  --ltm-explorer-guide: rgba(120, 102, 70, 0.3);
+}
+.dark[data-ltm-theme='kraft'] .ltm-explorer-compact {
+  --ltm-explorer-guide: rgba(224, 204, 164, 0.2);
 }
