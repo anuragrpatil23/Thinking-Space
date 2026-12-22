@@ -14,6 +14,7 @@
 //    and the hovered note's metadata lives in a corner card, not on the
 //    canvas.
 
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
@@ -326,6 +327,12 @@ export default function VaultGraphCanvasBlock({
   // force-graph instance — untyped ref because the lib loads dynamically.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null)
+  // Kept mounted behind other places: force-graph's frame loop stops while hidden (ENERGY.md).
+  const routeActive = useRouteActivityBlock()
+  const routeActiveRef = useRef(routeActive)
+  routeActiveRef.current = routeActive
+  // Where each note settled, so a rebuild (fresh data while the graph stays mounted) keeps them.
+  const placedRef = useRef(new Map<string, { x: number; y: number }>())
   const [hoverInfo, setHoverInfo] = useState<VaultGraphNode | null>(null)
   // Persistent selection from a plain click — outlives hover and survives
   // pan/zoom, so the picked note's connections stay lit while you explore.
@@ -887,6 +894,7 @@ export default function VaultGraphCanvasBlock({
           for (const node of nodes as VaultGraphNode[]) {
             node.fx = node.x
             node.fy = node.y
+            placedRef.current.set(node.id, { x: node.x ?? 0, y: node.y ?? 0 })
           }
           const pendingZoom = zoomToRef.current
           if (pendingZoom && pendingZoom.ids.size > 0) {
@@ -943,9 +951,18 @@ export default function VaultGraphCanvasBlock({
       }
       container.addEventListener('wheel', wheelHandler, { passive: false })
 
-      // Cached data may arrive pre-frozen (fx set) from a previous visit —
-      // skip the settle animation and fit immediately.
-      const prefrozen = data.nodes.length > 0 && data.nodes[0].fx !== undefined
+      // Cached data may arrive pre-frozen (fx set) from a previous visit, and a rebuild while kept
+      // mounted starts from where the old graph's notes were: skip the settle and fit at once. The
+      // warm-up must be turned off before graphData(), which runs it synchronously: 80 ticks over
+      // every note blocked the page 2-5 s on each visit, frozen nodes or not.
+      let placed = 0
+      for (const node of data.nodes) {
+        const was = node.fx === undefined ? placedRef.current.get(node.id) : undefined
+        if (was) { node.x = node.fx = was.x; node.y = node.fy = was.y }
+        if (node.fx !== undefined) placed++
+      }
+      const prefrozen = data.nodes.length > 0 && placed === data.nodes.length
+      if (prefrozen || placed >= data.nodes.length * 0.9) graph.warmupTicks(0)
       graph.graphData({ nodes: data.nodes, links: data.links })
       if (prefrozen) {
         graph.cooldownTicks(0)
@@ -960,6 +977,7 @@ export default function VaultGraphCanvasBlock({
       }
 
       graphRef.current = graph
+      if (!routeActiveRef.current) graph.pauseAnimation()
     })
 
     const resizeObserver = new ResizeObserver(() => {
@@ -982,6 +1000,13 @@ export default function VaultGraphCanvasBlock({
     }
     // Recreate the graph only when the dataset object itself is replaced.
   }, [data])
+
+  useEffect(() => {
+    const graph = graphRef.current
+    if (!graph) return
+    if (routeActive) graph.resumeAnimation()
+    else graph.pauseAnimation()
+  }, [routeActive])
 
   // Scrub / filter / play / lens changes: refs are already updated
   // synchronously above; this effect just marks the canvas dirty.
