@@ -177,7 +177,7 @@ _build_frontend() {
 
 _build_electron_main() {
   do_step "Electron compile" \
-    bash -c "cd '$ELECTRON_DIR' && npx tsc"
+    bash -c "cd '$ELECTRON_DIR' && node ../scripts/compile-electron.mjs"
   do_step "Engines" \
     bash -c "cd '$ELECTRON_DIR' && node ../scripts/bundle-engines.mjs"
 
@@ -278,7 +278,7 @@ cmd_win_lite() {
   echo ""
   _build_frontend
   do_step "Electron compile (lite)" \
-    bash -c "cd '$ELECTRON_DIR' && npx tsc"
+    bash -c "cd '$ELECTRON_DIR' && node ../scripts/compile-electron.mjs"
   do_step "Engines" \
     bash -c "cd '$ELECTRON_DIR' && node ../scripts/bundle-engines.mjs"
   do_step "Package (lite)" \

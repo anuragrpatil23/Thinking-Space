@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Puts each engine (docs/personal-tabs/ENGINES.md) into the app as one file, with an index
 // of them: electron/build/engines/. Every way of building the desktop app runs this after
-// `tsc`. The folder is emptied first, so an engine that is gone from the source is gone
+// `compile-electron.mjs`. The folder is emptied first, so an engine that is gone from the source is gone
 // from the app, and a copy with no engines ships none.
 //
 // `--out <dir>` writes somewhere else (the check and the tests use it).

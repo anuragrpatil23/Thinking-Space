@@ -14,6 +14,7 @@ Part of the [key blocks reference](README.md). **Open when:** touching profiles,
 
 **Engines** ([ENGINES.md](../../personal-tabs/ENGINES.md), rules in [SECURITY.md](../../contracts/SECURITY.md)): the main-process part of a personal tab.
 - `frontend/scripts/engines.mjs` finds them, `frontend/scripts/bundle-engines.mjs` bundles them into `electron/build/engines/`. It is a step of `build.sh`, `electron/package.json`'s `build` (the in-app rebuild uses that one) and `build-lite.js`; a build path without it ships an app whose tabs lose their engines.
+- `frontend/scripts/compile-electron.mjs` compiles the main process in those same builds, just before it. It empties `electron/build` first: `tsc` never removes the output of a deleted source file and the package takes the whole folder, so 23 deleted files were still shipping (found 2026-12-22). `compileElectron.test.ts` fails if a build goes back to a bare `tsc`.
 - `enginesBlock.ts` decides, with no Electron in it, so the rules are tested; `enginesIpcBlock.ts` is the door and the question; `engineToolsBlock.ts` and `enginePaceBlock.ts` are what an engine is handed.
 - `engineTypesBlock.ts` has no imports because pages use its types too (`src/components/kit/engine.ts`, `engineClientBlock.ts`). The preload repeats one of them: it may import nothing.
 - The list of engines is read synchronously, because pages ask "is it there?" while drawing.
