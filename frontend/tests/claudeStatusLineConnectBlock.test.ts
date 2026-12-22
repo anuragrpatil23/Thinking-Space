@@ -7,6 +7,7 @@ import {
   CLAUDE_STATUSLINE_WRAPPER_NAME_BLOCK,
   connectClaudeStatusLineBlock,
   disconnectClaudeStatusLineBlock,
+  repointClaudeStatusLineBlock,
   type ClaudeStatusLinePathsBlock,
 } from '../electron/src/lego_blocks/claudeStatusLineConnectBlock'
 
@@ -122,5 +123,46 @@ describe('disconnectClaudeStatusLineBlock', () => {
     writeSettings(paths, { statusLine: { type: 'command', command: 'echo new' } })
     expect(disconnectClaudeStatusLineBlock(paths)).toEqual({ ok: true, restored: 'not-connected' })
     expect(readSettings(paths).statusLine).toEqual({ type: 'command', command: 'echo new' })
+  })
+})
+
+describe('repointClaudeStatusLineBlock', () => {
+  /** The app under a new name: the old bundle, and the script in it, are gone. */
+  function rename(paths: ClaudeStatusLinePathsBlock): ClaudeStatusLinePathsBlock {
+    const bundle = path.join(path.dirname(path.dirname(paths.scriptPath)), "Maya's Desk.app")
+    fs.renameSync(path.dirname(paths.scriptPath), bundle)
+    return { ...paths, scriptPath: path.join(bundle, 'claude-statusline.sh') }
+  }
+
+  it('follows the app to its new name', () => {
+    const paths = makeHome()
+    writeSettings(paths, { model: 'opus' })
+    connectClaudeStatusLineBlock(paths)
+    const renamed = rename(paths)
+    expect(repointClaudeStatusLineBlock(renamed)).toBe(true)
+    expect(readSettings(paths)).toEqual({ model: 'opus', statusLine: { type: 'command', command: `"${renamed.scriptPath}"` } })
+    expect(repointClaudeStatusLineBlock(renamed)).toBe(false)
+  })
+
+  it('follows it inside the wrapper around their own line, twice over', () => {
+    const paths = makeHome()
+    writeSettings(paths, { statusLine: { type: 'command', command: 'echo mine' } })
+    connectClaudeStatusLineBlock(paths)
+    const renamed = rename(paths)
+    expect(repointClaudeStatusLineBlock(renamed)).toBe(true)
+    const wrapper = path.join(paths.stateDir, 'claude-statusline-wrap.sh')
+    expect(execFileSync(wrapper, { input: '{"a":1}', encoding: 'utf8' })).toBe('mine\n')
+    expect(fs.readFileSync(paths.captured, 'utf8')).toBe('{"a":1}')
+    const back = { ...paths }
+    fs.renameSync(path.dirname(renamed.scriptPath), path.dirname(paths.scriptPath))
+    expect(repointClaudeStatusLineBlock(back)).toBe(true)
+  })
+
+  it('leaves a working entry, and someone else’s, alone', () => {
+    const paths = makeHome()
+    connectClaudeStatusLineBlock(paths)
+    expect(repointClaudeStatusLineBlock(paths)).toBe(false)
+    writeSettings(paths, { statusLine: { type: 'command', command: '"/gone/theirs.sh"' } })
+    expect(repointClaudeStatusLineBlock(paths)).toBe(false)
   })
 })

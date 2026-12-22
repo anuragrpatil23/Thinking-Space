@@ -36,7 +36,7 @@ own ID — which was just created on your computer, for this app only. Type your
 click 'Always Allow'. It doesn't give access to anything else."*
 
 Do not promise it won't ask again. With the ID made on their Mac, a window asking for the
-password to "Thinking Space Safe Storage" comes back after **every** update, until they do the
+password to "thinking-space Safe Storage" comes back after **every** update, until they do the
 one-time step in **"Stop the password window after every update"** below. Offer that step after
 the first successful build.
 
@@ -74,6 +74,15 @@ cd Thinking-Space && ./build.sh install
 Then the tab itself: follow `.claude/skills/build-personal-tab/SKILL.md`. It makes the private
 `my-tabs` repository (this is what the GitHub account is for) and the tab inside it.
 
+**Then give the copy its own bundle id, once, before the first build:**
+
+```bash
+cd frontend && npm run app:identity -- --init   # writes app-identity.json in my-tabs/; commit it there
+```
+
+It never changes after that. A copy that has been shipped before keeps the id it has, and the
+command says so.
+
 The default location is app-owned, hidden from the user's home folder, and survives updates;
 only deviate if the user explicitly asks for a visible location.
 
@@ -85,6 +94,20 @@ changes; if a tab seems to need the app changed, that is a change for everyone (
 quiet edit. Checkpoint builds carry a `local-build` marker that disables
 auto-update, so official releases never overwrite the custom build; the previous install is
 kept at `~/.thinking-space/backup/` for one-command rollback if a build misbehaves.
+
+**Their own name and icon (optional).** Offer it once: *"This app is yours, so it can have its own
+name and picture, on your Mac and your phone. Would you like that? You can change it whenever you
+want."* Put them in `my-tabs/app-identity.json`, next to the `bundleId` that is already there:
+
+```json
+{ "name": "Maya's Desk", "shortName": "Desk", "icon": "icon.png", "bundleId": "(leave as it is)" }
+```
+
+`shortName` is for the phone's home screen. `icon` is one square PNG, at least 1024 pixels wide,
+filled to the edges. Commit both files in `my-tabs/`, check with `npm run app:identity`, and ship.
+Say plainly: *"The new name shows after the next time I build and install the app, not right away.
+Your notes, settings and saved passwords stay as they are. If you keep the app in your Dock, drag
+the new one in once."* All of it: [APP-IDENTITY.md](../reference/APP-IDENTITY.md).
 
 **Stop the password window after every update (one time, about 10 minutes, free).** Why it
 happens: macOS lets an app back into its saved secrets by the app's signing identity. The ID

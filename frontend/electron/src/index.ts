@@ -5,10 +5,14 @@
 // For user-requested changes to those guards: explain the risk in plain
 // language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
+// First: it pins the data folder and the Keychain name before anything can use them.
+import './lego_blocks/appIdentityPinBlock';
+import { displayNameBlock } from './lego_blocks/appIdentityBlock';
+import { appMenuBarTemplateBlock, configureDockMenuBlock } from './lego_blocks/appMenusBlock';
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, MenuItem, nativeTheme, session, shell } from 'electron';
 import { printWebPagePdfBlock } from './lego_blocks/webPagePdfBlock';
 import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
 import electronIsDev from 'electron-is-dev';
@@ -60,6 +64,7 @@ import {
   disposeAiPlanUsageBlock,
   connectClaudeStatusLineForAppBlock,
   disconnectClaudeStatusLineForAppBlock,
+  repointClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
 import { resolveChildCwdBlock } from './lego_blocks/childProcessCwdBlock';
@@ -192,49 +197,7 @@ initializeCodexProfileBlock();
 
 // Define our menu templates (these are optional)
 const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: 'Quit App', role: 'quit' })];
-const appMenuBarMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [
-  { role: process.platform === 'darwin' ? 'appMenu' : 'fileMenu' },
-  {
-    label: 'File',
-    submenu: [
-      {
-        label: 'New Window',
-        accelerator: 'CmdOrCtrl+N',
-        click: () => { void myCapacitorApp.createWindow(); },
-      },
-      { type: 'separator' },
-      { role: 'close' },
-    ],
-  },
-  { role: 'editMenu' },
-  { role: 'viewMenu' },
-  {
-    label: 'Tools',
-    submenu: [
-      {
-        label: 'Install CLI Tool',
-        click: async () => {
-          try {
-            // The same step every launch runs (cliProvisionBlock.ts), on demand.
-            const result = await provisionCliBlock();
-            if (result.errors.length > 0) throw new Error(result.errors.join('\n'));
-            dialog.showMessageBox({
-              type: 'info',
-              title: 'CLI Installed',
-              message: `thinkspc CLI installed successfully.`,
-              detail: `CLI installed at ${result.shimPath}\n\nYou can now run 'thinkspc' from a terminal. It works on the vault selected in the app.\n\nIf the terminal says "command not found", add ~/.local/bin to your PATH.`,
-            });
-          } catch (err) {
-            dialog.showErrorBox(
-              'CLI Install Failed',
-              err instanceof Error ? err.message : String(err),
-            );
-          }
-        },
-      },
-    ],
-  },
-];
+const appMenuBarMenuTemplate = appMenuBarTemplateBlock(() => { void myCapacitorApp.createWindow(); });
 
 // One-shot userData migration: when the app was renamed from `long-term-memory`
 // to `thinking-space`, Electron's derived userData dir shifted. If the new
@@ -373,20 +336,6 @@ app.on('open-file', (event, filePath) => {
   openExternalFile(filePath);
 });
 
-function configureAppIconMenu(): void {
-  if (process.platform !== 'darwin') return;
-  app.dock?.setMenu(
-    Menu.buildFromTemplate([
-      {
-        label: 'New Window',
-        accelerator: 'CmdOrCtrl+N',
-        click: () => { void myCapacitorApp.createWindow(); },
-      },
-      { type: 'separator' },
-      { role: 'quit' },
-    ]),
-  );
-}
 
 // If deeplinking is enabled then we will set it up here.
 if (capacitorFileConfig.electron?.deepLinkingEnabled) {
@@ -480,6 +429,7 @@ if (hasSingleInstanceLock) {
           shimPath: cli.shimPath,
         });
         for (const e of cli.errors) console.warn(`[cli] ${e}`);
+        if (app.isPackaged) repointClaudeStatusLineForAppBlock();
       } catch (err) {
         console.error('[cli] provisioning failed:', err);
       }
@@ -497,7 +447,7 @@ if (hasSingleInstanceLock) {
       startHeartbeatBlock();
       // Initialize our app, build windows, and load content.
       await myCapacitorApp.init();
-      configureAppIconMenu();
+      configureDockMenuBlock(() => { void myCapacitorApp.createWindow(); });
       externalFileOpenReady = true;
       for (const filePath of pendingExternalFiles.splice(0)) openExternalFile(filePath);
       // Check for updates if we are in a packaged app (skip in dev or if no valid publish config).
@@ -520,7 +470,7 @@ if (hasSingleInstanceLock) {
         ? `${error.message}${error.stack ? `\n\n${error.stack}` : ''}`
         : String(error);
       try {
-        dialog.showErrorBox('Thinking Space failed to start', detail);
+        dialog.showErrorBox(`${displayNameBlock()} failed to start`, detail);
       } catch {
         // Best-effort only; if dialog setup fails, we still exit with a non-zero code.
       }

@@ -69,6 +69,7 @@ The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.m
 |---|---|
 | [reference/blocks/README.md](reference/blocks/README.md) | the index of key blocks, one file per area |
 | [reference/THINKSPC-CLI.md](reference/THINKSPC-CLI.md) | the `thinkspc` capability runner and multi-agent discipline |
+| [reference/APP-IDENTITY.md](reference/APP-IDENTITY.md) | a copy's own name and icon: the file, what never changes, how each build takes it |
 | [reference/CHECKPOINT-RITUAL.md](reference/CHECKPOINT-RITUAL.md) | the ship scripts and the Telegram notification channel |
 | [ADR-004-YAML-Architecture.md](ADR-004-YAML-Architecture.md) | the YAML frontmatter schema (source of truth for hierarchy) |
 | [ADR-005-Agent-Capabilities.md](ADR-005-Agent-Capabilities.md) | the agent capability contract |

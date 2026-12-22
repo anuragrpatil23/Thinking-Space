@@ -1,0 +1,7 @@
+// The app's name on the home screen, its icon set and its bundle id. A copy with its own app-identity.json
+// overrides them in Identity.personal.xcconfig, which scripts/app-identity.cjs --ios writes and git ignores
+// (docs/reference/APP-IDENTITY.md). TS_BUNDLE_ID never changes for a copy: a new one is a new, empty app.
+TS_DISPLAY_NAME = Thinking Space
+TS_BUNDLE_ID = com.anurag.thinking-space
+TS_APP_ICON = AppIcon
+#include? "Identity.personal.xcconfig"

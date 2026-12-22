@@ -6,6 +6,7 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react'
 import treeOfLifeLogo from '@/assets/tree-of-life-logo.jpg'
+import { APP_ICON_URL_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 export type NavIcon = ComponentType<{ className?: string }>
 
@@ -69,11 +70,11 @@ export function TextNavIcon({ text, className = 'h-4 w-4' }: { text: string; cla
 export function AppBrandGlyph({ className = 'h-[14px] w-[14px]' }: { className?: string }) {
   return (
     <img
-      src={treeOfLifeLogo}
+      src={APP_ICON_URL_BLOCK ?? treeOfLifeLogo}
       alt=""
       aria-hidden="true"
       draggable={false}
-      className={`${className} rounded-full object-cover`}
+      className={`${className} ${APP_ICON_URL_BLOCK ? 'object-contain' : 'rounded-full object-cover'}`}
     />
   )
 }
