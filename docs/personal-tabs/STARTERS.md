@@ -4,7 +4,7 @@ Do not start a tab from an empty file. Copy the nearest working one and change i
 
 The starters are in `frontend/src/personal_extension/starter-tabs/`. They are real tabs, hidden on every build (the dev server too) until Settings → Developer → "Show sample tabs" is on (it takes a reload); then each has its own icon in the side rail. Their data goes to `personal-tabs/starter-…/` in the vault.
 
-The standard they were built to is F9 itself. If F9 is in your checkout, open it beside a starter: same frame, same sidebar, same panels.
+They are the standard: same frame, same sidebar, same panels as the workspaces the kit was drawn from. Open one beside your tab.
 
 ## Which one to copy
 
@@ -71,7 +71,7 @@ Then, in `my-tabs/recipes/`:
 
 ## Where the pieces came from
 
-The kit's frame, visual parts and boards are F9's and si-research's, moved to shared files under general names so that those two tabs and every personal tab use the same ones. si-research now runs on the shared frame and sidebar too.
+The kit's frame, visual parts and boards began in the app owner's two workspaces, F9 (markets) and si-research, whose code is private. They were moved to shared files under general names so that those two and every personal tab use the same ones. si-research now runs on the shared frame and sidebar too.
 
 | Piece | File | First used by |
 |---|---|---|

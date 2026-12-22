@@ -98,7 +98,7 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
     activePaths: ['/file-organizer'],
   },
   // Reading holds the highlights and their review; AI Textbooks is one of its
-  // views when the private folder provides it (privatePersonalBlock), and
+  // views when the private folder provides it (privateFolderBlock), and
   // keeps its own address.
   { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),

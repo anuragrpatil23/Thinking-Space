@@ -10,7 +10,7 @@ A tab imports from `@/components/kit`, `react`, `lucide-react` (icons) and its o
 
 **Before building anything, find it here.** If it is here, use it. If it is not, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
-The pieces are F9's own, made general: F9 and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the four starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the four starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
 
 ## Find a piece by what you need
 

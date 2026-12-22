@@ -20,6 +20,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [drawings.md](drawings.md) | touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it |
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
+| [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |
 | [method-diagrams.md](method-diagrams.md) | adding or changing a method part kind, the method file format, its checker, or where a method's parts stand |
 | [method-diagram-examples.md](method-diagram-examples.md) | writing a method file for reinforcement learning with a checker, or a teacher that marks the student's words |

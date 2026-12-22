@@ -5,7 +5,7 @@ description: Build or change a personal tab in Thinking Space (a workspace made 
 
 # Build a personal tab
 
-A personal tab is a workspace for one person, with its own icon in the side rail and its own sidebar, built the way F9 is. Its code lives in the person's own git repository at `frontend/src/personal_extension/my-tabs/`. Its data lives in their vault as plain files.
+A personal tab is a workspace for one person, with its own icon in the side rail and its own sidebar. Its code lives in the person's own git repository at `frontend/src/personal_extension/my-tabs/`. Its data lives in their vault as plain files.
 
 Follow the steps in order. Each step says what to read. **Read only what the step names.**
 
@@ -45,7 +45,7 @@ ls frontend/src/personal_extension/my-tabs             # which tabs exist alread
 
 ## Step 3: Understand what they want
 
-Read `docs/personal-tabs/DESIGN.md`, "The test for every decision" and steps 1 to 6. If F9 is in this checkout, or the dev server is running, look at F9 or a starter tab first: that is what a finished tab looks like.
+Read `docs/personal-tabs/DESIGN.md`, "The test for every decision" and steps 1 to 6. Look at a starter tab first (`docs/personal-tabs/STARTERS.md`): that is what a finished tab looks like.
 
 If there is a reference (screenshot, artifact, link, another app), study it first. For an artifact link, read it with the artifact tools if you have them; otherwise ask for a screenshot. A reference tells you **the things, their fields and the everyday action**. Its colours and layout are not copied.
 

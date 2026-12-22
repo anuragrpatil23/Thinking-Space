@@ -28,9 +28,8 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Composite UI lego blocks that compose units must live in `frontend/src/components/lego_blocks/integrations/*`.
 - Component-layer hooks must live in `frontend/src/components/lego_blocks/hooks/*`.
 - Page/feature orchestration must live in `frontend/src/components/orchestrators/*`.
-- `frontend/src/personal_extension/components/*` is allowed for personal-only first-party code when it mirrors the same architecture:
-  - `lego_blocks/{units,integrations,hooks}`
-  - `orchestrators`
+- Code for one person never goes in this repository's shared folders. It is a personal tab, or it is in the owner's private repository, which mirrors these same layers.
+- Public code reaches the private folder only through `frontend/src/components/lego_blocks/units/privateFolderBlock.ts` (one entry file per view, looked up on disk) or a lookup by the end of a file's name. Keep that list short: what only the private folder uses belongs in it.
 - Do not create `*HelperBlock` or `*HelpersBlock` component files. Prefer concrete domain block names.
 - If logic has only one consumer, keep it local.
 - If logic is reusable, extract to a domain-specific `*Block`/`use*Block` (for example `BacklogListDomainBlock`, `MarkdownDocumentContentBlock`) instead of helper-style naming.
@@ -45,7 +44,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 
 ## Workspace Tabs and the Kit
 
-- F9 and every personal tab are drawn from the same general pieces: the frame
+- The owner's F9 tab (in their private repository) and every personal tab are drawn from the same general pieces: the frame
   (`WorkspaceShellBlock`, `useWorkspaceShellBlock`), the sidebar (`WorkspaceSidebarBlock`) and
   the visual parts (`frontend/src/components/lego_blocks/units/ui/WorkspacePartsBlock.tsx`).
   A piece that more than one tab could use is written once, under a general name, in the
@@ -69,9 +68,6 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Low-level reusable service primitives must live in `frontend/src/services/lego_blocks/units/*`.
 - Composite reusable service lego blocks must live in `frontend/src/services/lego_blocks/integrations/*`.
 - Workflow service composition must live in `frontend/src/services/orchestrators/*`.
-- `frontend/src/personal_extension/services/*` is allowed for personal-only first-party code when it mirrors the same architecture:
-  - `lego_blocks/{units,integrations}`
-  - `orchestrators`
 - Naming is mandatory:
   - Service primitive and integration files use `*Block` suffix.
   - Service workflow files use `*Orch` suffix.

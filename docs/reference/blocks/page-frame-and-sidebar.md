@@ -9,4 +9,4 @@ Settings, Schedules, Tools, the Organizer, F9, si-research and every personal ta
 
 ## Settings code
 
-`SettingsOrch.tsx` holds the frame, the tab list and the state the tabs share (busy, message, error). Each tab's screen is `integrations/Settings*SectionBlock.tsx` and its state and actions a hook in `hooks/shared/` (`useWebullSettingsBlock`, `useSchedulerSettingsBlock`, …). The hooks are called by `SettingsOrch` itself, so switching tabs loses no draft and reloads nothing. A new tab gets both, not more lines in `SettingsOrch`.
+`SettingsOrch.tsx` holds the frame, the tab list and the state the tabs share (busy, message, error). Each tab's screen is `integrations/Settings*SectionBlock.tsx` and its state and actions a hook in `hooks/shared/` (`useSchedulerSettingsBlock`, `useCacheSettingsBlock`, …). The hooks are called by `SettingsOrch` itself, so switching tabs loses no draft and reloads nothing. A new tab gets both, not more lines in `SettingsOrch`. The owner's Webull and si-research pages come from their private folder whole, state included, through `privateFolderBlock.ts`; without the folder they are not listed.
