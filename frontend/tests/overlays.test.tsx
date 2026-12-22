@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+import { useRef, useState, type ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
+import { SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
+
+// The kit's overlays at the window's edges and over one another. The page is a made-up one with
+// fixed sizes: jsdom lays nothing out, so an anchor's box and an overlay's natural size are given
+// here, and an overlay is as tall as that or its own max-height, as a browser would draw it.
+
+const WINDOW = { width: 800, height: 500 }
+let natural = { width: 200, height: 120 }
+
+const px = (value: string) => (value.endsWith('px') ? parseFloat(value) : Infinity)
+const overlayBox = (element: HTMLElement) => {
+  const width = Math.min(natural.width, px(element.style.maxWidth))
+  const height = Math.min(natural.height, px(element.style.maxHeight))
+  return new DOMRect(parseFloat(element.style.left) || 0, parseFloat(element.style.top) || 0, width, height)
+}
+const boxOf = (element: Element) => {
+  if (element instanceof HTMLElement && element.dataset.ltmPopover !== undefined) return overlayBox(element)
+  const at = element instanceof HTMLElement ? element.dataset.at : undefined
+  if (at) return new DOMRect(...(at.split(',').map(Number) as [number, number, number, number]))
+  return element === document.documentElement || element === document.body ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : new DOMRect()
+}
+
+beforeEach(() => {
+  natural = { width: 200, height: 120 }
+  Object.assign(window, { innerWidth: WINDOW.width, innerHeight: WINDOW.height })
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return boxOf(this) })
+  for (const [name, side] of [['offsetWidth', 'width'], ['offsetHeight', 'height'], ['clientWidth', 'width'], ['clientHeight', 'height']] as const) {
+    vi.spyOn(name.startsWith('offset') ? HTMLElement.prototype : Element.prototype, name as never, 'get' as never)
+      .mockImplementation(function (this: Element) { return boxOf(this)[side] } as never)
+  }
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  document.documentElement.removeAttribute('style')
+  document.documentElement.removeAttribute('data-keyboard-nav')
+})
+
+const settle = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve() })
+
+function Hung({ at, onClose = () => {}, children = 'words', ...place }: Partial<PopoverBlockProps> & { at: string; children?: ReactNode }) {
+  const button = useRef<HTMLButtonElement | null>(null)
+  return (
+    <>
+      <button ref={button} data-at={at}>open</button>
+      <PopoverBlock anchor={button} onClose={onClose} label="panel" {...place}>{children}</PopoverBlock>
+    </>
+  )
+}
+
+/** Drawn inside the window's margin, and able to scroll when its content is taller. */
+function expectOnScreen(element: HTMLElement, bottomInset = 8) {
+  const box = overlayBox(element)
+  expect(box.left).toBeGreaterThanOrEqual(8)
+  expect(box.top).toBeGreaterThanOrEqual(8)
+  expect(box.right).toBeLessThanOrEqual(window.innerWidth - 8)
+  expect(box.bottom).toBeLessThanOrEqual(window.innerHeight - bottomInset)
+  if (natural.height > box.height) expect(element.className).toMatch(/overflow-y-auto|flex flex-col overflow-hidden/)
+}
+
+describe('a popover stays on the window', () => {
+  const anchors: Record<string, string> = {
+    'top left': '0,0,30,30', 'top right': '770,0,30,30', 'bottom left': '0,470,30,30', 'bottom right': '770,470,30,30', middle: '385,235,30,30',
+  }
+  const sizes = { small: [200, 120], tall: [200, 3000], wide: [3000, 120], 'tall and wide': [3000, 3000] } as const
+  for (const [where, at] of Object.entries(anchors)) {
+    for (const [name, [width, height]] of Object.entries(sizes)) {
+      for (const side of ['bottom', 'top', 'left', 'right'] as const) {
+        it(`${name}, ${side} of a button at the ${where}`, async () => {
+          natural = { width, height }
+          render(<Hung at={at} side={side} />)
+          await settle()
+          expectOnScreen(screen.getByRole('dialog', { name: 'panel' }))
+        })
+      }
+    }
+  }
+
+  it('drops below its button, and turns above it when there is no room below', async () => {
+    const { rerender } = render(<Hung at="100,100,30,30" />)
+    await settle()
+    expect(overlayBox(screen.getByRole('dialog')).top).toBe(134)
+    rerender(<Hung at="100,450,30,30" />)
+    fireEvent(window, new Event('resize'))
+    await settle()
+    expect(overlayBox(screen.getByRole('dialog')).bottom).toBe(446)
+  })
+
+  it('in the smallest windows, and when the window shrinks while it is open', async () => {
+    natural = { width: 380, height: 900 }
+    render(<Hung at="700,10,30,30" />)
+    await settle()
+    Object.assign(window, { innerWidth: 320, innerHeight: 280 })
+    fireEvent(window, new Event('resize'))
+    await settle()
+    expectOnScreen(screen.getByRole('dialog'))
+  })
+
+  it('above the home bar and the on-screen keyboard', async () => {
+    document.documentElement.style.setProperty('--ltm-safe-bottom', '34px')
+    natural = { width: 200, height: 3000 }
+    render(<Hung at="100,100,30,30" />)
+    await settle()
+    expectOnScreen(screen.getByRole('dialog'), 34)
+    document.documentElement.style.setProperty('--ltm-keyboard-inset', '240px')
+    fireEvent(window, new Event('resize'))
+    await settle()
+    expectOnScreen(screen.getByRole('dialog'), 248)
+  })
+
+  it('a menu at the pointer in the far corner', async () => {
+    natural = { width: 260, height: 2000 }
+    render(<ContextMenuBlock entries={[{ key: 'a', label: 'A', onClick: () => {} }]} position={{ x: 799, y: 499 }} onClose={() => {}} />)
+    await settle()
+    expectOnScreen(screen.getByRole('menu'))
+    expect(overlayBox(screen.getByRole('menu')).height).toBe(350)
+  })
+})
+
+describe('overlays over one another', () => {
+  function SheetWithMenu({ closed, menuClosed }: { closed: () => void; menuClosed: () => void }) {
+    const button = useRef<HTMLButtonElement | null>(null)
+    const [open, setOpen] = useState(false)
+    return (
+      <SheetFrameBlock sheetKey="test" defaultWidth={400} onClose={closed} ariaLabel="sheet">
+        <button ref={button} onClick={() => setOpen(true)}>more</button>
+        <button>last</button>
+        {open && <ContextMenuBlock position={button} onClose={() => { menuClosed(); setOpen(false) }} entries={[{ key: 'a', label: 'Apple', onClick: () => {} }, { key: 'b', label: 'Pear', onClick: () => {} }]} />}
+      </SheetFrameBlock>
+    )
+  }
+
+  it('a menu opened in a sheet is drawn above it, and Escape closes only the menu', async () => {
+    const closed = vi.fn(); const menuClosed = vi.fn()
+    render(<SheetWithMenu closed={closed} menuClosed={menuClosed} />)
+    fireEvent.click(screen.getByText('more'))
+    await settle()
+    const sheetLayer = Number((screen.getByRole('dialog', { name: 'sheet' }).parentElement as HTMLElement).style.zIndex)
+    expect(Number(screen.getByRole('menu').style.zIndex)).toBeGreaterThan(sheetLayer)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(menuClosed).toHaveBeenCalledTimes(1)
+    expect(closed).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(closed).toHaveBeenCalledTimes(1)
+  })
+
+  it('a press outside closes the menu and leaves the sheet; one inside, or on its button, does not', async () => {
+    const closed = vi.fn(); const menuClosed = vi.fn()
+    render(<SheetWithMenu closed={closed} menuClosed={menuClosed} />)
+    fireEvent.click(screen.getByText('more'))
+    fireEvent.pointerDown(screen.getByText('Apple'))
+    fireEvent.pointerDown(screen.getByText('more'))
+    expect(menuClosed).not.toHaveBeenCalled()
+    fireEvent.pointerDown(screen.getByText('last'))
+    expect(menuClosed).toHaveBeenCalledTimes(1)
+    expect(closed).not.toHaveBeenCalled()
+  })
+
+  it('Tab goes round inside a sheet and does not reach the page behind', () => {
+    render(<><button>behind</button><SheetWithMenu closed={() => {}} menuClosed={() => {}} /></>)
+    screen.getByText('last').focus()
+    fireEvent.keyDown(screen.getByText('last'), { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByText('more'))
+    fireEvent.keyDown(screen.getByText('more'), { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(screen.getByText('last'))
+  })
+
+  it('a dialog takes the focus and gives it back', () => {
+    function Page() {
+      const [open, setOpen] = useState(false)
+      return <><button onClick={() => setOpen(true)}>ask</button>{open && <DialogBlock title="Sure?" onClose={() => setOpen(false)} />}</>
+    }
+    render(<Page />)
+    screen.getByText('ask').focus()
+    fireEvent.click(screen.getByText('ask'))
+    expect(document.activeElement).toBe(screen.getByRole('dialog'))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByText('ask'))
+  })
+
+  it('arrows, Home, End and letters move in a menu opened with a click', () => {
+    const row = (label: string, disabled = false) => ({ key: label, label, disabled, onClick: () => {} })
+    render(<ContextMenuBlock position={{ x: 10, y: 10 }} onClose={() => {}} entries={[row('Apple'), row('Fig', true), row('Pear'), row('Plum')]} />)
+    const press = (key: string) => { fireEvent.keyDown(document.activeElement ?? document.body, { key }); return document.activeElement?.textContent }
+    expect(press('ArrowDown')).toBe('Apple')
+    expect(press('ArrowDown')).toBe('Pear')
+    expect(press('End')).toBe('Plum')
+    expect(press('ArrowDown')).toBe('Apple')
+    expect(press('p')).toBe('Pear')
+    expect(press('l')).toBe('Plum')
+  })
+})

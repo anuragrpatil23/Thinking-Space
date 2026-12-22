@@ -30,10 +30,7 @@ export default function PdfToolbarMenuBlock({
   className?: string
 }) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
-  /* ContextMenuBlock closes on any outside pointerdown, including one on this
-     button, so without suppression the click would reopen it immediately. */
-  const suppressReopenRef = useRef(false)
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
+  const [open, setOpen] = useState(false)
 
   return (
     <>
@@ -54,31 +51,22 @@ export default function PdfToolbarMenuBlock({
              the closed state, where it is the only keyboard affordance. */
           '[&[aria-expanded=true]]:ring-0 [&[aria-expanded=true]]:ring-offset-0 [&[aria-expanded=true]]:outline-none',
           'border border-transparent',
-          (active || menuPosition !== null) && 'bg-muted text-foreground',
+          (active || open) && 'bg-muted text-foreground',
           className,
         )}
         title={title}
         aria-haspopup="menu"
-        aria-expanded={menuPosition !== null}
-        onPointerDown={() => { suppressReopenRef.current = menuPosition !== null }}
-        onClick={() => {
-          if (suppressReopenRef.current) {
-            suppressReopenRef.current = false
-            return
-          }
-          const rect = buttonRef.current?.getBoundingClientRect()
-          if (!rect) return
-          setMenuPosition({ x: Math.max(8, rect.left), y: rect.bottom + 6 })
-        }}
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
       >
         {label}
         <ChevronDown className="ml-1 h-3 w-3 opacity-50" strokeWidth={2} />
       </Button>
 
-      {menuPosition && (
+      {open && (
         <ContextMenuBlock
-          position={menuPosition}
-          onClose={() => setMenuPosition(null)}
+          position={buttonRef}
+          onClose={() => setOpen(false)}
           entries={entries}
         />
       )}

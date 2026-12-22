@@ -23,11 +23,7 @@ export default function OverflowMenuButtonBlock({
   icon: Icon = APP_ICONS.more,
 }: OverflowMenuButtonBlockProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
-  // ContextMenuBlock closes itself on any outside pointerdown — including one
-  // on this button — so without suppression the follow-up click would reopen
-  // the menu immediately, making the button impossible to toggle closed.
-  const suppressReopenRef = useRef(false)
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
+  const [open, setOpen] = useState(false)
 
   return (
     <>
@@ -37,30 +33,22 @@ export default function OverflowMenuButtonBlock({
         title={title}
         aria-label={title}
         aria-haspopup="menu"
-        aria-expanded={menuPosition !== null}
-        onPointerDown={() => { suppressReopenRef.current = menuPosition !== null }}
-        onClick={() => {
-          if (suppressReopenRef.current) {
-            suppressReopenRef.current = false
-            return
-          }
-          const rect = buttonRef.current?.getBoundingClientRect()
-          if (!rect) return
-          setMenuPosition({ x: Math.max(8, rect.right - 228), y: rect.bottom + 6 })
-        }}
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
         className={cn(
           'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70',
-          menuPosition !== null && 'bg-muted text-foreground',
+          open && 'bg-muted text-foreground',
           className,
         )}
       >
         <Icon className="h-4 w-4" />
       </button>
-      {menuPosition && (
+      {open && (
         <ContextMenuBlock
           entries={entries}
-          position={menuPosition}
-          onClose={() => setMenuPosition(null)}
+          position={buttonRef}
+          align="end"
+          onClose={() => setOpen(false)}
         />
       )}
     </>

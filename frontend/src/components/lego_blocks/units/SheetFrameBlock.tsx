@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { overlayWrapperBlock, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -45,20 +45,8 @@ export function SheetFrameBlock({
   aside?: ReactNode
   children: ReactNode
 }) {
-  // Opened from a place now hidden behind another (the shell keeps places mounted): not drawn,
-  // and deaf to keys, until the place is shown again. A portal is outside the hidden place.
-  const shown = useRouteActivityBlock()
-  useEffect(() => {
-    if (!shown) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
-      const target = e.target
-      if (target instanceof Element && target.closest('[data-prevent-sheet-escape="true"]')) return
-      onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, shown])
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
+  const overlay = useOverlayBlock(wrapperRef, { layer: 121, modal: true, onClose })
 
   const sheet = useResizableSheetBlock(sheetKey, defaultWidth, minWidth ? { minWidth } : undefined)
   // The aside needs room left of the sheet: in a narrow window it is not drawn at all rather than crushed.
@@ -74,8 +62,8 @@ export function SheetFrameBlock({
   const [asideOpen, setAsideOpen] = useState(false)
 
   return createPortal(
-    // Hidden, not removed, while its place is hidden: what is typed in it stays (DURABILITY).
-    <div style={shown ? SHOWN_STYLE : HIDDEN_STYLE} aria-hidden={shown ? undefined : true}>
+    // The layers below are within the sheet's own.
+    <div ref={wrapperRef} {...overlayWrapperBlock(overlay)}>
     <>
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
@@ -122,11 +110,12 @@ export function SheetFrameBlock({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
+        tabIndex={-1}
         onSubmit={onSubmit as never}
         data-ltm-sheet=""
         style={{ width: `min(96vw, ${sheet.width}px)` }}
         className={cn(
-          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden [-webkit-app-region:no-drag] border-l border-black/[0.06] bg-card pt-[max(env(safe-area-inset-top),3.5rem)] shadow-modal animate-slide-in dark:border-white/[0.06] sm:pt-0',
+          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden pb-[var(--ltm-keyboard-inset,0px)] outline-none [-webkit-app-region:no-drag] border-l border-black/[0.06] bg-card pt-[max(env(safe-area-inset-top),3.5rem)] shadow-modal animate-slide-in dark:border-white/[0.06] sm:pt-0',
           sheet.resizing && 'select-none',
           className,
         )}
@@ -153,5 +142,3 @@ export function SheetCloseButtonBlock({ onClose, className }: { onClose: () => v
   )
 }
 
-const SHOWN_STYLE = { display: 'contents' } as const
-const HIDDEN_STYLE = { display: 'contents', visibility: 'hidden', pointerEvents: 'none' } as const

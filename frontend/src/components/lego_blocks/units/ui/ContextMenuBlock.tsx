@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 
 export interface ContextMenuItemBlock {
@@ -28,7 +28,10 @@ export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorB
 
 interface ContextMenuBlockProps {
   entries: ContextMenuEntryBlock[]
-  position: { x: number; y: number }
+  /** Where the right-click was, or the button it drops from (its ref). */
+  position: { x: number; y: number } | RefObject<HTMLElement | null>
+  /** Which edge of the button it lines up with. */
+  align?: 'start' | 'end'
   onClose: () => void
 }
 
@@ -50,79 +53,85 @@ export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phon
   return kept
 }
 
-export default function ContextMenuBlock({ entries: givenEntries, position, onClose }: ContextMenuBlockProps) {
+/** Up, Down, Home, End, Enter and the first letters of a row, as in a system menu. */
+function useMenuKeysBlock(rows: () => HTMLButtonElement[], open: boolean) {
+  const typed = useRef({ words: '', at: 0 })
+  useEffect(() => {
+    if (!open) return
+    // Before the page: a menu opened with a click leaves the focus where it was (a note, a list),
+    // and an arrow meant for the menu must not move that.
+    const onKey = (event: KeyboardEvent) => {
+      const list = rows()
+      if (list.length === 0 || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+      const at = list.indexOf(document.activeElement as HTMLButtonElement)
+      let to: HTMLButtonElement | undefined
+      if (event.key === 'ArrowDown') to = list[(at + 1) % list.length]
+      else if (event.key === 'ArrowUp') to = list[at <= 0 ? list.length - 1 : at - 1]
+      else if (event.key === 'Home') to = list[0]
+      else if (event.key === 'End') to = list[list.length - 1]
+      else if (at >= 0 && event.key.length === 1 && event.key !== ' ') {
+        const now = performance.now()
+        const words = (now - typed.current.at < 800 ? typed.current.words : '') + event.key.toLowerCase()
+        typed.current = { words, at: now }
+        to = list.find((row) => row.dataset.label?.toLowerCase().startsWith(words)) ?? list[at]
+      }
+      if (!to) return
+      event.preventDefault()
+      event.stopPropagation()
+      to.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [rows, open])
+}
+
+export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose }: ContextMenuBlockProps) {
   const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
   const entries = entriesForThisDeviceBlock(givenEntries, phone)
-  const menuRef = useRef<HTMLDivElement | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const rows = useCallback(() => [...(listRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])], [])
   // Its place hidden behind another (a key switched places): closed, as a click elsewhere would.
   const shown = useRouteActivityBlock()
   useEffect(() => { if (!shown) onClose() }, [shown, onClose])
+  useMenuKeysBlock(rows, shown)
 
+  const atPoint = !('current' in position)
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if (!(event.target instanceof Node)) { onClose(); return }
-      if (!menuRef.current?.contains(event.target)) onClose()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    /* The page moving under the menu leaves it pointing at nothing. A long
-       menu scrolling its own list is not that. */
+    if (!atPoint) return
+    /* The page moving under the menu leaves it pointing at nothing (one hung on a button follows
+       it). A long menu scrolling its own list is not that. */
     const onScroll = (event: Event) => {
-      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return
+      if (event.target instanceof Node && listRef.current?.parentElement?.contains(event.target)) return
       onClose()
     }
-
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
     window.addEventListener('scroll', onScroll, true)
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('scroll', onScroll, true)
-    }
-  }, [onClose])
+    return () => window.removeEventListener('scroll', onScroll, true)
+  }, [onClose, atPoint])
 
-  /* A long list opens at the row that is ticked, not at its top; and a menu
-     wider than the estimate below is brought back inside the window. */
+  /* A long list opens at the row that is ticked, not at its top. */
   useLayoutEffect(() => {
-    const menu = menuRef.current
-    if (!menu) return
-    const overflow = menu.getBoundingClientRect().right - (window.innerWidth - 8)
-    if (overflow > 0) menu.style.left = `${Math.max(8, menu.offsetLeft - overflow)}px`
-    const current = menu.querySelector<HTMLElement>('[data-checked]')
-    if (current && menu.scrollHeight > menu.clientHeight) {
+    const menu = listRef.current?.parentElement
+    const current = listRef.current?.querySelector<HTMLElement>('[data-checked]')
+    if (menu && current && menu.scrollHeight > menu.clientHeight) {
       menu.scrollTop = current.offsetTop - (menu.clientHeight - current.offsetHeight) / 2
     }
-  }, [position.x, position.y])
+  }, [])
 
   const hasChecks = entries.some((entry) => 'checked' in entry && entry.checked !== undefined)
   const hasLeads = entries.some((entry) => 'lead' in entry && entry.lead !== undefined)
-  const menuWidth = 228
-  const itemCount = entries.filter((e) => !('kind' in e)).length
-  const sepCount = entries.filter((e) => 'kind' in e && e.kind === 'separator').length
-  /* A long list is capped at 70vh below and scrolls. */
-  const estimatedHeight = Math.min(itemCount * (phone ? 44 : 28) + sepCount * 9 + 10, window.innerHeight * 0.7)
-  const maxX = Math.max(8, window.innerWidth - menuWidth - 8)
-  const maxY = Math.max(8, window.innerHeight - estimatedHeight - 8)
-  const style = {
-    left: `${Math.min(position.x, maxX)}px`,
-    top: `${Math.min(position.y, maxY)}px`,
-  }
 
-  // Portalled to the body, always. `position: fixed` resolves against the
-  // nearest CSS-transformed ancestor rather than the viewport, and this menu is
-  // opened from panels that can sit on the canvas surface — which is both
-  // transformed and scaled. Rendered in place, the menu takes viewport
-  // coordinates and lands somewhere else entirely. The portal is what makes the
-  // coordinates mean what they say.
-  return createPortal(
-    <div
-      ref={menuRef}
-      className="ltm-popover context-menu-surface fixed z-[90] max-h-[70vh] min-w-[220px] max-w-[min(30rem,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-control p-[5px]"
-      style={style}
+  return (
+    <PopoverBlock
+      anchor={position}
+      onClose={onClose}
       role="menu"
+      align={align}
+      gap={6}
+      maxHeight={() => window.innerHeight * 0.7}
+      maxWidth={480}
+      className="context-menu-surface min-w-[220px] rounded-control p-[5px]"
     >
+      <div ref={listRef}>
       {entries.map((entry) => {
         if ('kind' in entry && entry.kind === 'separator') {
           return <div key={entry.key} className="context-menu-divider my-1 border-t border-border/70" />
@@ -139,6 +148,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, onCl
               !item.disabled && item.destructive && 'text-destructive',
             )}
             onClick={() => { item.onClick(); onClose() }}
+            data-label={item.label}
             onMouseDown={(e) => { if (!item.disabled) e.preventDefault() }}
             disabled={item.disabled}
             role="menuitem"
@@ -153,7 +163,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, onCl
           </button>
         )
       })}
-    </div>,
-    document.body,
+      </div>
+    </PopoverBlock>
   )
 }

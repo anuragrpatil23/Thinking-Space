@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 
 import { cn } from '@/lib/utils'
+import { overlayInsetsBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
 import { useHoverGoneBlock } from '@/components/lego_blocks/hooks/shared/useHoverGoneBlock'
 import { focusCameByTabBlock, windowLeftSinceBlock } from '@/services/lego_blocks/units/hoverGoneBlock'
 
@@ -88,9 +89,11 @@ const TooltipContent = React.forwardRef<
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       ref={ref}
+      collisionPadding={overlayInsetsBlock()}
       sideOffset={sideOffset}
       className={cn(
-        'pointer-events-none z-50 overflow-hidden rounded-control bg-foreground px-2.5 py-1 text-xs font-medium text-background shadow-md',
+        // Above any sheet or dialog the thing it names is in
+        'pointer-events-none z-[160] max-w-[min(24rem,var(--radix-tooltip-content-available-width))] overflow-hidden break-words rounded-control bg-foreground px-2.5 py-1 text-xs font-medium text-background shadow-md',
         className,
       )}
       {...props}
