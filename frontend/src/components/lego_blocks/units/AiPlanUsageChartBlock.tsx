@@ -18,6 +18,7 @@ import { CHART_GUTTER_PX, LEGEND_TOP_PROJECTS, getProjectColor } from '@/compone
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiPlanUsageChartBlockProps {
   /** One row per day on the x-axis, oldest first. */
@@ -66,7 +67,6 @@ function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeek
 
 /** Dataset key for usage no known session accounts for. Not a project name. */
 const UNATTRIBUTED_KEY = '__unattributed'
-const UNATTRIBUTED_COLOR = 'rgba(148,163,184,0.45)'
 
 // The axis asks for every tick's label on every frame of the bars' animation; a label is made once.
 const TICK_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -160,6 +160,7 @@ function AiPlanUsageChartBlock({
   const spans = useMemo(() => weekSpansBlock(days, weeks), [days, weeks])
 
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const node = hostRef.current
@@ -186,10 +187,10 @@ function AiPlanUsageChartBlock({
             data={data}
             margin={{ top: spans.some(span => span.label) ? 22 : 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
           >
-            <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+            <CartesianGrid stroke={chart.grid} vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+              tick={{ fontSize: 10, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
@@ -198,7 +199,7 @@ function AiPlanUsageChartBlock({
             />
             <YAxis
               domain={[0, yMax]}
-              tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+              tick={{ fontSize: 10, fill: chart.axis }}
               tickLine={false}
               axisLine={false}
               // Same width as the Trend chart's axis, so the two plots' bars
@@ -208,7 +209,7 @@ function AiPlanUsageChartBlock({
               tickFormatter={(v: number) => `${v}%`}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(148,163,184,0.08)' }}
+              cursor={{ fill: chart.hover }}
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null
                 const rows = payload
@@ -231,7 +232,7 @@ function AiPlanUsageChartBlock({
                         const isAgent = rawKey.endsWith(AGENT_SUFFIX)
                         const key = isAgent ? rawKey.slice(0, -AGENT_SUFFIX.length) : rawKey
                         const stroke = unattributed
-                          ? UNATTRIBUTED_COLOR
+                          ? chart.rest
                           : getProjectColor(key, isDark).stroke
                         return (
                           <div key={rawKey} className="flex items-baseline gap-2">
@@ -262,12 +263,12 @@ function AiPlanUsageChartBlock({
                 key={span.x1}
                 x1={span.x1}
                 x2={span.x2}
-                fill={span.shaded ? 'rgba(148,163,184,0.07)' : 'transparent'}
+                fill={span.shaded ? chart.shade : 'transparent'}
                 fillOpacity={1}
                 ifOverflow="visible"
                 label={
                   span.label
-                    ? { value: span.label, position: 'top', fontSize: 10, fill: 'rgba(148,163,184,0.85)' }
+                    ? { value: span.label, position: 'top', fontSize: 10, fill: chart.label }
                     : undefined
                 }
               />
@@ -306,7 +307,7 @@ function AiPlanUsageChartBlock({
               <Bar
                 dataKey={UNATTRIBUTED_KEY}
                 stackId="1"
-                fill={UNATTRIBUTED_COLOR}
+                fill={chart.rest}
                 isAnimationActive={animate.current}
                 animationDuration={550}
                 animationEasing="ease-out"

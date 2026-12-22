@@ -16,6 +16,8 @@ import {
   type DashboardRangePreset,
 } from '@/components/lego_blocks/hooks/shared/useDashboardActivityBlock'
 import { cn } from '@/lib/utils'
+import { CHART_COUNTS_BLOCK, chartPartsBlock, rgbBlock, rgbaBlock, type RgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 
 type AccentKey = 'sky' | 'amber' | 'violet'
 
@@ -51,25 +53,19 @@ const CARDS: ChartCardSpec[] = [
   },
 ]
 
-const ACCENTS: Record<AccentKey, { stroke: string; gradFrom: string; gradTo: string; chip: string; chipActive: string }> = {
+const ACCENTS: Record<AccentKey, { colour: RgbBlock; chip: string; chipActive: string }> = {
   sky: {
-    stroke: 'rgb(56,189,248)',
-    gradFrom: 'rgba(56,189,248,0.55)',
-    gradTo: 'rgba(56,189,248,0)',
+    colour: CHART_COUNTS_BLOCK.sky,
     chip: 'text-info-vivid',
     chipActive: 'bg-info-vivid/15 text-info-vivid ring-info-vivid/30',
   },
   amber: {
-    stroke: 'rgb(251,191,36)',
-    gradFrom: 'rgba(251,191,36,0.55)',
-    gradTo: 'rgba(251,191,36,0)',
+    colour: CHART_COUNTS_BLOCK.amber,
     chip: 'text-warning-vivid',
     chipActive: 'bg-warning-vivid/15 text-warning-vivid ring-warning-vivid/30',
   },
   violet: {
-    stroke: 'rgb(167,139,250)',
-    gradFrom: 'rgba(167,139,250,0.55)',
-    gradTo: 'rgba(167,139,250,0)',
+    colour: CHART_COUNTS_BLOCK.violet,
     chip: 'text-tone-violet-vivid',
     chipActive: 'bg-tone-violet-vivid/15 text-tone-violet-vivid ring-tone-violet-vivid/30',
   },
@@ -171,6 +167,8 @@ interface ChartCardProps {
 
 function ChartCard({ spec, days, total, loading }: ChartCardProps) {
   const accent = ACCENTS[spec.accent]
+  const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const Icon = spec.icon
   const chartHostRef = useRef<HTMLDivElement | null>(null)
   const [chartHostReady, setChartHostReady] = useState(false)
@@ -199,7 +197,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
   }, [])
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 p-4 shadow-sm backdrop-blur transition-colors hover:border-border/70">
+    <div ref={hostRef} className="group relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 p-4 shadow-sm backdrop-blur transition-colors hover:border-border/70">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
@@ -234,14 +232,14 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={accent.gradFrom} />
-                  <stop offset="100%" stopColor={accent.gradTo} />
+                  <stop offset="0%" stopColor={rgbaBlock(accent.colour, 0.55)} />
+                  <stop offset="100%" stopColor={rgbaBlock(accent.colour, 0)} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+              <CartesianGrid stroke={chart.grid} vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+                tick={{ fontSize: 10, fill: chart.axis }}
                 tickLine={false}
                 axisLine={false}
                 interval="preserveStartEnd"
@@ -250,14 +248,14 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
               />
               <YAxis
                 domain={[0, yMax]}
-                tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+                tick={{ fontSize: 10, fill: chart.axis }}
                 tickLine={false}
                 axisLine={false}
                 width={28}
                 allowDecimals={false}
               />
               <Tooltip
-                cursor={{ stroke: accent.stroke, strokeOpacity: 0.25, strokeWidth: 1 }}
+                cursor={{ stroke: rgbBlock(accent.colour), strokeOpacity: 0.25, strokeWidth: 1 }}
                 content={({ active, payload }) => {
                   if (!active || !payload || payload.length === 0) return null
                   const point = payload[0].payload as { date: string; value: number }
@@ -265,7 +263,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
                     <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
                       <div className="text-foreground/70">{formatTooltipDate(point.date)}</div>
                       <div className="mt-0.5 flex items-baseline gap-1.5">
-                        <span className="text-base font-semibold tabular-nums" style={{ color: accent.stroke }}>
+                        <span className="text-base font-semibold tabular-nums" style={{ color: rgbBlock(accent.colour) }}>
                           {point.value}
                         </span>
                         <span className="text-micro uppercase tracking-[0.12em] text-muted-foreground">
@@ -279,14 +277,14 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
               <Area
                 type="monotone"
                 dataKey="value"
-                stroke={accent.stroke}
+                stroke={rgbBlock(accent.colour)}
                 strokeWidth={2}
                 fill={`url(#${gradId})`}
                 isAnimationActive
                 animationDuration={650}
                 animationEasing="ease-out"
                 dot={false}
-                activeDot={{ r: 4, strokeWidth: 0, fill: accent.stroke }}
+                activeDot={{ r: 4, strokeWidth: 0, fill: rgbBlock(accent.colour) }}
               />
             </AreaChart>
           </ResponsiveContainer>

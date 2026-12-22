@@ -20,6 +20,7 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { FOLDER_CLUSTER_STRENGTH, PROJECT_CLUSTER_STRENGTH, makeCentroidForce, regionGroupOf, regionKeyOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
+import { GRAPH_BORN_BLOCK, GRAPH_HOVER_BLOCK, GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NEIGHBOUR_BLOCK, GRAPH_NODE_BLOCK, GRAPH_PICKED_BLOCK, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */
 export type VaultGraphEmphasis =
@@ -40,11 +41,7 @@ export function vaultGraphEmphasisMatch(emphasis: VaultGraphEmphasis, node: Vaul
   }
 }
 
-export const VAULT_GRAPH_FALLBACK_COLOR = '#8A93A6'
-const EMBER = '255, 158, 61' // rgb of the AI-heat halo — also the selected node
-/** Accent for the frozen selection subgraph: the selected note's neighbors and
- *  the links to them, kept lit and distinct from the live hover highlight. */
-const SELECT_NEIGHBOR = '244, 114, 182' // pink-400
+export const VAULT_GRAPH_FALLBACK_COLOR = GRAPH_NODE_BLOCK
 
 const NODE_ALPHA = 0.92
 const DIM_NODE_ALPHA = 0.16
@@ -57,20 +54,6 @@ const LABEL_MAX_CHARS = 30
 const IDLE_LABEL_ZOOM_IN = 0.9
 const IDLE_LABEL_ZOOM_FULL = 1.6
 const MAX_HOVER_LABELS = 24
-// Canvas-drawn labels don't inherit CSS theme tokens, so each mode carries its
-// own fill + halo: light text on a dark halo for dark mode, dark text on a
-// light halo for light mode.
-const LABEL_FILL_DARK = 'rgba(198, 206, 218, 1)'
-const LABEL_FOCUS_FILL_DARK = 'rgba(238, 242, 248, 1)'
-const LABEL_OUTLINE_DARK = 'rgba(14, 16, 20, 0.9)'
-const LABEL_FILL_LIGHT = 'rgba(71, 78, 92, 1)'
-const LABEL_FOCUS_FILL_LIGHT = 'rgba(17, 21, 28, 1)'
-const LABEL_OUTLINE_LIGHT = 'rgba(250, 251, 253, 0.92)'
-// Region names sit under low alpha (map-style, they fade as you zoom in), so on
-// a near-black canvas the standard node fill reads muddy. They get a brighter
-// dedicated fill so the small-caps stay legible at their reduced opacity.
-const LABEL_REGION_FILL_DARK = 'rgba(232, 237, 246, 1)'
-const LABEL_REGION_FILL_LIGHT = LABEL_FILL_LIGHT
 
 /** Node radius in graph-world units — grows with degree, capped so hubs don't
  *  blot out the map. */
@@ -554,17 +537,11 @@ export default function VaultGraphCanvasBlock({
         ctx.textAlign = 'center'
         ctx.textBaseline = 'top'
         ctx.globalAlpha = alpha
-        ctx.strokeStyle = view.isDark ? LABEL_OUTLINE_DARK : LABEL_OUTLINE_LIGHT
+        ctx.strokeStyle = graphColoursBlock(view.isDark).labelHalo
         ctx.lineWidth = 3 / scale
         ctx.lineJoin = 'round'
         ctx.strokeText(text, x, y)
-        ctx.fillStyle = view.isDark
-          ? focused
-            ? LABEL_FOCUS_FILL_DARK
-            : LABEL_FILL_DARK
-          : focused
-            ? LABEL_FOCUS_FILL_LIGHT
-            : LABEL_FILL_LIGHT
+        ctx.fillStyle = focused ? graphColoursBlock(view.isDark).labelFocus : graphColoursBlock(view.isDark).label
         ctx.fillText(text, x, y)
         ctx.globalAlpha = 1
       }
@@ -625,10 +602,10 @@ export default function VaultGraphCanvasBlock({
               ctx.textAlign = 'center'
               ctx.textBaseline = 'top'
               ctx.globalAlpha = regionAlpha
-              ctx.strokeStyle = view.isDark ? LABEL_OUTLINE_DARK : LABEL_OUTLINE_LIGHT
+              ctx.strokeStyle = graphColoursBlock(view.isDark).labelHalo
               ctx.lineWidth = 3 / scale
               ctx.lineJoin = 'round'
-              ctx.fillStyle = view.isDark ? LABEL_REGION_FILL_DARK : LABEL_REGION_FILL_LIGHT
+              ctx.fillStyle = graphColoursBlock(view.isDark).labelRegion
               for (let i = 0; i < lines.length; i += 1) {
                 const ly = topY + i * lineHeight
                 ctx.strokeText(lines[i], x, ly)
@@ -698,22 +675,22 @@ export default function VaultGraphCanvasBlock({
             (endpointId(link.source) === view.selectedId ||
               endpointId(link.target) === view.selectedId)
           ) {
-            return `rgba(${SELECT_NEIGHBOR}, 0.85)`
+            return rgbaBlock(GRAPH_NEIGHBOUR_BLOCK, 0.85)
           }
           if (view.dimEase > 0 && view.focusId !== null) {
             const touches =
               endpointId(link.source) === view.focusId || endpointId(link.target) === view.focusId
             const alpha = touches ? lerp(LINK_ALPHA, FOCUS_LINK_ALPHA) : lerp(LINK_ALPHA, DIM_LINK_ALPHA)
-            return `rgba(150, 160, 175, ${alpha.toFixed(3)})`
+            return rgbaBlock(GRAPH_LINK_LIT_BLOCK, alpha)
           }
           if (view.emphasis.mode !== 'none') {
             const s = link.source as VaultGraphNode
             const t = link.target as VaultGraphNode
             const bothMatch =
               typeof s === 'object' && typeof t === 'object' && emphasized(s) && emphasized(t)
-            return `rgba(150, 160, 175, ${bothMatch ? 0.25 : DIM_LINK_ALPHA})`
+            return rgbaBlock(GRAPH_LINK_LIT_BLOCK, bothMatch ? 0.25 : DIM_LINK_ALPHA)
           }
-          return `rgba(140, 150, 165, ${LINK_ALPHA})`
+          return rgbaBlock(GRAPH_LINK_BLOCK, LINK_ALPHA)
         })
         .linkWidth((link: GraphLinkResolved) => {
           if (
@@ -752,7 +729,7 @@ export default function VaultGraphCanvasBlock({
           if (view.emphasis.mode !== 'none' && node.heat > 0.04 && haloScale > 0.05) {
             ctx.beginPath()
             ctx.arc(x, y, r * (1.8 + node.heat * 2.2), 0, 2 * Math.PI)
-            ctx.fillStyle = `rgba(${EMBER}, ${(0.32 * node.heat * haloScale).toFixed(3)})`
+            ctx.fillStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.32 * node.heat * haloScale)
             ctx.fill()
           }
 
@@ -764,7 +741,7 @@ export default function VaultGraphCanvasBlock({
               const k = 1 - sinceBirth / view.flashWindowMs
               ctx.beginPath()
               ctx.arc(x, y, r + 2.5 * k, 0, 2 * Math.PI)
-              ctx.strokeStyle = `rgba(255, 244, 214, ${(0.85 * k).toFixed(3)})`
+              ctx.strokeStyle = rgbaBlock(GRAPH_BORN_BLOCK, 0.85 * k)
               ctx.lineWidth = 1.2 / scale + 0.4
               ctx.stroke()
             }
@@ -777,7 +754,7 @@ export default function VaultGraphCanvasBlock({
           // project color but pick up a cyan ring below.
           ctx.fillStyle =
             node.id === view.selectedId
-              ? `rgb(${EMBER})`
+              ? rgbBlock(GRAPH_PICKED_BLOCK)
               : view.colors.get(node.project) ?? VAULT_GRAPH_FALLBACK_COLOR
           ctx.fill()
           ctx.globalAlpha = 1
@@ -787,7 +764,7 @@ export default function VaultGraphCanvasBlock({
           if (selMatch && node.id !== view.selectedId) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.8, 0, 2 * Math.PI)
-            ctx.strokeStyle = `rgba(${SELECT_NEIGHBOR}, 0.95)`
+            ctx.strokeStyle = rgbaBlock(GRAPH_NEIGHBOUR_BLOCK, 0.95)
             ctx.lineWidth = 1.1 / scale + 0.35
             ctx.stroke()
           }
@@ -796,7 +773,7 @@ export default function VaultGraphCanvasBlock({
           if (view.emphasis.mode !== 'none' && lensMatch && haloScale > 0.05) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.2, 0, 2 * Math.PI)
-            ctx.strokeStyle = `rgba(${EMBER}, ${(0.7 * haloScale).toFixed(3)})`
+            ctx.strokeStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.7 * haloScale)
             ctx.lineWidth = 0.8 / scale + 0.3
             ctx.stroke()
           }
@@ -804,7 +781,7 @@ export default function VaultGraphCanvasBlock({
           if (view.hover === node) {
             ctx.beginPath()
             ctx.arc(x, y, r + 1.6, 0, 2 * Math.PI)
-            ctx.strokeStyle = `rgba(235, 240, 248, ${(0.9 * view.dimEase).toFixed(3)})`
+            ctx.strokeStyle = rgbaBlock(GRAPH_HOVER_BLOCK, 0.9 * view.dimEase)
             ctx.lineWidth = 1 / scale + 0.3
             ctx.stroke()
           }
@@ -814,7 +791,7 @@ export default function VaultGraphCanvasBlock({
           if (view.selectedId === node.id) {
             ctx.beginPath()
             ctx.arc(x, y, r + 2.4, 0, 2 * Math.PI)
-            ctx.strokeStyle = `rgba(${EMBER}, 0.95)`
+            ctx.strokeStyle = rgbaBlock(GRAPH_PICKED_BLOCK, 0.95)
             ctx.lineWidth = 1.4 / scale + 0.4
             ctx.stroke()
           }
@@ -1103,7 +1080,7 @@ export default function VaultGraphCanvasBlock({
               })}
             </span>
             {hoverAiAgeDays !== null && (
-              <span className="font-mono tabular-nums" style={{ color: `rgb(${EMBER})` }}>
+              <span className="font-mono tabular-nums" style={{ color: rgbBlock(GRAPH_PICKED_BLOCK) }}>
                 AI · {hoverAiAgeDays <= 0 ? 'today' : `${hoverAiAgeDays}d ago`}
               </span>
             )}

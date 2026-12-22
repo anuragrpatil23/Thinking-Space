@@ -34,6 +34,7 @@ import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/l
 import {
   projectKindLabelBlock,
   type ProjectKindBlock, projectKindChannelsBlock } from '@/services/lego_blocks/units/projectKindBlock'
+import { HEATMAP_SCALE_BLOCK, chartPartsBlock, towardsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityHeatmapBlockProps {
   days: ActivityDay[]
@@ -242,6 +243,8 @@ export default function AiActivityHeatmapBlock({
   menuEntries, fillWidth = false,
 }: AiActivityHeatmapBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
+  const scale = HEATMAP_SCALE_BLOCK[isDark ? 'dark' : 'light']
   const restHatchId = useId()
   const [setMode, setSetMode] = useState<boolean>(() => getAiActivitySetMode())
   const [calendarMode, setCalendarMode] = useState<boolean>(() => getAiActivityCalendarMode())
@@ -617,20 +620,8 @@ export default function AiActivityHeatmapBlock({
     [workMixMode, hovered, kindByProject, poolHours],
   )
 
-  /** Warning hue for laps past a closed ring. Orange because it is the one thing
-   *  on this grid that no project palette entry lands on, so a trace of it reads
-   *  as a *state* rather than as a different project. */
-  const WORK_MIX_LAP_HUE = isDark ? [251, 146, 60] : [234, 100, 18]
-
-  /** Tint a color toward the warning hue by `amount` (0–1). Kept small on
-   *  purpose: enough to see that the ring came round again, not enough to lose
-   *  which project it belongs to. */
-  function warmBy(channels: number[], amount: number): number[] {
-    if (amount <= 0) return channels
-    return channels.map((c, i) =>
-      Math.round(Math.max(0, Math.min(255, c + (WORK_MIX_LAP_HUE[i] - c) * amount))),
-    )
-  }
+  /** A colour with a trace of the lap hue: enough to see that the ring came round again. */
+  const warmBy = (channels: number[], amount: number) => towardsBlock(channels, scale.lap, amount)
 
   /** Centre disc: thinking against the pool, wearing the color of the project
    *  that did the thinking. Building and maintenance contribute nothing here —
@@ -644,7 +635,7 @@ export default function AiActivityHeatmapBlock({
     // that ran to near-solid needed the digit to flip to the background color
     // past halfway, and two neighbouring days a shade apart then wore opposite
     // numerals.
-    const alpha = isDark ? 0.24 + mix.fill * 0.34 : 0.18 + mix.fill * 0.44
+    const alpha = scale.disc.from + mix.fill * scale.disc.span
     // Past one pool the alpha ramp is spent, so extra pools drive the disc more
     // vivid the way extra laps do a ring — otherwise 5h and 12h of thinking are
     // the same wash.
@@ -733,7 +724,7 @@ export default function AiActivityHeatmapBlock({
         {/* Quiet baseline: one small dot marks a day with no thinking, so an
             empty cell still reads as a day rather than as a hole in the grid. */}
         {mix.fill <= 0 ? (
-          <circle cx={c} cy={c} r={1.5} fill="rgba(148,163,184,0.35)" />
+          <circle cx={c} cy={c} r={1.5} fill={chart.nothing} />
         ) : (
           <circle cx={c} cy={c} r={Math.max(2, innerRadius)} fill={workMixFill(mix)} />
         )}
@@ -836,7 +827,7 @@ export default function AiActivityHeatmapBlock({
 
   function cellBackground(cell: CellModel): string {
     if (cell.workMix) return workMixFill(cell.workMix)
-    if (cell.intensity <= 0) return 'rgba(148,163,184,0.08)'
+    if (cell.intensity <= 0) return chart.empty
     const colorName = filterProject ?? cell.topProject ?? 'LTM'
     const { stroke } = getProjectColor(colorName, isDark)
     // Reuse the rgb(r,g,b) channels with a computed alpha. The dark ramp
@@ -844,7 +835,7 @@ export default function AiActivityHeatmapBlock({
     // and quiet days would otherwise vanish into the empty-cell grey.
     const m = stroke.match(/rgb\((\d+),(\d+),(\d+)\)/)
     if (!m) return stroke
-    const alpha = isDark ? 0.32 + cell.intensity * 0.6 : 0.18 + cell.intensity * 0.65
+    const alpha = scale.day.from + cell.intensity * scale.day.span
     return `rgba(${m[1]},${m[2]},${m[3]},${alpha.toFixed(3)})`
   }
 
@@ -996,7 +987,7 @@ export default function AiActivityHeatmapBlock({
               {/* Faint on purpose: over a filled disc a stronger stripe made
                   the rest day the heaviest mark in the row, ahead of the
                   selected one. */}
-              <rect width={1} height={4} fill="rgba(148,163,184,0.26)" />
+              <rect width={1} height={4} fill={chart.stripe} />
             </pattern>
           </defs>
         </svg>
@@ -1214,7 +1205,7 @@ export default function AiActivityHeatmapBlock({
                             // without changing what the color means.
                             // Work-mix draws its own, clipped to the disc.
                             backgroundImage: isRest && !workMixMode
-                              ? 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(148,163,184,0.35) 3px 4px)'
+                              ? `repeating-linear-gradient(45deg, transparent 0 3px, ${chart.nothing} 3px 4px)`
                               : undefined,
                           }}
                           aria-label={

@@ -37,6 +37,7 @@ import {
   getAiActivitySetMode,
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
@@ -79,7 +80,6 @@ const GRAPH_METRICS: ReadonlyArray<{ id: GraphMetric; label: string }> = [
 const MAX_GRAPH_SERIES = 6
 /** Stack key for the rolled-up remainder — parens keep it from colliding with a real project. */
 const OTHER_KEY = '(other)'
-const OTHER_COLOR = 'rgba(148,163,184,0.45)'
 
 function metricValueOf(metric: GraphMetric, m: ProjectPeriodMetrics): number {
   if (metric === 'time') return m.durationMs / 3_600_000
@@ -154,6 +154,7 @@ export default function AiActivityAggregateBlock({
   // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
   const animate = useRouteActivityListenerBlock(() => {})
   const { hostRef, isDark } = useDarkModeClassBlock()
+  const chart = chartPartsBlock(isDark)
   const [setMode, setSetMode] = useState<boolean>(() => getAiActivitySetMode())
   useEffect(() => {
     const onChange = () => setSetMode(getAiActivitySetMode())
@@ -330,7 +331,7 @@ export default function AiActivityAggregateBlock({
   const anyPartial = rows.some(r => r.chainsWithDuration < r.chains)
   const barColor = filterProject
     ? getProjectColor(filterProject, isDark).stroke
-    : 'rgba(148,163,184,0.9)'
+    : chart.strong
 
   // Stacked bar graph: one bar per period, stacked by project, showing the
   // selected metric (time/chains/msgs/cost). Top N projects by that metric get
@@ -444,7 +445,7 @@ export default function AiActivityAggregateBlock({
                 }}
                 style={{ cursor: onSelectRange ? 'pointer' : 'default' }}
               >
-                <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+                <CartesianGrid stroke={chart.grid} vertical={false} />
                 {(() => {
                   const currentPoint = graph.points.find(
                     p => p.startIso === currentPeriodKey,
@@ -455,9 +456,9 @@ export default function AiActivityAggregateBlock({
                     <ReferenceArea
                       x1={label}
                       x2={label}
-                      fill="rgba(148,163,184,0.18)"
+                      fill={chart.picked}
                       fillOpacity={1}
-                      stroke="rgba(148,163,184,0.5)"
+                      stroke={chart.pickedEdge}
                       strokeOpacity={0.6}
                       ifOverflow="hidden"
                     />
@@ -465,14 +466,14 @@ export default function AiActivityAggregateBlock({
                 })()}
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+                  tick={{ fontSize: 10, fill: chart.axis }}
                   tickLine={false}
                   axisLine={false}
                   interval="preserveStartEnd"
                   minTickGap={24}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: 'rgba(148,163,184,0.7)' }}
+                  tick={{ fontSize: 10, fill: chart.axis }}
                   tickLine={false}
                   axisLine={false}
                   width={40}
@@ -482,7 +483,7 @@ export default function AiActivityAggregateBlock({
                   }
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(148,163,184,0.08)' }}
+                  cursor={{ fill: chart.hover }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload || payload.length === 0) return null
                     const entries = payload
@@ -502,7 +503,7 @@ export default function AiActivityAggregateBlock({
                           {entries.map(e => {
                             const key = String(e.dataKey)
                             const stroke =
-                              key === OTHER_KEY ? OTHER_COLOR : getProjectColor(key, isDark).stroke
+                              key === OTHER_KEY ? chart.rest : getProjectColor(key, isDark).stroke
                             return (
                               <div key={key} className="flex items-baseline gap-2">
                                 <span
@@ -544,7 +545,7 @@ export default function AiActivityAggregateBlock({
                   <Bar
                     dataKey={OTHER_KEY}
                     stackId="period"
-                    fill={OTHER_COLOR}
+                    fill={chart.rest}
                     isAnimationActive={animate.current}
                     animationDuration={450}
                     animationEasing="ease-out"
@@ -572,7 +573,7 @@ export default function AiActivityAggregateBlock({
             })}
             {graph.hiddenCount > 0 && (
               <span className="inline-flex items-center gap-1.5 text-micro text-muted-foreground/60">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: OTHER_COLOR }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: chart.rest }} />
                 other · {graph.hiddenCount} more project{graph.hiddenCount === 1 ? '' : 's'}
               </span>
             )}

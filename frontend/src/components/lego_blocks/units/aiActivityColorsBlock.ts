@@ -16,6 +16,7 @@
 // noise/unknown buckets > registered slot > stable hash fallback.
 
 import { resolveProjectColorOverrideBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
+import { CHART_NOISE_BLOCK, CHART_SERIES_BLOCK, CHART_UNKNOWN_BLOCK } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 export interface ProjectColorEntry {
   /** Primary stroke / chip text color. */
@@ -109,27 +110,13 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   ]
 }
 
-// Hand-picked leading colors — calm, cool tones first. These keep the curated
-// feel for the first several projects; the rest of the palette is generated.
-const CURATED_RGB: ReadonlyArray<[number, number, number]> = [
-  [56, 189, 248], // sky
-  [52, 211, 153], // emerald
-  [167, 139, 250], // violet
-  [45, 212, 191], // teal
-  [129, 140, 248], // indigo
-  [251, 191, 36], // amber
-  [251, 146, 60], // orange
-  [251, 113, 133], // rose
-  [232, 121, 249], // fuchsia
-]
-
 // Total distinct colors available. Generated slots extend the curated set using
 // golden-angle hue stepping (maximizes separation between successive slots) with
 // a small lightness cycle so nearby hues still read apart.
 const PALETTE_SIZE = 60
 
 function buildPalette(isDark: boolean): ReadonlyArray<ProjectColorEntry> {
-  const out: ProjectColorEntry[] = CURATED_RGB.map(([r, g, b]) => paletteEntry(r, g, b, isDark))
+  const out: ProjectColorEntry[] = CHART_SERIES_BLOCK.map(([r, g, b]) => paletteEntry(r, g, b, isDark))
   const GOLDEN_ANGLE = 137.508
   // Offset the generated hues off the curated ones so they don't near-duplicate.
   let hue = 24
@@ -148,14 +135,14 @@ const DARK_PALETTE: ReadonlyArray<ProjectColorEntry> = buildPalette(true)
 // Warm clay/terracotta — distinct from the grey empty-cell background so an
 // unknown-project day actually shows up on the heatmap (previously it blended
 // in with empty cells because both were grey).
-const UNKNOWN_ENTRY: ProjectColorEntry = paletteEntry(217, 119, 87, false)
-const UNKNOWN_ENTRY_DARK: ProjectColorEntry = paletteEntry(217, 119, 87, true)
+const UNKNOWN_ENTRY: ProjectColorEntry = paletteEntry(...CHART_UNKNOWN_BLOCK, false)
+const UNKNOWN_ENTRY_DARK: ProjectColorEntry = paletteEntry(...CHART_UNKNOWN_BLOCK, true)
 
 // Dusty mauve — visible against the grey empty-cell background while still
 // reading as a "noise / background activity" bucket (auto-commits, telegram
 // pings, etc.). Previously a stone-grey that blended into empty cells.
-const NOISE_ENTRY: ProjectColorEntry = paletteEntry(190, 130, 160, false)
-const NOISE_ENTRY_DARK: ProjectColorEntry = paletteEntry(190, 130, 160, true)
+const NOISE_ENTRY: ProjectColorEntry = paletteEntry(...CHART_NOISE_BLOCK, false)
+const NOISE_ENTRY_DARK: ProjectColorEntry = paletteEntry(...CHART_NOISE_BLOCK, true)
 
 /** Parse `#rrggbb` into [r,g,b]; returns null if not a 6-digit hex. */
 function hexToRgb(hex: string): [number, number, number] | null {
