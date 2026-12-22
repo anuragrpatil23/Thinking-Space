@@ -59,6 +59,7 @@ export default function AccountConnectionsBlock() {
   }, [googleMessage])
 
   const githubSaved = github?.token.saved ?? false
+  const githubHint = (github?.token.hint ?? '').replace(/^…/, '') // the row and the sheet write their own "…"
   const githubProblem = github?.repos.find(repo => repo.problem)?.problem ?? null
   const githubStatus: Status = !githubSaved ? 'not-set' : githubProblem ? 'not-answering' : 'connected'
   const repoCount = github?.repos.length ?? 0
@@ -83,7 +84,7 @@ export default function AccountConnectionsBlock() {
           mark="github"
           name="GitHub"
           line={githubSaved
-            ? `Token ending …${github?.token.hint ?? ''}${repoCount ? ` · reads ${plural(repoCount, 'repo')}` : ''}${github?.token.unmoved ? ' · not in the Keychain yet: it did not answer' : ''}`
+            ? `Token ending …${githubHint}${repoCount ? ` · reads ${plural(repoCount, 'repo')}` : ''}${github?.token.unmoved ? ' · not in the Keychain yet: it did not answer' : ''}`
             : 'A token that can read your code repos. Make one at github.com/settings/tokens'}
           status={githubStatus}
           addLabel="Add token"
@@ -104,7 +105,7 @@ export default function AccountConnectionsBlock() {
           mark="github"
           name="GitHub"
           status={githubStatus}
-          savedHint={githubSaved ? (github?.token.hint ?? '') : null}
+          savedHint={githubSaved ? githubHint : null}
           facts={repoCount ? [['Reads', plural(repoCount, 'repo')]] : []}
           keyLabel="Token"
           placeholder="github_pat_…"
