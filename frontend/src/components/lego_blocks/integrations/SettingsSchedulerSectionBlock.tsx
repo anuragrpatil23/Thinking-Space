@@ -1,7 +1,7 @@
 import { type Dispatch, type SetStateAction } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { type SchedulerSettingsBlock, type ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ScheduledTaskActionOptionBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
@@ -15,7 +15,6 @@ export default function SettingsSchedulerSectionBlock({
   onResetSchedulerSettings,
   onSaveSchedulerSettings,
   onUpdateScheduledTask,
-  runtimeLabel,
   schedulerActionOptionById,
   schedulerDirty,
   schedulerNewTimeByTaskId,
@@ -29,7 +28,6 @@ export default function SettingsSchedulerSectionBlock({
   onResetSchedulerSettings: () => void
   onSaveSchedulerSettings: () => Promise<void>
   onUpdateScheduledTask: (taskId: string, patch: Partial<ScheduledTaskBlock>) => void
-  runtimeLabel: "desktop" | "mobile" | "web"
   schedulerActionOptionById: Map<"vault_sync", ScheduledTaskActionOptionBlock>
   schedulerDirty: boolean
   schedulerNewTimeByTaskId: Record<string, string>
@@ -40,11 +38,6 @@ export default function SettingsSchedulerSectionBlock({
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Scheduler"
-        description={`In-app scheduled jobs. Tasks run only while Thinking Space is open; ${runtimeLabel} runtimes may pause timers when the app is backgrounded.`}
-      />
-
       {schedulerSettingsDraft.tasks.map((task) => {
         const taskOption = schedulerActionOptionById.get(task.action)
         const nextRunAt = schedulerNextRunByTaskId[task.id]

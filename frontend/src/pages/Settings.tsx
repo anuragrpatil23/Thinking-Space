@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
-import SettingsOrch, { type SettingsTabWithProfileId } from '@/components/orchestrators/SettingsOrch'
+import SettingsOrch from '@/components/orchestrators/SettingsOrch'
+import { resolveSettingsPageBlock } from '@/components/lego_blocks/units/settingsPagesBlock'
 import type {
   ExplorerFolderColorPreferenceBlock,
   ExplorerIconStyleBlock,
@@ -37,36 +38,7 @@ export default function Settings({
 }: SettingsPageProps) {
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
-  const initialTab: SettingsTabWithProfileId =
-    requestedTab === 'profile'
-      ? 'profile'
-      : requestedTab === 'ai'
-        ? 'ai'
-        : requestedTab === 'rss'
-          ? 'rss'
-        : requestedTab === 'webull'
-          ? 'webull'
-        : requestedTab === 'si_research'
-          ? 'si_research'
-          : requestedTab === 'google-docs-sheets'
-            ? 'google_docs_sheets'
-          : requestedTab === 'explorer'
-            ? 'explorer'
-          : requestedTab === 'activity' || requestedTab === 'ai_activity'
-            ? 'ai_activity'
-          : requestedTab === 'scheduler'
-            ? 'scheduler'
-          : requestedTab === 'cache'
-            ? 'cache'
-            : requestedTab === 'vault'
-              ? 'vault'
-            : requestedTab === 'workspace_profiles'
-              ? 'workspace_profiles'
-            : requestedTab === 'navigation'
-              ? 'navigation'
-            : requestedTab?.startsWith('tab:')
-              ? requestedTab as `tab:${string}`
-              : 'theme'
+  const initialTab = resolveSettingsPageBlock(requestedTab)
 
   return (
     // h-full pins the page to the shell's viewport box so the outer app scroller

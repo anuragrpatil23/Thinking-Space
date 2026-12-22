@@ -7,7 +7,6 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
 import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAvatarIconBlock'
@@ -210,8 +209,7 @@ export function WorkspaceProfilesSettingsBlock() {
   if (!supported) {
     return (
       <>
-        <SettingsSectionHeaderBlock title="Thinking Space Profiles" description="Profiles need the desktop app." />
-        <SettingsGroupBlock>
+        <SettingsGroupBlock heading="Profiles" description="Profiles need the desktop app.">
           <SettingsRowBlock label="Not available in this build" description="Workspace profiles open separate windows with their own Thinking Space folder, cache, and web logins. Update to a desktop build that supports them to use this feature." />
         </SettingsGroupBlock>
       </>
@@ -221,12 +219,7 @@ export function WorkspaceProfilesSettingsBlock() {
   return (
     <>
       {confirmDialog}
-      <SettingsSectionHeaderBlock
-        title="Thinking Space Profiles"
-        description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart."
-      />
-
-      <SettingsGroupBlock heading="Your profiles">
+      <SettingsGroupBlock heading="Profiles" description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart.">
           {profiles.map((profile) => (
             <SettingsRowBlock
               key={profile.id}

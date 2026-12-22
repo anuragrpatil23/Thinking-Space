@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   SETTINGS_CONTROL_CLASS_BLOCK,
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -96,7 +95,8 @@ function errorMessage(value: unknown, fallback: string): string {
   return fallback
 }
 
-export default function AiSettingsOrch() {
+/** `models`: which AI does the work (Settings ▸ AI models). `connections`: how the app reaches each, and what ran lately (Settings ▸ AI connections). */
+export default function AiSettingsOrch({ part }: { part: 'models' | 'connections' }) {
   const nativeRuntime = isElectron() || isCapacitorNative()
   const [providers, setProviders] = useState<AiProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
@@ -111,7 +111,8 @@ export default function AiSettingsOrch() {
   const [generatingTransferCode, setGeneratingTransferCode] = useState(false)
   const [telemetryEvents, setTelemetryEvents] = useState<AiTelemetryEvent[]>([])
   const [loadingTelemetry, setLoadingTelemetry] = useState(false)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  // What sat folded under "Advanced" is the connections page now.
+  const advancedOpen = part === 'connections'
   const [chatTest, setChatTest] = useState<TestResultBlock | 'running' | null>(null)
   const [backgroundTest, setBackgroundTest] = useState<TestResultBlock | 'running' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -173,7 +174,7 @@ export default function AiSettingsOrch() {
     loadTelemetry()
   }, [loadProviders, probe, loadTelemetry])
 
-  // The chat log only refreshes while Advanced is open (no timer otherwise)
+  // The chat log only refreshes while the connections page is open (no timer otherwise)
   useVisibleIntervalBlock(loadTelemetry, advancedOpen ? 3000 : null)
 
   const knownModels = selectedProvider ? listProviderModelsBlock(selectedProvider) : []
@@ -284,10 +285,6 @@ export default function AiSettingsOrch() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="AI"
-        description="Which AI does the work, and how the app reaches it."
-      />
 
       {message && (
         <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex items-center gap-1.5 text-label text-success')}>
@@ -296,6 +293,8 @@ export default function AiSettingsOrch() {
       )}
       {error && <p className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'text-body text-destructive')}>{error}</p>}
 
+      {part === 'models' && (
+      <>
       {loadingProviders ? (
         <SettingsGroupBlock heading="Chat & writing">
           <SettingsRowBlock label={<span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Detecting providers…</span>} />
@@ -427,6 +426,11 @@ export default function AiSettingsOrch() {
         </SettingsGroupBlock>
       )}
 
+      </>
+      )}
+
+      {part === 'connections' && (
+      <>
       {nativeRuntime && (
         <SettingsGroupBlock heading="Connections" description="How the app reaches each AI. Kept on this device only.">
           <AiConnectionsBlock
@@ -447,19 +451,7 @@ export default function AiSettingsOrch() {
         </SettingsGroupBlock>
       )}
 
-      <div className={SETTINGS_PANE_WIDTH_BLOCK}>
-        <button
-          type="button"
-          onClick={() => setAdvancedOpen(v => !v)}
-          aria-expanded={advancedOpen}
-          className="inline-flex items-center gap-1 px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground"
-        >
-          <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', advancedOpen && 'rotate-90')} />
-          Advanced
-        </button>
-      </div>
 
-      {advancedOpen && (
         <>
           {nativeRuntime && (
             <SettingsGroupBlock
@@ -514,6 +506,7 @@ export default function AiSettingsOrch() {
             />
           </SettingsGroupBlock>
         </>
+      </>
       )}
     </>
   )

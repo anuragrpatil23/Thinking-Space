@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { MOON_SCENE_ANIMATION_IDS_BLOCK } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
@@ -58,12 +58,7 @@ export default function SettingsMoonSceneSectionBlock({
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Moon Scene"
-        description="Speech bubbles for the home-canvas moon scene. During a message's daily window the sprite shows your text instead of its idle thought bubble; windows where start is after end wrap past midnight."
-      />
-
-      <SettingsGroupBlock heading="Sprites">
+      <SettingsGroupBlock heading="Moon scene" description="Speech bubbles for the moon scene on the Home canvas. During a message's daily window the sprite shows your text instead of its idle thought bubble; windows where start is after end wrap past midnight.">
         <SettingsRowBlock
           as="label"
           label="Idle animation rotation"

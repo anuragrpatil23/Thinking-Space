@@ -5,7 +5,6 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -499,11 +498,6 @@ export default function ProjectsSettingsBlock() {
   return (
     <>
       {confirmDialog}
-      <SettingsSectionHeaderBlock
-        title="Projects"
-        description="What you're working on, defined once. A project's folders are how a session's working directory finds it, so the activity views, the organizer and the canvas surfaces all read the same definition instead of three different ones."
-      />
-
       {loading && (
         <SettingsGroupBlock>
           <SettingsRowBlock label="Loading projects…" />

@@ -1,8 +1,7 @@
 import { type Dispatch, type SetStateAction } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import AiActivityProjectMappingSettingsBlock from '@/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import AiActivitySpawnPatternsSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySpawnPatternsSettingsBlock'
 import AiActivitySessionSourcesSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySessionSourcesSettingsBlock'
 import AiActivityPlanUsageSettingsBlock from '@/components/lego_blocks/integrations/AiActivityPlanUsageSettingsBlock'
@@ -38,12 +37,7 @@ export default function SettingsAiActivitySectionBlock({
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="AI Activity"
-        description="Where AI sessions come from, how they are grouped, and which surfaces they appear on."
-      />
       <AiActivitySessionSourcesSettingsBlock />
-      <AiActivityProjectMappingSettingsBlock />
       <AiActivitySpawnPatternsSettingsBlock />
       <AiActivityPlanUsageSettingsBlock />
       <AiActivitySetModeSettingsBlock />
@@ -53,13 +47,9 @@ export default function SettingsAiActivitySectionBlock({
       <AiActivityRangeSummaryProviderSettingsBlock />
       <AiActivityRestDaysSettingsBlock />
 
-      <SettingsSectionHeaderBlock
-        title="File activity"
-        description="Vault paths excluded from file activity tracking. This filters files you edit, not AI sessions — those are scoped by their sources above."
-      />
       <SettingsGroupBlock
-        heading="Ignored paths"
-        description="Vault-relative path prefixes. Any file whose path starts with one is filtered out."
+        heading="Files left out of activity"
+        description="Vault paths excluded from file activity tracking: any file whose path starts with one is left out. This filters files you edit, not AI sessions; those are scoped by their sources above."
       >
         {activityIgnoredPaths.length === 0 && (
           <SettingsRowBlock label="No ignored paths configured" />

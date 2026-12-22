@@ -3,8 +3,8 @@ import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
@@ -14,39 +14,28 @@ export default function SettingsExplorerSectionBlock({
   explorerFolderColorRulesDraft,
   explorerIconStyle,
   explorerRulesDirty,
-  explorerSelectedColor,
   onAddExplorerColorRule,
   onExplorerIconStyleChange,
-  onExplorerSelectedColorChange,
   onRemoveExplorerColorRule,
   onResetExplorerColorRules,
   onSaveExplorerColorRules,
   onUpdateExplorerColorRule,
-  selectionColor,
 }: {
   busyAction: SettingsTabId | null
   explorerFolderColorRulesDraft: ExplorerFolderColorPreferenceBlock[]
   explorerIconStyle: ExplorerIconStyleBlock
   explorerRulesDirty: boolean
-  explorerSelectedColor: string
   onAddExplorerColorRule: () => void
   onExplorerIconStyleChange: (nextStyle: ExplorerIconStyleBlock) => void
-  onExplorerSelectedColorChange: (nextColor: string) => void
   onRemoveExplorerColorRule: (ruleId: string) => void
   onResetExplorerColorRules: () => void
   onSaveExplorerColorRules: () => Promise<void>
   onUpdateExplorerColorRule: (ruleId: string, patch: Partial<ExplorerFolderColorPreferenceBlock>) => void
-  selectionColor: string
 }) {
   const numbersShown = useExplorerNumbersShownBlock()
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Explorer"
-        description="Icon style and folder colors for the file tree. Saved in your Thinking Space UI preferences."
-      />
-
       <SettingsGroupBlock heading="Appearance">
         <SettingsRowBlock
           label="Icon style"
@@ -62,29 +51,6 @@ export default function SettingsExplorerSectionBlock({
               <option value="outline">Outline</option>
               <option value="filled">Filled</option>
             </select>
-          )}
-        />
-        <SettingsRowBlock
-          label="Selected item color"
-          description="One accent, everywhere something is selected: the explorer file, the RSS feed row, the editor caret, and selected text and its matches. Follows your Mac's own color until you pick one; blue on other devices."
-          control={(
-            <>
-              <input
-                type="color"
-                aria-label="Selected item color"
-                value={selectionColor}
-                onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
-                className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
-              />
-              <button
-                type="button"
-                onClick={() => onExplorerSelectedColorChange(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)}
-                disabled={explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
-                className="rounded-md border border-input px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Reset
-              </button>
-            </>
           )}
         />
         <SettingsRowBlock

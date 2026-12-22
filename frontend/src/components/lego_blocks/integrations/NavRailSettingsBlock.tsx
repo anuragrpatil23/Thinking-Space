@@ -9,7 +9,6 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
 import {
@@ -106,16 +105,6 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="Navigation"
-        description={(
-          <>
-            Reorder or hide sidebar icons for this profile. Hidden pages stay reachable from quick
-            search (⌘K) — this only shapes the rail. Shortcuts ⌘1…⌘{'n'} follow the visible order.
-          </>
-        )}
-      />
-
       <SettingsGroupBlock heading="Look">
         <SettingsRowBlock
           label="Show names under the icons"

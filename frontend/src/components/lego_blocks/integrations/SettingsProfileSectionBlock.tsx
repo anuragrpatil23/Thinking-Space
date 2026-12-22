@@ -2,8 +2,8 @@ import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react
 import { cn } from '@/lib/utils'
 import { InlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { USER_PROFILE_FILE_PATH_BLOCK, deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 
 /** Settings ▸ the profile tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
@@ -39,16 +39,6 @@ export default function SettingsProfileSectionBlock({
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Profile"
-        description={(
-          <>
-            Stored in your Thinking Space folder at{' '}
-            <span className="font-mono">{USER_PROFILE_FILE_PATH_BLOCK}</span>.
-          </>
-        )}
-      />
-
       <SettingsGroupBlock heading="Identity">
         <SettingsRowBlock
           as="label"

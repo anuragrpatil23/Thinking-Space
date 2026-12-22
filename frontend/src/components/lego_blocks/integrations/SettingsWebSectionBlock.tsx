@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { addWebSiteOrch, addWebSiteGroupOrch, readWebSitePreferencesOrch, removeWebSiteOrch, removeWebSiteGroupOrch, updateWebSiteOrch, updateWebSiteGroupOrch } from '@/services/orchestrators/webSiteOrch'
 import { type WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
@@ -79,12 +79,7 @@ export function SettingsWebSectionBlock() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="Web"
-        description="Websites available in the Web tab, optionally organised into groups. Each entry gets its own isolated login session — add the same site twice for two accounts."
-      />
-
-      <SettingsGroupBlock heading="Groups" description="Groups work like folders for your sites.">
+      <SettingsGroupBlock heading="Web card site groups" description="The sites a web card on the Home canvas can show, optionally in groups, which work like folders. Each site gets its own login session: add the same site twice for two accounts.">
         {prefs.groups.length === 0 && <SettingsRowBlock label="No groups yet." />}
         {prefs.groups.map(group => (
           editingGroupId === group.id ? (
@@ -146,7 +141,7 @@ export function SettingsWebSectionBlock() {
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Sites">
+      <SettingsGroupBlock heading="Web card sites">
         {prefs.bookmarks.length === 0 && <SettingsRowBlock label="No sites yet." />}
         {prefs.bookmarks.map(bm => (
           editingSiteId === bm.id ? (

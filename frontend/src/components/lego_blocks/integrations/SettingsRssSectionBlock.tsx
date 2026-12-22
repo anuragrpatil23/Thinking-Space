@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { addRssFeedOrch, addRssFeedGroupOrch, getRssRetentionDaysOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, setRssRetentionDaysOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { type RssFeedPreferencesBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { splitTagInputBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -104,11 +104,6 @@ export function SettingsRssSectionBlock() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="RSS Feeds"
-        description="RSS or Atom feed URLs. They appear in the RSS panel at the bottom of the explorer."
-      />
-
       <SettingsGroupBlock heading="Feeds">
         {feeds.length === 0 && <SettingsRowBlock label="No feeds configured yet." />}
         {feeds.map(feed => (
