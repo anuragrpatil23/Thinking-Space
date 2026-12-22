@@ -73,3 +73,5 @@ python3 scripts/model-diagram-diff.py tests/.model-diagram-check/<label>   # aft
 - **When the Mac's display sleeps**, the check's Chrome can stall (it draws with Metal). Pass `--chrome` a small script that adds `--use-angle=swiftshader --enable-unsafe-swiftshader`, and compare only shots made the same way.
 - The mount has no unit test: the check script is its only automatic look. Judge the result by eye too.
 - For performance, the reference point is Qwen 3.5 9B through its 55 steps: 8.7 ms average frame, 9.3 ms at the 95th percentile (Chrome, 120 Hz, 2x pixels, 2026-11-26).
+
+- **How wide the stage is:** the page area it scrolls in, past the text column. Where something stands beside the text (a contents list), mark the column `data-diagram-bounds` and the stage keeps to it.

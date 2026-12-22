@@ -7,7 +7,7 @@
 
 import { getFileContent, listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
-import { describeLinkedCodePathOrch, listLinkedFoldersOrch, readLinkedCodeDataOrch, readLinkedCodeImageOrch, readLinkedCodeTextOrch, type LinkedCodeEntryOrch, type LinkedFolderRowOrch } from '@/services/orchestrators/linkedFoldersOrch'
+import { describeLinkedCodePathOrch, githubLinkedSourceOrch, listLinkedFoldersOrch, readLinkedCodeDataOrch, readLinkedCodeImageOrch, readLinkedCodeTextOrch, type LinkedCodeEntryOrch, type LinkedFolderRowOrch } from '@/services/orchestrators/linkedFoldersOrch'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
 import {
   DIAGRAM_LINKED_PREFIX_BLOCK,
@@ -30,7 +30,11 @@ export interface DiagramCodeReposBlock {
   /** A picture, as base64. */
   readImage(folderId: string, path: string): Promise<string>
   describe(folderId: string, path: string): Promise<LinkedCodeEntryOrch>
+  /** Whether a GitHub token is saved, for a repo read from GitHub; null when that is not known. */
+  githubToken?(): Promise<boolean | null>
 }
+
+const NEEDS_TOKEN = 'The desktop app reads them from your disk, with no token. Here they can only be read from GitHub, which needs a GitHub token: add one in Settings ▸ Accounts.'
 
 const APP_REPOS: DiagramCodeReposBlock = {
   list: listLinkedFoldersOrch,
@@ -38,6 +42,7 @@ const APP_REPOS: DiagramCodeReposBlock = {
   readData: readLinkedCodeDataOrch,
   readImage: readLinkedCodeImageOrch,
   describe: describeLinkedCodePathOrch,
+  githubToken: async () => (await githubLinkedSourceOrch())?.tokenHint().then(hint => hint.saved, () => null) ?? null,
 }
 let repos = APP_REPOS
 /** Read code folders some other way than the app's: for the command line only. */
@@ -118,6 +123,10 @@ export async function diagramDataUnreadOrch(folder: string, file: string): Promi
   if (reason === null) return null
   const ref = await diagramFolderCodeRefOrch(folder)
   const where = ref ? `The files of ${baseOf(folder)} are kept in the ${ref.repo} repo (${ref.path}), not in the vault` : `The files of ${baseOf(folder)} are in a linked code folder (${at.path})`
+  // the web page and the iPad read the repo from GitHub, and a private one only with a token
+  if (at.folderId.startsWith('github~') && await repos.githubToken?.() === false) {
+    return new Error(`${where}. ${NEEDS_TOKEN}`)
+  }
   const fix = at.folderId.startsWith('github~')
     ? 'This device reads the repo from GitHub, so the files have to be committed and pushed there. Or open it in the desktop app.'
     : 'Check that the folder is in the repo on this machine.'
@@ -148,7 +157,7 @@ export function resolveDiagramFolderOrch(folder: string): Promise<string> {
       if (target.status === 'unavailable') throw new Error(`${where}, and ${ref.repo} can't be reached right now. Its drive may not be mounted.`)
       throw new Error(hasDiskLinkedFolders()
         ? `${where}, and ${ref.repo} isn't linked as a code folder yet. Add its folder as a code folder in Settings.`
-        : `${where}, and ${ref.repo} isn't among the repos this device reads from GitHub. Open it in the desktop app; or add the repo and a GitHub token in Settings, with these files committed and pushed to it.`)
+        : `${where}, and ${ref.repo} isn't among the repos this device reads from GitHub. ${NEEDS_TOKEN} Then add ${ref.repo} to the GitHub repos in Settings.`)
     })
     found.catch(() => resolved.delete(folder))
     resolved.set(folder, found)

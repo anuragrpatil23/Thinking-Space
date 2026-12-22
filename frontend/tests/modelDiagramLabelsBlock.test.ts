@@ -84,4 +84,17 @@ describe('placeModelDiagramLabelsBlock', () => {
     const roomy = [0, 1, 2].map((r) => box(0, r * 20, { mode: 'fixed', thin: true, h: 16 }))
     expect(placeModelDiagramLabelsBlock(roomy).every((p) => p.fate === 'full')).toBe(true)
   })
+
+  it('goes a long way sooner than stay under a button, and a thing in the drawing does not send it as far', () => {
+    // a wide line at the foot of the stage: buttons and a legend cover the whole width there, and a tall row of labels stands over them
+    const wide = box(500, 580, { w: 600, mode: 'nudge' })
+    const above = Array.from({ length: 9 }, (_, i) => box(500, 555 - i * 22, { w: 960, mode: 'fixed' }))
+    // to the foot of the stage and past it, as the kit's own stage edge is
+    const bar = { x0: 0, y0: 568, x1: 1000, y1: 1e5 }
+    const [hard] = placeModelDiagramLabelsBlock([wide, ...above], [{ ...bar, hard: true }], { w: 1000, h: 600 })
+    expect(580 + hard.dy + 10).toBeLessThan(369)
+    expect(hard.fate).toBe('full')
+    const [soft] = placeModelDiagramLabelsBlock([wide, ...above], [bar], { w: 1000, h: 600 })
+    expect(soft.dy).toBe(0)
+  })
 })

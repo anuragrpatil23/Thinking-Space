@@ -34,6 +34,7 @@ import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
+import { loadedTwice } from './twiceLoaded.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -170,6 +171,11 @@ async function openSession(opts) {
   const errors = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
+  // Every address each opened page asked for; a page's own list starts again when it is loaded anew.
+  let asked = []
+  const twice = new Set()
+  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) asked = [] })
+  page.on('request', (request) => { asked.push(request.url()); if (request.url().includes('/deps/')) for (const file of loadedTwice(asked)) twice.add(file) })
   const close = async () => { await browser.close(); own?.stop() }
   try {
     await page.goto(`${base}/`)
@@ -190,7 +196,13 @@ async function openSession(opts) {
     await close()
     throw error
   }
-  const reportErrors = () => console.log(errors.length ? `page errors (${errors.length}):\n  ${[...new Set(errors)].slice(0, 12).join('\n  ')}` : 'page errors: none')
+  const reportErrors = () => {
+    if (twice.size) {
+      console.log(`packages loaded twice (${twice.size}), which breaks the editor on some loads (viteCacheDir.ts):\n  ${[...twice].slice(0, 6).join('\n  ')}`)
+      process.exitCode = 1
+    }
+    console.log(errors.length ? `page errors (${errors.length}):\n  ${[...new Set(errors)].slice(0, 12).join('\n  ')}` : 'page errors: none')
+  }
   return { page, base, close, reportErrors }
 }
 

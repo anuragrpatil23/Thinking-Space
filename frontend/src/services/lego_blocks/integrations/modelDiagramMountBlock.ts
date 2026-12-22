@@ -420,7 +420,8 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
   }
   root.tabIndex = -1
   root.addEventListener('pointerdown', () => { if (!root.contains(doc.activeElement)) root.focus({ preventScroll: true }) })
-  // Inside the app the drawing is not held to the text column: the stage runs the whole width of the page area it scrolls in.
+  // Inside the app the drawing is not held to the text column: the stage runs the whole width of the page area it scrolls in,
+  // or of the nearest element marked `data-diagram-bounds`, where something else stands beside the text (a contents list).
   let bleedRo: ResizeObserver | null = null
   const scroller = (() => {
     if (props.appearance !== 'app') return null
@@ -430,15 +431,17 @@ export function mountModelDiagram(host: HTMLElement, props: ModelDiagramMountPro
     }
     return doc.documentElement
   })()
+  const bounds = host.closest<HTMLElement>('[data-diagram-bounds]')
   const bleed = () => {
     if (!scroller || disposed) return
     if (full) { frame.style.marginLeft = ''; frame.style.width = ''; frame.style.maxWidth = ''; return }
-    const t = scroller === doc.documentElement ? { left: 0 } : scroller.getBoundingClientRect(), r = root.getBoundingClientRect()
-    const left = Math.max(0, Math.round(r.left - t.left)), w = scroller.clientWidth
+    const edge = bounds ?? scroller
+    const t = edge === doc.documentElement ? { left: 0 } : edge.getBoundingClientRect(), r = root.getBoundingClientRect()
+    const left = Math.max(0, Math.round(r.left - t.left)), w = edge.clientWidth
     if (w <= 0) return
     frame.style.marginLeft = `${-left}px`; frame.style.width = `${w}px`; frame.style.maxWidth = 'none'
   }
-  if (scroller && typeof ResizeObserver !== 'undefined') { bleedRo = new ResizeObserver(bleed); bleedRo.observe(scroller); bleedRo.observe(host) }
+  if (scroller && typeof ResizeObserver !== 'undefined') { bleedRo = new ResizeObserver(bleed); bleedRo.observe(bounds ?? scroller); bleedRo.observe(host) }
   bleed()
   // a stage that changed size lays the focused step out again, so its numbers keep clear of each other
   let sizeWas = ''

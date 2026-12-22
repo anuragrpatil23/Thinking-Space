@@ -94,7 +94,7 @@ Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes),
 `--url` (use a dev server already running instead of starting one on port 5195), `--wait SECONDS`.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
 numbers and animations are fixed, so two runs of unchanged code give identical pictures. It also
-prints any error the page logged. It needs Google Chrome installed (it uses `playwright-core`,
+prints any error the page logged, and fails when the page loaded one package from two addresses. It needs Google Chrome installed (it uses `playwright-core`,
 which brings no browser of its own).
 
 ## The iPhone Simulator
@@ -121,3 +121,5 @@ and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
 `ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.
 
 A dev server reads the Tailwind config only when it starts. One left running across a style change serves the old styles, so named sizes fall back to 16 px and the page looks wrong everywhere (a server 8 days old did this, 2026-12-18). So the dev server now restarts itself when `tailwind.config.js` or `postcss.config.js` changes (the `thinking-space-restart-on-style-config` plugin in `vite.config.ts`); a server started before that plugin existed still has to be restarted by hand.
+
+**Each dev server keeps its prebuilt packages to itself**, in `frontend/.cache/vite` (`vite-<port>` when `--port` is given; `viteCacheDir.ts`). They were in `node_modules/.vite`, which worktrees share by symlink. Starting a server in one worktree rewrote the files under every other one, and those then served one package at two addresses: "multiple instances of @codemirror/state are loaded", or "Failed to fetch dynamically imported module", on some loads only (2026-12-22). `tests/devServerPackages.test.ts` holds this. A server started before the change still shares the old folder: restart it.
