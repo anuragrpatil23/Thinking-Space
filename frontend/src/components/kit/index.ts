@@ -158,6 +158,9 @@ export {
   appendTabLogRowsOrch,
   loadTabRecordsOrch,
   loadTabThingsOrch,
+  updateTabRecordOrch,
+  updateTabLogRowOrch,
+  loadTabSettingsOrch,
   type TabCollectionBlock,
   type TabLogBlock,
   type TabJournalBlock,
@@ -195,6 +198,7 @@ export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_b
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
 export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
+export { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
@@ -230,6 +234,7 @@ export {
   fetchTabMailOrch,
   listTabMailLabelsOrch,
   markTabMailOrch,
+  readTabMailStatusOrch,
   type TabMailQueryBlock,
   type TabMailMessageBlock,
   type TabMailFetchBlock,
@@ -244,6 +249,7 @@ export {
   fetchTabWebBytesOrch,
   printTabWebPageOrch,
   requestWithTabSecretOrch,
+  readTabSecretStatusOrch,
   githubThreadsOrch,
   GithubThreadsErrorBlock,
   searchTabVaultOrch,
