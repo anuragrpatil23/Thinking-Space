@@ -17,14 +17,19 @@ export interface KeptPlaceBlock {
 
 /** Places kept at once, besides the shell's own. The iPhone and iPad keep fewer: WebKit kills
  *  the page past a per-process memory limit. */
-export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 8, ios: 2 } as const
+export const KEPT_PLACES_BUDGET_BLOCK = { desktop: 6, ios: 2 } as const
 
 // Places that are a single page at one path. Nested routes (Tools, Schedules) and redirects are
-// left out: they render through an outlet that a frozen copy would not follow.
-const KEEPABLE_PATHS = new Set(['/', '/home-canvas', '/vault-graph', '/reading', '/textbooks', '/si-research', '/settings', '/feed', '/ai-activity', '/worked-on', '/board'])
+// left out: they render through an outlet that a frozen copy would not follow. So are the places
+// that hold a reader, an editor or media, which must stop when you leave, not just hide: Reading
+// and Textbooks (the readers' page keys, the pacer, reading time, the keep-awake lease), Feed
+// (reels video and audio, the phone's immersion lease) and the Home canvas (live web cards, its
+// notes' editors; Home is the canvas in the Mac app unless Settings says otherwise).
+const KEEPABLE_PATHS = new Set(['/', '/vault-graph', '/si-research', '/settings', '/ai-activity', '/worked-on', '/board'])
 
 /** The key a pathname is kept under, or null when the place is not kept. */
-export function keptPlaceKeyBlock(pathname: string): string | null {
+export function keptPlaceKeyBlock(pathname: string, homeIsCanvas = false): string | null {
+  if (pathname === '/' && homeIsCanvas) return null
   if (KEEPABLE_PATHS.has(pathname)) return pathname
   if (/^\/tab\/[^/]+$/.test(pathname)) return pathname
   return null
@@ -35,15 +40,16 @@ export function keptPlaceKeyBlock(pathname: string): string | null {
  * old location object kept when the address is the same), the oldest beyond `budget` dropped.
  * Returns `kept` itself when nothing changed, so a caller can compare by identity.
  */
-export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceBlock['location'], budget: number, replacedPathname: string | null = null): KeptPlaceBlock[] {
+export function visitKeptPlaceBlock(kept: KeptPlaceBlock[], location: KeptPlaceBlock['location'], budget: number, replacedPathname: string | null = null, homeIsCanvas = false): KeptPlaceBlock[] {
+  // Home turned into the canvas while its dashboard was kept: let the dashboard go.
+  if (homeIsCanvas && kept.some(place => place.key === '/')) kept = kept.filter(place => place.key !== '/')
   // `replacedPathname`: the address this one replaced, if it arrived by a replace. A kept place
-  // whose own address was replaced by another place's handed off at once (Reading goes to
-  // Textbooks with <Navigate replace>). Kept, it would show nothing on return, since a redirect
+  // whose own address was replaced by another place's handed off at once (a <Navigate replace>). Kept, it would show nothing on return, since a redirect
   // runs only when it mounts; let it go. (A page rewriting its own address, as F9 does on
   // arrival, replaces an address of its own and changes nothing here.)
-  const replacedKey = replacedPathname === null ? null : keptPlaceKeyBlock(replacedPathname)
-  if (replacedKey !== null && replacedKey !== keptPlaceKeyBlock(location.pathname)) kept = kept.filter(place => place.key !== replacedKey)
-  const key = keptPlaceKeyBlock(location.pathname)
+  const replacedKey = replacedPathname === null ? null : keptPlaceKeyBlock(replacedPathname, homeIsCanvas)
+  if (replacedKey !== null && replacedKey !== keptPlaceKeyBlock(location.pathname, homeIsCanvas)) kept = kept.filter(place => place.key !== replacedKey)
+  const key = keptPlaceKeyBlock(location.pathname, homeIsCanvas)
   if (!key) return kept
   const at = kept.findIndex(place => place.key === key)
   const known = at >= 0 ? kept[at] : null

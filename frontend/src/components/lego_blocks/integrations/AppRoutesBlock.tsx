@@ -219,6 +219,7 @@ export default function AppRoutesBlock({
         )}
         <KeptPlacesBlock
           budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : KEPT_PLACES_BUDGET_BLOCK.desktop}
+          homeIsCanvas={homeIsCanvas}
           showRoutes={!usesPersistentRouteSurface}
           routes={routes}
         />

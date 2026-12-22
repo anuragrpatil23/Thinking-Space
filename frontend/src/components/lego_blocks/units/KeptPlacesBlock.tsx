@@ -22,10 +22,13 @@ import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/s
  */
 export default function KeptPlacesBlock({
   budget,
+  homeIsCanvas,
   routes,
   showRoutes,
 }: {
   budget: number
+  /** Home is the canvas, which is not kept (keptPlacesBlock.ts). */
+  homeIsCanvas: boolean
   /** The route table, memoised by the caller: a new element draws every kept place's page again. */
   routes: ReactNode
   /** Whether the table is shown at all when the address is not a kept place. */
@@ -39,8 +42,8 @@ export default function KeptPlacesBlock({
   const lastLocationRef = useRef(location)
   const replaced = lastLocationRef.current !== location && navigationType === 'REPLACE' ? lastLocationRef.current.pathname : null
   lastLocationRef.current = location
-  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, replaced)
-  const activeKey = keptPlaceKeyBlock(location.pathname)
+  keptRef.current = visitKeptPlaceBlock(keptRef.current, location, budget, replaced, homeIsCanvas)
+  const activeKey = keptPlaceKeyBlock(location.pathname, homeIsCanvas)
 
   return (
     <>
