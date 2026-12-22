@@ -44,7 +44,7 @@ function SheetPage() {
   }, [shownRef])
   return (
     <SheetFrameBlock sheetKey="test" ariaLabel="Test sheet" defaultWidth={400} onClose={() => { sheetKeys.push("close") }}>
-      <div data-testid="sheet">sheet</div>
+      <div data-testid="sheet">sheet<input data-testid="typed" /></div>
     </SheetFrameBlock>
   )
 }
@@ -172,17 +172,21 @@ describe('switching between kept places', () => {
     expect(keptPlaceKeyBlock('/')).toBe('/')
   })
 
-  it('a hidden place hears no keys, and its sheet is not drawn', () => {
+  it('a hidden place hears no keys, and its sheet is hidden with what was typed in it', () => {
     render(<App />)
     go('/si-research')
-    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
+    const typed = () => document.querySelector('[data-testid="typed"]') as HTMLInputElement
+    typed().value = 'half a sentence'
+    const hidden = () => document.querySelector('[data-testid="sheet"]')?.closest('[aria-hidden="true"]') ?? null
+    expect(hidden()).toBeNull()
     go('/settings')
-    expect(document.querySelector('[data-testid="sheet"]')).toBeNull()
+    expect(hidden()).not.toBeNull()
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })) })
     expect(sheetKeys).toEqual([])
     go('/si-research')
-    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
+    expect(hidden()).toBeNull()
+    expect(typed().value).toBe('half a sentence')
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
     expect(sheetKeys).toEqual(['close'])
   })
@@ -208,7 +212,6 @@ describe('switching between kept places', () => {
     expect(document.querySelectorAll('[data-ltm-kept-place]')).toHaveLength(2) // the tab, and the one place the budget allows
     go('/si-research')
     expect(document.querySelector('[data-ltm-kept-place="/tab/f9"]')?.getAttribute('aria-hidden')).toBe('true')
-    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull()
   })
 
   it('lets the oldest place go past the budget', () => {

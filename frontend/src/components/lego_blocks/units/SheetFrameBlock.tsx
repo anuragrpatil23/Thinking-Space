@@ -73,8 +73,9 @@ export function SheetFrameBlock({
   // Without room, the aside waits behind a small button on the sheet's edge and opens over the sheet when asked.
   const [asideOpen, setAsideOpen] = useState(false)
 
-  if (!shown) return null
   return createPortal(
+    // Hidden, not removed, while its place is hidden: what is typed in it stays (DURABILITY).
+    <div style={shown ? SHOWN_STYLE : HIDDEN_STYLE} aria-hidden={shown ? undefined : true}>
     <>
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the
           clicks meant for whatever a sheet puts there (its Back button), as Electron hit-tests drag regions
@@ -132,7 +133,8 @@ export function SheetFrameBlock({
       >
         {children}
       </Panel>
-    </>,
+    </>
+    </div>,
     document.body,
   )
 }
@@ -150,3 +152,6 @@ export function SheetCloseButtonBlock({ onClose, className }: { onClose: () => v
     </button>
   )
 }
+
+const SHOWN_STYLE = { display: 'contents' } as const
+const HIDDEN_STYLE = { display: 'contents', visibility: 'hidden', pointerEvents: 'none' } as const
