@@ -271,7 +271,7 @@ export async function probeEngineStateBlock(
 
 export type EngineToneBlock = 'ok' | 'waiting' | 'paused' | 'down' | 'unknown'
 
-/** Status-dot colour per tone, shared by the menu card and the ⋯ dot. */
+/** Status-dot colour per tone, shared by the AI sheet and the ⋯ dot. */
 export const ENGINE_DOT_CLASS: Record<EngineToneBlock, string> = {
   ok: 'bg-success-vivid',
   unknown: 'bg-muted-foreground/50',
@@ -280,8 +280,8 @@ export const ENGINE_DOT_CLASS: Record<EngineToneBlock, string> = {
   down: 'bg-destructive-vivid',
 }
 
-/** The one line a person reads about the engine, shared by the AI Runs banner,
- *  the menu card and the ⋯ dot so all three say the same thing. */
+/** The one line a person reads about the engine, shared by the ⋯ menu,
+ *  the AI engine and runs sheet and the ⋯ dot so all three say the same thing. */
 export function describeEngineStateBlock(
   state: EngineStateBlock,
   now = Date.now(),
@@ -314,7 +314,7 @@ export function describeEngineStateBlock(
     case 'unhealthy':
       return { tone: 'down', label: 'Unhealthy', detail: state.reason }
     case 'down':
-      return { tone: 'down', label: 'Down', detail: state.reason }
+      return { tone: 'down', label: 'Off', detail: state.reason }
   }
 }
 
@@ -330,7 +330,7 @@ function fmtRateBlock(n: number): string {
   return n < 10 ? n.toFixed(1) : String(Math.round(n))
 }
 
-/** The speed line shared by the menu card and the AI Runs status line. The
+/** The speed line of the AI engine and runs sheet. The
  *  engine's own figure when it reports one; otherwise the app's end-to-end
  *  estimate, labelled as such — it includes prompt reading and waiting, so it
  *  reads well under what the engine is actually doing. */

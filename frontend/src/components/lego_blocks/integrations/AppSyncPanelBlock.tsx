@@ -3,18 +3,19 @@ import AppSyncStatusDialogBlock from '@/components/lego_blocks/integrations/AppS
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { appSyncStatusLineBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
-import { describeEngineStateBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
+import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
+import { aiEngineLineBlock } from '@/services/lego_blocks/integrations/intelligence/aiEngineLineBlock'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 /**
- * The menu behind the top bar's ⋯ button: things to do, and one line saying how the sync stands.
- * How it all stands in full is in the window "Sync status…" opens. This piece draws that too, so the
- * startup bundle knows nothing of it.
+ * The menu behind the top bar's ⋯ button: things to do, and under the sync and AI groups one line
+ * saying how each stands. The sync in full is in the window "Sync status…" opens, which this piece
+ * draws too, so the startup bundle knows nothing of it. The AI engine in full is at the top of its sheet.
  */
 export default function AppSyncPanelBlock({
   menuButtonRef, setSyncPanelOpen, onNewTab, onSearch, runSyncAction, openGitCommitDialog, runGitAction, setAiRunsOpen, openDebugPanel,
-  aiEngineNeedsAttention, debugUnreadCount, ...status
+  aiEngineStatus, debugUnreadCount, ...status
 }: AppSyncStatusBlock & {
   menuButtonRef: RefObject<HTMLButtonElement | null>
   setSyncPanelOpen: (open: boolean) => void
@@ -26,7 +27,7 @@ export default function AppSyncPanelBlock({
   runGitAction: (mode: 'commit' | 'push') => Promise<void>
   setAiRunsOpen: (open: boolean) => void
   openDebugPanel: () => void
-  aiEngineNeedsAttention: boolean
+  aiEngineStatus: AiEngineStatusBlock
   debugUnreadCount: number
 }) {
   const [statusOpen, setStatusOpen] = useState(false)
@@ -38,8 +39,6 @@ export default function AppSyncPanelBlock({
   const desktop = isElectron()
   const newWindow = desktop ? window.electronAPI?.newWindow : undefined
   const busy = Boolean(status.syncActionRunning || status.gitActionRunning) || status.needsVaultSetup
-  const { engine, running, queued } = status.aiEngineStatus
-  const line = appSyncStatusLineBlock(status)
   const entries: ContextMenuEntryBlock[] = [
     { key: 'tab', label: 'New tab', detail: desktop ? `${mod}T` : undefined, onClick: onNewTab },
     ...(newWindow ? [{ key: 'window', label: 'New window', detail: `${mod}N`, onClick: () => { void newWindow() } }] : []),
@@ -51,17 +50,13 @@ export default function AppSyncPanelBlock({
       { key: 'commit', label: 'Git commit…', disabled: busy, onClick: openGitCommitDialog },
       { key: 'push', label: 'Git push', disabled: busy, onClick: () => { void runGitAction('push') } },
     ] : []),
-    { key: 'line-2', kind: 'separator' },
-    {
-      key: 'runs',
-      label: 'AI runs',
-      detail: aiEngineNeedsAttention ? describeEngineStateBlock(engine).label : running + queued > 0 ? `${running} running, ${queued} waiting` : undefined,
-      onClick: () => setAiRunsOpen(true),
-    },
-    { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
-    { key: 'line-3', kind: 'separator' },
     { key: 'status', label: 'Sync status…', onClick: () => { toStatus.current = true; setStatusOpen(true) } },
+    { key: 'sync-line', kind: 'note', ...appSyncStatusLineBlock(status) },
+    { key: 'line-2', kind: 'separator' },
+    { key: 'runs', label: 'AI engine and runs', onClick: () => setAiRunsOpen(true) },
+    { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
+    { key: 'ai-line', kind: 'note', ...aiEngineLineBlock(aiEngineStatus) },
   ]
   if (statusOpen) return <AppSyncStatusDialogBlock {...status} onRebuild={() => { void runSyncAction('rebuild') }} onClose={close} />
-  return <ContextMenuBlock entries={entries} note={line} position={menuButtonRef} align="end" maxShare={0.6} onClose={() => { if (!toStatus.current) close() }} />
+  return <ContextMenuBlock entries={entries} position={menuButtonRef} align="end" maxShare={0.6} onClose={() => { if (!toStatus.current) close() }} />
 }

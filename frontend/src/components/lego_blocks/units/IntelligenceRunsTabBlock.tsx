@@ -14,14 +14,8 @@
 import { useEffect, useState } from 'react'
 import { RotateCw, X } from 'lucide-react'
 import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
-import {
-  describeEngineSpeedBlock,
-  describeEngineStateBlock,
-  ENGINE_DOT_CLASS,
-  formatSecondsBlock,
-  type EngineStateBlock,
-  type EngineToneBlock,
-} from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
+import AiEngineStatusDetailsBlock from '@/components/lego_blocks/units/AiEngineStatusDetailsBlock'
+import { formatSecondsBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { cn } from '@/lib/utils'
 import {
   clearTelemetryBlock,
@@ -51,7 +45,7 @@ function fmtMs(ms: number): string {
 /** End-to-end output tokens per second ("e2e/s"): output over the whole run's
  *  wall time, which includes reading the prompt and sharing the engine with
  *  other jobs — so it reads well under the engine's own decode speed, which the
- *  status line shows when the engine reports it. A job-latency figure, not a
+ *  engine's facts show when it reports it. A job-latency figure, not a
  *  measure of the model. */
 function tokensPerSecondBlock(entry: TelemetryEntry): number | null {
   const out = entry.usage?.completionTokens ?? 0
@@ -84,11 +78,6 @@ function subjectBlock(run: { taskId: string; project?: string; dateIso?: string;
 /** "range-summary-label" → "range label", "session-digest" → "session digest". */
 function taskLabelBlock(taskId: string): string {
   return taskId.replace(/^range-summary-(?=.)/, 'range ').replace(/-/g, ' ')
-}
-
-/** "mlx-community/Qwen3.8-27B-4bit" → "Qwen3.8-27B · 4-bit". */
-function shortModelBlock(model: string): string {
-  return model.split('/').pop()!.replace(/-(\d+)bit$/i, ' · $1-bit')
 }
 
 function fmtTokens(n: number): string {
@@ -204,57 +193,6 @@ function RunRowBlock({
 /** How many waiting jobs get a full row before the rest fold into one line. */
 const QUEUE_VISIBLE = 3
 
-const BANNER_TONE: Record<EngineToneBlock, string> = {
-  ok: '',
-  unknown: 'border-border/50 bg-muted/30 text-muted-foreground',
-  waiting: 'border-warning-vivid/30 bg-warning-vivid/10 text-warning-strong',
-  paused: 'border-border/60 bg-muted/40 text-muted-foreground',
-  down: 'border-destructive-vivid/30 bg-destructive-vivid/10 text-destructive-strong',
-}
-
-/** Shown only while the engine is not taking work, so its presence alone says
- *  something is wrong. Says why, when it comes back, and that nothing waiting
- *  was lost — jobs pause while the engine is away, they do not fail. */
-function EngineBannerBlock({ engine, now, waiting }: { engine: EngineStateBlock; now: number; waiting: number }) {
-  const [open, setOpen] = useState(false)
-  const view = describeEngineStateBlock(engine, now)
-  if (view.tone === 'ok' || engine.kind === 'unknown') return null
-  const failure = engine.lastFailure
-  return (
-    <div className={cn('rounded-md border px-2.5 py-2', BANNER_TONE[view.tone])}>
-      <div className="flex items-center gap-2">
-        <span className="font-medium">{view.label}</span>
-        {view.detail && <span className="min-w-0 truncate opacity-90">{view.detail}</span>}
-        {failure && (
-          <button
-            type="button"
-            onClick={() => setOpen(o => !o)}
-            className="ml-auto shrink-0 text-micro underline-offset-2 opacity-80 hover:underline"
-          >
-            {open ? 'hide' : 'why'}
-          </button>
-        )}
-      </div>
-      {waiting > 0 && (
-        <div className="mt-0.5 text-micro opacity-80">
-          {waiting} {waiting === 1 ? 'job' : 'jobs'} paused, none lost. They resume when the engine is back.
-        </div>
-      )}
-      {open && failure && (
-        <div className="mt-1.5 space-y-0.5 border-t border-current/20 pt-1.5 text-micro opacity-90">
-          <div>
-            Last failure{failure.at ? ` at ${new Date(failure.at).toLocaleTimeString()}` : ''}: {failure.reason ?? 'unknown'}
-          </div>
-          {failure.detail && <div className="break-words font-mono">{failure.detail}</div>}
-          {failure.inFlight.length > 0 && (
-            <div>Running at the time: {failure.inFlight.map(f => f.job ?? f.requestId.slice(0, 8)).join(', ')}</div>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** Finished runs as displayed: errors pinned first (they are why you opened
  *  this), then everything in order, with runs of consecutive cache hits for the
  *  same task folded into one line — fourteen identical "cache-hit chain-stitch"
@@ -337,15 +275,6 @@ function groupByOriginBlock(entries: TelemetryEntry[]): Array<{
   })
 }
 
-/** The model most runs used, named once in the header instead of on every row. */
-function mainModelBlock(models: Array<string | undefined>): string | null {
-  const counts = new Map<string, number>()
-  for (const m of models) if (m) counts.set(m, (counts.get(m) ?? 0) + 1)
-  let best: string | null = null
-  for (const [m, n] of counts) if (!best || n > (counts.get(best) ?? 0)) best = m
-  return best
-}
-
 /** One labelled block of the exchange. Collapsed by default for everything but
  *  the output: the prompt is usually long and usually not why you opened this. */
 function PayloadSection({
@@ -389,7 +318,7 @@ export default function IntelligenceRunsTabBlock() {
   // Origins whose Finished table shows every row rather than the latest few.
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set())
   const [queueOpen, setQueueOpen] = useState(false)
-  const { engine, recentTokensPerSecond } = useAiEngineStatusBlock(true)
+  const engineStatus = useAiEngineStatusBlock(true)
   // Drives the elapsed counters. Only ticks while something is in flight, so an
   // idle panel costs nothing — see the energy contract.
   const [now, setNow] = useState(() => Date.now())
@@ -407,7 +336,6 @@ export default function IntelligenceRunsTabBlock() {
     return () => window.clearInterval(t)
   }, [busy])
 
-  const mainModel = mainModelBlock([...running.map(j => j.model), ...queued.map(j => j.model), ...entries.map(e => e.model)])
   const finishedGroups = groupByOriginBlock(entries)
   const renderFinishedRow = (row: FinishedRowBlock) => {
               if (row.kind === 'cache') {
@@ -531,26 +459,12 @@ export default function IntelligenceRunsTabBlock() {
                 </div>
               )
   }
-  const engineView = describeEngineStateBlock(engine, now)
   const visibleQueue = queueOpen ? queued : queued.slice(0, QUEUE_VISIBLE)
   const foldedQueue = queueOpen ? [] : queued.slice(QUEUE_VISIBLE)
 
   return (
     <div className="space-y-5 p-3 text-xs">
-      <EngineBannerBlock engine={engine} now={now} waiting={queued.length + running.filter(j => j.waitingForEngine).length} />
-
-      {/* One quiet status line: which engine, how fast lately, how busy. */}
-      <div className="flex items-center gap-2 px-1 text-caption text-muted-foreground">
-        <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ENGINE_DOT_CLASS[engineView.tone])} />
-        <span className="min-w-0 truncate text-foreground/80">{mainModel ? shortModelBlock(mainModel) : 'No runs yet'}</span>
-        <span className="ml-auto shrink-0 tabular-nums">
-          {(() => {
-            const speed = describeEngineSpeedBlock(engine.speed, recentTokensPerSecond)
-            return speed ? <>{speed} · </> : null
-          })()}
-          {running.length} ▸ {queued.length}
-        </span>
-      </div>
+      <div className="px-1"><AiEngineStatusDetailsBlock status={engineStatus} now={now} /></div>
 
       {!busy && (
         <div className="px-1 text-caption text-muted-foreground/70">

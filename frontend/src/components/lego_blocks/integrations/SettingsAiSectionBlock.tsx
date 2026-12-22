@@ -135,7 +135,7 @@ export default function SettingsAiSectionBlock() {
           label="See what AI is doing"
           description="What it was sent, and what it answered."
           inline
-          control={<Button type="button" size="sm" variant="outline" onClick={() => requestAppBlock('ai-runs')}>Open AI Runs</Button>}
+          control={<Button type="button" size="sm" variant="outline" onClick={() => requestAppBlock('ai-runs')}>Open AI engine and runs</Button>}
         />
       </SettingsGroupBlock>
 
