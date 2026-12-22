@@ -46,6 +46,25 @@ that answer, written once.
 | **Accessibility** | Every control has a name a screen reader can say; focus can reach every control with Tab; colour is never the only signal (a picked item is also semibold or ticked); contrast as in UI-STYLES. | the kit pieces' `aria-*` props | `tests/themeContrast.test.ts` |
 | **Wording** | Short, plain, sentence case, saying what happens ("Remove this key"), in the person's words, not the program's. Errors say what went wrong and what to do. | | |
 
+## What floats
+
+Every popover, menu, hover card, dialog and sheet keeps these by itself, because the kit piece it is built on does. A screen never handles them.
+
+| Case | What happens | Carried by |
+|---|---|---|
+| Near a window edge | It turns to its anchor's other side, or moves along the edge. A menu at the pointer slides up from the bottom. 8px stay clear. | `placeOverlayBlock.ts` (floating-ui; Radix's select and tooltip use the same copy) |
+| Taller or wider than the room | Never larger than the room there is: it scrolls inside, and a header or footer stays (`scroll={false}`). | the same, `PopoverBlock`, `DialogBlock` |
+| Safe areas and the on-screen keyboard | They are not part of the room (`--ltm-safe-*`, `--ltm-keyboard-inset`, the visual viewport). | `overlayInsetsBlock` |
+| The window changes, the page scrolls | It follows its anchor, and closes when the anchor has scrolled out of sight. A menu at a point closes on a scroll. | `keepOverlayPlacedBlock`, `ContextMenuBlock` |
+| Opened from another one | It is drawn above what it came from, whatever its usual layer. | `overlayStackBlock.ts` |
+| Escape | Closes the top one only. Inside an editor it leaves editing first. | the same |
+| A press outside | Closes a popover or menu and does what was pressed. A sheet or dialog has a scrim, which only closes it. | the same |
+| Keyboard | Opened with the keyboard, the focus goes in; a dialog always takes it. Tab stays inside. Closed, the focus goes back. In a menu: arrows, Home, End and a row's first letters. | `useOverlayBlock`, `ContextMenuBlock` |
+| Its place is hidden behind another | A menu closes; anything that may hold typed text is hidden, not removed (switching-places.md). | `useOverlayBlock` |
+| Reduce Motion | It appears without moving. | `themes/motion.css` |
+
+Guarded by `tests/overlays.test.tsx` (every side, every corner, too tall, too wide, a tiny window, the keyboard, one over another) and `tests/kitOverlays.test.ts` (no new hand-made one; its list names those that stay, and why).
+
 ## Where it is not followed, and why
 
 - **The web build** shows the browser's own right-click menu: it is a web page there. The Mac app has its own (`electron/src/setup.ts`).

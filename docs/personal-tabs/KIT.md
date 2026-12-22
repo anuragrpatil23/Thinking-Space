@@ -65,6 +65,8 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | confirm something that cannot be undone | `ConfirmDialogBlock` |
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
+| show a small panel under a button | `PopoverBlock` |
+| show more about something while the pointer is on it | `HoverCardBlock` |
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
@@ -144,6 +146,11 @@ Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
 | `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
 | `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
+| `PopoverBlock` | A small panel or list of your own, tied to the button that opens it. `anchor` is the button's ref; draw it only while open; `onClose` closes it. Props are `PopoverBlockProps`: `side`, `align`, `gap`, `width`, `maxHeight`, `label` (its name), `role`. Its corners, padding and type go in `className`. For a header or footer that stays put, pass `scroll={false}` and give the middle part `min-h-0 flex-1 overflow-y-auto`. | A list of actions: `OverflowMenuButtonBlock`. A form: `SidePanelBlock`. |
+| `HoverCardBlock` | A card to read while the pointer rests on something. `anchor` is that thing's box (`getBoundingClientRect()`); it can never be pressed. | Anything a person must reach or press, and anything a phone needs (it has no pointer). |
+| `OverlaySurfaceBlock` | A sheet or window with a shape none of the others has. It brings the layer, Escape, Tab and the focus; the scrim and the panel (`role="dialog"`, `tabIndex={-1}`) are yours. | Nearly always: `SidePanelBlock`, `WorkspaceWidePanelBlock` or `DialogBlock` is the answer. |
+
+Everything that floats (these, the dialogs, the panels, the menus, a select's list) already stays inside the window, the safe areas and the keyboard, scrolls when it is taller than the room, opens above what it was opened from, and closes one at a time with Escape. Never place one by hand with `fixed` or `absolute`; `tests/kitOverlays.test.ts` fails if you do.
 
 ## A board on a canvas, and what is selected on it
 
