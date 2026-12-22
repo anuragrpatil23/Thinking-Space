@@ -32,6 +32,7 @@ import { UIThemeProviderBlock } from './components/lego_blocks/units/UIThemeBloc
 import { isElectron, isCapacitorNative } from './services/orchestrators/runtimeOrch'
 import { purgeStaticWebSecretsBlock } from './services/lego_blocks/units/storageKeyBlock'
 import './index.css'
+import './themes/tasks.css'
 
 // Electron, Capacitor and the static Pages build use HashRouter (no server to
 // handle routes). Web uses BrowserRouter with /thinking-space.
@@ -40,6 +41,13 @@ purgeStaticWebSecretsBlock()
 const isLocalApp = isElectron() || isCapacitorNative()
 const useHashRouter = isLocalApp || import.meta.env.VITE_HASH_ROUTER === 'true'
 const Router = useHashRouter ? HashRouter : BrowserRouter
+// A Simulator build made to be looked at (VITE_LTM_LOOK_START=1, which no ship sets) opens the
+// page named in localStorage, so a script can photograph any screen without tapping to it
+// (docs/workflows/verify-a-change.md, "The iPhone Simulator").
+if (import.meta.env.VITE_LTM_LOOK_START === '1' && useHashRouter) {
+  const start = localStorage.getItem('ltm-look-start-route')
+  if (start?.startsWith('/')) window.history.replaceState(null, '', `#${start}`)
+}
 const webBasename = '/thinking-space'
 // Navigation commits right away instead of as a React transition. As a
 // transition the old tab stayed on screen until the next one had finished

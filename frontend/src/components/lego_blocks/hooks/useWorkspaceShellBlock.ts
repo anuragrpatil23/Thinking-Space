@@ -71,8 +71,14 @@ export function useWorkspaceShellBlock({
     onBack: () => setPhonePickedItem(false),
   })
   const select = useCallback((change: () => void) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
+    if (!isIPhoneIosSurface) {
       change()
+      return
+    }
+    // The phone layout without the native shell (the dev server's iPhone look): no native stack to push.
+    if (!isCapacitorNative()) {
+      change()
+      setPhonePickedItem(true)
       return
     }
     void (async () => {

@@ -1,0 +1,31 @@
+/* A task in reading view: the box stands where the bullet would, drawn rather than the
+   browser's disabled checkbox (a faint glyph beside a bullet). Done tasks go quiet. */
+.prose li.task-list-item {
+  list-style: none;
+}
+.prose li.task-list-item > input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.45em 0 -1.35em;
+  vertical-align: -0.15em;
+  border: 1.5px solid hsl(var(--muted-foreground) / 0.7);
+  border-radius: 0.3em;
+  background: transparent;
+  opacity: 1;
+  /* The Cupertino theme masks every checkbox to its own tick glyph; that is what drew the faint mark. */
+  -webkit-mask: none;
+  mask: none;
+}
+.prose li.task-list-item > input[type="checkbox"]:checked {
+  border-color: transparent;
+  background: hsl(var(--muted-foreground));
+  /* The tick is cut out of the filled box, so it is the page's own colour in every theme. */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.prose li.task-list-item:has(> input[type="checkbox"]:checked) {
+  color: hsl(var(--muted-foreground));
+}

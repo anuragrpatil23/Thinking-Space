@@ -25,6 +25,7 @@ export default function MarkdownDocumentViewPaneBlock({
   hideTopBarInView,
   isHeaderHidden,
   isIosPhone,
+  phoneStripFolded = false,
   isLinkedDocument,
   markdownComponents,
   markdownRehypePlugins,
@@ -54,6 +55,8 @@ export default function MarkdownDocumentViewPaneBlock({
   hideTopBarInView: boolean
   isHeaderHidden: boolean
   isIosPhone: boolean
+  /** iPhone: the strip waits behind the header's Contents button. */
+  phoneStripFolded?: boolean
   isLinkedDocument: boolean
   markdownComponents: Components
   markdownRehypePlugins: NonNullable<Options["rehypePlugins"]>
@@ -88,6 +91,9 @@ export default function MarkdownDocumentViewPaneBlock({
           'transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
           '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
           '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
+          // iPhone: the strip is one row of 44pt controls (and 44pt rows in the contents under it), no padding around them.
+          isIosPhone && 'py-0 [&>div]:py-0 [&_button]:min-h-11',
+          phoneStripFolded && 'hidden',
           hideTopBarInView || isHeaderHidden
             ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
             : 'border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
@@ -132,7 +138,7 @@ export default function MarkdownDocumentViewPaneBlock({
       <DocumentAiReadSlotBlock path={path} className={cn(isIosPhone ? 'px-5 pt-4' : 'px-8 pt-6')} />
 
       <div
-        className={cn('space-y-2', isIosPhone ? 'px-5 py-5' : 'px-8 py-7')}
+        className={cn('space-y-2', isIosPhone ? 'px-5 pb-5 pt-1 [&_h1:first-child]:mt-3' : 'px-8 py-7')}
         onPointerDown={handleViewPointerDown}
         onPointerMove={handleViewPointerMove}
         onPointerUp={clearLongPressTimer}

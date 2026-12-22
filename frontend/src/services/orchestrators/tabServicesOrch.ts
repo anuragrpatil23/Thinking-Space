@@ -174,7 +174,7 @@ export class GithubThreadsErrorBlock extends Error {
 
 async function threadsAnswer<T>(ask: ((api: NonNullable<typeof window.electronAPI>) => Promise<GithubThreadsAnswerBlock<T>> | undefined)): Promise<T> {
   const answer = isElectron() && window.electronAPI ? await ask(window.electronAPI) : undefined
-  if (!answer) throw new GithubThreadsErrorBlock('failed', 'Threads can be reached from the desktop app only.')
+  if (!answer) throw new GithubThreadsErrorBlock('not-desktop', 'Threads can be reached from the desktop app only.')
   if (!answer.ok) throw new GithubThreadsErrorBlock(answer.problem, answer.message)
   return answer.value
 }
