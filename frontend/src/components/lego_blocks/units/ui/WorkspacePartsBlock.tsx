@@ -115,19 +115,21 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
   )
 }
 
-export function WorkspaceFactRowBlock({ label, value, sub, tone, divided }: {
+export function WorkspaceFactRowBlock({ label, value, sub, tone, divided, dense }: {
   label: ReactNode
   value: ReactNode
   sub?: ReactNode
   tone?: 'up' | 'down' | null
   /** Starts a new group: a hairline above it. */
   divided?: boolean
+  /** Closer rows in plain weight, for a small window of facts. */
+  dense?: boolean
 }) {
   return (
-    <div className={cn('flex items-baseline justify-between gap-4 py-2 tabular-nums', divided && 'mt-2 border-t border-border/80')}>
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right">
-        <span className={cn('font-medium', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive')}>{value}</span>
+    <div className={cn('flex items-baseline justify-between gap-4 tabular-nums', dense ? 'py-0.5' : 'py-2', divided && 'mt-2 border-t border-border/80')}>
+      <span className={cn('text-muted-foreground', dense && 'shrink-0')}>{label}</span>
+      <span className={cn('text-right', dense && 'min-w-0 break-words')}>
+        <span className={cn(!dense && 'font-medium', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive')}>{value}</span>
         {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
       </span>
     </div>

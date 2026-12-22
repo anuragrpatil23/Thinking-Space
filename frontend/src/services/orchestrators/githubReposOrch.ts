@@ -20,7 +20,8 @@ export interface GithubRepoRowOrch {
 }
 
 export interface GithubReposStateOrch {
-  token: { saved: boolean; hint: string }
+  /** `unmoved`: on the iPad, still in the app's own storage because the Keychain would not take it. */
+  token: { saved: boolean; hint: string; unmoved?: boolean }
   repos: GithubRepoRowOrch[]
   /** True in the desktop app, where a folder on disk is read first and GitHub stands in for one that cannot be reached. */
   desktop: boolean

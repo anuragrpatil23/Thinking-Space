@@ -1,78 +1,56 @@
 import {
-  clearAiManualCredentialsBlock,
-  getManualAzureCredentialsBlock,
-  getManualClaudeApiKeyBlock,
-  getManualOpenSourceAiCredentialsBlock,
-  getManualOpenAiApiKeyBlock,
-  setManualOpenSourceAiCredentialsBlock,
-  setManualAzureCredentialsBlock,
-  setManualClaudeCredentialsBlock,
-  setManualOpenAiCredentialsBlock,
-} from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+  clearAiKeysBlock,
+  readAiKeysBlock,
+  retryMovingAiKeysBlock,
+  saveAiKeyBlock,
+  tryAiKeyBlock,
+  unmovedAiKeysBlock,
+} from '@/services/lego_blocks/integrations/aiKeysClientBlock'
+import type { AiKeyIdBlock, AiKeyInputBlock, AiKeysStatusBlock } from '@/services/lego_blocks/units/aiKeysTypesBlock'
 import { invalidateServerProfileBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
 
-export interface NativeAiLoginState {
-  claudeApiKey: string
-  openAiApiKey: string
-  azureApiKey: string
-  azureEndpoint: string
-  azureDeployment: string
-  azureApiVersion: string
-  openSourceAiBaseUrl: string
-  openSourceAiApiKey: string
-  openSourceAiModel: string
+export type { AiKeysStatusBlock }
+
+/** What Settings ▸ Accounts shows: which keys are saved (never a key), and any still waiting to be moved into the secure store. */
+export interface AiKeysStateOrch {
+  keys: AiKeysStatusBlock
+  unmoved: { ids: AiKeyIdBlock[]; why: string | null }
 }
 
-export function getNativeAiLoginStateOrch(): NativeAiLoginState {
-  const azure = getManualAzureCredentialsBlock()
-  const openSourceAi = getManualOpenSourceAiCredentialsBlock()
-  return {
-    claudeApiKey: getManualClaudeApiKeyBlock() ?? '',
-    openAiApiKey: getManualOpenAiApiKeyBlock() ?? '',
-    azureApiKey: azure?.apiKey ?? '',
-    azureEndpoint: azure?.endpoint ?? '',
-    azureDeployment: azure?.deployment ?? '',
-    azureApiVersion: azure?.apiVersion ?? '',
-    openSourceAiBaseUrl: openSourceAi?.baseUrl ?? '',
-    openSourceAiApiKey: openSourceAi?.apiKey ?? '',
-    openSourceAiModel: openSourceAi?.model ?? '',
+export async function readAiKeysStateOrch(): Promise<AiKeysStateOrch> {
+  const keys = await readAiKeysBlock()
+  return { keys, unmoved: unmovedAiKeysBlock() }
+}
+
+/**
+ * Tries a key with `test`, a request sent with `draft: true`, and keeps it only if
+ * that worked. The key saved before stays as it was until then.
+ */
+export async function tryAndSaveAiKeyOrch<R extends { ok: boolean }>(id: AiKeyIdBlock, input: AiKeyInputBlock, test: () => Promise<R>): Promise<R> {
+  let result: R | null = null
+  try {
+    await tryAiKeyBlock(id, input, async () => {
+      result = await test()
+      return result.ok
+    })
+  } finally {
+    // What a server answered with the tried key or address is not what the saved one gets.
+    if (id === 'local') invalidateServerProfileBlock()
   }
+  return result!
 }
 
-export function setNativeClaudeLoginOrch(apiKey: string): NativeAiLoginState {
-  setManualClaudeCredentialsBlock(apiKey)
-  return getNativeAiLoginStateOrch()
+export async function removeAiKeyOrch(id: AiKeyIdBlock): Promise<void> {
+  await clearAiKeysBlock([id])
+  if (id === 'local') invalidateServerProfileBlock()
 }
 
-export function setNativeOpenAiLoginOrch(apiKey: string): NativeAiLoginState {
-  setManualOpenAiCredentialsBlock(apiKey)
-  return getNativeAiLoginStateOrch()
-}
-
-export function setNativeAzureLoginOrch(input: {
-  apiKey: string
-  endpoint?: string
-  deployment?: string
-  apiVersion?: string
-}): NativeAiLoginState {
-  setManualAzureCredentialsBlock(input)
-  return getNativeAiLoginStateOrch()
-}
-
-export function setNativeOpenSourceAiLoginOrch(input: {
-  baseUrl?: string
-  apiKey?: string
-  model?: string
-}): NativeAiLoginState {
-  setManualOpenSourceAiCredentialsBlock(input)
-  // Force re-discovery on next call so a new base URL / cleared model is
-  // picked up immediately instead of waiting for the 60s TTL.
+/** A local server that turned up at another address, with no key. */
+export async function moveLocalServerOrch(baseUrl: string): Promise<void> {
+  await saveAiKeyBlock('local', { baseUrl })
   invalidateServerProfileBlock()
-  return getNativeAiLoginStateOrch()
 }
 
-export function clearNativeAiLoginsOrch(): NativeAiLoginState {
-  clearAiManualCredentialsBlock()
-  invalidateServerProfileBlock()
-  return getNativeAiLoginStateOrch()
+export async function retryMovingAiKeysOrch(): Promise<void> {
+  await retryMovingAiKeysBlock()
 }

@@ -7,6 +7,7 @@ import { seedNavRailDefaultsBlock } from './services/lego_blocks/units/navRailPr
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
 import { drainReadingMarkJournalOrch } from '@/services/orchestrators/readingMarksOrch'
+import { moveSavedKeysOrch } from '@/services/orchestrators/savedKeysMoveOrch'
 
 installConsoleNoiseFilterBlock()
 installKeyboardNavBlock()
@@ -22,6 +23,8 @@ installReadingTraceConsoleBlock()
 // first paint, and an entry that fails to drain stays journalled for next time.
 void drainReadingJournalOrch()
 void drainReadingMarkJournalOrch()
+// Keys an older version left in localStorage go to the secure store. Not awaited: anything that needs a key waits for it itself.
+void moveSavedKeysOrch()
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter, BrowserRouter } from 'react-router-dom'

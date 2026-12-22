@@ -4,20 +4,13 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
+import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
 import { getLastSyncTimestamp } from '@/services/orchestrators/vaultSyncOrch'
 
 /** When the folder was last read, in ms (the store keeps seconds); 0 for never. */
 const readAtBlock = () => getLastSyncTimestamp() * 1000
-
-function agoBlock(at: number, now: number): string {
-  const minutes = Math.floor((now - at) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} ${minutes < 120 ? 'hour' : 'hours'} ago`
-  return new Date(at).toLocaleDateString()
-}
 
 /** Settings ▸ Folder and sync: which folder is open, and whether the app has read it. */
 export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { onRequestVaultSwitch: () => void }) {
@@ -60,7 +53,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
         inline
         find="Read the folder again"
         label={reading ? 'Reading your folder…' : failed ? 'Some of it could not be read' : readAt ? 'Up to date' : 'Not read yet'}
-        description={failed ? 'The … menu at the top says which files.' : readAt ? `Read ${agoBlock(readAt, Date.now())}. Changes come in as files change.` : undefined}
+        description={failed ? 'The … menu at the top says which files.' : readAt ? `Read ${timeAgoBlock(readAt, Date.now())}. Changes come in as files change.` : undefined}
         control={(
           <Button type="button" size="sm" variant="outline" disabled={reading} onClick={() => { setReading(true); requestAppBlock('sync') }}>
             Read again

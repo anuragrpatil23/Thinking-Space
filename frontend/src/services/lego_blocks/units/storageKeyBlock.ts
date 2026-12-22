@@ -37,10 +37,14 @@ export const STORAGE_KEYS = {
   /** Which model reads feed articles (provider + model), this device only. */
   feedAiReader: 'ltm-feed-ai-reader',
   feedAiReadLast: 'ltm-feed-ai-read-last',
+  /** Where AI keys were kept until 2026-12-22. Only aiKeysClientBlock touches these two, to move what is left there. */
   aiManualCredentials: 'ltm-ai-manual-credentials',
   aiOauthCredentials: 'ltm-ai-oauth-credentials',
+  /** Which AI keys are saved, and no part of one: an answer before the holder has been asked. */
+  aiKeysStatus: 'ltm-ai-keys-status',
   googleDriveAuth: 'ltm-google-drive-auth',
-  // GitHub repos read as linked code folders outside the desktop app. The token is a secret: it never roams.
+  // GitHub repos read as linked code folders outside the desktop app. The token is a secret: it never roams,
+  // and on the iPhone and iPad it is in the Keychain (this is where it was, and where a development browser has it).
   githubSourceToken: 'ltm-github-source-token',
   githubSourceRepos: 'ltm-github-source-repos',
   googleDriveOauthClientId: 'ltm-google-drive-oauth-client-id',
@@ -194,6 +198,14 @@ export function setStorageItem(key: StorageKey, value: string): void {
     storageWriteListenerBlock?.(key)
   } catch {
     // The mirror must never break a settings write.
+  }
+}
+
+export function removeStorageItemBlock(key: StorageKey): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key)
+  } catch {
+    // Restricted runtime: nothing is stored there.
   }
 }
 

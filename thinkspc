@@ -17,10 +17,15 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
+# The app writes down where it is at every launch, whatever it is called
+# (docs/reference/APP-IDENTITY.md); the two usual places are for a Mac where it has not yet.
 # Local self-signed builds install to ~/Applications (App Management blocks
 # scripted copies into /Applications — see docs/workflows/build-macos-local.md). Prefer
 # the per-user location, then fall back to the system one for store/DMG installs.
-if [ -x "$HOME/Applications/Thinking Space.app/Contents/MacOS/Thinking Space" ]; then
+ELECTRON_BIN="$(plutil -extract electronBinary raw -o - "$HOME/.thinking-space/config.json" 2>/dev/null || true)"
+if [ -n "$ELECTRON_BIN" ] && [ -x "$ELECTRON_BIN" ]; then
+  :
+elif [ -x "$HOME/Applications/Thinking Space.app/Contents/MacOS/Thinking Space" ]; then
   ELECTRON_BIN="$HOME/Applications/Thinking Space.app/Contents/MacOS/Thinking Space"
 else
   ELECTRON_BIN="/Applications/Thinking Space.app/Contents/MacOS/Thinking Space"

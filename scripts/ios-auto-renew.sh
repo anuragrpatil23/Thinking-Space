@@ -232,7 +232,7 @@ for ((i = 0; i < COUNT; i++)); do
   SELF_MINT="$($JQ -r ".apps[$i].mintsItself // false" "$CONFIG")"
   CMD=()
   while IFS= read -r c; do CMD+=("$c"); done < <($JQ -r ".apps[$i].cmd[]" "$CONFIG")
-  APP_NAME="$(basename "$APP" .app)"; [ "$APP_NAME" = App ] && APP_NAME="Thinking Space"
+  APP_NAME="$(basename "$APP" .app)"; [ "$APP_NAME" = App ] && APP_NAME="$(plutil -extract CFBundleDisplayName raw -o - "$APP/Info.plist" 2>/dev/null || echo "Thinking Space")"
 
   while IFS= read -r U <&3; do
     NAME="$APP_NAME on $(device_name "$U")"

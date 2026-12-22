@@ -10,13 +10,18 @@ export const AI_PROVIDER_NAMES_BLOCK: Record<AiProvider, string> = {
 }
 
 /** The id that means "whatever the local server is running". */
-const ANY_LOCAL_MODEL = 'local-model'
+export const ANY_LOCAL_MODEL = 'local-model'
 
 /** `claude-sonnet-4-5-20250929` is "Sonnet 4.5"; `org/Qwen3-27B-4bit` is "Qwen3-27B-4bit"; any other id is itself. */
 export function shortAiModelNameBlock(model: string): string {
   const claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(model)
   if (claude) return `${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2]}${claude[3] ? `.${claude[3]}` : ''}`
   return model.split('/').pop() || model
+}
+
+/** A local model as a person says it: `mlx-community/Qwen3.8-27B-4bit` is "Qwen3.8 27B". */
+export function spokenAiModelNameBlock(model: string): string {
+  return shortAiModelNameBlock(model).replace(/\.gguf$/i, '').replace(/[-_](?:\d+-?bit|q\d\w*)$/i, '').replace(/[-_]/g, ' ')
 }
 
 export function aiChoiceNameBlock(provider: AiProvider, model: string): string {

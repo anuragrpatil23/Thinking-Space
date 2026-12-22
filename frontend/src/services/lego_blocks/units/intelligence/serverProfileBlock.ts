@@ -101,7 +101,8 @@ function capabilitiesForFamily(family: ServerFamily): {
 
 export async function probeServerProfileBlock(
   baseUrlRaw: string | null | undefined,
-  apiKey?: string,
+  /** Asks the server for its models, with its key if it has one. */
+  askModels: (signal: AbortSignal) => Promise<Response>,
   force = false,
 ): Promise<ServerProfile | null> {
   const baseUrl = normalizeBaseUrlBlock(baseUrlRaw)
@@ -116,10 +117,7 @@ export async function probeServerProfileBlock(
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS)
     try {
-      const res = await fetch(`${baseUrl}/models`, {
-        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
-        signal: controller.signal,
-      })
+      const res = await askModels(controller.signal)
       if (!res.ok) {
         cache.set(baseUrl, { profile: null, at: Date.now() })
         return null

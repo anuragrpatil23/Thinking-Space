@@ -5,10 +5,14 @@
 // For user-requested changes to those guards: explain the risk in plain
 // language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
+// First: it pins the data folder and the Keychain name before anything can use them.
+import './lego_blocks/appIdentityPinBlock';
+import { displayNameBlock } from './lego_blocks/appIdentityBlock';
+import { appMenuBarTemplateBlock, configureDockMenuBlock } from './lego_blocks/appMenusBlock';
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, MenuItem, nativeTheme, session, shell } from 'electron';
 import { printWebPagePdfBlock } from './lego_blocks/webPagePdfBlock';
 import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
 import electronIsDev from 'electron-is-dev';
@@ -24,14 +28,8 @@ import { randomUUID } from 'crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
-import {
-  readClaudeCredentialsBlock,
-  refreshClaudeTokenBlock,
-  readCodexCredentialsBlock,
-  refreshCodexTokenBlock,
-  chatCodexWithOauthBlock,
-  readAzureTokenBlock,
-} from './lego_blocks/aiCredentialBlock';
+import { registerAiKeysIpcBlock } from './lego_blocks/aiKeysIpcBlock';
+import { deleteAiKeysOfProfileBlock } from './lego_blocks/aiKeysStoreBlock';
 import {
   activateCodexProfileBlock,
   initializeCodexProfileBlock,
@@ -66,6 +64,7 @@ import {
   disposeAiPlanUsageBlock,
   connectClaudeStatusLineForAppBlock,
   disconnectClaudeStatusLineForAppBlock,
+  repointClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
 import { resolveChildCwdBlock } from './lego_blocks/childProcessCwdBlock';
@@ -97,10 +96,7 @@ import {
   setProfileVaultRootBlock,
   updateProfileBlock,
 } from './lego_blocks/profileRegistryBlock';
-import {
-  readPersistedOpensourceAiBaseUrlBlock,
-  registerOpensourceAiBaseUrlIpcBlock,
-} from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
+import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
 import {
   writeVaultWritePrefForVaultBlock,
@@ -201,49 +197,7 @@ initializeCodexProfileBlock();
 
 // Define our menu templates (these are optional)
 const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: 'Quit App', role: 'quit' })];
-const appMenuBarMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [
-  { role: process.platform === 'darwin' ? 'appMenu' : 'fileMenu' },
-  {
-    label: 'File',
-    submenu: [
-      {
-        label: 'New Window',
-        accelerator: 'CmdOrCtrl+N',
-        click: () => { void myCapacitorApp.createWindow(); },
-      },
-      { type: 'separator' },
-      { role: 'close' },
-    ],
-  },
-  { role: 'editMenu' },
-  { role: 'viewMenu' },
-  {
-    label: 'Tools',
-    submenu: [
-      {
-        label: 'Install CLI Tool',
-        click: async () => {
-          try {
-            // The same step every launch runs (cliProvisionBlock.ts), on demand.
-            const result = await provisionCliBlock();
-            if (result.errors.length > 0) throw new Error(result.errors.join('\n'));
-            dialog.showMessageBox({
-              type: 'info',
-              title: 'CLI Installed',
-              message: `thinkspc CLI installed successfully.`,
-              detail: `CLI installed at ${result.shimPath}\n\nYou can now run 'thinkspc' from a terminal. It works on the vault selected in the app.\n\nIf the terminal says "command not found", add ~/.local/bin to your PATH.`,
-            });
-          } catch (err) {
-            dialog.showErrorBox(
-              'CLI Install Failed',
-              err instanceof Error ? err.message : String(err),
-            );
-          }
-        },
-      },
-    ],
-  },
-];
+const appMenuBarMenuTemplate = appMenuBarTemplateBlock(() => { void myCapacitorApp.createWindow(); });
 
 // One-shot userData migration: when the app was renamed from `long-term-memory`
 // to `thinking-space`, Electron's derived userData dir shifted. If the new
@@ -382,20 +336,6 @@ app.on('open-file', (event, filePath) => {
   openExternalFile(filePath);
 });
 
-function configureAppIconMenu(): void {
-  if (process.platform !== 'darwin') return;
-  app.dock?.setMenu(
-    Menu.buildFromTemplate([
-      {
-        label: 'New Window',
-        accelerator: 'CmdOrCtrl+N',
-        click: () => { void myCapacitorApp.createWindow(); },
-      },
-      { type: 'separator' },
-      { role: 'quit' },
-    ]),
-  );
-}
 
 // If deeplinking is enabled then we will set it up here.
 if (capacitorFileConfig.electron?.deepLinkingEnabled) {
@@ -489,6 +429,7 @@ if (hasSingleInstanceLock) {
           shimPath: cli.shimPath,
         });
         for (const e of cli.errors) console.warn(`[cli] ${e}`);
+        if (app.isPackaged) repointClaudeStatusLineForAppBlock();
       } catch (err) {
         console.error('[cli] provisioning failed:', err);
       }
@@ -506,7 +447,7 @@ if (hasSingleInstanceLock) {
       startHeartbeatBlock();
       // Initialize our app, build windows, and load content.
       await myCapacitorApp.init();
-      configureAppIconMenu();
+      configureDockMenuBlock(() => { void myCapacitorApp.createWindow(); });
       externalFileOpenReady = true;
       for (const filePath of pendingExternalFiles.splice(0)) openExternalFile(filePath);
       // Check for updates if we are in a packaged app (skip in dev or if no valid publish config).
@@ -529,7 +470,7 @@ if (hasSingleInstanceLock) {
         ? `${error.message}${error.stack ? `\n\n${error.stack}` : ''}`
         : String(error);
       try {
-        dialog.showErrorBox('Thinking Space failed to start', detail);
+        dialog.showErrorBox(`${displayNameBlock()} failed to start`, detail);
       } catch {
         // Best-effort only; if dialog setup fails, we still exit with a non-zero code.
       }
@@ -698,6 +639,7 @@ ipcMain.handle('profiles:delete', async (_event, profileId: string) => {
   const appPartition = getProfileAppPartitionBlock(profileId);
   const webviewPartition = getProfileWebviewPartitionBlock(profileId);
   deleteProfileBlock(profileId);
+  await deleteAiKeysOfProfileBlock(profileId);
   // Purge the partitions' on-disk storage (IndexedDB, localStorage, cookies) —
   // otherwise the orphaned data sits in userData forever.
   if (appPartition) {
@@ -1495,8 +1437,6 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
   setProfileVaultRootBlock(profileId, trimmed);
 });
 
-registerOpensourceAiBaseUrlIpcBlock();
-
 // -- Vault write prefs (gate what the app may write into a vault) --
 // Async getters — the settings UI reads these on mount, not on the critical
 // startup path, so no need for the sync-preload dance the vault-root uses.
@@ -2128,41 +2068,10 @@ ipcMain.handle('hooks:afterDailyPass', async (): Promise<{ ran: boolean; code: n
 });
 
 // =====================================================================
-// IPC Handlers — AI Credentials
+// IPC Handlers — AI keys
 // =====================================================================
 
-ipcMain.handle('ai:credentials:claude', async () => {
-  return readClaudeCredentialsBlock();
-});
-
-ipcMain.handle('ai:credentials:azure', async () => {
-  return readAzureTokenBlock();
-});
-
-ipcMain.handle('ai:credentials:claude:refresh', async (_event, refreshToken: string) => {
-  return refreshClaudeTokenBlock(refreshToken);
-});
-
-ipcMain.handle('ai:credentials:codex', async () => {
-  return readCodexCredentialsBlock();
-});
-
-ipcMain.handle('ai:credentials:codex:refresh', async (_event, refreshToken: string) => {
-  return refreshCodexTokenBlock(refreshToken);
-});
-
-ipcMain.handle(
-  'ai:chat:codex',
-  async (
-    _event,
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-    accessToken: string,
-    accountId?: string,
-    model?: string,
-  ) => {
-    return chatCodexWithOauthBlock(messages, accessToken, accountId, model);
-  },
-);
+registerAiKeysIpcBlock((sender) => myCapacitorApp.getProfileIdForWebContents(sender));
 
 // =====================================================================
 // IPC Handlers — Intelligence subsystem sidecar cache

@@ -9,7 +9,7 @@
 // while openai-compat work is queued or running, nothing at all when idle. The
 // panel asks for a one-shot refresh when it opens; it never starts a loop.
 
-import { getManualOpenSourceAiCredentialsBlock } from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+import { knownAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import {
   hasIntelligenceWorkForProviderBlock,
   pumpIntelligenceQueueBlock,
@@ -38,7 +38,7 @@ const listeners = new Set<() => void>()
 const readyWaiters = new Set<() => void>()
 
 function baseUrlBlock(): string | null {
-  return getManualOpenSourceAiCredentialsBlock()?.baseUrl ?? null
+  return knownAiKeysBlock().local.baseUrl || null
 }
 
 function setState(next: EngineStateBlock): void {

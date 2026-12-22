@@ -26,6 +26,7 @@ import {
   bytesToUtf8Block,
 } from '@/services/lego_blocks/units/byteEncodingBlock'
 import type { EngineInfoBlock } from '../../../../electron/src/lego_blocks/engineTypesBlock'
+import type { ElectronAiKeysBlock } from '@/services/lego_blocks/units/aiKeysTypesBlock'
 import { setBrowserVaultFolderNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 
 // ── Types ──
@@ -350,8 +351,7 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
       error?: string
     }
   }>
-  // Write-throughs into main, read at the next launch: the AI base URL (CSP connect-src), the region (--lang).
-  opensourceAiBaseUrlSetPersisted?(baseUrl: string | null): Promise<void>
+  // Write-through into main, read at the next launch: the region (--lang).
   regionFormatSetPersisted?(locale: string | null): Promise<void>
   // Vault write prefs — gates the raw-signal harvesters (Apple Screen Time,
   // GoodNotes reading log) that dump under `ai-activity/raw-sessions/` and the
@@ -418,18 +418,8 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   linkedFoldersOpen?(id: string, relPath: string): Promise<void>
   git(vaultRoot: string, args: string[]): Promise<string>
 
-  // AI credential management
-  aiGetClaudeCredentials(): Promise<{ accessToken: string; refreshToken: string; expiresAt: string } | null>
-  aiGetCodexCredentials(): Promise<{ accessToken: string; refreshToken: string; expiresAt: string; accountId?: string } | null>
-  aiGetAzureCredentials(): Promise<{ accessToken: string; expiresOn: string } | null>
-  aiRefreshClaudeToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string; expiresAt: string }>
-  aiRefreshCodexToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string; expiresAt: string; accountId?: string }>
-  aiChatCodex(
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-    accessToken: string,
-    accountId?: string,
-    model?: string,
-  ): Promise<{ text: string; model: string; inputTokens?: number; outputTokens?: number; totalTokens?: number }>
+  /** The AI keys, held by main (aiKeysClientBlock.ts). */
+  aiKeys?: ElectronAiKeysBlock
   /** This machine's Claude usage log as JSONL text (read-only, fixed path). */
   aiUsageLogRead?(): Promise<string>
   /** Point Claude Code's status line at Thinking Space (wrapping an existing one). */

@@ -1,14 +1,9 @@
-// Provider adapter for Claude via @anthropic-ai/sdk. Supports both the manual
-// API key path (readAiManualCredentialsBlock().claude.apiKey) and the OAuth
-// token path used by the existing chat surface. Structured output goes
+// Provider adapter for Claude via @anthropic-ai/sdk. The library shapes the
+// request; the key or sign-in is added outside the page (aiKeysClientBlock.ts),
+// an API key first, then a sign-in. Structured output goes
 // through a forced tool call (see STRUCTURED_OUTPUT_TOOL_NAME).
 
-import {
-  getManualClaudeApiKeyBlock,
-  readAiManualCredentialsBlock,
-} from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
-import { getNativeClaudeOauthCredentialsBlock } from '@/services/lego_blocks/integrations/aiOauthCredentialStoreBlock'
-import { getClaudeCredentialsBlock } from '@/services/lego_blocks/integrations/aiProviderBlock'
+import { aiFetchBlock, canUseAiBlock, HELD_AI_KEY_BLOCK, knownAiKeysBlock, startAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import { toJsonSchemaBlock } from '@/services/lego_blocks/units/intelligence/schemaBlock'
 import type {
   IntelligenceFinishReason,
@@ -47,26 +42,9 @@ type AnthropicClient = {
 }
 
 async function makeClientBlock(): Promise<AnthropicClient> {
+  if (!await canUseAiBlock('claude')) throw new Error('anthropic: no credentials configured')
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
-  const apiKey = getManualClaudeApiKeyBlock()
-  if (apiKey) {
-    return new Anthropic({ apiKey, dangerouslyAllowBrowser: true }) as unknown as AnthropicClient
-  }
-  const oauth = getNativeClaudeOauthCredentialsBlock()
-  if (oauth?.accessToken) {
-    return new Anthropic({
-      authToken: oauth.accessToken,
-      defaultHeaders: { 'anthropic-beta': 'oauth-2025-04-20' },
-      dangerouslyAllowBrowser: true,
-    }) as unknown as AnthropicClient
-  }
-  const creds = await getClaudeCredentialsBlock()
-  if (!creds) throw new Error('anthropic: no credentials configured')
-  return new Anthropic({
-    authToken: creds.accessToken,
-    defaultHeaders: { 'anthropic-beta': 'oauth-2025-04-20' },
-    dangerouslyAllowBrowser: true,
-  }) as unknown as AnthropicClient
+  return new Anthropic({ apiKey: HELD_AI_KEY_BLOCK, fetch: aiFetchBlock('claude'), dangerouslyAllowBrowser: true }) as unknown as AnthropicClient
 }
 
 function toAnthropicMessages(messages: IntelligenceMessage[]): Array<Record<string, unknown>> {
@@ -91,19 +69,19 @@ export class AnthropicProviderBlock implements IntelligenceProvider {
   readonly id = 'anthropic' as const
 
   isConfigured(): boolean {
-    if (getManualClaudeApiKeyBlock()) return true
-    if (getNativeClaudeOauthCredentialsBlock()) return true
-    return false
+    const keys = knownAiKeysBlock()
+    return keys.claude.saved || keys.claudeSignIn
   }
 
   async availability(): Promise<ProviderAvailability> {
+    await startAiKeysBlock()
     // Anthropic has no cheap network probe — asking "list models" costs a
     // real API call. If credentials exist, the provider is treated as
     // available. Real failures surface on `chat` and land in telemetry.
     if (!this.isConfigured()) {
       return { available: false, defaultModel: null, details: {}, reason: 'No API key or OAuth credentials' }
     }
-    const manual = readAiManualCredentialsBlock().claude?.apiKey ? 'apiKey' : 'oauth'
+    const manual = knownAiKeysBlock().claude.saved ? 'apiKey' : 'oauth'
     return {
       available: true,
       defaultModel: DEFAULT_CLAUDE_MODEL,

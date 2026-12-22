@@ -1,12 +1,11 @@
-import { app, ipcMain } from 'electron';
+import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 
-// Mirrors vaultRootPersistenceBlock. The renderer is the source of truth for the
-// user's Open Source AI base URL (it lives in localStorage there), but the main
-// process needs to know it at startup so the CSP `connect-src` directive can be
-// built to permit fetch() calls to that origin. The renderer writes through here
-// on save; the main process reads here during setupContentSecurityPolicy().
+// The Open Source AI base URL, as the CSP needs it. The address itself is kept with
+// its key (aiKeysCoreBlock.ts), and main notes it here when it is saved
+// (aiKeysIpcBlock.ts), because `connect-src` is built at startup, before any window,
+// and must permit fetch() to that origin. Read by setupContentSecurityPolicy().
 
 interface PersistedOpensourceAiBaseUrlPayloadBlock {
   baseUrl: string | null;
@@ -54,14 +53,4 @@ export function writePersistedOpensourceAiBaseUrlBlock(baseUrl: string | null): 
     mode: 0o600,
   });
   fs.renameSync(tempPath, filePath);
-}
-
-/** The renderer writes the URL through here on save (moved out of index.ts unchanged, 2026-12-20). */
-export function registerOpensourceAiBaseUrlIpcBlock(): void {
-  ipcMain.handle('opensource-ai:base-url:setPersisted', async (_event, baseUrl: string | null) => {
-    if (baseUrl !== null && typeof baseUrl !== 'string') {
-      throw new Error('Persisted Open Source AI base URL must be a string or null.');
-    }
-    writePersistedOpensourceAiBaseUrlBlock(baseUrl);
-  });
 }

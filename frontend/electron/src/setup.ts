@@ -21,6 +21,8 @@ import { randomUUID } from 'crypto';
 import { existsSync, statSync } from 'fs';
 import { join } from 'path';
 import { isStrayAppNavigationBlock } from './lego_blocks/appNavigationGuardBlock';
+import { displayNameBlock } from './lego_blocks/appIdentityBlock';
+import { resolveAppIconPathBlock } from './lego_blocks/appIconPathBlock';
 import { createExternalFileGrantsBlock, resolveExternalFileRouteBlock } from './lego_blocks/externalFileOpenBlock';
 import {
   buildUserAiOriginEntryBlock,
@@ -611,26 +613,8 @@ export class ElectronCapacitorApp {
     });
   }
 
-  private resolveAppIconPath(): string {
-    const iconFileName = process.platform === 'win32' ? 'appIcon.ico' : 'appIcon.png';
-    const candidates = [
-      join(app.getAppPath(), 'assets', iconFileName),
-      join(process.resourcesPath, 'assets', iconFileName),
-      join(process.cwd(), 'assets', iconFileName),
-      join(process.cwd(), 'electron', 'assets', iconFileName),
-    ];
-
-    for (const candidate of candidates) {
-      if (existsSync(candidate)) {
-        return candidate;
-      }
-    }
-
-    return candidates[0];
-  }
-
   private createAppIcon() {
-    const iconPath = this.resolveAppIconPath();
+    const iconPath = resolveAppIconPathBlock();
     const icon = nativeImage.createFromPath(iconPath);
     if (icon.isEmpty()) {
       console.warn(`[electron] Unable to load app icon from ${iconPath}`);
@@ -902,7 +886,7 @@ export class ElectronCapacitorApp {
           }
         }
       });
-      this.TrayIcon.setToolTip(app.getName());
+      this.TrayIcon.setToolTip(displayNameBlock());
       this.TrayIcon.setContextMenu(Menu.buildFromTemplate(this.TrayMenuTemplate));
     }
 

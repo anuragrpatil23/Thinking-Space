@@ -37,7 +37,7 @@ set -euo pipefail
 # This repo's own app. Everything else is derived from it — no Apple account
 # identifier is hardcoded here, so nothing about the developer's team (or any
 # other app they happen to sign) is baked into the repo.
-PRIMARY_BUNDLE="${TS_IOS_BUNDLE_ID:-com.anurag.thinking-space}"
+PRIMARY_BUNDLE="${TS_IOS_BUNDLE_ID:-$(plutil -extract bundleId raw -o - "$HOME/.thinking-space/app-identity.json" 2>/dev/null || echo com.anurag.thinking-space)}"
 # Overridable so the renewal path can be exercised against fixtures instead of
 # first running for real at the moment a profile expires.
 PROFILE_DIR="${TS_IOS_PROFILE_DIR:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
