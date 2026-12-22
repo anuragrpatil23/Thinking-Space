@@ -3,13 +3,16 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
 //   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
+//
+// --mac gives the shell the Mac app's colours (its frame and panels). The system's blur behind the
+// frame does not exist in a browser, so a flat grey stands in for it: judge the wash, not the blur.
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
@@ -42,6 +45,8 @@ function parseArgs(argv) {
     const a = argv[i]
     if (a === '--vault') opts.vault = argv[++i]
     else if (a === '--dark') opts.dark = true
+    else if (a === '--theme') opts.theme = argv[++i]
+    else if (a === '--mac') opts.mac = true
     else if (a === '--phone') opts.phone = true
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
@@ -179,6 +184,7 @@ async function openSession(opts) {
     if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-kit-gallery'])))
     // The app follows the hour of the day, not the system, unless told.
     if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
+    if (opts.theme) await page.evaluate((theme) => localStorage.setItem('ltm-app-theme', theme), opts.theme)
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
   } catch (error) {
     await close()
@@ -211,6 +217,13 @@ async function shoot(opts) {
         console.log(`  ${name}: skipped, a click failed (${String(error.message).split('\n')[0]})`)
         process.exitCode = 1
         continue
+      }
+      if (opts.mac) {
+        await page.evaluate((dark) => {
+          document.documentElement.style.background = document.body.style.background = dark ? '#2b2b2d' : '#d9d9dc'
+          document.querySelector('.ltm-app-shell')?.setAttribute('data-ltm-surface', 'electron')
+        }, opts.dark || opts.theme === 'ink')
+        await page.waitForTimeout(300)
       }
       await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled', caret: 'hide' })
       console.log(`  ${name}.png`)
