@@ -21,6 +21,7 @@ export interface UserProfilePatchBlock {
 export const USER_PROFILE_DIR_PATH_BLOCK = '.thinking-space'
 export const USER_PROFILE_FILE_PATH_BLOCK = `${USER_PROFILE_DIR_PATH_BLOCK}/profile.json`
 
+/** What is stored while the person has not said their name. It is never shown as a name (shownUserProfileBlock). */
 const DEFAULT_USER_NAME_BLOCK = 'You'
 
 function normalizeIsoTimestampBlock(value: unknown, fallback: string): string {
@@ -105,15 +106,36 @@ export function applyUserProfilePatchBlock(
   current: UserProfileBlock,
   patch: UserProfilePatchBlock,
 ): UserProfileBlock {
+  // A symbol that was only the old name's initial follows a new name; one the person chose stays.
+  const follows = patch.name !== undefined && patch.symbol === undefined
+    && current.symbol === deriveUserProfileSymbolBlock(current.name)
   const next = sanitizeUserProfileBlock(
     {
       ...current,
       ...patch,
+      ...(follows ? { symbol: '' } : {}),
       updatedAt: new Date().toISOString(),
     },
     current,
   )
   return next
+}
+
+/** Whether the person has said their name. */
+export function hasUserNameBlock(profile: UserProfileBlock): boolean {
+  return profile.name !== DEFAULT_USER_NAME_BLOCK
+}
+
+/**
+ * The name and symbol to show. The person's own always wins; without one, the first name on the Mac's
+ * account (`accountName`), else no name at all. Nothing here is saved.
+ */
+export function shownUserProfileBlock(profile: UserProfileBlock, accountName: string | null): { name: string | null; symbol: string } {
+  const own = hasUserNameBlock(profile)
+  const name = own ? profile.name : accountName
+  const symbol = profile.symbol.trim()
+  const chosen = symbol && (own || symbol !== deriveUserProfileSymbolBlock(profile.name))
+  return { name, symbol: chosen ? symbol : name ? deriveUserProfileSymbolBlock(name) : '' }
 }
 
 /** True when the profile carries no user-entered content (fresh install). */

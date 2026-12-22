@@ -11,6 +11,7 @@ import {
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
+import type { SystemApiBlock } from '@/services/lego_blocks/units/systemApiBlock'
 import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionShownBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
@@ -142,7 +143,7 @@ function isAlreadyExistsFilesystemErrorBlock(error: unknown): boolean {
 /** A linked GitHub repo as the desktop's main process is told of it: names only, never an address. */
 interface ElectronGithubRepoBlock { owner: string; repo: string; branch: string }
 
-interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
+interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiBlock {
   isElectron: true
   windowGetContext?(): {
     browserWindowId: number | null
@@ -268,9 +269,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock {
   profilesDelete?(profileId: string): Promise<void>
   profilesOpenWindow?(profileId: string): Promise<void>
   clearGpuCache?(): Promise<void>
-  powerStateGet?(): Promise<{ onBattery: boolean; lowPowerMode: boolean; known: boolean }>
-  systemSelectionColorGet?(): Promise<string | null>
-  onSystemSelectionColorChanged?(handler: (color: string) => void): () => void
   markdownEditorOnPasteAsTable?(handler: () => void): () => void
   sourceConfigGet?(): Promise<{ mode: string; sourcePath: string | null; vitePort: number; viteRunning: boolean }>
   sourceConfigSet?(config: { mode?: string; sourcePath?: string | null; vitePort?: number }): Promise<{ mode: string; sourcePath: string | null; vitePort: number; requiresRestart: boolean }>

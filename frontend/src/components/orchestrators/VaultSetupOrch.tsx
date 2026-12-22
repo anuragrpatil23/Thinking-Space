@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { FolderOpen, Check } from 'lucide-react'
+import { FolderOpen, Check, User } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
 import {
@@ -18,7 +18,9 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import {
   deriveUserProfileSymbolBlock,
   readCachedUserProfileBlock,
+  shownUserProfileBlock,
 } from '@/services/lego_blocks/units/userProfileBlock'
+import { useAccountFirstNameBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { ensureUserProfileOrch } from '@/services/orchestrators/userProfileOrch'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
 
@@ -30,11 +32,14 @@ export default function VaultSetup({ onComplete }: Props) {
   const profileNameEditorRef = useRef<InlineEditorBlockHandle | null>(null)
   const profileSymbolEditorRef = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
-  const cachedProfile = readCachedUserProfileBlock()
+  const said = shownUserProfileBlock(readCachedUserProfileBlock(), null)
   const [selecting, setSelecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [profileNameInput, setProfileNameInput] = useState(cachedProfile.name)
-  const [profileSymbolInput, setProfileSymbolInput] = useState(cachedProfile.symbol)
+  const [profileNameInput, setProfileNameInput] = useState(said.name ?? '')
+  const [profileSymbolInput, setProfileSymbolInput] = useState(said.symbol)
+  // On a Mac the account's first name is filled in, unless something is already there. Other devices ask.
+  const accountName = useAccountFirstNameBlock()
+  useEffect(() => { if (accountName) setProfileNameInput(current => current || accountName) }, [accountName])
 
   const isElectronApp = isElectron()
   const isCapacitor = isCapacitorNative()
@@ -67,13 +72,8 @@ export default function VaultSetup({ onComplete }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasBrowserFS])
 
-  const profilePreviewSymbol = profileSymbolInput.trim() || deriveUserProfileSymbolBlock(profileNameInput)
-
-  const validateProfile = (): boolean => {
-    if (profileNameInput.trim()) return true
-    setError('Please enter your name before selecting a Thinking Space folder.')
-    return false
-  }
+  const initial = profileNameInput.trim() ? deriveUserProfileSymbolBlock(profileNameInput) : ''
+  const profilePreviewSymbol = profileSymbolInput.trim() || initial
 
   const seedVaultProfile = async () => {
     await ensureUserProfileOrch({
@@ -84,7 +84,6 @@ export default function VaultSetup({ onComplete }: Props) {
 
   // Electron: use native folder picker via IPC
   const handleElectronSelect = async () => {
-    if (!validateProfile()) return
     setSelecting(true)
     setError(null)
     try {
@@ -102,7 +101,6 @@ export default function VaultSetup({ onComplete }: Props) {
 
   // Capacitor (iOS): open native folder picker showing local + iCloud
   const handleCapacitorSelect = async () => {
-    if (!validateProfile()) return
     setSelecting(true)
     setError(null)
     try {
@@ -125,7 +123,6 @@ export default function VaultSetup({ onComplete }: Props) {
 
   // Browser: use File System Access API
   const handleBrowserFolderPick = async () => {
-    if (!validateProfile()) return
     setSelecting(true)
     setError(null)
     try {
@@ -196,7 +193,7 @@ export default function VaultSetup({ onComplete }: Props) {
                 className="min-w-0 flex-1 overflow-hidden"
                 value={profileNameInput}
                 onChange={setProfileNameInput}
-                placeholder="Enter your name"
+                placeholder="Your first name (optional)"
                 markdown={false}
                 ariaLabelledBy="ltm-vault-setup-profile-name-label"
               />
@@ -217,13 +214,13 @@ export default function VaultSetup({ onComplete }: Props) {
                   className="min-w-0 flex-1 overflow-hidden"
                   value={profileSymbolInput}
                   onChange={setProfileSymbolInput}
-                  placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
+                  placeholder={initial}
                   markdown={false}
                   ariaLabelledBy="ltm-vault-setup-profile-symbol-label"
                 />
               </div>
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-sm font-semibold text-foreground">
-                {profilePreviewSymbol}
+                {profilePreviewSymbol || <User className="h-4 w-4" aria-hidden />}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">

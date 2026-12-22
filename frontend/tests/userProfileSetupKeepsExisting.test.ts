@@ -31,7 +31,7 @@ vi.stubGlobal('localStorage', {
 })
 
 const { ensureUserProfileOrch, updateUserProfileOrch } = await import('@/services/orchestrators/userProfileOrch')
-const { USER_PROFILE_FILE_PATH_BLOCK } = await import('@/services/lego_blocks/units/userProfileBlock')
+const { USER_PROFILE_FILE_PATH_BLOCK, shownUserProfileBlock } = await import('@/services/lego_blocks/units/userProfileBlock')
 
 describe('ensureUserProfileOrch (vault setup)', () => {
   beforeEach(() => {
@@ -51,6 +51,17 @@ describe('ensureUserProfileOrch (vault setup)', () => {
   it('writes the setup form into a vault that has no profile', async () => {
     await ensureUserProfileOrch({ name: 'New Person', symbol: 'N' })
     expect(JSON.parse(files.get(USER_PROFILE_FILE_PATH_BLOCK) ?? '{}').name).toBe('New Person')
+  })
+
+  it('writes nothing when nothing was said, so a folder still downloading keeps its profile', async () => {
+    const profile = await ensureUserProfileOrch({ name: '', symbol: '' })
+    expect(files.size).toBe(0)
+    expect(shownUserProfileBlock(profile, null)).toEqual({ name: null, symbol: '' })
+  })
+
+  it('keeps a symbol given without a name', async () => {
+    await ensureUserProfileOrch({ name: '', symbol: '*' })
+    expect(JSON.parse(files.get(USER_PROFILE_FILE_PATH_BLOCK) ?? '{}').symbol).toBe('*')
   })
 
   it('leaves an unreadable profile untouched', async () => {

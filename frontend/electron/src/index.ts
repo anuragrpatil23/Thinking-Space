@@ -142,8 +142,7 @@ import {
   armPmsetWakesForScheduleBlock,
   cancelPmsetWakesForLabelBlock,
 } from './lego_blocks/pmsetWakeBlock';
-import { getPowerStateBlock } from './lego_blocks/powerStateBlock';
-import { readSystemSelectionColorBlock, watchSystemSelectionColorBlock } from './lego_blocks/systemSelectionColorBlock';
+import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock, type ScheduleRunResultBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
@@ -769,14 +768,7 @@ ipcMain.handle('debug:performance:get', async () => {
   return readDebugPerformanceSnapshotBlock();
 });
 
-// Power state, for callers that refuse to spend minutes of GPU on a machine
-// running on battery or asked to conserve. See `powerStateBlock`.
-ipcMain.handle('power:state:get', async () => {
-  return getPowerStateBlock();
-});
-
-ipcMain.handle('system:selection-color:get', () => readSystemSelectionColorBlock());
-void app.whenReady().then(watchSystemSelectionColorBlock);
+registerSystemIpcBlock();
 
 // Clearing GPU cache requires deleting userData/GPUCache while it's not in use
 // by the GPU process, so we set a flag and relaunch — the next startup deletes

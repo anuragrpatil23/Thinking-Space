@@ -3,9 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
-import { execFileSync } from 'child_process';
+import { readAccountFirstNameBlock } from './accountNameBlock';
 import { readPersistedVaultRootBlock, writePersistedVaultRootBlock } from './vaultRootPersistenceBlock';
-import { resolveChildCwdBlock } from './childProcessCwdBlock';
 
 // Chrome-style workspace profiles: each profile is a vault root + a display
 // identity (name, accent color) that opens in its own window. The default
@@ -74,15 +73,7 @@ function normalizeVaultRootBlock(value: unknown): string | null {
 let cachedDefaultProfileNameBlock: string | null = null;
 function resolveDefaultProfileNameBlock(): string {
   if (cachedDefaultProfileNameBlock) return cachedDefaultProfileNameBlock;
-  let firstName = '';
-  try {
-    if (process.platform === 'darwin') {
-      const fullName = execFileSync('/usr/bin/id', ['-F'], { cwd: resolveChildCwdBlock(), encoding: 'utf-8', timeout: 2000 }).trim();
-      firstName = fullName.split(/\s+/)[0] ?? '';
-    }
-  } catch {
-    // fall through to username
-  }
+  let firstName = readAccountFirstNameBlock() ?? '';
   if (!firstName) {
     try {
       firstName = os.userInfo().username;

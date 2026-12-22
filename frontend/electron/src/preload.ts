@@ -421,6 +421,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     lowPowerMode: boolean
     known: boolean
   }> => ipcRenderer.invoke('power:state:get'),
+  accountFirstNameGet: (): Promise<string | null> => ipcRenderer.invoke('system:account-first-name:get'),
   systemSelectionColorGet: (): Promise<string | null> => ipcRenderer.invoke('system:selection-color:get'),
   onSystemSelectionColorChanged: (handler: (color: string) => void) => {
     const channel = 'system:selection-color-changed';

@@ -8,6 +8,7 @@ import {
   isDefaultUserProfileBlock,
   readCachedUserProfileBlock,
   sanitizeUserProfileBlock,
+  shownUserProfileBlock,
   type UserProfileBlock,
   type UserProfilePatchBlock,
   writeCachedUserProfileBlock,
@@ -65,6 +66,7 @@ export async function readUserProfileOrch(): Promise<UserProfileBlock> {
  * it: the setup form's name is for a new vault, and choosing an existing vault
  * (another device, the web build) must not overwrite the profile it carries.
  * An unreadable profile is left alone too, since writing would replace it.
+ * Nothing said (no name, symbol or lines) writes nothing: see readUserProfileOrch.
  */
 export async function ensureUserProfileOrch(seed?: UserProfilePatchBlock): Promise<UserProfileBlock> {
   const cached = readCachedUserProfileBlock()
@@ -80,7 +82,8 @@ export async function ensureUserProfileOrch(seed?: UserProfilePatchBlock): Promi
   }
   if (existing) return writeCachedUserProfileBlock(existing)
   const merged = applyUserProfilePatchBlock(cached, seed ?? {})
-  await writeVaultUserProfileBlock(merged)
+  const nothingSaid = isDefaultUserProfileBlock(merged) && !shownUserProfileBlock(merged, null).symbol
+  if (!nothingSaid) await writeVaultUserProfileBlock(merged)
   return writeCachedUserProfileBlock(merged)
 }
 

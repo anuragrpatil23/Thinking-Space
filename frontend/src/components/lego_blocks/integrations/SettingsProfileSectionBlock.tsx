@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { User } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -12,6 +13,9 @@ import { deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userP
 export default function SettingsProfileSectionBlock() {
   const you = useProfileSettingsBlock()
   const memories = you.profile.memories
+  /** The initial a blank symbol stands for; none while there is no name at all. */
+  const nameNow = you.name.trim() || you.shown.name
+  const initial = nameNow ? deriveUserProfileSymbolBlock(nameNow) : ''
   /** The line being written: its place in the list, or the end for a new one. */
   const [line, setLine] = useState<{ at: number; text: string } | null>(null)
   const isNew = line !== null && line.at >= memories.length
@@ -26,7 +30,7 @@ export default function SettingsProfileSectionBlock() {
         <SettingsRowBlock
           as="label"
           label="Name"
-          control={<SettingsTextInputBlock value={you.name} onChange={you.setName} onBlur={you.saveName} blurOnCommit ariaLabel="Name" className="w-[200px]" />}
+          control={<SettingsTextInputBlock value={you.name} onChange={you.setName} placeholder={you.shown.name ?? 'Your first name'} onBlur={you.saveName} blurOnCommit ariaLabel="Name" className="w-[200px]" />}
         />
         <SettingsRowBlock
           as="label"
@@ -34,9 +38,9 @@ export default function SettingsProfileSectionBlock() {
           description="A letter or an emoji. Blank uses your initial."
           control={(
             <>
-              <SettingsTextInputBlock value={you.symbol} onChange={you.setSymbol} placeholder={deriveUserProfileSymbolBlock(you.name)} onBlur={you.saveSymbol} blurOnCommit ariaLabel="Symbol" className="w-[72px]" />
+              <SettingsTextInputBlock value={you.symbol} onChange={you.setSymbol} placeholder={initial} onBlur={you.saveSymbol} blurOnCommit ariaLabel="Symbol" className="w-[72px]" />
               <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tone-violet-solid text-body font-semibold text-white" aria-hidden>
-                {you.symbol.trim() || deriveUserProfileSymbolBlock(you.name)}
+                {you.symbol.trim() || initial || <User className="h-4 w-4" />}
               </span>
             </>
           )}

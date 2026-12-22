@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { type UserProfilePatchBlock } from '@/services/lego_blocks/units/userProfileBlock'
+import { useAccountFirstNameBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
+import { shownUserProfileBlock, type UserProfilePatchBlock } from '@/services/lego_blocks/units/userProfileBlock'
 
 /** Settings ▸ About you: the name and symbol as typed, and saving any of the profile with an Undo. Read again each time the page opens. */
 export function useProfileSettingsBlock() {
   const { profile, saveProfile } = useUserProfileBlock()
-  const [name, setName] = useState(profile.name)
-  const [symbol, setSymbol] = useState(profile.symbol)
+  /** What the person has said themselves; empty fields until then, with the account's name only as a hint. */
+  const said = shownUserProfileBlock(profile, null)
+  const own = { name: said.name ?? '', symbol: said.symbol }
+  const shown = shownUserProfileBlock(profile, useAccountFirstNameBlock())
+  const [name, setName] = useState(own.name)
+  const [symbol, setSymbol] = useState(own.symbol)
   useEffect(() => {
-    setName(profile.name)
-    setSymbol(profile.symbol)
+    setName(own.name)
+    setSymbol(own.symbol)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile])
 
   const save = useCallback(async (patch: UserProfilePatchBlock) => {
@@ -26,13 +32,13 @@ export function useProfileSettingsBlock() {
   const saveName = () => {
     const next = name.trim()
     // An empty name is not kept; the old one comes back.
-    if (!next) setName(profile.name)
+    if (!next) setName(own.name)
     else if (next !== profile.name) void save({ name: next })
   }
-  const saveSymbol = () => { if (symbol.trim() !== profile.symbol) void save({ symbol: symbol.trim() }) }
+  const saveSymbol = () => { if (symbol.trim() !== own.symbol) void save({ symbol: symbol.trim() }) }
   const saveMemories = (memories: string[]) => {
     const next = memories.map(line => line.trim()).filter(Boolean)
     if (JSON.stringify(next) !== JSON.stringify(profile.memories)) void save({ memories: next })
   }
-  return { profile, name, setName, saveName, symbol, setSymbol, saveSymbol, saveMemories }
+  return { profile, shown, name, setName, saveName, symbol, setSymbol, saveSymbol, saveMemories }
 }

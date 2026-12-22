@@ -1,4 +1,5 @@
 import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
+import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { useCanvasProjectBindingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasProjectBindingBlock'
 import {
   useCanvasThemeBlock,
@@ -30,7 +31,7 @@ interface HomeWelcomeBlockProps {
 }
 
 /**
- * The shared welcome header for Home — eyebrow, "Welcome, {name}", the bound
+ * The shared welcome header for Home — eyebrow, "Welcome, {name}" ("Welcome" until there is a name), the bound
  * project's mission, and (flat frame only) the day's reflection quote. Both the
  * spatial canvas anchor and the flat iOS/web frame render this exact block so
  * the two homes can never drift on copy again.
@@ -39,6 +40,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
   const hookTheme = useCanvasThemeBlock()
   const theme = themeOverride ?? hookTheme
   const { profile } = useUserProfileBlock()
+  const shown = useShownUserProfileBlock(profile)
   const { project } = useCanvasProjectBindingBlock('home')
   const quote = showQuote ? quoteForDay() : null
 
@@ -78,7 +80,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
           letterSpacing: '-0.02em',
         }}
       >
-        Welcome, {profile.name}
+        {shown.name ? `Welcome, ${shown.name}` : 'Welcome'}
       </h1>
       {project && project.mission.trim() && (
         <p
