@@ -5,13 +5,13 @@
 [data-ltm-theme='kraft']:not(.dark) {
   /* Text */
   --foreground: 0 0% 9%;
-  --muted-foreground: 36 14% 34%;
+  --muted-foreground: 36 14% 32%;
   /* Surfaces, from the back to the front */
   --frame: 36.9 33.3% 77.1%;
   --frame-wash: 0.92;
   --sidebar: 37.5 39% 83.9%;
   --sidebar-foreground: 0 0% 9%;
-  --sidebar-muted-foreground: 36 14% 34%;
+  --sidebar-muted-foreground: 36 14% 32%;
   --background: 40 60% 96%;
   --sheet: 42 70% 98%;
   --ground: 40 60% 96%;
@@ -29,7 +29,7 @@
   --selected-quiet: 42 34% 90%;
   --tile: 45 70% 97%;
   --tile-foreground: 0 0% 9%;
-  --tile-muted-foreground: 36 14% 34%;
+  --tile-muted-foreground: 36 14% 32%;
   --shadow-picked-row: 0 0 0 0.5px rgba(74, 58, 28, 0.14), 0 1px 3px rgba(74, 58, 28, 0.2), 0 2px 6px rgba(74, 58, 28, 0.1);
   /* Lines */
   --border: 38 24% 80%;

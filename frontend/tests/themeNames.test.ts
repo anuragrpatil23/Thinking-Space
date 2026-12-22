@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { THEME_PICTURE_BLOCK, THEME_PICTURE_UNDECIDED_BLOCK } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
-import { UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
+import { themePictureBlock } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
+import { ALWAYS_DARK_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // A theme is one file, src/themes/named/<id>.css, that gives every name a value, light and dark
 // (docs/reference/blocks/themes.md). A name it left out used to fall back to Classic's grey
@@ -12,8 +12,7 @@ const src = resolve(__dirname, '../src')
 const read = (file: string) => readFileSync(resolve(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const files = readdirSync(resolve(src, 'themes/named')).filter(file => file.endsWith('.css'))
 const ids = UI_THEME_OPTIONS_BLOCK.map(option => option.id as string)
-/** One look whatever the colour mode (DARK_THEMES in uiThemeOrch.ts). */
-const ONE_LOOK = ['ink']
+const ONE_LOOK = [...ALWAYS_DARK_THEMES_BLOCK] as string[]
 
 /** What the rule with exactly this selector in its list sets. */
 function names(css: string, selector: string): string[] {
@@ -55,15 +54,15 @@ describe('the themes', () => {
   })
 
   it('are what their pictures in Settings are painted with', () => {
-    for (const paint of Object.values(THEME_PICTURE_BLOCK)) {
-      const used = [...paint.matchAll(/var\(--([\w-]+)\)/g)].map(match => `--${match[1]}`)
-      expect(used.length).toBeGreaterThan(0)
-      expect(used.filter(name => !every.includes(name))).toEqual([])
+    for (const { id } of UI_THEME_OPTIONS_BLOCK) {
+      for (const paint of Object.values(themePictureBlock(id))) {
+        const used = [...paint.matchAll(/var\(--([\w-]+)\)/g)].map(match => `--${match[1]}`)
+        expect(used.length).toBeGreaterThan(0)
+        expect(used.filter(name => !every.includes(name))).toEqual([])
+      }
     }
     const settings = readFileSync(resolve(src, 'components/lego_blocks/integrations/SettingsAppearanceSectionBlock.tsx'), 'utf8')
     expect(settings).toContain('data-ltm-theme={themeId}')
-    // Waiting for a choice; the list may only get shorter.
-    expect(['ink', 'moon']).toEqual(expect.arrayContaining(Object.keys(THEME_PICTURE_UNDECIDED_BLOCK)))
   })
 
   it('leave no fixed grey in the shell: scrollbars, guides, icons', () => {
