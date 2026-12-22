@@ -33,6 +33,10 @@ interface ContextMenuBlockProps {
   /** Which edge of the button it lines up with. */
   align?: 'start' | 'end'
   onClose: () => void
+  /** One quiet line under the rows, said and not pressed; `bad` draws it in red. */
+  note?: { text: string; bad?: boolean }
+  /** The most of the window's height it may take. */
+  maxShare?: number
 }
 
 /**
@@ -85,7 +89,7 @@ function useMenuKeysBlock(rows: () => HTMLButtonElement[], open: boolean) {
   }, [rows, open])
 }
 
-export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose }: ContextMenuBlockProps) {
+export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, note, maxShare = 0.7 }: ContextMenuBlockProps) {
   const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
   const entries = entriesForThisDeviceBlock(givenEntries, phone)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -127,7 +131,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
       role="menu"
       align={align}
       gap={6}
-      maxHeight={() => window.innerHeight * 0.7}
+      maxHeight={() => window.innerHeight * maxShare}
       maxWidth={480}
       className="context-menu-surface min-w-[220px] rounded-control p-[5px]"
     >
@@ -142,7 +146,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
             key={item.key}
             type="button"
             className={cn(
-              'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-[5px] text-left text-xs leading-4 select-none outline-none',
+              'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-xs leading-4 select-none outline-none',
               item.disabled && 'cursor-not-allowed opacity-40',
               !item.disabled && !item.destructive && 'text-foreground',
               !item.disabled && item.destructive && 'text-destructive',
@@ -164,6 +168,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
         )
       })}
       </div>
+      {note && <p title={note.text} className={cn('context-menu-note truncate px-2.5 pb-1 pt-0.5 text-caption tabular-nums', note.bad ? 'text-destructive' : 'text-muted-foreground')}>{note.text}</p>}
     </PopoverBlock>
   )
 }

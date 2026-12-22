@@ -1,5 +1,5 @@
 // The AI Runs sheet: the engine's state, what is running and waiting, and what
-// every finished run sent and got back. Opened from the AI section of the ⋯
+// every finished run sent and got back. Opened from "AI runs" in the ⋯
 // menu. It used to be a tab in the Debug Console, which said "debugging" about
 // what is really day-to-day work — is my digest coming, and why not.
 

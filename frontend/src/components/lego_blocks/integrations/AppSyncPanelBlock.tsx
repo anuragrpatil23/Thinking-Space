@@ -1,321 +1,67 @@
-import { type Dispatch, type RefObject, type SetStateAction } from 'react'
-import { AppWindow, Bug, Plus, Sparkles, type LucideIcon } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import AiEngineStatusCardBlock from '@/components/lego_blocks/units/AiEngineStatusCardBlock'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { useRef, useState, type RefObject } from 'react'
+import AppSyncStatusDialogBlock from '@/components/lego_blocks/integrations/AppSyncStatusDialogBlock'
+import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { appSyncStatusLineBlock, type AppSyncStatusBlock } from '@/components/lego_blocks/units/appSyncStatusBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
-import { formatSyncTimestamp, type GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
-import { type SyncRunSummary } from '@/components/lego_blocks/hooks/useVaultSyncBlock'
+import { describeEngineStateBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
-/** A row of the menu's top part: what it does, and the keys that do the same, so people learn them. */
-function MenuActionRowBlock({ icon: Icon, label, keys, onClick }: { icon: LucideIcon; label: string; keys?: string; onClick: () => void }) {
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
-      onClick={onClick}
-    >
-      <Icon className="mr-1.5 h-3.5 w-3.5" />
-      {label}
-      {keys && <kbd className="ml-auto font-sans text-label tabular-nums text-muted-foreground">{keys}</kbd>}
-    </Button>
-  )
-}
-
 /**
- * The shell's menu behind the top bar's ⋯ button, like a browser's: window and tab actions with
- * their shortcuts first, then vault sync, git, the AI engine and debug.
+ * The menu behind the top bar's ⋯ button: things to do, and one line saying how the sync stands.
+ * How it all stands in full is in the window "Sync status…" opens. This piece draws that too, so the
+ * startup bundle knows nothing of it.
  */
 export default function AppSyncPanelBlock({
-  aiEngineStatus,
-  debugUnreadCount,
-  gitActionRunning,
-  gitSyncToolsSupported,
-  lastGitActionSummary,
-  lastGitCommitAt,
-  lastGitPushAt,
-  lastSyncAttemptAt,
-  lastSyncSummary,
-  lastSyncedAt,
-  needsVaultSetup,
-  onNewTab,
-  onSearch,
-  openDebugPanel,
-  openGitCommitDialog,
-  runGitAction,
-  runSyncAction,
-  setAiRunsOpen,
-  setSyncPanelOpen,
-  syncActionRunning,
-  menuButtonRef,
-  syncPanelOpen,
-}: {
-  aiEngineStatus: AiEngineStatusBlock
-  debugUnreadCount: number
-  gitActionRunning: "push" | "commit" | null
-  gitSyncToolsSupported: boolean
-  lastGitActionSummary: GitActionSummary | null
-  lastGitCommitAt: number | null
-  lastGitPushAt: number | null
-  lastSyncAttemptAt: number | null
-  lastSyncSummary: SyncRunSummary | null
-  lastSyncedAt: number
-  needsVaultSetup: boolean
+  menuButtonRef, setSyncPanelOpen, onNewTab, onSearch, runSyncAction, openGitCommitDialog, runGitAction, setAiRunsOpen, openDebugPanel,
+  aiEngineNeedsAttention, debugUnreadCount, ...status
+}: AppSyncStatusBlock & {
+  menuButtonRef: RefObject<HTMLButtonElement | null>
+  setSyncPanelOpen: (open: boolean) => void
   onNewTab: () => void
   onSearch: () => void
-  openDebugPanel: () => void
+  runSyncAction: (mode: 'sync' | 'rebuild') => Promise<void>
+  /** Asks for the message first. */
   openGitCommitDialog: () => void
-  runGitAction: (mode: "commit" | "push", commitMessageInput?: string | null) => Promise<void>
-  runSyncAction: (mode: "sync" | "rebuild", options?: { source?: "topbar" | "background"; }) => Promise<void>
-  setAiRunsOpen: Dispatch<SetStateAction<boolean>>
-  setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
-  syncActionRunning: "sync" | "rebuild" | null
-  menuButtonRef: RefObject<HTMLButtonElement | null>
-  syncPanelOpen: boolean
+  runGitAction: (mode: 'commit' | 'push') => Promise<void>
+  setAiRunsOpen: (open: boolean) => void
+  openDebugPanel: () => void
+  aiEngineNeedsAttention: boolean
+  debugUnreadCount: number
 }) {
+  const [statusOpen, setStatusOpen] = useState(false)
+  // A chosen row runs, then the menu closes: for "Sync status…" that must not close the window too.
+  const toStatus = useRef(false)
+  const close = () => setSyncPanelOpen(false)
   // Shortcuts are shown only where the app gets them: a browser keeps ⌘T and ⌘N for itself.
   const mod = IS_MAC ? '⌘' : 'Ctrl+'
   const desktop = isElectron()
-  const newWindow = desktop && window.electronAPI?.newWindow ? window.electronAPI.newWindow : null
-  const run = (action: () => void) => () => { setSyncPanelOpen(false); action() }
-  return (
-    <>
-    {syncPanelOpen && (
-      <PopoverBlock
-        anchor={menuButtonRef}
-        onClose={() => setSyncPanelOpen(false)}
-        label="Menu"
-        align="end"
-        gap={8}
-        width={380}
-        layer={80}
-        className="rounded-xl !bg-card p-3 text-sm text-card-foreground"
-      >
-        <div className="space-y-1">
-          <MenuActionRowBlock icon={Plus} label="New tab" keys={desktop ? `${mod}T` : undefined} onClick={run(onNewTab)} />
-          {newWindow && <MenuActionRowBlock icon={AppWindow} label="New window" keys={`${mod}N`} onClick={run(() => { void newWindow() })} />}
-          <MenuActionRowBlock icon={APP_ICONS.search} label="Search" keys={`${mod}K`} onClick={run(onSearch)} />
-        </div>
-        <div className="my-3 h-px bg-border" />
-        <p className="text-label font-medium text-muted-foreground">Sync</p>
-        <div className="mt-3 space-y-3">
-          <div className="space-y-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup}
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-              onClick={() => { void runSyncAction('sync') }}
-            >
-              {syncActionRunning === 'sync' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              Sync Folder
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup}
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-              onClick={() => { void runSyncAction('rebuild') }}
-            >
-              {syncActionRunning === 'rebuild' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              Rebuild Index + Cache
-            </Button>
-
-            <div className="rounded-lg bg-muted/40 p-2 text-caption">
-              <p className="text-muted-foreground">Sync Folder Root</p>
-              <p className="truncate font-mono text-foreground">
-                {(() => {
-                  const root = getStoredVaultRoot() || ''
-                  if (!root) return 'Not configured'
-                  return root
-                })()}
-              </p>
-              <p className="mt-1 text-muted-foreground">
-                Last Successful Sync:{' '}
-                <span className="text-foreground">
-                  {lastSyncedAt
-                    ? new Date(lastSyncedAt * 1000).toLocaleString()
-                    : (lastSyncSummary?.result?.errors.length ?? 0) > 0
-                      ? 'No successful sync yet (latest sync had errors)'
-                      : 'No successful sync yet'}
-                </span>
-              </p>
-              <p className="text-muted-foreground">
-                Last Sync Attempt: <span className="text-foreground">{formatSyncTimestamp(lastSyncAttemptAt)}</span>
-              </p>
-              {lastSyncSummary && (
-                <>
-                  <p className="mt-1 text-muted-foreground">
-                    Last Action: <span className="text-foreground">{lastSyncSummary.mode === 'sync' ? 'Sync Folder' : 'Rebuild Index + Cache'}</span>
-                  </p>
-                  {lastSyncSummary.result ? (
-                    <>
-                      <p className="text-muted-foreground">
-                        Files: <span className="text-foreground">{lastSyncSummary.result.totalFiles}</span> · Parsed:{' '}
-                        <span className="text-foreground">{lastSyncSummary.result.parsedNodes}</span> · Errors:{' '}
-                        <span className="text-foreground">{lastSyncSummary.result.errors.length}</span>
-                      </p>
-                    </>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <div className="space-y-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup || !gitSyncToolsSupported}
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-              onClick={openGitCommitDialog}
-            >
-              {gitActionRunning === 'commit' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              Git Commit
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!syncActionRunning || !!gitActionRunning || needsVaultSetup || !gitSyncToolsSupported}
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
-              onClick={() => { void runGitAction('push') }}
-            >
-              {gitActionRunning === 'push' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              Git Push
-            </Button>
-            {!gitSyncToolsSupported && (
-              <p className="px-1 text-caption text-muted-foreground">Git only supported in Electron desktop app.</p>
-            )}
-
-            <div className="rounded-lg bg-muted/40 p-2 text-caption">
-              <p className="text-muted-foreground">
-                Last Git Commit: <span className="text-foreground">{formatSyncTimestamp(lastGitCommitAt)}</span>
-              </p>
-              <p className="text-muted-foreground">
-                Last Git Push: <span className="text-foreground">{formatSyncTimestamp(lastGitPushAt)}</span>
-              </p>
-              {lastGitActionSummary && (
-                <p className="mt-1 text-muted-foreground">
-                  Last Git Action:{' '}
-                  <span className="text-foreground">
-                    {lastGitActionSummary.mode === 'commit' ? 'Commit' : 'Push'}
-                  </span>
-                  {' · '}
-                  <span className="text-foreground">
-                    {formatSyncTimestamp(lastGitActionSummary.finishedAt)}
-                  </span>
-                  {lastGitActionSummary.message ? (
-                    <>
-                      {' · '}
-                      <span>{lastGitActionSummary.message}</span>
-                    </>
-                  ) : null}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <div className="space-y-2">
-            <p className="text-label font-medium text-muted-foreground">AI</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
-              onClick={() => {
-                setSyncPanelOpen(false)
-                setAiRunsOpen(true)
-              }}
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              AI Runs
-              {aiEngineStatus.running + aiEngineStatus.queued > 0 && (
-                <span className="ml-auto text-micro tabular-nums text-muted-foreground">
-                  {aiEngineStatus.running} ▸ {aiEngineStatus.queued}
-                </span>
-              )}
-            </Button>
-            <AiEngineStatusCardBlock status={aiEngineStatus} />
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <div className="space-y-2">
-            <p className="text-label font-medium text-muted-foreground">Developer</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted"
-              onClick={() => {
-                setSyncPanelOpen(false)
-                openDebugPanel()
-              }}
-            >
-              <Bug className="mr-1.5 h-3.5 w-3.5" />
-              Debug Console
-              {debugUnreadCount > 0 && (
-                <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive-vivid px-1 text-nano font-bold text-white">
-                  {debugUnreadCount > 99 ? '99+' : debugUnreadCount}
-                </span>
-              )}
-            </Button>
-          </div>
-
-          {(() => {
-            const syncActionError = lastSyncSummary?.error?.trim()
-            const syncEntryErrors = lastSyncSummary?.result?.errors ?? []
-            const gitError = lastGitActionSummary?.error?.trim()
-            const hasAnyError = Boolean(syncActionError || gitError || syncEntryErrors.length > 0)
-            if (!hasAnyError) return null
-
-            return (
-              <div className="rounded-md bg-destructive-vivid/10 p-2 text-micro text-destructive-strong">
-                {(syncActionError || syncEntryErrors.length > 0) && (
-                  <div>
-                    <p className="font-medium">Sync errors</p>
-                    <div className="mt-1 space-y-1">
-                      {syncActionError ? <p>{syncActionError}</p> : null}
-                      {syncEntryErrors.slice(0, 5).map((entry, idx) => (
-                        <p key={`${entry.path}-${idx}`} className="leading-tight">
-                          <span className="font-mono">{entry.path}</span>: {entry.error}
-                        </p>
-                      ))}
-                      {syncEntryErrors.length > 5 ? (
-                        <p>+{syncEntryErrors.length - 5} more sync errors</p>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-                {gitError && (
-                  <div className="mt-2">
-                    <p className="font-medium">Git errors</p>
-                    <div className="mt-1 space-y-1">
-                      <p>{gitError}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })()}
-        </div>
-      </PopoverBlock>
-    )}
-    </>
-  )
+  const newWindow = desktop ? window.electronAPI?.newWindow : undefined
+  const busy = Boolean(status.syncActionRunning || status.gitActionRunning) || status.needsVaultSetup
+  const { engine, running, queued } = status.aiEngineStatus
+  const line = appSyncStatusLineBlock(status)
+  const entries: ContextMenuEntryBlock[] = [
+    { key: 'tab', label: 'New tab', detail: desktop ? `${mod}T` : undefined, onClick: onNewTab },
+    ...(newWindow ? [{ key: 'window', label: 'New window', detail: `${mod}N`, onClick: () => { void newWindow() } }] : []),
+    { key: 'search', label: 'Search', detail: `${mod}K`, onClick: onSearch },
+    { key: 'line-1', kind: 'separator' },
+    { key: 'sync', label: 'Sync now', disabled: busy, onClick: () => { void runSyncAction('sync') } },
+    // Git runs on the computer: the web app has none, so its rows are not there to press
+    ...(status.gitSyncToolsSupported ? [
+      { key: 'commit', label: 'Git commit…', disabled: busy, onClick: openGitCommitDialog },
+      { key: 'push', label: 'Git push', disabled: busy, onClick: () => { void runGitAction('push') } },
+    ] : []),
+    { key: 'line-2', kind: 'separator' },
+    {
+      key: 'runs',
+      label: 'AI runs',
+      detail: aiEngineNeedsAttention ? describeEngineStateBlock(engine).label : running + queued > 0 ? `${running} running, ${queued} waiting` : undefined,
+      onClick: () => setAiRunsOpen(true),
+    },
+    { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
+    { key: 'line-3', kind: 'separator' },
+    { key: 'status', label: 'Sync status…', onClick: () => { toStatus.current = true; setStatusOpen(true) } },
+  ]
+  if (statusOpen) return <AppSyncStatusDialogBlock {...status} onRebuild={() => { void runSyncAction('rebuild') }} onClose={close} />
+  return <ContextMenuBlock entries={entries} note={line} position={menuButtonRef} align="end" maxShare={0.6} onClose={() => { if (!toStatus.current) close() }} />
 }

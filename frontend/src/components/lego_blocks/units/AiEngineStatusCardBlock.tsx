@@ -1,4 +1,4 @@
-// The AI section's status card in the ⋯ menu — the engine's answer to "is it
+// The AI engine's card in the Sync status window (⋯ → Sync status…) — the engine's answer to "is it
 // OK?" without opening anything. Same shape as the Sync and Git cards above it.
 
 import { cn } from '@/lib/utils'
