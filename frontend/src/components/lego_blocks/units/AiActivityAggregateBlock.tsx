@@ -36,6 +36,7 @@ import {
   AI_ACTIVITY_SET_MODE_EVENT,
   getAiActivitySetMode,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
@@ -150,6 +151,8 @@ export default function AiActivityAggregateBlock({
   filterProject = null,
   onSelectRange,
 }: AiActivityAggregateBlockProps) {
+  // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
+  const animate = useRouteActivityListenerBlock(() => {})
   const { hostRef, isDark } = useDarkModeClassBlock()
   const [setMode, setSetMode] = useState<boolean>(() => getAiActivitySetMode())
   useEffect(() => {
@@ -532,7 +535,7 @@ export default function AiActivityAggregateBlock({
                     // instead of full-saturation stroke — calmer, less busy.
                     fill={getProjectColor(s.project, isDark).fill}
                     fillOpacity={1}
-                    isAnimationActive
+                    isAnimationActive={animate.current}
                     animationDuration={450}
                     animationEasing="ease-out"
                   />
@@ -542,7 +545,7 @@ export default function AiActivityAggregateBlock({
                     dataKey={OTHER_KEY}
                     stackId="period"
                     fill={OTHER_COLOR}
-                    isAnimationActive
+                    isAnimationActive={animate.current}
                     animationDuration={450}
                     animationEasing="ease-out"
                   />

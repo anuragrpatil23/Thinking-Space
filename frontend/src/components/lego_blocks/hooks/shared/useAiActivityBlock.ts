@@ -25,6 +25,7 @@ import { registerProjectColors } from '@/components/lego_blocks/units/aiActivity
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { calendarRangeBlock } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { useTodayIsoBlock } from './useTodayIsoBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 // Local preset list — the shared DashboardRangePreset is tuned for the file
 // dashboard above and doesn't include the 6m midpoint that's useful for
 // month-over-month evolution watching.
@@ -365,16 +366,26 @@ export function useAiActivityBlock(
   // seed while the real vault load keeps running in the background — adopt the
   // fresh result silently when it lands (same array reference on no-op, so this
   // never causes churn).
+  // Behind another place (the shell keeps places mounted), the fresh result waits until the place
+  // is shown again: drawn while hidden, Home's charts animated every bar for nothing.
+  const snapshotWaitingRef = useRef(false)
+  const adoptSnapshot = useCallback(() => {
+    const snap = getCachedSnapshot()
+    if (snap) {
+      setAllSessions(snap.sessions)
+      setLoading(false)
+    }
+  }, [])
+  const shownRef = useRouteActivityListenerBlock(shown => {
+    if (shown && snapshotWaitingRef.current) { snapshotWaitingRef.current = false; adoptSnapshot() }
+  })
   useEffect(
     () =>
       subscribeAiActivitySnapshotBlock(() => {
-        const snap = getCachedSnapshot()
-        if (snap) {
-          setAllSessions(snap.sessions)
-          setLoading(false)
-        }
+        if (shownRef.current) adoptSnapshot()
+        else snapshotWaitingRef.current = true
       }),
-    [],
+    [adoptSnapshot, shownRef],
   )
 
   const earliestSessionIso = useMemo<string | null>(() => {
