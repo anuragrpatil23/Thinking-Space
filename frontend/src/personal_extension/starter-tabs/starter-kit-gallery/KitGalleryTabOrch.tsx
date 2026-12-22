@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout, Trash2 } from 'lucide-react'
+import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock,
   Button,
@@ -39,7 +39,7 @@ import {
   useTabSecretBlock,
   useTabPlaceBlock,
   useTabTaskBlock,
-  type WorkspaceNavSectionBlock,
+  type WorkspaceNavSectionBlock, APP_ICONS,
 } from '@/components/kit'
 import CompareViewBlock from './CompareViewBlock'
 import TypeViewBlock from './TypeViewBlock'
@@ -242,7 +242,7 @@ function TellView() {
             <SwitchFieldBlock label="Quiet mode" description="No reminders before 9 in the morning." checked={quiet} onChange={setQuiet} />
           </div>
           <IconButtonBlock icon={Bell} label="Remind me now" onClick={() => showTabNoticeBlock({ text: 'Reminder set' })} />
-          <IconButtonBlock icon={Trash2} label="Clear the whole history" onClick={() => setConfirming(true)} />
+          <IconButtonBlock icon={APP_ICONS.delete} label="Clear the whole history" onClick={() => setConfirming(true)} />
         </WorkspacePanelBlock>
         {confirming && (
           <ConfirmDialogBlock
@@ -281,8 +281,9 @@ function AskView() {
       </Part>
 
       <Part title="Read the web" note="fetchTabWebJsonOrch. Read a public web address. In the desktop app the main process makes the request, so sites that refuse browser pages still answer.">
-        <WorkspacePanelBlock className="flex items-center gap-3 p-4">
-          <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
+        {/* Wraps rather than squeezing the button: on a phone its label is wider than half the row. */}
+        <WorkspacePanelBlock className="flex flex-wrap items-center gap-3 p-4">
+          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
           <span className="text-body text-muted-foreground">
             {weather.error ?? (weather.result ? `${weather.result.current?.temperature_2m ?? '—'} °C right now` : 'From open-meteo.com, which needs no key.')}
           </span>
@@ -317,8 +318,8 @@ function ConnectView() {
     <Part title="A secret key" note="useTabSecretBlock, SecretFieldBlock, requestWithTabSecretOrch. A key for a service. It is kept encrypted by the desktop app, tied to one site, and put into the request by the app, never by the page.">
       <WorkspacePanelBlock className="flex flex-col gap-4 p-4">
         <SecretFieldBlock secret={key} label="Demo key (any text; it is only ever sent to httpbin.org)" />
-        <div className="flex items-center gap-3">
-          <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
           <span className="text-body text-muted-foreground">
             {call.error ?? (call.result ? (call.result.ok ? 'The site accepted the key.' : `The site answered ${call.result.status}.`) : 'Write {{secret}} where the key goes; the app fills it in.')}
           </span>

@@ -1,5 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -48,7 +48,7 @@ export default function AppGitCommitDialogBlock({
               size="sm"
               disabled={gitActionRunning === 'commit'}
             >
-              {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {gitActionRunning === 'commit' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Commit
             </Button>
           </>

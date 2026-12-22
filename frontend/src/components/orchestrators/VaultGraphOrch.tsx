@@ -1,4 +1,5 @@
 // 1) Imports
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Activity, Flame, Info, X } from 'lucide-react'
@@ -167,8 +168,24 @@ export default function VaultGraphOrch() {
     fetchData(false)
   }, [fetchData])
 
-  // Rebuild on the top-chrome universal refresh instead of a dedicated button.
-  useEffect(() => addGlobalSyncRefreshListenerBlock(() => fetchData(true)), [fetchData])
+  // Rebuild on the top-chrome universal refresh instead of a dedicated button. Hidden (kept
+  // behind another place), it waits until the graph is shown again, and then does what a visit
+  // did before places were kept.
+  const refreshWhenShownRef = useRef(false)
+  // Kept mounted behind other places: a replay stops when you leave.
+  const routeActiveRef = useRouteActivityListenerBlock(active => {
+    if (!active) { setPlaying(false); return }
+    if (refreshWhenShownRef.current) {
+      // As a fresh visit would: the cached graph while it is fresh, else read again. The same
+      // graph back keeps the drawn one (no new layout); no spinner either way.
+      refreshWhenShownRef.current = false
+      void loadVaultGraph({ force: false }).then(result => setData(prev => (prev === result ? prev : result))).catch(() => { /* keep the graph shown */ })
+    }
+  })
+  useEffect(() => addGlobalSyncRefreshListenerBlock(() => {
+    if (routeActiveRef.current) fetchData(true)
+    else refreshWhenShownRef.current = true
+  }), [fetchData, routeActiveRef])
 
   // Auto-dismiss the "no notes touched" toast a few seconds after it appears.
   useEffect(() => {
@@ -176,6 +193,7 @@ export default function VaultGraphOrch() {
     const timer = setTimeout(() => setNotice(null), 3600)
     return () => clearTimeout(timer)
   }, [notice])
+
 
   useEffect(() => {
     if (!playing || !data) return
@@ -352,7 +370,7 @@ export default function VaultGraphOrch() {
               setUnabsorbedLens(prev => !prev)
             }}
             aria-pressed={unabsorbedLens}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               unabsorbedLens
                 ? 'border-tone-orange-vivid/60 bg-tone-orange-vivid/10 text-tone-orange-vivid'
                 : 'border-border text-muted-foreground hover:text-foreground'
@@ -403,7 +421,7 @@ export default function VaultGraphOrch() {
                       ? `Add ${label} to the view`
                       : `Show only ${label}`
                 }
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-opacity ${
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-opacity ${
                   focused ? 'border-foreground/50' : 'border-border'
                 } ${shown ? 'opacity-100' : 'opacity-35'} hover:opacity-80`}
               >
@@ -429,7 +447,7 @@ export default function VaultGraphOrch() {
               })
             }
             aria-pressed={cardOpen}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               cardOpen
                 ? 'border-foreground/60 bg-foreground/10 text-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground'
@@ -487,7 +505,8 @@ export default function VaultGraphOrch() {
 
       {/* Growth timeline scrubber */}
       {data && !error && (
-        <div className="border-t border-border px-4 py-2">
+        // iPhone: the dock floats over the bottom of the page, so the scrubber sits above it.
+        <div className="border-t border-border px-4 py-2 [html[data-ltm-ios-phone=true]_&]:pb-[calc(var(--ltm-safe-bottom,0px)+4.5rem)]">
           <VaultGraphTimelineBlock
             minMs={data.minBirthMs}
             maxMs={data.maxBirthMs}

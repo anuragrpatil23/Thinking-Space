@@ -1334,7 +1334,7 @@
   }
 
   .ltm-shell-command-surface {
-    background: #ffffff;
+    background: hsl(var(--popover));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -1499,7 +1499,7 @@
     content: '';
     position: absolute;
     left: 50%;
-    top: 50%;
+    top: var(--ltm-home-ring-top, 50%); /* the glyph's middle when a name sits under it */
     width: 34px;
     height: 34px;
     transform: translate(-50%, -50%);
@@ -1526,7 +1526,7 @@
     content: '';
     position: absolute;
     left: 50%;
-    top: 50%;
+    top: var(--ltm-home-ring-top, 50%); /* the glyph's middle when a name sits under it */
     width: 34px;
     height: 34px;
     transform: translate(-50%, -50%);

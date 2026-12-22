@@ -5,9 +5,9 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
+import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import {
@@ -101,12 +101,9 @@ function groupProjectsBlock(projects: ProjectBlock[]): Array<[string, ProjectBlo
   return out
 }
 
-const FIELD_CLASS =
-  'h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:border-ring'
-const AREA_CLASS =
-  'w-full rounded-md border border-input bg-background px-2 py-2 text-sm text-foreground focus-within:border-ring'
-const MONO_AREA_CLASS =
-  'w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs text-foreground focus-within:border-ring'
+const FIELD_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'h-9 px-2')
+const AREA_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'px-2 py-2')
+const MONO_AREA_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'px-2 py-2 font-mono text-xs')
 const HINT_CLASS = 'text-caption text-muted-foreground'
 const LABEL_CLASS = 'text-caption font-medium text-muted-foreground'
 
@@ -129,7 +126,7 @@ function ProjectTextFieldBlock({ label, value, onChange, placeholder, mono, aria
       )}
       <div
         onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className={cn(FIELD_CLASS, 'flex items-center focus-within:border-ring', mono && 'font-mono text-xs')}
+        className={cn(FIELD_CLASS, 'flex items-center', mono && 'font-mono text-xs')}
       >
         <InlineEditorBlock
           ref={editorRef}
@@ -387,7 +384,8 @@ export default function ProjectsSettingsBlock() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <label className={LABEL_CLASS}>Kind of work</label>
-          <select
+          <NativeSelectBlock
+            controlSize="lg"
             value={draft.kind}
             onChange={e =>
               updateDraft(project.uuid, {
@@ -395,7 +393,7 @@ export default function ProjectsSettingsBlock() {
               })
             }
             aria-label={`Kind of work for ${project.name}`}
-            className={FIELD_CLASS}
+            className="w-full"
           >
             <option value="">Unset</option>
             {PROJECT_KINDS_BLOCK.map(kind => (
@@ -403,7 +401,7 @@ export default function ProjectsSettingsBlock() {
                 {PROJECT_KIND_META_BLOCK[kind].label}
               </option>
             ))}
-          </select>
+          </NativeSelectBlock>
           <p className={HINT_CLASS}>
             {draft.kind
               ? PROJECT_KIND_META_BLOCK[draft.kind].hint
@@ -421,11 +419,10 @@ export default function ProjectsSettingsBlock() {
         <div className="space-y-1">
           <label className={LABEL_CLASS}>Color</label>
           <div className="flex items-center gap-2">
-            <input
+            <InputBlock
               type="color"
               value={/^#[0-9a-fA-F]{6}$/.test(draft.color) ? draft.color : '#888888'}
               onChange={e => updateDraft(project.uuid, { color: e.target.value })}
-              className="h-9 w-9 shrink-0 cursor-pointer rounded-md border border-input bg-background"
               aria-label={`Color for ${project.name}`}
             />
             <ProjectTextFieldBlock
@@ -499,11 +496,6 @@ export default function ProjectsSettingsBlock() {
   return (
     <>
       {confirmDialog}
-      <SettingsSectionHeaderBlock
-        title="Projects"
-        description="What you're working on, defined once. A project's folders are how a session's working directory finds it, so the activity views, the organizer and the canvas surfaces all read the same definition instead of three different ones."
-      />
-
       {loading && (
         <SettingsGroupBlock>
           <SettingsRowBlock label="Loading projects…" />
@@ -517,7 +509,7 @@ export default function ProjectsSettingsBlock() {
       )}
 
       {grouped.map(([label, members]) => (
-        <SettingsGroupBlock key={label} heading={label}>
+        <SettingsGroupBlock key={label} heading={label} scope="everywhere">
           {members.map((project) => {
             const draft = drafts[project.uuid] ?? toDraft(project)
             const isOpen = openId === project.uuid
@@ -556,7 +548,7 @@ export default function ProjectsSettingsBlock() {
       ))}
 
       {adding ? (
-        <SettingsGroupBlock heading="Add project">
+        <SettingsGroupBlock heading="Add project" scope="everywhere">
           <SettingsRowBlock stacked className="gap-2">
             <ProjectTextFieldBlock
               value={newName}

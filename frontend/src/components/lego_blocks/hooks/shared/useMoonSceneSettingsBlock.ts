@@ -1,4 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { setMoonSceneIdleAnimationsEnabledOrch, setMoonSceneMessagesPreferenceOrch, MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
@@ -80,9 +81,8 @@ export function useMoonSceneSettingsBlock({
     try {
       const saved = await setMoonSceneMessagesPreferenceOrch(sanitized)
       setMoonSceneMessagesSaved(saved.moonSceneMessages)
-      setMoonSceneMessagesDraft(saved.moonSceneMessages)
+      // The draft stays as typed: it saves while you type, and trimming it would eat the space before the next word.
       setMoonSceneMessagesDirty(false)
-      setMessage('Moon scene messages saved.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save moon scene messages')
     } finally {
@@ -90,5 +90,15 @@ export function useMoonSceneSettingsBlock({
     }
   }
 
+  useSettingsAutoSaveBlock({
+    draft: moonSceneMessagesDraft,
+    dirty: moonSceneMessagesDirty,
+    // A message with no words yet is still being written.
+    ready: moonSceneMessagesDraft.every(entry => entry.text.trim().length > 0),
+    save: onSaveMoonSceneMessages,
+    restore: (messages) => { setMoonSceneMessagesDraft(messages); setMoonSceneMessagesDirty(true) },
+    saved: moonSceneMessagesSaved,
+    what: 'Moon messages',
+  })
   return { setMoonSceneMessagesSaved, moonSceneMessagesDraft, setMoonSceneMessagesDraft, moonSceneMessagesDirty, moonSceneIdleAnimationsEnabled, setMoonSceneIdleAnimationsEnabled, updateMoonSceneIdleAnimationsEnabled, onAddMoonSceneMessage, onUpdateMoonSceneMessage, onRemoveMoonSceneMessage, onResetMoonSceneMessages, onSaveMoonSceneMessages }
 }

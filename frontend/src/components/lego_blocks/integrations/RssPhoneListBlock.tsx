@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Bookmark, Check, Circle, ListFilter, Loader2, MoreHorizontal, RefreshCw, Star } from 'lucide-react'
+import { Bookmark, Check, Circle, ListFilter, Star } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { SwipeRowBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 import { PreviewMenuBlock } from '@/components/lego_blocks/units/ui/PreviewMenuBlock'
@@ -141,8 +142,8 @@ export default function RssPhoneListBlock(props: Props) {
       {(pull > 0 || refreshing) && (
         <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--ltm-safe-top,0px)+0.25rem)] z-30 flex justify-center" aria-hidden>
           {refreshing
-            ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            : <RefreshCw className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
+            ? <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
+            : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
       <div ref={scrollerRef} className="h-full overflow-y-auto overscroll-contain bg-background pb-[calc(env(safe-area-inset-bottom,0px)+7rem)]">
@@ -187,7 +188,7 @@ export default function RssPhoneListBlock(props: Props) {
                         leading={selecting || removal ? undefined : { key: 'read', label: story.read ? 'Unread' : 'Read', tone: 'accent', icon: story.read ? <Circle className="h-5 w-5" /> : <Check className="h-5 w-5" />, onAction: () => setRssItemsReadBlock(storyItems(story), !story.read) }}
                         trailing={selecting || removal ? [] : [
                           { key: 'save', label: item.keep ? 'Kept' : 'Keep', tone: 'warning', icon: <Bookmark className={cn('h-5 w-5', item.keep && 'fill-current')} />, onAction: () => toggleRssItemSavedBlock(item) },
-                          { key: 'more', label: 'More', tone: 'muted', icon: <MoreHorizontal className="h-5 w-5" />, onAction: () => setMenuFor(story) },
+                          { key: 'more', label: 'More', tone: 'muted', icon: <APP_ICONS.more className="h-5 w-5" />, onAction: () => setMenuFor(story) },
                         ]}
                         onLongPress={selecting || removal ? undefined : () => setMenuFor(story)}
                       >

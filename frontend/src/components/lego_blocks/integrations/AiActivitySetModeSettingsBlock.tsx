@@ -16,7 +16,7 @@ export default function AiActivitySetModeSettingsBlock() {
 
   return (
     <SettingsGroupBlock
-      heading="Set-based rhythm (experimental)"
+      heading="Set-based rhythm (experimental)" scope="everywhere"
       description={'Replaces the week rhythm on AI-Activity views with fixed 3-day "sets" anchored to the start of each month.'}
       footnote={<>The heatmap switches to a month/set layout — three rows, day-of-month numbers inside cells, no weekday labels. The aggregate chart's <em>week</em> option becomes <em>set</em>. The last set can be a 1–2 day stub when the month length isn't divisible by 3.</>}
     >

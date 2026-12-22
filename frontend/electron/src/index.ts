@@ -9,7 +9,7 @@ import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
 import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, nativeTheme, session, shell } from 'electron';
-import { printSecFilingPdfBlock } from './secFilingPdfBlock';
+import { printWebPagePdfBlock } from './lego_blocks/webPagePdfBlock';
 import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
@@ -20,7 +20,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as https from 'https';
 import { execFile, spawn } from 'child_process';
-import { createHash, createHmac, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
@@ -37,26 +37,8 @@ import {
   initializeCodexProfileBlock,
   listCodexProfilesBlock,
 } from './lego_blocks/codexProfileBlock';
-import {
-  clearWebullCredentialsBlock,
-  readWebullAccessTokenBlock,
-  readWebullCredentialStatusBlock,
-  readWebullCredentialsBlock,
-  saveWebullAccessTokenBlock,
-  saveWebullCredentialsBlock,
-  type WebullStoredAccessTokenBlock,
-} from './lego_blocks/webullCredentialStoreBlock';
-import {
-  libraryCredentialStatusBlock,
-  libraryGaleArticleBlock,
-  libraryGaleSearchBlock,
-  type LibraryGaleSearchPayload,
-} from './lego_blocks/libraryGaleBlock';
-import { libraryValueLineIssuesBlock, libraryValueLineReportBlock } from './lego_blocks/libraryValueLineBlock';
 import { registerTabServicesIpcBlock } from './lego_blocks/tabServicesIpcBlock';
-import { clearLibraryCardBlock, saveLibraryCardBlock } from './lego_blocks/librarySessionBlock';
-import { earningsCallGetBlock, earningsCallsListBlock } from './lego_blocks/earningsCallsBlock';
-import { yahooOptionsChainBlock } from './lego_blocks/yahooOptionsBlock';
+import { registerEnginesIpcBlock } from './lego_blocks/enginesIpcBlock';
 import { installReaderPagesBlock } from './lego_blocks/readerPagesBlock';
 import {
   addLinkedFolderBlock,
@@ -74,8 +56,6 @@ import {
   writeLinkedFoldersBlock,
 } from './lego_blocks/linkedFoldersBlock';
 import { githubLinkedSourceMainBlock } from './lego_blocks/githubLinkedSourceBlock';
-import { createSfresearchClusterSyncBlock } from './lego_blocks/sfresearchClusterSyncBlock';
-import { createMinervaGpuHistoryBlock } from './lego_blocks/minervaGpuHistoryBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { registerGithubThreadsIpcBlock } from './lego_blocks/githubThreadsIpcBlock';
 import { createClaudeSessionTabsBlock } from './lego_blocks/claudeSessionTabsBlock';
@@ -1104,28 +1084,9 @@ interface ElectronCapabilityInvokePayload {
   apiBaseUrl?: string;
 }
 
-interface WebullGetResponse {
+interface HttpsTextResponseBlock {
   status: number;
   body: string;
-}
-
-interface WebullSignedRequestPayload {
-  method: 'GET' | 'POST';
-  url: string;
-  version?: string;
-  accessToken?: string;
-  body?: string;
-}
-
-interface WebullSetCredentialsPayload {
-  appKey: string;
-  appSecret: string;
-}
-
-interface WebullTokenPayload {
-  token: string;
-  expires: number | null;
-  status: string | null;
 }
 
 interface CapabilityRunnerLocation {
@@ -1210,158 +1171,7 @@ async function runCapabilityRunnerViaViteNode(
   }
 }
 
-function assertAllowedWebullUrl(url: string): URL {
-  const parsed = new URL(url);
-  const host = parsed.hostname.toLowerCase();
-  const allowedHosts = new Set([
-    'api.webull.com',
-    'openapi.webull.com',
-    'us-openapi-alb.uat.webullbroker.com',
-  ]);
-  if (!allowedHosts.has(host)) {
-    throw new Error(`Unsupported Webull Webull host: ${parsed.hostname}`);
-  }
-  return parsed;
-}
-
-const WEBULL_REQUEST_MAX_REDIRECTS_BLOCK = 20;
 const GOOGLE_REQUEST_MAX_REDIRECTS_BLOCK = 10;
-
-function encodeWebullSignatureSourceBlock(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (char) => (
-    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-  ));
-}
-
-function buildWebullSignedHeadersBlock(
-  payload: WebullSignedRequestPayload,
-  credentials: { appKey: string; appSecret: string },
-): Record<string, string> {
-  const parsed = assertAllowedWebullUrl(payload.url);
-  const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const nonce = randomUUID();
-
-  const signParams = new Map<string, string>();
-  signParams.set('host', parsed.host);
-  signParams.set('x-app-key', credentials.appKey);
-  signParams.set('x-signature-algorithm', 'HMAC-SHA1');
-  signParams.set('x-signature-nonce', nonce);
-  signParams.set('x-signature-version', '1.0');
-  signParams.set('x-timestamp', timestamp);
-
-  for (const [key, value] of parsed.searchParams.entries()) {
-    const normalizedKey = key.trim().toLowerCase();
-    if (!normalizedKey) continue;
-    const normalizedValue = value.trim();
-    const existing = signParams.get(normalizedKey);
-    signParams.set(normalizedKey, existing ? `${existing}&${normalizedValue}` : normalizedValue);
-  }
-
-  const sorted = Array.from(signParams.entries())
-    .sort((a, b) => {
-      const keyCompare = a[0].localeCompare(b[0]);
-      if (keyCompare !== 0) return keyCompare;
-      return a[1].localeCompare(b[1]);
-    })
-    .map(([key, value]) => `${key}=${value}`)
-    .join('&');
-
-  let stringToSign = `${parsed.pathname}&${sorted}`;
-  if (typeof payload.body === 'string' && payload.body.length > 0) {
-    const bodyMd5UpperHex = createHash('md5').update(payload.body, 'utf8').digest('hex').toUpperCase();
-    stringToSign = `${stringToSign}&${bodyMd5UpperHex}`;
-  }
-  const encodedToSign = encodeWebullSignatureSourceBlock(stringToSign);
-  const signature = createHmac('sha1', `${credentials.appSecret}&`).update(encodedToSign, 'utf8').digest('base64');
-
-  return {
-    ...(payload.version ? { 'x-version': payload.version } : {}),
-    'x-app-key': credentials.appKey,
-    'x-timestamp': timestamp,
-    'x-signature-version': '1.0',
-    'x-signature-algorithm': 'HMAC-SHA1',
-    'x-signature-nonce': nonce,
-    'x-signature': signature,
-    'Accept-Encoding': 'gzip',
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-    ...(payload.accessToken ? { 'x-access-token': payload.accessToken } : {}),
-    'User-Agent': 'think-space-webull',
-  };
-}
-
-function requestTextOverHttps(
-  method: 'GET' | 'POST',
-  url: string,
-  headers: Record<string, string>,
-  body = '',
-  redirects = 0,
-): Promise<WebullGetResponse> {
-  return new Promise((resolve, reject) => {
-    const parsed = assertAllowedWebullUrl(url);
-    const request = https.request(
-      parsed,
-      {
-        method,
-        headers: {
-          ...headers,
-        },
-      },
-      (res) => {
-        const status = res.statusCode ?? 0;
-        const location = res.headers.location;
-
-        if ([301, 302, 303, 307, 308].includes(status) && location) {
-          if (redirects >= WEBULL_REQUEST_MAX_REDIRECTS_BLOCK) {
-            res.resume();
-            reject(new Error('Too many redirects while requesting Webull API'));
-            return;
-          }
-          const redirected = new URL(location, parsed.toString()).toString();
-          res.resume();
-          requestTextOverHttps(method, redirected, headers, body, redirects + 1).then(resolve).catch(reject);
-          return;
-        }
-
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => {
-          const rawBody = Buffer.concat(chunks);
-          const contentEncodingHeader = res.headers['content-encoding'];
-          const contentEncoding = Array.isArray(contentEncodingHeader)
-            ? (contentEncodingHeader[0] ?? '').toLowerCase()
-            : (contentEncodingHeader ?? '').toLowerCase();
-
-          let decodedBody = rawBody;
-          try {
-            if (contentEncoding.includes('gzip')) {
-              decodedBody = gunzipSync(rawBody);
-            } else if (contentEncoding.includes('deflate')) {
-              decodedBody = inflateSync(rawBody);
-            } else if (contentEncoding.includes('br')) {
-              decodedBody = brotliDecompressSync(rawBody);
-            }
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            reject(new Error(`Failed to decode Webull response body (${contentEncoding || 'unknown encoding'}): ${message}`));
-            return;
-          }
-
-          resolve({
-            status,
-            body: decodedBody.toString('utf-8'),
-          });
-        });
-      },
-    );
-
-    request.on('error', reject);
-    if (body) {
-      request.write(body);
-    }
-    request.end();
-  });
-}
 
 function assertAllowedGoogleApiUrlBlock(url: string): URL {
   const parsed = new URL(url);
@@ -1388,7 +1198,7 @@ function requestGoogleTextOverHttpsBlock(
   headers: Record<string, string>,
   body = '',
   redirects = 0,
-): Promise<WebullGetResponse> {
+): Promise<HttpsTextResponseBlock> {
   return new Promise((resolve, reject) => {
     const parsed = assertAllowedGoogleApiUrlBlock(url);
     const request = https.request(
@@ -1495,102 +1305,6 @@ ipcMain.handle('extension-runtime:invoke', async (_event, payload: ExtensionRunt
   });
 });
 
-// -- Library (Gale and Value Line through the public library's proxy) --
-// No URLs from the renderer: a search in a known publication, one article by
-// its Gale id, a ticker's Value Line issues, or one issue's report by date.
-// The card and password stay in main (librarySessionBlock.ts).
-ipcMain.handle('library:status', async () => libraryCredentialStatusBlock());
-// Settings saves or clears the card (write-only: status returns a masked hint)
-ipcMain.handle('library:saveCard', async (_event, payload: { card: unknown; pin: unknown }) => saveLibraryCardBlock(payload));
-ipcMain.handle('library:clearCard', async () => clearLibraryCardBlock());
-ipcMain.handle('library:galeSearch', async (_event, payload: LibraryGaleSearchPayload) => libraryGaleSearchBlock(payload));
-ipcMain.handle('library:galeArticle', async (_event, payload: { docId: string; db: string }) => libraryGaleArticleBlock(payload));
-ipcMain.handle('library:valueLineIssues', async (_event, payload: { ticker: string; interactive?: boolean }) => libraryValueLineIssuesBlock({ ticker: payload?.ticker, interactive: payload?.interactive === true }));
-// -- Earnings call transcripts (StockAnalysis public pages) --
-// A ticker, or a ticker and a call id from its list; main builds the URLs, on
-// stockanalysis.com only (earningsCallsBlock.ts).
-ipcMain.handle('earningsCalls:list', async (_event, payload: { ticker: string }) => earningsCallsListBlock(payload));
-ipcMain.handle('earningsCalls:get', async (_event, payload: { ticker: string; slug: string }) => earningsCallGetBlock(payload));
-// -- Option chains (Yahoo Finance) --
-// A ticker and optionally an expiry; main builds the URLs, on Yahoo's hosts
-// only, in its own in-memory session (yahooOptionsBlock.ts).
-ipcMain.handle('market:optionChain', async (_event, payload: { ticker: string; expiry?: number }) => yahooOptionsChainBlock(payload));
-ipcMain.handle('library:valueLineReport', async (_event, payload: { ticker: string; issueDate: string; interactive?: boolean }) => libraryValueLineReportBlock({ ticker: payload?.ticker, issueDate: payload?.issueDate, interactive: payload?.interactive === true }));
-
-ipcMain.handle('webull:credentials:status', async () => {
-  return readWebullCredentialStatusBlock();
-});
-
-ipcMain.handle('webull:credentials:set', async (_event, payload: WebullSetCredentialsPayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Webull Webull credentials payload must be an object.');
-  }
-  if (typeof payload.appKey !== 'string' || payload.appKey.trim().length === 0) {
-    throw new Error('Webull Webull credentials payload requires a non-empty "appKey".');
-  }
-  if (typeof payload.appSecret !== 'string' || payload.appSecret.trim().length === 0) {
-    throw new Error('Webull Webull credentials payload requires a non-empty "appSecret".');
-  }
-  return saveWebullCredentialsBlock(payload.appKey, payload.appSecret);
-});
-
-ipcMain.handle('webull:credentials:clear', async () => {
-  return clearWebullCredentialsBlock();
-});
-
-ipcMain.handle('webull:token:get', async () => {
-  return readWebullAccessTokenBlock();
-});
-
-ipcMain.handle('webull:token:set', async (_event, payload: WebullTokenPayload | null) => {
-  if (payload === null) {
-    await saveWebullAccessTokenBlock(null);
-    return;
-  }
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Webull Webull token payload must be an object or null.');
-  }
-  if (typeof payload.token !== 'string' || payload.token.trim().length === 0) {
-    throw new Error('Webull Webull token payload requires a non-empty "token".');
-  }
-  if (payload.expires !== null && (typeof payload.expires !== 'number' || !Number.isFinite(payload.expires))) {
-    throw new Error('Webull Webull token payload "expires" must be a number or null.');
-  }
-  if (payload.status !== null && typeof payload.status !== 'string') {
-    throw new Error('Webull Webull token payload "status" must be a string or null.');
-  }
-  const normalized: WebullStoredAccessTokenBlock = {
-    token: payload.token.trim(),
-    expires: payload.expires,
-    status: payload.status ? payload.status.trim() : null,
-  };
-  await saveWebullAccessTokenBlock(normalized);
-});
-
-// SDK-style signed request helper for v2 APIs (token + account_v2 parity).
-ipcMain.handle('webull:signedRequest', async (_event, payload: WebullSignedRequestPayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Webull Webull signed payload must be an object.');
-  }
-  if (typeof payload.url !== 'string' || payload.url.trim().length === 0) {
-    throw new Error('Webull Webull signed payload requires a non-empty "url".');
-  }
-  if (payload.method !== 'GET' && payload.method !== 'POST') {
-    throw new Error('Webull Webull signed payload requires method GET or POST.');
-  }
-  if (payload.body !== undefined && typeof payload.body !== 'string') {
-    throw new Error('Webull Webull signed payload body must be a string when provided.');
-  }
-  const credentials = await readWebullCredentialsBlock();
-  if (!credentials) {
-    throw new Error('Webull credentials are not configured. Open Settings > Webull and save your app key/secret.');
-  }
-
-  const headers = buildWebullSignedHeadersBlock(payload, credentials);
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  return requestTextOverHttps(payload.method, payload.url, headers, body);
-});
-
 // -- Linked folders --
 // Folders outside the vault that the user picked. Only the native picker adds
 // one; the renderer names a folder by id and never supplies a root. Code folders
@@ -1657,28 +1371,16 @@ ipcMain.handle('linkedFolders:codeRemotes', async () => {
   const remotes = await Promise.all(folders.map(folder => readLinkedFolderGitRemoteBlock(folder.path)));
   return remotes.filter((remote): remote is NonNullable<typeof remote> => remote !== null);
 });
-// The sfresearch sync (2026-12-10): fixed programs only, folders by id. See sfresearchClusterSyncBlock.ts.
-const sfresearchSync = createSfresearchClusterSyncBlock({
+// Engines: the main-process part of a personal tab, built into this copy of the app (enginesIpcBlock.ts)
+registerEnginesIpcBlock({
+  isAppWindow: window => myCapacitorApp.isAppWindow(window),
   codeFolders: async () => {
     const folders = (await readLinkedFoldersBlock(linkedFoldersFile())).filter(folder => folder.kind === 'code');
     const rows = await Promise.all(folders.map(async folder => ({ id: folder.id, path: folder.path, repo: (await readLinkedFolderGitRemoteBlock(folder.path))?.repo ?? '' })));
     return rows.filter(row => row.repo);
   },
-  token: readGithubTokenBlock,
-  childCwd: resolveChildCwdBlock,
+  githubToken: readGithubTokenBlock,
 });
-ipcMain.handle('sfresearchSync:folders', async () => sfresearchSync.folders());
-ipcMain.handle('sfresearchSync:run', async (_event, request: unknown) => sfresearchSync.run(request));
-ipcMain.handle('sfresearchSync:transcripts', async () => sfresearchSync.transcripts());
-// Minerva's GPU line (2026-12-11): one fixed public dashboard, one user's numbers kept, at most every
-// 15 minutes, only when the research sync asks. See minervaGpuHistoryBlock.ts.
-const minervaGpu = createMinervaGpuHistoryBlock({
-  dir: () => path.join(app.getPath('home'), '.thinking-space', 'minerva'),
-  fetch: (input, init) => fetch(input, init),
-  now: () => Date.now(),
-});
-ipcMain.handle('minervaGpu:sync', async (_event, user: unknown) => minervaGpu.sync(user));
-ipcMain.handle('minervaGpu:read', async (_event, user: unknown, days: unknown) => minervaGpu.read(user, days));
 // -- Linked GitHub repos: main holds the token, makes every request and applies the code-folder rules --
 ipcMain.handle('githubSource:tokenStatus', async () => githubLinkedSourceMainBlock.tokenStatus());
 ipcMain.handle('githubSource:tokenSave', async (_event, token: unknown) => { const hint = await githubLinkedSourceMainBlock.tokenSave(token); await githubThreads.forget(); return hint; });
@@ -2105,8 +1807,8 @@ ipcMain.handle('net:fetchText', async (_event, url: string, options?: { userAgen
   return fetchTextOnce(url.trim());
 });
 
-// An SEC filing printed to PDF in a shut, hidden window (secFilingPdfBlock: www.sec.gov filings only)
-ipcMain.handle('net:secFilingPdf', async (_event, url: unknown, options?: { userAgent?: string }) => printSecFilingPdfBlock(url, options?.userAgent));
+// A public web page printed to PDF in a shut, hidden window (webPagePdfBlock.ts)
+ipcMain.handle('net:webPagePdf', async (_event, url: unknown, options?: { userAgent?: string }) => printWebPagePdfBlock(url, options?.userAgent, assertPublicFetchUrlBlock));
 
 // Fetch binary bytes from an https URL — used to bypass renderer CORS for
 // resources like the parqet logo CDN that don't send Access-Control headers.

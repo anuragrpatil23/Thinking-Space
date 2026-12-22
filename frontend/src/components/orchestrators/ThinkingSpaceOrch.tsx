@@ -1075,7 +1075,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           onOpenPathForEdit={handleInlineOpenPathForEdit}
           onOpenAsNotebook={openRuledNotebookView}
           onClose={handleInlineDocumentClose}
-          showCloseButton
+          showCloseButton={!(isCapacitorNative() && isIPhoneIosSurface)} // iPhone: the dock's back closes it
           className="h-full min-h-0"
           topBarHidden={inlineDocHeaderHidden}
           besideSidebar={showInlineSidebar && !explorerCollapsed}
@@ -1083,7 +1083,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       </section>
     ))
   }, [
-    handleInlineDocumentClose,
+    handleInlineDocumentClose, isIPhoneIosSurface,
     handleInlineOpenPath,
     handleInlineOpenPathForEdit,
     openRuledNotebookView,

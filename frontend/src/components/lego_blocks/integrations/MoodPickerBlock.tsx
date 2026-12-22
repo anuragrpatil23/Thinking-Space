@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Search, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOW_WE_FEEL, type EmotionItem, type EmotionColor } from '@/data/howWeFeel'
 import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -146,7 +147,7 @@ export default function MoodPickerBlock({
         {/* The icon is positioned against the input, not the padded wrapper —
             the wrapper's uneven top/bottom padding would throw `top-1/2` off. */}
         <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
+        <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
         <InputBlock
           ref={inputRef}
           value={query}

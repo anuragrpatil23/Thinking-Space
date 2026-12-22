@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { Eraser, Highlighter, Pencil, type LucideIcon } from 'lucide-react'
+import { Eraser, Highlighter, type LucideIcon } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   PDF_MARK_PALETTE_BLOCK,
   PDF_NIB_LABELS_BLOCK,
@@ -17,7 +18,7 @@ const NIB_DOT_PX: Record<PdfNibBlock, number> = { fine: 4, medium: 6.5, bold: 9.
 const NIBS: readonly PdfNibBlock[] = ['fine', 'medium', 'bold']
 
 const TOOLS: readonly { value: PdfPenToolBlock; label: string; icon: LucideIcon }[] = [
-  { value: 'pen', label: 'Draw', icon: Pencil },
+  { value: 'pen', label: 'Draw', icon: APP_ICONS.edit },
   { value: 'highlighter', label: 'Highlight', icon: Highlighter },
   { value: 'eraser', label: 'Erase', icon: Eraser },
 ]

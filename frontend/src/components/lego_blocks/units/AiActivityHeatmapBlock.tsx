@@ -62,7 +62,7 @@ interface AiActivityHeatmapBlockProps {
    * belong to whoever owns the drill state, so they arrive as entries rather
    * than as more callbacks this block would have to reason about.
    */
-  menuEntries?: ContextMenuEntryBlock[]
+  menuEntries?: ContextMenuEntryBlock[]; /** A phone page: the plain grid's days grow to fill the width beside the weekday labels and month lines (up to 28px), big enough to tap. */ fillWidth?: boolean
 }
 
 const WEEKDAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -239,7 +239,7 @@ export default function AiActivityHeatmapBlock({
   selectedRange = null,
   onSelectRange,
   kindByProject,
-  menuEntries,
+  menuEntries, fillWidth = false,
 }: AiActivityHeatmapBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock()
   const restHatchId = useId()
@@ -912,7 +912,7 @@ export default function AiActivityHeatmapBlock({
   // mode overrides both — it has a fortnight of columns to spend the card's
   // width on instead of a year's, and the whole reason to switch layouts is
   // that the day becomes big enough to read.
-  const cellPx = stripMode ? stripCellPx : workMixMode ? WORK_MIX_CELL_PX : bigCells ? SET_CELL_PX : 12
+  const cellPx = stripMode ? stripCellPx : workMixMode ? WORK_MIX_CELL_PX : bigCells ? SET_CELL_PX : fillWidth && containerWidth > 0 && columns.length > 0 ? Math.max(12, Math.min(28, Math.floor((containerWidth - (showDayNumbers ? 0 : 32) - monthDividerCols.length * 4 + 3) / columns.length) - 3)) : 12
   const cellGap = stripMode ? stripGapPx : workMixMode ? WORK_MIX_CELL_GAP : bigCells ? SET_CELL_GAP : 3
   const step = cellPx + cellGap
   const rowsPerColumn = stripMode ? 1 : 7
@@ -1368,8 +1368,8 @@ export default function AiActivityHeatmapBlock({
               : setMode
               ? 'Numbers are day-of-month · thin lines mark 3-day set boundaries · ringed cells are today’s set'
               : calendarMode
-                ? 'Numbers are day-of-month · click a day · drag or shift-click for range · click a month label for the whole month'
-                : 'Hover for details · click a day · drag or shift-click for range · click a month label for the whole month'}
+                ? ((typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) ? 'Numbers are day-of-month · tap a day, or a month for all of it' : 'Numbers are day-of-month · click a day · drag or shift-click for range · click a month label for the whole month')
+                : (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) /* a touch screen has no hover and no shift */ ? 'Tap a day, or a month for all of it' : 'Hover for details · click a day · drag or shift-click for range · click a month label for the whole month'}
           </span>
         )}
       </div>

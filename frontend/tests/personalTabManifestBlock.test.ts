@@ -46,4 +46,30 @@ describe('personal tab discovery', () => {
     expect(tabs).toHaveLength(1)
     expect(problems[0].reason).toContain('already uses the id')
   })
+
+  it('takes the id from the file name when several tabs share one folder', () => {
+    const { tabs, problems } = collectPersonalTabsBlock({ '../own-folder/older.tab.tsx': tab('older') })
+    expect(problems).toEqual([])
+    expect(tabs.map(entry => entry.id)).toEqual(['older'])
+  })
+
+  it('takes iconText in place of an icon, and needs one of the two', () => {
+    const { tabs, problems } = collectPersonalTabsBlock({
+      '../my-tabs/text/tab.tsx': tab('text', { icon: undefined, iconText: 'f9' }),
+      '../my-tabs/long/tab.tsx': tab('long', { iconText: 'toolong' }),
+      '../my-tabs/none/tab.tsx': tab('none', { icon: undefined }),
+    })
+    expect(tabs.map(entry => entry.id)).toEqual(['text'])
+    expect(problems.map(problem => problem.reason)).toEqual([expect.stringContaining('iconText'), expect.stringContaining('icon from lucide-react')])
+  })
+
+  it('refuses a former address or a Feed address that is not one', () => {
+    const { tabs, problems } = collectPersonalTabsBlock({
+      '../my-tabs/moved/tab.tsx': tab('moved', { formerAddresses: ['/old'], feedAddress: '/tab/moved?view=feed' }),
+      '../my-tabs/bad-old/tab.tsx': tab('bad-old', { formerAddresses: ['old name'] }),
+      '../my-tabs/bad-feed/tab.tsx': tab('bad-feed', { feedAddress: '/tab/moved' }),
+    })
+    expect(tabs.map(entry => entry.id)).toEqual(['moved'])
+    expect(problems).toHaveLength(2)
+  })
 })

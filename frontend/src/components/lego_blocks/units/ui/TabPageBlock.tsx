@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -12,6 +12,7 @@ import {
   type TabNoticeBlock,
 } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 // One page of a workspace tab, in the shape F9's pages have: a large title
 // with one line under it, the page's actions on the right, then the content,
@@ -141,7 +142,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
         className="shrink-0 rounded-control p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => dismissTabNoticeBlock(notice.id)}
       >
-        <X className="h-3.5 w-3.5" />
+        <APP_ICONS.close className="h-3.5 w-3.5" />
       </button>
     </div>
   )
@@ -150,7 +151,9 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
 /** Draws the notices from `showTabNoticeBlock`. TabWorkspaceBlock includes it; a tab never adds one. */
 export function TabNoticeHostBlock() {
   const notices = useSyncExternalStore(subscribeTabNoticesBlock, getTabNoticesBlock, getTabNoticesBlock)
-  if (notices.length === 0 || typeof document === 'undefined') return null
+  // Every mounted tab has a host, and tabs stay mounted behind the others: only the tab in front draws them.
+  const shown = useRouteActivityBlock()
+  if (!shown || notices.length === 0 || typeof document === 'undefined') return null
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--ltm-safe-bottom,0px)+1.25rem)] z-[140] flex flex-col items-center gap-2 px-4 max-sm:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
       {notices.map(notice => <TabNoticeItem key={notice.id} notice={notice} />)}

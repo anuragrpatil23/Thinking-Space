@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { addWebSiteOrch, addWebSiteGroupOrch, readWebSitePreferencesOrch, removeWebSiteOrch, removeWebSiteGroupOrch, updateWebSiteOrch, updateWebSiteGroupOrch } from '@/services/orchestrators/webSiteOrch'
 import { type WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
@@ -79,12 +79,7 @@ export function SettingsWebSectionBlock() {
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="Web"
-        description="Websites available in the Web tab, optionally organised into groups. Each entry gets its own isolated login session — add the same site twice for two accounts."
-      />
-
-      <SettingsGroupBlock heading="Groups" description="Groups work like folders for your sites.">
+      <SettingsGroupBlock heading="Web card site groups" scope="everywhere" description="The sites a web card on the Home canvas can show, optionally in groups, which work like folders. Each site gets its own login session: add the same site twice for two accounts.">
         {prefs.groups.length === 0 && <SettingsRowBlock label="No groups yet." />}
         {prefs.groups.map(group => (
           editingGroupId === group.id ? (
@@ -129,24 +124,24 @@ export function SettingsWebSectionBlock() {
               className="min-w-0 flex-1"
             />
             {prefs.groups.length > 0 && (
-              <select
+              <NativeSelectBlock
                 value={newGroupParent ?? ''}
                 onChange={e => setNewGroupParent(e.target.value || null)}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
+               
                 aria-label="Parent group"
               >
                 <option value="">Root level</option>
                 {prefs.groups.map(g => (
                   <option key={g.id} value={g.id}>{g.name}</option>
                 ))}
-              </select>
+              </NativeSelectBlock>
             )}
             <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={handleAddGroup} disabled={!newGroupName.trim()}>Add</Button>
           </div>
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Sites">
+      <SettingsGroupBlock heading="Web card sites" scope="everywhere">
         {prefs.bookmarks.length === 0 && <SettingsRowBlock label="No sites yet." />}
         {prefs.bookmarks.map(bm => (
           editingSiteId === bm.id ? (
@@ -210,17 +205,17 @@ export function SettingsWebSectionBlock() {
               Add Site
             </Button>
             {prefs.groups.length > 0 && (
-              <select
+              <NativeSelectBlock
                 value={newSiteGroupId}
                 onChange={e => setNewSiteGroupId(e.target.value)}
-                className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+                className='w-full'
                 aria-label="Group for new site"
               >
                 <option value="__none__">No group</option>
                 {prefs.groups.map(g => (
                   <option key={g.id} value={g.id}>{g.name}</option>
                 ))}
-              </select>
+              </NativeSelectBlock>
             )}
           </div>
         </SettingsRowBlock>

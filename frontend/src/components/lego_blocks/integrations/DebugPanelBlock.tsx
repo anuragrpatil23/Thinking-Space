@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Trash2, Copy, Check, ChevronDown, ChevronRight, AlertCircle, AlertTriangle, Info, Bug, Cpu } from 'lucide-react'
+import { X, Check, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   readReadingTraceBlock,
   readReadingLiveStateBlock,
@@ -60,21 +61,21 @@ interface DebugHostPerformanceSnapshotBlock {
 }
 
 const LEVEL_CONFIG: Record<DebugLogLevel, {
-  icon: typeof AlertCircle
+  icon: typeof APP_ICONS.error
   badge: string
   text: string
   rail: string
   bg: string
 }> = {
   error: {
-    icon: AlertCircle,
+    icon: APP_ICONS.error,
     badge: 'bg-destructive-vivid/15 text-destructive-strong border-destructive-vivid/30',
     text: 'text-destructive',
     rail: 'bg-destructive-vivid',
     bg: 'hover:bg-destructive-vivid/[0.04]',
   },
   warn: {
-    icon: AlertTriangle,
+    icon: APP_ICONS.warning,
     badge: 'bg-warning-vivid/15 text-warning-strong border-warning-vivid/30',
     text: 'text-warning',
     rail: 'bg-warning-vivid',
@@ -200,7 +201,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
           aria-label="Copy entry"
           className="mt-0.5 shrink-0 rounded-md p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-muted/60 hover:text-foreground group-hover:opacity-100"
         >
-          {copied ? <Check className="h-3 w-3 text-success-vivid" /> : <Copy className="h-3 w-3" />}
+          {copied ? <Check className="h-3 w-3 text-success-vivid" /> : <APP_ICONS.copy className="h-3 w-3" />}
         </button>
       </div>
     </div>
@@ -400,7 +401,7 @@ function FrameRecorderSection() {
           onChange={e => setLabel(e.target.value)}
           placeholder="what are you doing?"
           disabled={recording}
-          className="min-w-0 flex-1 px-2 py-1 text-caption"
+          className="h-7 min-w-0 flex-1 px-2 py-1 text-caption"
         />
         <button
           type="button"
@@ -717,7 +718,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 aria-label="Copy visible entries"
                 className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {copiedAll ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedAll ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
@@ -727,7 +728,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
                 aria-label="Clear all entries"
                 className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <APP_ICONS.delete className="h-3.5 w-3.5" />
               </button>
             </>
           )}

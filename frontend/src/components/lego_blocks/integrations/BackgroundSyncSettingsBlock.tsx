@@ -7,7 +7,7 @@ import { isBackgroundSyncOnBlock, setBackgroundSyncOnBlock } from '@/services/le
 export default function BackgroundSyncSettingsBlock({ id, label }: { id: string; label: string }) {
   const [on, setOn] = useState(() => isBackgroundSyncOnBlock(id))
   return (
-    <SettingsGroupBlock heading="Sync">
+    <SettingsGroupBlock heading="Sync" scope="device">
       <SettingsRowBlock
         as="label"
         label="Sync in the background"

@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld('CapacitorCustomPlatform', {
   plugins: {},
 });
 
+// The same shape as engineTypesBlock.ts's; this file imports nothing but electron
+interface EngineInfoBlock { id: string; label: string; does: string; on: boolean }
+let engines: EngineInfoBlock[] | null = null
+
 interface ElectronWindowContextBlock {
   browserWindowId: number | null
   sessionId: string
@@ -504,13 +508,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => { ipcRenderer.removeListener('linkedFolders:codeChanged', listener); };
   },
   linkedFoldersCodeRemotes: () => ipcRenderer.invoke('linkedFolders:codeRemotes'),
-  // The sfresearch sync: fixed programs in main, linked folders named by id (sfresearchClusterSyncBlock.ts)
-  sfresearchSyncFolders: () => ipcRenderer.invoke('sfresearchSync:folders'),
-  sfresearchSyncRun: (request: { op: string; folder?: string; runFolder?: string }) => ipcRenderer.invoke('sfresearchSync:run', request),
-  sfresearchSyncTranscripts: () => ipcRenderer.invoke('sfresearchSync:transcripts'),
-  // Minerva's GPU line: main asks one fixed dashboard and keeps only the named user's numbers (minervaGpuHistoryBlock.ts)
-  minervaGpuSync: (user: string) => ipcRenderer.invoke('minervaGpu:sync', user),
-  minervaGpuRead: (user: string, days: number) => ipcRenderer.invoke('minervaGpu:read', user, days),
   // Linked GitHub repos: main holds the token and makes every request; a repo is { owner, repo, branch }, never a URL
   githubSourceTokenStatus: () => ipcRenderer.invoke('githubSource:tokenStatus'),
   githubSourceTokenSave: (token: string) => ipcRenderer.invoke('githubSource:tokenSave', token),
@@ -561,7 +558,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists. */
   runAfterDailyPassHook: () => ipcRenderer.invoke('hooks:afterDailyPass') as Promise<{ ran: boolean; code: number | null; output: string }>,
   fetchText: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchText', url, options) as Promise<{ status: number; body: string }>,
-  secFilingPdf: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:secFilingPdf', url, options) as Promise<{ bytesBase64: string }>,
+  webPagePdf: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:webPagePdf', url, options) as Promise<{ bytesBase64: string }>,
+  // Engines: a personal tab's main-process part, named by id and call (enginesIpcBlock.ts). The list is
+  // kept here because pages ask for it while drawing.
+  enginesList: () => {
+    if (!engines?.length) engines = ipcRenderer.sendSync('engine:listSync') as EngineInfoBlock[];
+    return engines;
+  },
+  engineTurnOn: async (id: string) => engines = await ipcRenderer.invoke('engine:turnOn', id) as EngineInfoBlock[],
+  engineTurnOff: async (id: string) => engines = await ipcRenderer.invoke('engine:turnOff', id) as EngineInfoBlock[],
+  engineCall: (id: string, name: string, payload?: unknown) => ipcRenderer.invoke('engine:call', id, name, payload) as Promise<unknown>,
   fetchBytes: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchBytes', url, options) as Promise<{ status: number; bytesBase64: string; contentType: string | null }>,
   googleOauthRequest: (payload: {
     method: 'GET' | 'POST' | 'PUT'
@@ -714,45 +720,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     accountId?: string,
     model?: string,
   ) => ipcRenderer.invoke('ai:chat:codex', messages, accessToken, accountId, model),
-
-  // Webull / Webull bridge (main-process network to bypass renderer CORS limits)
-  webullSignedRequest: (payload: {
-    method: 'GET' | 'POST'
-    url: string
-    version?: string
-    accessToken?: string
-    body?: string
-  }) => ipcRenderer.invoke('webull:signedRequest', payload),
-  // Library full text (Gale): the renderer names a publication or a document id, never a URL
-  libraryStatus: () => ipcRenderer.invoke('library:status'),
-  librarySaveCard: (payload: { card: string; pin: string }) => ipcRenderer.invoke('library:saveCard', payload),
-  libraryClearCard: () => ipcRenderer.invoke('library:clearCard'),
-  libraryGaleSearch: (payload: { publication: string; words: string[]; day: string; db: string; windowDays: number }) =>
-    ipcRenderer.invoke('library:galeSearch', payload),
-  libraryGaleArticle: (payload: { docId: string; db: string }) =>
-    ipcRenderer.invoke('library:galeArticle', payload),
-  libraryValueLineIssues: (payload: { ticker: string; interactive?: boolean }) =>
-    ipcRenderer.invoke('library:valueLineIssues', payload),
-  earningsCallsList: (payload: { ticker: string }) => ipcRenderer.invoke('earningsCalls:list', payload),
-  marketOptionChain: (payload: { ticker: string; expiry?: number }) => ipcRenderer.invoke('market:optionChain', payload),
-  earningsCallGet: (payload: { ticker: string; slug: string }) => ipcRenderer.invoke('earningsCalls:get', payload),
-  libraryValueLineReport: (payload: { ticker: string; issueDate: string; interactive?: boolean }) =>
-    ipcRenderer.invoke('library:valueLineReport', payload),
-  webullCredentialStatus: () =>
-    ipcRenderer.invoke('webull:credentials:status'),
-  webullCredentialSet: (payload: {
-    appKey: string
-    appSecret: string
-  }) => ipcRenderer.invoke('webull:credentials:set', payload),
-  webullCredentialClear: () =>
-    ipcRenderer.invoke('webull:credentials:clear'),
-  webullTokenGet: () =>
-    ipcRenderer.invoke('webull:token:get'),
-  webullTokenSet: (payload: {
-    token: string
-    expires: number | null
-    status: string | null
-  } | null) => ipcRenderer.invoke('webull:token:set', payload),
 
   // Intelligence subsystem sidecar cache — one file per (taskId, cacheKey)
   // under ~/.thinking-space/intelligence-cache/.

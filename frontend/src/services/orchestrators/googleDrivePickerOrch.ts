@@ -1,4 +1,4 @@
-import { getGoogleDriveAccessTokenOrch } from '@/services/orchestrators/googleDriveAuthOrch'
+import { getGoogleDriveAccessTokenOrch, writeGoogleDriveAccountEmailOrch } from '@/services/orchestrators/googleDriveAuthOrch'
 
 export interface GoogleDriveFilePickerItemOrch {
   id: string
@@ -88,6 +88,22 @@ export async function listGoogleDriveFilesByMimeOrch(input: {
       mimeType: item.mimeType!,
       ...(typeof item.webViewLink === 'string' ? { webViewLink: item.webViewLink } : {}),
     }))
+}
+
+/** Asks Drive which account it is connected with and keeps only the email, on this device. */
+export async function rememberGoogleDriveAccountEmailOrch(): Promise<string | null> {
+  const accessToken = await getGoogleDriveAccessTokenOrch()
+  if (!accessToken) return null
+  const response = await requestGoogleDriveTextBlock({
+    method: 'GET',
+    url: 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+    accessToken,
+  })
+  if (response.status < 200 || response.status >= 300) return null
+  const email = safeParseJsonBlock<{ user?: { emailAddress?: unknown } }>(response.body)?.user?.emailAddress
+  const kept = typeof email === 'string' && email.includes('@') ? email : null
+  writeGoogleDriveAccountEmailOrch(kept)
+  return kept
 }
 
 async function requestGoogleDriveTextBlock(input: {

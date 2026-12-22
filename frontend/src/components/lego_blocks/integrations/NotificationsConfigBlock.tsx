@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { Bell, Loader2 } from 'lucide-react'
+import { Bell } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
@@ -128,7 +129,7 @@ export default function NotificationsConfigBlock() {
           Notify on success
         </label>
         <Button size="sm" variant="ghost" onClick={handleTest} disabled={busy || !cfg.ntfy.topic} className="ml-auto">
-          {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+          {busy ? <APP_ICONS.loading className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
           Send test
         </Button>
       </div>

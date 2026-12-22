@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   createSectionOrch,
   deleteSectionOrch,
@@ -81,7 +83,7 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
     <div className="mb-4 rounded-lg border border-border/60 bg-muted/20 p-3">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">Sections</h3>
-        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground/60" />}
+        {loading && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground/60" />}
       </div>
 
       {error && <p className="mb-2 text-caption text-destructive">{error}</p>}
@@ -138,7 +140,7 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
                 className="shrink-0 rounded p-1 text-muted-foreground/50 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:text-muted-foreground/50"
                 aria-label="Delete section"
               >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <APP_ICONS.delete className="h-3.5 w-3.5" />}
               </button>
             </li>
           )
@@ -148,25 +150,16 @@ export default function OrganizerSectionManagerBlock({ projectId, onChanged }: P
         )}
       </ul>
 
-      <div className="mt-2 flex items-center gap-1.5 border-t border-border/50 pt-2">
-        <InlineEditorBlock
+      <div className="mt-2 border-t border-border/50 pt-2">
+        <FieldActionBlock
           value={newTitle}
           onChange={setNewTitle}
-          onCommit={add}
+          onAction={add}
+          actionLabel="Add"
+          busy={busyKey === '__new__'}
           placeholder="New section…"
           ariaLabel="New section"
-          markdown={false}
-          className="min-w-0 flex-1 overflow-hidden rounded-md border border-input bg-background px-2 py-1 text-sm focus-within:border-ring"
         />
-        <button
-          type="button"
-          onClick={add}
-          disabled={!newTitle.trim() || busyKey === '__new__'}
-          className="inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
-        >
-          {busyKey === '__new__' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
-          Add
-        </button>
       </div>
     </div>
   )

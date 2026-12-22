@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
@@ -196,7 +196,7 @@ export default function AppTabsBlock({
                           className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                           aria-label={`Close ${tab.label} tab`}
                         >
-                          <X className="h-3 w-3" />
+                          <APP_ICONS.close className="h-3 w-3" />
                         </button>
                       )}
                     </div>
@@ -222,7 +222,7 @@ export default function AppTabsBlock({
             aria-label="Create new app tab"
             title="New tab"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <APP_ICONS.add className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>

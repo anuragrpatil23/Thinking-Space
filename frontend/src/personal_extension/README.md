@@ -4,7 +4,7 @@ Code that is for one person, kept apart from the shared product folders. Three t
 
 | Folder | What it is | Who owns it |
 |---|---|---|
-| `thinkingspace-personal/` | the app owner's own part: their F9 tab (a market workspace, the `/webull` route), si-research, Textbooks, and their personal tabs in its `tabs/` | its own private repository, cloned here; ignored by this one |
+| `thinkingspace-personal/` | the app owner's own part: their F9 tab (a market workspace), si-research, Textbooks, and their personal tabs in its `tabs/` | its own private repository, cloned here; ignored by this one |
 | `starter-tabs/` | sample **personal tabs**: working tabs to copy from; shown only when Settings → Developer → "Show sample tabs" is on | this repository |
 | `my-tabs/` | a person's own **personal tabs** | their own repository, cloned here; ignored by this one |
 
@@ -21,7 +21,8 @@ private repository, and one is enough. The rules are the same, and `npm run tabs
 
 Public code reaches `thinkingspace-personal/` only through
 `frontend/src/components/lego_blocks/units/privateFolderBlock.ts`, which looks each entry file up on
-disk (`import.meta.glob`), and a few lookups by the end of a file's name (`*.feedFolder.ts`,
+disk (`import.meta.glob`), through `personalTabsBlock.ts` (its tabs: `tabs/<id>/tab.tsx`, and `<id>.tab.tsx` for
+a tab older than the kit), and a few lookups by the end of a file's name (`*.feedFolder.ts`,
 `*.rssItemAnnotations.ts`, …). When the folder is absent the lookups find nothing and those
 views are simply left out, so the app starts without it.
 `frontend/tests/privateFolderSeam.test.ts` checks this. **Never import from `thinkingspace-personal/`

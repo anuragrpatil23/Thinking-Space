@@ -1,9 +1,9 @@
 import { app, net } from 'electron';
 import path from 'path';
-import { createGithubRepoSourceBlock, parseGithubLinkedReposBlock, type GithubLinkedRepoBlock } from './githubRepoSourceCoreBlock';
+import { checkGithubTokenBlock, createGithubRepoSourceBlock, parseGithubLinkedReposBlock, type GithubLinkedRepoBlock } from './githubRepoSourceCoreBlock';
 import { createGithubSourceDiskStoreBlock } from './githubSourceDiskStoreBlock';
 import { githubFolderIdBlock, parseGithubRepoBlock } from './githubRepoTreeBlock';
-import { clearGithubTokenBlock, githubTokenHintBlock, readGithubTokenBlock, saveGithubTokenBlock } from './githubTokenStoreBlock';
+import { clearGithubTokenBlock, githubTokenHintBlock, isGithubTokenShapeBlock, readGithubTokenBlock, saveGithubTokenBlock } from './githubTokenStoreBlock';
 
 // The desktop's reader for linked GitHub repos. Main is the trust boundary
 // here as everywhere: it holds the token, makes every request, applies the
@@ -56,8 +56,12 @@ export const githubLinkedSourceMainBlock = {
     await ready();
     return githubTokenHintBlock(token ?? null);
   },
+  /** Keeps a new token only after GitHub accepts it; a refused one leaves the saved token as it was. */
   async tokenSave(input: unknown) {
-    await saveGithubTokenBlock(input);
+    const typed = typeof input === 'string' ? input.trim() : input;
+    if (!isGithubTokenShapeBlock(typed)) throw new Error('That does not look like a GitHub token.');
+    await checkGithubTokenBlock((url, init) => net.fetch(url, init) as unknown as Promise<Response>, typed, [...known.values()][0] ?? null);
+    await saveGithubTokenBlock(typed);
     token = await readGithubTokenBlock();
     return githubTokenHintBlock(token);
   },

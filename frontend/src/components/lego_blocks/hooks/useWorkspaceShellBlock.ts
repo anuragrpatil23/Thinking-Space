@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
@@ -47,7 +48,7 @@ export function useWorkspaceShellBlock({
   collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
   hasSidebar = true,
-  active = true,
+  active: activeProp,
   pageWhenAddressHas,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
@@ -68,9 +69,12 @@ export function useWorkspaceShellBlock({
   active?: boolean
   /** On the iPhone, an address that names this (F9's `subtab`) when the tab
    *  first opens shows the page it names, not the list: a cold start on
-   *  `/webull?subtab=feed` is the Feed. Later visits pass `show=page`. */
+   *  `/tab/f9?subtab=feed` (F9) is the Feed. Later visits pass `show=page`. */
   pageWhenAddressHas?: string
 }): WorkspaceShellStateBlock {
+  // A tab kept loaded behind another one (keepMounted) is told so by the shell.
+  const inFront = useRouteActivityBlock()
+  const active = activeProp ?? inFront
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const isIPhoneIosSurface = isIos && layout.mode === 'phone'
@@ -83,8 +87,14 @@ export function useWorkspaceShellBlock({
     onBack: () => setPhonePickedItem(false),
   })
   const select = useCallback((change: () => void) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
+    if (!isIPhoneIosSurface) {
       change()
+      return
+    }
+    // The phone layout without the native shell (the dev server's iPhone look): no native stack to push.
+    if (!isCapacitorNative()) {
+      change()
+      setPhonePickedItem(true)
       return
     }
     void (async () => {
@@ -137,9 +147,9 @@ export function useWorkspaceShellBlock({
     chrome.dispatchState({ enabled: buttonEnabled, collapsed: buttonEnabled && collapsed, label })
   }, [active, buttonEnabled, chrome, collapsed, label])
   useEffect(() => {
-    if (!releaseChromeOnUnmount) return
+    if (!releaseChromeOnUnmount || !active) return
     return () => chrome.dispatchState({ enabled: false, collapsed: false, label })
-  }, [chrome, label, releaseChromeOnUnmount])
+  }, [active, chrome, label, releaseChromeOnUnmount])
 
   useEffect(() => {
     if (!active) return

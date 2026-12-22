@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 import type { PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { ensureTabFolderGrantsOrch } from '@/services/orchestrators/tabFolderGrantsOrch'
@@ -52,8 +53,9 @@ export class PersonalTabBoundary extends Component<{ label: string; children: Re
 
 export default function PersonalTabHostBlock({ tab }: { tab: PersonalTabManifestBlock }) {
   const Page = pageOf(tab)
+  const label = usePersonalTabNameBlock(tab.id, tab.label)
   return (
-    <PersonalTabBoundary key={tab.id} label={tab.label}>
+    <PersonalTabBoundary key={tab.id} label={label}>
       <Suspense fallback={<div className="mx-auto w-full max-w-[880px] px-6 py-10"><LoadingStateBlock /></div>}>
         <Page />
       </Suspense>

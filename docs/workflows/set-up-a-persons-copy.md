@@ -127,6 +127,7 @@ upstream/main`. If a conflict is beyond clean resolution, explain the tradeoff i
 (keep their change vs. take the official one) rather than silently choosing.
 
 **Step 6 — changing the app for everyone.** Only when the person asks for a change to the app
-itself (not a tab of theirs): `gh repo fork anuragrpatil23/Thinking-Space --remote` in the clone
+itself (not a tab of theirs; for a piece their tab made that others could use, follow
+[request-a-kit-piece.md](request-a-kit-piece.md)): `gh repo fork anuragrpatil23/Thinking-Space --remote` in the clone
 (origin becomes their fork, upstream the official repository), make the change on a branch, and
 open a pull request. Say plainly that it changes the app for everyone and the maintainer reviews it.

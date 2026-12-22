@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Maximize2, Save, Settings2, X } from 'lucide-react'
+import { Save, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
@@ -62,7 +63,7 @@ export default function MarkdownMindmapPanelBlock({
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
               Building mindmap preview...
             </div>
           }
@@ -75,7 +76,7 @@ export default function MarkdownMindmapPanelBlock({
       )}
       {mindmapLoading && (
         <div className={`absolute inset-0 flex items-center justify-center text-xs text-muted-foreground ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
           Building mindmap preview...
         </div>
       )}
@@ -211,7 +212,7 @@ export default function MarkdownMindmapPanelBlock({
             onClick={() => setMindmapSettingsOpen(prev => !prev)}
             className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
           >
-            <Settings2 className="h-3.5 w-3.5" />
+            <APP_ICONS.options className="h-3.5 w-3.5" />
             {mindmapSettingsOpen ? 'Hide settings' : 'Show settings'}
           </button>
           <InlineEditorBlock
@@ -230,7 +231,7 @@ export default function MarkdownMindmapPanelBlock({
           >
             {mindmapSaving ? (
               <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
                 Saving...
               </>
             ) : (
@@ -406,7 +407,7 @@ export default function MarkdownMindmapPanelBlock({
             disabled={!mindmapPreview && !mindmapLoading}
             className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Maximize2 className="h-3.5 w-3.5" />
+            <APP_ICONS.expand className="h-3.5 w-3.5" />
             Pop out
           </button>
         </div>

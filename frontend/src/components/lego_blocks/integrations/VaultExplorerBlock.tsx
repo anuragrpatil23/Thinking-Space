@@ -3,7 +3,7 @@ import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFold
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
-import ExcalidrawIcon from '@/components/lego_blocks/units/ExcalidrawIconBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   Captions,
   ChevronRight,
@@ -11,9 +11,7 @@ import {
   FolderPlus,
   Info,
   Link,
-  Loader2,
   Plus,
-  Search,
 } from 'lucide-react'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
@@ -221,7 +219,7 @@ export interface VaultExplorerHandle {
 }
 
 function getFileIcon(name: string) {
-  return isExcalidrawPathBlock(name.toLowerCase()) ? ExcalidrawIcon : explorerBaseFileIconBlock(name)
+  return isExcalidrawPathBlock(name.toLowerCase()) ? APP_ICONS.drawing : explorerBaseFileIconBlock(name)
 }
 
 
@@ -1356,7 +1354,7 @@ function VaultExplorerBlockInner({
                     className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
                   />
                 )}
-                {folderNode.loading && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                {folderNode.loading && <APP_ICONS.loading className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
               </span>
             </button>,
           )
@@ -1385,7 +1383,7 @@ function VaultExplorerBlockInner({
                 className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground"
                 style={{ paddingLeft: `${26 + depth * 14}px` }}
               >
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 Loading...
               </div>,
             )
@@ -1635,7 +1633,7 @@ function VaultExplorerBlockInner({
     if (rootNode.loading && !rootNode.loaded) {
       return (
         <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
           Loading vault...
         </div>
       )
@@ -1644,7 +1642,7 @@ function VaultExplorerBlockInner({
     if (filterActive && !searchRanking) {
       return (
         <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
           Searching…
         </div>
       )
@@ -1822,7 +1820,7 @@ function VaultExplorerBlockInner({
                       calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
                     )}
                   >
-                    <Search className="h-4 w-4" />
+                    <APP_ICONS.search className="h-4 w-4" />
                   </button>
                 )}
                 {toolbarActionsSlot}
@@ -1935,7 +1933,7 @@ function VaultExplorerBlockInner({
               <TooltipProvider delayDuration={200}>
                 {(viewMode === 'compact' || collapseSearchToButton) && (
                   <ToolbarBtn
-                    icon={Search}
+                    icon={APP_ICONS.search}
                     label="Filter files"
                     active={compactSearchOpen || !!query}
                     onClick={() => setCompactSearchOpen(prev => {
@@ -1964,7 +1962,7 @@ function VaultExplorerBlockInner({
                   onClick={() => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) }}
                 />
                 <ToolbarBtn
-                  icon={ExcalidrawIcon}
+                  icon={APP_ICONS.drawing}
                   label="New Drawing"
                   disabled={!onCreateDrawing}
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
@@ -2033,7 +2031,7 @@ function VaultExplorerBlockInner({
           <div className="mt-1.5 min-h-[24px] rounded-md border border-border/60 bg-muted/40 px-2 py-1.5">
             {infoPanelLoading ? (
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 <span>Loading tags…</span>
               </div>
             ) : (

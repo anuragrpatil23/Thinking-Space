@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
-import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { organizerSectionColorBlock } from '@/components/lego_blocks/units/OrganizerRowShellBlock'
 
 // The last line of a section: how a new record gets written.
@@ -37,7 +39,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
   const [description, setDescription] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const descriptionRef = useRef<InlineEditorBlockHandle>(null)
+  const descriptionRef = useRef<ComposerBlockHandle>(null)
 
   const close = () => {
     setOpen(false)
@@ -105,14 +107,14 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
         {/* Enter stays a newline here — a description is prose. ⌘↵ saves,
             which is the one shortcut worth teaching in a two-field form. It
             grows to fit rather than scrolling inside a slot. */}
-        <InlineEditorBlock
+        <ComposerBlock
           ref={descriptionRef}
+          variant="quiet"
           value={description}
           onChange={setDescription}
-          onCommit={() => { void submit() }}
+          onSend={() => { void submit() }}
+          sendsEmpty
           onCancel={close}
-          multiline
-          submitOn="mod-enter"
           placeholder="Description"
           ariaLabel="Description"
           disabled={saving}
@@ -138,7 +140,7 @@ export default function OrganizerTaskComposerBlock({ colorIndex, sectionTitle, o
               disabled={saving || !title.trim()}
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:opacity-30"
             >
-              {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+              {saving && <APP_ICONS.loading className="h-3 w-3 animate-spin" />}
               Add
             </button>
           </div>

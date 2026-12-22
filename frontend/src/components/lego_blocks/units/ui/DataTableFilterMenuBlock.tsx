@@ -4,6 +4,7 @@ import { ArrowDownAZ, ArrowUpAZ } from 'lucide-react'
 import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import type { TableFilterChoiceBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { cn } from '@/lib/utils'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * The menu a table's heading opens to filter by that column, as Excel's
@@ -45,18 +46,20 @@ export default function DataTableFilterMenuBlock({
     return find ? choices.filter(choice => named(choice.value).toLowerCase().includes(find)) : choices
   }, [choices, words]) // eslint-disable-line react-hooks/exhaustive-deps -- `named` follows `label`, given once per open
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       if (!(event.target instanceof Node) || !menuRef.current?.contains(event.target)) onClose()
     }
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }
+    const onKeyDown = (event: KeyboardEvent) => { if (!shownRef.current) return; if (event.key === 'Escape') { event.stopPropagation(); onClose() } }
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown, true)
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [onClose])
+  }, [onClose, shownRef])
 
   // Kept inside the window: moved left, or above the heading, when there is no room.
   useLayoutEffect(() => {

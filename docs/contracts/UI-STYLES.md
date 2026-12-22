@@ -108,10 +108,14 @@ ring, all the way round (`FOCUS_RING_CLASS_BLOCK`).
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
 
-**Palette files.** Three files are many colours on purpose, and the check skips
+**Palette files.** Five files are many colours on purpose, and the check skips
 their colours (not their sizes or shadows): `tagBlock.ts` (tag colours, hashed
-from the name), `chipColorBlock.ts` (chip colours) and `boardPaletteBlock.ts`
-(the canvas boards' fills, sampled from Freeform). A palette file is plain data
+from the name), `chipColorBlock.ts` (chip colours), `boardPaletteBlock.ts`
+(the canvas boards' fills, sampled from Freeform),
+`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the small picture of
+each theme, which shows a theme that is not on screen, and the selection colours) and
+`connectionMarkPaletteBlock.ts` (Settings ▸ Connections: each service's mark in its
+own colours, so Claude, OpenAI, GitHub and Google are told apart at a glance). A palette file is plain data
 in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's
 series or a project's colour is not a palette file.
@@ -174,6 +178,23 @@ Reading text is `text-body` or `text-reading` (13 to 14px). Below 12px only for 
 true detail: a digit in a circle, an axis, a badge. A label is in sentence case, never
 in capitals: capitals made every small label on a page as loud as the next. Numbers
 that stand under each other, or that change, are `tabular-nums`.
+
+## Icons: one for each meaning
+
+A thing the app names (a place, a kind of thing, a common action) has one icon, kept in
+the icon store, `frontend/src/components/lego_blocks/units/ui/appIconsBlock.ts`: Thinking
+Space is the compass in the rail, in ⌘K and in Settings; delete is the bin everywhere;
+back is the left chevron (Apple's HIG). Draw it as `APP_ICONS.<meaning>` (`import * as
+APP_ICONS` in the app, `APP_ICONS` from the kit in a personal tab), never by importing
+the same glyph again, and change it only in the store. Each meaning's note says when to
+use it (`appIconNotesBlock.ts`).
+
+It is not a fence. For a meaning the store does not have, import any lucide icon or draw
+your own (24 box, 2 wide, round ends, `currentColor`). When the meaning is likely to be
+shared, add it to the store in one line and give it a note. The store holds only
+re-exports, so it adds nothing to startup; do not turn it into an object.
+`frontend/tests/appIcons.test.ts` fails when a place in the store is listed with another
+icon, or when two meanings share one icon without a note saying why.
 
 ## The check
 

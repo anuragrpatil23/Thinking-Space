@@ -1,4 +1,5 @@
-import { Move, Copy, Trash2, Droplet, ArrowUpRight, RefreshCw, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
+import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOME_CANVAS_PATH } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { useEffect, useState } from 'react'
 import type {
@@ -363,7 +364,7 @@ export default function CanvasTileToolbarBlock({
               </button>
             )
           })}
-          <InputBlock bare
+          <InputBlock
             type="number"
             min={6}
             max={96}
@@ -390,27 +391,13 @@ export default function CanvasTileToolbarBlock({
               onSetFontSize(tile.id, clamped)
             }}
             title="Custom size in px (6–96)"
+            controlSize="sm"
+            className="ml-0.5 h-[26px] w-11 rounded-sm px-1.5 text-center text-caption tabular-nums"
+            // The canvas's own colours (its toolbar can differ from the page); the frame, hover and focus are the shared field's.
             style={{
-              width: 44,
-              height: 26,
-              marginLeft: 2,
-              padding: '0 6px',
-              borderRadius: 6,
-              border: `1px solid ${theme.toolbarBorder}`,
-              background:
-                typeof activeFontSize === 'number'
-                  ? theme.toolbarHighlight
-                  : 'transparent',
-              color:
-                typeof activeFontSize === 'number'
-                  ? theme.tileText
-                  : theme.toolbarTextMuted,
-              fontSize: 11,
-              fontFamily: 'inherit',
-              outline: 'none',
-              textAlign: 'center',
-              // hide native spinner (cleaner look in a chip toolbar)
-              MozAppearance: 'textfield',
+              borderColor: theme.toolbarBorder,
+              background: typeof activeFontSize === 'number' ? theme.toolbarHighlight : 'transparent',
+              color: typeof activeFontSize === 'number' ? theme.tileText : theme.toolbarTextMuted,
             }}
           />
         </>
@@ -450,7 +437,7 @@ export default function CanvasTileToolbarBlock({
           onClick={() => onRefreshWidget(tile.id)}
           title="Refresh widget now"
         >
-          <RefreshCw size={ICON_SIZE} />
+          <APP_ICONS.refresh size={ICON_SIZE} />
         </button>
       )}
       {isWidget && onSetWidgetRefreshSec && (
@@ -597,14 +584,14 @@ export default function CanvasTileToolbarBlock({
         onClick={() => onDuplicate(tile.id)}
         title="Duplicate"
       >
-        <Copy size={ICON_SIZE} />
+        <APP_ICONS.copy size={ICON_SIZE} />
       </button>
       <button
         style={{ ...buttonStyle, color: theme.isDark ? 'rgba(255, 120, 120, 0.85)' : 'rgba(200, 40, 40, 0.9)' }}
         onClick={() => onRemove(tile.id)}
         title="Delete"
       >
-        <Trash2 size={ICON_SIZE} />
+        <APP_ICONS.delete size={ICON_SIZE} />
       </button>
     </div>
   )

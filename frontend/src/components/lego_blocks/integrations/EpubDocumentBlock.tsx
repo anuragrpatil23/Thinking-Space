@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ALargeSmall, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { ALargeSmall, ChevronLeft, ChevronRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { FoliateRelocateDetail, FoliateTocItem, View } from '@/vendor/foliate-js/view.js'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
@@ -10,7 +11,8 @@ import {
   useReadingAttentionBlock,
 } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { ReaderFocusButtonBlock, ReaderPaperMenuBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerSurfaceBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -284,6 +286,8 @@ export default function EpubDocumentBlock({
 
   const flowRef = useRef(prefs.flow)
   flowRef.current = prefs.flow
+  /* The reading pacer reads the pages showing and turns with the reader's own turn. */
+  const pacerSurface = useMemo(() => epubPacerSurfaceBlock(() => viewRef.current, () => flowRef.current === 'paginated', () => turnPageRef.current(1)), [])
   const handleTurnWheelBlock = useCallback((event: WheelEvent) => {
     if (flowRef.current !== 'paginated' || event.ctrlKey) return
     event.preventDefault()
@@ -740,6 +744,7 @@ export default function EpubDocumentBlock({
 
       <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
+      <ReadingPacerBlock surface={pacerSurface} filePath={path} source="reading-epub" />
       <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
   )
@@ -851,7 +856,7 @@ export default function EpubDocumentBlock({
         </div>
         {loading && !error && (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+            <APP_ICONS.refresh className="mr-2 h-4 w-4 animate-spin" />
             Opening book…
           </div>
         )}

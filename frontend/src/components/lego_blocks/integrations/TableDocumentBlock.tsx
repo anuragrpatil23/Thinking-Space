@@ -912,7 +912,7 @@ function TableDocumentBlock({
               />
             </label>
             <NativeSelectBlock
-              className="px-2 py-1 text-xs"
+              className="h-7 px-2 py-1 text-xs"
               value={currentFormat.numberFormat || 'general'}
               onChange={(event) => setNumberFormat(event.target.value as TableCellFormatBlock['numberFormat'])}
               disabled={!canPersistCellFormatting}
@@ -1023,7 +1023,7 @@ function TableDocumentBlock({
 
             {!hasGoogleConnection && (
               <div className="text-caption text-muted-foreground">
-                Connect Google in Settings {'>'} Google Docs and Sheets only if you want Drive picker. Opening/editing sheets does not require OAuth setup here.
+                Connect Google in Settings {'>'} Connections only if you want Drive picker. Opening/editing sheets does not require OAuth setup here.
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
-import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Loader2, Star, Tag, X } from 'lucide-react'
+import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { loadReaderViewOrch, readerViewAvailableOrch } from '@/services/orchestrators/rssReaderViewOrch'
 import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
@@ -571,7 +572,7 @@ export default function RssArticleViewBlock({
           <CachedArticleTextBlock item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
         ) : preparing ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <APP_ICONS.loading className="h-4 w-4 animate-spin" />
             Preparing the reader view…
             <button type="button" onClick={showPage} className="text-label text-link hover:text-info-strong">Show the page instead</button>
           </div>
@@ -648,7 +649,7 @@ export default function RssArticleViewBlock({
               disabled={!moveDestPath || moving}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
             >
-              {moving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {moving && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
               {moving ? 'Moving…' : 'Move Here'}
             </button>
           </div>

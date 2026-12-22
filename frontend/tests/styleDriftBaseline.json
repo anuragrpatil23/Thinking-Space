@@ -1,6 +1,6 @@
 {
  "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
-  "capitals": 3
+  "capitals": 1
  },
  "components/lego_blocks/integrations/AssignmentManualPaneBlock.tsx": {
   "capitals": 2
@@ -139,9 +139,6 @@
   "capitals": 1
  },
  "components/lego_blocks/units/ZoomIndicatorBlock.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/AiSettingsOrch.tsx": {
   "capitals": 1
  },
  "components/orchestrators/CommandPaletteOrch.tsx": {

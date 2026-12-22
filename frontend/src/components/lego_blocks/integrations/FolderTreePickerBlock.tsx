@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, Folder, FolderOpen, FolderPlus, Loader2, Search } from 'lucide-react'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
+import { Check, ChevronRight, Folder, FolderOpen, FolderPlus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
@@ -106,7 +108,6 @@ export default function FolderTreePickerBlock({
   const [creating, setCreating] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
   const [createError, setCreateError] = useState('')
-  const newFolderInputRef = useRef<HTMLInputElement | null>(null)
 
   const loadChildren = useCallback(async (path: string) => {
     setState(previous => {
@@ -235,7 +236,7 @@ export default function FolderTreePickerBlock({
     <div className={cn('flex min-h-0 flex-col gap-2', className)}>
       {controlledFilter === undefined && (
       <div className="relative shrink-0">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
+        <APP_ICONS.search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
         <InputBlock
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
@@ -253,7 +254,7 @@ export default function FolderTreePickerBlock({
       )}>
         {rootLoading && (
           <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
             Reading the vault…
           </div>
         )}
@@ -295,7 +296,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1"
               >
                 {isLoading
-                  ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                  ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                   : <ChevronRight className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button
@@ -334,7 +335,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:opacity-100"
               >
                 {isLoading
-                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  ? <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                   : <ChevronRight className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button
@@ -357,27 +358,18 @@ export default function FolderTreePickerBlock({
       <div className="shrink-0 space-y-1.5">
         {creating ? (
           <div className="flex gap-1.5">
-            <InputBlock
-              ref={newFolderInputRef}
-              value={newFolderName}
-              onChange={(event) => { setNewFolderName(event.target.value); setCreateError('') }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') { event.preventDefault(); void handleCreateFolder() }
-                if (event.key === 'Escape') { setCreating(false); setNewFolderName(''); setCreateError('') }
-              }}
+            <FieldActionBlock
+              className="flex-1"
               autoFocus
+              value={newFolderName}
+              onChange={(next) => { setNewFolderName(next); setCreateError('') }}
+              onAction={() => void handleCreateFolder()}
+              onCancel={() => { setCreating(false); setNewFolderName(''); setCreateError('') }}
+              actionLabel="Create"
+              canAct={Boolean(newFolderName.trim() && value)}
               placeholder={value ? `New folder in ${value.split('/').pop()}` : 'Pick a parent folder first'}
-              aria-label="New folder name"
-              className="h-8 min-w-0 flex-1 px-2.5 text-xs"
+              ariaLabel="New folder name"
             />
-            <button
-              type="button"
-              onClick={() => void handleCreateFolder()}
-              disabled={!newFolderName.trim() || !value}
-              className="ltm-motion-fast inline-flex h-8 shrink-0 items-center rounded-lg border border-border/70 bg-background px-2.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-40"
-            >
-              Create
-            </button>
             <button
               type="button"
               onClick={() => { setCreating(false); setNewFolderName(''); setCreateError('') }}

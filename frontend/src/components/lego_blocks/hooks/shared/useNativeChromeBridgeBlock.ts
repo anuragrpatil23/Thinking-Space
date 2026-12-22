@@ -1,3 +1,4 @@
+import { useThemeSurfaceColorBlock } from '@/components/lego_blocks/hooks/shared/useThemeSurfaceColorBlock'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { isToolsShellRoute } from '@/components/lego_blocks/integrations/ToolsShellBlock'
 import { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
@@ -9,7 +10,8 @@ import { getTopChromeAppearanceBlock, TOP_CHROME_APPEARANCE_EVENT_BLOCK, TopChro
 import { getPageTopInsetBlock, PAGE_TOP_INSET_EVENT_BLOCK, PageTopInsetModeBlock, PageTopInsetStateBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
 import { isNativeChromeImmersedBlock, subscribeNativeChromeImmersionBlock } from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { webullSidebarChromeBlock, type WebullSidebarChromeStateBlock } from '@/services/lego_blocks/units/webullSidebarChromeBlock'
+import { isPersonalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { useNativePersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/useNativePersonalTabsBlock'
 import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
@@ -64,15 +66,11 @@ export function useNativeChromeBridgeBlock({
   showSettingsSidebarChromeControl,
   showSiResearchSidebarChromeControl,
   showThinkingSpaceHeaderToggle,
-  showWebullSidebarChromeControl,
   showWorkspaceTabSidebarChromeControl,
   siResearchSidebarChromeState,
   syncActionRunning,
   thinkingSpaceGoogleWorkspaceChromeState,
   useNativeTopChrome,
-  webullSidebarChromeState,
-  webullTabIconText,
-  webullTabLabel,
   workspaceTabItems,
   workspaceTabSidebarChromeState,
 }: {
@@ -117,15 +115,11 @@ export function useNativeChromeBridgeBlock({
   showSettingsSidebarChromeControl: boolean
   showSiResearchSidebarChromeControl: boolean
   showThinkingSpaceHeaderToggle: boolean
-  showWebullSidebarChromeControl: boolean
   showWorkspaceTabSidebarChromeControl: boolean
   siResearchSidebarChromeState: SiResearchSidebarChromeStateBlock
   syncActionRunning: "sync" | "rebuild" | null
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   useNativeTopChrome: boolean
-  webullSidebarChromeState: WebullSidebarChromeStateBlock
-  webullTabIconText: string
-  webullTabLabel: string
   workspaceTabItems: AppWorkspaceTabBlockModel[]
   workspaceTabSidebarChromeState: WorkspaceTabSidebarChromeStateBlock
 }) {
@@ -156,6 +150,9 @@ export function useNativeChromeBridgeBlock({
     return () => window.removeEventListener(TOP_CHROME_APPEARANCE_EVENT_BLOCK, handler)
   }, [])
   const nativeTopBarDark = pageReportedDarkSurface || resolvedColorMode === 'dark'
+  // Home runs its own picture under the clock, so the veil keeps its bare material there ('' = none).
+  const themeSurfaceColor = useThemeSurfaceColorBlock(useNativeTopChrome && !needsVaultSetup)
+  const topScrimColor = location.pathname === '/' || location.pathname === '/home-canvas' ? '' : themeSurfaceColor
   // Pages that are card-white under the status bar (the document viewer on
   // iPhone) ask for a paper-colored top inset here; same mount-order re-sync as
   // the appearance signal above, since the publisher's effect runs before this
@@ -182,7 +179,6 @@ export function useNativeChromeBridgeBlock({
       case '/':
       case '/thinking-space':
       case '/new-thought':
-      case '/webull':
       case '/reading':
       case '/si-research':
       case '/settings':
@@ -194,6 +190,7 @@ export function useNativeChromeBridgeBlock({
         return '/tools'
       default:
         if (isToolsShellRoute(location.pathname)) return '/tools'
+        if (isPersonalTabRouteBlock(location.pathname)) return location.pathname
         return undefined
     }
   }, [location.pathname])
@@ -208,7 +205,7 @@ export function useNativeChromeBridgeBlock({
   const nativeSidebarControl = useMemo(() => {
     // `enabled` drives the native iPhone chrome's side-panel button. Pages
     // whose iPhone layout already handles the panel natively (Thinking Space
-    // explorer, Webull/F9, Thinking Organizer use list/detail mode) keep
+    // explorer, Thinking Organizer, personal tabs use list/detail mode) keep
     // their kind for the desktop chrome but hide the native button.
     if (showGoogleWorkspaceChromeControls) {
       return {
@@ -227,14 +224,6 @@ export function useNativeChromeBridgeBlock({
         enabled: layout.mode !== 'phone',
         active: !organizerSidebarChromeState.collapsed,
         label: organizerSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
-      }
-    }
-    if (showWebullSidebarChromeControl) {
-      return {
-        kind: 'webull-sidebar',
-        enabled: layout.mode !== 'phone',
-        active: !webullSidebarChromeState.collapsed,
-        label: webullSidebarChromeState.collapsed ? 'Show side panel' : 'Hide side panel',
       }
     }
     if (showSiResearchSidebarChromeControl) {
@@ -286,14 +275,12 @@ export function useNativeChromeBridgeBlock({
     showGoogleWorkspaceChromeControls,
     showOrganizerSidebarChromeControl,
     showSettingsSidebarChromeControl,
-    showWebullSidebarChromeControl,
     showSiResearchSidebarChromeControl,
     siResearchSidebarChromeState.collapsed,
     showWorkspaceTabSidebarChromeControl,
     workspaceTabSidebarChromeState.collapsed,
     settingsSidebarChromeState.collapsed,
     thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
-    webullSidebarChromeState.collapsed,
   ])
   const nativeHeaderToolControl = useMemo(() => {
     if (showThinkingSpaceHeaderToggle) {
@@ -326,7 +313,6 @@ export function useNativeChromeBridgeBlock({
       case '/':
       case '/thinking-space':
       case '/new-thought':
-      case '/webull':
       case '/thinking-organizer':
       case '/settings':
       case '/tools':
@@ -340,6 +326,10 @@ export function useNativeChromeBridgeBlock({
         openCommandPalette()
         return
       default:
+        if (isPersonalTabRouteBlock(navItemId)) {
+          navigate(navItemId)
+          return
+        }
         console.warn('[App] Unhandled native top drawer nav item:', navItemId)
     }
   }, [navigate, openCommandPalette, resolveWorkspaceNavigationRoute])
@@ -351,9 +341,6 @@ export function useNativeChromeBridgeBlock({
         return
       case 'organizer-sidebar':
         organizerSidebarChromeBlock.dispatchToggle()
-        return
-      case 'webull-sidebar':
-        webullSidebarChromeBlock.dispatchToggle()
         return
       case 'si-research-sidebar':
         siResearchSidebarChromeBlock.dispatchToggle()
@@ -409,6 +396,7 @@ export function useNativeChromeBridgeBlock({
     nativeChromeScrollTargetRef.current = null
     nativeChromeLastScrollTopRef.current = 0
   }, [currentRoute, keyboardVisible, useNativeTopChrome])
+  const nativePersonalTabs = useNativePersonalTabsBlock(useNativeTopChrome && !needsVaultSetup)
   useNativeTopChromeBlock({
     enabled: useNativeTopChrome && !needsVaultSetup,
     visible: !nativeChromeImmersed,
@@ -416,6 +404,7 @@ export function useNativeChromeBridgeBlock({
     activeNavItemId: nativeTopDrawerActiveNavItemId,
     topBarCollapsed: nativeTopBarCollapsed,
     topBarDark: nativeTopBarDark,
+    topScrimColor,
     // New Note paints its own opaque strip under the status bar and the
     // document viewer asks for a paper one, so the native scrim has nothing to
     // refract over either and shows as a grey feathered band. The reels deck
@@ -440,9 +429,8 @@ export function useNativeChromeBridgeBlock({
     canRebuild: !syncActionRunning && !gitActionRunning && !needsVaultSetup,
     canGitCommit: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
     canGitPush: !syncActionRunning && !gitActionRunning && !needsVaultSetup && gitSyncToolsSupported,
-    webullTabLabel,
-    webullTabIconText,
     optionalNavItemIds: NATIVE_OPTIONAL_NAV_ITEM_IDS,
+    personalTabs: nativePersonalTabs,
     onMenuTap: () => {
       // The mobile drawer is intentionally disabled on iPhone; iPad still
       // opens it from the native menu button. iPhone uses the bottom tab

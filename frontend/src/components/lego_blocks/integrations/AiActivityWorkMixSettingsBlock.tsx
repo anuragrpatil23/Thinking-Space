@@ -5,6 +5,7 @@
 // the ring comparable at all: "building took a slot's worth" only means
 // something if a slot means one thing on both sides of the cell.
 
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { useEffect, useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
@@ -50,7 +51,7 @@ export default function AiActivityWorkMixSettingsBlock() {
   }
 
   return (
-    <SettingsGroupBlock heading="Work mix">
+    <SettingsGroupBlock heading="Work mix" scope="device">
       <SettingsRowBlock
         as="label"
         label="Color days by kind of work"
@@ -83,7 +84,7 @@ export default function AiActivityWorkMixSettingsBlock() {
           </>
         }
         control={
-          <input
+          <InputBlock
             type="number"
             inputMode="decimal"
             step={0.25}
@@ -96,7 +97,7 @@ export default function AiActivityWorkMixSettingsBlock() {
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
             aria-label="Hours of focused work in a day"
-            className="h-8 w-20 rounded-md border border-border/60 bg-background px-2 text-right text-sm tabular-nums"
+            className="w-20 text-right"
           />
         }
       />
@@ -111,7 +112,7 @@ export default function AiActivityWorkMixSettingsBlock() {
           </>
         }
         control={
-          <input
+          <InputBlock
             type="number"
             inputMode="decimal"
             step={0.25}
@@ -124,7 +125,7 @@ export default function AiActivityWorkMixSettingsBlock() {
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
             aria-label="Usable hours in a day"
-            className="h-8 w-20 rounded-md border border-border/60 bg-background px-2 text-right text-sm tabular-nums"
+            className="w-20 text-right"
           />
         }
       />

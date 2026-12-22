@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +26,7 @@ export default function OverflowMenuButtonBlock({
   entries,
   title = 'More actions',
   className,
-  icon: Icon = MoreHorizontal,
+  icon: Icon = APP_ICONS.more,
   label,
   align = 'right',
   on = false,
@@ -58,7 +58,7 @@ export default function OverflowMenuButtonBlock({
           setMenuPosition({ x: align === 'left' ? Math.max(8, rect.left) : Math.max(8, rect.right - 228), y: rect.bottom + 6 })
         }}
         className={cn(
-          label === undefined && 'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+          label === undefined && 'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70',
           label === undefined && menuPosition !== null && 'bg-muted text-foreground',
           on && '!bg-control-on !text-white',
           className,

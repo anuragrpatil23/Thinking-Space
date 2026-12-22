@@ -58,6 +58,7 @@ Status (what is in progress or next) is in none of them. It lives in the organiz
 | [personal-tabs/DESIGN.md](personal-tabs/DESIGN.md) | deciding what goes on a tab; the checklist before calling it done |
 | [personal-tabs/DATA.md](personal-tabs/DATA.md) | how a tab keeps data, and which structure to pick |
 | [personal-tabs/STARTERS.md](personal-tabs/STARTERS.md) | the working tabs to copy from |
+| [personal-tabs/ENGINES.md](personal-tabs/ENGINES.md) | the rare tab that needs code in the main process, and the person's yes |
 | [personal-tabs/TESTS.md](personal-tabs/TESTS.md) | testing a tab; real documents through `TAB_FIXTURES_DIR` |
 
 The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.md`.

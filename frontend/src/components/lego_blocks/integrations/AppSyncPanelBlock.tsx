@@ -1,6 +1,7 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
-import { AppWindow, Bug, Loader2, Plus, Search, Sparkles, type LucideIcon } from 'lucide-react'
+import { AppWindow, Bug, Plus, Sparkles, type LucideIcon } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import AiEngineStatusCardBlock from '@/components/lego_blocks/units/AiEngineStatusCardBlock'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
@@ -91,10 +92,13 @@ export default function AppSyncPanelBlock({
     {syncPanelOpen && createPortal(
       <div
         ref={syncPanelRef}
-        className="ltm-popover fixed z-[80] w-[380px] rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
+        className="ltm-popover fixed z-[80] w-[380px] overflow-y-auto overscroll-contain rounded-xl p-3 text-sm text-card-foreground [-webkit-app-region:no-drag]"
         style={{
           top: `${syncPanelAnchor.top}px`,
           right: `${syncPanelAnchor.right}px`,
+          // It grows with what it reports: past the window's bottom it scrolls
+          // inside itself instead of running off screen.
+          maxHeight: `calc(100dvh - ${syncPanelAnchor.top}px - 12px - var(--ltm-safe-bottom, 0px))`,
           backgroundColor: 'hsl(var(--card))',
           opacity: 1,
           filter: 'none',
@@ -106,7 +110,7 @@ export default function AppSyncPanelBlock({
         <div className="space-y-1">
           <MenuActionRowBlock icon={Plus} label="New tab" keys={desktop ? `${mod}T` : undefined} onClick={run(onNewTab)} />
           {newWindow && <MenuActionRowBlock icon={AppWindow} label="New window" keys={`${mod}N`} onClick={run(() => { void newWindow() })} />}
-          <MenuActionRowBlock icon={Search} label="Search" keys={`${mod}K`} onClick={run(onSearch)} />
+          <MenuActionRowBlock icon={APP_ICONS.search} label="Search" keys={`${mod}K`} onClick={run(onSearch)} />
         </div>
         <div className="my-3 h-px bg-border" />
         <p className="text-label font-medium text-muted-foreground">Sync</p>
@@ -120,7 +124,7 @@ export default function AppSyncPanelBlock({
               className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
               onClick={() => { void runSyncAction('sync') }}
             >
-              {syncActionRunning === 'sync' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {syncActionRunning === 'sync' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Sync Folder
             </Button>
             <Button
@@ -131,7 +135,7 @@ export default function AppSyncPanelBlock({
               className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
               onClick={() => { void runSyncAction('rebuild') }}
             >
-              {syncActionRunning === 'rebuild' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {syncActionRunning === 'rebuild' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Rebuild Index + Cache
             </Button>
 
@@ -187,7 +191,7 @@ export default function AppSyncPanelBlock({
               className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
               onClick={openGitCommitDialog}
             >
-              {gitActionRunning === 'commit' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {gitActionRunning === 'commit' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Git Commit
             </Button>
             <Button
@@ -198,7 +202,7 @@ export default function AppSyncPanelBlock({
               className="w-full justify-start border-transparent bg-card text-foreground hover:bg-muted disabled:border-transparent disabled:bg-card disabled:text-muted-foreground"
               onClick={() => { void runGitAction('push') }}
             >
-              {gitActionRunning === 'push' ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {gitActionRunning === 'push' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Git Push
             </Button>
             {!gitSyncToolsSupported && (

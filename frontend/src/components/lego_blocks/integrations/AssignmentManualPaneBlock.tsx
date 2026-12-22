@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronRight, CircleSlash, Link2, Loader2, Search, Sparkles, Wand2, X } from 'lucide-react'
+import { Check, ChevronRight, CircleSlash, Link2, Sparkles, Wand2, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   draftUndertakingForSessionsOrch,
   type AssignmentDraft,
@@ -477,7 +478,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
           ) : stage.kind === 'file' ? (
             <div>
               <div className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <APP_ICONS.search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <InputBlock
                   autoFocus
                   value={query}
@@ -601,7 +602,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                   <NativeSelectBlock
                     value={draftSection}
                     onChange={event => setDraftSection(event.target.value)}
-                    className="border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
+                    className="h-6 rounded-sm border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
                   >
                     {sections.map(entry => (
                       <option key={entry.key} value={entry.key}>{entry.title}</option>
@@ -622,7 +623,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                       value={taskQuery}
                       onChange={event => setTaskQuery(event.target.value)}
                       placeholder="Did a task feed this? Search the ones nothing has answered…"
-                      className="w-full px-2.5 py-1 text-xs"
+                      className="h-7 w-full px-2.5 py-1 text-xs"
                     />
                   </div>
                   {taskQuery.trim() && (
@@ -675,7 +676,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                   onClick={mint}
                 />
                 <ActionBlock
-                  icon={drafting ? Loader2 : Wand2}
+                  icon={drafting ? APP_ICONS.loading : Wand2}
                   label={drafting ? 'Drafting…' : 'Draft with AI'}
                   disabled={drafting || busy}
                   onClick={propose}
@@ -699,7 +700,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                 <span className="font-medium tabular-nums">{actionable.length}</span> selected
                 {!folder && <> in <span className="font-medium">{projectId}</span></>}
               </span>
-              {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {busy && <APP_ICONS.loading className="h-4 w-4 animate-spin text-muted-foreground" />}
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 {/* Drafting is not its own decision — it is help with the one
                     decision the mint form asks for, so it lives inside that

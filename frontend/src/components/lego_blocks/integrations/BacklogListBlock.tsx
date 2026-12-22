@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { BacklogNodeRowBlock } from '@/components/lego_blocks/units/BacklogNodeRowBlock'
 import { BacklogProgramRowBlock } from '@/components/lego_blocks/units/BacklogProgramRowBlock'
 import { columnLeadClassBlock, nativeRowGridTemplateBlock, nativeSlotWidthBlock, scaledWidthStyleFromClassBlock, type BacklogRowColumnBlock } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { BacklogInlineCreateBlock } from '@/components/lego_blocks/integrations/BacklogInlineCreateBlock'
 import { BacklogInlineNotesEditorBlock } from '@/components/lego_blocks/integrations/BacklogInlineNotesEditorBlock'
 import { ProgramGroupHeaderBlock } from '@/components/lego_blocks/integrations/ProgramGroupHeaderBlock'
@@ -1037,7 +1038,7 @@ function BacklogListBlockImpl({
           <div className="bg-muted/15">
             {childState?.loading && (
               <div className="flex items-center gap-2 border-t border-border/70 px-6 py-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 Loading...
               </div>
             )}
@@ -1172,7 +1173,7 @@ function BacklogListBlockImpl({
           <div className="bg-muted/15">
             {childState?.loading && (
               <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
                 Loading children...
               </div>
             )}
@@ -1297,40 +1298,19 @@ function BacklogListBlockImpl({
               {`Groups put ${programNounPlural.toLowerCase()} under a shared heading, like a year or a theme. Make one here, then pick each ${programNounSingular.toLowerCase()}'s group from its row.`}
             </p>
           )}
-          <InlineEditorBlock
+          <FieldActionBlock
+            controlSize="sm"
+            className={cn('flex-1', appearance === 'native' && 'border-transparent bg-muted')}
             value={programGroupDraft}
             onChange={setProgramGroupDraft}
-            onCommit={() => createProgramGroupFromDraft()}
-            markdown={false}
+            onAction={createProgramGroupFromDraft}
+            actionLabel="Add group"
             ariaLabel={`New ${programGroupNounSingular.toLowerCase()}`}
             // "company group" already names the company; don't say it twice
             placeholder={programGroupNounSingular.toLowerCase().startsWith(programNounSingular.toLowerCase())
               ? `New ${programGroupNounSingular.toLowerCase()}, e.g. 2025 or Core holdings`
               : `Add ${programNounSingular} ${programGroupNounSingular} (e.g. 2025)`}
-            className={appearance === 'native'
-              ? 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md bg-muted px-2.5 text-label focus-within:ring-2 focus-within:ring-ring'
-              : 'flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-md border border-input bg-background px-2 text-xs focus-within:ring-2 focus-within:ring-ring'}
           />
-          {appearance === 'native' ? (
-            <button
-              type="button"
-              onClick={createProgramGroupFromDraft}
-              disabled={!programGroupDraft.trim()}
-              className="text-label text-link hover:text-info-strong disabled:text-muted-foreground/70"
-            >
-              Add group
-            </button>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 px-2 text-xs"
-              onClick={createProgramGroupFromDraft}
-              disabled={!programGroupDraft.trim()}
-            >
-              Add Group
-            </Button>
-          )}
         </div>
       )}
 

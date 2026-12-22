@@ -15,10 +15,6 @@ const HAND = /(?<![\w-])cursor-pointer(?![\w-])|cursor:\s*['"]pointer['"]/
 const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock.tsx': 'a wikilink in a note is a link',
   // Call sites another worker is moving (2026-12-22); delete a line when its file is moved.
-  'src/components/lego_blocks/integrations/ProjectsSettingsBlock.tsx': 'Settings, being rebuilt by the settings worker',
-  'src/components/lego_blocks/integrations/SettingsExplorerSectionBlock.tsx': 'Settings, being rebuilt by the settings worker',
-  'src/components/lego_blocks/integrations/AiActivityRangeSummaryProviderSettingsBlock.tsx': 'Settings, being rebuilt by the settings worker',
-  'src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx': 'Settings, being rebuilt by the settings worker',
 }
 
 function sources(dir: string): string[] {
