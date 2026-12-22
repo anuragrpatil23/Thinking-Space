@@ -3,7 +3,7 @@
 // (modelDiagramLabelsBlock.ts), one copy for both.
 
 import type * as ThreeNS from 'three'
-import { placeModelDiagramLabelsBlock, type ModelDiagramLabelBoxBlock } from './modelDiagramLabelsBlock'
+import { placeModelDiagramLabelsBlock, type ModelDiagramLabelBoxBlock, type ModelDiagramLabelWallBlock } from './modelDiagramLabelsBlock'
 import { drawingCornersBlock, drawingLocalBoxBlock, drawingPointBlock, type DrawingPoint, type DrawingThree } from './drawingKitShapesBlock'
 
 export type DrawingLabelAt = ThreeNS.Object3D | DrawingPoint | (() => DrawingPoint | null)
@@ -160,11 +160,11 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
     }))
     // the four edges of the stage, and what is laid over it, are ground a label keeps off
     const far = 1e5
-    const walls = [{ x0: -far, y0: -far, x1: 0, y1: far }, { x0: W, y0: -far, x1: far, y1: far }, { x0: -far, y0: -far, x1: far, y1: 0 }, { x0: -far, y0: H, x1: far, y1: far }]
+    const walls: ModelDiagramLabelWallBlock[] = [{ x0: -far, y0: -far, x1: 0, y1: far, hard: true }, { x0: W, y0: -far, x1: far, y1: far, hard: true }, { x0: -far, y0: -far, x1: far, y1: 0, hard: true }, { x0: -far, y0: H, x1: far, y1: far, hard: true }]
     const own = el.getBoundingClientRect()
     for (const e of setup.avoid?.() ?? []) {
       if ((e as ThreeNS.Object3D).isObject3D) { const r = onScreen(e as ThreeNS.Object3D, W, H); if (r) walls.push(r); continue }
-      const r = (e as Element).getBoundingClientRect(); if (r.width && r.height) walls.push({ x0: r.left - own.left, y0: r.top - own.top, x1: r.right - own.left, y1: r.bottom - own.top })
+      const r = (e as Element).getBoundingClientRect(); if (r.width && r.height) walls.push({ x0: r.left - own.left, y0: r.top - own.top, x1: r.right - own.left, y1: r.bottom - own.top, hard: true })
     }
     const places = placeModelDiagramLabelsBlock(boxes, walls, { w: W, h: H })
     let moving = false
