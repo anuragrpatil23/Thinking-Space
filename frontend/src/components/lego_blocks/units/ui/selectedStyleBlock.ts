@@ -30,5 +30,5 @@ export const FOCUS_RING_CLASS_BLOCK = 'outline-none focus-visible:ring-2 focus-v
 export const filterChipClassBlock = (on: boolean): string => [
   'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control px-2.5 text-body font-medium transition-colors',
   FOCUS_RING_CLASS_BLOCK,
-  on ? 'bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25' : 'bg-muted text-foreground hover:bg-border/70',
+  on ? 'bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25 active:bg-info-vivid/30' : 'bg-muted text-foreground hover:bg-border/70 active:bg-border',
 ].join(' ')
