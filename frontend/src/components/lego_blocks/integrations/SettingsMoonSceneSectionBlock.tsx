@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { MOON_SCENE_ANIMATION_IDS_BLOCK } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
@@ -77,55 +78,51 @@ export default function SettingsMoonSceneSectionBlock({
         {moonSceneMessagesDraft.map(entry => (
           <SettingsRowBlock key={entry.id} stacked className="gap-2">
             <div className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto_auto] md:items-center">
-              <select
+              <NativeSelectBlock
                 value={entry.speaker}
                 onChange={event => onUpdateMoonSceneMessage(entry.id, {
                   speaker: event.target.value as MoonSceneMessagePreferenceBlock['speaker'],
                 })}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
                 aria-label="Speaker"
               >
                 {MOON_SCENE_SPEAKER_OPTIONS.map(option => (
                   <option key={option.id} value={option.id}>{option.label}</option>
                 ))}
-              </select>
-              <input
+              </NativeSelectBlock>
+              <InputBlock
                 type="text"
                 value={entry.text}
                 maxLength={120}
                 onChange={event => onUpdateMoonSceneMessage(entry.id, { text: event.target.value })}
                 placeholder="e.g. time to wrap up and rest"
                 aria-label="Message"
-                className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-full')}
+                className='w-full'
               />
-              <input
+              <InputBlock
                 type="time"
                 step={60}
                 value={entry.startTime}
                 onChange={event => onUpdateMoonSceneMessage(entry.id, { startTime: event.target.value })}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
                 aria-label="From"
               />
-              <input
+              <InputBlock
                 type="time"
                 step={60}
                 value={entry.endTime}
                 onChange={event => onUpdateMoonSceneMessage(entry.id, { endTime: event.target.value })}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
                 aria-label="To"
               />
-              <select
+              <NativeSelectBlock
                 value={entry.animation}
                 onChange={event => onUpdateMoonSceneMessage(entry.id, {
                   animation: event.target.value as MoonSceneMessagePreferenceBlock['animation'],
                 })}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
                 aria-label="Animation"
               >
                 {MOON_SCENE_ANIMATION_IDS_BLOCK.map(id => (
                   <option key={id} value={id}>{MOON_SCENE_ANIMATION_LABELS[id] ?? id}</option>
                 ))}
-              </select>
+              </NativeSelectBlock>
               <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
                 <Switch
                   checked={entry.enabled}

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
+import { PasswordInputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import {
   addGithubRepoOrch,
   clearGithubTokenOrch,
@@ -52,7 +53,6 @@ export default function GithubReposSettingsBlock() {
     }
   }
 
-  const input = cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-0 flex-1')
   const saved = state?.token.saved ?? false
 
   return (
@@ -71,17 +71,14 @@ export default function GithubReposSettingsBlock() {
           : saved ? `A token is saved${state?.token.hint ? ` (${state.token.hint})` : ''}. Removing it also deletes what was downloaded.` : 'Paste a GitHub token that can read the repos.'}
       >
         <div className="flex items-center gap-2">
-          <input
-            type="password"
+          <PasswordInputBlock
             aria-label="GitHub access token"
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
+            revealLabel="Show token"
             placeholder={saved ? 'Paste a new token to replace it' : 'github_pat_…'}
             value={token}
             onChange={event => setToken(event.target.value)}
-            className={input}
+            onPasteText={setToken}
+            className="min-w-0 flex-1"
           />
           <Button size="sm" disabled={busy || !token.trim()} onClick={() => { void run(() => saveGithubTokenOrch(token), () => setToken(''), 'token') }}>Save</Button>
           {saved && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(clearGithubTokenOrch, undefined, 'token') }}>Remove</Button>}
@@ -135,7 +132,7 @@ function RepoTextFieldBlock({ value, onChange, placeholder, ariaLabel, className
   return (
     <div
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-      className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'flex items-center focus-within:border-ring', className)}
+      className={cn('flex items-center focus-within:border-ring', className)}
     >
       <InlineEditorBlock
         ref={editorRef}

@@ -8,6 +8,7 @@ import {
   SettingsRowBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock, NativeSelectBlock, TextAreaBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import AiTelemetryPanelBlock from '@/components/lego_blocks/integrations/AiTelemetryPanelBlock'
 import AiConnectionsBlock from '@/components/lego_blocks/integrations/AiConnectionsBlock'
@@ -322,17 +323,17 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
                   {modelDirty && (
                     <Button size="sm" onClick={onSaveModel} disabled={!modelInput.trim()}>Save</Button>
                   )}
-                  <select
+                  <NativeSelectBlock
                     value={selectedProvider ?? ''}
                     onChange={(event) => onProviderChange(event.target.value as AiProvider)}
                     aria-label="Chat and writing provider"
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-40')}
+                    className="w-40"
                   >
                     {providers.map(p => (
                       <option key={p.provider} value={p.provider} disabled={!p.available}>{p.label}{p.available ? '' : ' (unavailable)'}</option>
                     ))}
-                  </select>
-                  <input
+                  </NativeSelectBlock>
+                  <InputBlock
                     value={modelInput}
                     onChange={(event) => setModelInput(event.target.value)}
                     onKeyDown={(event) => { if (event.key === 'Enter' && modelDirty) onSaveModel() }}
@@ -340,7 +341,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
                     list="ai-default-models"
                     aria-label="Chat and writing model"
                     placeholder={selectedProvider === 'opensource-ai' ? 'Model id' : 'Model'}
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-64', modelDirty && 'border-info-vivid/70')}
+                    className={cn('w-64', modelDirty && 'border-info-vivid/70')}
                   />
                   <datalist id="ai-default-models">{knownModels.map(m => <option key={m} value={m} />)}</datalist>
                 </span>
@@ -376,7 +377,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
                     />
                   )}
                   <Button size="sm" variant="outline" disabled={backgroundTest === 'running'} onClick={() => { void onTestBackground() }}>Test</Button>
-                  <select
+                  <NativeSelectBlock
                     value={backgroundProvider}
                     onChange={(event) => {
                       const id = event.target.value as ProviderId
@@ -385,12 +386,12 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
                       say(`Background tasks now use ${BACKGROUND_PROVIDER_LABELS[id]}.`)
                     }}
                     aria-label="Background tasks provider"
-                    className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-40')}
+                    className="w-40"
                   >
                     {(Object.keys(BACKGROUND_PROVIDER_LABELS) as ProviderId[]).map(id => (
                       <option key={id} value={id}>{BACKGROUND_PROVIDER_LABELS[id]}</option>
                     ))}
-                  </select>
+                  </NativeSelectBlock>
                   <span className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'inline-flex w-64 items-center truncate text-muted-foreground')} title="The model comes from the provider (for the local server: Connections)">
                     {backgroundStatus?.defaultModel ?? '—'}
                   </span>
@@ -475,11 +476,11 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
           {nativeRuntime && (
             <SettingsGroupBlock heading="Desktop login transfer code" scope="device" description="Move a Claude or Codex login from the desktop app to this device.">
               <SettingsRowBlock stacked className="gap-2">
-                <textarea
+                <TextAreaBlock
                   value={transferCodeInput}
                   onChange={(event) => setTransferCodeInput(event.target.value)}
                   aria-label="Desktop login transfer code"
-                  className="min-h-[110px] w-full rounded-md border border-input bg-background px-2 py-2 font-mono text-xs outline-none focus:border-ring"
+                  className="min-h-[110px] w-full font-mono text-xs"
                   placeholder="Paste a transfer code from the desktop app's AI settings"
                 />
                 <div className="flex flex-wrap items-center gap-2">

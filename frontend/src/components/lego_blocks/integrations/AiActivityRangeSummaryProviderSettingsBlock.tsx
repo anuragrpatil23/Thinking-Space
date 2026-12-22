@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { cn } from '@/lib/utils'
 import {
@@ -55,11 +56,11 @@ export default function AiActivityRangeSummaryProviderSettingsBlock() {
           <SettingsRowBlock
             key={opt.id}
             as="label"
-            className={cn('cursor-pointer transition-colors', active && 'bg-primary/5')}
+            className={cn('transition-colors', active && 'bg-primary/5')}
             label={opt.label}
             description={opt.description}
             control={(
-              <input
+              <InputBlock
                 type="radio"
                 name="ai-activity-range-summary-provider"
                 checked={active}
