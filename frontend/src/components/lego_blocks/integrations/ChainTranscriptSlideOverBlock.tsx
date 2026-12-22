@@ -19,6 +19,7 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -419,7 +420,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       // button, which is nowhere near the row you just clicked.
                       onClick={() => setSelected(isSelected ? 'all' : part.index)}
                       className={cn(
-                        'cursor-pointer border-t border-border/30 transition-colors',
+                        'border-t border-border/30 transition-colors',
                         isSelected ? 'bg-foreground/[0.06]' : 'hover:bg-foreground/[0.04]',
                       )}
                       title={part.session.topic || '(no topic)'}
@@ -458,7 +459,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
         {parts && !loading && (
           <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-5 py-1.5 font-mono text-caption text-muted-foreground">
             <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
-            <input
+            <InputBlock bare
               ref={searchRef}
               value={query}
               onChange={e => setQuery(e.target.value)}
@@ -466,7 +467,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                 if (e.key === 'Enter') { e.preventDefault(); stepHit(e.shiftKey ? -1 : 1) }
               }}
               placeholder="search transcript"
-              className="min-w-0 flex-1 bg-transparent text-foreground/90 outline-none placeholder:text-muted-foreground/50"
+              className="min-w-0 flex-1 bg-transparent text-foreground/90"
             />
             {deferredQuery && (
               <span className="shrink-0 tabular-nums">

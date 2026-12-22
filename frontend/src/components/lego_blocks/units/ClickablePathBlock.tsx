@@ -25,7 +25,7 @@ export default function ClickablePath({ path, children, className }: ClickablePa
         e.stopPropagation()
         openFile(path)
       }}
-      className={`text-left hover:text-primary hover:underline cursor-pointer ${className ?? ''}`}
+      className={`text-left hover:text-primary hover:underline ${className ?? ''}`}
       title={path}
     >
       {children}

@@ -5,6 +5,7 @@ import FolderTreePickerBlock from './FolderTreePickerBlock'
 import { useVaultFolderPathsBlock } from '../hooks/useVaultFolderPathsBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Picking a destination, as its own sheet on phone.
 //
@@ -264,7 +265,7 @@ export default function DestinationPickerSheetBlock({
         >
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-            <input
+            <InputBlock
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -277,7 +278,7 @@ export default function DestinationPickerSheetBlock({
               }}
               placeholder="Search folders"
               aria-label="Search folders"
-              className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-9 text-title outline-none transition-colors focus:border-foreground/30"
+              className="h-11 w-full pl-9 pr-9 text-title"
             />
             {query && (
               <button

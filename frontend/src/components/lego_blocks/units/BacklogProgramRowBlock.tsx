@@ -10,6 +10,7 @@ import {
 import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import { columnLeadClassBlock, scaledWidthStyleFromClassBlock, type BacklogRowColumnBlock } from '@/components/lego_blocks/units/BacklogRowColumnsBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface ProgramGroupEntryBlock {
   id: string
@@ -96,14 +97,14 @@ function ProgramSortOrdinalInputBlock({
   }, [value])
 
   return (
-    <input
+    <InputBlock
       type="number"
       min={1}
       value={text}
       title="Sort position"
       className={native
-        ? 'h-[22px] w-8 rounded-[5px] border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground outline-none [appearance:textfield] focus:ring-2 focus:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
-        : 'h-6 w-11 rounded border border-input bg-background px-1 text-center text-xs tabular-nums outline-none focus:border-ring'}
+        ? 'h-[22px] w-8 border-0 bg-muted px-0 text-center text-caption tabular-nums text-muted-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+        : 'h-6 w-11 px-1 text-center text-xs tabular-nums'}
       onClick={(event) => event.stopPropagation()}
       onFocus={(event) => {
         focusedRef.current = true
@@ -233,15 +234,15 @@ export function BacklogProgramRowBlock({
       className={native ? 'ml-auto flex items-center pr-2' : 'hidden self-center items-center md:flex'}
       onClick={(event) => { event.preventDefault(); event.stopPropagation() }}
     >
-      <select
+      <NativeSelectBlock
         value={assignedGroupId}
         onChange={(event) => {
           const nextValue = event.target.value
           onAssignProgramToGroup(nextValue === '__ungrouped__' ? null : nextValue)
         }}
         className={native
-          ? 'h-[22px] max-w-[120px] rounded-[5px] border-0 bg-muted px-1.5 text-caption text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'
-          : 'h-6 max-w-[140px] rounded-md border border-input bg-background px-1.5 text-micro text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'}
+          ? 'h-[22px] max-w-[120px] border-0 bg-muted px-1.5 text-caption text-muted-foreground'
+          : 'h-6 max-w-[140px] px-1.5 text-micro text-muted-foreground'}
         title="Assign group"
       >
         <option value="__ungrouped__">Ungrouped</option>
@@ -250,7 +251,7 @@ export function BacklogProgramRowBlock({
             {group.name}
           </option>
         ))}
-      </select>
+      </NativeSelectBlock>
     </div>
   )
 
@@ -263,7 +264,7 @@ export function BacklogProgramRowBlock({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        native ? 'group/programrow cursor-pointer' : 'cursor-pointer overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
+        native ? 'group/programrow' : 'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
         native
           ? 'border-b-[0.5px] border-border bg-band px-4 py-2 transition-colors hover:bg-muted'
           : 'border-b border-border/70 bg-card px-3 py-2 transition-colors hover:bg-muted/50',

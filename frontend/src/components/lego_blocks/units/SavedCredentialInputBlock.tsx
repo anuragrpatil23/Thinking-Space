@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes } from 'react'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // A credential field that reads as filled once something is saved: the masked
 // hint ("824…13c") or dots for a secret. The saved value itself never reaches
@@ -22,7 +23,7 @@ export function SavedCredentialInputBlock({
   const [editing, setEditing] = useState(false)
   const showSaved = saved && !editing && value === ''
   return (
-    <input
+    <InputBlock
       {...rest}
       type={secret ? 'password' : 'text'}
       autoComplete="off"

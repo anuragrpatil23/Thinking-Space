@@ -24,6 +24,7 @@ import { deriveAdaptiveShellStateBlock } from '@/services/lego_blocks/integratio
 import { suggestedFoldersBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
+import { TextAreaBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Settings-panel vocabulary. Kept as constants so every row in the popover is
 // visually identical — the old panel drifted because each row styled itself.
@@ -115,7 +116,6 @@ function CreateTab() {
   // all chrome sits on the title bar's one line instead of a second strip.
   // State, not a ref: the editor must re-render once the node exists.
   const [editorControlsSlot, setEditorControlsSlot] = useState<HTMLDivElement | null>(null)
-
 
   // Dismiss the settings popover the way every other popover behaves: Escape,
   // or a click anywhere that isn't the panel or the button that opened it.
@@ -379,11 +379,11 @@ function CreateTab() {
             <span>{composer.contentMeta.size}</span>
           </div>
           <div className={PANEL_LABEL_CLASS}>YAML metadata</div>
-          <textarea
+          <TextAreaBlock
             value={composer.frontmatterPreview}
             readOnly
             spellCheck={false}
-            className="min-h-[8rem] w-full rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2 font-mono text-xs text-foreground outline-none"
+            className="min-h-[8rem] w-full bg-muted/20 px-2.5 py-2 font-mono text-xs"
             aria-label="YAML metadata preview"
           />
           <div className="text-caption text-muted-foreground">

@@ -566,7 +566,7 @@ export default function FreeformCanvasOrch({
             onPointerMove={(e) => { if (mapDrag.current === e.pointerId) moveToMapPoint(e) }}
             onPointerUp={() => { mapDrag.current = null }}
             onPointerCancel={() => { mapDrag.current = null }}
-            className="relative cursor-pointer"
+            className="relative"
             style={{ width: board.side * mapScale, height: board.side * mapScale }}
           >
             {mapBoxEls}

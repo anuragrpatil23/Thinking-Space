@@ -1046,7 +1046,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         fontSize: '0.72rem',
         lineHeight: '1rem',
         padding: '0.2rem 0.45rem',
-        cursor: 'pointer',
+        cursor: 'default',
       },
       '.ts-ai-inline-diff-widget-btn-accept': {
         borderColor: 'hsl(142 76% 36% / 0.45)',

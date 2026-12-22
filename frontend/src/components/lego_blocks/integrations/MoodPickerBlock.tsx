@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Search, X } from 'lucide-react'
 import { HOW_WE_FEEL, type EmotionItem, type EmotionColor } from '@/data/howWeFeel'
 import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Emotion picker, as a popover under its title-bar button.
 //
@@ -146,7 +147,7 @@ export default function MoodPickerBlock({
             the wrapper's uneven top/bottom padding would throw `top-1/2` off. */}
         <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
-        <input
+        <InputBlock
           ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -160,7 +161,7 @@ export default function MoodPickerBlock({
           }}
           placeholder="How do you feel?"
           aria-label="Search feelings"
-          className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-2.5 text-xs outline-none transition-colors focus:border-foreground/30"
+          className="h-8 w-full pl-8 pr-2.5 text-xs"
         />
         </div>
       </div>

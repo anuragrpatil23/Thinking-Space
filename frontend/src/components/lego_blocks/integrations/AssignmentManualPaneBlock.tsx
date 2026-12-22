@@ -16,6 +16,7 @@ import ActionBlock from '@/components/lego_blocks/units/AssignmentActionBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import type { Task } from '@/services/lego_blocks/units/aiActivityTaskBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /**
  * The other half of the queue: the sessions nothing has proposed for.
@@ -413,7 +414,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                             className={cn(
                               'flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border transition-colors',
                               picked
-                                ? 'border-primary bg-primary text-primary-foreground'
+                                ? 'border-control-on bg-control-on text-white'
                                 : 'border-border group-hover/row:border-foreground/40',
                             )}
                           >
@@ -477,7 +478,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
             <div>
               <div className="flex items-center gap-2">
                 <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <input
+                <InputBlock
                   autoFocus
                   value={query}
                   onChange={event => setQuery(event.target.value)}
@@ -488,7 +489,7 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                     }
                   }}
                   placeholder="Add to which undertaking?"
-                  className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:border-ring"
+                  className="w-full px-2.5 py-1.5 text-sm"
                 />
                 {/* Escape works, but a search box with no way out visible reads
                     as a dead end to anyone who doesn't already know that. */}
@@ -597,15 +598,15 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                 <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{projectId}</span>
                 <label className="flex items-center gap-1 normal-case tracking-normal">
                   <span className="text-muted-foreground/70">in</span>
-                  <select
+                  <NativeSelectBlock
                     value={draftSection}
                     onChange={event => setDraftSection(event.target.value)}
-                    className="rounded border border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium text-foreground outline-none hover:border-border focus:border-ring"
+                    className="border-transparent bg-muted px-1.5 py-0.5 text-caption font-medium"
                   >
                     {sections.map(entry => (
                       <option key={entry.key} value={entry.key}>{entry.title}</option>
                     ))}
-                  </select>
+                  </NativeSelectBlock>
                 </label>
                 <span className="normal-case tracking-normal">
                   {actionable.length} session{actionable.length === 1 ? '' : 's'}
@@ -617,11 +618,11 @@ export default function AssignmentManualPaneBlock({ sessions, onReload, onOpenCh
                 <div>
                   <div className="flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <input
+                    <InputBlock
                       value={taskQuery}
                       onChange={event => setTaskQuery(event.target.value)}
                       placeholder="Did a task feed this? Search the ones nothing has answered…"
-                      className="w-full rounded-md border border-input bg-background px-2.5 py-1 text-xs outline-none focus:border-ring"
+                      className="w-full px-2.5 py-1 text-xs"
                     />
                   </div>
                   {taskQuery.trim() && (

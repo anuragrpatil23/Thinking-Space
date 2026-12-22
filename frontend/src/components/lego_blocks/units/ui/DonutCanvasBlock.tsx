@@ -57,7 +57,7 @@ export default function DonutCanvasBlock({
           isAnimationActive={false}
           onClick={onPick && ((_, index) => { if (slices[index]) onPick(slices[index]) })}
         >
-          {slices.map(slice => <Cell key={slice.key} fill={slice.color} fillOpacity={slice.opacity ?? 1} className={onPick ? 'cursor-pointer outline-none' : 'outline-none'} />)}
+          {slices.map(slice => <Cell key={slice.key} fill={slice.color} fillOpacity={slice.opacity ?? 1} className={onPick ? 'outline-none' : 'outline-none'} />)}
         </Pie>
         <Tooltip
           cursor={false}

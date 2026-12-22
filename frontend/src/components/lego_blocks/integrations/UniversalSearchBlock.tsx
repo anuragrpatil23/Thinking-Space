@@ -164,7 +164,7 @@ export default function UniversalSearchBlock<T>({
           placeholder={placeholder}
           controlSize="lg"
           className={cn(
-            'h-10 pl-10 pr-4',
+            'h-10 w-full pl-10 pr-4',
             disabled && 'cursor-not-allowed opacity-60',
             inputClassName,
           )}
