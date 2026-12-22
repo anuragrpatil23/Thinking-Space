@@ -27,6 +27,8 @@ export interface DrawingLabelOptions {
   /** A thin line back to the thing once the words had to move away from it. Default true. */
   line?: boolean
   onClick?: () => void
+  /** For words at a point: the group the point is in. They move with it, and hide when it or anything holding it is hidden. */
+  in?: ThreeNS.Object3D
 }
 
 export interface DrawingLabel {
@@ -35,6 +37,8 @@ export interface DrawingLabel {
   options: DrawingLabelOptions
   set: (text: string) => void
   show: (on?: boolean) => void
+  /** Put it somewhere else: any thing or point a label can start at. */
+  move: (at: DrawingLabelAt) => void
   remove: () => void
 }
 
@@ -83,7 +87,7 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
   const lines = document.createElementNS(SVG, 'svg')
   layer.appendChild(lines)
   el.appendChild(layer)
-  const all: Kept[] = []
+  const all: Kept[] = [], spots = new WeakMap<object, ThreeNS.Object3D>()
   // sizes are read once and again only when a label's own box changes: reading them every frame would lay the page out every frame
   const sizes = new ResizeObserver((entries) => {
     for (const entry of entries) { const l = all.find((x) => x.el === entry.target); if (l) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight } }
@@ -104,7 +108,7 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
     if (typeof at === 'function') { const p = at(); if (!p) return null; mark(drawingPointBlock(THREE, p)) }
     else if ((at as ThreeNS.Object3D).isObject3D) {
       const o = at as ThreeNS.Object3D
-      for (let p: ThreeNS.Object3D | null = o; p; p = p.parent) if (!p.visible) return null
+      for (let p: ThreeNS.Object3D | null = o; p; p = p.parent) if (!p.visible || (l.options.in && !p.parent && !(p as ThreeNS.Scene).isScene)) return null
       l.box ??= drawingLocalBoxBlock(THREE, o)
       o.updateWorldMatrix(true, false)
       for (const p of drawingCornersBlock(THREE, l.box, o.matrixWorld)) mark(p)
@@ -190,17 +194,36 @@ export function createDrawingLabelsBlock(setup: DrawingLabelsSetup): DrawingLabe
       const set = (t: string) => { if (options.html) e.innerHTML = t; else e.textContent = t; setup.onChange?.() }
       if (typeof text === 'string') set(text)
       e.classList.add('kit-label')
+      // its place is not its look: a page that sets className to restyle a label must not lose it
+      Object.assign(e.style, { position: 'absolute', left: '0', top: '0' })
       if (options.className) e.classList.add(...options.className.split(/\s+/).filter(Boolean))
       if (options.onClick) { e.classList.add('kit-press'); e.addEventListener('click', options.onClick) }
+      // a point inside a group is held by an empty object there, so it follows the group and hides with it
+      const held = (p: DrawingLabelAt): DrawingLabelAt => {
+        if (!options.in || typeof p === 'function' || (p as ThreeNS.Object3D).isObject3D) return p
+        const spot = new THREE.Object3D()
+        spot.position.copy(drawingPointBlock(THREE, p as DrawingPoint)); options.in.add(spot); spots.set(l, spot)
+        return spot
+      }
       const line = document.createElementNS(SVG, 'line')
       line.style.display = 'none'
       e.style.display = 'none'
       lines.appendChild(line); layer.appendChild(e)
       const l: Kept = {
-        el: e, at, options, set, line, on: true, w: 0, h: 0, box: null, dx: 0, dy: 0, shown: false,
-        show(on = true) { l.on = on; setup.onChange?.() },
-        remove() { sizes.unobserve(e); e.remove(); line.remove(); all.splice(all.indexOf(l), 1); setup.onChange?.() },
+        el: e, at: [0, 0, 0], options, set, line, on: true, w: 0, h: 0, box: null, dx: 0, dy: 0, shown: false,
+        show(on = true) { if (l.on === on) return; l.on = on; setup.onChange?.() },
+        move(p) {
+          const spot = spots.get(l)
+          if (spot && typeof p !== 'function' && !(p as ThreeNS.Object3D).isObject3D) {
+            const to = drawingPointBlock(THREE, p as DrawingPoint)
+            if (spot.position.equals(to)) return   // said again every frame, it must not ask for the next one
+            spot.position.copy(to)
+          } else { spot?.parent?.remove(spot); spots.delete(l); l.at = held(p); l.box = null }
+          setup.onChange?.()
+        },
+        remove() { const spot = spots.get(l); spot?.parent?.remove(spot); sizes.unobserve(e); e.remove(); line.remove(); all.splice(all.indexOf(l), 1); setup.onChange?.() },
       }
+      l.at = held(at)
       all.push(l); sizes.observe(e)
       setup.onChange?.()
       return l

@@ -77,6 +77,8 @@ export interface DrawingOptions {
   resize?: boolean
   /** false: the address is left alone. */
   links?: boolean
+  /** What full screen shows: the stage, unless a page whose panels are beside it gives what holds both. */
+  full?: HTMLElement
   /** false: no keys. */
   keys?: boolean
   /**
@@ -101,11 +103,11 @@ export function createDrawingBlock(o: DrawingOptions) {
   const el = o.el ?? canvas.parentElement!
   el.dataset.drawingStage = ''   // so check and the cover take this, not the page around it
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
-  const theme = drawingThemeBlock(), full = drawingFullScreenBlock(el, () => paintBar())
+  const theme = drawingThemeBlock(), full = drawingFullScreenBlock(o.full ?? el, () => paintBar())
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
   const moments: DrawingMoment[] = [], tweens: Tween[] = [], each: ((t: number, dt: number) => boolean | void)[] = [], sized: ((w: number, h: number) => void)[] = []
-  let now = 0, touched = false
+  let now = 0, touched = false, onScreen = true
   // details (below, by `d`): declared here because the stage's size reads the panel
   const things = new Map<string, { title: string; text: string; at: ThreeNS.Object3D }>(), sections: { title: string; text: string }[] = []
   let shown = '', hosted = false, panel: ReturnType<typeof createDrawingDetailsPanelBlock> | null = null, mark: ThreeNS.Object3D | null = null, markTimer = 0
@@ -165,16 +167,21 @@ export function createDrawingBlock(o: DrawingOptions) {
     return more
   }
   const frames = drawingFramesBlock((t, dt) => {
-    if (o.loop === false) return false
+    if (o.loop === false || !onScreen) return false
     const more = update(dt, t)
     if (render) render(); else renderer.render(scene, camera)
     return labels.layout() || more
   })
 
+  // scrolled away (a drawing in a long page), it waits: a frame nobody sees costs the same battery
+  new IntersectionObserver((seen) => { const now = seen[seen.length - 1].isIntersecting; if (now && !onScreen) { onScreen = true; frames.draw() } else onScreen = now }).observe(el)
+
   // ---- the camera and the person: a hand on the drawing stops a flight
   const hold = () => { flight.stop(); touched = true; frames.draw() }
   canvas.addEventListener('pointerdown', hold)
   canvas.addEventListener('wheel', hold, { passive: true })
+  // the page's own controls (a slider, a button) changed something: one frame shows it, and onFrame says whether more follow
+  for (const type of ['input', 'change', 'click']) addEventListener(type, () => frames.draw())
   const listen = (c: DrawingControls | null) => (c as { addEventListener?: (type: string, told: () => void) => void } | null)?.addEventListener?.('change', () => frames.draw())
   listen(controls)
 

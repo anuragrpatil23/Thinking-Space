@@ -17,7 +17,7 @@ import type { DrawingAdoptInput, DrawingBuildInput, DrawingCheckInput, DrawingNe
 import { drawingRecoverScriptsBlock, drawingRuntimeAddressesBlock } from '../units/drawingAdoptBlock'
 import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
-  DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
+  DRAWING_BUTTONS_SCRIPT_BLOCK, DRAWING_WATCH_GPU_SCRIPT_BLOCK, DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
 import { createDrawingComponentToolsBlock } from './drawingComponentToolsBlock'
@@ -436,8 +436,15 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         if (same) same.times++; else f.network.push({ url: short, times: 1, own: !!own && u.startsWith(own) })
       }
       chrome.on('Network.requestWillBeSent', (p: { request: { url: string } }) => asked(p.request.url))
+      const scripts = new Map<string, string>()
+      chrome.on('Network.requestWillBeSent', (p: { requestId: string; type?: string; request: { url: string } }) => { if (p.type === 'Script') scripts.set(p.requestId, p.request.url.split('?')[0].slice(0, 120)) })
+      chrome.on('Network.loadingFailed', (p: { requestId: string; canceled?: boolean }) => {
+        const u = scripts.get(p.requestId)
+        if (u && !p.canceled && !f.missing?.includes(u)) (f.missing ??= []).push(u)
+      })
       chrome.on('Network.webSocketCreated', (p: { url: string }) => asked(p.url.replace(/^ws/, 'http')))
       await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable')
+      await cdp('Page.addScriptToEvaluateOnNewDocument', { source: DRAWING_WATCH_GPU_SCRIPT_BLOCK })
       // a finished file has to work with no network, so it is opened with none
       if (!served) await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
       await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: false })
@@ -534,6 +541,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
           const still = await take('as it opens', theme, 0)
           if (!still) { if (!f.notes.includes('it is always moving, which is not a fault')) f.notes.push('it is always moving, which is not a fault'); await sleep(2500); await take('3 seconds on', theme, 1) }
         }
+        if (!names.length && !presses.length && !coverOnly && !wanted && theme === themes[0]) f.unseen = await js<string[]>(DRAWING_BUTTONS_SCRIPT_BLOCK).catch(() => [])
         for (const [i, label] of presses.entries()) {
           say(`${label}, ${theme}`)
           const why = await pressing(js, label)
@@ -548,7 +556,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
         if (f.handshake) for (const n of wanted ?? Array.from({ length: f.moments }, (_, i) => i + 1)) await speedOf(n ? `step ${n}` : 'as it opens', n ? `try { drawing.go(${n}) } catch {}` : '')
         else await speedOf('as it opens')
       }
-      f.gpu = await js<string>(`(async () => { const c = [...document.querySelectorAll('canvas')].some((e) => { try { return !!e.getContext('webgpu') } catch { return false } }); if (!c) return ''; const a = await navigator.gpu?.requestAdapter(); return a ? 'drawn with WebGPU' : 'the page asked for WebGPU and this Chrome has none' })()`).catch(() => '')
+      f.gpu = await js<string>(`(async () => { if (!window.__checkWebGPU) return ''; const a = await navigator.gpu?.requestAdapter(); return a ? 'drawn with WebGPU' : 'the page asked for WebGPU and this Chrome has none' })()`).catch(() => '')
 
       // ---- the cover: one moment as a person would see it, without the kit's bar
       if (input.cover) {
