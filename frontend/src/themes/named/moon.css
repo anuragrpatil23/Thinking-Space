@@ -9,7 +9,7 @@
   --muted-foreground: 224 20% 40%;
   /* Surfaces, from the back to the front */
   --frame: 229 42.2% 17.6%;
-  --frame-wash: 0.94;
+  --frame-wash: 1; /* solid: a little of a light blur lifts the navy to the sidebar's shade */
   --sidebar: 230 40.2% 22.9%;
   --sidebar-foreground: 225 38% 96%;
   --sidebar-muted-foreground: 226 38% 77%;
