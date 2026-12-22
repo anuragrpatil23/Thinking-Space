@@ -80,7 +80,7 @@ codesign --deep --force --sign "Thinking Space Local Signing" "$APP"
 codesign -dvv "$APP" 2>&1 | grep -iE "Authority|flags"
 ```
 
-`electron-builder.config.json` also sets `mac.hardenedRuntime: false`, because
+`electron-builder.config.json` (read through `electron-builder.config.cjs`) also sets `mac.hardenedRuntime: false`, because
 Hardened Runtime blocks Keychain access unless the app is signed with a real
 Apple Developer ID (which local builds don't have).
 
