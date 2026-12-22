@@ -1,6 +1,8 @@
-import { Suspense, type CSSProperties, type MutableRefObject } from 'react'
+import { Suspense, memo, useMemo, type CSSProperties, type MutableRefObject } from 'react'
+import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
+import { KEPT_PLACES_BUDGET_BLOCK } from '@/services/lego_blocks/units/keptPlacesBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
 import ToolsShellBlock from '@/components/lego_blocks/integrations/ToolsShellBlock'
@@ -17,11 +19,24 @@ import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerS
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type AppWorkspaceTab } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { type WorkspaceTabsPersistentMounts } from '@/components/orchestrators/useWorkspaceTabsOrch'
-import { FeedPage, ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph, HomeSection } from '@/components/lego_blocks/units/appPagesBlock'
+import { FeedPage as FeedPageBlock, ThinkingSpace, NewThought, ThinkingOrganizer, Settings, Schedules, ReadingPage, VaultGraph as VaultGraphBlock, HomeSection as HomeSectionBlock } from '@/components/lego_blocks/units/appPagesBlock'
+
+// Pages a kept place shows (KeptPlacesBlock), memoised: shown again with the same props, the page
+// is not drawn again (one that reads the address, like Feed, still follows it while shown).
+const HomePage = memo(Home)
+const HomeCanvasPage = memo(HomeCanvas)
+const FeedPage = memo(FeedPageBlock)
+const VaultGraph = memo(VaultGraphBlock)
+const HomeSection = memo(HomeSectionBlock)
+const PersonalTabPage = memo(PersonalTabHostBlock)
+const PrivateSiResearchPage = PrivateSiResearchBlock && memo(PrivateSiResearchBlock)
+
+// Personal tabs that asked to stay loaded (`keepMounted`, F9): kept by KeptPlacesBlock outside its
+// budget, with the same guards as every kept place.
+const ALWAYS_KEPT_TABS = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
-  activeKeptTab,
   activeWorkspaceTabId,
   explorerFolderColorRules,
   explorerIconStyle,
@@ -43,7 +58,6 @@ export default function AppRoutesBlock({
   usesPersistentRouteSurface,
   workspaceTabs,
 }: {
-  activeKeptTab: string | null
   activeWorkspaceTabId: string
   explorerFolderColorRules: ExplorerFolderColorPreferenceBlock[]
   explorerIconStyle: ExplorerIconStyleBlock
@@ -66,6 +80,56 @@ export default function AppRoutesBlock({
   workspaceTabs: AppWorkspaceTab[]
 }) {
   const homeIsCanvas = homeIsCanvasBlock(useHomePageChoiceBlock())
+  // Memoised: a new table draws every kept place's page again (KeptPlacesBlock).
+  const routes = useMemo(() => (
+    <Routes>
+      {/* Home is the canvas or the dashboard as Settings → Theme says;
+          "Automatic" gives the canvas in the Mac app and the dashboard
+          elsewhere. /home-canvas stays reachable on every platform. */}
+      <Route path="/" element={homeIsCanvas ? <HomeCanvasPage /> : <HomePage />} />
+      <Route path="/home-canvas" element={<HomeCanvasPage />} />
+      {/* The AI Chat and Web pages were removed; old links land on Home. */}
+      <Route path="/ai" element={<Navigate to="/" replace />} />
+      <Route path="/ai/chat" element={<Navigate to="/" replace />} />
+      <Route path="/web" element={<Navigate to="/" replace />} />
+      <Route path="/ai/schedules/*" element={<Schedules />} />
+      <Route path="/chat" element={<Navigate to="/" replace />} />
+      <Route path="/thinking-space" element={<ThinkingSpace />} />
+      {/* Vault Graph is a top-level rail destination — standalone,
+          outside the Tools shell so it carries no tools subtab bar. */}
+      <Route path="/vault-graph" element={<VaultGraph />} />
+      <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
+      <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
+      {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
+      {PERSONAL_TABS_BLOCK.map(tab => (
+        <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabPage tab={tab} /></div>} />
+      ))}
+      {PrivateSiResearchPage && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchPage /></div>} />}
+      <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
+      <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
+      <Route path="/board" element={<HomeSection section="board" />} />
+      <Route element={<ToolsShellBlock />}>
+        <Route path="/tools" element={<ToolsLandingBlock />} />
+      </Route>
+      <Route
+        path="/settings"
+        element={
+          <Settings
+            explorerIconStyle={explorerIconStyle}
+            onExplorerIconStyleChange={handleExplorerIconStyleChange}
+            explorerFolderColorRules={explorerFolderColorRules}
+            onExplorerFolderColorRulesChange={handleExplorerFolderColorRulesChange}
+            explorerSelectedColor={explorerSelectedColor}
+            onExplorerSelectedColorChange={handleExplorerSelectedColorChange}
+            schedulerSettings={schedulerSettings}
+            onSchedulerSettingsChange={handleSchedulerSettingsChange}
+            onRequestVaultSwitch={handleRequestVaultSwitch}
+          />
+        }
+      />
+      <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
+    </Routes>
+  ), [explorerFolderColorRules, explorerIconStyle, explorerSelectedColor, handleExplorerFolderColorRulesChange, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleRequestVaultSwitch, handleSchedulerSettingsChange, homeIsCanvas, schedulerSettings])
   return (
     <>
     <main
@@ -130,76 +194,13 @@ export default function AppRoutesBlock({
             </div>
           )
         })}
-        {persistentRouteMounts.keptTabs.map((address) => {
-          const tab = PERSONAL_TABS_BLOCK.find(entry => personalTabRouteBlock(entry.id) === address)
-          if (!tab) return null
-          const inFront = activeKeptTab === address
-          return (
-            <div
-              key={address}
-              className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"
-              style={{ visibility: inFront ? 'visible' : 'hidden', pointerEvents: inFront ? 'auto' : 'none' }}
-              aria-hidden={!inFront}
-            >
-              <RouteActivityProviderBlock active={inFront}>
-                <FrozenRouteBlock active={inFront}>
-                  <PersonalTabHostBlock tab={tab} />
-                </FrozenRouteBlock>
-              </RouteActivityProviderBlock>
-            </div>
-          )
-        })}
-        {!usesPersistentRouteSurface && (
-          <Suspense fallback={<div className="flex items-center justify-center h-full"><APP_ICONS.loading className="w-6 h-6 animate-spin text-muted-foreground" /></div>}>
-          <Routes>
-            {/* Home is the canvas or the dashboard as Settings → Theme says;
-                "Automatic" gives the canvas in the Mac app and the dashboard
-                elsewhere. /home-canvas stays reachable on every platform. */}
-            <Route path="/" element={homeIsCanvas ? <HomeCanvas /> : <Home />} />
-            <Route path="/home-canvas" element={<HomeCanvas />} />
-            {/* The AI Chat and Web pages were removed; old links land on Home. */}
-            <Route path="/ai" element={<Navigate to="/" replace />} />
-            <Route path="/ai/chat" element={<Navigate to="/" replace />} />
-            <Route path="/web" element={<Navigate to="/" replace />} />
-            <Route path="/ai/schedules/*" element={<Schedules />} />
-            <Route path="/chat" element={<Navigate to="/" replace />} />
-            <Route path="/thinking-space" element={<ThinkingSpace />} />
-            {/* Vault Graph is a top-level rail destination — standalone,
-                outside the Tools shell so it carries no tools subtab bar. */}
-            <Route path="/vault-graph" element={<VaultGraph />} />
-            <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
-            <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
-            {PrivateTextbooksBlock && <Route path="/textbooks" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable><div className="ltm-page"><PrivateTextbooksBlock /></div></ReadingPage></div>} />}
-            {PERSONAL_TABS_BLOCK.filter(tab => !tab.keepMounted).map(tab => (
-              <Route key={tab.id} path={personalTabRouteBlock(tab.id)} element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PersonalTabHostBlock tab={tab} /></div>} />
-            ))}
-            {PrivateSiResearchBlock && <Route path="/si-research" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><PrivateSiResearchBlock /></div>} />}
-            <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
-            <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
-            <Route path="/board" element={<HomeSection section="board" />} />
-            <Route element={<ToolsShellBlock />}>
-              <Route path="/tools" element={<ToolsLandingBlock />} />
-            </Route>
-            <Route
-              path="/settings"
-              element={
-                <Settings
-                  explorerIconStyle={explorerIconStyle}
-                  onExplorerIconStyleChange={handleExplorerIconStyleChange}
-                  explorerFolderColorRules={explorerFolderColorRules}
-                  onExplorerFolderColorRulesChange={handleExplorerFolderColorRulesChange}
-                  explorerSelectedColor={explorerSelectedColor}
-                  onExplorerSelectedColorChange={handleExplorerSelectedColorChange}
-                  schedulerSettings={schedulerSettings}
-                  onSchedulerSettingsChange={handleSchedulerSettingsChange}
-                  onRequestVaultSwitch={handleRequestVaultSwitch}
-                />
-              }
-            />
-            <Route path="/ai-settings" element={<Navigate to="/settings?tab=ai" replace />} />
-          </Routes>
-          </Suspense>
-        )}
+        <KeptPlacesBlock
+          budget={isCapacitorNative() ? KEPT_PLACES_BUDGET_BLOCK.ios : KEPT_PLACES_BUDGET_BLOCK.desktop}
+          alwaysKept={ALWAYS_KEPT_TABS}
+          homeIsCanvas={homeIsCanvas}
+          showRoutes={!usesPersistentRouteSurface}
+          routes={routes}
+        />
       </div>
     </main>
     </>

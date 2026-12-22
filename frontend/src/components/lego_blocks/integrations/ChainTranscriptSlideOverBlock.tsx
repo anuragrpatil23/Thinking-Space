@@ -21,6 +21,7 @@ import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBl
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { useRouteActivityBlock, useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -275,9 +276,13 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
   }, [deferredQuery, parts, selected, marked])
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
+  const placeShown = useRouteActivityBlock() // hidden with its place, kept as it is
   useEffect(() => {
     if (!chain) return
     const onKey = (e: KeyboardEvent) => {
+      if (!shownRef.current) return
       const typing = e.target instanceof HTMLElement
         && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
       if (e.key === 'Escape') {
@@ -303,7 +308,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chain, onClose, stepPrompt, stepHit])
+  }, [chain, onClose, stepPrompt, stepHit, shownRef])
 
   const readable = parts ? countReadableSessionsBlock(parts) : 0
   const missing = parts ? parts.length - readable : 0
@@ -325,7 +330,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
   // whose transformed ancestors turn `position: fixed` into local positioning
   // (and overflow:hidden would clip the panel).
   return createPortal(
-    <div className="fixed inset-0 z-[100]">
+    <div className="fixed inset-0 z-[100]" style={placeShown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={placeShown ? undefined : true}>
       <style>{`
         ::highlight(${SEARCH_HIGHLIGHT}) { background-color: rgb(251 191 36 / 0.4); color: inherit; }
         @keyframes ltm-transcript-slideover-in {

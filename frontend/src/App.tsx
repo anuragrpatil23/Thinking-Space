@@ -267,7 +267,6 @@ function App() {
     isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
-    activeKeptTab,
     usesPersistentRouteSurface,
     activeThinkingSpaceTabIds: renderedPersistentThinkingSpaceTabIds,
     activeOrganizerRoute,
@@ -761,7 +760,6 @@ function App() {
             isNewThoughtRoute={isNewThoughtRoute}
             isOrganizerRoute={isOrganizerRoute}
             isThinkingSpaceRoute={isThinkingSpaceRoute}
-            activeKeptTab={activeKeptTab}
                 mainContentRef={mainContentRef}
             mainStageStyle={mainStageStyle}
             mountedTabIdSet={mountedTabIdSet}

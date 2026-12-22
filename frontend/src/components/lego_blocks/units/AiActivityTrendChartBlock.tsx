@@ -26,6 +26,7 @@ import {
   getAiActivityRestDays,
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 interface AiActivityTrendChartBlockProps {
   days: ActivityDay[]
@@ -68,6 +69,8 @@ export default function AiActivityTrendChartBlock({
   selectedDate = null,
   onSelectDate,
 }: AiActivityTrendChartBlockProps) {
+  // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
+  const animate = useRouteActivityListenerBlock(() => {})
   const [restDays, setRestDays] = useState<number[]>(() => getAiActivityRestDays())
   useEffect(() => {
     const onRestDays = () => setRestDays(getAiActivityRestDays())
@@ -326,7 +329,7 @@ export default function AiActivityTrendChartBlock({
                 // dark variant is richer so it doesn't muddy into the night bg.
                 fill={getProjectColor(p.name, isDark).fill}
                 fillOpacity={1}
-                isAnimationActive
+                isAnimationActive={animate.current}
                 animationDuration={550}
                 animationEasing="ease-out"
               />

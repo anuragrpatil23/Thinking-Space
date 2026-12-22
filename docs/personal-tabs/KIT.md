@@ -109,13 +109,15 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
+A tab stays mounted, hidden, after you leave it (with the last few places visited: [switching-places.md](../reference/blocks/switching-places.md)), so going back is instant and its state is as it was. While hidden it is not drawn and cannot navigate; a timer of its own pauses if it is `useVisibleIntervalBlock`. Start no other timer or loop; a window key listener checks `useRouteActivityListenerBlock`. The kit's sheets and dialogs hide with the tab, and its data hooks keep its data fresh while hidden.
+
 Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 
 | Field | Use it when |
 |---|---|
 | `iconText` | one to three letters or an emoji say it better than any icon: drawn in the rail in place of `icon`, which may then be left out |
 | `order` below 0 | the tab is where the person starts their day: it sits near the top of the rail, right after New Note, instead of after the app's own pages |
-| `keepMounted: true` | the page is slow to open and is come back to all day: it stays loaded behind the others, at the cost of its memory for as long as the app is open. |
+| `keepMounted: true` | the page is slow to open and is come back to all day: once opened it is never let go, outside the few places the app keeps anyway ([switching-places.md](../reference/blocks/switching-places.md)), at the cost of its memory for as long as the app is open. |
 | `formerAddresses` | the tab moved: `['/old-name']` keeps links, open app tabs and its place on the rail working |
 | `formerNameSettings` | the tab's name and icon were once kept in the app's preferences file (`ui.json`): what they were called there, so a name chosen then still counts |
 | `feedAddress` | the tab shows the Feed itself: links to the Feed then open there. With `show=page` in it, the iPhone opens the page and not the tab's list |
@@ -361,7 +363,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `TabSqlProblemBlock` | What `useTabSqlBlock` gives as `problem`: `message`, `line`, `column`. |
 | `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `known` (what was read last, at once), `look` (ask what is new, or everything), `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. `known` and `look` give the `GithubThreadIssueBlock`s with a `revision`; pass the one on screen to `look` and it gives `null` when nothing changed. Call `known` after a write: it already has it. No other repository can be reached. Desktop app only. |
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only`, `public` or `failed`, so the page can say what to fix. |
-| `useVisibleIntervalBlock` | Looks again every so often, only while the window is on screen: `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useVisibleIntervalBlock` | Looks again every so often, only while the window and the tab are on screen (a tab stays mounted, hidden, after you leave it): `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useRouteActivityListenerBlock` | Whether the tab is on screen, without drawing it again: `const shown = useRouteActivityListenerBlock(onShowOrHide)`, then `shown.current`. A key listener of the tab's own on `window` or `document` returns at once when `shown.current` is false, or it hears keys meant for the place in front. |
 | `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |
 | `useOpenSessionsBlock` | The Claude Code sessions open on this Mac (a `UseOpenSessionsBlock`): `sessions` are `OpenSessionBlock`s (`state` is `busy`, `waiting` or `quiet`, `waitingFor`, `since`, `projectLabel`, `about`), `show(id)` goes to one's iTerm tab or opens a tab that resumes it, `searchClosed(words)` finds `ClosedSessionBlock`s. Nothing can be typed into a session from here. Desktop app only: `available` says so. |
 | `sittingAtBlock` | The sitting a named session was in at a moment: `sittingAtBlock(session, at)`. |

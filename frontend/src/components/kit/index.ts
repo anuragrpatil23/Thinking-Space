@@ -240,6 +240,7 @@ export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/github
 // The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
 export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
+export { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 // ── The tab's page in Settings (`settings` in tab.tsx) ──
 export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'

@@ -15,6 +15,7 @@ import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/use
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 interface SessionGraphSlideOverBlockProps {
   /** The session (chain) to light in the graph. `null` closes the panel. */
@@ -47,6 +48,8 @@ function fmtWhen(startIso: string, endIso: string): string {
  * the graph canvas never loads until the user actually peeks.
  */
 export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGraphSlideOverBlockProps) {
+  // Its place hidden behind another (the shell keeps it mounted): hidden too, kept as it is.
+  const shown = useRouteActivityBlock()
   const { hostRef, isDark } = useDarkModeClassBlock()
   const [data, setData] = useState<VaultGraphData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -111,7 +114,7 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
     : (selection?.approximate ? 'no vault files matched' : 'worked outside the vault')
 
   return createPortal(
-    <div ref={hostRef} className="fixed inset-0 z-[100]">
+    <div ref={hostRef} className="fixed inset-0 z-[100]" style={shown ? undefined : { visibility: 'hidden', pointerEvents: 'none' }} aria-hidden={shown ? undefined : true}>
       <style>{`
         @keyframes ltm-session-graph-slideover-in {
           from { transform: translateX(100%); }
