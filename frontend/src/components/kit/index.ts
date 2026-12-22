@@ -214,6 +214,7 @@ export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSe
 export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
 export type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
+export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
 export { sittingAtBlock } from '@/services/lego_blocks/units/namedSessionBlock'
 export { default as SessionTranscriptBlock } from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
 export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
