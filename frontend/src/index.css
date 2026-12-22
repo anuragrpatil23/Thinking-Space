@@ -787,17 +787,6 @@
     .ltm-shell-content-stage::before {
       content: none;
     }
-
-    /* A page's own sidebar is the rail's colour. It lies on the page, so a see-through theme
-       (whose sidebar is the page's colour) lays only as much over it as it always did. On a
-       phone the list is the page, and has the page's colour. */
-    .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {
-      background: hsl(var(--sidebar) / calc(1 - var(--see-through)));
-    }
-
-    .ltm-app-shell .ltm-sidebar-ground {
-      background: hsl(var(--sidebar) / calc(1 - 0.6 * var(--see-through)));
-    }
   }
 
   .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {

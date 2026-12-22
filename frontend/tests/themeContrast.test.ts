@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
+import { DARK_WINDOW_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // Contrast of the named colours, worked out from the theme files in every
 // theme and mode. It resolves the same cascade the app uses: what every theme shares,
@@ -43,6 +43,17 @@ function tileVars(page: Vars, dark: boolean): Vars {
   if (!dark) return page
   const vars = new Map(page)
   declared(['.dark .ltm-tile']).forEach(([name, value]) => vars.set(name, value))
+  return vars
+}
+
+/** The rail, the sidebars and the top bar: the page's names, but in a theme with a dark window by day
+ *  (Moon) the values its file gives those parts, and the tones' night step (themes/window.css). */
+function windowVars(page: Vars, theme: string, dark: boolean): Vars {
+  if (dark || !DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId)) return page
+  const vars = new Map(page)
+  const own = declared([`[data-ltm-theme='${theme}']:not(.dark) .ltm-window-part`])
+  expect(own.length).toBeGreaterThan(20)
+  for (const [name, value] of [...declared(["[data-ltm-window='dark'] .ltm-window-part"]), ...own]) vars.set(name, value)
   return vars
 }
 
@@ -129,7 +140,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('text is at least 4.5:1 on every surface it sits on', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const rail = theme === 'classic' ? [] : ['--sidebar', '--panel', '--panel-sunken']
+      const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
       for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
@@ -156,6 +167,25 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         ['a hovered row', contrast(rgb(vars, '--muted-foreground'), hovered)] as [string, number],
         pale('info', card), pale('tone-violet', card), pale('tone-violet', rgb(vars, '--selected-quiet')),
       ]) if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
+    }
+    expect(low).toEqual([])
+  })
+
+  it('the rail, the sidebars and the top bar read, whatever their colour', () => {
+    const low: string[] = []
+    const vars = windowVars(page, theme, dark)
+    const lit = vars !== page
+    // Classic's frame is the system's blur under a thin wash: its own colour is the page's.
+    for (const surface of ['--sidebar', '--frame', ...(lit ? ['--background', '--card', '--muted', '--accent'] : [])]) {
+      const ground = rgb(vars, surface)
+      const words = ['--sidebar-foreground', '--sidebar-muted-foreground', ...(lit ? ['--foreground', '--muted-foreground'] : [])]
+      const tones = lit && surface === '--sidebar' ? [...vars.keys()].filter(name => /^--(info|tone-\w+|success|warning|destructive)(-strong)?$/.test(name)) : []
+      if (lit && surface === '--sidebar') expect(tones.length).toBeGreaterThan(25)
+      for (const text of [...words, ...tones]) {
+        const ratio = contrast(rgb(vars, text), ground)
+        if (ratio < 4.5) low.push(`${text} on ${surface}: ${ratio.toFixed(2)}`)
+      }
+      if (contrast(rgb(vars, '--ring'), ground) < 3) low.push(`the focus ring on ${surface}`)
     }
     expect(low).toEqual([])
   })
@@ -253,7 +283,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('a number in the explorer reads on its pale disc', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--sidebar', '--panel', '--panel-sunken'])]) {
+      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--panel', '--panel-sunken'])]) {
         const disc = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
         const ratio = contrast(over(rgb(vars, '--foreground'), 0.8, disc), disc)
         if (ratio < 4.5) low.push(`number on ${surface}: ${ratio.toFixed(2)}`)

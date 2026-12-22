@@ -8,14 +8,14 @@
   --foreground: 226 37% 14%;
   --muted-foreground: 224 20% 40%;
   /* Surfaces, from the back to the front */
-  --frame: 220 40% 94%;
-  --frame-wash: 0.88;
-  --sidebar: 220 40% 94%;
-  --sidebar-foreground: 226 37% 14%;
-  --sidebar-muted-foreground: 224 20% 40%;
-  --background: 220 40% 94%;
+  --frame: 229 42.2% 17.6%;
+  --frame-wash: 0.94;
+  --sidebar: 230 40.2% 22.9%;
+  --sidebar-foreground: 225 38% 96%;
+  --sidebar-muted-foreground: 226 38% 77%;
+  --background: 240 26.3% 96.3%;
   --sheet: 0 0% 100%;
-  --ground: 220 40% 94%;
+  --ground: 240 26.3% 96.3%;
   --card: 0 0% 100%;
   --band: 220 43% 97%;
   --panel: 220 43% 97%;
@@ -23,7 +23,7 @@
   --see-through: 0;
   --raised: 0 0% 100%;
   --popover: 0 0% 100%;
-  --glass: 220 40% 94%;
+  --glass: 240 26.3% 96.3%;
   /* Sunken, hovered, selected */
   --muted: 220 47% 96%;
   --accent: 220 42% 91%;
@@ -60,6 +60,36 @@
   --success: 163 94% 24%;
   --warning: 26 90% 35%;
   --destructive: 0 72% 45%;
+}
+
+/* By day the window is the night sky and the page is lit: in the rail, the sidebars and the top bar
+   the names have these values (window.css). `background` is a button on the top bar. */
+[data-ltm-theme='moon']:not(.dark) .ltm-window-part {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--sidebar-muted-foreground);
+  --background: 229 36% 29%;
+  --card: 229 37% 28%;
+  --panel-sunken: 229 37% 28%;
+  --raised: 228 32% 38%;
+  --muted: 229 36% 30%;
+  --accent: 229 35% 32%;
+  --selected-quiet: 229 35% 32%;
+  --border: 228 28% 38%;
+  --divider: hsl(var(--border));
+  --explorer-guide: hsl(var(--border));
+  --explorer-guide-active: hsl(200 100% 68% / 0.6);
+  --scrollbar: hsl(224 40% 76% / 0.26);
+  --scrollbar-moving: hsl(224 40% 76% / 0.42);
+  --explorer-icon: hsl(224 30% 74%);
+  --explorer-icon-quiet: hsl(224 22% 56%);
+  --explorer-number: hsl(224 24% 66%);
+  --explorer-number-digit: hsl(230 40.2% 16%);
+  --ring: 200 100% 68%;
+  --info: 200 100% 68%;
+  --info-strong: 200 100% 82%;
+  --success: 158 64% 52%;
+  --warning: 43 96% 56%;
+  --destructive: 0 91% 76%;
 }
 
 .dark[data-ltm-theme='moon'],

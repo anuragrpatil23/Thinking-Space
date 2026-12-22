@@ -20,13 +20,14 @@ export function fromHsl(value: string): Rgb {
   return [f(0), f(8), f(4)]
 }
 
-/** Every value a theme gives a name in one mode: once each, but for Ink's page inside the shell. */
+/** Every value a theme gives a surface of the page in one mode: once each, but for Ink's page inside
+ *  the shell. The parts on the window (rail, sidebars, top bar) are not the page. */
 export function themeSurfaces(theme: string, dark: boolean, name: string): Rgb[] {
   const css = readFileSync(resolve(__dirname, `../src/themes/named/${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const own = `[data-ltm-theme='${theme}']`
   const inLook = (selector: string) => (theme === 'ink' ? true : dark ? selector.includes('.dark[') : selector.includes(`${own}:not(.dark)`))
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(rule => inLook(rule[1]))
+    .filter(rule => inLook(rule[1]) && !rule[1].includes('.ltm-window-part'))
     .flatMap(rule => [...rule[2].matchAll(new RegExp(`--${name}: ([^;]+);`, 'g'))].map(match => fromHsl(match[1])))
 }
 

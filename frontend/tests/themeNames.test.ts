@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { themePictureBlock } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
+import { applyResolvedColorModeOrch, applyUIThemeOrch } from '@/services/orchestrators/uiThemeOrch'
 import { ALWAYS_DARK_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // A theme is one file, src/themes/named/<id>.css, that gives every name a value, light and dark
@@ -42,11 +44,11 @@ describe('the themes', () => {
 
   it('are the only place that sets those names', () => {
     // Where a name is turned on purpose, for what lies inside: a selected tile, a menu.
-    const inside = ['.dark .ltm-tile', '.dark .ltm-tile > *', '.dark .ltm-popover']
+    const inside = ['.dark .ltm-tile', '.dark .ltm-tile > *', '.dark .ltm-popover', "[data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover)", "[data-ltm-window='dark'] .ltm-window-part .ltm-popover, [data-ltm-window='dark'] .ltm-window-part .ltm-tile > *"]
     const found: string[] = []
     for (const file of ['index.css', ...readdirSync(resolve(src, 'themes')).filter(name => name.endsWith('.css')).map(name => `themes/${name}`)]) {
       for (const rule of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
-        if (inside.includes(rule[1].trim())) continue
+        if (inside.includes(rule[1].trim().replace(/\s+/g, ' '))) continue
         for (const [, name] of rule[2].matchAll(/(--[\w-]+):/g)) if (every.includes(name)) found.push(`${file}: ${rule[1].trim()} ${name}`)
       }
     }
@@ -63,6 +65,18 @@ describe('the themes', () => {
     }
     const settings = readFileSync(resolve(src, 'components/lego_blocks/integrations/SettingsAppearanceSectionBlock.tsx'), 'utf8')
     expect(settings).toContain('data-ltm-theme={themeId}')
+  })
+
+  it('with a dark window by day say so to the app, and only then', () => {
+    for (const { id } of UI_THEME_OPTIONS_BLOCK) {
+      applyUIThemeOrch(id)
+      const css = read(`themes/named/${id}.css`)
+      for (const mode of ['light', 'dark'] as const) {
+        applyResolvedColorModeOrch(mode)
+        const lit = mode === 'light' && css.includes(':not(.dark) .ltm-window-part')
+        expect(document.documentElement.getAttribute('data-ltm-window'), `${id}, ${mode}`).toBe(lit ? 'dark' : null)
+      }
+    }
   })
 
   it('leave no fixed grey in the shell: scrollbars, guides, icons', () => {
