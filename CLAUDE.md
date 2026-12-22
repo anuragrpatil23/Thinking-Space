@@ -149,7 +149,7 @@ This file records rules, not status. What is done, in progress or next never goe
 
 ## Quality Bar
 
-Every task completion should answer: what it makes easier to think about or act on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
+Every task completion should answer: how it makes this a better place to think or a better base to build on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
 ## Shipping
 
