@@ -14,7 +14,7 @@
    device). Each page's title and line come from there; a section block never draws its own.
    A new page is a new entry there and a branch in `SettingsOrch`. An old page id that moves
    stays in that file's aliases, so links made before still open it. AI settings live in
-   `AiSettingsOrch` (`part="models"` or `"connections"`).
+   `AiSettingsOrch` (`part="models"`, or `"connections"` for the Connections page).
 3. Row: add it to the page's section block with `SettingsGroupBlock` + `SettingsRowBlock`.
    - Give the group its `scope`: `"device"` for something kept on this device,
      `"everywhere"` for something kept in the vault. Never put the two in one group; split it.
@@ -29,5 +29,13 @@
    `label` (that is how a result finds and lights its row) and the other words someone
    might type for it.
 5. Anything reading other apps' data or leaving the vault must default **off**.
+6. A key, a token or a sign-in is not a row: it is a connection on the Connections page
+   (`AiConnectionsBlock` for an AI, `AccountConnectionsBlock` for an account). It gets one
+   `ConnectionRowBlock` (its `ConnectionMarkBlock`, one line, a status word, an arrow) that
+   opens its own `ConnectionKeySheetBlock`: the key goes in `PasswordInputBlock`, Save sends
+   one small request before keeping it, only its last characters come back, and removing
+   it is asked once in the sheet. Pass `testedId` to show when it last answered. A secret
+   stays on the device in its existing store and is never written to the vault
+   ([SECURITY.md](../contracts/SECURITY.md)); the sheet says where it is kept.
 
 **Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).
