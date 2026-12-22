@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -38,6 +38,7 @@ function parseArgs(argv) {
     else if (a === '--dark') opts.dark = true
     else if (a === '--phone') opts.phone = true
     else if (a === '--samples') opts.samples = true
+    else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
     else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
@@ -149,7 +150,10 @@ async function openSession(opts) {
   const close = async () => { await browser.close(); own?.stop() }
   try {
     await page.goto(`${base}/`)
-    const files = makeFixtureVault(opts.vault)
+    // --add-files FILE.json: more made-up files ({ "path": "text", ... }) on top of the fixture, such as a
+    // private tab's folder, which the public fixture must not name.
+    const extra = opts.addFiles ? Object.entries(JSON.parse(readFileSync(opts.addFiles, 'utf8'))).map(([path, text]) => ({ path, text })) : []
+    const files = [...makeFixtureVault(opts.vault), ...extra]
     const started = Date.now()
     await seedVault(page, files)
     // --samples: the starter tabs, which every build hides until Settings → Developer turns them on.

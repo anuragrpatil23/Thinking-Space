@@ -57,6 +57,8 @@ export interface WorkspaceSegmentedOptionBlock<T extends string> {
   title?: string
 }
 
+const PHONE_SEGMENT_CLASS_BLOCK = '[html[data-ltm-ios-phone=true]_&]:h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body'
+
 /** The one segmented control: a value switch for two to five choices that
  *  are always visible. `sm` is the toolbar size; `md` and `lg` are the same
  *  control at form-row and touch scale. */
@@ -95,6 +97,8 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             className={cn(
               'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-sm px-3 text-body' : 'h-10 rounded-sm px-4 text-title',
+              // On the iPhone the toolbar size is a touch control: as tall as iOS's own segmented control (32pt).
+              size === 'sm' && PHONE_SEGMENT_CLASS_BLOCK,
               FOCUS_RING_CLASS_BLOCK,
               value === option.value
                 ? SELECTED_CLASS_BLOCK
