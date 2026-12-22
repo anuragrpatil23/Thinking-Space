@@ -1,3 +1,4 @@
+import { useThemeSurfaceColorBlock } from '@/components/lego_blocks/hooks/shared/useThemeSurfaceColorBlock'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { isToolsShellRoute } from '@/components/lego_blocks/integrations/ToolsShellBlock'
 import { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
@@ -149,6 +150,9 @@ export function useNativeChromeBridgeBlock({
     return () => window.removeEventListener(TOP_CHROME_APPEARANCE_EVENT_BLOCK, handler)
   }, [])
   const nativeTopBarDark = pageReportedDarkSurface || resolvedColorMode === 'dark'
+  // Home runs its own picture under the clock, so the veil keeps its bare material there ('' = none).
+  const themeSurfaceColor = useThemeSurfaceColorBlock(useNativeTopChrome && !needsVaultSetup)
+  const topScrimColor = location.pathname === '/' || location.pathname === '/home-canvas' ? '' : themeSurfaceColor
   // Pages that are card-white under the status bar (the document viewer on
   // iPhone) ask for a paper-colored top inset here; same mount-order re-sync as
   // the appearance signal above, since the publisher's effect runs before this
@@ -400,6 +404,7 @@ export function useNativeChromeBridgeBlock({
     activeNavItemId: nativeTopDrawerActiveNavItemId,
     topBarCollapsed: nativeTopBarCollapsed,
     topBarDark: nativeTopBarDark,
+    topScrimColor,
     // New Note paints its own opaque strip under the status bar and the
     // document viewer asks for a paper one, so the native scrim has nothing to
     // refract over either and shows as a grey feathered band. The reels deck

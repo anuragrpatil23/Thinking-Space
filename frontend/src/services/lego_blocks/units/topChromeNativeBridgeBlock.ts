@@ -61,6 +61,9 @@ export interface TopChromeStateBlock {
    *  scrolls beneath it; over an opaque page it has nothing to refract and
    *  reads as a grey smudge with a feathered edge (New Note, 2026-08-02). */
   topScrimHidden?: boolean
+  /** The theme's page colour, `#rrggbb` (useThemeSurfaceColorBlock): the top veil's base, so it
+   *  lands on the page in every theme instead of the blur's own grey. '' = none (the bare blur). */
+  topScrimColor?: string
 }
 
 export type TopChromeEventPayload = {
