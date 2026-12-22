@@ -24,7 +24,17 @@ export interface ContextMenuSeparatorBlock {
   kind: 'separator'
 }
 
-export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorBlock
+/** A quiet line under a group's rows, said and not pressed: how that group stands. `bad` draws it in red. */
+export interface ContextMenuNoteBlock {
+  key: string
+  kind: 'note'
+  text: string
+  bad?: boolean
+}
+
+export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorBlock | ContextMenuNoteBlock
+
+const isSeparatorBlock = (entry?: ContextMenuEntryBlock) => Boolean(entry && 'kind' in entry && entry.kind === 'separator')
 
 interface ContextMenuBlockProps {
   entries: ContextMenuEntryBlock[]
@@ -33,8 +43,6 @@ interface ContextMenuBlockProps {
   /** Which edge of the button it lines up with. */
   align?: 'start' | 'end'
   onClose: () => void
-  /** One quiet line under the rows, said and not pressed; `bad` draws it in red. */
-  note?: { text: string; bad?: boolean }
   /** The most of the window's height it may take. */
   maxShare?: number
 }
@@ -48,12 +56,12 @@ export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phon
   if (!phone) return entries
   const kept: ContextMenuEntryBlock[] = []
   for (const entry of entries) {
-    const separator = 'kind' in entry && entry.kind === 'separator'
+    const separator = isSeparatorBlock(entry)
     if (!separator && (entry as ContextMenuItemBlock).disabled) continue
-    if (separator && (kept.length === 0 || ('kind' in kept[kept.length - 1]))) continue
+    if (separator && (kept.length === 0 || isSeparatorBlock(kept[kept.length - 1]))) continue
     kept.push(entry)
   }
-  while (kept.length > 0 && 'kind' in kept[kept.length - 1]) kept.pop()
+  while (isSeparatorBlock(kept[kept.length - 1])) kept.pop()
   return kept
 }
 
@@ -89,7 +97,7 @@ function useMenuKeysBlock(rows: () => HTMLButtonElement[], open: boolean) {
   }, [rows, open])
 }
 
-export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, note, maxShare = 0.7 }: ContextMenuBlockProps) {
+export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, maxShare = 0.7 }: ContextMenuBlockProps) {
   const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
   const entries = entriesForThisDeviceBlock(givenEntries, phone)
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -140,6 +148,9 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
         if ('kind' in entry && entry.kind === 'separator') {
           return <div key={entry.key} className="context-menu-divider my-1 border-t border-border/70" />
         }
+        if ('kind' in entry && entry.kind === 'note') {
+          return <p key={entry.key} title={entry.text} className={cn('context-menu-note truncate px-2.5 pb-1 pt-0.5 text-caption tabular-nums', entry.bad ? 'text-destructive' : 'text-muted-foreground')}>{entry.text}</p>
+        }
         const item = entry as ContextMenuItemBlock
         return (
           <button
@@ -168,7 +179,6 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
         )
       })}
       </div>
-      {note && <p title={note.text} className={cn('context-menu-note truncate px-2.5 pb-1 pt-0.5 text-caption tabular-nums', note.bad ? 'text-destructive' : 'text-muted-foreground')}>{note.text}</p>}
     </PopoverBlock>
   )
 }

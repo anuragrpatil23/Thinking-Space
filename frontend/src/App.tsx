@@ -809,7 +809,6 @@ function App() {
       {syncPanelOpen && (
         <Suspense fallback={null}>
           <AppSyncPanelBlock
-            aiEngineNeedsAttention={aiEngineNeedsAttention}
             aiEngineStatus={aiEngineStatus}
             debugUnreadCount={debugUnreadCount}
             gitActionRunning={gitActionRunning}

@@ -11,7 +11,7 @@
    "Cross-Device Settings Roaming").
 2. Does it belong in Settings at all? Settings holds choices a person makes once. A log, a live
    status, something running now, or a number only a developer understands goes where the work
-   is: AI Runs, the sync status, the Debug console, or Advanced for a repair tool. If the app can
+   is: AI engine and runs, the sync status, the Debug console, or Advanced for a repair tool. If the app can
    work the answer out itself, there is no row.
 3. Page: find the page it belongs on in `components/lego_blocks/units/settingsPagesBlock.ts`,
    the one list of Settings' pages and groups (General, Your work, Your tabs, This device). Each

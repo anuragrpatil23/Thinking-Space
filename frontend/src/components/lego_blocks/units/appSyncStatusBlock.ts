@@ -1,11 +1,9 @@
-import type { AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import type { SyncRunSummary } from '@/components/lego_blocks/hooks/useVaultSyncBlock'
 import type { GitActionSummary } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { syncWhenBlock } from '@/components/lego_blocks/units/ui/SyncSheetPartsBlock'
 
-/** How the folder, git and the AI engine stand: what the top bar's menu says in a line, and the status window in full. */
+/** How the folder and git stand: what the top bar's menu says in a line, and the status window in full. */
 export interface AppSyncStatusBlock {
-  aiEngineStatus: AiEngineStatusBlock
   gitActionRunning: 'push' | 'commit' | null
   gitSyncToolsSupported: boolean
   lastGitActionSummary: GitActionSummary | null
@@ -32,4 +30,15 @@ export function appSyncStatusLineBlock(status: AppSyncStatusBlock): { text: stri
   if (!lastSyncedAt) return { text: 'Not synced yet' }
   const files = lastSyncSummary?.result?.totalFiles
   return { text: `Synced ${syncWhenBlock(new Date(lastSyncedAt * 1000).toISOString())}${files ? ` · ${files.toLocaleString()} files` : ''}` }
+}
+
+/** What the last run found, in words: nothing new is a good answer, not "0 read". Null when files failed and nothing else happened. */
+export function syncChangesTextBlock({ mode, result }: SyncRunSummary): string | null {
+  if (!result) return null
+  if (mode === 'rebuild') return `All ${result.parsedNodes.toLocaleString()} notes read again`
+  const parts = [
+    result.parsedNodes > 0 && `${result.parsedNodes.toLocaleString()} new or changed`,
+    result.deletedNodes > 0 && `${result.deletedNodes.toLocaleString()} removed`,
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(', ') : result.errors.length > 0 ? null : 'Nothing new'
 }
