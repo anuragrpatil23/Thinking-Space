@@ -49,6 +49,13 @@ describe('a page place kept in its address', () => {
     act(() => { void seen.navigate('/tab/sample') })
     expect(seen.address).toBe('/tab/sample?view=gaps&company=MSFT')
   })
+
+  it('shows only what an address names: a link to a view does not bring the last company along', () => {
+    at('/tab/sample?view=study&company=MSFT')
+    act(() => { void seen.navigate('/reading') })
+    act(() => { void seen.navigate('/tab/sample?view=feed') })
+    expect(seen.values).toEqual({ view: 'feed', company: null })
+  })
 })
 
 describe("a personal tab's place", () => {

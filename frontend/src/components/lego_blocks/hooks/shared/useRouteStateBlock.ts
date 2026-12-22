@@ -9,7 +9,9 @@ import { noteRouteReplaceBlock } from '@/components/lego_blocks/hooks/useWorkspa
  * nothing is chosen. Every key is always written, so an old address means exactly what it showed.
  *
  * Arriving at the bare route (the rail, a link without parameters) shows where the page was last,
- * from this visit's memory, and rewrites that address in place rather than adding a step. Away from
+ * from this visit's memory, and rewrites that address in place rather than adding a step. An address
+ * that names any key says the whole place: a key it leaves out is its default, not the last one
+ * (a link to the Feed must not open on the company looked at before). Away from
  * `route` (the page kept mounted behind another), the values stay as they were.
  *
  * `set(next)` adds a step; `set(next, { replace: true })` corrects the current one (a choice that
@@ -31,10 +33,11 @@ export function useRouteStateBlock<K extends string>(
     // Read again whenever the address changes: the memory is written below on every arrival
   }, [memoryKey, location.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const named = onRoute && keys.some(key => params.has(key))
   const values = useMemo(() => Object.fromEntries(keys.map(key => {
-    if (onRoute && params.has(key)) return [key, params.get(key) || null]
+    if (named) return [key, params.has(key) ? params.get(key) || null : defaults[key]]
     return [key, key in memory ? memory[key] ?? null : defaults[key]]
-  })) as Record<K, string | null>, [keys, onRoute, params, memory, defaults])
+  })) as Record<K, string | null>, [keys, named, params, memory, defaults])
 
   const latest = useRef(values)
   latest.current = values
