@@ -1,5 +1,7 @@
 # Personal tabs
 
+Thinking Space is a place to think that each person makes their own. Personal tabs are how: they are what people build on it.
+
 A personal tab is a workspace built for one person and one thing they do: a reading list, a weight log, a plant-watering schedule. It has its own icon in the side rail and its own sidebar, and it is in ⌘K. Its code lives in the person's own git repository; its data lives in their vault as plain files.
 
 This folder is everything an agent needs to build one.

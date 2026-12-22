@@ -27,9 +27,9 @@ import {
    them; it keeps its own address (/textbooks) because it navigates within
    itself by that address, and is handed in here as `children`.
 
-   Pillars: a highlight is a thought-in-waiting (individual thinking), the
-   review is where it is turned over again, and the same records are what an
-   agent will read to know what the reader found worth marking. */
+   Why it is here: a highlight is a thought-in-waiting, and the review is
+   where it is turned over again. The records are plain files, so they are also
+   what an agent will read to know what the reader found worth marking. */
 
 export type ReadingViewOrch = 'review' | 'highlights' | 'textbooks'
 

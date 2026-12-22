@@ -1,6 +1,6 @@
 # A copy's own name and icon
 
-Every copy of Thinking Space is built from source on its owner's machine, so each can carry its own name and icon: in the Dock, Finder, the menu bar, the iPhone and iPad home screen, the window title, above the greeting on Home, and in Settings ▸ About ("Maya's Desk, built on Thinking Space"). Thinking Space is the platform underneath. Profiles have their own names inside the app and are not affected.
+Every copy of Thinking Space is built from source on its owner's machine, so each can carry its own name and icon: in the Dock, Finder, the menu bar, the iPhone and iPad home screen, the window title, above the greeting on Home, and in Settings ▸ About ("Maya's Desk, built on Thinking Space platform"). The platform underneath is the Thinking Space platform, "Thinking Space" for short. Profiles have their own names inside the app and are not affected.
 
 ## The file
 
