@@ -10,7 +10,7 @@ const settle = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsy
 describe('a draft that saves itself', () => {
   it('saves once, a moment after the last change', async () => {
     const save = vi.fn(async () => undefined)
-    const { result } = renderHook(() => useTabDraftBlock('', save))
+    const { result } = renderHook(() => useTabDraftBlock<string>('', save))
     act(() => result.current[1]('a'))
     await settle(300)
     act(() => result.current[1]('ab'))
@@ -19,7 +19,7 @@ describe('a draft that saves itself', () => {
   })
   it('saves at once when the page goes away', async () => {
     const save = vi.fn(async () => undefined)
-    const { result, unmount } = renderHook(() => useTabDraftBlock('', save))
+    const { result, unmount } = renderHook(() => useTabDraftBlock<string>('', save))
     act(() => result.current[1]('half a sen'))
     unmount()
     expect(save.mock.calls).toEqual([['half a sen']])
@@ -39,7 +39,7 @@ describe('a draft that saves itself', () => {
     const written: string[] = []
     let first = true
     const save = async (text: string) => { const wait = first ? 5000 : 10; first = false; await new Promise(done => setTimeout(done, wait)); written.push(text) }
-    const { result } = renderHook(() => useTabDraftBlock('', save))
+    const { result } = renderHook(() => useTabDraftBlock<string>('', save))
     act(() => result.current[1]('one'))
     await settle(700)
     act(() => result.current[1]('two'))

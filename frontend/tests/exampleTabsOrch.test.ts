@@ -1,6 +1,8 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deleteExampleFilesOrch, EXAMPLE_LIST_NAME_ORCH, readExampleFilesOrch, removeExampleTabOrch, tryExampleTabOrch, writeExampleFilesOrch } from '@/services/orchestrators/exampleTabsOrch'
+import { shownExampleTabsBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -10,8 +12,6 @@ import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 const vault = vi.hoisted(() => ({ current: null as ReturnType<typeof import('./helpers/memoryVaultFsBlock')['createMemoryVaultFsBlock']> | null }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async importOriginal => ({ ...await importOriginal<object>(), getVaultFS: () => vault.current!.fs, isCapacitorNative: () => false }))
 
-const { shownExampleTabsBlock } = await import('@/services/lego_blocks/units/exampleTabsShownBlock')
-const { deleteExampleFilesOrch, EXAMPLE_LIST_NAME_ORCH, readExampleFilesOrch, removeExampleTabOrch, tryExampleTabOrch, writeExampleFilesOrch } = await import('@/services/orchestrators/exampleTabsOrch')
 
 const FILES: ExampleFileBlock[] = [
   { path: 'plants/fern.md', fields: { title: 'Fern: a "big" one', every: 7, tags: ['a', 'b'], none: null }, body: 'Likes shade.' },

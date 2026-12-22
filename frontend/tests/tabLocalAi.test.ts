@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { askTabAiOrch, readTabLocalAiOrch } from '@/services/orchestrators/tabServicesOrch'
 import { isForwardedModelBlock, isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
 
 // "Only on this Mac" is a promise to the person whose words they are. What is tested is what is
@@ -19,7 +20,6 @@ vi.mock('@/services/lego_blocks/units/intelligence/serverProfileBlock', () => ({
 vi.mock('@/services/orchestrators/chatOrch', () => ({ sendChatWithTelemetryOrch: send }))
 vi.mock('@/services/orchestrators/aiSettingsOrch', () => ({ resolveAiSelectionOrch: pickAnyAi }))
 
-const { askTabAiOrch, readTabLocalAiOrch } = await import('@/services/orchestrators/tabServicesOrch')
 const ask = () => askTabAiOrch('who said this?', { tab: 't', onlyOnThisMac: true })
 
 beforeEach(() => {

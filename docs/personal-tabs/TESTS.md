@@ -43,7 +43,7 @@ TAB_FIXTURES_DIR=/path/to/fixtures npx vitest run src/personal_extension/my-tabs
 
 On Windows (PowerShell): `$env:TAB_FIXTURES_DIR='C:\path\to\fixtures'; npx vitest run src/personal_extension/my-tabs/my-money`.
 
-A working example: `frontend/src/personal_extension/starter-tabs/starter-daily-log/tests/usableEntries.test.ts`.
+A working example: `frontend/src/personal_extension/reference-tabs/starter-daily-log/tests/usableEntries.test.ts`.
 
 ## A tab's SQL
 

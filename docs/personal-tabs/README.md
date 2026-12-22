@@ -11,6 +11,7 @@ This folder is everything an agent needs to build one.
 | [DESIGN.md](DESIGN.md) | how to decide what goes on the page, and the checks before calling it done |
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
 | [STARTERS.md](STARTERS.md) | the working tabs to copy from |
+| [EXAMPLES.md](EXAMPLES.md) | three whole tabs that show what one can do, which anyone can try from Settings |
 | [ENGINES.md](ENGINES.md) | the rare tab that needs more than a page can do: its own code in the app's main process, with the person's yes |
 | [TESTS.md](TESTS.md) | how a tab tests its own code, against real documents kept out of every repository |
 
@@ -49,8 +50,8 @@ frontend/src/personal_extension/
     CLAUDE.md               ← the rules for an agent working on these tabs, and the person's own rules
     README.md               ← one line per tab (the skill keeps it)
     docs/                   ← workflows/, reference/, history/: the same layout as the app's docs
-  starter-tabs/             ← sample tabs that ship with the app; shown only when
-                              Settings → Advanced → "Show sample tabs" is on
+  reference-tabs/           ← small working tabs to copy from; the app never lists them
+  example-tabs/             ← whole tabs anyone can try: Settings → Your tabs → Example tabs
 ```
 
 The app finds every `my-tabs/<id>/tab.tsx` by itself (`frontend/src/components/lego_blocks/units/personalTabsBlock.ts`) and gives it a rail icon, an address (`/tab/<id>`) and an entry in ⌘K. **Adding a tab never edits a file outside `my-tabs/`.** That is why app updates cannot conflict with a tab.

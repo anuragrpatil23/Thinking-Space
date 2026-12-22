@@ -18,7 +18,7 @@ The agent follows a guide that comes with the app. It asks you a question or two
 
 Your tab gets its own icon on the side, and it's made from the same pieces as the rest of the app, so it looks like it belongs there. What you put in it is saved as Markdown and CSV files in your folder, and any editor can open them, with or without this app. The code for your tab goes in a git repository of your own, which means updating the app never touches what you built.
 
-There are four small sample tabs if you want to look at some first. Turn them on in Settings, Developer, Show sample tabs.
+To see what one can do first, open Settings, Your tabs, Example tabs. There are three whole tabs to try on made-up files: one for interviews, one for what customers ask for, one for past exam papers. Remove them there when you are done.
 
 You can change the app itself too. Your agent makes a copy of the source that belongs to you, changes it, and installs the new build in a couple of minutes. The previous build is kept, so if you don't like the change you can go back.
 

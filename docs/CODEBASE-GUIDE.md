@@ -55,8 +55,8 @@ Naming is **mandatory** and is how you find things:
 `frontend/src/personal_extension/` holds what is for one person: the owner's private repository
 (`thinkingspace-personal/`, absent in most checkouts, reached only through
 `frontend/src/components/lego_blocks/units/privateFolderBlock.ts`), and
-the two folders of **personal tabs**: `starter-tabs/` (sample tabs: shown only when
-Settings → Advanced → "Show sample tabs" is on)
+the folders of **personal tabs**: `reference-tabs/` (small tabs to copy from, listed in no
+build), `example-tabs/` (whole tabs anyone can try from Settings → Your tabs → Example tabs)
 and `my-tabs/` (a person's own repository, ignored by this one). Its
 `frontend/src/personal_extension/README.md` says which folder is what.
 

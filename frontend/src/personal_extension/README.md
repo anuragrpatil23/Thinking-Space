@@ -5,7 +5,8 @@ Code that is for one person, kept apart from the shared product folders. Three t
 | Folder | What it is | Who owns it |
 |---|---|---|
 | `thinkingspace-personal/` | the app owner's own part: their F9 tab (a market workspace), si-research, Textbooks, and their personal tabs in its `tabs/` | its own private repository, cloned here; ignored by this one |
-| `starter-tabs/` | sample **personal tabs**: working tabs to copy from; shown only when Settings → Advanced → "Show sample tabs" is on | this repository |
+| `reference-tabs/` | small **personal tabs** to copy from; no build lists them | this repository |
+| `example-tabs/` | whole **personal tabs** anyone can try from Settings → Your tabs → Example tabs, on made-up files | this repository |
 | `my-tabs/` | a person's own **personal tabs** | their own repository, cloned here; ignored by this one |
 
 ## Personal tabs
