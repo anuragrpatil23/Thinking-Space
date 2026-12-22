@@ -1,7 +1,7 @@
 import { createElement, useEffect, useState } from 'react'
 import { isFrontTabBlock, PRIMARY_NAV_ITEMS } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
-import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import type { NativePersonalTabBridgeItem } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 
 // The personal tabs as the iPhone's and iPad's native rail wants them. The native side cannot draw
@@ -37,11 +37,12 @@ async function iconPng(tab: PersonalTabManifestBlock): Promise<string | undefine
 
 /** Every personal tab for the native rail, or undefined until their icons are drawn (the native side shows its last list meanwhile). */
 export function useNativePersonalTabsBlock(enabled: boolean): NativePersonalTabBridgeItem[] | undefined {
+  const named = useNamedPersonalTabsBlock()
   const [tabs, setTabs] = useState<NativePersonalTabBridgeItem[]>()
   useEffect(() => {
     if (!enabled) return
     let live = true
-    const shown = PERSONAL_TABS_BLOCK.filter(tab => PRIMARY_NAV_ITEMS.some(item => item.to === personalTabRouteBlock(tab.id)))
+    const shown = named.filter(tab => PRIMARY_NAV_ITEMS.some(item => item.to === personalTabRouteBlock(tab.id)))
     void Promise.all(shown.map(async (tab): Promise<NativePersonalTabBridgeItem> => ({
       id: personalTabRouteBlock(tab.id),
       label: tab.label,
@@ -49,6 +50,6 @@ export function useNativePersonalTabsBlock(enabled: boolean): NativePersonalTabB
       ...(tab.iconText ? { iconText: tab.iconText } : { iconPng: await iconPng(tab).catch(() => undefined) }),
     }))).then((list) => { if (live) setTabs(list) })
     return () => { live = false }
-  }, [enabled])
+  }, [enabled, named])
   return tabs
 }

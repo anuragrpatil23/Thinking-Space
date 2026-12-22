@@ -11,7 +11,8 @@ import {
   SettingsRowBlock,
   SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
+import { TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { cn } from '@/lib/utils'
 import {
   applyNavRailPrefsBlock,
@@ -30,12 +31,10 @@ import {
 // Every page on the rail, the person's own tabs among them. Home, Settings and the profile are the
 // app's fixed anchors.
 const itemOf = (item: NavItem) => ({ id: item.to, label: item.label })
-const MANAGEABLE = {
-  primary: PRIMARY_NAV_ITEMS.map(itemOf),
-  tools: [TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM].map(itemOf),
-}
+const TOOLS_ITEMS = [TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM].map(itemOf)
 
 export function NavRailSettingsBlock() {
+  const manageable = { primary: usePrimaryNavItemsBlock().map(itemOf), tools: TOOLS_ITEMS }
   const labelsShown = useNavRailLabelsShownBlock()
   const [prefs, setPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
 
@@ -46,7 +45,7 @@ export function NavRailSettingsBlock() {
   }, [])
 
   const renderGroup = (group: 'primary' | 'tools', heading: string) => {
-    const groupItems = MANAGEABLE[group]
+    const groupItems = manageable[group]
     // Display order = prefs-ordered, but including hidden items so they can be
     // toggled back on from where they'd reappear.
     const orderedVisible = applyNavRailPrefsBlock(

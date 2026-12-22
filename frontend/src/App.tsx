@@ -88,11 +88,12 @@ import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
+import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 function App() {
   const location = useLocation()
@@ -198,7 +199,8 @@ function App() {
     && layout.surface !== 'capacitor-android'
   const showThinkingSpaceHeaderToggle = showGoogleWorkspaceChromeControls
     && thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle
-  const primaryNavItems = useMemo(() => applyNavRailPrefsBlock(PRIMARY_NAV_ITEMS, navRailPrefs), [navRailPrefs])
+  const allPrimaryNavItems = usePrimaryNavItemsBlock()
+  const primaryNavItems = useMemo(() => applyNavRailPrefsBlock(allPrimaryNavItems, navRailPrefs), [allPrimaryNavItems, navRailPrefs])
   const toolsNavItems = useMemo(
     () => applyNavRailPrefsBlock([TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM], navRailPrefs),
     [navRailPrefs],

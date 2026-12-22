@@ -12,7 +12,7 @@ import { checkTabDataFoldersBlock, type TabDataFolderBlock } from '@/services/le
 export interface PersonalTabManifestBlock {
   /** Lowercase words joined by dashes. Also the tab's address, its data folder and its folder's name. */
   id: string
-  /** The name under its icon in the side rail, and in ⌘K. One or two words. */
+  /** The name under its icon in the side rail, and in ⌘K. One or two words. The person may change it and the icon in Settings. */
   label: string
   /** A lucide-react icon. Needed unless `iconText` is given. */
   icon?: ComponentType<{ className?: string }>
@@ -53,6 +53,8 @@ export interface PersonalTabManifestBlock {
   keepMounted?: boolean
   /** Addresses this page had before, such as `/old-name`: links and the saved rail order that use them still work. */
   formerAddresses?: string[]
+  /** For a tab whose name and icon were once kept in the app's preferences file: what they were called there. */
+  formerNameSettings?: { label: string; iconText: string }
   /** The tab shows the Feed itself, at this address inside it: links to the Feed then open there instead of on the app's page. */
   feedAddress?: string
 }

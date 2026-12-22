@@ -7,6 +7,8 @@ import { writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActi
 import { setExplorerFolderColorPreferencesOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
+import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { loadPersonalTabNamesOrch } from '@/services/orchestrators/personalTabNamesOrch'
 import { buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 /**
@@ -72,6 +74,7 @@ export function useVaultUiPreferencesBlock({
   useEffect(() => {
     if (needsVaultSetup) return
     let cancelled = false
+    void loadPersonalTabNamesOrch(PERSONAL_TABS_BLOCK)
     void readVaultUiPreferencesOrch()
       .then((preferences) => {
         if (cancelled) return

@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
+import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
 import { cn } from '@/lib/utils'
@@ -305,6 +306,7 @@ export default function SettingsOrch({
     onRequestVaultSwitch()
   }
 
+  const namedTabs = useNamedPersonalTabsBlock()
   const updateMarkdownEditorSettings = (nextSettings: MarkdownEditorSettingsBlock) => {
     setMarkdownEditorSettings(nextSettings)
     writeMarkdownEditorSettingsBlock(nextSettings)
@@ -315,6 +317,8 @@ export default function SettingsOrch({
 
 
 
+
+  const tabNames = new Map<string, string>(namedTabs.map(tab => [`tab:${tab.id}`, tab.label]))
 
   return (
     <WorkspaceShellBlock
@@ -328,7 +332,7 @@ export default function SettingsOrch({
             label: group.heading,
             items: group.items.map(tab => ({
               id: tab.id,
-              label: tab.label,
+              label: tab.id.startsWith('tab:') ? tabNames.get(tab.id) ?? tab.label : tab.label,
               active: activeTab === tab.id,
               onSelect: () => selectTab(tab.id),
             })),

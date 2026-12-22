@@ -124,6 +124,15 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
   ...PERSONAL_TABS_BLOCK.filter(tab => !isFrontTabBlock(tab)).map(personalNavItem),
 ].filter(item => !isRouteHiddenBlock(item.to))
 
+/** The same items with each personal tab as `tabs` names it (the person may rename one in Settings). */
+export function withPersonalTabNamesBlock(items: NavItem[], tabs: PersonalTabManifestBlock[]): NavItem[] {
+  const named = new Map(tabs.map(tab => [personalTabRouteBlock(tab.id), tab]))
+  return items.map((item) => {
+    const tab = named.get(item.to)
+    return tab ? personalNavItem(tab) : item
+  })
+}
+
 // The native iOS rail is a fixed list (RailView.swift); the owner's rows (Reading,
 
 // si-research) show there only when this build has them, so it is told which ones exist.
