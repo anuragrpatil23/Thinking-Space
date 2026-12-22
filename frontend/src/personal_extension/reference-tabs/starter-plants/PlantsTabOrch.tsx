@@ -15,7 +15,7 @@ import TodayPageBlock from './TodayPageBlock'
 import { nextWaterDay, plants, wateringOf } from './plantsBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 3 of 5: things that each gather their own history.
+// REFERENCE TAB: things that each gather their own history.
 //
 // The shape to copy when each item has more than one kind of fact around it:
 // a plant with its watering days and a care journal, a car with its services

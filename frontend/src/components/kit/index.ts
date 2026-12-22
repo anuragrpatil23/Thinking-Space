@@ -14,6 +14,7 @@
 // is what stops an agent rebuilding what is already here.
 
 // ── Declaring a tab ──
+export type { ExampleTabBlock, ExampleFileBlock, ExampleFilesBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 
 // ── The tab's frame and its pages ──

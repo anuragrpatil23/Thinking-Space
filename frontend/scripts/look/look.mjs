@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--phone] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -44,6 +44,7 @@ function parseArgs(argv) {
     else if (a === '--dark') opts.dark = true
     else if (a === '--phone') opts.phone = true
     else if (a === '--samples') opts.samples = true
+    else if (a === '--references') opts.samples = opts.references = true
     else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
     else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
     else if (a === '--out') opts.out = resolve(argv[++i])
@@ -66,8 +67,8 @@ function parseArgs(argv) {
   return opts
 }
 
-async function startDevServer() {
-  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look' } })
+async function startDevServer(references = false) {
+  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look', ...(references ? { SHOW_REFERENCE_TABS: '1' } : {}) } })
   const url = `http://localhost:${OWN_PORT}/thinking-space`
   const started = Date.now()
   for (let i = 0; i < 120; i++) {
@@ -173,8 +174,9 @@ async function openSession(opts) {
     const files = [...makeFixtureVault(opts.vault), ...extra]
     const started = Date.now()
     await seedVault(page, files)
-    // --samples: the starter tabs, which every build hides until Settings → Developer turns them on.
-    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-sample-tabs-shown', 'on'))
+    // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
+    // --references: those, and the reference tabs, which no build lists at all.
+    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-kit-gallery'])))
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
   } catch (error) {
     await close()

@@ -17,7 +17,7 @@ import { cities, cityToday, daysOf, type WeatherDay } from './weatherBlock'
 import weatherSync from './weatherSyncOrch'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 4 of 5: data the tab fetches by itself.
+// REFERENCE TAB: data the tab fetches by itself.
 //
 // The shape to copy when what the tab shows comes from somewhere else: prices, a
 // feed, an account, a forecast. weatherSyncOrch.ts says what is fetched; this file

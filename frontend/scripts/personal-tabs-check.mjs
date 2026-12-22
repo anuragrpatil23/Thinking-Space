@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { readEngineMeta } from './engines.mjs'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/starter-tabs']
+const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/example-tabs', 'src/personal_extension/reference-tabs']
 const KIT_IMPORT = '@/components/kit'
 const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
 // A tab's tests/ folder runs in Node under vitest, never in the app, and must
@@ -130,7 +130,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
 
   const engineText = files['engine.ts']
   if (engineText !== undefined) {
-    if (starter) add('engine.ts', 1, 'a starter tab with an engine', 'nothing: starters show what the kit does, and never ask for more')
+    if (starter) add('engine.ts', 1, 'an example or reference tab with an engine', 'nothing: these show what the kit does, and never ask for more')
     const meta = readEngineMeta(engineText)
     if (!meta.label) add('engine.ts', 1, 'an engine with no label', "label: '…', the tab's name, as one plain string on its own line")
     if (!meta.does || meta.does.length < 20) add('engine.ts', 1, 'an engine that does not say what it does', "does: '…', a sentence the person reads before saying yes, as one plain string on its own line")
@@ -202,7 +202,7 @@ function run() {
       const files = Object.fromEntries(listFiles(tabDir).map(full => [relative(tabDir, full).split('\\').join('/'), readFileSync(full, 'utf-8')]))
       if (Object.keys(files).length === 0) continue
       tabCount += 1
-      const { problems, notes } = checkTabBlock(name, files, { starter: root.endsWith('starter-tabs') })
+      const { problems, notes } = checkTabBlock(name, files, { starter: /(example|reference)-tabs$/.test(root) })
       for (const note of notes) allNotes.push({ ...note, tab: `${root}/${name}` })
       if (problems.length === 0) {
         console.log(`ok    ${root}/${name}`)

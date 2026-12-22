@@ -45,7 +45,7 @@ import CompareViewBlock from './CompareViewBlock'
 import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 5 of 5: the gallery. Sample data only; nothing is saved.
+// REFERENCE TAB: the gallery. Sample data only; nothing is saved.
 //
 // Six views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline

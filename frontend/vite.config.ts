@@ -65,6 +65,14 @@ export default defineConfig({
       },
     },
     modelDiagramEnginePlugin(),
+    // The reference tabs are code to read and copy, not tabs anyone is offered. A dev server started with
+    // SHOW_REFERENCE_TABS=1 (`npm run look -- --references`) lists them beside the examples, to see a kit piece working.
+    process.env.SHOW_REFERENCE_TABS === '1' && {
+      name: 'thinking-space-show-reference-tabs',
+      apply: 'serve' as const,
+      enforce: 'pre' as const,
+      transform: (code: string, id: string) => (id.endsWith('/units/personalTabsBlock.ts') ? code.replace("personal_extension/example-tabs/*/tab.{ts,tsx}'", "personal_extension/{example,reference}-tabs/*/tab.{ts,tsx}'") : null),
+    },
     isPagesBuild && {
       name: 'thinking-space-pages-csp',
       transformIndexHtml: () => [

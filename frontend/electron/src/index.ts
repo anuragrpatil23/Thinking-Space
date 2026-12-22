@@ -2009,6 +2009,8 @@ ipcMain.handle('vault:rename', async (_event, vaultRoot: string, fromRelPath: st
 // -- Delete path --
 ipcMain.handle('vault:delete', async (_event, vaultRoot: string, relPath: string, recursive = true) => {
   const full = assertInsideVault(vaultRoot, relPath);
+  // Without `recursive`, a folder goes only when nothing at all is in it, hidden files included.
+  if (!recursive && (await fsPromises.lstat(full)).isDirectory()) { await fsPromises.rmdir(full); return; }
   await fsPromises.rm(full, { recursive: Boolean(recursive), force: false });
 });
 

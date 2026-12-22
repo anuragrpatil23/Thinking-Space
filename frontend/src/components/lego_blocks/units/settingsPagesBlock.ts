@@ -215,7 +215,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'advanced', label: 'Repair note properties', words: 'auto-heal yaml fields repair wiki links flags' },
   { page: 'advanced', label: 'Debug console', words: 'logs errors developer' },
   { page: 'advanced', label: 'Show console warnings', words: 'devtools logs debug' },
-  { page: 'advanced', label: 'Show sample tabs', words: 'starter tabs examples personal tabs' },
+  { page: 'advanced', label: 'Show example tabs', words: 'sample starter tabs personal tabs' },
   { page: 'advanced', label: 'Change the app itself', words: 'developer edit mode source build' },
   { page: 'advanced', label: 'Reset this device', words: 'clear cache sign out start over' },
   { page: 'about', label: 'Version', words: 'versions about build electron' },

@@ -15,7 +15,7 @@ import OverviewPageBlock from './OverviewPageBlock'
 import { WEIGHT_SETTINGS_DEFAULTS, usableEntries, weightLog } from './weightLogBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 2 of 5: a number recorded over time.
+// REFERENCE TAB: a number recorded over time.
 //
 // The shape to copy when the person says "I want to log my …" or "show me how
 // my … is going". A workspace with two views and no list of things:

@@ -101,7 +101,7 @@ describe('building engines into the app', () => {
   const engine = "export default {\n  label: 'Plants',\n  does: 'Reads the gardener\\'s sensor.',\n  why: \"The kit has no serial port.\",\n  start: () => ({ read: async () => 'wet' }),\n}\n"
 
   it('finds a tab\'s engine, never a starter\'s, and what it builds loads', async () => {
-    const { root, out } = base({ 'my-tabs/plants/engine.ts': engine, 'starter-tabs/starter-x/engine.ts': engine, 'thinkingspace-personal/engines/own/engine.ts': engine })
+    const { root, out } = base({ 'my-tabs/plants/engine.ts': engine, 'example-tabs/starter-x/engine.ts': engine, 'thinkingspace-personal/engines/own/engine.ts': engine })
     expect(await bundleEngines({ base: root, out })).toEqual(['plants', 'own'])
     expect(parseEngineIndexBlock(readFileSync(join(out, 'engines.json'), 'utf-8'))).toEqual([
       { id: 'plants', label: 'Plants', does: "Reads the gardener's sensor.", why: 'The kit has no serial port.', asks: true },

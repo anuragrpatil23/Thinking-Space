@@ -12,7 +12,7 @@ export const STORAGE_KEYS = {
   backgroundSyncOff: 'ltm-background-sync-off',
   /** Sites whose page was a "verify you are human" check, and when (siteCheckMemoryBlock). */
   siteChecks: 'ltm-site-checks',
-  sampleTabsShown: 'ltm-sample-tabs-shown',
+  exampleTabsShown: 'ltm-example-tabs-shown',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',
   regionFormat: 'ltm-region-format',
