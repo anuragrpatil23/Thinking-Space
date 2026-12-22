@@ -26,7 +26,7 @@ function Glyph({ id }: { id: ConnectionMarkIdBlock }) {
       return <svg viewBox="0 0 24 24" fill="none" stroke={P.claudeCode.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 8l4 4-4 4" /><path d="M12.5 16.5h5.5" /></svg>
     case 'openai':
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke={P.openai.ink} strokeWidth={1.6}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
           <g transform="translate(12 12)">{[0, 60, 120, 180, 240, 300].map(r => <ellipse key={r} rx="3.2" ry="7.4" transform={`rotate(${r}) translate(0 -1.2)`} />)}</g>
         </svg>
       )
@@ -34,7 +34,7 @@ function Glyph({ id }: { id: ConnectionMarkIdBlock }) {
       return <svg viewBox="0 0 24 24" fill={P.azure.ink}><path d="M10.2 3.5h5.1L9.5 20.5H4.3z" opacity=".85" /><path d="M13.6 9.2l6.1 11.3H9.9l5-1.9-3.1-3.9z" /></svg>
     case 'github':
       return (
-        <svg viewBox="0 0 16 16" fill={P.github.ink}>
+        <svg viewBox="0 0 16 16" fill="currentColor">
           <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
         </svg>
       )
@@ -51,12 +51,16 @@ function Glyph({ id }: { id: ConnectionMarkIdBlock }) {
 }
 
 /** A service's mark on its tile. `size` is the tile's side in px (30 on a row, 40 in a sheet). */
+/** One-colour marks take the app's own foreground, so they read in light and dark. */
+const MONO: ReadonlySet<ConnectionMarkIdBlock> = new Set(['github', 'openai'])
+
 export function ConnectionMarkBlock({ id, size = 30, className }: { id: ConnectionMarkIdBlock; size?: number; className?: string }) {
-  const tile = P[id].tile
+  const mono = MONO.has(id)
+  const tile = mono ? undefined : (P as Record<string, { tile: string }>)[id]?.tile
   return (
     <span
       aria-hidden
-      className={cn('flex shrink-0 items-center justify-center overflow-hidden', id === 'google' && 'ring-1 ring-inset ring-border', className)}
+      className={cn('flex shrink-0 items-center justify-center overflow-hidden', mono && 'bg-foreground text-background', id === 'google' && 'ring-1 ring-inset ring-border', className)}
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), background: tile }}
     >
       <span style={{ width: Math.round(size * 0.62), height: Math.round(size * 0.62) }} className="flex [&>svg]:h-full [&>svg]:w-full">
