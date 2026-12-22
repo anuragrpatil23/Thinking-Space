@@ -14,6 +14,7 @@
 
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { displayNameBlock } from './appIdentityBlock';
 
 export interface OpenClaudeSessionBlock {
   id: string;
@@ -196,12 +197,12 @@ const OPEN = `on run argv
   end tell
 end run`;
 
-const REFUSED = 'macOS does not let Thinking Space control iTerm. Switch it on in System Settings, under Privacy & Security, Automation.';
+const refused = () => `macOS does not let ${displayNameBlock()} control iTerm. Switch it on in System Settings, under Privacy & Security, Automation.`;
 
 /** iTerm's answer in plain words; null when asking again can help (a tab closed while it was looking). */
 function plainFailure(error: unknown): string | null {
   const said = error instanceof Error ? error.message : String(error);
-  if (/-1743|not authori[sz]ed/i.test(said)) return REFUSED;
+  if (/-1743|not authori[sz]ed/i.test(said)) return refused();
   if (/-10814|-2741|can.t get application|where is/i.test(said)) return 'iTerm is not installed on this Mac.';
   if (/timed? ?out|-1712|SIGTERM/i.test(said)) return 'iTerm did not answer. Look whether it, or macOS, is asking you something.';
   return null;

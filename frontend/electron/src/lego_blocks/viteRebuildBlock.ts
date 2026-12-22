@@ -82,8 +82,9 @@ function findBuiltAppBlock(electronDir: string): string | null {
     const entries = fs.readdirSync(distDir);
     for (const entry of entries) {
       if (!entry.startsWith('mac')) continue;
-      const candidate = path.join(distDir, entry, 'Thinking Space.app');
-      if (fs.existsSync(candidate)) return candidate;
+      // Named after this copy (docs/reference/APP-IDENTITY.md), so take the one app that is there.
+      const built = fs.readdirSync(path.join(distDir, entry)).find(name => name.endsWith('.app'));
+      if (built) return path.join(distDir, entry, built);
     }
   } catch {
     return null;
@@ -137,8 +138,8 @@ export async function runRebuildPipelineBlock(
   step('package', 'Packaging app bundle (this may take ~30s)...');
   const ebBin = resolveLocalBinBlock(electronDir, 'electron-builder');
   const ebArgs = ebBin.endsWith('npx') || ebBin.endsWith('npx.cmd')
-    ? ['electron-builder', 'build', '--mac', '--dir', '-c', './electron-builder.config.json']
-    : ['build', '--mac', '--dir', '-c', './electron-builder.config.json'];
+    ? ['electron-builder', 'build', '--mac', '--dir', '-c', './electron-builder.config.cjs']
+    : ['build', '--mac', '--dir', '-c', './electron-builder.config.cjs'];
   await runCommandBlock(ebBin, ebArgs, electronDir, env, onProgress, 'package');
 
   // Locate the built .app
