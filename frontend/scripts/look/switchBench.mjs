@@ -5,7 +5,7 @@
 // read, folders listed, React commits and code chunks fetched. The counts are what to compare
 // between runs; times on a busy machine move about.
 
-/* global window, document, performance, requestAnimationFrame, PerformanceObserver, MutationObserver, FileSystemFileHandle, FileSystemDirectoryHandle */
+/* global window, document, performance, requestAnimationFrame, PerformanceObserver, MutationObserver, FileSystemFileHandle, FileSystemDirectoryHandle, PopStateEvent */
 
 const QUIET_MS = 500
 const LIMIT_MS = 20000

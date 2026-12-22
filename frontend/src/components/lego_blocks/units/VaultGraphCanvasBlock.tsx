@@ -999,8 +999,8 @@ export default function VaultGraphCanvasBlock({
         graphRef.current = null
       }
     }
-    // Recreate the graph only when the dataset object itself is replaced.
-  }, [data])
+    // Recreate the graph only when the dataset object itself is replaced (the ref never changes).
+  }, [data, routeActiveRef])
 
   // Scrub / filter / play / lens changes: refs are already updated
   // synchronously above; this effect just marks the canvas dirty.

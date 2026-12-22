@@ -172,18 +172,6 @@ export default function VaultGraphOrch() {
   // behind another place), it waits until the graph is shown again, and then does what a visit
   // did before places were kept.
   const refreshWhenShownRef = useRef(false)
-  useEffect(() => addGlobalSyncRefreshListenerBlock(() => {
-    if (routeActiveRef.current) fetchData(true)
-    else refreshWhenShownRef.current = true
-  }), [fetchData])
-
-  // Auto-dismiss the "no notes touched" toast a few seconds after it appears.
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(null), 3600)
-    return () => clearTimeout(timer)
-  }, [notice])
-
   // Kept mounted behind other places: a replay stops when you leave.
   const routeActiveRef = useRouteActivityListenerBlock(active => {
     if (!active) { setPlaying(false); return }
@@ -194,6 +182,18 @@ export default function VaultGraphOrch() {
       void loadVaultGraph({ force: false }).then(result => setData(prev => (prev === result ? prev : result))).catch(() => { /* keep the graph shown */ })
     }
   })
+  useEffect(() => addGlobalSyncRefreshListenerBlock(() => {
+    if (routeActiveRef.current) fetchData(true)
+    else refreshWhenShownRef.current = true
+  }), [fetchData, routeActiveRef])
+
+  // Auto-dismiss the "no notes touched" toast a few seconds after it appears.
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 3600)
+    return () => clearTimeout(timer)
+  }, [notice])
+
 
   useEffect(() => {
     if (!playing || !data) return
