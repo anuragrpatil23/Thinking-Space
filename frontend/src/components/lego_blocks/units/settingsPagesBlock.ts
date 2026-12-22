@@ -73,7 +73,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
     heading: 'AI',
     pages: [
       { id: 'ai', label: 'AI models', icon: Sparkles, tone: 'violet', description: 'Which AI does the work.' },
-      { id: 'ai_connections', label: 'AI connections', icon: Plug, tone: 'slate', description: 'How the app reaches each AI, and what ran lately.' },
+      { id: 'ai_connections', label: 'Connections', icon: Plug, tone: 'slate', description: 'How the app reaches each AI and your accounts, and what ran lately.' },
     ],
   },
   {
@@ -202,6 +202,8 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'ai', label: 'Default', words: 'ai model provider claude codex ollama chat writing' },
   { page: 'ai', label: 'Background tasks provider', words: 'ai background model thinking' },
   { page: 'ai_connections', label: 'Connections', words: 'ai ollama local server endpoint api key login' },
+  { page: 'ai_connections', label: 'GitHub', words: 'token repos code account' },
+  { page: 'ai_connections', label: 'Google Drive', words: 'google drive pick connect account oauth client' },
   { page: 'ai_connections', label: 'Recent requests', words: 'ai log telemetry tokens' },
   { page: 'ai_connections', label: 'Desktop login transfer code', words: 'ai login iphone ipad move' },
   { page: 'ai_connections', label: 'Check again', words: 'ai providers refresh signed in' },

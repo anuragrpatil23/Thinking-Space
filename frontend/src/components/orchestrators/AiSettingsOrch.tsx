@@ -12,6 +12,7 @@ import { InputBlock, NativeSelectBlock, TextAreaBlock } from '@/components/lego_
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import AiTelemetryPanelBlock from '@/components/lego_blocks/integrations/AiTelemetryPanelBlock'
 import AiConnectionsBlock from '@/components/lego_blocks/integrations/AiConnectionsBlock'
+import AccountConnectionsBlock from '@/components/lego_blocks/integrations/AccountConnectionsBlock'
 import AiPerAreaBlock from '@/components/lego_blocks/integrations/AiPerAreaBlock'
 import IntelligenceRecentRequestsBlock from '@/components/lego_blocks/integrations/IntelligenceRecentRequestsBlock'
 import IntelligenceTuningBlock from '@/components/lego_blocks/integrations/IntelligenceTuningBlock'
@@ -96,7 +97,7 @@ function errorMessage(value: unknown, fallback: string): string {
   return fallback
 }
 
-/** `models`: which AI does the work (Settings ▸ AI models). `connections`: how the app reaches each, and what ran lately (Settings ▸ AI connections). */
+/** `models`: which AI does the work (Settings ▸ AI models). `connections`: how the app reaches each, and what ran lately (Settings ▸ Connections). */
 export default function AiSettingsOrch({ part }: { part: 'models' | 'connections' }) {
   const nativeRuntime = isElectron() || isCapacitorNative()
   const [providers, setProviders] = useState<AiProviderStatus[]>([])
@@ -434,7 +435,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
       {part === 'connections' && (
       <>
       {nativeRuntime && (
-        <SettingsGroupBlock heading="Connections" scope="device" description="How the app reaches each AI. Kept on this device only.">
+        <SettingsGroupBlock heading="AI" scope="device" description="How the app reaches each AI. Kept on this device only.">
           <AiConnectionsBlock
             snapshot={snapshot}
             refreshing={probing}
@@ -444,6 +445,10 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
           />
         </SettingsGroupBlock>
       )}
+
+      <SettingsGroupBlock heading="Accounts" scope="device" description="Services the app reads from for you. Kept on this device only.">
+        <AccountConnectionsBlock />
+      </SettingsGroupBlock>
 
       {nativeRuntime && (
         <SettingsGroupBlock heading="Recent requests" description="Background tasks as they run: model, thinking, tokens and time.">
