@@ -63,8 +63,8 @@ dark; `tests/themeNames.test.ts` fails when it leaves one out, when another file
 sets one, or when a fixed grey is back in the shell. A screen never asks which
 theme is on, and a theme never names the Mac app. Which name is which surface, and
 how to make a theme: [themes.md](../reference/blocks/themes.md). Moon takes its colours from the Home scene: navy from
-the night sky, text from the suit, blue from the visor, and the same moon by
-day in light mode. The creature's orange is not a name, so it cannot be mistaken
+the night sky, text from the suit, blue from the visor; by day a light page in
+a window of that navy (rail, sidebars, top bar). The creature's orange is not a name, so it cannot be mistaken
 for a warning. `frontend/tests/themeContrast.test.ts` works out every theme's
 contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring, and that what is
 selected stands out from what it lies on. A new theme is
@@ -117,9 +117,8 @@ it to `tailwind.config.js` and to this table; do not write a one-off.
 their colours (not their sizes or shadows): `tagBlock.ts` (tag colours, hashed
 from the name), `chipColorBlock.ts` (chip colours), `boardPaletteBlock.ts`
 (the canvas boards' fills, sampled from Freeform),
-`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the selection colours, and
-the pictures of Ink and Moon until one look is chosen; the other pictures are painted with
-the theme's names), `chartPaletteBlock.ts` (charts, heatmap, graph: data has its own
+`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the selection colours; the
+themes' pictures are painted with the themes' own names), `chartPaletteBlock.ts` (charts, heatmap, graph: data has its own
 colours, the same in every theme) and
 `connectionMarkPaletteBlock.ts` (Settings ▸ Accounts: each service's mark in its
 own colours, so Claude, OpenAI, GitHub and Google are told apart at a glance). A palette file is plain data
