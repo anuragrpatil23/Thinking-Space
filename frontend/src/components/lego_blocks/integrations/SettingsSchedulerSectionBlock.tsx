@@ -1,121 +1,58 @@
-import { type Dispatch, type SetStateAction } from 'react'
+import { X } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { type SchedulerSettingsBlock, type ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
-import { type ScheduledTaskActionOptionBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
+import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerSettingsBlock'
+import type { SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 
-/** Settings ▸ the scheduler tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
-export default function SettingsSchedulerSectionBlock({
-  onAddScheduledTime,
-  onRemoveScheduledTime,
-  onUpdateScheduledTask,
-  schedulerActionOptionById,
-  schedulerNewTimeByTaskId,
-  schedulerNextRunByTaskId,
-  schedulerSettingsDraft,
-  setSchedulerNewTimeByTaskId,
-}: {
-  onAddScheduledTime: (taskId: string, time: string) => void
-  onRemoveScheduledTime: (taskId: string, time: string) => void
-  onUpdateScheduledTask: (taskId: string, patch: Partial<ScheduledTaskBlock>) => void
-  schedulerActionOptionById: Map<"vault_sync", ScheduledTaskActionOptionBlock>
-  schedulerNewTimeByTaskId: Record<string, string>
-  schedulerNextRunByTaskId: { [k: string]: number | null; }
-  schedulerSettingsDraft: SchedulerSettingsBlock
-  setSchedulerNewTimeByTaskId: Dispatch<SetStateAction<Record<string, string>>>
+/** Settings ▸ Advanced: reading the whole folder again at set times. Off as a rule: the app reads it at launch and as files change. */
+export default function SettingsSchedulerSectionBlock({ schedulerSettings, onSchedulerSettingsChange }: {
+  schedulerSettings: SchedulerSettingsBlock
+  onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
 }) {
+  const schedule = useSchedulerSettingsBlock({ schedulerSettings, onSchedulerSettingsChange })
   return (
-    <>
-    <>
-      {schedulerSettingsDraft.tasks.map((task) => {
-        const taskOption = schedulerActionOptionById.get(task.action)
-        const nextRunAt = schedulerNextRunByTaskId[task.id]
+    <SettingsGroupBlock heading="Every day">
+      {schedule.schedulerSettingsDraft.tasks.map((task) => {
+        const nextRunAt = schedule.schedulerNextRunByTaskId[task.id]
+        const typed = schedule.schedulerNewTimeByTaskId[task.id] ?? ''
+        const addTyped = () => {
+          schedule.onAddScheduledTime(task.id, typed)
+          schedule.setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: '' }))
+        }
         return (
-          <SettingsGroupBlock
-            key={task.id}
-            heading={taskOption?.label ?? task.action} scope="everywhere"
-            footnote={task.enabled && nextRunAt
-              ? `Next run: ${new Date(nextRunAt).toLocaleString()}`
-              : 'Task is disabled. Enable it to schedule runs.'}
-          >
+          <div key={task.id} className="divide-y divide-border/60">
             <SettingsRowBlock
               as="label"
-              label="Enabled"
-              description={taskOption?.description ?? 'Scheduled task'}
-              control={(
-                <Switch
-                  checked={task.enabled}
-                  onCheckedChange={(checked) => onUpdateScheduledTask(task.id, { enabled: checked })}
-                  aria-label={`Enable ${taskOption?.label ?? task.action}`}
-                />
-              )}
+              label="Read the folder again at set times"
+              description={task.enabled && nextRunAt ? `Next: ${new Date(nextRunAt).toLocaleString()}` : 'Rarely needed: it is read when the app opens and as files change.'}
+              control={<Switch checked={task.enabled} onCheckedChange={(checked) => schedule.onUpdateScheduledTask(task.id, { enabled: checked })} aria-label="Read the folder again at set times" />}
             />
-            <SettingsRowBlock
-              label="Scheduled times"
-              description={task.timesOfDay.length === 0 ? 'No times set.' : undefined}
-              control={(
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {task.timesOfDay.map(time => (
-                    <span
-                      key={time}
-                      className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 text-label"
-                    >
-                      <span className="font-mono">{time}</span>
-                      {task.timesOfDay.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => onRemoveScheduledTime(task.id, time)}
-                          className="text-muted-foreground/50 transition-colors hover:text-destructive"
-                          title="Remove time"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
-            />
-            <SettingsRowBlock
-              label="Add a time"
-              control={(
-                <>
-                  <InputBlock
-                    type="time"
-                    step={60}
-                    value={schedulerNewTimeByTaskId[task.id] ?? ''}
-                    onChange={(e) => setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        onAddScheduledTime(task.id, schedulerNewTimeByTaskId[task.id] ?? '')
-                        setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: '' }))
-                      }
-                    }}
-                    aria-label={`New time for ${taskOption?.label ?? task.action}`}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                    onClick={() => {
-                      onAddScheduledTime(task.id, schedulerNewTimeByTaskId[task.id] ?? '')
-                      setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: '' }))
-                    }}
-                    disabled={!schedulerNewTimeByTaskId[task.id]?.trim()}
-                  >
-                    Add
-                  </Button>
-                </>
-              )}
-            />
-          </SettingsGroupBlock>
+            {task.enabled && (
+              <SettingsRowBlock
+                label="Times"
+                control={(
+                  <span className="flex flex-wrap items-center justify-end gap-1.5">
+                    {task.timesOfDay.map(time => (
+                      <span key={time} className="inline-flex h-7 items-center gap-1 rounded-control bg-muted px-2 text-body tabular-nums">
+                        {time}
+                        {task.timesOfDay.length > 1 && (
+                          <button type="button" onClick={() => schedule.onRemoveScheduledTime(task.id, time)} aria-label={`Remove ${time}`} className="text-muted-foreground hover:text-destructive">
+                            <X className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    <InputBlock type="time" step={60} value={typed} onChange={(e) => { const next = e.target.value; schedule.setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: next })) }} onKeyDown={(e) => { if (e.key === 'Enter') addTyped() }} aria-label="Another time" />
+                    <Button type="button" variant="outline" size="sm" onClick={addTyped} disabled={!typed.trim()}>Add</Button>
+                  </span>
+                )}
+              />
+            )}
+          </div>
         )
       })}
-
-    </>
-    </>
+    </SettingsGroupBlock>
   )
 }

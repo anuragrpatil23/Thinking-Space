@@ -1,9 +1,13 @@
-import { cn } from '@/lib/utils'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { FieldBlock, SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { useMoonSceneSettingsBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneSettingsBlock'
+import { readVaultUiPreferencesOrch, type MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { MOON_SCENE_ANIMATION_IDS_BLOCK } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
 
 const MOON_SCENE_SPEAKER_OPTIONS = [
@@ -12,7 +16,7 @@ const MOON_SCENE_SPEAKER_OPTIONS = [
 ] as const
 
 const MOON_SCENE_ANIMATION_LABELS: Record<string, string> = {
-  none: 'None (idle)',
+  none: 'None',
   wave: 'Wave',
   dance: 'Dance',
   hop: 'Hop',
@@ -22,8 +26,8 @@ const MOON_SCENE_ANIMATION_LABELS: Record<string, string> = {
   wizard: 'Wizard',
   run: 'Run around',
   float: 'Float',
-  sleep: 'Sleep (zzz)',
-  hang: 'Coping hang (upside down)',
+  sleep: 'Sleep',
+  hang: 'Hang upside down',
   wag: 'Tail-wag walk',
   nod: 'Nod',
   wobble: 'Wobble',
@@ -31,126 +35,82 @@ const MOON_SCENE_ANIMATION_LABELS: Record<string, string> = {
   backflip: 'Backflip',
 }
 
-/** Settings ▸ the moon_scene tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
-export default function SettingsMoonSceneSectionBlock({
-  moonSceneIdleAnimationsEnabled,
-  moonSceneMessagesDraft,
-  onAddMoonSceneMessage,
-  onRemoveMoonSceneMessage,
-  onUpdateMoonSceneMessage,
-  updateMoonSceneIdleAnimationsEnabled,
-}: {
-  moonSceneIdleAnimationsEnabled: boolean
-  moonSceneMessagesDraft: MoonSceneMessagePreferenceBlock[]
-  onAddMoonSceneMessage: () => void
-  onRemoveMoonSceneMessage: (messageId: string) => void
-  onUpdateMoonSceneMessage: (messageId: string, patch: Partial<MoonSceneMessagePreferenceBlock>) => void
-  updateMoonSceneIdleAnimationsEnabled: (next: boolean) => void
-}) {
+type SpeakerBlock = MoonSceneMessagePreferenceBlock['speaker']
+type AnimationBlock = MoonSceneMessagePreferenceBlock['animation']
+const MESSAGE_MAX_LENGTH = 120
+const speakerLabel = (speaker: SpeakerBlock) => MOON_SCENE_SPEAKER_OPTIONS.find(option => option.id === speaker)?.label ?? speaker
+
+/** Settings ▸ Home, the moon: its little animations, and the messages the astronaut or Clawd says at set times. */
+export default function SettingsMoonSceneSectionBlock() {
+  const moon = useMoonSceneSettingsBlock()
+  const { setMoonSceneMessagesSaved, setMoonSceneMessagesDraft, setMoonSceneIdleAnimationsEnabled } = moon
+  const [openId, setOpenId] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    void readVaultUiPreferencesOrch().then(prefs => {
+      if (!live) return
+      setMoonSceneMessagesSaved(prefs.moonSceneMessages)
+      setMoonSceneMessagesDraft(prefs.moonSceneMessages)
+      setMoonSceneIdleAnimationsEnabled(prefs.moonSceneIdleAnimationsEnabled)
+    }).catch(() => { /* keep the defaults */ })
+    return () => { live = false }
+  }, [setMoonSceneIdleAnimationsEnabled, setMoonSceneMessagesDraft, setMoonSceneMessagesSaved])
+
+  const open = moon.moonSceneMessagesDraft.find(entry => entry.id === openId)
+  const close = () => {
+    // One that was never given words is not a message.
+    if (open && !open.text.trim()) moon.onRemoveMoonSceneMessage(open.id)
+    setOpenId(null)
+  }
   return (
     <>
-    <>
-      <SettingsGroupBlock heading="Moon scene" scope="everywhere" description="Speech bubbles for the moon scene on the Home canvas. During a message's daily window the sprite shows your text instead of its idle thought bubble; windows where start is after end wrap past midnight.">
+      <SettingsGroupBlock heading="The moon">
         <SettingsRowBlock
           as="label"
-          label="Idle animation rotation"
-          description="Between scheduled messages, sprites occasionally play a random animation from the library (skateboard, wizard, float, …). Saves immediately."
-          control={(
-            <Switch
-              checked={moonSceneIdleAnimationsEnabled}
-              onCheckedChange={updateMoonSceneIdleAnimationsEnabled}
-              aria-label="Idle animation rotation"
-            />
-          )}
+          label="Play little animations"
+          description="Now and then the astronaut skates, floats or turns wizard."
+          control={<Switch checked={moon.moonSceneIdleAnimationsEnabled} onCheckedChange={moon.updateMoonSceneIdleAnimationsEnabled} aria-label="Play little animations" />}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="Scheduled messages" scope="everywhere"
-        footnote="One message per sprite is shown at a time — if windows overlap, the first matching entry wins. Messages with empty text are dropped on save."
-      >
-        {moonSceneMessagesDraft.length === 0 && (
-          <SettingsRowBlock
-            label="No scheduled messages yet"
-            description="Add one to make the astronaut or Clawd talk."
+      <SettingsGroupBlock heading="Messages" footnote="Said on the moon at these times each day.">
+        {moon.moonSceneMessagesDraft.filter(entry => entry.text.trim()).map(entry => (
+          <SettingsOpenRowBlock
+            key={entry.id}
+            label={`“${entry.text.trim()}”`}
+            description={`${speakerLabel(entry.speaker)}, ${entry.startTime} to ${entry.endTime}`}
+            onOpen={() => setOpenId(entry.id)}
+            control={<Switch checked={entry.enabled} onCheckedChange={checked => moon.onUpdateMoonSceneMessage(entry.id, { enabled: checked })} aria-label={`Say “${entry.text.trim()}”`} />}
           />
-        )}
-        {moonSceneMessagesDraft.map(entry => (
-          <SettingsRowBlock key={entry.id} stacked className="gap-2">
-            <div className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto_auto] md:items-center">
-              <NativeSelectBlock
-                value={entry.speaker}
-                onChange={event => onUpdateMoonSceneMessage(entry.id, {
-                  speaker: event.target.value as MoonSceneMessagePreferenceBlock['speaker'],
-                })}
-                aria-label="Speaker"
-              >
-                {MOON_SCENE_SPEAKER_OPTIONS.map(option => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
-                ))}
-              </NativeSelectBlock>
-              <InputBlock
-                type="text"
-                value={entry.text}
-                maxLength={120}
-                onChange={event => onUpdateMoonSceneMessage(entry.id, { text: event.target.value })}
-                placeholder="e.g. time to wrap up and rest"
-                aria-label="Message"
-                className='w-full'
-              />
-              <InputBlock
-                type="time"
-                step={60}
-                value={entry.startTime}
-                onChange={event => onUpdateMoonSceneMessage(entry.id, { startTime: event.target.value })}
-                aria-label="From"
-              />
-              <InputBlock
-                type="time"
-                step={60}
-                value={entry.endTime}
-                onChange={event => onUpdateMoonSceneMessage(entry.id, { endTime: event.target.value })}
-                aria-label="To"
-              />
-              <NativeSelectBlock
-                value={entry.animation}
-                onChange={event => onUpdateMoonSceneMessage(entry.id, {
-                  animation: event.target.value as MoonSceneMessagePreferenceBlock['animation'],
-                })}
-                aria-label="Animation"
-              >
-                {MOON_SCENE_ANIMATION_IDS_BLOCK.map(id => (
-                  <option key={id} value={id}>{MOON_SCENE_ANIMATION_LABELS[id] ?? id}</option>
-                ))}
-              </NativeSelectBlock>
-              <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
-                <Switch
-                  checked={entry.enabled}
-                  onCheckedChange={checked => onUpdateMoonSceneMessage(entry.id, { enabled: checked })}
-                  aria-label={`Enable message "${entry.text || 'new message'}"`}
-                />
-                On
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 text-muted-foreground"
-                onClick={() => onRemoveMoonSceneMessage(entry.id)}
-              >
-                Remove
-              </Button>
-            </div>
-          </SettingsRowBlock>
         ))}
+        <SettingsAddRowBlock label="Add a message" onAdd={() => setOpenId(moon.onAddMoonSceneMessage())} />
       </SettingsGroupBlock>
 
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button type="button" variant="outline" onClick={onAddMoonSceneMessage}>
-          Add a message
-        </Button>
-      </div>
-    </>
+      {open && (
+        <DialogBlock
+          title="Message"
+          onClose={close}
+          onSubmit={close}
+          footer={(
+            <>
+              <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { moon.onRemoveMoonSceneMessage(open.id); setOpenId(null) }}>Remove</Button>
+              <Button type="submit" size="sm">Done</Button>
+            </>
+          )}
+        >
+          <TextFieldBlock label="Words" value={open.text} autoFocus placeholder="Time to wrap up and rest" onChange={text => moon.onUpdateMoonSceneMessage(open.id, { text: text.slice(0, MESSAGE_MAX_LENGTH) })} />
+          <div className="grid grid-cols-2 gap-3">
+            <FieldBlock label="From" htmlFor="ltm-moon-from">
+              <InputBlock id="ltm-moon-from" type="time" step={60} controlSize="lg" className="w-full" value={open.startTime} onChange={event => moon.onUpdateMoonSceneMessage(open.id, { startTime: event.target.value })} />
+            </FieldBlock>
+            <FieldBlock label="To" htmlFor="ltm-moon-to">
+              <InputBlock id="ltm-moon-to" type="time" step={60} controlSize="lg" className="w-full" value={open.endTime} onChange={event => moon.onUpdateMoonSceneMessage(open.id, { endTime: event.target.value })} />
+            </FieldBlock>
+            <SelectFieldBlock<SpeakerBlock> label="Who says it" value={open.speaker} onChange={speaker => moon.onUpdateMoonSceneMessage(open.id, { speaker })} options={MOON_SCENE_SPEAKER_OPTIONS.map(option => ({ value: option.id, label: option.label }))} />
+            <SelectFieldBlock<AnimationBlock> label="While doing" value={open.animation} onChange={animation => moon.onUpdateMoonSceneMessage(open.id, { animation })} options={MOON_SCENE_ANIMATION_IDS_BLOCK.map(id => ({ value: id, label: MOON_SCENE_ANIMATION_LABELS[id] ?? id }))} />
+          </div>
+        </DialogBlock>
+      )}
     </>
   )
 }

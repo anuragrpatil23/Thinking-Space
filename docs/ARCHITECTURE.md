@@ -134,7 +134,7 @@ schema (`extensionActionBlock`), loader/UI/builder orchestrators (`extensionLoad
 ### Live Source Mode
 A person's own tabs live in their own repository at `my-tabs/`, inside a plain clone of the official
 repository (a fork only to change the app for everyone), set as `sourcePath`
-(Settings → Developer) — the app does not ship or extract its own source. From that clone the
+(Settings → Advanced) — the app does not ship or extract its own source. From that clone the
 app can spawn a Vite dev server (`viteServerBlock`) and rebuild/swap the running app
 (`viteRebuildBlock` → detached swap script). This is how the app can modify itself from its own
 terminal. Fork onboarding (plain-language script + steps): [workflows/set-up-a-persons-copy.md](workflows/set-up-a-persons-copy.md).

@@ -81,6 +81,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
 | keep the tab's own choices | `useTabSettingsBlock` |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
+| ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
 | keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
 | remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
@@ -106,7 +107,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, accounts, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). `accounts` is `() => import('./…AccountsOrch')`: the tab's keys and sign-ins, shown on Settings ▸ Accounts. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
@@ -393,16 +394,28 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 
 ## The tab's page in Settings
 
-For choices made once and then left alone: a key, which account, how often, a goal. Give
+For choices made once and then left alone: which account, how often, a goal. Give
 `settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
-"Your tabs". The app draws its heading (the tab's `label` and `description`) and, for every tab, the rows that change its name and icon; the page draws the rest
+"Your tabs". The app draws its heading (the tab's `label` and `description`) and, for every tab, a last group, "This tab": its name and icon, fetching while it is closed, the folders it may use. The page draws the rest
 and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
 working (which view, a filter) stay in the tab. The Daily log starter has one. Settings' search finds the page by the tab's `label` and `description`.
 
 | Piece | What it does |
 |---|---|
-| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. `scope` says where its choices are kept, beside the heading: `"everywhere"` ("All your devices": `useTabSettingsBlock` keeps them in the vault, so this is the usual one) or `"device"` ("This Mac", "This iPhone": a key or a login kept on the device). A group never mixes the two. |
-| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. On a phone a row with a `description` puts any other control under the words, full width. A choice saves the moment it is made: Settings has no Save buttons. |
+| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. `scope="device"` when its choices stay on this device: the group then says "This Mac only". Leave it out for anything `useTabSettingsBlock` keeps, which every device has; no mark means that. A group never mixes the two. |
+| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. On a phone a row with a `description` puts any other control under the words, full width; `inline` keeps a small one (a menu, one short button) beside them. `leading` is a dot or an icon before the label. `find` is the words Settings' search looks for when the label is not plain text. A choice saves the moment it is made: Settings has no Save buttons. |
+
+### Keys and sign-ins
+
+Every secret in the app is typed in one place: Settings ▸ Accounts. A tab that needs one gives
+`accounts: () => import('./…AccountsOrch')`; the file default-exports a component that returns rows
+only, with no `SettingsGroupBlock` around them. The app lists them under "Used by your tabs". Each
+row opens the tab's own `DialogBlock`, where the key is typed, replaced or removed. On a device that
+cannot keep the key, return nothing. The tab's settings page can say the sign-in is in Accounts.
+
+| Piece | What it does |
+|---|---|
+| `ConnectionRowBlock` | One sign-in: `mark` (`{ letter: 'W' }` draws a letter tile), `name`, one `line` of who or what ("Key ending …7Qa2", never the key), `status` (`'connected'`, `'saved'`, `'not-set'`, `'not-answering'`, `'refused'`), `addLabel` for one not set yet ("Add key"), and `onOpen`. |
 
 ## Data the tab fetches by itself
 
@@ -458,7 +471,7 @@ The two pieces the line is made of, for something that is not a sync:
 
 Never show a stored value raw. `2026-12-10` is for the file; the person reads "Dec 10".
 These, the calendars, boards and charts write dates and numbers in the region the person chose in
-Settings → Theme → Dates and numbers (India gives "10 Dec" and "12,34,567.5"), the device's own until
+Settings → Appearance → Dates and numbers (India gives "10 Dec" and "12,34,567.5"), the device's own until
 they choose. Do not pass a locale of your own; a format the region does not give is the tab's to write.
 
 | Piece | Gives |

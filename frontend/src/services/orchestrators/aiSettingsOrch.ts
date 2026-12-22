@@ -1,5 +1,4 @@
 import {
-  AI_SETTINGS_SCOPE_ORDER,
   isAiSettingsScope,
   readAiSettingsBlock,
   resolveAiProviderForScopeBlock,
@@ -54,10 +53,6 @@ function pickAvailableProvider(
     if (available.has(provider)) return provider
   }
   return providers.find(item => item.available)?.provider ?? null
-}
-
-export function listAiModelScopesOrch(): AiSettingsScope[] {
-  return [...AI_SETTINGS_SCOPE_ORDER]
 }
 
 export function resolveAiSelectionFromProvidersOrch(

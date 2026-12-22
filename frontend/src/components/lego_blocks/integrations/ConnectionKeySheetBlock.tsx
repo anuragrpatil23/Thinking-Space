@@ -9,7 +9,7 @@ import { ConnectionStatusBlock, type ConnectionStatusBlock as Status } from '@/c
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock, testedAgoBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
 
-// A connection's sheet in Settings ▸ Connections: everything you can do to one key.
+// A connection's sheet in Settings ▸ Accounts: everything you can do to one key.
 // Six states: empty, typing (Paste and Show in the field, a check of its shape),
 // testing (Save sends one small request before keeping it), saved (only the key's
 // last characters ever come back), wrong (the service's reason, and what to do), and
@@ -178,7 +178,7 @@ export function ConnectionKeySheetBlock({
             {!working && !wrong && !shape && !key && <span className="text-muted-foreground">{whereToGet}</span>}
           </div>
         </div>
-        <p className="text-label text-muted-foreground">Kept on {keptWhere} only, never in your vault.</p>
+        <p className="text-label text-muted-foreground">Kept on {keptWhere} only, never in your Thinking Space folder.</p>
       </DialogBlock>
     )
   }

@@ -15,16 +15,6 @@ export type AiSettingsScope =
   /** The Feed's AI reader: article points, story cards, the companies of kept articles */
   | 'feed'
 
-export const AI_SETTINGS_SCOPE_ORDER: AiSettingsScope[] = [
-  'chat',
-  'markdown_editor',
-  'new_thought',
-  'todos',
-  'steward_metadata',
-  'ai_activity',
-  'feed',
-]
-
 export interface AiSettings {
   selectedProvider: AiProvider | null
   selectedModelByProvider: Partial<Record<AiProvider, string>>
@@ -183,9 +173,12 @@ export function setSelectedAiModelBlock(provider: AiProvider, model: string): Ai
   })
 }
 
-export function setSelectedAiThinkingBlock(provider: AiProvider, enabled: boolean): AiSettings {
+/** `null` forgets the choice: chat thinks, background work does not (the two defaults below). */
+export function setSelectedAiThinkingBlock(provider: AiProvider, enabled: boolean | null): AiSettings {
   const current = readAiSettingsBlock()
-  const nextThinking = { ...current.selectedThinkingByProvider, [provider]: !!enabled }
+  const nextThinking = { ...current.selectedThinkingByProvider }
+  if (enabled === null) delete nextThinking[provider]
+  else nextThinking[provider] = enabled
   return writeAiSettingsBlock({
     ...current,
     selectedThinkingByProvider: nextThinking,

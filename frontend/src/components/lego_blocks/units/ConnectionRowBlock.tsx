@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ConnectionMarkBlock, type ConnectionMarkIdBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
 
-// One connection in Settings ▸ Connections, as System Settings lists accounts: the
+// One connection in Settings ▸ Accounts, as System Settings lists accounts: the
 // service, one quiet line of who, what and when, its status in one column that lines
 // up down the list, and an arrow. Everything you can do to it is in its sheet.
 
@@ -54,6 +54,7 @@ export function ConnectionRowBlock({
     <button
       type="button"
       onClick={onOpen}
+      data-settings-label={name}
       className="grid w-full grid-cols-[30px_minmax(0,1fr)_auto_14px] items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 active:bg-muted max-sm:min-h-[56px] sm:grid-cols-[30px_minmax(0,1fr)_128px_14px]"
     >
       <ConnectionMarkBlock id={mark} />

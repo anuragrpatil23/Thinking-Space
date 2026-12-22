@@ -21,9 +21,8 @@ const STATIC_WEB_HIDDEN_ROUTES_BLOCK = new Set([
 
 const STATIC_WEB_HIDDEN_SETTINGS_TABS_BLOCK = new Set([
   'ai',
-  'ai_connections',
+  'accounts',
   'web_bookmarks',
-  'google_docs_sheets',
   'rss',
 ])
 

@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { clearGoogleDriveAuthOrch, connectGoogleDriveAuthOrch, getGoogleOauthClientIdOrch, readGoogleDriveAccountEmailOrch, readGoogleDriveAuthOrch, setGoogleOauthClientIdOrch } from '@/services/orchestrators/googleDriveAuthOrch'
 
-/** Settings ▸ Connections ▸ Google Drive: the OAuth client id and connecting Drive. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
+/** Settings ▸ Accounts ▸ Google Drive: the OAuth client id and connecting Drive. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export function useGoogleDocsSettingsBlock({
   setError,
   setMessage,

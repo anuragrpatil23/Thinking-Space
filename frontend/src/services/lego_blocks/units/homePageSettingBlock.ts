@@ -3,7 +3,7 @@ import { STORAGE_KEYS, getStorageItem, setStorageItem } from './storageKeyBlock'
 
 // Which page Home opens: the dashboard (stacked tiles) or the canvas (a board with the AI
 // activity panel in its centre tile). "auto" keeps the default for the device: the canvas in
-// the Mac app, the dashboard on the web, iPhone and iPad. Chosen in Settings → Theme; kept per
+// the Mac app, the dashboard on the web, iPhone and iPad. Chosen in Settings → Home; kept per
 // device, because the right home differs between a laptop and a phone.
 
 export type HomePageChoiceBlock = 'auto' | 'dashboard' | 'canvas'

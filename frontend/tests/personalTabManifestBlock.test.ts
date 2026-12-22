@@ -32,10 +32,12 @@ describe('personal tab discovery', () => {
   it('takes a settings page when it is a loader, and says so when it is not', () => {
     const { tabs, problems } = collectPersonalTabsBlock({
       '../my-tabs/with-settings/tab.tsx': tab('with-settings', { settings: async () => ({ default: Icon }) }),
+      '../my-tabs/with-accounts/tab.tsx': tab('with-accounts', { accounts: async () => ({ default: Icon }) }),
+      '../my-tabs/bad-accounts/tab.tsx': tab('bad-accounts', { accounts: 'AccountsOrch' }),
       '../my-tabs/bad-settings/tab.tsx': tab('bad-settings', { settings: 'SettingsOrch' }),
     })
-    expect(tabs.map(entry => entry.id)).toEqual(['with-settings'])
-    expect(problems[0].reason).toContain('settings')
+    expect(tabs.map(entry => entry.id)).toEqual(['with-accounts', 'with-settings'])
+    expect(problems.map(problem => problem.reason)).toEqual([expect.stringContaining('accounts'), expect.stringContaining('settings')])
   })
 
   it('keeps the first of two tabs with one id', () => {

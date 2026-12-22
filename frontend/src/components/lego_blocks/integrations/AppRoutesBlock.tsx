@@ -86,7 +86,7 @@ export default function AppRoutesBlock({
   // Memoised: a new table draws every kept place's page again (KeptPlacesBlock).
   const routes = useMemo(() => (
     <Routes>
-      {/* Home is the canvas or the dashboard as Settings → Theme says;
+      {/* Home is the canvas or the dashboard as Settings → Home says;
           "Automatic" gives the canvas in the Mac app and the dashboard
           elsewhere. /home-canvas stays reachable on every platform. */}
       <Route path="/" element={homeIsCanvas ? <HomeCanvasPage /> : <HomePage />} />

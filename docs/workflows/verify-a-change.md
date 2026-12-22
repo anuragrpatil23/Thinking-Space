@@ -86,7 +86,7 @@ to page, so click a folder once.
 app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
 areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
 on a phone. `--samples` turns on the starter tabs (`tab/starter-plants` and the rest), which every
-build hides until Settings → Developer shows them. `--add-files FILE.json` adds made-up files (`{ "path": "text" }`) on top of the fixture,
+build hides until Settings → Advanced shows them. `--add-files FILE.json` adds made-up files (`{ "path": "text" }`) on top of the fixture,
 such as a private tab's folder, which the public fixture must not name.
 
 Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
@@ -114,7 +114,7 @@ into the app's own Documents (`xcrun simctl get_app_container <device> com.anura
 for example as `Documents/LookVault`. Then, with the app stopped, set two keys in its web storage
 (`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table
 `ItemTable`, values UTF-16LE): `ltm-vault-root` = `LookVault`, a path relative to Documents. Then set
-`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md`. Only a
+`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md` or `/settings?tab=ai` (as in the routes: the web's `/thinking-space` prefix is not part of it). Only a
 build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Such a build also runs `ltm-look-steps`, a JSON list of what a finger would do (`wait`, `scroll` the shell's main, `go` to an address as a tile does), and writes what the shell looked like after each to `ltm-look-result` (`lookStepsBlock.ts`): read it from the same database once the app is stopped. Launch with `xcrun simctl launch`
 and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
 `ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.

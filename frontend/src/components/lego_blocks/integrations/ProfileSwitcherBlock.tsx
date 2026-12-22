@@ -67,7 +67,7 @@ export function ProfileSwitcherBlock() {
   if (!supported) {
     return (
       <Link
-        to="/settings?tab=workspace_profiles"
+        to="/settings?tab=space_profiles"
         aria-label="Thinking Space Profiles"
         className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors"
       >
@@ -126,7 +126,7 @@ export function ProfileSwitcherBlock() {
           })}
           <div className="my-1 h-px bg-border" />
           <Link
-            to="/settings?tab=workspace_profiles"
+            to="/settings?tab=space_profiles"
             role="menuitem"
             onClick={() => setOpen(false)}
             className="block rounded-lg px-2 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"

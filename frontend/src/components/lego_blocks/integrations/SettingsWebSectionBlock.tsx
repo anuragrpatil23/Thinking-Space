@@ -1,225 +1,120 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsSubheadingBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { orderGroupsBlock, groupPathLabelBlock } from '@/services/lego_blocks/units/groupTreeBlock'
 import { addWebSiteOrch, addWebSiteGroupOrch, readWebSitePreferencesOrch, removeWebSiteOrch, removeWebSiteGroupOrch, updateWebSiteOrch, updateWebSiteGroupOrch } from '@/services/orchestrators/webSiteOrch'
 import { type WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
-import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 
-/** Settings ▸ Web bookmarks. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
+const NO_GROUP = '__none__'
+interface SiteDraftBlock { id: string | null; url: string; name: string; groupId: string }
+interface GroupDraftBlock { id: string | null; name: string; parentGroupId: string }
+
+const hostOf = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+
+/** Settings ▸ Home, the sites a web card can show: one list under its groups; a site or a group opens to be changed. */
 export function SettingsWebSectionBlock() {
   const [prefs, setPrefs] = useState<WebSitePreferencesBlock>({ bookmarks: [], groups: [] })
-  const [newSiteUrl, setNewSiteUrl] = useState('')
-  const [newSiteName, setNewSiteName] = useState('')
-  const [newSiteGroupId, setNewSiteGroupId] = useState<string>('__none__')
-  const [newGroupName, setNewGroupName] = useState('')
-  const [newGroupParent, setNewGroupParent] = useState<string | null>(null)
-  const [editingSiteId, setEditingSiteId] = useState<string | null>(null)
-  const [editingSiteName, setEditingSiteName] = useState('')
-  const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
-  const [editingGroupName, setEditingGroupName] = useState('')
+  const [site, setSite] = useState<SiteDraftBlock | null>(null)
+  const [group, setGroup] = useState<GroupDraftBlock | null>(null)
 
+  const refresh = async () => setPrefs(await readWebSitePreferencesOrch())
   useEffect(() => { void readWebSitePreferencesOrch().then(setPrefs) }, [])
-
-  const handleAddSite = async () => {
-    const url = newSiteUrl.trim()
-    if (!url) return
-    const groupId = newSiteGroupId === '__none__' ? null : newSiteGroupId
-    const entry = await addWebSiteOrch(newSiteName.trim() || url, url, groupId)
-    setPrefs(prev => ({ ...prev, bookmarks: [...prev.bookmarks, entry] }))
-    setNewSiteUrl('')
-    setNewSiteName('')
+  /** Does it, closes the sheet, and shows the list as it now is; a failure leaves the sheet open. */
+  const run = async (what: () => Promise<unknown>) => {
+    try {
+      await what()
+      setSite(null)
+      setGroup(null)
+      await refresh()
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not save the sites', error)
+    }
   }
 
-  const handleRemoveSite = async (id: string) => {
-    await removeWebSiteOrch(id)
-    setPrefs(prev => ({ ...prev, bookmarks: prev.bookmarks.filter(b => b.id !== id) }))
+  const saveSite = () => {
+    if (!site?.url.trim()) return
+    const groupId = site.groupId === NO_GROUP ? null : site.groupId
+    const url = site.url.trim()
+    const name = site.name.trim() || hostOf(url)
+    void run(() => site.id ? updateWebSiteOrch(site.id, { url, name, groupId }) : addWebSiteOrch(name, url, groupId))
   }
-
-  const handleSaveSiteName = async (id: string) => {
-    const name = editingSiteName.trim()
-    if (!name) return
-    await updateWebSiteOrch(id, { name })
-    setPrefs(prev => ({ ...prev, bookmarks: prev.bookmarks.map(b => b.id === id ? { ...b, name } : b) }))
-    setEditingSiteId(null)
-  }
-
-  const handleAddGroup = async () => {
-    const name = newGroupName.trim()
-    if (!name) return
-    const group = await addWebSiteGroupOrch(name, newGroupParent)
-    setPrefs(prev => ({ ...prev, groups: [...prev.groups, group] }))
-    setNewGroupName('')
-    setNewGroupParent(null)
-  }
-
-  const handleRemoveGroup = async (groupId: string) => {
-    await removeWebSiteGroupOrch(groupId)
-    setPrefs(prev => {
-      const idsToRemove = new Set<string>()
-      function collect(id: string) {
-        idsToRemove.add(id)
-        for (const g of prev.groups) if (g.parentGroupId === id) collect(g.id)
-      }
-      collect(groupId)
-      return {
-        groups: prev.groups.filter(g => !idsToRemove.has(g.id)),
-        bookmarks: prev.bookmarks.map(b => b.groupId && idsToRemove.has(b.groupId) ? { ...b, groupId: null } : b),
-      }
+  const removeSite = (id: string) => {
+    const gone = prefs.bookmarks.find(entry => entry.id === id)
+    void run(() => removeWebSiteOrch(id)).then(() => {
+      // Put back as a new entry: its sign-in was the old entry's.
+      if (gone) showTabNoticeBlock({ text: `Removed ${gone.name}.`, action: { label: 'Undo', run: () => run(() => addWebSiteOrch(gone.name, gone.url, gone.groupId)) } })
     })
   }
-
-  const handleSaveGroupName = async (groupId: string) => {
-    const name = editingGroupName.trim()
-    if (!name) return
-    await updateWebSiteGroupOrch(groupId, name)
-    setPrefs(prev => ({ ...prev, groups: prev.groups.map(g => g.id === groupId ? { ...g, name } : g) }))
-    setEditingGroupId(null)
+  const saveGroup = () => {
+    if (!group?.name.trim()) return
+    void run(() => group.id ? updateWebSiteGroupOrch(group.id, group.name.trim()) : addWebSiteGroupOrch(group.name.trim(), group.parentGroupId === NO_GROUP ? null : group.parentGroupId))
   }
+
+  const groups = orderGroupsBlock(prefs.groups)
+  const groupIds = new Set(prefs.groups.map(entry => entry.id))
+  const loose = prefs.bookmarks.filter(entry => !entry.groupId || !groupIds.has(entry.groupId))
+  const groupOptions = [{ value: NO_GROUP, label: 'No group' }, ...groups.map(entry => ({ value: entry.id, label: groupPathLabelBlock(prefs.groups, entry.id) }))]
+  const siteRow = (entry: WebSitePreferencesBlock['bookmarks'][number]) => (
+    <SettingsOpenRowBlock key={entry.id} label={entry.name} description={hostOf(entry.url)} onOpen={() => setSite({ id: entry.id, url: entry.url, name: entry.name, groupId: entry.groupId && groupIds.has(entry.groupId) ? entry.groupId : NO_GROUP })} />
+  )
 
   return (
     <>
-      <SettingsGroupBlock heading="Web card site groups" scope="everywhere" description="The sites a web card on the Home canvas can show, optionally in groups, which work like folders. Each site gets its own login session: add the same site twice for two accounts.">
-        {prefs.groups.length === 0 && <SettingsRowBlock label="No groups yet." />}
-        {prefs.groups.map(group => (
-          editingGroupId === group.id ? (
-            <SettingsRowBlock key={group.id} stacked className="gap-2">
-              <div className="flex items-center gap-2">
-                <SettingsTextInputBlock
-                  value={editingGroupName}
-                  onChange={setEditingGroupName}
-                  onCommit={() => handleSaveGroupName(group.id)}
-                  ariaLabel="Group name"
-                  className="min-w-0 flex-1"
-                  autoFocus
-                />
-                <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveGroupName(group.id)}>Save</Button>
-                <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditingGroupId(null)}>Cancel</Button>
-              </div>
-            </SettingsRowBlock>
-          ) : (
-            <SettingsRowBlock
-              key={group.id}
-              label={<span className="block truncate">{group.name}</span>}
-              description={group.parentGroupId
-                ? `in ${prefs.groups.find(p => p.id === group.parentGroupId)?.name ?? '?'}`
-                : undefined}
-              control={(
-                <>
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => { setEditingGroupId(group.id); setEditingGroupName(group.name) }}>Rename</Button>
-                  <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => handleRemoveGroup(group.id)}>Remove</Button>
-                </>
-              )}
-            />
-          )
-        ))}
-        <SettingsRowBlock stacked className="gap-2">
-          <div className="flex items-center gap-2">
-            <SettingsTextInputBlock
-              value={newGroupName}
-              onChange={setNewGroupName}
-              onCommit={() => handleAddGroup()}
-              placeholder="New group name"
-              ariaLabel="New group name"
-              className="min-w-0 flex-1"
-            />
-            {prefs.groups.length > 0 && (
-              <NativeSelectBlock
-                value={newGroupParent ?? ''}
-                onChange={e => setNewGroupParent(e.target.value || null)}
-               
-                aria-label="Parent group"
-              >
-                <option value="">Root level</option>
-                {prefs.groups.map(g => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-              </NativeSelectBlock>
-            )}
-            <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={handleAddGroup} disabled={!newGroupName.trim()}>Add</Button>
+      <SettingsGroupBlock heading="Web card sites" footnote="Each site keeps its own sign-in. Add a site twice to use two accounts.">
+        {loose.map(siteRow)}
+        {groups.map(entry => (
+          <div key={entry.id} className="divide-y divide-border/60">
+            <SettingsSubheadingBlock action={<Button type="button" size="sm" variant="ghost" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
+              {groupPathLabelBlock(prefs.groups, entry.id)}
+            </SettingsSubheadingBlock>
+            {prefs.bookmarks.filter(bookmark => bookmark.groupId === entry.id).map(siteRow)}
           </div>
-        </SettingsRowBlock>
+        ))}
+        <SettingsAddRowBlock label="Add a site" onAdd={() => setSite({ id: null, url: '', name: '', groupId: NO_GROUP })} />
+        <SettingsAddRowBlock label="Add a group" onAdd={() => setGroup({ id: null, name: '', parentGroupId: NO_GROUP })} />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Web card sites" scope="everywhere">
-        {prefs.bookmarks.length === 0 && <SettingsRowBlock label="No sites yet." />}
-        {prefs.bookmarks.map(bm => (
-          editingSiteId === bm.id ? (
-            <SettingsRowBlock key={bm.id} stacked className="gap-2">
-              <div className="flex items-center gap-2">
-                <SettingsTextInputBlock
-                  value={editingSiteName}
-                  onChange={setEditingSiteName}
-                  onCommit={() => handleSaveSiteName(bm.id)}
-                  ariaLabel="Site name"
-                  className="min-w-0 flex-1"
-                  autoFocus
-                />
-                <Button size="sm" variant="outline" className="h-8" onClick={() => handleSaveSiteName(bm.id)}>Save</Button>
-                <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditingSiteId(null)}>Cancel</Button>
-              </div>
-            </SettingsRowBlock>
-          ) : (
-            <SettingsRowBlock
-              key={bm.id}
-              label={<span className="block truncate">{bm.name}</span>}
-              description={(
-                <>
-                  <span className="block truncate">{bm.url}</span>
-                  {bm.groupId && (
-                    <span className="block text-muted-foreground/60">
-                      {prefs.groups.find(g => g.id === bm.groupId)?.name ?? ''}
-                    </span>
-                  )}
-                </>
-              )}
-              control={(
-                <>
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => { setEditingSiteId(bm.id); setEditingSiteName(bm.name) }}>Rename</Button>
-                  <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => handleRemoveSite(bm.id)}>Remove</Button>
-                </>
-              )}
-            />
-          )
-        ))}
-        <SettingsRowBlock stacked className="gap-2">
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <SettingsTextInputBlock
-              value={newSiteUrl}
-              onChange={setNewSiteUrl}
-              onCommit={() => handleAddSite()}
-              placeholder="https://github.com"
-              ariaLabel="New site URL"
-              inputMode="url"
-              className="w-full"
-            />
-            <SettingsTextInputBlock
-              value={newSiteName}
-              onChange={setNewSiteName}
-              onCommit={() => handleAddSite()}
-              placeholder="Name (optional)"
-              ariaLabel="New site name"
-              className="w-full"
-            />
-            <Button size="sm" className="h-8" onClick={handleAddSite} disabled={!newSiteUrl.trim()}>
-              Add Site
-            </Button>
-            {prefs.groups.length > 0 && (
-              <NativeSelectBlock
-                value={newSiteGroupId}
-                onChange={e => setNewSiteGroupId(e.target.value)}
-                className='w-full'
-                aria-label="Group for new site"
-              >
-                <option value="__none__">No group</option>
-                {prefs.groups.map(g => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-              </NativeSelectBlock>
-            )}
-          </div>
-        </SettingsRowBlock>
-      </SettingsGroupBlock>
+      {site && (
+        <DialogBlock
+          title={site.id ? 'Site' : 'Add a site'}
+          onClose={() => setSite(null)}
+          onSubmit={saveSite}
+          footer={(
+            <>
+              {site.id && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => removeSite(site.id as string)}>Remove site</Button>}
+              <Button type="button" size="sm" variant="outline" onClick={() => setSite(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={!site.url.trim()}>{site.id ? 'Save' : 'Add site'}</Button>
+            </>
+          )}
+        >
+          <TextFieldBlock label="Address" type="url" value={site.url} autoFocus={!site.id} placeholder="https://github.com" onChange={url => setSite({ ...site, url })} />
+          <TextFieldBlock label="Name" value={site.name} placeholder={site.url.trim() ? hostOf(site.url.trim()) : 'The site’s own address'} onChange={name => setSite({ ...site, name })} />
+          {groups.length > 0 && <SelectFieldBlock label="Group" value={site.groupId} onChange={groupId => setSite({ ...site, groupId })} options={groupOptions} />}
+        </DialogBlock>
+      )}
+
+      {group && (
+        <DialogBlock
+          title={group.id ? 'Group' : 'Add a group'}
+          description={group.id ? 'Removing a group keeps its sites and removes the groups inside it.' : undefined}
+          onClose={() => setGroup(null)}
+          onSubmit={saveGroup}
+          footer={(
+            <>
+              {group.id && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void run(() => removeWebSiteGroupOrch(group.id as string)) }}>Remove group</Button>}
+              <Button type="button" size="sm" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
+            </>
+          )}
+        >
+          <TextFieldBlock label="Name" value={group.name} autoFocus onChange={name => setGroup({ ...group, name })} />
+          {!group.id && groups.length > 0 && <SelectFieldBlock label="Inside" value={group.parentGroupId} onChange={parentGroupId => setGroup({ ...group, parentGroupId })} options={groupOptions} />}
+        </DialogBlock>
+      )}
     </>
   )
 }

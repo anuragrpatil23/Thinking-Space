@@ -1,43 +1,50 @@
-import { type Dispatch, type SetStateAction } from 'react'
-import { Minus, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { Button } from '@/components/lego_blocks/units/ui/button'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { setReadingKeepScreenAwake } from '@/services/lego_blocks/units/storageKeyBlock'
+import {
+  readMarkdownEditorSettingsBlock,
+  writeMarkdownEditorSettingsBlock,
+  type MarkdownEditorSettingsBlock,
+} from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+import { getReadingKeepScreenAwake, setReadingKeepScreenAwake } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // The document font's size steps, as the number field allowed them.
 const MIN_FONT_PX = 12
 const MAX_FONT_PX = 24
 
-/** Settings ▸ Writing and reading: how markdown is drawn, the document font, and the screen while reading. */
-export default function SettingsWritingSectionBlock({
-  markdownEditorSettings,
-  readingKeepScreenAwake,
-  setReadingKeepScreenAwakeState,
-  updateMarkdownEditorSettings,
-}: {
-  markdownEditorSettings: MarkdownEditorSettingsBlock
-  readingKeepScreenAwake: boolean
-  setReadingKeepScreenAwakeState: Dispatch<SetStateAction<boolean>>
-  updateMarkdownEditorSettings: (nextSettings: MarkdownEditorSettingsBlock) => void
-}) {
-  const update = (patch: Partial<MarkdownEditorSettingsBlock>) => updateMarkdownEditorSettings({ ...markdownEditorSettings, ...patch })
-  const size = markdownEditorSettings.documentFontSizePx
-  const step = (by: number) => update({ documentFontSizePx: Math.min(MAX_FONT_PX, Math.max(MIN_FONT_PX, size + by)) })
+const SAMPLE_FONT_CLASS: Record<MarkdownEditorSettingsBlock['documentFontFamily'], string> = {
+  sans: 'font-sans',
+  serif: 'font-serif',
+  mono: 'font-mono',
+}
+
+/** Settings ▸ Reading and writing: the document font, how markdown is drawn, and the screen while reading. None of it changes a file. */
+export default function SettingsWritingSectionBlock() {
+  const [settings, setSettings] = useState<MarkdownEditorSettingsBlock>(readMarkdownEditorSettingsBlock)
+  const [keepAwake, setKeepAwake] = useState(getReadingKeepScreenAwake)
+  const update = (patch: Partial<MarkdownEditorSettingsBlock>) => {
+    const next = { ...settings, ...patch }
+    setSettings(next)
+    writeMarkdownEditorSettingsBlock(next)
+  }
   return (
     <>
-      <SettingsGroupBlock heading="Document" scope="device">
+      <SettingsGroupBlock heading="Document">
+        {/* What the two choices below look like, before you go and see them in a note. */}
+        <div aria-hidden className={`px-5 py-4 text-foreground ${SAMPLE_FONT_CLASS[settings.documentFontFamily]}`} style={{ fontSize: settings.documentFontSizePx, lineHeight: 1.55 }}>
+          <p className="font-semibold">A walk before breakfast</p>
+          <p className="text-muted-foreground">The light was already up on the ridge, and the path was dry for once.</p>
+        </div>
         <SettingsRowBlock
           label="Font"
-          description="For reading and writing alike. Mono gives the typewriter feel."
           control={(
             <WorkspaceSegmentedBlock
               ariaLabel="Document font family"
               size="md"
               equalWidths
-              value={markdownEditorSettings.documentFontFamily}
+              value={settings.documentFontFamily}
               onChange={(next) => update({ documentFontFamily: next })}
               options={[
                 { value: 'sans', label: 'Sans' },
@@ -49,48 +56,43 @@ export default function SettingsWritingSectionBlock({
         />
         <SettingsRowBlock
           label="Text size"
+          control={<SettingsStepperBlock label="Text size" unit="px" value={settings.documentFontSizePx} min={MIN_FONT_PX} max={MAX_FONT_PX} onChange={(next) => update({ documentFontSizePx: next })} />}
+        />
+      </SettingsGroupBlock>
+
+      <SettingsGroupBlock heading="Writing">
+        <SettingsRowBlock
+          as="label"
+          label="Show formatting as you type"
+          description="Bold looks bold. The line you are on shows its markdown."
+          control={<Switch checked={settings.livePreviewSyntaxHiding} onCheckedChange={(checked) => update({ livePreviewSyntaxHiding: checked })} aria-label="Show formatting as you type" />}
+        />
+      </SettingsGroupBlock>
+
+      <SettingsGroupBlock heading="Reading">
+        {/* One idea, kept as two flags in the store: someone who had only one of them on keeps that until this is touched. */}
+        <SettingsRowBlock
+          as="label"
+          label="Keep my spacing"
+          description="Extra spaces and single line breaks show as you typed them."
           control={(
-            <div className="flex items-center gap-1.5">
-              <span className="min-w-[3.5rem] text-right text-body tabular-nums text-muted-foreground" aria-live="polite">{size} px</span>
-              <Button type="button" size="sm" variant="outline" onClick={() => step(-1)} disabled={size <= MIN_FONT_PX} aria-label="Smaller text"><Minus className="h-3.5 w-3.5" /></Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => step(1)} disabled={size >= MAX_FONT_PX} aria-label="Larger text"><Plus className="h-3.5 w-3.5" /></Button>
-            </div>
+            <Switch
+              checked={settings.preserveSpacesInViewMode || settings.preserveNewlinesInViewMode}
+              onCheckedChange={(checked) => update({ preserveSpacesInViewMode: checked, preserveNewlinesInViewMode: checked })}
+              aria-label="Keep my spacing"
+            />
           )}
         />
-      </SettingsGroupBlock>
-
-      <SettingsGroupBlock heading="While you write" scope="device">
-        <SettingsRowBlock
-          as="label"
-          label="Live preview"
-          description="Headings, bold and links are drawn as a page; the line you are on shows its markdown. Off gives the plain typewriter feel."
-          control={<Switch checked={markdownEditorSettings.livePreviewSyntaxHiding} onCheckedChange={(checked) => update({ livePreviewSyntaxHiding: checked })} aria-label="Live preview" />}
-        />
-        <SettingsRowBlock
-          as="label"
-          label="Show every space"
-          description="Keeps repeated and trailing spaces visible while reading."
-          control={<Switch checked={markdownEditorSettings.preserveSpacesInViewMode} onCheckedChange={(checked) => update({ preserveSpacesInViewMode: checked })} aria-label="Show every space" />}
-        />
-        <SettingsRowBlock
-          as="label"
-          label="Show every line break"
-          description="A single line break shows as one while reading."
-          control={<Switch checked={markdownEditorSettings.preserveNewlinesInViewMode} onCheckedChange={(checked) => update({ preserveNewlinesInViewMode: checked })} aria-label="Show every line break" />}
-        />
-      </SettingsGroupBlock>
-
-      <SettingsGroupBlock heading="While you read" scope="device">
         <SettingsRowBlock
           as="label"
           label="Keep the screen on"
-          description="Only while a document is open for reading, even in Low Power Mode. Editing, other screens and the background let it dim."
+          description="Only while a document is open for reading."
           control={(
             <Switch
-              checked={readingKeepScreenAwake}
+              checked={keepAwake}
               onCheckedChange={(checked) => {
                 setReadingKeepScreenAwake(checked)
-                setReadingKeepScreenAwakeState(checked)
+                setKeepAwake(checked)
               }}
               aria-label="Keep the screen on"
             />

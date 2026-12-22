@@ -48,7 +48,7 @@ export function SettingsListHeaderBlock({
           </span>
           <span className="min-w-0 flex-1">
             <span className={cn('block truncate font-semibold text-foreground', phone ? 'text-title' : 'text-body')}>{profile.name}</span>
-            <span className={cn('block truncate text-muted-foreground', phone ? 'text-body' : 'text-label')}>Profile and AI memories</span>
+            <span className={cn('block truncate text-muted-foreground', phone ? 'text-body' : 'text-label')}>About you</span>
           </span>
           {phone && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden />}
         </button>

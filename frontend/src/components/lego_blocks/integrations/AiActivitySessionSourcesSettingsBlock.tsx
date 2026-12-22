@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import {
-} from '@/services/lego_blocks/units/storageKeyBlock'
+import { ConnectionMarkBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsAddRowBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import FolderPickDialogBlock from '@/components/lego_blocks/integrations/FolderPickDialogBlock'
+import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import {
   getVaultWriteAiActivityEnabled,
   getVaultWriteAiRawEnabled,
@@ -24,279 +27,154 @@ import {
 } from '@/services/lego_blocks/units/aiActivitySourcesBlock'
 import { clearAiActivitySnapshot } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 
+type ToolBlock = 'claude' | 'codex'
+const TOOLS: Array<{ id: ToolBlock; name: string; mark: 'claudeCode' | 'openai' }> = [
+  { id: 'claude', name: 'Claude Code', mark: 'claudeCode' },
+  { id: 'codex', name: 'Codex', mark: 'openai' },
+]
+
+/** Settings ▸ Activity: where sessions are read from, and what of them is written into the folder. */
 export default function AiActivitySessionSourcesSettingsBlock() {
+  // null: not read yet, or not a device that can read them (the phone and the browser).
   const [roots, setRoots] = useState<NativeAiSessionRoots | null>(null)
-  const [rootsUnavailable, setRootsUnavailable] = useState(false)
+  const [tool, setTool] = useState<{ id: ToolBlock; path: string } | null>(null)
   const [prefixes, setPrefixes] = useState<string[]>(() => readVaultSessionPrefixesBlock())
-  const vaultWritePrefsAvailable = isVaultWritePrefsAvailable()
-  const [writeAiRaw, setWriteAiRaw] = useState<boolean | null>(null)
-  const [writeAiActivity, setWriteAiActivity] = useState<boolean | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [foldersOpen, setFoldersOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
-    let cancelled = false
-    void getNativeAiSessionRoots().then(result => {
-      if (cancelled) return
-      if (result) setRoots(result)
-      else setRootsUnavailable(true)
-    })
-    return () => { cancelled = true }
+    let live = true
+    void getNativeAiSessionRoots().then(result => { if (live && result) setRoots(result) })
+    return () => { live = false }
   }, [])
 
-  useEffect(() => {
-    if (!vaultWritePrefsAvailable) return
-    let cancelled = false
-    void Promise.all([
-      getVaultWriteAiRawEnabled(),
-      getVaultWriteAiActivityEnabled(),
-    ]).then(([rawValue, activityValue]) => {
-      if (cancelled) return
-      setWriteAiRaw(rawValue)
-      setWriteAiActivity(activityValue)
-    })
-    return () => { cancelled = true }
-  }, [vaultWritePrefsAvailable])
-
-  const toggleWriteAiRaw = async (checked: boolean) => {
-    setWriteAiRaw(checked)
+  const saveRoot = async (id: ToolBlock, value: string | null) => {
     try {
-      await setVaultWriteAiRawEnabled(checked)
-    } catch (err) {
-      setWriteAiRaw(!checked)
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  const toggleWriteAiActivity = async (checked: boolean) => {
-    setWriteAiActivity(checked)
-    try {
-      await setVaultWriteAiActivityEnabled(checked)
-    } catch (err) {
-      setWriteAiActivity(!checked)
-      setError(err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  const saveRoot = async (source: 'claude' | 'codex', value: string | null) => {
-    setError(null)
-    try {
-      const next = await setNativeAiSessionRoots({ [source]: value })
-      setRoots(next)
+      setRoots(await setNativeAiSessionRoots({ [id]: value }))
       clearAiActivitySnapshot()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setTool(null)
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not use that folder', error)
     }
   }
-
-  const savePrefixes = (raw: string) => {
-    const next = writeVaultSessionPrefixesBlock(
-      raw.split('\n').map(line => line.trim()).filter(Boolean),
-    )
-    setPrefixes(next)
+  const savePrefixes = (next: string[]) => {
+    setPrefixes(writeVaultSessionPrefixesBlock(next))
     clearAiActivitySnapshot()
   }
-
-  const resetPrefixes = () => {
-    const next = writeVaultSessionPrefixesBlock([...DEFAULT_VAULT_SESSION_PREFIXES])
-    setPrefixes(next)
-    clearAiActivitySnapshot()
-  }
-
-  const prefixesAreDefault =
-    prefixes.length === DEFAULT_VAULT_SESSION_PREFIXES.length
-    && prefixes.every((p, i) => p === DEFAULT_VAULT_SESSION_PREFIXES[i])
+  const prefixesAreDefault = prefixes.length === DEFAULT_VAULT_SESSION_PREFIXES.length
+    && prefixes.every((prefix, at) => prefix === DEFAULT_VAULT_SESSION_PREFIXES[at])
+  const defaultOf = (id: ToolBlock) => (id === 'claude' ? roots?.claudeDefault : roots?.codexDefault) ?? ''
 
   return (
     <>
-      <SettingsGroupBlock
-        heading="Native session stores" scope="device"
-        description="The JSONL transcripts each CLI writes on this machine. Changes apply on the next activity refresh."
-        footnote={error ?? undefined}
-      >
-        {rootsUnavailable && (
-          <SettingsRowBlock label="Not available on this platform — native stores can only be read by the desktop app." />
-        )}
-        {!rootsUnavailable && !roots && <SettingsRowBlock label="Loading…" />}
-        {roots && (
-          <>
-            <NativeRootRow
-              label="Claude Code"
-              value={roots.claude}
-              defaultValue={roots.claudeDefault}
-              onSave={value => saveRoot('claude', value)}
-            />
-            <NativeRootRow
-              label="Codex"
-              value={roots.codex}
-              defaultValue={roots.codexDefault}
-              onSave={value => saveRoot('codex', value)}
-            />
-          </>
-        )}
+      <SettingsGroupBlock heading="Sessions" scope="device">
+        {roots && TOOLS.map(({ id, name, mark }) => (
+          <SettingsOpenRowBlock
+            key={id}
+            leading={<ConnectionMarkBlock id={mark} />}
+            label={name}
+            description={roots[id]}
+            value={roots[id] === defaultOf(id) ? undefined : 'Your folder'}
+            onOpen={() => setTool({ id, path: roots[id] })}
+          />
+        ))}
+        <SettingsOpenRowBlock
+          label="Saved in your folder"
+          description={prefixes.length === 0 ? 'None' : prefixes.length === 1 ? prefixes[0] : `${prefixes[0]} and ${prefixes.length - 1} more`}
+          onOpen={() => setFoldersOpen(true)}
+        />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="Vault transcript folders" scope="device"
-        description="Vault-relative folder prefixes scanned for saved session markdown, one per line."
-      >
-        <SettingsRowBlock stacked className="gap-2">
-          <PrefixesEditor value={prefixes} onSave={savePrefixes} />
-          {!prefixesAreDefault && (
-            <Button type="button" size="sm" variant="ghost" className="h-7 self-start text-xs" onClick={resetPrefixes}>
-              Reset to defaults
-            </Button>
+      {isVaultWritePrefsAvailable() && <VaultWritesBlock />}
+
+      {tool && (
+        <DialogBlock
+          title={TOOLS.find(entry => entry.id === tool.id)?.name ?? ''}
+          description="Where it keeps its sessions on this computer."
+          onClose={() => setTool(null)}
+          onSubmit={() => { void saveRoot(tool.id, tool.path.trim() || null) }}
+          footer={(
+            <>
+              {roots?.[tool.id] !== defaultOf(tool.id) && <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => { void saveRoot(tool.id, null) }}>Use the usual folder</Button>}
+              <Button type="button" size="sm" variant="outline" onClick={() => setTool(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={tool.path.trim() === roots?.[tool.id]}>Save</Button>
+            </>
           )}
-        </SettingsRowBlock>
-      </SettingsGroupBlock>
-
-      {vaultWritePrefsAvailable && (
-        <SettingsGroupBlock
-          heading="Vault writes" scope="device"
-          description="These apply to this profile's vault only — each profile decides for itself."
         >
-          <SettingsRowBlock
-            as="label"
-            label={<>Write raw activity signals to <span className="font-mono text-label">ai-activity/raw-sessions/</span></>}
-            description="Mirrors macOS Screen Time streams into per-day JSONLs under your vault, so activity history survives the macOS 28-day cliff. Requires Full Disk Access. Off by default for new vaults."
-            control={(
-              <Switch
-                checked={writeAiRaw === true}
-                disabled={writeAiRaw === null}
-                onCheckedChange={checked => { void toggleWriteAiRaw(checked) }}
-                aria-label="Write raw activity signals to ai-activity/raw-sessions/"
-              />
-            )}
-          />
-          <SettingsRowBlock
-            as="label"
-            label={<>Mirror AI-derived digests to <span className="font-mono text-label">ai-activity/</span></>}
-            description="AI Activity works without this — it reads your AI tools' own session logs and caches digests on this Mac. Turning it on also writes per-day project digests as browsable markdown, which buys a durable record (most harnesses delete session logs after ~30 days) and cross-device history (the vault syncs; the local cache doesn't). Off by default."
-            control={(
-              <Switch
-                checked={writeAiActivity === true}
-                disabled={writeAiActivity === null}
-                onCheckedChange={checked => { void toggleWriteAiActivity(checked) }}
-                aria-label="Mirror AI-derived digests to ai-activity/"
-              />
-            )}
-          />
-        </SettingsGroupBlock>
+          <TextFieldBlock label="Folder" value={tool.path} placeholder={defaultOf(tool.id)} onChange={path => setTool({ ...tool, path })} />
+        </DialogBlock>
       )}
 
+      {foldersOpen && !adding && (
+        <DialogBlock
+          title="Sessions saved in your folder"
+          description="Folders of session files the app counts, beside what Claude Code and Codex keep."
+          width={520}
+          onClose={() => setFoldersOpen(false)}
+          footer={(
+            <>
+              {!prefixesAreDefault && <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => savePrefixes([...DEFAULT_VAULT_SESSION_PREFIXES])}>Use the usual folders</Button>}
+              <Button type="button" size="sm" onClick={() => setFoldersOpen(false)}>Done</Button>
+            </>
+          )}
+        >
+          <SettingsGroupBlock>
+            {prefixes.map(prefix => (
+              <SettingsRowBlock key={prefix} inline label={<span className="block break-all">{prefix}</span>} control={<Button type="button" size="sm" variant="ghost" onClick={() => savePrefixes(prefixes.filter(entry => entry !== prefix))}>Remove</Button>} />
+            ))}
+            <SettingsAddRowBlock label="Add a folder" onAdd={() => setAdding(true)} />
+          </SettingsGroupBlock>
+        </DialogBlock>
+      )}
+      {adding && (
+        <FolderPickDialogBlock
+          title="Add a folder of sessions"
+          storageKey="ltm-session-folder-recents"
+          confirmLabel="Add folder"
+          onClose={() => setAdding(false)}
+          onPick={(path) => { savePrefixes([...prefixes.filter(entry => entry !== `${path}/`), `${path}/`]); setAdding(false) }}
+        />
+      )}
     </>
   )
 }
 
-interface NativeRootRowProps {
-  label: string
-  value: string
-  defaultValue: string
-  onSave: (value: string | null) => void
-}
-
-function NativeRootRow({ label, value, defaultValue, onSave }: NativeRootRowProps) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(value)
-  const isDefault = value === defaultValue
-
-  if (editing) {
-    return (
-      <SettingsRowBlock stacked className="gap-2">
-        <div className="flex items-center gap-2">
-          <span className="shrink-0 text-body font-medium text-foreground">{label}</span>
-          <div className="flex h-8 min-w-0 flex-1 items-center rounded-md border border-input bg-background px-2 font-mono text-xs focus-within:border-ring">
-            <InlineEditorBlock
-              className="min-w-0 flex-1 overflow-hidden"
-              value={draft}
-              onChange={setDraft}
-              onCommit={(next) => { onSave(next); setEditing(false) }}
-              onCancel={() => { setDraft(value); setEditing(false) }}
-              placeholder={defaultValue}
-              ariaLabel={`${label} session root`}
-              markdown={false}
-              autoFocus
-            />
-          </div>
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => { onSave(draft); setEditing(false) }}>
-            Save
-          </Button>
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setDraft(value); setEditing(false) }}>
-            Cancel
-          </Button>
-        </div>
-      </SettingsRowBlock>
-    )
+/** What the app writes into this profile's folder from what it reads. */
+function VaultWritesBlock() {
+  const [screenTime, setScreenTime] = useState<boolean | null>(null)
+  const [digests, setDigests] = useState<boolean | null>(null)
+  useEffect(() => {
+    let live = true
+    void Promise.all([getVaultWriteAiRawEnabled(), getVaultWriteAiActivityEnabled()]).then(([raw, activity]) => {
+      if (!live) return
+      setScreenTime(raw)
+      setDigests(activity)
+    })
+    return () => { live = false }
+  }, [])
+  const turn = async (next: boolean, show: (value: boolean) => void, keep: (value: boolean) => Promise<unknown>) => {
+    show(next)
+    try {
+      await keep(next)
+    } catch (error) {
+      show(!next)
+      showTabErrorNoticeBlock('Could not save that', error)
+    }
   }
-
   return (
-    <SettingsRowBlock
-      label={label}
-      description={(
-        <>
-          <span className="block truncate font-mono text-caption" title={value}>{value}</span>
-          {!isDefault && (
-            <span className="block truncate font-mono text-caption text-muted-foreground/50" title={defaultValue}>
-              default: {defaultValue}
-            </span>
-          )}
-        </>
-      )}
-      control={(
-        <>
-          {!isDefault && (
-            <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => onSave(null)} title="Use the default location">
-              Reset
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onPointerEnter={preloadInlineEditorBlock} onClick={() => { setDraft(value); setEditing(true) }}>
-            Change
-          </Button>
-        </>
-      )}
-    />
-  )
-}
-
-function PrefixesEditor({ value, onSave }: { value: string[]; onSave: (raw: string) => void }) {
-  const joined = value.join('\n')
-  const [draft, setDraft] = useState(joined)
-  // Re-sync the textarea when the stored value changes from outside (e.g. reset).
-  const [lastSynced, setLastSynced] = useState(joined)
-  if (joined !== lastSynced) {
-    setLastSynced(joined)
-    setDraft(joined)
-  }
-  const dirty = draft !== joined
-  const editorRef = useRef<InlineEditorBlockHandle | null>(null)
-  useEffect(() => { preloadInlineEditorBlock() }, [])
-
-  return (
-    <div className="space-y-1.5">
-      <div
-        onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className="w-full rounded border border-input bg-background px-2 py-1.5 font-mono text-xs focus-within:border-ring"
-      >
-        <InlineEditorBlock
-          ref={editorRef}
-          value={draft}
-          onChange={setDraft}
-          multiline
-          submitOn="mod-enter"
-          markdown={false}
-          ariaLabel="Vault transcript folder prefixes"
-          style={{ minHeight: `${Math.max(3, value.length + 1) * 1.625}em` }}
-        />
-      </div>
-      {dirty && (
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onSave(draft)}>
-            Save folders
-          </Button>
-          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setDraft(joined)}>
-            Cancel
-          </Button>
-        </div>
-      )}
-    </div>
+    <SettingsGroupBlock heading="Keep in your folder" scope="device" footnote="Written to ai-activity in this profile’s folder.">
+      <SettingsRowBlock
+        as="label"
+        label="Screen Time history"
+        description="macOS forgets it after 28 days. Needs Full Disk Access."
+        control={<Switch checked={screenTime === true} disabled={screenTime === null} onCheckedChange={next => { void turn(next, setScreenTime, setVaultWriteAiRawEnabled) }} aria-label="Screen Time history" />}
+      />
+      <SettingsRowBlock
+        as="label"
+        label="Daily summaries"
+        description="A page for each project and day, so your other devices have them too."
+        control={<Switch checked={digests === true} disabled={digests === null} onCheckedChange={next => { void turn(next, setDigests, setVaultWriteAiActivityEnabled) }} aria-label="Daily summaries" />}
+      />
+    </SettingsGroupBlock>
   )
 }

@@ -114,7 +114,7 @@ from the name), `chipColorBlock.ts` (chip colours), `boardPaletteBlock.ts`
 (the canvas boards' fills, sampled from Freeform),
 `settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the small picture of
 each theme, which shows a theme that is not on screen, and the selection colours) and
-`connectionMarkPaletteBlock.ts` (Settings ▸ Connections: each service's mark in its
+`connectionMarkPaletteBlock.ts` (Settings ▸ Accounts: each service's mark in its
 own colours, so Claude, OpenAI, GitHub and Google are told apart at a glance). A palette file is plain data
 in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's

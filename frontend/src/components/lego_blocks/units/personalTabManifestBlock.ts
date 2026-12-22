@@ -29,10 +29,17 @@ export interface PersonalTabManifestBlock {
   order?: number
   /**
    * `() => import('./…SettingsOrch')`: the tab's page in Settings, under "Your tabs", for
-   * choices made once (a key, which account, how often). Built from SettingsGroupBlock and
+   * choices made once (which account, how often, a goal). A key or a sign-in goes in `accounts`. Built from SettingsGroupBlock and
    * SettingsRowBlock, keeping its choices with useTabSettingsBlock. Leave it out when the tab has none.
    */
   settings?: () => Promise<{ default: ComponentType }>
+  /**
+   * `() => import('./…AccountsOrch')`: the keys and sign-ins the tab needs, as rows
+   * (ConnectionRowBlock or SettingsRowBlock, no SettingsGroupBlock around them). They show on
+   * Settings ▸ Accounts under "Used by your tabs", so every secret in the app is in one place.
+   * The rows open their own sheet. Leave it out when the tab signs in to nothing.
+   */
+  accounts?: () => Promise<{ default: ComponentType }>
   /**
    * `() => import('./somethingSyncOrch')`: a file whose default export is the tab's defineTabSyncOrch.
    * The desktop app then fetches what is due even while the tab is closed, and Settings has a
@@ -92,6 +99,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (!manifest.iconText && typeof manifest.icon !== 'function' && (typeof manifest.icon !== 'object' || !manifest.icon)) return 'The tab needs an icon from lucide-react, or iconText.'
   if (typeof manifest.load !== 'function') return "The tab needs load: () => import('./…TabOrch')."
   if (manifest.settings !== undefined && typeof manifest.settings !== 'function') return "settings, when given, is () => import('./…SettingsOrch')."
+  if (manifest.accounts !== undefined && typeof manifest.accounts !== 'function') return "accounts, when given, is () => import('./…AccountsOrch')."
   if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."
   if (manifest.formerAddresses !== undefined && (!Array.isArray(manifest.formerAddresses) || manifest.formerAddresses.some(a => typeof a !== 'string' || !/^\/[a-z0-9/-]+$/.test(a)))) return 'formerAddresses, when given, is a list of addresses such as "/old-name".'
   if (manifest.feedAddress !== undefined && (typeof manifest.feedAddress !== 'string' || manifest.feedAddress.split('?')[0] !== personalTabRouteBlock(manifest.id))) return `feedAddress, when given, is an address inside the tab, starting "${personalTabRouteBlock(manifest.id)}".`

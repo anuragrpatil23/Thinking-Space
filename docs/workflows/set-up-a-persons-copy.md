@@ -58,7 +58,7 @@ gh auth status   # verify before proceeding
 
 **Step 2 — clone (not fork), idempotently.** Check what already exists before creating anything:
 
-1. **`sourcePath` already set** (Settings → Developer / `userData/state/source-config.json`) and
+1. **`sourcePath` already set** (Settings → Advanced / `userData/state/source-config.json`) and
    points at a valid git clone → use that. Never create a second clone.
 2. **Default location already has a clone** (`~/.thinking-space/source/Thinking-Space/.git`
    exists) → reuse it. If `git remote -v` shows a fork from before, leave it as it is (Step 5
@@ -77,7 +77,7 @@ Then the tab itself: follow `.claude/skills/build-personal-tab/SKILL.md`. It mak
 The default location is app-owned, hidden from the user's home folder, and survives updates;
 only deviate if the user explicitly asks for a visible location.
 
-**Step 3 —** point Live Source Mode's `sourcePath` (Settings → Developer) at the clone.
+**Step 3 —** point Live Source Mode's `sourcePath` (Settings → Advanced) at the clone.
 
 **Step 4 — work normally:** change the tab → `npm run tabs:check` → commit and push in
 `my-tabs/` (their private repository) → `./scripts/checkpoint-ship.sh`. Nothing outside `my-tabs/`

@@ -2,7 +2,7 @@ import { appLocaleBlock } from './regionFormatBlock'
 
 // How a personal tab writes numbers, money and days for a person to read.
 // One place, so every tab says "Dec 10" and "1,240" the same way. All of it
-// follows the region chosen in Settings → Theme (the device's own unless one was chosen).
+// follows the region chosen in Settings → Appearance (the device's own unless one was chosen).
 
 const DAY_MS = 86_400_000
 

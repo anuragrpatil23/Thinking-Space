@@ -1,30 +1,39 @@
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { SettingsGroupBlock, SettingsRowBlock, SETTINGS_PANE_WIDTH_BLOCK } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { cn } from '@/lib/utils'
+import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
-/** Settings ▸ About. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
+/** Settings ▸ About: the app's version; what it is built on, folded, with a copy for a bug report. */
 export function SettingsAboutSectionBlock() {
-  const electronVersions = window.electronAPI?.versions
-
-  const rows: Array<{ label: string; value: string }> = electronVersions ? [
-    { label: 'Thinking Space', value: electronVersions.app },
-    { label: 'Electron', value: electronVersions.electron },
-    { label: 'Chromium', value: electronVersions.chrome },
-    { label: 'Node.js', value: electronVersions.node },
-    { label: 'V8', value: electronVersions.v8 },
-  ] : []
-
+  const versions = window.electronAPI?.versions
+  const parts: Array<[string, string]> = versions
+    ? [['Electron', versions.electron], ['Chromium', versions.chrome], ['Node.js', versions.node], ['V8', versions.v8]]
+    : []
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText([['Thinking Space', versions?.app ?? ''], ...parts].map(([name, value]) => `${name} ${value}`).join('\n'))
+      showTabNoticeBlock({ text: 'Version details copied.' })
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not copy', error)
+    }
+  }
   return (
     <>
-      <SettingsGroupBlock heading="Versions">
-        {rows.length === 0 ? (
-          <SettingsRowBlock label="Version info is only available in the Electron desktop app." />
-        ) : rows.map(({ label, value }) => (
-          <SettingsRowBlock
-            key={label}
-            label={label}
-            control={<span className="font-mono text-body text-muted-foreground">{value}</span>}
-          />
-        ))}
-      </SettingsGroupBlock>
+      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-col items-center gap-1 py-4 text-center')} data-settings-label="Version">
+        <AppBrandGlyph className="mb-2 h-16 w-16" />
+        <p className="text-title font-semibold text-foreground">Thinking Space</p>
+        <p className="text-body text-muted-foreground">{versions ? `Version ${versions.app}` : 'The desktop app shows its version here.'}</p>
+      </div>
+      {versions && (
+        <SettingsGroupBlock>
+          <SettingsFoldRowBlock label="What it is built on" description="Electron, Chromium, Node.js, V8">
+            {parts.map(([name, value]) => <SettingsRowBlock key={name} label={name} control={<span className="text-body tabular-nums text-muted-foreground">{value}</span>} />)}
+          </SettingsFoldRowBlock>
+          <SettingsRowBlock inline label="Copy version details" description="For a bug report." control={<Button type="button" size="sm" variant="outline" onClick={() => { void copy() }}>Copy</Button>} />
+        </SettingsGroupBlock>
+      )}
     </>
   )
 }

@@ -24,7 +24,7 @@ import { registerTabDataFoldersBlock } from '@/services/lego_blocks/units/tabDat
 //   personal_extension/starter-tabs/<id>/tab.tsx   the sample tabs that ship with the app: what
 //                                                  an agent copies from, not part of anyone's
 //                                                  app. Shown by the dev server, and in the
-//                                                  installed app only when Settings → Developer →
+//                                                  installed app only when Settings → Advanced →
 //                                                  "Show sample tabs" is on
 //                                                  (sampleTabsSettingBlock.ts).
 //

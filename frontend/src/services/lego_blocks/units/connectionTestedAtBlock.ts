@@ -1,6 +1,6 @@
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services/lego_blocks/units/storageKeyBlock'
 
-// When each connection in Settings ▸ Connections last answered a test, so its
+// When each connection in Settings ▸ Accounts last answered a test, so its
 // sheet can say "Last tested 5 minutes ago". Kept on this device only: it is
 // not a roaming key, holds no key or token, and is never written to the vault.
 

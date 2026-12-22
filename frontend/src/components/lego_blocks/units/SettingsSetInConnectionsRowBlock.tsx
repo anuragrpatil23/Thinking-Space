@@ -5,7 +5,7 @@ import { SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBl
 
 /**
  * A row standing where a key, token or sign-in used to be typed: it says where that
- * lives now and opens Settings ▸ Connections, so each secret has one place to enter it.
+ * lives now and opens Settings ▸ Accounts, so each secret has one place to enter it.
  */
 export function SettingsSetInConnectionsRowBlock({ label, description }: { label: ReactNode; description: ReactNode }) {
   const navigate = useNavigate()
@@ -14,8 +14,8 @@ export function SettingsSetInConnectionsRowBlock({ label, description }: { label
       label={label}
       description={description}
       control={(
-        <Button type="button" size="sm" variant="outline" onClick={() => navigate('/settings?tab=ai_connections')}>
-          Open Connections
+        <Button type="button" size="sm" variant="outline" onClick={() => navigate('/settings?tab=accounts')}>
+          Open Accounts
         </Button>
       )}
     />

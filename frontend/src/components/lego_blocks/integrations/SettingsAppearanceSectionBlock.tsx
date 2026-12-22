@@ -58,8 +58,22 @@ export default function SettingsAppearanceSectionBlock({
   const dot = 'h-6 w-6 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
     <>
-      <SettingsGroupBlock heading="Theme" scope="device">
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-4">
+      <SettingsGroupBlock heading="Look" scope="device">
+        <SettingsRowBlock
+          label="Light or dark"
+          description={UI_COLOR_MODE_OPTIONS_BLOCK.find((option) => option.id === colorModeId)?.description}
+          control={(
+            <WorkspaceSegmentedBlock
+              ariaLabel="Light or dark"
+              size="md"
+              equalWidths
+              value={colorModeId}
+              onChange={(next) => setColorModeId(next)}
+              options={UI_COLOR_MODE_OPTIONS_BLOCK.map(option => ({ value: option.id, label: option.label }))}
+            />
+          )}
+        />
+        <div role="radiogroup" aria-label="Theme" data-settings-label="Theme" className="grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-4">
           {UI_THEME_OPTIONS_BLOCK.map(option => {
             const on = option.id === themeId
             return (
@@ -83,30 +97,12 @@ export default function SettingsAppearanceSectionBlock({
             )
           })}
         </div>
-        <SettingsRowBlock
-          label="Light or dark"
-          description={UI_COLOR_MODE_OPTIONS_BLOCK.find((option) => option.id === colorModeId)?.description}
-          control={(
-            <WorkspaceSegmentedBlock
-              ariaLabel="Light or dark"
-              size="md"
-              equalWidths
-              value={colorModeId}
-              onChange={(next) => setColorModeId(next)}
-              options={UI_COLOR_MODE_OPTIONS_BLOCK.map(option => ({ value: option.id, label: option.label }))}
-            />
-          )}
-        />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock
-        heading="Selection colour"
-        scope="everywhere"
-        footnote={`The first dot follows ${isElectron() ? 'your Mac’s own colour' : 'the device: blue here'}.`}
-      >
+      <SettingsGroupBlock>
         <SettingsRowBlock
-          label="Colour"
-          description="The selected file, the selected row, the editor caret, and selected text and its matches."
+          label="Selection colour"
+          description={`The selected row, the caret and selected text. The first dot follows ${isElectron() ? 'your Mac' : 'the device'}.`}
           control={(
             <div role="radiogroup" aria-label="Selection colour" className="flex flex-wrap items-center gap-2">
               <button
@@ -152,9 +148,10 @@ export default function SettingsAppearanceSectionBlock({
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Dates and numbers" scope="device">
+      <SettingsGroupBlock scope="device">
         <SettingsRowBlock
-          label="Write dates and numbers"
+          label="Dates and numbers"
+          inline
           description={`${regionExample || 'As this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
           control={(
             <NativeSelectBlock

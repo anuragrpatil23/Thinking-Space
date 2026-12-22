@@ -1,7 +1,7 @@
 import { STORAGE_KEYS, getStorageItem, setStorageItem } from './storageKeyBlock'
 
 // How dates and numbers are written: the device's own region ("auto"), or one the person chose in
-// Settings → Theme, because a computer's region is often not the person's (a laptop set to US
+// Settings → Appearance, because a computer's region is often not the person's (a laptop set to US
 // English, a person who writes 10/12/2026 for the tenth of December and 12,34,567.50).
 // The kit's formatters, calendars and boards ask appLocaleBlock(). In the desktop app the choice
 // is also handed to Chromium at launch, which is the only way its date pickers follow it.
