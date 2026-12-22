@@ -55,6 +55,9 @@ export function installSwitchProbe() {
             if (window.__switchProbeWhy && window.__switchProbeWhy.split(",").includes(name)) {
               const changed = []
               for (let a = f.memoizedState, b = prev.memoizedState, i = 0; a && b; a = a.next, b = b.next, i++) if (a.memoizedState !== b.memoizedState) { const v = a.memoizedState; changed.push(`${i}=${v === null ? 'null' : Array.isArray(v) ? 'deps[' + (v[1] ? v[1].length : '') + ']' : typeof v === 'object' ? Object.keys(v).slice(0, 4).join('/') : typeof v === 'function' ? 'fn' : String(v).slice(0, 20)}`) }
+              for (let d = f.dependencies && f.dependencies.firstContext, e = prev.dependencies && prev.dependencies.firstContext; d && e; d = d.next, e = e.next) {
+                if (d.memoizedValue !== e.memoizedValue) { const v = d.memoizedValue; changed.push(`ctx:${d.context.displayName || (v && typeof v === 'object' ? Object.keys(v).slice(0, 4).join('/') : String(v))}`) }
+              }
               probe.why.push(`${name}:${changed.join(",")}`)
             }
           }

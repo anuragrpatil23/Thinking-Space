@@ -14,7 +14,7 @@
 //    and the hovered note's metadata lives in a corner card, not on the
 //    canvas.
 
-import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
@@ -328,9 +328,10 @@ export default function VaultGraphCanvasBlock({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null)
   // Kept mounted behind other places: force-graph's frame loop stops while hidden (ENERGY.md).
-  const routeActive = useRouteActivityBlock()
-  const routeActiveRef = useRef(routeActive)
-  routeActiveRef.current = routeActive
+  const routeActiveRef = useRouteActivityListenerBlock(active => {
+    if (active) graphRef.current?.resumeAnimation()
+    else graphRef.current?.pauseAnimation()
+  })
   // Where each note settled, so a rebuild (fresh data while the graph stays mounted) keeps them.
   const placedRef = useRef(new Map<string, { x: number; y: number }>())
   const [hoverInfo, setHoverInfo] = useState<VaultGraphNode | null>(null)
@@ -1000,13 +1001,6 @@ export default function VaultGraphCanvasBlock({
     }
     // Recreate the graph only when the dataset object itself is replaced.
   }, [data])
-
-  useEffect(() => {
-    const graph = graphRef.current
-    if (!graph) return
-    if (routeActive) graph.resumeAnimation()
-    else graph.pauseAnimation()
-  }, [routeActive])
 
   // Scrub / filter / play / lens changes: refs are already updated
   // synchronously above; this effect just marks the canvas dirty.
