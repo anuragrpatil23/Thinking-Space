@@ -113,10 +113,10 @@ function fakeServer(options: { gmail?: boolean; refuseLogin?: boolean; messages?
       for (const m of messages) if (range.includes(m.uid)) for (const f of flags) (opts.useLabels ? m.labels : m.flags).add(f)
       return true
     },
-    async messageFlagsRemove(range, flags) {
+    async messageFlagsRemove(range, flags, opts) {
       if (readOnly) throw new Error('mailbox is read-only')
-      calls.push(`remove ${flags.join(',')} from ${range.join(',')}`)
-      for (const m of messages) if (range.includes(m.uid)) for (const f of flags) m.flags.delete(f)
+      calls.push(`remove ${flags.join(',')} from ${range.join(',')}${opts.useLabels ? ' as label' : ''}`)
+      for (const m of messages) if (range.includes(m.uid)) for (const f of flags) (opts.useLabels ? m.labels : m.flags).delete(f)
       return true
     },
     async mailboxCreate(path) { calls.push(`create ${path}`); boxes.push({ path }) },
@@ -203,6 +203,32 @@ describe('marking a tab\'s mail', () => {
     expect(server.calls.filter(call => call.startsWith('add'))).toEqual(['add USED IN MY-MONEY to 7 as label', 'add USED IN MY-MONEY to 8 as label'])
     expect(messages[0].labels).toEqual(new Set(['Work/BKR', 'USED IN MY-MONEY']))
     expect(server.calls.some(call => call.startsWith('remove'))).toBe(false)
+  })
+
+  it('swaps a label: the new one on, then the old one off, on the named messages only', async () => {
+    const messages = mailbox()
+    messages[2].labels.add('Work/BKR')
+    const server = fakeServer({ messages })
+    const result = await markTabMailBlock(LOGIN, { ids: ['1001', '9999'], label: 'USED', unlabel: 'Work/BKR' }, server.connect)
+    expect(result).toEqual({ marked: ['1001'], missing: ['9999'] })
+    expect(server.calls.filter(call => /^(add|remove)/.test(call))).toEqual(['add USED to 7 as label', 'remove Work/BKR from 7 as label'])
+    expect(messages[0].labels).toEqual(new Set(['USED']))
+    expect(messages[2].labels).toEqual(new Set(['Work/BKR']))
+  })
+
+  it('never takes a label off alone, a system one, on another server, or when the new one did not go on', async () => {
+    const refused = async (input: object, server = fakeServer({ messages: mailbox() })) => {
+      await expect(markTabMailBlock(LOGIN, input, server.connect)).rejects.toThrow()
+      expect(server.calls.some(call => call.startsWith('remove'))).toBe(false)
+    }
+    await refused({ ids: ['1001'], unlabel: 'Work/BKR' })
+    await refused({ ids: ['1001'], read: true, unlabel: 'Work/BKR' })
+    await refused({ ids: ['1001'], label: 'USED', unlabel: 'used' })
+    for (const unlabel of ['INBOX', '\\Inbox', '[Gmail]/All Mail', 'Starred']) await refused({ ids: ['1001'], label: 'USED', unlabel })
+    await refused({ ids: ['uid-7'], label: 'USED', unlabel: 'Work/BKR' }, fakeServer({ gmail: false, messages: mailbox() }))
+    const failing = fakeServer({ messages: mailbox() })
+    failing.client.messageFlagsAdd = async () => false
+    await refused({ ids: ['1001'], label: 'USED', unlabel: 'Work/BKR' }, failing)
   })
 
   it('refuses system labels, which on Gmail would move or delete the message', () => {
