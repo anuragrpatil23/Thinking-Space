@@ -107,6 +107,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
     <>
       <SettingsGroupBlock heading="Look" scope="device">
         <SettingsRowBlock
+          as="label"
           label="Show names under the icons"
           description="Writes each page's name under its icon in the side rail."
           control={<Switch checked={labelsShown} onCheckedChange={setNavRailLabelsShownBlock} aria-label="Show names under the icons" />}
