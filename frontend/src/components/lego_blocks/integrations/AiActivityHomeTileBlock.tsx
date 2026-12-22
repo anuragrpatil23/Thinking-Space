@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, memo } from 'react'
 import HomeTileBlock from '@/components/lego_blocks/units/HomeTileBlock'
 import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
 import { fmtDayMonthBlock } from '@/services/lego_blocks/units/aiActivityStripBlock'
@@ -17,7 +17,9 @@ import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
  * screen said — which day, how much, mostly what — and leaves the rest a tap
  * away.
  */
-export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
+// memo: Home redraws on every address change (useNavigate), and each redraw of this tile animated
+// every bar of its chart again. With a stable onOpen it is skipped.
+export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
   const activity = useAiActivityBlock('90d')
   const { day, ordinal, month } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
@@ -114,4 +116,4 @@ export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void
       </HomeTileBlock>
     </div>
   )
-}
+})
