@@ -1,6 +1,16 @@
 import { useCallback, useEffect, type MutableRefObject } from 'react'
 import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 
+/* Scrolls the reader's own pane and nothing around it. `scrollIntoView` also moves every pane
+   outside it: inside a tab's page, that took the page's title off the screen. */
+function scrollReaderTo(el: HTMLElement, behavior: ScrollBehavior): void {
+  let pane = el.parentElement
+  while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement
+  if (!pane) { el.scrollIntoView({ behavior, block: 'start' }); return }
+  const above = (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0)
+  pane.scrollTo({ top: pane.scrollTop + el.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop - above, behavior })
+}
+
 /* Going to a page of the open PDF: by the reader's own controls (the returned
    function), because the owner asked for one (`askedPage`), or because the
    Reading tab was asked for a mark. */
@@ -13,7 +23,7 @@ export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, 
 }): (page: number, immediate?: boolean) => void {
   const scrollToPage = useCallback((page: number, immediate = false) => {
     const el = pageRefs.current.get(page)
-    if (el) el.scrollIntoView({ behavior: immediate ? 'auto' : 'smooth', block: 'start' })
+    if (el) scrollReaderTo(el, immediate ? 'auto' : 'smooth')
   }, [pageRefs])
 
   const openAt = useCallback((page: number) => {

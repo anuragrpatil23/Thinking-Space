@@ -51,7 +51,7 @@ export default function QuestionPageBlock({ studying, question, onBack, onEdit }
           {isPhone && side === 'paper'
             ? <WorkspacePanelBlock className="whitespace-pre-line p-4 font-serif text-lead leading-relaxed">{question.text}</WorkspacePanelBlock>
             : reading
-              ? <WorkspacePanelBlock className="flex h-[min(66dvh,760px)] flex-col overflow-hidden"><TabPdfViewBlock key={reading.path} tab={TAB} path={reading.path} page={reading.page} className="min-h-0 flex-1" /></WorkspacePanelBlock>
+              ? <WorkspacePanelBlock className="flex h-[min(48dvh,760px)] flex-col lg:h-[min(66dvh,760px)] overflow-hidden"><TabPdfViewBlock key={reading.path} tab={TAB} path={reading.path} page={reading.page} className="min-h-0 flex-1" /></WorkspacePanelBlock>
               : <WorkspacePanelBlock className="whitespace-pre-line p-4 font-serif text-lead leading-relaxed">{question.text || 'This paper has no PDF.'}</WorkspacePanelBlock>}
           {side === 'lecture' && topic?.body.trim() && <WorkspacePanelBlock className="whitespace-pre-line p-4 text-body leading-relaxed"><p className="mb-1 text-label font-medium text-muted-foreground">What you want to remember</p>{topic.body}</WorkspacePanelBlock>}
         </div>

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock, formatTabPercentBlock, useTabLayoutBlock, type TabActionBlock } from '@/components/kit'
+import { EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock, formatTabPercentBlock, type TabActionBlock } from '@/components/kit'
 import { nameOf, placeOf } from './papersBlock'
 import { daysBetween, leaveAlone, triesOf, weekOf, type Job, type TopicStanding } from './planBlock'
 import ScoreBlock from './ScoreBlock'
@@ -19,7 +19,6 @@ function whyOf(job: Job): string {
 
 export default function TonightPageBlock({ studying, actions, onOpen, onRecall }: { studying: Studying; actions: TabActionBlock[]; onOpen: (code: string) => void; onRecall: (code: string) => void }) {
   const { course, plan, standing, attempts, today, questions, paperOf } = studying
-  const { isPhone } = useTabLayoutBlock()
   const left = course?.exam ? daysBetween(today, course.exam) : null
   const when = left === null ? '' : left > 1 ? `Exam in ${left} days` : left === 1 ? 'Exam tomorrow' : left === 0 ? 'Exam today' : 'The exam is over'
   const minutes = plan.reduce((sum, job) => sum + job.minutes, 0)
@@ -39,7 +38,7 @@ export default function TonightPageBlock({ studying, actions, onOpen, onRecall }
       aside={(
         <>
           <ScoreBlock studying={studying} />
-          {!isPhone && sevenDays}
+          <div className="hidden xl:block">{sevenDays}</div>
         </>
       )}
     >
@@ -74,8 +73,8 @@ export default function TonightPageBlock({ studying, actions, onOpen, onRecall }
           </WorkspacePanelBlock>
         </TabSectionBlock>
       )}
-      {/* On a phone the list comes before the totals. */}
-      {isPhone && sevenDays}
+      {/* Where there is no room beside the list, the totals come after it. */}
+      <div className="xl:hidden">{sevenDays}</div>
     </TabPageBlock>
   )
 }
