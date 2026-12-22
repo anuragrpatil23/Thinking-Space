@@ -215,23 +215,22 @@ export default memo(function CommandPaletteOrch({
               inputRef={inputRef}
               itemClassName={(item) => {
                 const active = isNavItemActiveBlock(pathname, item)
-                return active
-                  ? 'rounded-lg !bg-foreground !text-background'
-                  : 'rounded-lg hover:bg-muted'
+                // The page you are on is marked, not filled: a solid block of the text
+                // colour is the main button's look (UI-STYLES), and read as a black flash.
+                return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
               }}
               renderItem={(item) => {
-                const active = isNavItemActiveBlock(pathname, item)
                 return (
-                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-lg px-0 py-0 text-left text-sm transition-colors">
+                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-control px-0 py-0 text-left text-sm transition-colors">
                     <div className="min-w-0">
                       <div className="truncate">{item.label}</div>
                       {item.description && (
-                        <div className={`mt-0.5 truncate text-caption ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
+                        <div className="mt-0.5 truncate text-caption text-muted-foreground">
                           {item.description}
                         </div>
                       )}
                     </div>
-                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
+                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] text-muted-foreground`}>
                       {item.group === 'Files' ? <FileText className="h-3 w-3" /> : null}
                       <span>{item.group}</span>
                     </div>

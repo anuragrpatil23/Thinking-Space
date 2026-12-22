@@ -251,6 +251,11 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
+| `InputBlock` | The bare control under every field, for a box that is not a whole labelled field: a toolbar's filter, a cell, a page number. Takes an `<input>`'s own props; `controlSize` `sm` (28px), `md` (32px), `lg` (36px, a form's); `bare` for one inside a frame of its own. `type="checkbox"`, `radio`, `range` (set `--range-fill` to show the filled part) and `color` are drawn by the app. `InputBlockProps`, `ControlSizeBlock`. Never write a plain `<input>`: `tests/plainControls.test.ts` fails on one. |
+| `TextAreaBlock` | The same for several lines, where a native `<textarea>` is needed (`TextAreaBlockProps`). Prefer `InlineEditorBlock`. |
+| `NativeSelectBlock` | A pick that opens the system's own menu, in a field's frame; `bare` for words only (`NativeSelectBlockProps`). |
+| `PasswordInputBlock` | A key or password: dots, an eye to see it in a fixed-width face, nothing offered by autofill or a password manager (`PasswordInputBlockProps`). `SecretFieldBlock` is built on it. |
+| `fieldClassBlock` | A field's look as a class, for a control the kit does not have; `FIELD_FRAME_CLASS_BLOCK` lights a frame while anything in it has focus. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |

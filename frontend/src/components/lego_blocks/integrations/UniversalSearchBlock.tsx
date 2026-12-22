@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react'
 import { Search } from 'lucide-react'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { cn } from '@/lib/utils'
 
 type ItemState = {
@@ -135,7 +136,7 @@ export default function UniversalSearchBlock<T>({
     <div className={cn('relative', className)}>
       <div className={cn('relative', inputWrapperClassName)}>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
+        <InputBlock
           ref={inputRef}
           type="text"
           disabled={disabled}
@@ -161,8 +162,9 @@ export default function UniversalSearchBlock<T>({
             search.handleKeyboardNav(event)
           }}
           placeholder={placeholder}
+          controlSize="lg"
           className={cn(
-            'h-10 w-full rounded-lg border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+            'h-10 pl-10 pr-4',
             disabled && 'cursor-not-allowed opacity-60',
             inputClassName,
           )}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout, Trash2 } from 'lucide-react'
+import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout, Trash2 } from 'lucide-react'
 import {
   BannerBlock,
   Button,
@@ -42,20 +42,22 @@ import {
   type WorkspaceNavSectionBlock,
 } from '@/components/kit'
 import CompareViewBlock from './CompareViewBlock'
+import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STARTER TAB 5 of 5: the gallery. Sample data only; nothing is saved.
 //
-// Five views, by what the pieces are for:
+// Six views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
+//   Type     every field and control, to be clicked, tabbed and typed in
 //   Tell     the states and messages a page uses to talk to the person
 //   Ask      the AI, a web page, the vault's search: slow things behind a button
 //   Connect  a secret key and a request made with it
 // The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type View = 'show' | 'compare' | 'tell' | 'ask' | 'connect'
+type View = 'show' | 'compare' | 'type' | 'tell' | 'ask' | 'connect'
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -73,6 +75,7 @@ const PLANTS = [
 const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; description: string }> = [
   { id: 'show', label: 'Show', icon: Eye, title: 'Show', description: 'Lists, facts, cards, a calendar, a timeline.' },
   { id: 'compare', label: 'Compare', icon: ChartColumn, title: 'Compare', description: 'Figures, charts, a table that folds, a grid of numbers.' },
+  { id: 'type', label: 'Type', icon: Keyboard, title: 'Type', description: 'Fields, switches and buttons, and how each looks focused, pressed and wrong.' },
   { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
   { id: 'ask', label: 'Ask', icon: Sparkles, title: 'Ask', description: 'The AI, a web page, the vault: slow things behind a button.' },
   { id: 'connect', label: 'Connect', icon: KeyRound, title: 'Connect', description: 'A secret key, and a request made with it.' },
@@ -91,6 +94,7 @@ export default function KitGalleryTabOrch() {
       <TabPageBlock title={current.title} description={current.description} meta="Sample data; nothing here is saved">
         {current.id === 'show' && <ShowView />}
         {current.id === 'compare' && <CompareViewBlock />}
+        {current.id === 'type' && <TypeViewBlock />}
         {current.id === 'tell' && <TellView />}
         {current.id === 'ask' && <AskView />}
         {current.id === 'connect' && <ConnectView />}
