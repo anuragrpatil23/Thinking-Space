@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { addRssFeedOrch, addRssFeedGroupOrch, getRssRetentionDaysOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, setRssRetentionDaysOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { type RssFeedPreferencesBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { splitTagInputBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
@@ -122,17 +123,17 @@ export function SettingsRssSectionBlock() {
             description={<span className="block truncate">{feed.url}</span>}
             control={(
               <>
-                <select
+                <NativeSelectBlock
                   value={feed.groupId ?? ''}
                   onChange={e => { void handleUpdateFeedGroup(feed.id, e.target.value || null) }}
-                  className={SETTINGS_CONTROL_CLASS_BLOCK}
+                 
                   aria-label="Feed group"
                 >
                   <option value="">No group</option>
                   {groups.map(g => (
                     <option key={g.id} value={g.id}>{g.name}</option>
                   ))}
-                </select>
+                </NativeSelectBlock>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -211,17 +212,17 @@ export function SettingsRssSectionBlock() {
               onCommit={() => { void handleAddGroup() }}
             />
             {groups.length > 0 && (
-              <select
+              <NativeSelectBlock
                 value={newGroupParent ?? ''}
                 onChange={e => setNewGroupParent(e.target.value || null)}
-                className={SETTINGS_CONTROL_CLASS_BLOCK}
+               
                 aria-label="Parent group"
               >
                 <option value="">Root level</option>
                 {groups.map(g => (
                   <option key={g.id} value={g.id}>{g.name}</option>
                 ))}
-              </select>
+              </NativeSelectBlock>
             )}
             <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => void handleAddGroup()} disabled={!newGroupName.trim()}>
               Add
@@ -282,14 +283,14 @@ export function SettingsRssSectionBlock() {
           label="Article retention"
           description={<>Articles older than this are auto-purged. Articles with tags or <code>keep: true</code> are kept forever.</>}
           control={(
-            <select
+            <NativeSelectBlock
               value={retentionDays}
               onChange={e => {
                 const days = Number(e.target.value)
                 setRetentionDays(days)
                 setRssRetentionDaysOrch(days)
               }}
-              className={SETTINGS_CONTROL_CLASS_BLOCK}
+             
               aria-label="Article retention"
             >
               {RETENTION_OPTIONS.map(d => (
@@ -298,7 +299,7 @@ export function SettingsRssSectionBlock() {
               {!RETENTION_OPTIONS.includes(retentionDays as typeof RETENTION_OPTIONS[number]) && (
                 <option value={retentionDays}>{retentionDays} days</option>
               )}
-            </select>
+            </NativeSelectBlock>
           )}
         />
       </SettingsGroupBlock>

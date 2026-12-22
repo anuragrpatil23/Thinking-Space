@@ -5,6 +5,8 @@ import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/sha
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { type ExplorerFolderColorPreferenceBlock, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 
@@ -81,22 +83,18 @@ export default function SettingsExplorerSectionBlock({
                 ariaLabel="Folder path"
                 className="w-full"
               />
-              <input
+              <InputBlock
                 type="color"
                 value={rule.color}
                 onChange={(event) => onUpdateExplorerColorRule(rule.id, { color: event.target.value })}
-                className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
                 aria-label={`Color for ${rule.folderPath || 'new rule'}`}
               />
-              <label className="inline-flex h-8 items-center gap-2 text-label text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={rule.includeDescendants}
-                  onChange={(event) => onUpdateExplorerColorRule(rule.id, { includeDescendants: event.target.checked })}
-                  className="h-4 w-4"
-                />
-                Descendants
-              </label>
+              <CheckboxBlock
+                checked={rule.includeDescendants}
+                onChange={(next) => onUpdateExplorerColorRule(rule.id, { includeDescendants: next })}
+                label="Descendants"
+                className="h-8 text-label text-muted-foreground"
+              />
               <Button
                 type="button"
                 variant="ghost"

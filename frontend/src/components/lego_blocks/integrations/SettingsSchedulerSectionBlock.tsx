@@ -1,6 +1,7 @@
 import { type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { type SchedulerSettingsBlock, type ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ScheduledTaskActionOptionBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
@@ -81,7 +82,7 @@ export default function SettingsSchedulerSectionBlock({
               label="Add a time"
               control={(
                 <>
-                  <input
+                  <InputBlock
                     type="time"
                     step={60}
                     value={schedulerNewTimeByTaskId[task.id] ?? ''}
@@ -93,7 +94,6 @@ export default function SettingsSchedulerSectionBlock({
                       }
                     }}
                     aria-label={`New time for ${taskOption?.label ?? task.action}`}
-                    className={SETTINGS_CONTROL_CLASS_BLOCK}
                   />
                   <Button
                     type="button"

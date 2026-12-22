@@ -1,7 +1,8 @@
 import { type Dispatch, type SetStateAction } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /** Settings ▸ the google_docs_sheets tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export default function SettingsGoogleDocsSectionBlock({
@@ -34,13 +35,13 @@ export default function SettingsGoogleDocsSectionBlock({
           label="OAuth client ID"
           description="Required only for Connect Google / Pick from Drive."
           control={(
-            <input
+            <InputBlock
               id="ltm-settings-google-oauth-client-id"
               type="text"
               value={googleOauthClientIdInput}
               onChange={(event) => setGoogleOauthClientIdInput(event.target.value)}
               placeholder="1234567890-xxxx.apps.googleusercontent.com"
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'w-[280px]')}
+              className='w-[280px]'
             />
           )}
         />
