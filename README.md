@@ -1,14 +1,10 @@
 # Thinking Space platform
 
-Thinking Space makes it easy to think and act on things that you care about.
-
-A tab can use any service, read and write your files, and be a rich application of its own.
-
 [![License: AGPL-3.0 (non-commercial)](https://img.shields.io/badge/License-AGPL--3.0%20(non--commercial)-blue.svg)](LICENSE)
 
-It works over a folder of plain files that belong to you. You write, read and draw in it, and anything you care about can have its own tab, built for exactly how you do it: your studies, your work, your money, your health, a trip, a hobby. You or your AI agent build those tabs in your own copy of the app, so it grows into the app you need.
+Thinking Space makes it easy to think and act on things that you care about.
 
-"Thinking Space" is short for the Thinking Space platform: the app you start with, and what your own copy is built on.
+Everyone thinks differently, and hence the best possible app is the one that you build easily. Thinking Space is the platform that enables this. You start with a good app that's easy for AI agents to work with, and build the rest. Thinking Space comes with a solid set of core functions, like the ability to read and write files in a performant manner, work with services over the internet in a secure manner, work with local AI models, and productivity features to show how you worked with your AI agent, plus a whole set of readers and editors: Markdown, PDF, etc. It has a well-defined kit that AI agents can use to build custom tabs with. A tab is a rich application on its own that can use any service, and read and write files.
 
 You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy), or [download the app](#download) and try it first.
 
