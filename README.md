@@ -2,6 +2,8 @@
 
 Thinking Space makes it easy to think and act on things that you care about.
 
+A tab can use any service, read and write your files, and be a rich application of its own.
+
 [![License: AGPL-3.0 (non-commercial)](https://img.shields.io/badge/License-AGPL--3.0%20(non--commercial)-blue.svg)](LICENSE)
 
 It works over a folder of plain files that belong to you. You write, read and draw in it, and anything you care about can have its own tab, built for exactly how you do it: your studies, your work, your money, your health, a trip, a hobby. You or your AI agent build those tabs in your own copy of the app, so it grows into the app you need.
@@ -27,7 +29,7 @@ You don't need to know how to code. [Set up your own copy](#set-up-your-own-copy
 
 ## Where AI fits
 
-Thinking Space is a place to think. AI is not the point of it, and you can use it with none.
+AI is not the point of Thinking Space, and you can use it with none.
 
 But everything in it is a plain file, so any AI can read what you wrote and write next to it. Working together needs no special feature. What you work out is kept in your files, so the next session starts where the last one ended.
 

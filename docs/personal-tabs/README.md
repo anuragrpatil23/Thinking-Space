@@ -1,6 +1,6 @@
 # Personal tabs
 
-Thinking Space is a place to think that each person makes their own. Personal tabs are how: they are what people build on it.
+The Thinking Space platform makes it easy to think and act on things that you care about. Personal tabs are what people build on it. A tab can use any service, read and write your files, and be a rich application of its own.
 
 A personal tab is a workspace built for one person and one thing they do: a reading list, a weight log, a plant-watering schedule. It has its own icon in the side rail and its own sidebar, and it is in ⌘K. Its code lives in the person's own git repository; its data lives in their vault as plain files.
 

@@ -1,7 +1,7 @@
 # docs/
 
-Thinking Space is a place to think, and a platform: each person builds the rest of it for themselves,
-in their own copy, with their AI agent. The [README](../README.md) says what that means for them; these docs are how it is built.
+The Thinking Space platform makes it easy to think and act on things that you care about. Each person builds
+the tabs they need in their own copy, themselves or with their AI agent. The [README](../README.md) says what that means for them; these docs are how it is built.
 
 Every doc in this folder, and when to read it. This is the only full list: a test
 (`frontend/tests/docsIntegrity.test.ts`) fails when a doc is not linked here, when a link here
