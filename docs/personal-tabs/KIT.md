@@ -256,6 +256,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `NativeSelectBlock` | A pick that opens the system's own menu, in a field's frame; `bare` for words only (`NativeSelectBlockProps`). |
 | `PasswordInputBlock` | A key or password: dots, an eye to see it in a fixed-width face, nothing offered by autofill or a password manager (`PasswordInputBlockProps`). `SecretFieldBlock` is built on it. |
 | `fieldClassBlock` | A field's look as a class, for a control the kit does not have; `FIELD_FRAME_CLASS_BLOCK` lights a frame while anything in it has focus. |
+| `ComposerBlock` | Writing more than a line with actions beside it: a reply, a question for the AI, a quick note. The text and a bottom row in one container that lights up as one (`ComposerBlockProps`): `onSend` (Cmd-Enter, or `sendOn="enter"` for a chat), `sendLabel` for words instead of the arrow, `busy`, `leading` (`ComposerPillBlock` pickers), `trailing` (`ComposerActionBlock` icons), `status`; grows to `maxHeight`. `ComposerBlockHandle` gives `focus()`. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |

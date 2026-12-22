@@ -117,6 +117,7 @@ export {
   type NativeSelectBlockProps,
   type PasswordInputBlockProps,
 } from '@/components/lego_blocks/units/ui/ControlsBlock'
+export { ComposerBlock, ComposerPillBlock, ComposerActionBlock, type ComposerBlockProps, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'

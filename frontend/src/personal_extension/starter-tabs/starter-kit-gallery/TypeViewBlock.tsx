@@ -1,7 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { AtSign, Leaf, Mic, Plus, Sparkles } from 'lucide-react'
 import {
   Button,
   CheckboxBlock,
+  ComposerActionBlock,
+  ComposerBlock,
+  ComposerPillBlock,
   DateFieldBlock,
   FormActionsBlock,
   FormBlock,
@@ -48,6 +52,8 @@ export default function TypeViewBlock() {
   const [light, setLight] = useState(60)
   const [pot, setPot] = useState('clay')
   const [key, setKey] = useState('')
+  const [note, setNote] = useState('')
+  const [sending, setSending] = useState(false)
   return (
     <>
       <Part title="A form" note="FormBlock, TextFieldBlock, TextAreaFieldBlock, NumberFieldBlock, DateFieldBlock, SelectFieldBlock, TagsFieldBlock, FormActionsBlock. A field is lit in the accent while you type in it; Enter saves.">
@@ -63,6 +69,23 @@ export default function TypeViewBlock() {
           <TextFieldBlock label="Not right" value="" onChange={() => {}} placeholder="Required" error="A plant needs a name." />
           <FormActionsBlock onCancel={() => setName('Monstera')} />
         </FormBlock>
+      </Part>
+      <Part title="Writing more than a line" note="ComposerBlock, ComposerPillBlock, ComposerActionBlock. The text and what acts on it are one object: the whole box lights up while you write, and everything in its row is the same height. Cmd-Enter sends.">
+        <div className="flex max-w-xl flex-col gap-2">
+          <ComposerBlock
+            value={note}
+            onChange={setNote}
+            onSend={() => { setSending(true); setTimeout(() => { setSending(false); setNote(''); showTabNoticeBlock({ text: 'Would save the note' }) }, 900) }}
+            busy={sending}
+            placeholder="Write a note about this plant"
+            leading={<><ComposerPillBlock icon={Leaf} label="Monstera" menu /><ComposerPillBlock icon={Sparkles} label="Ask AI" /><ComposerPillBlock icon={Plus} title="Add" /></>}
+            trailing={<><ComposerActionBlock icon={AtSign} label="Mention" onClick={() => {}} /><ComposerActionBlock icon={Mic} label="Dictate" onClick={() => {}} /></>}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            <ComposerPillBlock icon={Sparkles} label="Summarise the care notes" />
+            <ComposerPillBlock icon={Leaf} label="When to repot" />
+          </div>
+        </div>
       </Part>
       <Part title="On and off" note="SwitchFieldBlock, CheckboxBlock, WorkspaceSegmentedBlock. What is on is the accent; a solid black block is the main button's look, and only its.">
         <div className="flex max-w-xl flex-col gap-4">
