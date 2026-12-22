@@ -32,6 +32,7 @@ import { UIThemeProviderBlock } from './components/lego_blocks/units/UIThemeBloc
 import { isElectron, isCapacitorNative } from './services/orchestrators/runtimeOrch'
 import { purgeStaticWebSecretsBlock } from './services/lego_blocks/units/storageKeyBlock'
 import './index.css'
+import './themes/tasks.css'
 
 // Electron, Capacitor and the static Pages build use HashRouter (no server to
 // handle routes). Web uses BrowserRouter with /thinking-space.
