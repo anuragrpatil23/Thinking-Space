@@ -1,11 +1,35 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
+import {
+  SELECTION_COLOR_CHOICES_BLOCK,
+  SYSTEM_SELECTION_COLOR_SWATCH_BLOCK,
+  THEME_PREVIEW_PALETTE_BLOCK,
+} from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK } from '@/services/orchestrators/vaultUiPreferencesOrch'
+
+/** A small picture of a theme: its rail, its sidebar with three rows, and a page. */
+function ThemePictureBlock({ themeId }: { themeId: UIThemeId }) {
+  const palette = THEME_PREVIEW_PALETTE_BLOCK[themeId]
+  return (
+    <span className="flex h-[72px] w-full gap-1 overflow-hidden rounded-control p-1.5" style={{ background: palette.rail }} aria-hidden>
+      <span className="flex w-1/4 flex-col gap-1 rounded-[4px] p-1.5" style={{ background: palette.sidebar }}>
+        {[0, 1, 2].map(row => <span key={row} className="h-[3px] rounded-full opacity-60" style={{ background: palette.ink }} />)}
+      </span>
+      <span className="flex flex-1 flex-col gap-1.5 rounded-[5px] p-2" style={{ background: palette.page }}>
+        <span className="h-1 w-2/3 rounded-full opacity-50" style={{ background: palette.ink }} />
+        <span className="h-1 rounded-full opacity-30" style={{ background: palette.ink }} />
+        <span className="h-1 w-5/6 rounded-full opacity-30" style={{ background: palette.ink }} />
+      </span>
+    </span>
+  )
+}
 
 /** Settings ▸ Appearance: the theme, light or dark, the selection colour, and how dates are written. */
 export default function SettingsAppearanceSectionBlock({
@@ -27,79 +51,109 @@ export default function SettingsAppearanceSectionBlock({
 }) {
   const [regionFormat, setRegionFormatState] = useState(readRegionFormatBlock)
   const regionExample = REGION_FORMAT_CHOICES_BLOCK.find(choice => choice.id === regionFormat)?.example
+  const followsDevice = explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
+  const pickedDot = SELECTION_COLOR_CHOICES_BLOCK.find(choice => !followsDevice && choice.hex.toLowerCase() === explorerSelectedColor.toLowerCase())
+  const customPicked = !followsDevice && !pickedDot
+  const dot = 'h-6 w-6 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
     <>
-      <SettingsGroupBlock heading="Appearance">
+      <SettingsGroupBlock heading="Theme" scope="device">
+        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-4">
+          {UI_THEME_OPTIONS_BLOCK.map(option => {
+            const on = option.id === themeId
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                title={option.description}
+                onClick={() => setThemeId(option.id)}
+                className="group flex flex-col items-center gap-1.5 rounded-control text-label font-medium focus-visible:outline-none"
+              >
+                <span className={cn(
+                  'w-full rounded-control ring-1 ring-border transition-shadow group-focus-visible:ring-2 group-focus-visible:ring-ring',
+                  on && 'ring-2 ring-ring',
+                )}>
+                  <ThemePictureBlock themeId={option.id} />
+                </span>
+                <span className={cn(on ? 'text-foreground' : 'text-muted-foreground')}>{option.label}</span>
+              </button>
+            )
+          })}
+        </div>
         <SettingsRowBlock
-          label="Chrome Theme"
-          description={UI_THEME_OPTIONS_BLOCK.find((option) => option.id === themeId)?.description}
-          control={(
-            <select
-              id="ltm-settings-theme-select"
-              value={themeId}
-              onChange={(event) => setThemeId(event.target.value as typeof themeId)}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
-              aria-label="Chrome Theme"
-            >
-              {UI_THEME_OPTIONS_BLOCK.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          )}
-        />
-        <SettingsRowBlock
-          label="Overall Color Mode"
+          label="Light or dark"
           description={UI_COLOR_MODE_OPTIONS_BLOCK.find((option) => option.id === colorModeId)?.description}
           control={(
-            <select
-              id="ltm-settings-color-mode-select"
+            <WorkspaceSegmentedBlock
+              ariaLabel="Light or dark"
+              size="md"
+              equalWidths
               value={colorModeId}
-              onChange={(event) => setColorModeId(event.target.value as typeof colorModeId)}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
-              aria-label="Overall Color Mode"
-            >
-              {UI_COLOR_MODE_OPTIONS_BLOCK.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setColorModeId(next)}
+              options={UI_COLOR_MODE_OPTIONS_BLOCK.map(option => ({ value: option.id, label: option.label }))}
+            />
           )}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Selection colour">
+      <SettingsGroupBlock
+        heading="Selection colour"
+        scope="everywhere"
+        footnote={`The first dot follows ${isElectron() ? 'your Mac’s own colour' : 'the device: blue here'}.`}
+      >
         <SettingsRowBlock
-          label="Selected item color"
-          description="One accent, everywhere something is selected: the explorer file, the RSS feed row, the editor caret, and selected text and its matches. Follows your Mac's own color until you pick one; blue on other devices."
+          label="Colour"
+          description="The selected file, the selected row, the editor caret, and selected text and its matches."
           control={(
-            <>
-              <input
-                type="color"
-                aria-label="Selected item color"
-                value={selectionColor}
-                onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
-                className="h-8 w-12 cursor-pointer rounded-md border border-input bg-background p-1"
-              />
+            <div role="radiogroup" aria-label="Selection colour" className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                role="radio"
+                aria-checked={followsDevice}
+                aria-label="Follow the device"
+                title="Follow the device"
                 onClick={() => onExplorerSelectedColorChange(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)}
-                disabled={explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK}
-                className="rounded-md border border-input px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className={cn(dot, followsDevice && 'ring-2 ring-foreground')}
+                style={{ background: SYSTEM_SELECTION_COLOR_SWATCH_BLOCK }}
+              />
+              {SELECTION_COLOR_CHOICES_BLOCK.map(choice => (
+                <button
+                  key={choice.hex}
+                  type="button"
+                  role="radio"
+                  aria-checked={pickedDot === choice}
+                  aria-label={choice.label}
+                  title={choice.label}
+                  onClick={() => onExplorerSelectedColorChange(choice.hex)}
+                  className={cn(dot, pickedDot === choice && 'ring-2 ring-foreground')}
+                  style={{ background: choice.hex }}
+                />
+              ))}
+              <label
+                title="Another colour"
+                className={cn(dot, 'relative flex cursor-pointer items-center justify-center text-muted-foreground ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
+                style={customPicked ? { background: selectionColor } : undefined}
               >
-                Reset
-              </button>
-            </>
+                {!customPicked && <Plus className="h-3.5 w-3.5" aria-hidden />}
+                <input
+                  type="color"
+                  aria-label="Another colour"
+                  value={selectionColor}
+                  onChange={(event) => onExplorerSelectedColorChange(event.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+            </div>
           )}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Dates and numbers">
+      <SettingsGroupBlock heading="Dates and numbers" scope="device">
         <SettingsRowBlock
-          label="Dates and numbers"
-          description={`How dates and numbers are written${regionExample ? `: ${regionExample}` : ', as this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
+          label="Write dates and numbers"
+          description={`${regionExample ?? 'As this device is set'}.${isElectron() ? ' Date pickers follow it after the app restarts.' : ''}`}
           control={(
             <select
               id="ltm-settings-region-format-select"

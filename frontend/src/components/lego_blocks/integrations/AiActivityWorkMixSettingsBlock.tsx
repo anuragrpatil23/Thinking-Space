@@ -50,7 +50,7 @@ export default function AiActivityWorkMixSettingsBlock() {
   }
 
   return (
-    <SettingsGroupBlock heading="Work mix">
+    <SettingsGroupBlock heading="Work mix" scope="device">
       <SettingsRowBlock
         as="label"
         label="Color days by kind of work"

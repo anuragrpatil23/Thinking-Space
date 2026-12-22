@@ -57,7 +57,7 @@ export default function GithubReposSettingsBlock() {
 
   return (
     <SettingsGroupBlock
-      heading="GitHub repos"
+      heading="GitHub repos" scope="everywhere"
       description={state?.desktop
         ? 'The GitHub repos your linked code folders were cloned from. A folder on this Mac is always read first. GitHub stands in when its drive is not mounted, and is how your other devices read the same code.'
         : 'Code repos this device reads from GitHub, so records can open their code and runs here. Repos linked as folders on your Mac appear on their own.'}

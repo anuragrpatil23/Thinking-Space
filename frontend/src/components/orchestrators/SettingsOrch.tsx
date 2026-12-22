@@ -15,6 +15,7 @@ import {
   SettingsRowBlock,
   SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
@@ -84,6 +85,7 @@ import { useMoonSceneSettingsBlock } from '@/components/lego_blocks/hooks/shared
 import { useProfileSettingsBlock } from '@/components/lego_blocks/hooks/shared/useProfileSettingsBlock'
 import { useCacheSettingsBlock } from '@/components/lego_blocks/hooks/shared/useCacheSettingsBlock'
 import { useExplorerColorSettingsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerColorSettingsBlock'
+import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerSettingsBlock'
 
 // Which page's work is busy (a save in flight). Not page ids: the keys predate the
@@ -227,11 +229,20 @@ export default function SettingsOrch({
     setBusyAction(null)
   }, [activityIgnoredPaths])
 
-  const { schedulerSettingsDraft, schedulerDirty, schedulerNewTimeByTaskId, setSchedulerNewTimeByTaskId, schedulerActionOptionById, schedulerNextRunByTaskId, onUpdateScheduledTask, onAddScheduledTime, onRemoveScheduledTime, onResetSchedulerSettings, onSaveSchedulerSettings } = useSchedulerSettingsBlock({ onSchedulerSettingsChange, schedulerSettings, setBusyAction, setError, setMessage })
-  const { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onResetExplorerColorRules, onSaveExplorerColorRules } = useExplorerColorSettingsBlock({ explorerFolderColorRules, onExplorerFolderColorRulesChange, setBusyAction, setError, setMessage })
+  useSettingsAutoSaveBlock({
+    draft: activityIgnoredPaths,
+    dirty: activityDirty,
+    save: handleActivitySave,
+    restore: (paths) => { setActivityIgnoredPaths(paths); setActivityDirty(true) },
+    saved: activityIgnoredPaths,
+    what: 'Files left out of activity',
+    delayMs: 300,
+  })
+  const { schedulerSettingsDraft, schedulerNewTimeByTaskId, setSchedulerNewTimeByTaskId, schedulerActionOptionById, schedulerNextRunByTaskId, onUpdateScheduledTask, onAddScheduledTime, onRemoveScheduledTime } = useSchedulerSettingsBlock({ onSchedulerSettingsChange, schedulerSettings, setBusyAction, setError, setMessage })
+  const { explorerFolderColorRulesDraft, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule } = useExplorerColorSettingsBlock({ explorerFolderColorRules, onExplorerFolderColorRulesChange, setBusyAction, setError, setMessage })
   const { busyGpuCache, busyUuidBackfill, onClearCache, onClearGpuCache, onBackfillUuids } = useCacheSettingsBlock({ confirm, setBusyAction, setError, setMessage })
   const { profileNameInput, setProfileNameInput, profileSymbolInput, setProfileSymbolInput, profileMemoriesInput, setProfileMemoriesInput, profileMemoriesEditorRef, profileDirty, setProfileDirty, busyProfileSave, onSaveProfile, onReloadProfile } = useProfileSettingsBlock({ profile, reloadProfile, saveProfile, setError, setMessage })
-  const { setMoonSceneMessagesSaved, moonSceneMessagesDraft, setMoonSceneMessagesDraft, moonSceneMessagesDirty, moonSceneIdleAnimationsEnabled, setMoonSceneIdleAnimationsEnabled, updateMoonSceneIdleAnimationsEnabled, onAddMoonSceneMessage, onUpdateMoonSceneMessage, onRemoveMoonSceneMessage, onResetMoonSceneMessages, onSaveMoonSceneMessages } = useMoonSceneSettingsBlock({ setBusyAction, setError, setMessage })
+  const { setMoonSceneMessagesSaved, moonSceneMessagesDraft, setMoonSceneMessagesDraft, moonSceneIdleAnimationsEnabled, setMoonSceneIdleAnimationsEnabled, updateMoonSceneIdleAnimationsEnabled, onAddMoonSceneMessage, onUpdateMoonSceneMessage, onRemoveMoonSceneMessage } = useMoonSceneSettingsBlock({ setBusyAction, setError, setMessage })
   useEffect(() => {
     let cancelled = false
     void readVaultUiPreferencesOrch()
@@ -318,6 +329,8 @@ export default function SettingsOrch({
       )}
     >
       {confirmDialog}
+      {/* Where a list's "saved, Undo" notice shows. */}
+      <TabNoticeHostBlock />
       {header && <SettingsSectionHeaderBlock title={header.label} description={header.description} />}
 
       {activeTab === 'appearance' && (
@@ -348,14 +361,10 @@ export default function SettingsOrch({
             updateShowDailyHighlights={updateShowDailyHighlights}
           />
           <SettingsMoonSceneSectionBlock
-            busyAction={busyAction}
             moonSceneIdleAnimationsEnabled={moonSceneIdleAnimationsEnabled}
-            moonSceneMessagesDirty={moonSceneMessagesDirty}
             moonSceneMessagesDraft={moonSceneMessagesDraft}
             onAddMoonSceneMessage={onAddMoonSceneMessage}
             onRemoveMoonSceneMessage={onRemoveMoonSceneMessage}
-            onResetMoonSceneMessages={onResetMoonSceneMessages}
-            onSaveMoonSceneMessages={onSaveMoonSceneMessages}
             onUpdateMoonSceneMessage={onUpdateMoonSceneMessage}
             updateMoonSceneIdleAnimationsEnabled={updateMoonSceneIdleAnimationsEnabled}
           />
@@ -365,28 +374,21 @@ export default function SettingsOrch({
 
       {activeTab === 'explorer' && (
         <SettingsExplorerSectionBlock
-          busyAction={busyAction}
           explorerFolderColorRulesDraft={explorerFolderColorRulesDraft}
           explorerIconStyle={explorerIconStyle}
-          explorerRulesDirty={explorerRulesDirty}
           onAddExplorerColorRule={onAddExplorerColorRule}
           onExplorerIconStyleChange={onExplorerIconStyleChange}
           onRemoveExplorerColorRule={onRemoveExplorerColorRule}
-          onResetExplorerColorRules={onResetExplorerColorRules}
-          onSaveExplorerColorRules={onSaveExplorerColorRules}
           onUpdateExplorerColorRule={onUpdateExplorerColorRule}
         />
       )}
 
       {activeTab === 'ai_activity' && (
         <SettingsAiActivitySectionBlock
-          activityDirty={activityDirty}
           activityIgnoredPaths={activityIgnoredPaths}
           activityNewPathInput={activityNewPathInput}
-          busyAction={busyAction}
           handleActivityAddPath={handleActivityAddPath}
           handleActivityRemovePath={handleActivityRemovePath}
-          handleActivitySave={handleActivitySave}
           setActivityNewPathInput={setActivityNewPathInput}
         />
       )}
@@ -394,14 +396,10 @@ export default function SettingsOrch({
       {activeTab === 'sync' && (
         <>
           <SettingsSchedulerSectionBlock
-            busyAction={busyAction}
             onAddScheduledTime={onAddScheduledTime}
             onRemoveScheduledTime={onRemoveScheduledTime}
-            onResetSchedulerSettings={onResetSchedulerSettings}
-            onSaveSchedulerSettings={onSaveSchedulerSettings}
             onUpdateScheduledTask={onUpdateScheduledTask}
             schedulerActionOptionById={schedulerActionOptionById}
-            schedulerDirty={schedulerDirty}
             schedulerNewTimeByTaskId={schedulerNewTimeByTaskId}
             schedulerNextRunByTaskId={schedulerNextRunByTaskId}
             schedulerSettingsDraft={schedulerSettingsDraft}
@@ -493,7 +491,7 @@ export default function SettingsOrch({
 
       {activeTab === 'developer' && (
         <>
-          <SettingsGroupBlock heading="Flags">
+          <SettingsGroupBlock heading="Flags" scope="device">
             <SettingsRowBlock
               as="label"
               label="Auto-heal YAML fields during sync"
@@ -528,6 +526,7 @@ export default function SettingsOrch({
 
           <SettingsGroupBlock
             heading="Personal tabs"
+            scope="device"
             footnote={sampleTabsShown !== sampleTabsShownAtLoad
               ? (
                 <>

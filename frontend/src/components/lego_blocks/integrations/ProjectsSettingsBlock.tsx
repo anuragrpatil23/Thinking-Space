@@ -511,7 +511,7 @@ export default function ProjectsSettingsBlock() {
       )}
 
       {grouped.map(([label, members]) => (
-        <SettingsGroupBlock key={label} heading={label}>
+        <SettingsGroupBlock key={label} heading={label} scope="everywhere">
           {members.map((project) => {
             const draft = drafts[project.uuid] ?? toDraft(project)
             const isOpen = openId === project.uuid
@@ -550,7 +550,7 @@ export default function ProjectsSettingsBlock() {
       ))}
 
       {adding ? (
-        <SettingsGroupBlock heading="Add project">
+        <SettingsGroupBlock heading="Add project" scope="everywhere">
           <SettingsRowBlock stacked className="gap-2">
             <ProjectTextFieldBlock
               value={newName}

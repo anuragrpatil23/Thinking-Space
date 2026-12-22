@@ -79,7 +79,7 @@ export function SettingsWebSectionBlock() {
 
   return (
     <>
-      <SettingsGroupBlock heading="Web card site groups" description="The sites a web card on the Home canvas can show, optionally in groups, which work like folders. Each site gets its own login session: add the same site twice for two accounts.">
+      <SettingsGroupBlock heading="Web card site groups" scope="everywhere" description="The sites a web card on the Home canvas can show, optionally in groups, which work like folders. Each site gets its own login session: add the same site twice for two accounts.">
         {prefs.groups.length === 0 && <SettingsRowBlock label="No groups yet." />}
         {prefs.groups.map(group => (
           editingGroupId === group.id ? (
@@ -141,7 +141,7 @@ export function SettingsWebSectionBlock() {
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Web card sites">
+      <SettingsGroupBlock heading="Web card sites" scope="everywhere">
         {prefs.bookmarks.length === 0 && <SettingsRowBlock label="No sites yet." />}
         {prefs.bookmarks.map(bm => (
           editingSiteId === bm.id ? (

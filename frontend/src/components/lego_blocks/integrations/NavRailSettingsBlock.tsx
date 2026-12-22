@@ -50,7 +50,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
       { order: prefs.order, hidden: [], homePosition: prefs.homePosition },
     ).map((entry) => entry.to)
     return (
-      <SettingsGroupBlock heading={heading}>
+      <SettingsGroupBlock heading={heading} scope="device">
         {orderedVisible.map((id, index) => {
           const item = groupItems.find((entry) => entry.id === id)
           if (!item) return null
@@ -105,7 +105,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
 
   return (
     <>
-      <SettingsGroupBlock heading="Look">
+      <SettingsGroupBlock heading="Look" scope="device">
         <SettingsRowBlock
           label="Show names under the icons"
           description="Writes each page's name under its icon in the side rail."
@@ -113,7 +113,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Home glyph">
+      <SettingsGroupBlock heading="Home glyph" scope="device">
         <SettingsRowBlock
           label="Home position"
           control={(

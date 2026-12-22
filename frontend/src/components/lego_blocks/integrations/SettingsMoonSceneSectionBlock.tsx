@@ -4,7 +4,6 @@ import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupB
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { MoonSceneMessagePreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { MOON_SCENE_ANIMATION_IDS_BLOCK } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
-import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
 const MOON_SCENE_SPEAKER_OPTIONS = [
   { id: 'astronaut', label: 'Astronaut' },
@@ -33,32 +32,24 @@ const MOON_SCENE_ANIMATION_LABELS: Record<string, string> = {
 
 /** Settings ▸ the moon_scene tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export default function SettingsMoonSceneSectionBlock({
-  busyAction,
   moonSceneIdleAnimationsEnabled,
-  moonSceneMessagesDirty,
   moonSceneMessagesDraft,
   onAddMoonSceneMessage,
   onRemoveMoonSceneMessage,
-  onResetMoonSceneMessages,
-  onSaveMoonSceneMessages,
   onUpdateMoonSceneMessage,
   updateMoonSceneIdleAnimationsEnabled,
 }: {
-  busyAction: SettingsTabId | null
   moonSceneIdleAnimationsEnabled: boolean
-  moonSceneMessagesDirty: boolean
   moonSceneMessagesDraft: MoonSceneMessagePreferenceBlock[]
   onAddMoonSceneMessage: () => void
   onRemoveMoonSceneMessage: (messageId: string) => void
-  onResetMoonSceneMessages: () => void
-  onSaveMoonSceneMessages: () => Promise<void>
   onUpdateMoonSceneMessage: (messageId: string, patch: Partial<MoonSceneMessagePreferenceBlock>) => void
   updateMoonSceneIdleAnimationsEnabled: (next: boolean) => void
 }) {
   return (
     <>
     <>
-      <SettingsGroupBlock heading="Moon scene" description="Speech bubbles for the moon scene on the Home canvas. During a message's daily window the sprite shows your text instead of its idle thought bubble; windows where start is after end wrap past midnight.">
+      <SettingsGroupBlock heading="Moon scene" scope="everywhere" description="Speech bubbles for the moon scene on the Home canvas. During a message's daily window the sprite shows your text instead of its idle thought bubble; windows where start is after end wrap past midnight.">
         <SettingsRowBlock
           as="label"
           label="Idle animation rotation"
@@ -74,7 +65,7 @@ export default function SettingsMoonSceneSectionBlock({
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="Scheduled messages"
+        heading="Scheduled messages" scope="everywhere"
         footnote="One message per sprite is shown at a time — if windows overlap, the first matching entry wins. Messages with empty text are dropped on save."
       >
         {moonSceneMessagesDraft.length === 0 && (
@@ -158,23 +149,8 @@ export default function SettingsMoonSceneSectionBlock({
       </SettingsGroupBlock>
 
       <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          onClick={() => { void onSaveMoonSceneMessages() }}
-          disabled={busyAction === 'moon_scene' || !moonSceneMessagesDirty}
-        >
-          {busyAction === 'moon_scene' ? 'Saving...' : 'Save Moon Scene Settings'}
-        </Button>
         <Button type="button" variant="outline" onClick={onAddMoonSceneMessage}>
-          Add Message
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onResetMoonSceneMessages}
-          disabled={busyAction === 'moon_scene' || !moonSceneMessagesDirty}
-        >
-          Reset
+          Add a message
         </Button>
       </div>
     </>

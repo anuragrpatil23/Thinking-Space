@@ -306,6 +306,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
       ) : (
         <SettingsGroupBlock
           heading="Chat & writing"
+          scope="device"
           description="What you ask for: the Chat tab, inline assist in the editor, New Note."
         >
             <div>
@@ -358,7 +359,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
 
       {nativeRuntime && (
         <SettingsGroupBlock
-          heading="Background tasks"
+          heading="Background tasks" scope="device"
           description="What the app does on its own: session titles, digests, the Feed's AI reader."
         >
               <div>
@@ -432,7 +433,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
       {part === 'connections' && (
       <>
       {nativeRuntime && (
-        <SettingsGroupBlock heading="Connections" description="How the app reaches each AI. Kept on this device only.">
+        <SettingsGroupBlock heading="Connections" scope="device" description="How the app reaches each AI. Kept on this device only.">
           <AiConnectionsBlock
             snapshot={snapshot}
             refreshing={probing}
@@ -455,7 +456,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
         <>
           {nativeRuntime && (
             <SettingsGroupBlock
-              heading="Intelligence tuning"
+              heading="Intelligence tuning" scope="device"
               description="What a local digest costs, and the measurements behind each choice. Judgement calls that depend on your machine and model."
             >
               <SettingsRowBlock stacked>
@@ -472,7 +473,7 @@ export default function AiSettingsOrch({ part }: { part: 'models' | 'connections
           />
 
           {nativeRuntime && (
-            <SettingsGroupBlock heading="Desktop login transfer code" description="Move a Claude or Codex login from the desktop app to this device.">
+            <SettingsGroupBlock heading="Desktop login transfer code" scope="device" description="Move a Claude or Codex login from the desktop app to this device.">
               <SettingsRowBlock stacked className="gap-2">
                 <textarea
                   value={transferCodeInput}

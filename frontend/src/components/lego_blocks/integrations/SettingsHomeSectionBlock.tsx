@@ -1,7 +1,7 @@
-import { cn } from '@/lib/utils'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { HOME_PAGE_CHOICES_BLOCK, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { HOME_PAGE_CHOICES_BLOCK, setHomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 
@@ -16,36 +16,32 @@ export default function SettingsHomeSectionBlock({
   const homePageChoice = useHomePageChoiceBlock()
   return (
     <>
-      <SettingsGroupBlock heading="Home page">
+      <SettingsGroupBlock heading="Home page" scope="device">
         <SettingsRowBlock
-          label="Home page"
-          description={`What Home opens on this device. Automatic is ${isElectron() ? 'the canvas' : 'the dashboard'} here.`}
+          label="Opens on"
+          description={`Automatic is ${isElectron() ? 'the canvas' : 'the dashboard'} here.`}
           control={(
-            <select
-              id="ltm-settings-home-page-select"
+            <WorkspaceSegmentedBlock
+              ariaLabel="Home page"
+              size="md"
+              equalWidths
               value={homePageChoice}
-              onChange={(event) => setHomePageChoiceBlock(event.target.value as HomePageChoiceBlock)}
-              className={cn(SETTINGS_CONTROL_CLASS_BLOCK, 'min-w-[140px]')}
-              aria-label="Home page"
-            >
-              {HOME_PAGE_CHOICES_BLOCK.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setHomePageChoiceBlock(next)}
+              options={HOME_PAGE_CHOICES_BLOCK.map(option => ({ value: option.id, label: option.label }))}
+            />
           )}
         />
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="Home dashboard"
-        footnote={'Needs daily insight notes and memorization sessions to be meaningful — off by default.'}
+        heading="Dashboard"
+        scope="everywhere"
+        footnote="Needs daily insight notes and memorization sessions to mean anything, so it starts off."
       >
         <SettingsRowBlock
           as="label"
-          label="Show daily insight & memorization tiles"
-          description={'Adds "Insights today" / "Memorized today" counters plus most-recent rows.'}
+          label="Daily insight and memorization tiles"
+          description={'Adds "Insights today" and "Memorized today" counts, with the latest rows.'}
           control={(
             <Switch
               checked={showDailyHighlights}

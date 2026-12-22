@@ -104,7 +104,7 @@ export function SettingsRssSectionBlock() {
 
   return (
     <>
-      <SettingsGroupBlock heading="Feeds">
+      <SettingsGroupBlock heading="Feeds" scope="everywhere">
         {feeds.length === 0 && <SettingsRowBlock label="No feeds configured yet." />}
         {feeds.map(feed => (
           <SettingsRowBlock
@@ -171,7 +171,7 @@ export function SettingsRssSectionBlock() {
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Feed groups">
+      <SettingsGroupBlock heading="Feed groups" scope="everywhere">
         {groups.map(g => (
           <SettingsRowBlock
             key={g.id}
@@ -231,7 +231,7 @@ export function SettingsRssSectionBlock() {
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="Global preset tags"
+        heading="Global preset tags" scope="everywhere"
         description="Tags defined here become one-click chips when tagging articles."
       >
         {presetTags.length > 0 && (
@@ -277,7 +277,7 @@ export function SettingsRssSectionBlock() {
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Retention">
+      <SettingsGroupBlock heading="Retention" scope="device">
         <SettingsRowBlock
           label="Article retention"
           description={<>Articles older than this are auto-purged. Articles with tags or <code>keep: true</code> are kept forever.</>}

@@ -25,7 +25,7 @@ export default function SettingsGoogleDocsSectionBlock({
     <>
     <>
       <SettingsGroupBlock
-        heading="Drive picker"
+        heading="Drive picker" scope="device"
         footnote={`Status: ${googleDriveConnected ? 'connected' : 'not connected'}`}
       >
         <SettingsRowBlock

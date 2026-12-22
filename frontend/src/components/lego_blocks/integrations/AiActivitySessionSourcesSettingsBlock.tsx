@@ -109,7 +109,7 @@ export default function AiActivitySessionSourcesSettingsBlock() {
   return (
     <>
       <SettingsGroupBlock
-        heading="Native session stores"
+        heading="Native session stores" scope="device"
         description="The JSONL transcripts each CLI writes on this machine. Changes apply on the next activity refresh."
         footnote={error ?? undefined}
       >
@@ -136,7 +136,7 @@ export default function AiActivitySessionSourcesSettingsBlock() {
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="Vault transcript folders"
+        heading="Vault transcript folders" scope="device"
         description="Vault-relative folder prefixes scanned for saved session markdown, one per line."
       >
         <SettingsRowBlock stacked className="gap-2">
@@ -151,7 +151,7 @@ export default function AiActivitySessionSourcesSettingsBlock() {
 
       {vaultWritePrefsAvailable && (
         <SettingsGroupBlock
-          heading="Vault writes"
+          heading="Vault writes" scope="device"
           description="These apply to this profile's vault only — each profile decides for itself."
         >
           <SettingsRowBlock

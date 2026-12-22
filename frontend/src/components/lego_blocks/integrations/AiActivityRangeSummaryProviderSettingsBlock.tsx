@@ -46,7 +46,7 @@ export default function AiActivityRangeSummaryProviderSettingsBlock() {
 
   return (
     <SettingsGroupBlock
-      heading="Range summary provider"
+      heading="Range summary provider" scope="device"
       description={'Which path generates the "This Week" and multi-day range summaries. Independent of the per-chain digest toggle — range summaries need more reasoning across sessions and the tradeoffs differ.'}
     >
       {OPTIONS.map(opt => {

@@ -1,35 +1,25 @@
 import { type Dispatch, type SetStateAction } from 'react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_CONTROL_CLASS_BLOCK, SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SETTINGS_CONTROL_CLASS_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { type SchedulerSettingsBlock, type ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ScheduledTaskActionOptionBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
-import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
 /** Settings ▸ the scheduler tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export default function SettingsSchedulerSectionBlock({
-  busyAction,
   onAddScheduledTime,
   onRemoveScheduledTime,
-  onResetSchedulerSettings,
-  onSaveSchedulerSettings,
   onUpdateScheduledTask,
   schedulerActionOptionById,
-  schedulerDirty,
   schedulerNewTimeByTaskId,
   schedulerNextRunByTaskId,
   schedulerSettingsDraft,
   setSchedulerNewTimeByTaskId,
 }: {
-  busyAction: SettingsTabId | null
   onAddScheduledTime: (taskId: string, time: string) => void
   onRemoveScheduledTime: (taskId: string, time: string) => void
-  onResetSchedulerSettings: () => void
-  onSaveSchedulerSettings: () => Promise<void>
   onUpdateScheduledTask: (taskId: string, patch: Partial<ScheduledTaskBlock>) => void
   schedulerActionOptionById: Map<"vault_sync", ScheduledTaskActionOptionBlock>
-  schedulerDirty: boolean
   schedulerNewTimeByTaskId: Record<string, string>
   schedulerNextRunByTaskId: { [k: string]: number | null; }
   schedulerSettingsDraft: SchedulerSettingsBlock
@@ -44,7 +34,7 @@ export default function SettingsSchedulerSectionBlock({
         return (
           <SettingsGroupBlock
             key={task.id}
-            heading={taskOption?.label ?? task.action}
+            heading={taskOption?.label ?? task.action} scope="everywhere"
             footnote={task.enabled && nextRunAt
               ? `Next run: ${new Date(nextRunAt).toLocaleString()}`
               : 'Task is disabled. Enable it to schedule runs.'}
@@ -125,23 +115,6 @@ export default function SettingsSchedulerSectionBlock({
         )
       })}
 
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          onClick={() => { void onSaveSchedulerSettings() }}
-          disabled={busyAction === 'scheduler' || !schedulerDirty}
-        >
-          {busyAction === 'scheduler' ? 'Saving...' : 'Save Scheduler Settings'}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onResetSchedulerSettings}
-          disabled={busyAction === 'scheduler' || !schedulerDirty}
-        >
-          Reset
-        </Button>
-      </div>
     </>
     </>
   )

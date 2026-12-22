@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
   readAiActivitySpawnPatternsBlock,
@@ -20,19 +20,28 @@ export default function AiActivitySpawnPatternsSettingsBlock() {
   const editorRef = useRef<InlineEditorBlockHandle | null>(null)
   useEffect(() => { preloadInlineEditorBlock() }, [])
 
-  const save = () => {
-    const next = writeAiActivitySpawnPatternsBlock(draft.split('\n'))
+  const save = (text: string = draft) => {
+    const next = writeAiActivitySpawnPatternsBlock(text.split('\n'))
     // Only files whose verdict flips are re-parsed on the next load; dropping
     // the in-memory snapshot is what makes that load happen now.
     clearAiActivitySnapshot()
-    const text = next.join('\n')
-    setSaved(text)
-    setDraft(text)
+    const written = next.join('\n')
+    setSaved(written)
+    setDraft(written)
+  }
+
+  // Saves when you click away, as typing a list line by line would otherwise save half a line.
+  const saveOnLeave = () => {
+    if (!dirty) return
+    const before = saved
+    save()
+    showTabNoticeBlock({ text: 'Agent sessions saved.', action: { label: 'Undo', run: () => save(before) } })
   }
 
   return (
     <SettingsGroupBlock
-      heading="Agent sessions"
+      heading="Agent sessions" scope="everywhere"
+      footnote="Saved when you click away."
       description={(
         <>
           A session another session or a script started counts as agents' time, not yours. Launchers should put{' '}
@@ -51,6 +60,7 @@ export default function AiActivitySpawnPatternsSettingsBlock() {
             ref={editorRef}
             value={draft}
             onChange={setDraft}
+            onBlur={saveOnLeave}
             multiline
             submitOn="mod-enter"
             markdown={false}
@@ -58,14 +68,6 @@ export default function AiActivitySpawnPatternsSettingsBlock() {
             ariaLabel="First-prompt beginnings that mark a spawned session"
             style={{ minHeight: `${3 * 1.625}em` }}
           />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button size="sm" variant="ghost" disabled={!dirty} onClick={() => setDraft(saved)}>
-            Revert
-          </Button>
-          <Button size="sm" disabled={!dirty} onClick={save}>
-            Save
-          </Button>
         </div>
       </SettingsRowBlock>
     </SettingsGroupBlock>

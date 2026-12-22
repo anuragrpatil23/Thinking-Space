@@ -10,7 +10,7 @@ export default function SettingsVaultSectionBlock({
   return (
     <>
     <>
-      <SettingsGroupBlock heading="Folder">
+      <SettingsGroupBlock heading="Folder" scope="device">
         <SettingsRowBlock
           label="Switch Thinking Space"
           description="Use this to move to a different folder or recover from stale folder context. Switching does not delete API keys or credentials."

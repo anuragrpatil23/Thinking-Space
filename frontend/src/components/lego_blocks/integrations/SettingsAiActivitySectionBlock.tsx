@@ -1,7 +1,6 @@
 import { type Dispatch, type SetStateAction } from 'react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import AiActivitySpawnPatternsSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySpawnPatternsSettingsBlock'
 import AiActivitySessionSourcesSettingsBlock from '@/components/lego_blocks/integrations/AiActivitySessionSourcesSettingsBlock'
 import AiActivityPlanUsageSettingsBlock from '@/components/lego_blocks/integrations/AiActivityPlanUsageSettingsBlock'
@@ -12,26 +11,19 @@ import AiActivityAiTitlesSettingsBlock from '@/components/lego_blocks/integratio
 import AiActivityRangeSummaryProviderSettingsBlock from '@/components/lego_blocks/integrations/AiActivityRangeSummaryProviderSettingsBlock'
 import AiActivityRestDaysSettingsBlock from '@/components/lego_blocks/integrations/AiActivityRestDaysSettingsBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
-import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
 
 /** Settings ▸ the ai_activity tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
 export default function SettingsAiActivitySectionBlock({
-  activityDirty,
   activityIgnoredPaths,
   activityNewPathInput,
-  busyAction,
   handleActivityAddPath,
   handleActivityRemovePath,
-  handleActivitySave,
   setActivityNewPathInput,
 }: {
-  activityDirty: boolean
   activityIgnoredPaths: string[]
   activityNewPathInput: string
-  busyAction: SettingsTabId | null
   handleActivityAddPath: () => void
   handleActivityRemovePath: (path: string) => void
-  handleActivitySave: () => Promise<void>
   setActivityNewPathInput: Dispatch<SetStateAction<string>>
 }) {
   return (
@@ -48,7 +40,7 @@ export default function SettingsAiActivitySectionBlock({
       <AiActivityRestDaysSettingsBlock />
 
       <SettingsGroupBlock
-        heading="Files left out of activity"
+        heading="Files left out of activity" scope="everywhere"
         description="Vault paths excluded from file activity tracking: any file whose path starts with one is left out. This filters files you edit, not AI sessions; those are scoped by their sources above."
       >
         {activityIgnoredPaths.length === 0 && (
@@ -94,15 +86,6 @@ export default function SettingsAiActivitySectionBlock({
         </SettingsRowBlock>
       </SettingsGroupBlock>
 
-      <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          onClick={handleActivitySave}
-          disabled={busyAction === 'activity' || !activityDirty}
-        >
-          {busyAction === 'activity' ? 'Saving...' : 'Save File Activity Settings'}
-        </Button>
-      </div>
     </>
     </>
   )

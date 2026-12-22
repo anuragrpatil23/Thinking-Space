@@ -219,7 +219,7 @@ export function WorkspaceProfilesSettingsBlock() {
   return (
     <>
       {confirmDialog}
-      <SettingsGroupBlock heading="Profiles" description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart.">
+      <SettingsGroupBlock heading="Profiles" scope="device" description="Like browser profiles: each profile opens its own window on its own Thinking Space folder, with a separate search index, settings, and web logins. The sidebar carries the profile's accent color so windows stay tellable-apart.">
           {profiles.map((profile) => (
             <SettingsRowBlock
               key={profile.id}

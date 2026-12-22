@@ -108,10 +108,12 @@ ring, all the way round (`FOCUS_RING_CLASS_BLOCK`).
 Half-pixel sizes go to the nearest step. When a step really is missing, add
 it to `tailwind.config.js` and to this table; do not write a one-off.
 
-**Palette files.** Three files are many colours on purpose, and the check skips
+**Palette files.** Four files are many colours on purpose, and the check skips
 their colours (not their sizes or shadows): `tagBlock.ts` (tag colours, hashed
-from the name), `chipColorBlock.ts` (chip colours) and `boardPaletteBlock.ts`
-(the canvas boards' fills, sampled from Freeform). A palette file is plain data
+from the name), `chipColorBlock.ts` (chip colours), `boardPaletteBlock.ts`
+(the canvas boards' fills, sampled from Freeform) and
+`settingsThemePreviewPaletteBlock.ts` (Settings ▸ Appearance: the small picture of
+each theme, which shows a theme that is not on screen, and the selection colours). A palette file is plain data
 in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first: a chart's
 series or a project's colour is not a palette file.
