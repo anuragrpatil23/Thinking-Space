@@ -5,6 +5,7 @@
 @import "./themes/motion.css";
 @import "./themes/controls.css";
 @import "./themes/focus.css";
+@import "./themes/scrollbars.css";
 /* The themes: every surface, line, text and status colour, one complete file each. */
 @import "./themes/named/classic.css";
 @import "./themes/named/kraft.css";
@@ -519,115 +520,6 @@
     box-shadow:
       0 1px 2px rgb(0 0 0 / 0.25),
       0 2px 4px -2px rgb(0 0 0 / 0.3);
-  }
-
-  .ltm-app-shell * {
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-    background: transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-track {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  .ltm-app-shell *::-webkit-scrollbar-thumb {
-    background-color: transparent;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-    transition: background-color 120ms var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
-  }
-
-  .ltm-app-shell *:hover {
-    scrollbar-color: var(--scrollbar) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling * {
-    scrollbar-color: var(--scrollbar-moving) transparent;
-  }
-
-  .ltm-app-shell *:hover::-webkit-scrollbar-thumb,
-  .ltm-app-shell *:focus-within::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar);
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling *::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-moving);
-  }
-
-  /* Opt-in quiet scrollbar (the explorer tree): thin, faint while the
-     pointer is over the list, clearer while it is actually scrolling. The shell rule above lights every scroller
-     whenever the pointer is anywhere over the app (`*:hover` matches all
-     ancestors), which left a bright bar standing beside a calm list. With
-     `scrollbar-color` set, Chromium ignores the ::-webkit-scrollbar rules,
-     so width is `scrollbar-width`. */
-  .ltm-app-shell .ltm-quiet-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  /* Pointer over the list itself (not merely the app): a faint hint that it
-     scrolls — hidden entirely at rest read as no scrollbar at all. */
-  .ltm-app-shell .ltm-quiet-scrollbar:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-quiet-scrollbar,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-quiet-scrollbar:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
-  }
-
-  /* The whole F9 tab scrolls quietly, like the explorer: every scroller in
-     it (sidebar, pages, tables, the month timelines) is thin, hidden at
-     rest, faint while the pointer is inside it, clearer while scrolling.
-     `*:hover` here only lights the scrollers the pointer is in. */
-  /* A workspace tab's frame (WorkspaceShellBlock): F9, si-research, personal tabs. */
-  .ltm-app-shell .ltm-workspace-shell,
-  .ltm-app-shell .ltm-workspace-shell * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell .ltm-workspace-shell:hover,
-  .ltm-app-shell .ltm-workspace-shell *:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.28) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-workspace-shell * {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
-  }
-
-  /* New Note scrolls the same quiet way (2026-10-29). Under the shell rule
-     its writing area lit a bright 10px bar whenever the pointer was anywhere
-     over the app *or* focus was inside it — and while you type, focus is
-     always inside it, so the bar never left. Thin, hidden at rest, faint while
-     the pointer is over the page, clearer only while actually scrolling. */
-  .ltm-app-shell .ltm-newthought-shell,
-  .ltm-app-shell .ltm-newthought-shell * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .ltm-app-shell .ltm-newthought-shell:hover,
-  .ltm-app-shell .ltm-newthought-shell *:hover {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.22) transparent;
-  }
-
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-newthought-shell,
-  .ltm-app-shell.ltm-scrollbar-scrolling .ltm-newthought-shell * {
-    scrollbar-color: hsl(var(--muted-foreground) / 0.5) transparent;
   }
 
   .ltm-app-shell[data-ltm-surface='electron'][data-ltm-mode='desktop'] {
