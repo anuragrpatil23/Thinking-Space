@@ -134,7 +134,7 @@ describe('a copy that exists nowhere else is never deleted', () => {
     list('keep-local', {})
     const r = await tools.add({ name: 'token-strip', drawing: 'keep-local' })
     expect(fs.readFileSync(at('keep-local/components/my-piece/local/index.js'), 'utf8')).toBe('// only here')
-    expect(r.report).toMatch(/Kept, though the page no longer uses it, because it is the only copy:\n  my-piece local \(not shared yet\)/)
+    expect(r.report).toMatch(/Kept, though the page no longer uses it, because it is the only copy:\n {2}my-piece local \(not shared yet\)/)
     expect(read('keep-local', 'keep-local.html')).not.toContain('my-piece')
   })
 
