@@ -4,14 +4,19 @@
 // Escape, the close button or a click on the dimmed page closes it.
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { X } from 'lucide-react'
 
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+  // Opened from a place now hidden behind another: not drawn, deaf to keys (SheetFrameBlock).
+  const shown = useRouteActivityBlock()
   useEffect(() => {
+    if (!shown) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, shown])
+  if (!shown) return null
   return createPortal(
     <div className="fixed inset-0 z-[80] flex justify-end" role="dialog" aria-label={title}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 ltm-scrim cursor-default" />

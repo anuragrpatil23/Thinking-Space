@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -44,7 +45,11 @@ export function SheetFrameBlock({
   aside?: ReactNode
   children: ReactNode
 }) {
+  // Opened from a place now hidden behind another (the shell keeps places mounted): not drawn,
+  // and deaf to keys, until the place is shown again. A portal is outside the hidden place.
+  const shown = useRouteActivityBlock()
   useEffect(() => {
+    if (!shown) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const target = e.target
@@ -53,7 +58,7 @@ export function SheetFrameBlock({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, shown])
 
   const sheet = useResizableSheetBlock(sheetKey, defaultWidth, minWidth ? { minWidth } : undefined)
   // The aside needs room left of the sheet: in a narrow window it is not drawn at all rather than crushed.
@@ -68,6 +73,7 @@ export function SheetFrameBlock({
   // Without room, the aside waits behind a small button on the sheet's edge and opens over the sheet when asked.
   const [asideOpen, setAsideOpen] = useState(false)
 
+  if (!shown) return null
   return createPortal(
     <>
       {/* No-drag, the sheet and its backdrop: the window's drag strip along the top would otherwise take the

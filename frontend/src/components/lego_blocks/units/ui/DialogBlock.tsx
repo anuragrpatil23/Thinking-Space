@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
@@ -33,7 +34,10 @@ export function DialogBlock({
    *  main button `type="submit"`. */
   onSubmit?: () => void
 }) {
+  // Opened from a place now hidden behind another: not drawn, deaf to keys (SheetFrameBlock).
+  const shown = useRouteActivityBlock()
   useEffect(() => {
+    if (!shown) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
@@ -41,10 +45,11 @@ export function DialogBlock({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, busy])
+  }, [onClose, busy, shown])
   const Surface = onSubmit ? 'form' : 'div'
   const surfaceRef = useRef<HTMLElement | null>(null)
   useOpensFromBlock(surfaceRef)
+  if (!shown) return null
   return createPortal(
     <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 [-webkit-app-region:no-drag]" data-prevent-sheet-escape="true">
       <div className="absolute inset-0 ltm-scrim" onClick={busy ? undefined : onClose} />

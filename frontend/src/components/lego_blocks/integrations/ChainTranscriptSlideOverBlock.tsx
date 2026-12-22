@@ -19,6 +19,7 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -273,9 +274,12 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
   }, [deferredQuery, parts, selected, marked])
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
   useEffect(() => {
     if (!chain) return
     const onKey = (e: KeyboardEvent) => {
+      if (!shownRef.current) return
       const typing = e.target instanceof HTMLElement
         && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
       if (e.key === 'Escape') {
@@ -301,7 +305,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chain, onClose, stepPrompt, stepHit])
+  }, [chain, onClose, stepPrompt, stepHit, shownRef])
 
   const readable = parts ? countReadableSessionsBlock(parts) : 0
   const missing = parts ? parts.length - readable : 0

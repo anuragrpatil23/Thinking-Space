@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { cn } from '@/lib/utils'
 
 export interface ContextMenuItemBlock {
@@ -33,6 +34,9 @@ interface ContextMenuBlockProps {
 
 export default function ContextMenuBlock({ entries, position, onClose }: ContextMenuBlockProps) {
   const menuRef = useRef<HTMLDivElement | null>(null)
+  // Its place hidden behind another (a key switched places): closed, as a click elsewhere would.
+  const shown = useRouteActivityBlock()
+  useEffect(() => { if (!shown) onClose() }, [shown, onClose])
 
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
