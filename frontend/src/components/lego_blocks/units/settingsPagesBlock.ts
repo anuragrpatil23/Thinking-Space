@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import {
-  Activity, BookOpen, Compass, FlaskConical, HardDrive, LineChart, Code2, Eye, FileText, FolderOpen, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
+  Activity, BookOpen, Compass, FlaskConical, HardDrive, LineChart, Code2, Eye, FileText, FolderTree, Home, Info, PanelLeft, Plug, Rss, Sparkles, RefreshCw, UserRound,
 } from 'lucide-react'
 
 // The pages of Settings, how they are grouped, and the old names that still open them.
@@ -63,7 +63,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
   {
     heading: 'Your work',
     pages: [
-      { id: 'projects', label: 'Projects', icon: FolderOpen, tone: 'blue', description: 'What you are working on, defined once. A project’s folders are how a session finds it, so the activity views, the organizer and the canvas all read the same list.' },
+      { id: 'projects', label: 'Projects', icon: FolderTree, tone: 'blue', description: 'What you are working on, defined once. A project’s folders are how a session finds it, so the activity views, the organizer and the canvas all read the same list.' },
       { id: 'ai_activity', label: 'Activity', icon: Activity, tone: 'teal', description: 'Where AI sessions come from, how your days are drawn, and which files are left out.' },
       { id: 'rss', label: 'Feeds', icon: Rss, tone: 'rose', description: 'RSS and Atom feeds, read in the Feed.' },
       { id: 'google_docs_sheets', label: 'Google Docs and Sheets', icon: FileText, tone: 'cyan', description: 'Docs and Sheets open from the in-app Google view with no setup: sign in once inside a document. The client ID is only for Pick from Drive.' },
