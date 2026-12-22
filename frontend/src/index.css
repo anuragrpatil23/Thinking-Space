@@ -1586,7 +1586,7 @@
        content clear of the clock at rest, then scrolls away underneath the
        frosting bar. Edge-bleed pages (Home backdrop) opt out — they deliberately
        run their canvas under the status bar. */
-    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:has(.ltm-page-edge-bleed)) {
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
       /* Safe-area plus a touch of breathing room — content resting flush
          against the status-bar line reads as a layout bug, not a design. */
       padding-top: calc(var(--ltm-safe-top) + 0.5rem);
@@ -1607,8 +1607,8 @@
        stays in the DOM behind `visibility: hidden` when you switch tabs, and
        `:has()` has no notion of visibility, so the exemption latched on for
        every other tab until the app was relaunched (2026-08-02). Any future
-       page-scoped shell rule has the same trap: match the active route, not
-       the presence of an element. */
+       page-scoped shell rule has the same trap: match the active route, or look
+       past hidden places, `:not([aria-hidden='true'] *)` (switching-places.md). */
     .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='flush'] .ltm-app-main {
       padding-top: 0;
     }
@@ -1699,7 +1699,7 @@
      glass bar, and the clearance it bought was never the ask — the breathing
      room people read as missing is the bar's own, below the buttons
      (nativeChromePadBarHeight). */
-  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:has(.ltm-page-edge-bleed)) {
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
     padding-top: calc(var(--ltm-safe-top) + 64px);
   }
 
@@ -2704,13 +2704,13 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
    tracks the finger. The shell's main element is the scroller, so the snap
    type is set on it from here — same `:has()` hook `.ltm-page-flush-top`
    uses. */
-.ltm-app-main:has(.ltm-home-snap) {
+.ltm-app-main:has(.ltm-home-snap:not([aria-hidden='true'] *)) {
   scroll-snap-type: y mandatory;
   /* Nothing on this page scrolls into view — the two stops only switch what
      the pinned stage shows — so a scroll indicator tracks nothing. */
   scrollbar-width: none;
 }
-.ltm-app-main:has(.ltm-home-snap)::-webkit-scrollbar {
+.ltm-app-main:has(.ltm-home-snap:not([aria-hidden='true'] *))::-webkit-scrollbar {
   display: none;
 }
 .ltm-home-snap-screen {
