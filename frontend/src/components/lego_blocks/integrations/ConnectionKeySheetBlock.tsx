@@ -41,6 +41,7 @@ export function ConnectionKeySheetBlock({
   removeWarning,
   savedNotice,
   keptWhere,
+  keptHow = '',
   testedId,
   onClose,
 }: {
@@ -72,6 +73,8 @@ export function ConnectionKeySheetBlock({
   savedNotice: string
   /** Where the key is kept, as in "Kept on this Mac": "this Mac", "this iPhone". */
   keptWhere: string
+  /** How it is protected there, as in "Kept on this Mac only, locked by its Keychain" (keptHowBlock). */
+  keptHow?: string
   /** Remember when this connection last answered, on this device only ("Last tested 5 minutes ago"). */
   testedId?: string
   onClose: () => void
@@ -112,9 +115,15 @@ export function ConnectionKeySheetBlock({
   const onRemove = async () => {
     if (!remove) return
     setWorking('removing')
-    await remove()
+    try {
+      await remove()
+    } catch (err) {
+      setTested({ ok: false, message: `Not removed: ${err instanceof Error ? err.message : 'that did not work.'}` })
+      return
+    } finally {
+      setWorking(null)
+    }
     if (testedId) forgetConnectionTestedBlock(testedId)
-    setWorking(null)
     showTabNoticeBlock({ text: `${name} removed.` })
     onClose()
   }
@@ -178,7 +187,7 @@ export function ConnectionKeySheetBlock({
             {!working && !wrong && !shape && !key && <span className="text-muted-foreground">{whereToGet}</span>}
           </div>
         </div>
-        <p className="text-label text-muted-foreground">Kept on {keptWhere} only, never in your Thinking Space folder.</p>
+        <p className="text-label text-muted-foreground">Kept on {keptWhere} only{keptHow && `, ${keptHow}`}, never in your Thinking Space folder.</p>
       </DialogBlock>
     )
   }
@@ -211,7 +220,7 @@ export function ConnectionKeySheetBlock({
         {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
         {facts.map(([label, value]) => factRow(label, value))}
         {testedAt !== null && factRow('Last tested', testedAgoBlock(testedAt))}
-        {factRow('Kept', `On ${keptWhere} only`)}
+        {factRow('Kept', `On ${keptWhere} only${keptHow && `, ${keptHow}`}`)}
       </div>
       {tested && (
         <p className={cn('flex items-start gap-1.5 text-label', tested.ok ? 'text-success-strong' : 'text-destructive')}>

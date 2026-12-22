@@ -24,14 +24,8 @@ import { randomUUID } from 'crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
-import {
-  readClaudeCredentialsBlock,
-  refreshClaudeTokenBlock,
-  readCodexCredentialsBlock,
-  refreshCodexTokenBlock,
-  chatCodexWithOauthBlock,
-  readAzureTokenBlock,
-} from './lego_blocks/aiCredentialBlock';
+import { registerAiKeysIpcBlock } from './lego_blocks/aiKeysIpcBlock';
+import { deleteAiKeysOfProfileBlock } from './lego_blocks/aiKeysStoreBlock';
 import {
   activateCodexProfileBlock,
   initializeCodexProfileBlock,
@@ -97,10 +91,7 @@ import {
   setProfileVaultRootBlock,
   updateProfileBlock,
 } from './lego_blocks/profileRegistryBlock';
-import {
-  readPersistedOpensourceAiBaseUrlBlock,
-  registerOpensourceAiBaseUrlIpcBlock,
-} from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
+import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
 import {
   writeVaultWritePrefForVaultBlock,
@@ -698,6 +689,7 @@ ipcMain.handle('profiles:delete', async (_event, profileId: string) => {
   const appPartition = getProfileAppPartitionBlock(profileId);
   const webviewPartition = getProfileWebviewPartitionBlock(profileId);
   deleteProfileBlock(profileId);
+  await deleteAiKeysOfProfileBlock(profileId);
   // Purge the partitions' on-disk storage (IndexedDB, localStorage, cookies) —
   // otherwise the orphaned data sits in userData forever.
   if (appPartition) {
@@ -1495,8 +1487,6 @@ ipcMain.handle('vault:root:setPersisted', async (event, vaultRoot: string | null
   setProfileVaultRootBlock(profileId, trimmed);
 });
 
-registerOpensourceAiBaseUrlIpcBlock();
-
 // -- Vault write prefs (gate what the app may write into a vault) --
 // Async getters — the settings UI reads these on mount, not on the critical
 // startup path, so no need for the sync-preload dance the vault-root uses.
@@ -2128,41 +2118,10 @@ ipcMain.handle('hooks:afterDailyPass', async (): Promise<{ ran: boolean; code: n
 });
 
 // =====================================================================
-// IPC Handlers — AI Credentials
+// IPC Handlers — AI keys
 // =====================================================================
 
-ipcMain.handle('ai:credentials:claude', async () => {
-  return readClaudeCredentialsBlock();
-});
-
-ipcMain.handle('ai:credentials:azure', async () => {
-  return readAzureTokenBlock();
-});
-
-ipcMain.handle('ai:credentials:claude:refresh', async (_event, refreshToken: string) => {
-  return refreshClaudeTokenBlock(refreshToken);
-});
-
-ipcMain.handle('ai:credentials:codex', async () => {
-  return readCodexCredentialsBlock();
-});
-
-ipcMain.handle('ai:credentials:codex:refresh', async (_event, refreshToken: string) => {
-  return refreshCodexTokenBlock(refreshToken);
-});
-
-ipcMain.handle(
-  'ai:chat:codex',
-  async (
-    _event,
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-    accessToken: string,
-    accountId?: string,
-    model?: string,
-  ) => {
-    return chatCodexWithOauthBlock(messages, accessToken, accountId, model);
-  },
-);
+registerAiKeysIpcBlock((sender) => myCapacitorApp.getProfileIdForWebContents(sender));
 
 // =====================================================================
 // IPC Handlers — Intelligence subsystem sidecar cache

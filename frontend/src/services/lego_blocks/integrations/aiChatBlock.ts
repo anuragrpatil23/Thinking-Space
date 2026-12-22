@@ -1,36 +1,31 @@
 /**
  * AI chat block — sends messages to configured AI providers.
  *
- * Electron: direct SDK calls from renderer with IPC-sourced credentials.
+ * Electron, iPhone, iPad: the libraries shape a request here; the key is added where it is held (aiKeysClientBlock.ts).
  * Web: no AI (it ran through the Python backend, removed 2026-12-18).
  */
 
 import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  defaultProviderModelBlock,
-  type AiProvider,
-  getClaudeCredentialsBlock,
-  getCodexCredentialsBlock,
-  getAzureCredentialsBlock,
-} from '@/services/lego_blocks/integrations/aiProviderBlock'
+import { defaultProviderModelBlock, type AiProvider } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { resolveAiThinkingForProviderBlock } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import {
-  getManualAzureCredentialsBlock,
-  getManualClaudeApiKeyBlock,
-  getManualOpenSourceAiCredentialsBlock,
-  getManualOpenAiApiKeyBlock,
-} from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+  aiFetchBlock,
+  canUseAiBlock,
+  HELD_AI_KEY_BLOCK,
+  localAiServerBlock,
+  readAiKeysBlock,
+  requestAiBlock,
+  startAiKeysBlock,
+} from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import {
   normalizeBaseUrlBlock,
   probeServerProfileBlock,
 } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
-import {
-  getNativeClaudeOauthCredentialsBlock,
-  getNativeCodexOauthCredentialsBlock,
-} from '@/services/lego_blocks/integrations/aiOauthCredentialStoreBlock'
 import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
 const CLAUDE_MAX_OUTPUT_TOKENS = 64000
+// Said outright: left to itself the library refuses, before sending, a request this large that is not streamed.
+const CLAUDE_TIMEOUT_MS = 10 * 60 * 1000
 
 // ── Types ──
 
@@ -57,11 +52,10 @@ export interface ChatSendOptions {
   threadId?: string
   model?: string
   opensourceAi?: {
-    baseUrl?: string
-    apiKey?: string
-    model?: string
     think?: boolean
   }
+  /** Settings is trying a key: use that one, not the saved one (tryAiKeyBlock). */
+  draft?: boolean
 }
 
 // ── Electron: direct API calls ──
@@ -71,51 +65,10 @@ function resolveRequestedModel(provider: AiProvider, requested?: string): string
   return normalized || defaultProviderModelBlock(provider)
 }
 
-function resolveOpenSourceAiConfigBlock(options?: ChatSendOptions): {
-  baseUrl: string
-  apiKey?: string
-  model?: string
-  think: boolean
-} {
-  const manual = getManualOpenSourceAiCredentialsBlock()
-  const baseUrl = normalizeBaseUrlBlock(options?.opensourceAi?.baseUrl || manual?.baseUrl)
-  const apiKey = (options?.opensourceAi?.apiKey || manual?.apiKey || '').trim() || undefined
-  const model = (options?.opensourceAi?.model || manual?.model || '').trim() || undefined
-  const think = typeof options?.opensourceAi?.think === 'boolean'
-    ? options.opensourceAi.think
-    : resolveAiThinkingForProviderBlock('opensource-ai')
-  return {
-    baseUrl,
-    ...(apiKey ? { apiKey } : {}),
-    ...(model ? { model } : {}),
-    think,
-  }
-}
-
-async function sendClaudeDirectBlock(messages: ChatMessage[], model?: string): Promise<ChatResponse> {
+async function sendClaudeDirectBlock(messages: ChatMessage[], model?: string, draft = false): Promise<ChatResponse> {
+  if (!draft && !await canUseAiBlock('claude')) throw new Error('Claude credentials not available')
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
-  const manualApiKey = getManualClaudeApiKeyBlock()
-  const oauthCredentials = getNativeClaudeOauthCredentialsBlock()
-  const client = manualApiKey
-    ? new Anthropic({
-      apiKey: manualApiKey,
-      dangerouslyAllowBrowser: true,
-    })
-    : oauthCredentials
-      ? new Anthropic({
-        authToken: oauthCredentials.accessToken,
-        defaultHeaders: { 'anthropic-beta': 'oauth-2025-04-20' },
-        dangerouslyAllowBrowser: true,
-      })
-    : await (async () => {
-      const creds = await getClaudeCredentialsBlock()
-      if (!creds) throw new Error('Claude credentials not available')
-      return new Anthropic({
-        authToken: creds.accessToken,
-        defaultHeaders: { 'anthropic-beta': 'oauth-2025-04-20' },
-        dangerouslyAllowBrowser: true,
-      })
-    })()
+  const client = new Anthropic({ apiKey: HELD_AI_KEY_BLOCK, fetch: aiFetchBlock('claude', draft), dangerouslyAllowBrowser: true, timeout: CLAUDE_TIMEOUT_MS })
 
   const requestedModel = resolveRequestedModel('claude', model)
   const requestedAt = new Date().toISOString()
@@ -155,28 +108,11 @@ async function sendClaudeDirectBlock(messages: ChatMessage[], model?: string): P
   }
 }
 
-async function sendAzureDirectBlock(messages: ChatMessage[], model?: string): Promise<ChatResponse> {
-  const manual = getManualAzureCredentialsBlock()
+async function sendAzureDirectBlock(messages: ChatMessage[], model?: string, draft = false): Promise<ChatResponse> {
+  if (!draft && !await canUseAiBlock('azure')) throw new Error('Azure credentials not available')
   const { default: OpenAI } = await import('openai')
-  const client = manual
-    ? new OpenAI({
-      apiKey: manual.apiKey,
-      baseURL: `${manual.endpoint.replace(/\/+$/, '')}/openai/deployments/${manual.deployment}`,
-      defaultQuery: { 'api-version': manual.apiVersion },
-      defaultHeaders: { 'api-key': manual.apiKey },
-      dangerouslyAllowBrowser: true,
-    })
-    : await (async () => {
-      const creds = await getAzureCredentialsBlock()
-      if (!creds) throw new Error('Azure credentials not available')
-      return new OpenAI({
-        apiKey: creds.accessToken,
-        baseURL: 'https://fuchs-lab-openai.openai.azure.com/openai/deployments/gpt-5',
-        defaultQuery: { 'api-version': '2024-12-01-preview' },
-        defaultHeaders: { Authorization: `Bearer ${creds.accessToken}` },
-        dangerouslyAllowBrowser: true,
-      })
-    })()
+  // The endpoint, deployment and API version are kept with the key, and put in with it.
+  const client = new OpenAI({ apiKey: HELD_AI_KEY_BLOCK, fetch: aiFetchBlock('azure', draft), dangerouslyAllowBrowser: true })
 
   const requestedModel = resolveRequestedModel('azure-gpt', model)
   const requestedAt = new Date().toISOString()
@@ -210,21 +146,26 @@ async function sendOpenSourceAiDirectBlock(
   options?: ChatSendOptions,
 ): Promise<ChatResponse> {
   const { default: OpenAI } = await import('openai')
-  const config = resolveOpenSourceAiConfigBlock(options)
+  const draft = options?.draft ?? false
+  await startAiKeysBlock()
+  const server = localAiServerBlock(draft)
+  if (!server.saved) throw new Error('No local server is set up')
+  const baseUrl = normalizeBaseUrlBlock(server.baseUrl)
+  const think = options?.opensourceAi?.think ?? resolveAiThinkingForProviderBlock('opensource-ai')
   const sentinel = defaultProviderModelBlock('opensource-ai')
   const optionModel = typeof model === 'string' ? model.trim() : ''
   // Treat empty AND the `local-model` sentinel as "not set" — fall back to
   // the user's configured model, then auto-discover whatever is loaded on
   // the local server, then the sentinel as last resort.
-  let requestedModel = optionModel && optionModel !== sentinel ? optionModel : (config.model || '')
+  let requestedModel = optionModel && optionModel !== sentinel ? optionModel : server.model
   if (!requestedModel || requestedModel === sentinel) {
-    const profile = await probeServerProfileBlock(config.baseUrl, config.apiKey)
+    const profile = await probeServerProfileBlock(baseUrl, signal => requestAiBlock({ route: 'local-models', draft }, signal), draft)
     const discovered = profile?.models[0] ?? null
     requestedModel = discovered || optionModel || sentinel
   }
   const client = new OpenAI({
-    apiKey: config.apiKey || 'local-not-required',
-    baseURL: config.baseUrl,
+    apiKey: HELD_AI_KEY_BLOCK,
+    fetch: aiFetchBlock('local-chat', draft),
     dangerouslyAllowBrowser: true,
   })
   const requestedAt = new Date().toISOString()
@@ -236,20 +177,20 @@ async function sendOpenSourceAiDirectBlock(
       messages: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       extra_body: {
         chat_template_kwargs: {
-          enable_thinking: config.think,
+          enable_thinking: think,
         },
-        enable_thinking: config.think,
+        enable_thinking: think,
       },
     }
     response = await client.chat.completions.create(payload as never)
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
     const hostHint = (
-      config.baseUrl.includes('127.0.0.1') || config.baseUrl.includes('localhost')
+      baseUrl.includes('127.0.0.1') || baseUrl.includes('localhost')
     )
       ? ' If this runtime is not on the same host as LM Studio, use host.docker.internal or your host LAN IP.'
       : ''
-    throw new Error(`Open Source AI connection failed at ${config.baseUrl}: ${msg}.${hostHint}`)
+    throw new Error(`Open Source AI connection failed at ${baseUrl}: ${msg}.${hostHint}`)
   }
 
   const text = response.choices[0]?.message?.content ?? ''
@@ -312,12 +253,7 @@ function parseCodexSseResponseBlock(raw: string, requestedModel: string): {
   return { text, model, inputTokens, outputTokens, totalTokens }
 }
 
-async function sendCodexOauthDirectBlock(
-  messages: ChatMessage[],
-  accessToken: string,
-  accountId: string | undefined,
-  model: string,
-): Promise<ChatResponse> {
+async function sendCodexSignInBlock(messages: ChatMessage[], model: string): Promise<ChatResponse> {
   const requestedAt = new Date().toISOString()
   const started = performance.now()
   const payload = {
@@ -333,16 +269,7 @@ async function sendCodexOauthDirectBlock(
     store: false,
     stream: true,
   }
-  const response = await fetch('https://chatgpt.com/backend-api/codex/responses', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
-      ...(accountId ? { 'ChatGPT-Account-Id': accountId } : {}),
-    },
-    body: JSON.stringify(payload),
-  })
+  const response = await requestAiBlock({ route: 'codex', body: JSON.stringify(payload) })
   const raw = await response.text()
   if (!response.ok) {
     throw new Error(`Codex OAuth chat failed (HTTP ${response.status}): ${raw.slice(0, 300)}`)
@@ -365,19 +292,14 @@ async function sendCodexOauthDirectBlock(
   }
 }
 
-async function sendCodexDirectBlock(messages: ChatMessage[], model?: string): Promise<ChatResponse> {
+async function sendCodexDirectBlock(messages: ChatMessage[], model?: string, draft = false): Promise<ChatResponse> {
   const requestedModel = resolveRequestedModel('openai-codex', model)
-  const manualApiKey = getManualOpenAiApiKeyBlock()
-  const oauthCredentials = getNativeCodexOauthCredentialsBlock()
 
-  if (manualApiKey) {
+  if (draft || (await readAiKeysBlock()).openai.saved) {
     const requestedAt = new Date().toISOString()
     const started = performance.now()
     const { default: OpenAI } = await import('openai')
-    const client = new OpenAI({
-      apiKey: manualApiKey,
-      dangerouslyAllowBrowser: true,
-    })
+    const client = new OpenAI({ apiKey: HELD_AI_KEY_BLOCK, fetch: aiFetchBlock('openai', draft), dangerouslyAllowBrowser: true })
     const response = await client.chat.completions.create({
       model: requestedModel,
       messages: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
@@ -399,39 +321,8 @@ async function sendCodexDirectBlock(messages: ChatMessage[], model?: string): Pr
     }
   }
 
-  if (oauthCredentials) {
-    return sendCodexOauthDirectBlock(
-      messages,
-      oauthCredentials.accessToken,
-      oauthCredentials.accountId,
-      requestedModel,
-    )
-  }
-
-  const requestedAt = new Date().toISOString()
-  const started = performance.now()
-  const creds = await getCodexCredentialsBlock()
-  if (!creds || !isElectron()) throw new Error('Codex credentials not available')
-  const response = await window.electronAPI!.aiChatCodex(messages, creds.accessToken, creds.accountId, requestedModel)
-
-  const text = response.text ?? ''
-  const respondedAt = new Date().toISOString()
-  const latencyMs = Math.round(performance.now() - started)
-  const inputTokens = response.inputTokens
-  const outputTokens = response.outputTokens
-  const totalTokens = response.totalTokens
-  return {
-    role: 'assistant',
-    content: text,
-    provider: 'openai-codex',
-    model: response.model || requestedModel,
-    requested_at: requestedAt,
-    responded_at: respondedAt,
-    latency_ms: latencyMs,
-    input_tokens: inputTokens,
-    output_tokens: outputTokens,
-    total_tokens: totalTokens,
-  }
+  if (!await canUseAiBlock('codex')) throw new Error('Codex credentials not available')
+  return sendCodexSignInBlock(messages, requestedModel)
 }
 
 // ── Public API ──
@@ -454,9 +345,9 @@ export async function sendChatBlock(
   try {
     if (runtime === 'electron' || runtime === 'capacitor') {
       if (provider === 'opensource-ai') return sendOpenSourceAiDirectBlock(messages, options?.model, options)
-      if (provider === 'claude') return sendClaudeDirectBlock(messages, options?.model)
-      if (provider === 'openai-codex') return sendCodexDirectBlock(messages, options?.model)
-      if (provider === 'azure-gpt') return sendAzureDirectBlock(messages, options?.model)
+      if (provider === 'claude') return sendClaudeDirectBlock(messages, options?.model, options?.draft)
+      if (provider === 'openai-codex') return sendCodexDirectBlock(messages, options?.model, options?.draft)
+      if (provider === 'azure-gpt') return sendAzureDirectBlock(messages, options?.model, options?.draft)
       throw new Error(`Unknown provider: ${provider}`)
     }
     throw new Error('AI runs in the desktop and iPhone apps, not in the web app.')

@@ -85,6 +85,7 @@ piece that exists under a feature's own name should be made general, not written
     legacy web backend) + the `window.electronAPI` TypeScript surface. Any new preload API
     gets typed here.
   - `dbBlock.ts` — Dexie schema + queries (schema changes: `docs/workflows/change-dexie-schema.md`).
+  - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
   - `capabilityRegistryBlock.ts` — typed capability contracts.
   - `extension*Block.ts`, `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
@@ -119,7 +120,7 @@ A personal tab takes its helpers from the kit, not from these paths.
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,
-  `vaultWatcherBlock`, `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`,
+  `vaultWatcherBlock`, `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`, `aiKeysCoreBlock`/`aiKeysStoreBlock`/`aiKeysIpcBlock`,
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,
   `sourceConfigBlock`/`viteServerBlock`/`viteRebuildBlock` (Live Source Mode),
   `appleScreenTimeBlock`/`goodnotesReadingBlock` (opt-in personal harvesters).

@@ -1,11 +1,12 @@
 // How the app reaches each AI: the local server, the Claude Code CLI, and the API
 // keys. One quiet row each (its mark, one line, a status, an arrow); the row opens
 // the connection's sheet, where its key is typed, tested, replaced or removed.
-// Save tests a key with one small request and puts the old one back if it is
-// refused. Stored on this device only (aiCredentialsOrch). The ones not set up are folded
-// under "Add an AI", so the list shows what is in use.
+// Save tries a key with one small request and keeps it only if that worked; until
+// then the old one stays. The keys are held outside this page (aiCredentialsOrch):
+// it is told which are saved and their last four characters. The ones not set up are
+// folded under "Add an AI", so the list shows what is in use.
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -16,24 +17,25 @@ import { ConnectionKeySheetBlock, type KeyTestResultBlock } from '@/components/l
 import { sendChatWithTelemetryOrch } from '@/services/orchestrators/chatOrch'
 import type { AiProvider } from '@/services/lego_blocks/integrations/aiProviderBlock'
 import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import ClaudePlanUsageRowBlock from '@/components/lego_blocks/integrations/ClaudePlanUsageRowBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
-import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { shortAiModelNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
-import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
+import { keptHowBlock, thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import type { DiagnosticsSnapshot } from '@/services/orchestrators/intelligenceOrch'
 import {
-  getNativeAiLoginStateOrch,
-  setNativeAzureLoginOrch,
-  setNativeClaudeLoginOrch,
-  setNativeOpenAiLoginOrch,
-  setNativeOpenSourceAiLoginOrch,
+  moveLocalServerOrch,
+  readAiKeysStateOrch,
+  removeAiKeyOrch,
+  retryMovingAiKeysOrch,
+  tryAndSaveAiKeyOrch,
+  type AiKeysStateOrch,
 } from '@/services/orchestrators/aiCredentialsOrch'
 import {
   discoverLocalServersBlock,
   type DiscoveredLocalServer,
 } from '@/services/lego_blocks/units/intelligence/localServerDiscoveryBlock'
-import { setManualOpenSourceAiCredentialsBlock } from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
 
 type ConnectionIdBlock = 'local' | 'claude-cli' | 'claude-api' | 'openai' | 'azure'
 function hostOfBlock(url: string): string {
@@ -67,10 +69,11 @@ function ElsewhereOnLoopbackBlock({ configured, onUse }: { configured: string; o
   )
 }
 
-/** The last four characters of a saved key, the only part that is ever shown. */
-function lastFourBlock(key: string): string | null {
-  const trimmed = key.trim()
-  return trimmed ? trimmed.slice(-4) : null
+/** "Key ending …7Qa2", or just that there is one when it is too short to show a part of. */
+const keyLineBlock = (hint: string) => (hint ? `Key ending …${hint}` : 'Key saved')
+
+const UNMOVED_NAMES: Record<AiKeysStateOrch['unmoved']['ids'][number], string> = {
+  claude: 'Claude API', openai: 'OpenAI', azure: 'Azure OpenAI', local: 'Local model', claudeSignIn: 'the Claude sign-in', codexSignIn: 'the Codex sign-in',
 }
 
 /** A failed request, said plainly: a refused key, a server not answering, or what the service said. */
@@ -84,27 +87,48 @@ function explainFailureBlock(name: string, err: unknown, keyName: string): strin
 }
 
 /** One small request through the app's own path for this provider: proof the key works. */
-async function pingProviderBlock(provider: AiProvider, name: string, keyName: string): Promise<KeyTestResultBlock> {
+async function pingProviderBlock(provider: AiProvider, name: string, keyName: string, draft = false): Promise<KeyTestResultBlock> {
   try {
-    const { response } = await sendChatWithTelemetryOrch(provider, [{ role: 'user', content: 'Reply with: ready' }], {}, { useCase: 'settings-test' })
+    const { response } = await sendChatWithTelemetryOrch(provider, [{ role: 'user', content: 'Reply with: ready' }], { draft }, { useCase: 'settings-test' })
     return response.content?.trim() ? { ok: true } : { ok: false, message: `${name} answered with nothing. Try again in a moment.` }
   } catch (err) {
     return { ok: false, message: explainFailureBlock(name, err, keyName) }
   }
 }
 
-export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, onChanged }: {
+interface AiConnectionsPropsBlock {
   snapshot: DiagnosticsSnapshot | null
   refreshing: boolean
   onRefresh: () => void
   /** A connection changed: re-read providers and status */
   onChanged: () => Promise<void> | void
-}) {
-  const [login, setLogin] = useState(() => getNativeAiLoginStateOrch())
+}
+
+/** Draws nothing until the keys' holder has said what is saved, so "Not set up" never flashes over a saved key. */
+export default function AiConnectionsBlock(props: AiConnectionsPropsBlock) {
+  const [state, setState] = useState<AiKeysStateOrch | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const reread = useCallback(async () => {
+    try {
+      setState(await readAiKeysStateOrch())
+      setFailed(null)
+    } catch (error) {
+      setFailed(error instanceof Error ? error.message : 'The saved keys could not be read.')
+    }
+  }, [])
+  useEffect(() => { void reread() }, [reread])
+  if (failed) {
+    return <SettingsRowBlock label="The saved AI keys could not be read" description={failed} inline control={<Button type="button" size="sm" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />
+  }
+  return state && <AiConnectionRowsBlock {...props} state={state} reread={reread} />
+}
+
+function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing, onRefresh, onChanged }: AiConnectionsPropsBlock & { state: AiKeysStateOrch; reread: () => Promise<void> }) {
+  const { keys, unmoved } = state
   const [open, setOpen] = useState<ConnectionIdBlock | null>(null)
   const [refused, setRefused] = useState<Partial<Record<ConnectionIdBlock, boolean>>>({})
-  const [localDraft, setLocalDraft] = useState({ baseUrl: login.openSourceAiBaseUrl, model: login.openSourceAiModel })
-  const [azureDraft, setAzureDraft] = useState({ endpoint: login.azureEndpoint, deployment: login.azureDeployment, apiVersion: login.azureApiVersion })
+  const [localDraft, setLocalDraft] = useState({ baseUrl: keys.local.baseUrl, model: keys.local.model })
+  const [azureDraft, setAzureDraft] = useState({ endpoint: keys.azure.endpoint, deployment: keys.azure.deployment, apiVersion: keys.azure.apiVersion })
   const [detecting, setDetecting] = useState(false)
   const [discovered, setDiscovered] = useState<DiscoveredLocalServer[]>([])
   const device = thisDeviceLabelBlock().replace(/^This /, 'this ')
@@ -113,27 +137,33 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
   const claudeApi = snapshot?.providers.find(p => p.id === 'anthropic') ?? null
 
   const reread = async () => {
-    const next = getNativeAiLoginStateOrch()
-    setLogin(next)
+    await rereadKeys()
     await onChanged()
-    return next
   }
   const openSheet = (id: ConnectionIdBlock) => {
-    const now = getNativeAiLoginStateOrch()
-    setLogin(now)
-    setLocalDraft({ baseUrl: now.openSourceAiBaseUrl, model: now.openSourceAiModel })
-    setAzureDraft({ endpoint: now.azureEndpoint, deployment: now.azureDeployment, apiVersion: now.azureApiVersion })
+    setLocalDraft({ baseUrl: keys.local.baseUrl, model: keys.local.model })
+    setAzureDraft({ endpoint: keys.azure.endpoint, deployment: keys.azure.deployment, apiVersion: keys.azure.apiVersion })
     setDiscovered([])
     setOpen(id)
   }
-  // Save, send one small request, and put the old key back if it is refused.
-  const saveAndTest = (id: ConnectionIdBlock, provider: AiProvider, name: string, keyName: string, write: (key: string) => void, previous: string) => async (key: string) => {
-    write(key)
-    const result = await pingProviderBlock(provider, name, keyName)
-    if (!result.ok) write(previous)
-    setRefused(prev => ({ ...prev, [id]: !result.ok && /did not accept/.test(result.message ?? '') }))
+  // Try the key with one small request, and keep it only if the service took it.
+  const saveAndTest = (id: 'claude-api' | 'openai' | 'azure', keyId: 'claude' | 'openai' | 'azure', provider: AiProvider, name: string, keyName: string, more = {}) => async (key: string) => {
+    const result = await tryAndSaveAiKeyOrch(keyId, { apiKey: key, ...more }, () => pingProviderBlock(provider, name, keyName, true))
+    // A refused new key says nothing about the one still saved.
+    if (result.ok) setRefused(prev => ({ ...prev, [id]: false }))
     await reread()
     return result
+  }
+  /** The same request with the saved key: only here can a refusal be about the key that is saved. */
+  const testSaved = (id: ConnectionIdBlock, provider: AiProvider, name: string, keyName: string) => async () => {
+    const result = await pingProviderBlock(provider, name, keyName)
+    setRefused(prev => ({ ...prev, [id]: !result.ok && /did not accept/.test(result.message ?? '') }))
+    return result
+  }
+  const keptHowOf = (keyId: 'claude' | 'openai' | 'azure' | 'local') => (unmoved.ids.includes(keyId) ? '' : keptHowBlock())
+  const remove = (keyId: 'claude' | 'openai' | 'azure' | 'local') => async () => {
+    await removeAiKeyOrch(keyId)
+    await reread()
   }
   const statusOf = (id: ConnectionIdBlock, saved: boolean, answers: boolean | undefined): Status => {
     if (!saved) return 'not-set'
@@ -142,12 +172,12 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
     return answers ? 'connected' : 'saved'
   }
 
-  const localSaved = Boolean(login.openSourceAiBaseUrl)
-  const localModel = local?.defaultModel ?? login.openSourceAiModel
+  const localSaved = keys.local.saved
+  const localModel = local?.defaultModel ?? keys.local.model
   const localStatus: Status = !localSaved ? 'not-set' : local?.available ? 'connected' : 'not-answering'
-  const claudeStatus = statusOf('claude-api', Boolean(login.claudeApiKey), claudeApi && !claudeApi.available ? false : undefined) // a key that is there is not a key that was tried
-  const openAiStatus = statusOf('openai', Boolean(login.openAiApiKey), undefined)
-  const azureStatus = statusOf('azure', Boolean(login.azureApiKey), undefined)
+  const claudeStatus = statusOf('claude-api', keys.claude.saved, claudeApi && !claudeApi.available ? false : undefined) // a key that is there is not a key that was tried
+  const openAiStatus = statusOf('openai', keys.openai.saved, undefined)
+  const azureStatus = statusOf('azure', keys.azure.saved, undefined)
 
   // One entry per AI; the ones with nothing saved wait under "Add an AI". Claude Code is the
   // Mac's own sign-in, so it is listed only there, and only once it has been looked for.
@@ -167,7 +197,7 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
       name: 'Local model',
       set: localSaved,
       line: localSaved
-        ? `${localModel ? `${shortAiModelNameBlock(localModel)} at ` : ''}${hostOfBlock(login.openSourceAiBaseUrl)}`
+        ? `${localModel ? `${shortAiModelNameBlock(localModel)} at ` : ''}${hostOfBlock(keys.local.baseUrl)}`
         : `LM Studio, MLX or any server that speaks OpenAI’s format.`,
       status: localStatus,
       add: 'Add',
@@ -176,8 +206,8 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
       id: 'claude-api' as const,
       mark: 'claude' as const,
       name: 'Claude API',
-      set: Boolean(login.claudeApiKey),
-      line: login.claudeApiKey ? `Key ending …${lastFourBlock(login.claudeApiKey)}` : 'A key from console.anthropic.com, paid per use.',
+      set: keys.claude.saved,
+      line: keys.claude.saved ? keyLineBlock(keys.claude.hint) : 'A key from console.anthropic.com, paid per use.',
       status: claudeStatus,
       add: 'Add key',
     },
@@ -185,8 +215,8 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
       id: 'openai' as const,
       mark: 'openai' as const,
       name: 'OpenAI',
-      set: Boolean(login.openAiApiKey),
-      line: login.openAiApiKey ? `Key ending …${lastFourBlock(login.openAiApiKey)}` : 'A key from platform.openai.com, paid per use.',
+      set: keys.openai.saved,
+      line: keys.openai.saved ? keyLineBlock(keys.openai.hint) : 'A key from platform.openai.com, paid per use.',
       status: openAiStatus,
       add: 'Add key',
     },
@@ -194,8 +224,8 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
       id: 'azure' as const,
       mark: 'azure' as const,
       name: 'Azure OpenAI',
-      set: Boolean(login.azureApiKey),
-      line: login.azureApiKey ? `Key ending …${lastFourBlock(login.azureApiKey)}${login.azureDeployment ? ` · ${login.azureDeployment}` : ''}` : 'A key, endpoint and deployment from Azure.',
+      set: keys.azure.saved,
+      line: keys.azure.saved ? `${keyLineBlock(keys.azure.hint)}${keys.azure.deployment ? ` · ${keys.azure.deployment}` : ''}` : 'A key, endpoint and deployment from Azure.',
       status: azureStatus,
       add: 'Add key',
     },
@@ -207,6 +237,15 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
 
   return (
     <>
+      {keys.problem && <SettingsRowBlock label="The saved AI keys could not be read" description={keys.problem} inline control={<Button type="button" size="sm" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />}
+      {unmoved.ids.length > 0 && (
+        <SettingsRowBlock
+          label="Some AI keys are not protected yet"
+          description={`${unmoved.ids.map(id => UNMOVED_NAMES[id]).join(', ')}: still in the app’s own storage on ${device}, because the move to its Keychain did not work. ${unmoved.why ?? ''}`}
+          inline
+          control={<Button type="button" size="sm" variant="outline" onClick={() => { void retryMovingAiKeysOrch().then(reread) }}>Try again</Button>}
+        />
+      )}
       {rows.filter(row => row.set).map(rowOf)}
       {unset.length > 0 && (
         <SettingsFoldRowBlock label="Add an AI" description={unset.map(row => row.name).join(', ')} defaultOpen={rows.every(row => !row.set)}>
@@ -219,8 +258,8 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           mark="server"
           name="Local model"
           status={localStatus}
-          savedHint={localSaved ? (lastFourBlock(login.openSourceAiApiKey) ?? 'none') : null}
-          facts={[['Address', hostOfBlock(login.openSourceAiBaseUrl)], ['Model', localModel || 'Found on its own']]}
+          savedHint={localSaved ? (keys.local.hint || (keys.local.hasKey ? 'saved' : 'none')) : null}
+          facts={[['Address', hostOfBlock(keys.local.baseUrl)], ['Model', localModel || 'Found on its own']]}
           placeholder="Usually none"
           keyOptional
           whereToGet="Most local servers need no key: leave it empty."
@@ -228,12 +267,13 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
             <>
               {localStatus === 'not-answering' && (
                 <ElsewhereOnLoopbackBlock
-                  configured={login.openSourceAiBaseUrl}
+                  configured={keys.local.baseUrl}
                   onUse={(baseUrl) => {
                     // Base URL only: an empty model id means "auto-detect", and a pinned one stays as chosen
-                    setManualOpenSourceAiCredentialsBlock({ baseUrl })
                     setLocalDraft(prev => ({ ...prev, baseUrl }))
-                    void reread().then(() => showTabNoticeBlock({ text: `Local model moved to ${hostOfBlock(baseUrl)}.` }))
+                    void moveLocalServerOrch(baseUrl).then(reread)
+                      .then(() => showTabNoticeBlock({ text: `Local model moved to ${hostOfBlock(baseUrl)}.` }))
+                      .catch((error: unknown) => showTabErrorNoticeBlock('Could not save the address', error))
                   }}
                 />
               )}
@@ -273,18 +313,16 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
             </>
           )}
           saveAndTest={async (key) => {
-            const before = { baseUrl: login.openSourceAiBaseUrl, apiKey: login.openSourceAiApiKey, model: login.openSourceAiModel }
-            setNativeOpenSourceAiLoginOrch({ baseUrl: localDraft.baseUrl, apiKey: key, model: localDraft.model })
-            const result = await pingProviderBlock('opensource-ai', 'The local server', 'check the key it was started with.')
-            if (!result.ok) setNativeOpenSourceAiLoginOrch(before)
+            const result = await tryAndSaveAiKeyOrch('local', { baseUrl: localDraft.baseUrl, apiKey: key, model: localDraft.model }, () => pingProviderBlock('opensource-ai', 'The local server', 'check the key it was started with.', true))
             await reread()
             return result
           }}
           test={() => pingProviderBlock('opensource-ai', 'The local server', 'check the key it was started with.')}
-          remove={localSaved ? async () => { setNativeOpenSourceAiLoginOrch({ baseUrl: '', apiKey: '', model: '' }); await reread() } : undefined}
+          remove={localSaved ? remove('local') : undefined}
           removeWarning="Anything set to use the local server stops until you add it again."
           savedNotice="Local model saved."
           keptWhere={device}
+          keptHow={keptHowOf('local')}
           testedId="server"
           onClose={() => setOpen(null)}
         />
@@ -316,16 +354,17 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           mark="claude"
           name="Claude API"
           status={claudeStatus}
-          savedHint={lastFourBlock(login.claudeApiKey)}
+          savedHint={keys.claude.saved ? keys.claude.hint || 'saved' : null}
           placeholder="sk-ant-…"
           whereToGet="Make one at console.anthropic.com, under API keys, and paste it here."
           shapeCheck={(key) => key.startsWith('sk-ant-') ? { ok: true, text: 'Looks like a Claude key.' } : { ok: false, text: 'Claude keys start with sk-ant-.' }}
-          saveAndTest={saveAndTest('claude-api', 'claude', 'Anthropic', 'make a new one at console.anthropic.com and paste it here.', setNativeClaudeLoginOrch, login.claudeApiKey)}
-          test={() => pingProviderBlock('claude', 'Anthropic', 'make a new one at console.anthropic.com and paste it here.')}
-          remove={login.claudeApiKey ? async () => { setNativeClaudeLoginOrch(''); await reread() } : undefined}
+          saveAndTest={saveAndTest('claude-api', 'claude', 'claude', 'Anthropic', 'make a new one at console.anthropic.com and paste it here.')}
+          test={testSaved('claude-api', 'claude', 'Anthropic', 'make a new one at console.anthropic.com and paste it here.')}
+          remove={keys.claude.saved ? remove('claude') : undefined}
           removeWarning="Chat and writing that use the Claude API stop until you add a key again. Claude Code is not affected."
           savedNotice="Claude API key saved."
           keptWhere={device}
+          keptHow={keptHowOf('claude')}
           testedId="claude"
           onClose={() => setOpen(null)}
         />
@@ -336,16 +375,17 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           mark="openai"
           name="OpenAI"
           status={openAiStatus}
-          savedHint={lastFourBlock(login.openAiApiKey)}
+          savedHint={keys.openai.saved ? keys.openai.hint || 'saved' : null}
           placeholder="sk-…"
           whereToGet="Make one at platform.openai.com, under API keys, and paste it here."
           shapeCheck={(key) => key.startsWith('sk-') ? { ok: true, text: 'Looks like an OpenAI key.' } : { ok: false, text: 'OpenAI keys start with sk-.' }}
-          saveAndTest={saveAndTest('openai', 'openai-codex', 'OpenAI', 'make a new one at platform.openai.com and paste it here.', setNativeOpenAiLoginOrch, login.openAiApiKey)}
-          test={() => pingProviderBlock('openai-codex', 'OpenAI', 'make a new one at platform.openai.com and paste it here.')}
-          remove={login.openAiApiKey ? async () => { setNativeOpenAiLoginOrch(''); await reread() } : undefined}
+          saveAndTest={saveAndTest('openai', 'openai', 'openai-codex', 'OpenAI', 'make a new one at platform.openai.com and paste it here.')}
+          test={testSaved('openai', 'openai-codex', 'OpenAI', 'make a new one at platform.openai.com and paste it here.')}
+          remove={keys.openai.saved ? remove('openai') : undefined}
           removeWarning="Anything set to use OpenAI stops until you add a key again."
           savedNotice="OpenAI key saved."
           keptWhere={device}
+          keptHow={keptHowOf('openai')}
           testedId="openai"
           onClose={() => setOpen(null)}
         />
@@ -356,8 +396,8 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
           mark="azure"
           name="Azure OpenAI"
           status={azureStatus}
-          savedHint={lastFourBlock(login.azureApiKey)}
-          facts={[['Deployment', login.azureDeployment || '—']]}
+          savedHint={keys.azure.saved ? keys.azure.hint || 'saved' : null}
+          facts={[['Deployment', keys.azure.deployment || '—']]}
           placeholder="Azure API key"
           whereToGet="The key, endpoint and deployment are on your Azure OpenAI resource, under Keys and Endpoint."
           extraFields={(
@@ -367,20 +407,13 @@ export default function AiConnectionsBlock({ snapshot, refreshing, onRefresh, on
               <InputBlock value={azureDraft.apiVersion} onChange={(event) => setAzureDraft(prev => ({ ...prev, apiVersion: event.target.value }))} placeholder="API version" aria-label="Azure API version" />
             </div>
           )}
-          saveAndTest={async (key) => {
-            const before = { apiKey: login.azureApiKey, endpoint: login.azureEndpoint, deployment: login.azureDeployment, apiVersion: login.azureApiVersion }
-            setNativeAzureLoginOrch({ apiKey: key, ...azureDraft })
-            const result = await pingProviderBlock('azure-gpt', 'Azure', 'check the key and endpoint under Keys and Endpoint.')
-            if (!result.ok) setNativeAzureLoginOrch(before)
-            setRefused(prev => ({ ...prev, azure: !result.ok && /did not accept/.test(result.message ?? '') }))
-            await reread()
-            return result
-          }}
-          test={() => pingProviderBlock('azure-gpt', 'Azure', 'check the key and endpoint under Keys and Endpoint.')}
-          remove={login.azureApiKey ? async () => { setNativeAzureLoginOrch({ apiKey: '', endpoint: '', deployment: '', apiVersion: '' }); await reread() } : undefined}
+          saveAndTest={saveAndTest('azure', 'azure', 'azure-gpt', 'Azure', 'check the key and endpoint under Keys and Endpoint.', azureDraft)}
+          test={testSaved('azure', 'azure-gpt', 'Azure', 'check the key and endpoint under Keys and Endpoint.')}
+          remove={keys.azure.saved ? remove('azure') : undefined}
           removeWarning="Anything set to use Azure OpenAI stops until you add it again."
           savedNotice="Azure OpenAI saved."
           keptWhere={device}
+          keptHow={keptHowOf('azure')}
           testedId="azure"
           onClose={() => setOpen(null)}
         />

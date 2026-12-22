@@ -7,10 +7,7 @@
 // models to always reason regardless of the disable flag. See serverProfile
 // for the family → location mapping.
 
-import {
-  getManualOpenSourceAiCredentialsBlock,
-  type ManualOpenSourceAiCredentials,
-} from '@/services/lego_blocks/integrations/aiCredentialStoreBlock'
+import { knownAiKeysBlock, requestAiBlock, startAiKeysBlock } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import {
   normalizeBaseUrlBlock,
   probeServerProfileBlock,
@@ -94,11 +91,12 @@ function normalizeFinishReason(raw: string | undefined, sawToolCall: boolean): I
   }
 }
 
-function resolveConfig(): ManualOpenSourceAiCredentials | null {
-  const manual = getManualOpenSourceAiCredentialsBlock()
-  if (!manual?.baseUrl) return null
-  return manual
+function resolveConfig(): { baseUrl: string; model: string } | null {
+  const { baseUrl, model } = knownAiKeysBlock().local
+  return baseUrl ? { baseUrl, model } : null
 }
+
+const askModels = (signal: AbortSignal) => requestAiBlock({ route: 'local-models' }, signal)
 
 export class OpenaiCompatProviderBlock implements IntelligenceProvider {
   readonly id = 'openai-compat' as const
@@ -108,18 +106,19 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
   }
 
   async availability(force = false): Promise<ProviderAvailability> {
+    await startAiKeysBlock()
     const cfg = resolveConfig()
     if (!cfg) {
       return { available: false, defaultModel: null, details: {}, reason: 'Base URL not configured' }
     }
     const baseUrl = normalizeBaseUrlBlock(cfg.baseUrl)
-    const profile = await probeServerProfileBlock(baseUrl, cfg.apiKey, force)
+    const profile = await probeServerProfileBlock(baseUrl, askModels, force)
     if (!profile) {
       // A supervised engine that is down is coming back: report available so
       // work still queues — the dispatch gate holds it until the engine is
       // ready — instead of every caller skipping its job for the restart window.
       const engine = getEngineStateBlock()
-      const model = cfg.model?.trim() || engine.model || null
+      const model = cfg.model || engine.model || null
       if (isEngineSupervisedBlock() && model) {
         return {
           available: true,
@@ -130,7 +129,7 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
       }
       return { available: false, defaultModel: null, details: { baseUrl }, reason: 'Server unreachable' }
     }
-    const defaultModel = cfg.model?.trim() || profile.models[0] || null
+    const defaultModel = cfg.model || profile.models[0] || null
     if (!defaultModel) {
       return {
         available: false,
@@ -155,10 +154,11 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
   }
 
   async chat(request: IntelligenceRequest, signal: AbortSignal): Promise<IntelligenceResponse> {
+    await startAiKeysBlock()
     const cfg = resolveConfig()
     if (!cfg) throw new Error('openai-compat provider not configured')
     const baseUrl = normalizeBaseUrlBlock(cfg.baseUrl)
-    const profile = (await probeServerProfileBlock(baseUrl, cfg.apiKey)) ?? {
+    const profile = (await probeServerProfileBlock(baseUrl, askModels)) ?? {
       family: 'unknown-openai-compat',
       baseUrl,
       models: [],
@@ -179,17 +179,12 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
     attachResponseFormat(body, request, profile)
 
     const startedAt = performance.now()
-    const res = await fetch(`${baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {}),
-        ...(request.requestId ? { 'X-Request-Id': request.requestId } : {}),
-        ...(request.jobId ? { 'X-Job': request.jobId } : {}),
-      },
+    const res = await requestAiBlock({
+      route: 'local-chat',
       body: JSON.stringify(body),
-      signal,
-    })
+      requestId: request.requestId,
+      jobId: request.jobId,
+    }, signal)
     const latencyMs = performance.now() - startedAt
     if (!res.ok) {
       const text = await res.text().catch(() => '')

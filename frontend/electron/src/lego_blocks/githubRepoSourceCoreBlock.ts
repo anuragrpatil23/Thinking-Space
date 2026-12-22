@@ -90,7 +90,7 @@ export interface GithubRepoStatusBlock {
 export interface GithubSourceDepsBlock {
   fetch: (url: string, init: RequestInit) => Promise<Response>
   store: GithubSourceStoreBlock
-  token(): string | null
+  token(): string | null | Promise<string | null>
   decodeBase64(text: string): Uint8Array
   repos(): GithubLinkedRepoBlock[]
   saveRepos(repos: GithubLinkedRepoBlock[]): void
@@ -185,7 +185,7 @@ export function createGithubRepoSourceBlock(deps: GithubSourceDepsBlock) {
   }
 
   async function request(path: string, etag?: string | null): Promise<{ status: number; body: unknown; etag: string | null }> {
-    const token = deps.token()
+    const token = await deps.token()
     if (!token) throw new Error('Add a GitHub token in Settings to read this repo.')
     const response = await limited(async () => {
       try {

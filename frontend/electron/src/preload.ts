@@ -57,12 +57,6 @@ function readPersistedVaultRootSyncBlock(): string | null {
   }
 }
 
-function normalizePersistedOpensourceAiBaseUrlBlock(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const normalized = value.trim()
-  return normalized.length > 0 ? normalized : null
-}
-
 function normalizeWindowContextBlock(value: unknown): ElectronWindowContextBlock {
   if (!value || typeof value !== 'object') return DEFAULT_WINDOW_CONTEXT_BLOCK
   const record = value as Record<string, unknown>
@@ -582,14 +576,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     persistedVaultRootBlock = normalized
   },
 
-  // Open Source AI base URL — persisted in main process so it can be applied
-  // to the CSP `connect-src` directive at app startup. localStorage in the
-  // renderer remains the UI's source of truth; this is a write-through mirror.
-  opensourceAiBaseUrlSetPersisted: async (baseUrl: string | null) => {
-    const normalized = normalizePersistedOpensourceAiBaseUrlBlock(baseUrl)
-    await ipcRenderer.invoke('opensource-ai:base-url:setPersisted', normalized)
-  },
-
   // The region for dates and numbers, mirrored to main so it can start Chromium in it (--lang).
   regionFormatSetPersisted: async (locale: string | null) => {
     await ipcRenderer.invoke('region-format:setPersisted', locale)
@@ -703,23 +689,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
   git: (vaultRoot: string, args: string[]) =>
     ipcRenderer.invoke('vault:git', vaultRoot, args),
 
-  // AI credential management
-  aiGetClaudeCredentials: () =>
-    ipcRenderer.invoke('ai:credentials:claude'),
-  aiGetAzureCredentials: () =>
-    ipcRenderer.invoke('ai:credentials:azure'),
-  aiGetCodexCredentials: () =>
-    ipcRenderer.invoke('ai:credentials:codex'),
-  aiRefreshClaudeToken: (refreshToken: string) =>
-    ipcRenderer.invoke('ai:credentials:claude:refresh', refreshToken),
-  aiRefreshCodexToken: (refreshToken: string) =>
-    ipcRenderer.invoke('ai:credentials:codex:refresh', refreshToken),
-  aiChatCodex: (
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-    accessToken: string,
-    accountId?: string,
-    model?: string,
-  ) => ipcRenderer.invoke('ai:chat:codex', messages, accessToken, accountId, model),
+  // AI keys: saved, tried and used in main (aiKeysIpcBlock.ts). No call returns one.
+  aiKeys: {
+    status: () => ipcRenderer.invoke('aiKeys:status'),
+    draft: (id: string, input: unknown) => ipcRenderer.invoke('aiKeys:draft', id, input),
+    keepDraft: (id: string) => ipcRenderer.invoke('aiKeys:keepDraft', id),
+    dropDraft: () => ipcRenderer.invoke('aiKeys:dropDraft'),
+    save: (id: string, input: unknown) => ipcRenderer.invoke('aiKeys:save', id, input),
+    clear: (ids: string[]) => ipcRenderer.invoke('aiKeys:clear', ids),
+    migrate: (found: unknown) => ipcRenderer.invoke('aiKeys:migrate', found),
+    importSignIns: (code: string) => ipcRenderer.invoke('aiKeys:importSignIns', code),
+    canUse: (route: string) => ipcRenderer.invoke('aiKeys:canUse', route),
+    machineSignIns: () => ipcRenderer.invoke('aiKeys:machineSignIns'),
+    copySignInCode: () => ipcRenderer.invoke('aiKeys:copySignInCode'),
+    request: (callId: string, request: unknown) => ipcRenderer.invoke('aiKeys:request', callId, request),
+    cancel: (callId: string) => ipcRenderer.invoke('aiKeys:cancel', callId),
+  },
 
   // Intelligence subsystem sidecar cache — one file per (taskId, cacheKey)
   // under ~/.thinking-space/intelligence-cache/.
