@@ -132,7 +132,7 @@ export default function AiActivityPanelBlock({
   // Phone layouts apply only on a page at phone width; the same page opened in
   // a wide window keeps the desktop table and timeline.
   const phonePage = onPage && layout.mode === 'phone'
-  const activity = useAiActivityBlock('90d')
+  const activity = useAiActivityBlock('7d')
   // Work-mix classification. Loaded here rather than in the heatmap so that
   // primitive stays prop-driven; cheap enough to keep unconditional, since the
   // projects list is a handful of records read once.

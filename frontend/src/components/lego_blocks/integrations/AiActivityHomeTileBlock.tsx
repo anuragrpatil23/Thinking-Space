@@ -18,7 +18,7 @@ import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
  * away.
  */
 export default function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
-  const activity = useAiActivityBlock('90d')
+  const activity = useAiActivityBlock('7d')
   const { day, ordinal, month } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
 
