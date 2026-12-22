@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react'
+import { useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,12 @@ interface OverflowMenuButtonBlockProps {
   className?: string
   /** The trigger's glyph; three dots by default. */
   icon?: ComponentType<{ className?: string }>
+  /** Words (or a title) as the trigger instead of the glyph */
+  label?: ReactNode
+  /** Where the menu hangs from the trigger: its right edge (default) or its left */
+  align?: 'left' | 'right'
+  /** Something the menu sets is on (a filter): the trigger shows it filled */
+  on?: boolean
 }
 
 /**
@@ -21,6 +27,9 @@ export default function OverflowMenuButtonBlock({
   title = 'More actions',
   className,
   icon: Icon = MoreHorizontal,
+  label,
+  align = 'right',
+  on = false,
 }: OverflowMenuButtonBlockProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   // ContextMenuBlock closes itself on any outside pointerdown — including one
@@ -46,15 +55,16 @@ export default function OverflowMenuButtonBlock({
           }
           const rect = buttonRef.current?.getBoundingClientRect()
           if (!rect) return
-          setMenuPosition({ x: Math.max(8, rect.right - 228), y: rect.bottom + 6 })
+          setMenuPosition({ x: align === 'left' ? Math.max(8, rect.left) : Math.max(8, rect.right - 228), y: rect.bottom + 6 })
         }}
         className={cn(
-          'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-          menuPosition !== null && 'bg-muted text-foreground',
+          label === undefined && 'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+          label === undefined && menuPosition !== null && 'bg-muted text-foreground',
+          on && '!bg-control-on !text-white',
           className,
         )}
       >
-        <Icon className="h-4 w-4" />
+        {label ?? <Icon className="h-4 w-4" />}
       </button>
       {menuPosition && (
         <ContextMenuBlock

@@ -129,7 +129,10 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
 | `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
-| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). | Page or row actions: those have `actions` / `rowActions`. |
+| `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). `label` puts words (or a title) in place of the dots, `align="left"` hangs the menu from the left edge, and `on` fills the trigger while something the menu sets is on (a filter). | Page or row actions: those have `actions` / `rowActions`. |
+| `SwipeRowBlock` | A row of a phone list with Mail's gestures: `leading` is one action on a swipe right (read), `trailing` a few on a swipe left (save, more; a long swipe does the first), `onLongPress` a menu. Each action is a `SwipeActionBlock` (`{ key, label, icon, tone, onAction }`, tone `accent`, `warning`, `muted` or `destructive`). Only a finger swipes: a mouse gets the plain row. | The only way to do something: a swipe is hidden, so put the same actions in the long-press menu or on the row's page. |
+| `PreviewMenuBlock` | What a press and hold opens on a phone: the thing larger (`preview`), its actions under it (`entries`, the same `ContextMenuEntryBlock[]` as a right-click menu), over a dimmed page. | A menu from a button: `OverflowMenuButtonBlock`. |
+| `usePullToRefreshBlock` | Pull down at the top of a list to refresh it: `const { pull } = usePullToRefreshBlock(scrollerRef, refresh)`; `pull` runs 0 to 1 for a small indicator you draw. Touch only, no timers. | A list that fetches nothing: leave it out. |
 
 ## A board on a canvas, and what is selected on it
 

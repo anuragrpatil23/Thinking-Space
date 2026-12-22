@@ -120,6 +120,9 @@ export {
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { default as OverflowMenuButtonBlock } from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 export type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
+export { PreviewMenuBlock } from '@/components/lego_blocks/units/ui/PreviewMenuBlock'
+export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'
 
 // ── Keeping data (plain files in the vault) ──
 export { tabField, type TabRecordBlock, type TabValuesBlock, type TabFieldsBlock } from '@/services/lego_blocks/units/tabRecordCodecBlock'
