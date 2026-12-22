@@ -7,9 +7,11 @@ import { Compartment, EditorState, Prec, StateEffect, StateField, type Extension
 import { Decoration, EditorView, drawSelection, keymap, placeholder as cmPlaceholder, type DecorationSet } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete'
-import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
+import { syntaxHighlighting } from '@codemirror/language'
 import { sql, StandardSQL } from '@codemirror/lang-sql'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
+import { EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK, EDITOR_SELECTION_THEME_SPEC_BLOCK } from '@/components/lego_blocks/units/editorCaretThemeBlock'
+import { EDITOR_SYNTAX_COLOURS_BLOCK } from '@/components/lego_blocks/units/editorSyntaxColoursBlock'
 import type { SqlQueryFieldBlockProps } from './SqlQueryFieldBlock'
 
 const markLine = StateEffect.define<number | null>()
@@ -44,7 +46,7 @@ export default function SqlQueryFieldSurfaceBlock({ value, onChange, onRun, tabl
       history(),
       drawSelection(),
       language.current.of(sql({ dialect: StandardSQL, schema: schemaOf(tables), upperCaseKeywords: true })),
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      syntaxHighlighting(EDITOR_SYNTAX_COLOURS_BLOCK),
       autocompletion({ activateOnTyping: true }),
       problemLine,
       Prec.highest(keymap.of([{ key: 'Mod-Enter', run: (view) => { handlers.current.onRun?.(view.state.doc.toString()); return true } }])),
@@ -61,6 +63,8 @@ export default function SqlQueryFieldSurfaceBlock({ value, onChange, onRun, tabl
         '.cm-line': { padding: '0 12px' },
         '.cm-sql-problem-line': { backgroundColor: 'hsl(var(--destructive) / 0.10)' },
         '.cm-tooltip-autocomplete': { fontFamily: 'var(--font-mono, ui-monospace, monospace)' },
+        ...EDITOR_GLIDE_CARET_THEME_SPEC_BLOCK,
+        ...EDITOR_SELECTION_THEME_SPEC_BLOCK,
       }),
     ]
     const view = new EditorView({ parent: hostRef.current, state: EditorState.create({ doc: value, extensions }) })
