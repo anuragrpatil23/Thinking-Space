@@ -2,9 +2,9 @@ import { isHiddenInStaticWebBuildBlock, isSettingsTabHiddenInStaticWebBuildBlock
 
 // What a build leaves out of the rail, the routes, ⌘K and Settings. Two lists decide:
 //  - the static web build's (staticWebBuildBlock: what cannot work in a browser page);
-//  - the owner's own pages: Reading (with AI Textbooks) and si-research are
+//  - the owner's own pages: Reading (with AI Textbooks) is
 //    one person's, so a build without the owner's private folder (anyone who clones the
-//    repository and builds it) does not show them. Found on disk, as privateFolderBlock
+//    repository and builds it) does not show it. Found on disk, as privateFolderBlock
 //    finds the folder's views; never a plain import (tests/privateFolderSeam.test.ts).
 
 const OWNER_FOLDER_BLOCK = import.meta.glob('../../../personal_extension/thinkingspace-personal/index.ts')
@@ -13,9 +13,7 @@ const OWNER_FOLDER_BLOCK = import.meta.glob('../../../personal_extension/thinkin
 export const HAS_OWNER_FOLDER_BLOCK = Object.keys(OWNER_FOLDER_BLOCK).length > 0
 
 /** Routes only the owner's build shows. */
-export const OWNER_ONLY_ROUTES_BLOCK: ReadonlySet<string> = new Set(['/reading', '/textbooks', '/si-research'])
-
-const OWNER_ONLY_SETTINGS_TABS_BLOCK: ReadonlySet<string> = new Set(['si_research'])
+export const OWNER_ONLY_ROUTES_BLOCK: ReadonlySet<string> = new Set(['/reading', '/textbooks'])
 
 /** Whether `route` is left out of this build. `hasOwnerFolder` is passed in so this can be tested. */
 export function isRouteHiddenBlock(route: string, hasOwnerFolder: boolean = HAS_OWNER_FOLDER_BLOCK): boolean {
@@ -23,6 +21,6 @@ export function isRouteHiddenBlock(route: string, hasOwnerFolder: boolean = HAS_
 }
 
 /** Whether a Settings tab is left out of this build. */
-export function isSettingsTabHiddenBlock(tabId: string, hasOwnerFolder: boolean = HAS_OWNER_FOLDER_BLOCK): boolean {
-  return isSettingsTabHiddenInStaticWebBuildBlock(tabId) || (!hasOwnerFolder && OWNER_ONLY_SETTINGS_TABS_BLOCK.has(tabId))
+export function isSettingsTabHiddenBlock(tabId: string): boolean {
+  return isSettingsTabHiddenInStaticWebBuildBlock(tabId)
 }

@@ -445,7 +445,7 @@ export default function ProjectsSettingsBlock() {
             <ProjectTextFieldBlock
               value={draft.key}
               onChange={next => updateDraft(project.uuid, { key: next })}
-              placeholder="F9"
+              placeholder="Garden"
               mono
               ariaLabel="Id"
             />

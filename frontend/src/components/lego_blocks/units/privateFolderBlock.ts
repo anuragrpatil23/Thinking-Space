@@ -29,7 +29,3 @@ export const PrivateCanvasNoteSortBlock = privateLazyBlock(import.meta.glob<{ de
 
 /** Textbooks: a view of Reading, with its own address. */
 export const PrivateTextbooksBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType }>('../../../personal_extension/thinkingspace-personal/textbooks.tsx'))
-
-/** si-research: a tab, and its page in Settings. */
-export const PrivateSiResearchBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType }>('../../../personal_extension/thinkingspace-personal/siResearch.tsx'))
-export const PrivateSiResearchSettingsBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType }>('../../../personal_extension/thinkingspace-personal/siResearchSettings.tsx'))

@@ -68,7 +68,7 @@ export default function SettingsAiActivitySectionBlock({
               value={activityNewPathInput}
               onChange={setActivityNewPathInput}
               onCommit={() => handleActivityAddPath()}
-              placeholder="e.g. operations/F9/execution"
+              placeholder="e.g. projects/garden/logs"
               ariaLabel="New ignored path"
               className="min-w-0 flex-1"
             />

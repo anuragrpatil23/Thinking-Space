@@ -2,18 +2,6 @@
  "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/integrations/AssignmentManualPaneBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/integrations/AssignmentQueueBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/BacklogCanvasMissionBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/BacklogListBlock.tsx": {
-  "capitals": 3
- },
  "components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx": {
   "capitals": 2
  },
@@ -50,15 +38,9 @@
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/integrations/NodeDetailPanelBlock.tsx": {
-  "capitals": 5
- },
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
   "pixelFontSize": 1,
   "capitals": 3
- },
- "components/lego_blocks/integrations/OrganizerSectionManagerBlock.tsx": {
-  "capitals": 1
  },
  "components/lego_blocks/integrations/ProfileSwitcherBlock.tsx": {
   "capitals": 1
@@ -78,14 +60,8 @@
  "components/lego_blocks/integrations/SourceEnvCheckBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/integrations/TagManagerBlock.tsx": {
-  "capitals": 2
- },
  "components/lego_blocks/integrations/ThisWeekDigestBlock.tsx": {
   "capitals": 2
- },
- "components/lego_blocks/integrations/UndertakingIndexBlock.tsx": {
-  "capitals": 1
  },
  "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
   "capitals": 1
@@ -111,12 +87,6 @@
  "components/lego_blocks/units/EditorSlashCommandMenuBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/units/EpicTimelineStripBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/ExecutionProgressBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/units/HomeTileBlock.tsx": {
   "capitals": 1
  },
@@ -126,16 +96,10 @@
  "components/lego_blocks/units/MoonSceneBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/units/OrganizerDrawerChromeBlock.tsx": {
-  "capitals": 4
- },
  "components/lego_blocks/units/PhoneListBlock.tsx": {
   "capitals": 1
  },
  "components/lego_blocks/units/TranscriptViewBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/UndertakingIndexRowBlock.tsx": {
   "capitals": 1
  },
  "components/lego_blocks/units/ZoomIndicatorBlock.tsx": {

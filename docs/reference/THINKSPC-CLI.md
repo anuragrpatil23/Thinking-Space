@@ -20,7 +20,7 @@ Long values can be loaded from files with `--<flag>-file` (for example `--text-f
 
 ## Required fields for node creation (easy to forget, causes bugs)
 
-- `--projectRoot lifeblood_systems/thinkingspace.ai` — without it, nodes land at vault root and won't appear in organizer UI
+- `--projectRoot lifeblood_systems/thinkingspace.ai` — without it, nodes land at vault root and won't appear under their project
 - `--description "..."` — mandatory for every created node per multi-agent discipline
 - `--parentKey "..."` — required to place nodes in the correct hierarchy (e.g., `handoffs-agent-operations`, `task-backlog`)
 - `--extra-record_kind <kind>` — for typed records: `task`, `run`, `handoff`, `decision`, `principle`, `note`

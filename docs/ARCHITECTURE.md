@@ -85,11 +85,12 @@ Special vault directories the app owns (all optional/opt-in):
 
 ## Major subsystems
 
-### Hierarchy / Organizer
+### Hierarchy
 YAML CRUD lives in `yamlHierarchyBlock.ts` (renderer), which writes files over the ordinary
 `vault:*` IPC. Agent capabilities and `thinkspc` reach it through `capabilityRouterOrch`.
-The view is `ThinkingOrganizerOrch` + Dexie queries. Reparenting = editing YAML `parent`
-fields + resync.
+Reparenting = editing YAML `parent` fields + resync. The app has no page of its own for the tree:
+the Thinking Organizer left for the owner's private repository (2026-12-22, its tab So Far), and a
+personal tab may draw its own view of the same notes.
 
 ### AI chat (user-facing)
 `aiChatBlock.ts` + `chatOrch.ts`. Providers include Anthropic, OpenAI-compatible local servers,

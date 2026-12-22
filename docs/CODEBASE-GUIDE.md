@@ -45,7 +45,7 @@ Naming is **mandatory** and is how you find things:
 
 - `*Block` — reusable component or service module (`TreeViewBlock.tsx`, `yamlNoteBlock.ts`)
 - `use*` — hooks (`useWorkspaceTabsOrch.ts` is the one orchestrator-hook hybrid)
-- `*Orch` — orchestrators (`ThinkingOrganizerOrch.tsx`, `vaultSyncOrch.ts`)
+- `*Orch` — orchestrators (`ThinkingSpaceOrch.tsx`, `vaultSyncOrch.ts`)
 - Never create `*HelperBlock` / `*HelpersBlock` — name blocks after their domain.
 - Shared UI primitives (buttons, panels): `src/components/lego_blocks/units/ui/`.
 - One consumer → keep the logic local. Reusable → extract to a domain-named block.
@@ -72,7 +72,7 @@ piece that exists under a feature's own name should be made general, not written
   vault-setup gate, tab shell. Big file; new pages plug in here.
 - **`pages/`** — thin page components; each mounts an orchestrator. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
-  workspace), `ThinkingOrganizerOrch` (hierarchy/backlog), `HomeCanvasOrch`,
+  workspace), `HomeCanvasOrch`,
   `VaultGraphOrch`, `SettingsOrch`, `SchedulesOrch`, `MarkdownViewerOrch` (the ONE shared
   markdown view/edit provider — never add page-local editors), etc.
 - **`services/orchestrators/`** — workflow modules the UI calls: `vaultSyncOrch` (vault→Dexie),

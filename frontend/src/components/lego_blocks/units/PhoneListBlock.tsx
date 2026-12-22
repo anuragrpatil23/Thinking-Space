@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * iOS inset-grouped list primitives, for the phone pages whose "list" is a
- * reused desktop sidebar (Webull/F9, Thinking Organizer, Settings).
+ * reused desktop sidebar (a personal tab, Settings).
  *
  * The thing that makes those pages read as a web nav rather than an iOS list
  * is not the row height — it is that the rows float on the page background

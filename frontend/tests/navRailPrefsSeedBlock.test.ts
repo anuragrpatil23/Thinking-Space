@@ -29,7 +29,7 @@ describe('nav rail default seeding', () => {
     localStorage.clear()
   })
 
-  it('hides Webull and Tools on a fresh profile', () => {
+  it('hides the seeded items on a fresh profile', () => {
     seedNavRailDefaultsBlock()
     expect(getNavRailPrefsBlock().hidden.sort()).toEqual([...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK].sort())
   })
@@ -67,7 +67,7 @@ describe('nav rail default seeding', () => {
 
   // Tools was emptied on 2026-12-10, so its rail icon is hidden once for everyone,
   // including a profile the previous rule had already decided to leave alone.
-  it('retires Tools once on a profile the earlier rule had settled, Webull left showing', () => {
+  it('retires Tools once on a profile the earlier rule had settled, the rest left as they were', () => {
     localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/reading'], hidden: ['/vault-graph'], homePosition: 'top', seedVersion: 2 }))
     seedNavRailDefaultsBlock()
     expect(getNavRailPrefsBlock()).toMatchObject({ order: ['/reading'], hidden: ['/vault-graph', '/tools'], homePosition: 'top', seedVersion: 3 })

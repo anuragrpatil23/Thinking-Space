@@ -133,7 +133,7 @@ export function startVaultLiveRefresh(
       )
       // Ensure the vault .gitignore has the app-managed baseline (`ai-raw/`,
       // `ai-activity/`, …) plus any dynamic prefixes contributed by extensions
-      // like Webull. Fire-and-forget: this is best-effort — a missing entry
+      // like price ticks. Fire-and-forget: this is best-effort — a missing entry
       // in .gitignore doesn't stop the app, and any writer error is already
       // swallowed inside setManagedVaultGitignorePrefixes.
       void setManagedVaultGitignorePrefixes(getStoredSyncExcludedPathPrefixes()).catch(() => undefined)

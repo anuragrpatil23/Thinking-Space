@@ -23,7 +23,7 @@ const chrome = { id: 't', stateEvent: 's', toggleEvent: 'x', toggleHeaderEvent: 
 function shellAt(address: string, pageWhenAddressHas?: string) {
   const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
   return renderHook(() => ({
-    shell: useWorkspaceShellBlock({ route: '/webull', chrome, label: 'webull', collapsedStorageKey: 'k', collapsedStorage: 'session', pageWhenAddressHas }),
+    shell: useWorkspaceShellBlock({ route: '/sample', chrome, label: 'sample', collapsedStorageKey: 'k', collapsedStorage: 'session', pageWhenAddressHas }),
     search: useLocation().search,
   }), { wrapper })
 }
@@ -33,15 +33,15 @@ beforeEach(() => { env.surface = 'capacitor-ios'; env.calls = [] })
 
 describe('a link that asks for the page', () => {
   it('opens the page on the iPhone, and leaves the address without the ask', async () => {
-    const { result } = shellAt('/webull?subtab=feed&show=page')
+    const { result } = shellAt('/sample?subtab=feed&show=page')
     await settle()
     expect(result.current.shell.phoneDetailMode).toBe(true)
-    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(env.calls).toEqual(['stack /sample', 'push /sample'])
     expect(result.current.search).toBe('?subtab=feed')
   })
 
   it('without it, the iPhone shows the list as before', async () => {
-    const { result } = shellAt('/webull?subtab=feed')
+    const { result } = shellAt('/sample?subtab=feed')
     await settle()
     expect(result.current.shell.phoneListMode).toBe(true)
     expect(env.calls).toEqual([])
@@ -54,25 +54,25 @@ describe('a link that asks for the page', () => {
   })
 })
 
-// A cold start on `/webull?subtab=feed` showed F9's company list while the
+// A cold start on `/sample?subtab=feed` showed F9's company list while the
 // tab's pill said Feed: the address names the page, so the iPhone opens it.
 describe('an address that names the page as the tab opens', () => {
   it('opens that page on the iPhone, once', async () => {
-    const { result } = shellAt('/webull?subtab=feed', 'subtab')
+    const { result } = shellAt('/sample?subtab=feed', 'subtab')
     await settle()
     expect(result.current.shell.phoneDetailMode).toBe(true)
-    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(env.calls).toEqual(['stack /sample', 'push /sample'])
     expect(result.current.search).toBe('?subtab=feed')
   })
 
   it('with show=page as well, pushes only once', async () => {
-    shellAt('/webull?subtab=feed&show=page', 'subtab')
+    shellAt('/sample?subtab=feed&show=page', 'subtab')
     await settle()
-    expect(env.calls).toEqual(['stack /webull', 'push /webull'])
+    expect(env.calls).toEqual(['stack /sample', 'push /sample'])
   })
 
   it('an address without it shows the list', async () => {
-    const { result } = shellAt('/webull', 'subtab')
+    const { result } = shellAt('/sample', 'subtab')
     await settle()
     expect(result.current.shell.phoneListMode).toBe(true)
     expect(env.calls).toEqual([])

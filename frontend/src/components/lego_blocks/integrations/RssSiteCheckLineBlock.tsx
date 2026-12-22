@@ -17,7 +17,9 @@ export default function RssSiteCheckLineBlock({ link, short, onTryPage }: {
   return (
     <div role="status" className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-border px-7 py-2 text-label text-muted-foreground">
       <span className="min-w-0">
-        This site asked for a check that does not finish here.{short && ' The feed has only a teaser.'}
+        {short
+          ? 'This site asked for a check that does not finish here. The feed has only a teaser.'
+          : 'The story, from the feed. The site’s own page asks for a check that only finishes in your browser.'}
       </span>
       <span className="flex shrink-0 gap-4">
         <button type="button" className={button} onClick={openInBrowser}>Open in the browser</button>
