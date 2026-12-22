@@ -5,7 +5,6 @@ import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/Markdow
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 
 interface Props {
@@ -24,14 +23,30 @@ interface Props {
   onRemove: (id: string) => void
 }
 
-// A card at rest shows its markdown drawn (bold, italic, bullets, and
-// ~~struck~~ for something finished but kept in sight); while it is being typed
-// in, the marks show and can be taken out. Text sits PAD in from every edge,
-// the same as the corner's radius, so it lines up with the curve; the colour
-// is a bar down the inside of the left edge, the same mark an organizer
-// record has, not a dot in the corner.
-const RADIUS = 14
-const PAD = 14
+// A line written as ~~like this~~ (after its list number or bullet, if it has
+// one) is drawn struck through, the tildes hidden: something finished or moved
+// elsewhere, kept in sight until its owner deletes it. Only when the post-it
+// is not being typed in; in the editor the tildes show, and can be taken out.
+const STRUCK_LINE_BLOCK = /^(\s*(?:\d+[.)]|[-*•])\s+)?~~(.+?)~~(\s*)$/
+
+function PostItTextBlock({ text }: { text: string }) {
+  if (!text.includes('~~')) return <>{text}</>
+  const lines = text.split('\n')
+  return (
+    <>
+      {lines.map((line, i) => {
+        const m = STRUCK_LINE_BLOCK.exec(line)
+        return (
+          <span key={i}>
+            {m ? <>{m[1] ?? ''}<s style={{ opacity: 0.5 }}>{m[2]}</s></> : line}
+            {i < lines.length - 1 ? '\n' : ''}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 function CanvasTileBlockImpl({
   tile,
   focused,
@@ -114,7 +129,7 @@ function CanvasTileBlockImpl({
     top: tile.y,
     width: tile.w,
     height: tile.h,
-    padding: isPostIt ? PAD : 0,
+    padding: isPostIt ? 16 : 0,
     transition: 'border-color 150ms ease, box-shadow 150ms ease',
     zIndex: focused ? 10 : 1,
     cursor: focused ? (isPostIt ? 'text' : 'default') : 'pointer',
@@ -122,14 +137,11 @@ function CanvasTileBlockImpl({
   }
 
   const skinStyle: React.CSSProperties = {
-    borderRadius: RADIUS,
+    borderRadius: 12,
     background: theme.tileBg,
-    // Editing lifts the card and tints its edge faintly in its own colour, so
-    // the card being typed in is plain on a dark canvas too. The darker grey
-    // border it had read as a form field, heavier than the note in it.
-    border: `1px solid ${focused ? (isPostIt && palette ? `${palette.cornerMark}66` : theme.tileBorderFocused) : theme.tileBorder}`,
+    border: `1px solid ${focused ? theme.tileBorderFocused : theme.tileBorder}`,
     boxShadow: focused ? theme.tileShadowFocused : theme.tileShadow,
-    ...(isPostIt && palette ? { paddingLeft: PAD + 4 } : {}),
+    ...(isPostIt ? { paddingTop: 22 } : {}),
   }
 
   return (
@@ -145,13 +157,13 @@ function CanvasTileBlockImpl({
           aria-hidden
           style={{
             position: 'absolute',
-            top: PAD,
-            bottom: PAD,
-            left: 6,
-            width: 3,
+            top: 8,
+            left: 8,
+            width: 8,
+            height: 8,
             borderRadius: 2,
             background: palette.cornerMark,
-            opacity: 0.9,
+            opacity: 0.85,
             pointerEvents: 'none',
           }}
         />
@@ -164,17 +176,15 @@ function CanvasTileBlockImpl({
           <ComposerBlock
             ref={editorRef}
             variant="quiet"
-            // The placeholder in the card's secondary colour, as it is at rest.
-            className="h-full w-full [&_.cm-placeholder]:!text-[color:var(--tile-muted)]"
+            className="h-full w-full"
             style={{
-              '--tile-muted': theme.tileTextMuted,
               color:
                 isPostIt && tile.textColor
                   ? POST_IT_PALETTE[tile.textColor].cornerMark
                   : theme.tileText,
               fontSize: postItFontSizePx,
               lineHeight: 1.5,
-            } as React.CSSProperties}
+            }}
             value={tile.text}
             onChange={next => onChange(tile.id, next)}
             onCancel={handleEscape}
@@ -194,11 +204,12 @@ function CanvasTileBlockImpl({
                 : theme.tileTextMuted,
               fontSize: postItFontSizePx,
               lineHeight: 1.5,
+              whiteSpace: 'pre-wrap',
               overflow: 'hidden',
               pointerEvents: 'none',
             }}
           >
-            {tile.text ? <LightMarkdownTextBlock text={tile.text} tone="inherit" /> : 'Type something…'}
+            {tile.text ? <PostItTextBlock text={tile.text} /> : 'Type something…'}
           </div>
         )
       ) : tile.type === 'note' ? (

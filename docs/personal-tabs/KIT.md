@@ -56,7 +56,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | show a state or a label on a thing | `ChipBadgeBlock` |
-| show a line or two the AI wrote, or a short note at rest (bold, italic, bullets) | `LightMarkdownTextBlock` |
+| show a line or two the AI wrote (bold, italic, bullets) | `LightMarkdownTextBlock` |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
 | look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
@@ -172,7 +172,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones, `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
 | `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
-| `LightMarkdownTextBlock` | A line or two from the AI, or a card's text at rest: bold, italic, ~~struck~~, `code`, bullets and headings, everything else as typed. `tone="inherit"` keeps bold in the text's own colour. | A note's text: `MarkdownTextBlock`. |
+| `LightMarkdownTextBlock` | A line or two from the AI: bold, italic, ~~struck~~, `code`, bullets and headings, everything else as typed. `tone="inherit"` keeps bold in the text's own colour. | A note's text: `MarkdownTextBlock`. |
 
 ### What the table can do
 
