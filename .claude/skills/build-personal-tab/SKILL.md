@@ -95,9 +95,10 @@ Order of work:
 
 1. `tab.tsx`: id, label, icon, description, `load`.
 2. The data file (`…Block.ts`): the collection, things or log, its type, the label maps, the groups.
-3. The frame (`…TabOrch.tsx`): one `TabWorkspaceBlock`; the data hook; what is selected; the sidebar's `sections`.
-4. Each page (`…PageBlock.tsx`): one `TabPageBlock` each, with `DataStateBlock` around what it shows. The first view first, then a thing's own page.
-5. The add/edit panel or dialog, if there is one.
+3. If the data comes from the web by itself: `…SyncOrch.ts` with `defineTabSyncOrch`, and `sync` in `tab.tsx` (KIT.md, "Data the tab fetches by itself"; the starter is `starter-weather`). Never write a fetch-on-open, a timer or a "last fetched" note of your own.
+4. The frame (`…TabOrch.tsx`): one `TabWorkspaceBlock`; the data hook; what is selected; the sidebar's `sections`.
+5. Each page (`…PageBlock.tsx`): one `TabPageBlock` each, with `DataStateBlock` around what it shows. The first view first, then a thing's own page.
+6. The add/edit panel or dialog, if there is one.
 
 After each file: `cd frontend && npm run tabs:check && npm run typecheck:src`. Fix what they report before writing the next file.
 

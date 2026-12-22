@@ -32,12 +32,6 @@ export interface PrivateF9SettingsPropsBlock {
 }
 export const PrivateF9SettingsBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<PrivateF9SettingsPropsBlock> }>('../../../personal_extension/thinkingspace-personal/f9Settings.tsx'))
 
-// What the folder does while the app is open, on any page (its syncs). Draws nothing. It is mounted
-// at the top of the app, so failing to load must leave it out, never take the app down.
-const loadBackground = Object.values(import.meta.glob<{ default: ComponentType }>('../../../personal_extension/thinkingspace-personal/background.tsx'))[0]
-const NothingBlock: ComponentType = () => null
-export const PrivateBackgroundBlock = loadBackground ? lazy(() => loadBackground().catch(() => ({ default: NothingBlock }))) : null
-
 // Home canvas: sorting a note's lines into the owner's records.
 export interface PrivateCanvasNoteSortPropsBlock {
   /** The note's whole text. */

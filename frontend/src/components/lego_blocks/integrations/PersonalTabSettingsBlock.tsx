@@ -3,10 +3,12 @@ import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabs
 import { SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { PersonalTabBoundary } from './PersonalTabHostBlock'
+import BackgroundSyncSettingsBlock from './BackgroundSyncSettingsBlock'
 import PersonalTabFoldersSettingsBlock from './PersonalTabFoldersSettingsBlock'
 
 // A personal tab's page in Settings ("Your tabs"). The app draws the heading (the tab's name and
-// sentence) and the tab's folders (PersonalTabFoldersSettingsBlock), for every tab; when its
+// sentence) the switch for syncing in the background when the tab syncs, and the tab's folders
+// (PersonalTabFoldersSettingsBlock); when its
 // tab.tsx gives `settings`, the tab draws its own part too, from the kit's SettingsGroupBlock and
 // SettingsRowBlock. That part is code the app did not ship, so it is behind the tab's boundary.
 
@@ -30,6 +32,7 @@ export function PersonalTabSettingsBlock({ tabId }: { tabId: string }) {
           </Suspense>
         </PersonalTabBoundary>
       )}
+      {tab.sync && <BackgroundSyncSettingsBlock key={`${tab.id}:sync`} id={tab.id} label={tab.label} />}
       <PersonalTabFoldersSettingsBlock tabId={tab.id} />
     </>
   )

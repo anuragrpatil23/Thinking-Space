@@ -23,7 +23,7 @@ import StagesPageBlock from './StagesPageBlock'
 import { books, BOOK_GROUPS, BOOK_STATUS_FILL, BOOK_STATUS_LABEL, bookDay, type BookStatus } from './booksBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 1 of 4: a set of things, each kept as its own note.
+// STARTER TAB 1 of 5: a set of things, each kept as its own note.
 //
 // The shape to copy when the person says "I want to keep track of my …".
 // It is a workspace, like F9:

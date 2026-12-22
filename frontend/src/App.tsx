@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Menu,
   Settings as SettingsIcon,
@@ -34,7 +34,6 @@ import { useWorkspaceProfileBlock } from './components/lego_blocks/hooks/useWork
 import {
   applyNavRailPrefsBlock,
 } from './services/lego_blocks/units/navRailPrefsBlock'
-import { PrivateBackgroundBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { useVaultSyncBlock } from './components/lego_blocks/hooks/useVaultSyncBlock'
 import { deriveAdaptiveShellStateBlock } from './services/lego_blocks/integrations/uiNavigationBlock'
 import { isElectron, setVaultRoot } from './services/orchestrators/runtimeOrch'
@@ -82,6 +81,7 @@ import AppGitCommitDialogBlock from '@/components/lego_blocks/integrations/AppGi
 import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobileDrawerBlock'
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
+import BackgroundSyncBlock from '@/components/lego_blocks/integrations/BackgroundSyncBlock'
 import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
@@ -754,8 +754,8 @@ function App() {
               toolsNavItems={toolsNavItems}
               utilityNavItems={utilityNavItems}
             />
-          {/* The private folder's syncs, on any page; nothing without the folder */}
-          {PrivateBackgroundBlock && <Suspense fallback={null}><PrivateBackgroundBlock /></Suspense>}
+          {/* What tabs keep up to date while they are closed */}
+          <BackgroundSyncBlock />
           <AppRoutesBlock
             activeWorkspaceTabId={activeWorkspaceTabId}
             explorerFolderColorRules={explorerFolderColorRules}

@@ -569,7 +569,7 @@ export default function SettingsOrch({
             <SettingsRowBlock
               as="label"
               label="Show sample tabs"
-              description="Four working example tabs in the side rail (Reading list, Daily log, Plants, Kit gallery): what a personal tab is built from, and what an agent copies to start one. Anything you add in them is saved under personal-tabs/starter-… in your vault."
+              description="Five working example tabs in the side rail (Reading list, Daily log, Plants, Weather, Kit gallery): what a personal tab is built from, and what an agent copies to start one. Anything you add in them is saved under personal-tabs/starter-… in your vault."
               control={(
                 <Switch
                   checked={sampleTabsShown}

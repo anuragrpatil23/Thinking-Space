@@ -13,7 +13,8 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 | to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with three views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board of columns; **a Map: the things on a canvas, joined by what led to what, with an inspector beside it and a record panel to read one**; a page per thing; one side panel to add and edit; remove with Undo |
 | things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a page per thing with a month strip of its log and its journal; a row action that writes to one thing's file; set aside instead of remove; add in a dialog |
 | to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
-| a piece not in those three: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
+| data that comes from the web by itself: weather, prices, a feed, an account | `starter-weather/` | things (a folder per thing) with a one-row-a-day log, written by a sync | the sync line at the foot of the sidebar; a table of every thing's latest; a page per thing with a chart; adding by looking a name up on a site |
+| a piece not in those four: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
 
 A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other.
 
@@ -66,6 +67,16 @@ Then, in `my-tabs/recipes/`:
 | `DailyLogTabOrch.tsx` | a workspace with views and no things; a setting changed from a dialog |
 | `OverviewPageBlock.tsx` | the everyday entry on the page; a chart with its range on the section's line; a summary whose colour knows which direction is good |
 | `EntriesPageBlock.tsx` | the same numbers as a table, with remove and export |
+
+`starter-weather/`
+
+| File | Read it for |
+|---|---|
+| `weatherSyncOrch.ts` | everything a tab says to fetch by itself; a source with nothing to give, told apart from a failure |
+| `weatherBlock.ts` | reading a site's answer into rows, with a wrong shape an error and a missing number left missing; days counted where the thing is, not where the person is |
+| `WeatherTabOrch.tsx` | the sync line; a page that shows the vault and is read again when something came in |
+| `AddCityDialogBlock.tsx` | looking something up on a site from a dialog |
+| `tests/forecast.test.ts` | testing the reading of an answer without asking the site |
 
 `starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
 

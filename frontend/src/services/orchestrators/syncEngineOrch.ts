@@ -7,8 +7,8 @@
 //   - the plan: which (dataset, thing) items are due, read off the ledger
 //     its owner keeps, in the vault (syncPlanBlock; the reads and writes are passed in);
 //   - lanes: a dataset names the site it asks; items of one lane go one at a
-//     time, paced, so a site is never asked twice at once. Lanes run side by
-//     side, at most three;
+//     time, paced. The turns are the app's (syncSiteGateBlock), so a site is never
+//     asked twice at once even by two tabs, and a person's request goes first;
 //   - one item per thing at a time, so two datasets never write the same
 //     thing's files together, and a dataset that needs another's result for
 //     the same thing (options after prices) waits for it;
@@ -16,6 +16,10 @@
 //     ledger and tried again by later checks (entryDueBlock). A site that is
 //     limiting requests is given room, and after three such answers its lane
 //     waits for the next check; a sign-in problem stops its lane at once;
+//   - what is not a failure: a source out of reach (SyncAwayBlock), Stop, and no
+//     network leave the ledger as it was. A fetch that never ends is ended;
+//   - its records: one that cannot be read is never taken for an empty one, and
+//     saving adds to what another device wrote (syncStoreBlock);
 //   - progress, the list of what just happened, and Stop.
 // Nothing runs on a timer. Its owner asks for what is due when the app comes to
 // the front (useAppFrontTriggerBlock); everything else is asked for by a person.
@@ -28,6 +32,8 @@ import {
   recordFailureBlock,
   recordResultBlock,
   tallyBlock,
+  isYoursBlock,
+  mergeLedgersBlock,
   type SyncAskBlock,
   type SyncCadenceBlock,
   type SyncThingBlock,
@@ -40,20 +46,26 @@ import {
   type SyncScopeBlock,
   type SyncTallyBlock,
 } from '@/services/lego_blocks/units/syncPlanBlock'
+import { appSyncSiteGateBlock, type SyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
+import { SyncRecordUnreadableBlock, type SyncStoreBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 
 export interface SyncDatasetBlock<T extends SyncThingBlock<F>, F extends object = object> extends SyncDatasetPlanBlock<T> {
   label: string
   /** One line: what it keeps */
   about: string
-  /** The site it asks. Items of one lane go one at a time. */
+  /** The site it asks ("sec.gov"), or a name for what it uses ("library"). One item at a time, app-wide. */
   lane: string
   /** The pause after an item that asked the site */
   paceMs?: number
+  /** Give up on one item after this long (30 minutes when left out): a fetch that never ends would hold its site for good */
+  limitMs?: number
   /** Datasets that must be through for the same thing first */
   needs?: string[]
   available(): boolean
-  /** Bring one thing up to date (null for a job). Throw on failure. */
-  /** `byHand`: someone asked for it just now (it may do what needs them, like a sign-in) */
+  /**
+   * Bring one thing up to date (null for a job). Throw on failure. `byHand`: someone asked for it
+   * just now (it may do what needs them, like a sign-in). `signal` ends when the item should.
+   */
   sync(thing: T | null, ctx: { root: string; signal: AbortSignal; byHand: boolean }): Promise<SyncResultBlock<F>>
   /** The dataset has nothing more waiting: write whatever it batched */
   flush?(root: string): Promise<void>
@@ -74,6 +86,12 @@ export class SyncNotCoveredBlock extends Error {}
  * the item is not tried again on its own: only once you ask, after signing in.
  */
 export class SyncNeedsYouBlock extends Error {}
+
+/**
+ * Thrown when the source cannot be reached from here just now (a home server while away, a
+ * cluster without its VPN). Nobody's failure: nothing is recorded, the lane waits for the next check.
+ */
+export class SyncAwayBlock extends Error {}
 
 /** Everything sync covers; `yours` is the ids known to be in the person's lists. */
 export type SyncRosterBlock<T extends SyncThingBlock> = (root: string, yours: Set<string>) => Promise<T[]>
@@ -133,8 +151,14 @@ export interface SyncSnapshotBlock {
   working: Array<{ dataset: string; id: string }>
   /** What just happened, newest first */
   recent: SyncEventBlock[]
-  /** Lanes that stopped early in the last run, and why */
+  /** Lanes that stopped early in the last run, and records that cannot be read, and why */
   notices: string[]
+  /** Sources that could not be reached in the last run (SyncAwayBlock), in their own words */
+  away: string[]
+  /** Why nothing can be synced at all (the list of things cannot be read), or null */
+  problem: string | null
+  /** What things are called, for those whose id is not their name */
+  names: Record<string, string>
 }
 
 export interface SyncEngineDepsBlock<T extends SyncThingBlock<F>, F extends object = object> {
@@ -145,22 +169,24 @@ export interface SyncEngineDepsBlock<T extends SyncThingBlock<F>, F extends obje
   /** The things to keep up to date, `yours` being the ids known to be in the person's lists; setRoster replaces it */
   roster: SyncRosterBlock<T>
   now(): Date
-  /** Resolves after `ms`; 0 still lets the app breathe between items */
-  sleep(ms: number): Promise<void>
+  /** The folder the records are for; null when there is none (nothing is synced then) */
   root(): Promise<string | null>
-  readLedger(root: string, dataset: string): Promise<SyncLedgerBlock>
-  writeLedger(root: string, dataset: string, ledger: SyncLedgerBlock): Promise<void>
-  readFacts(root: string): Promise<Record<string, F>>
-  writeFacts(root: string, facts: Record<string, F>): Promise<void>
-  readYours(root: string): Promise<string[]>
-  writeYours(root: string, ids: string[]): Promise<void>
+  store: SyncStoreBlock<F>
+  /** For an owner whose list has the person's own things and others: which are theirs, as their page last said */
+  readYours?(root: string): Promise<string[]>
+  writeYours?(root: string, ids: string[]): Promise<void>
   /** Ids that count as the person's though no page has published them */
-  tracked(root: string): Promise<string[]>
+  tracked?(root: string): Promise<string[]>
+  /** The automatic check runs at most this often (ten minutes) */
+  checkEveryMs?: number
+  /** Whether there is a network at all; without one the automatic check waits */
+  online?(): boolean
+  /** The app's turns at each site, unless a test brings its own */
+  gate?: SyncSiteGateBlock
   /** Named while a run is on, so a main-thread stall is put down to it */
   activity?(label: string): { end(): void }
 }
 
-const MAX_LANES = 3
 const AUTO_EVERY_MS = 10 * 60 * 1000
 const LEDGER_WRITE_EVERY_MS = 20_000
 const RECENT_KEPT = 120
@@ -168,17 +194,49 @@ const FAILURES_SHOWN = 40
 const TRIES_PER_RUN = 2
 const LIMIT_STRIKES = 3
 const LIMIT_COOL_MS = 20_000
+const ITEM_LIMIT_MS = 30 * 60 * 1000
+/** How long an item that was stopped may take to let go */
+const STOP_GRACE_MS = 10_000
 const LIMITED = /\b429\b|too many requests|rate.?limit|limiting requests/i
 
-const EMPTY: SyncSnapshotBlock = { ready: false, canSync: false, things: { yours: 0, everyone: 0 }, datasets: [], run: null, left: { yours: 0, others: 0 }, working: [], recent: [], notices: [] }
+const EMPTY: SyncSnapshotBlock = { ready: false, canSync: false, things: { yours: 0, everyone: 0 }, datasets: [], run: null, left: { yours: 0, others: 0 }, working: [], recent: [], notices: [], away: [], problem: null, names: {} }
 
 const errorTextBlock = (err: unknown) =>
   (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+
+/** `work`, or an error once it has been stopped for a while or has gone on too long. */
+async function endedBlock<R>(work: (signal: AbortSignal) => Promise<R>, run: AbortSignal, limitMs: number): Promise<R> {
+  const item = new AbortController()
+  const timers: Array<ReturnType<typeof setTimeout>> = []
+  let stop = () => {}
+  const end = new Promise<never>((_resolve, reject) => {
+    stop = () => {
+      item.abort()
+      timers.push(setTimeout(() => reject(new Error('Stopped')), STOP_GRACE_MS))
+    }
+    if (run.aborted) stop()
+    else run.addEventListener('abort', stop, { once: true })
+    if (Number.isFinite(limitMs)) {
+      timers.push(setTimeout(() => {
+        reject(new Error('It took too long and was ended'))
+        item.abort()
+      }, limitMs))
+    }
+  })
+  try {
+    return await Promise.race([work(item.signal), end])
+  } finally {
+    run.removeEventListener('abort', stop)
+    for (const t of timers) clearTimeout(t)
+  }
+}
 
 type QueuedBlock = SyncItemBlock & { byHand: boolean; again: boolean }
 
 export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends object = object>(deps: SyncEngineDepsBlock<T, F>) {
   const datasets = new Map<string, SyncDatasetBlock<T, F>>()
+  const gate = deps.gate ?? appSyncSiteGateBlock
+  const { store } = deps
   let roster = deps.roster
 
   // -- What is known -----------------------------------------------------------
@@ -193,23 +251,60 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
   let loading: Promise<void> | null = null
   let ready = false
 
-  async function loadBlock(): Promise<void> {
-    root = (await deps.root())?.replace(/\/+$/, '') || null
-    if (!root) {
-      things = []
-      byId = new Map()
-      ready = true
-      return touch()
+  /** Why the list of things could not be read */
+  let problem: string | null = null
+  /** Datasets whose record is there and cannot be read: not fetched until it can, or you say so */
+  const unreadable = new Map<string, string>()
+
+  async function readLedgerBlock(at: string, id: string): Promise<void> {
+    try {
+      ledgers[id] = await store.readLedger(at, id)
+      unreadable.delete(id)
+    } catch (err) {
+      unreadable.set(id, errorTextBlock(err))
     }
-    const at = root
-    const [published, tracked, known] = await Promise.all([deps.readYours(at), deps.tracked(at), deps.readFacts(at)])
-    if (!factsUnsaved) facts = known
-    things = (await roster(at, new Set([...published, ...tracked]))).map(c => (facts[c.id] ? { ...c, facts: { ...facts[c.id], ...c.facts } } : c))
-    byId = new Map(things.map(c => [c.id, c]))
-    // A ledger with unsaved entries is newer than its file
-    await Promise.all([...datasets.keys()].filter(id => !unsaved.has(id)).map(async (id) => { ledgers[id] = await deps.readLedger(at, id) }))
-    ready = true
-    touch()
+  }
+
+  async function loadBlock(): Promise<void> {
+    try {
+      const at = (await deps.root())?.replace(/\/+$/, '') || null
+      if (!at) {
+        root = null
+        things = []
+        byId = new Map()
+      } else {
+        const moved = root !== null && root !== at
+        const [published, tracked, known] = await Promise.all([
+          deps.readYours?.(at) ?? [],
+          deps.tracked?.(at) ?? [],
+          // What was learned about things only saves asking again; without it they are asked
+          store.readFacts(at).catch((): Record<string, F> => ({})),
+        ])
+        const nextFacts = factsUnsaved && !moved ? facts : known
+        const list = (await roster(at, new Set([...published, ...tracked]))).map(c => (nextFacts[c.id] ? { ...c, facts: { ...nextFacts[c.id], ...c.facts } } : c))
+        // Only now: a list that could not be read must not leave half a state that looks like nothing was ever fetched
+        if (moved) {
+          // Another vault: what was not saved belongs to the last one
+          for (const id of Object.keys(ledgers)) delete ledgers[id]
+          unsaved.clear()
+          factsUnsaved = false
+          recent = []
+        }
+        facts = nextFacts
+        // A ledger with unsaved entries is newer than its file
+        await Promise.all([...datasets.keys()].filter(id => !unsaved.has(id)).map(id => readLedgerBlock(at, id)))
+        root = at
+        things = list
+        byId = new Map(list.map(c => [c.id, c]))
+      }
+      problem = null
+      ready = true
+    } catch (err) {
+      problem = errorTextBlock(err)
+      throw err
+    } finally {
+      touch()
+    }
   }
   const loadedBlock = () => (loading ??= loadBlock().catch(() => { loading = null }))
   /** Read the vault again (another device may have synced); never under a run. */
@@ -217,14 +312,25 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
 
   async function writeLedgersBlock(): Promise<void> {
     if (!root) return
+    const at = root
     lastLedgerWrite = deps.now().getTime()
     if (factsUnsaved) {
       factsUnsaved = false
-      await deps.writeFacts(root, facts).catch(() => { factsUnsaved = true })
+      await store.writeFacts(at, facts).catch(() => { factsUnsaved = true })
     }
     const ids = [...unsaved]
     unsaved.clear()
-    await Promise.all(ids.map(id => deps.writeLedger(root!, id, ledgers[id] ?? {}).catch(() => { unsaved.add(id) })))
+    await Promise.all(ids.map(async (id) => {
+      try {
+        const saved = await store.writeLedger(at, id, ledgers[id] ?? {})
+        // With what another device wrote meanwhile, and what came in here during the save
+        ledgers[id] = mergeLedgersBlock(saved, ledgers[id] ?? {})
+        unreadable.delete(id)
+      } catch (err) {
+        unsaved.add(id)
+        if (err instanceof SyncRecordUnreadableBlock) unreadable.set(id, errorTextBlock(err))
+      }
+    }))
   }
 
   // -- The run -------------------------------------------------------------------
@@ -240,10 +346,12 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
   /** Items that failed or were put off in this run: what needs them is put off too */
   const unmet = new Set<string>()
   const parked = new Map<string, string>()
-  const strikes = new Map<string, number>()
+  const away = new Map<string, string>()
   let run: (SyncRunBlock & { everyone: boolean }) | null = null
   let recent: SyncEventBlock[] = []
   let stopping = false
+  /** The list of things changed while a run was on: read it again after */
+  let wantsRefresh = false
   let abort = new AbortController()
   let activity: { end(): void } | null = null
   let lastAuto = 0
@@ -282,12 +390,14 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
     touch()
   }
 
-  function parkBlock(lane: string, why: string): void {
-    parked.set(lane, why)
+  function parkBlock(lane: string, why: string, reasons = parked): void {
+    reasons.set(lane, why)
     const [gone, kept] = [queue.filter(i => datasets.get(i.dataset)?.lane === lane), queue.filter(i => datasets.get(i.dataset)?.lane !== lane)]
     queue = kept
     for (const item of gone) finishBlock(item, 'postponed', undefined, true)
   }
+
+  const closedBlock = (lane: string) => parked.has(lane) || away.has(lane)
 
   /** The lane's next item that can start now; items whose need fell through are put off on the way. */
   function pickBlock(lane: string): QueuedBlock | null {
@@ -325,7 +435,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
       if (item.id) busy.add(item.id)
       touch()
       try {
-        const result: SyncResultBlock<F> = await dataset.sync(thing, { root: root!, signal: abort.signal, byHand: item.byHand })
+        const result: SyncResultBlock<F> = await endedBlock(signal => dataset.sync(thing, { root: root!, signal, byHand: item.byHand }), abort.signal, dataset.limitMs ?? ITEM_LIMIT_MS)
           .catch((err: unknown) => {
             // Nothing there for this thing: not a failure
             if (err instanceof SyncNotCoveredBlock) return { outcome: 'not-covered' as const, detail: errorTextBlock(err) }
@@ -338,7 +448,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         }
         ledgers[dataset.id] = { ...ledgers[dataset.id], [item.id]: recordResultBlock(result, deps.now().toISOString(), dataset.version) }
         unsaved.add(dataset.id)
-        strikes.delete(lane)
+        gate.answered(lane)
         if (result.outcome !== 'current') pause = dataset.paceMs ?? 0
         working.delete(lane)
         busy.delete(item.id)
@@ -346,6 +456,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         if (result.outcome === 'fetched') for (const l of savedListeners) l(item.id, dataset.id)
       } catch (err) {
         const message = errorTextBlock(err)
+        const isAway = err instanceof SyncAwayBlock
         const needsYou = err instanceof SyncNeedsYouBlock
         const laneStop = needsYou || err instanceof SyncLaneStopBlock
         const tried = (tries.get(item.key) ?? 0) + 1
@@ -353,7 +464,10 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         working.delete(lane)
         busy.delete(item.id)
         pause = dataset.paceMs ?? 0
-        if (!laneStop && !stopping && tried < TRIES_PER_RUN) {
+        if (isAway || (stopping && abort.signal.aborted)) {
+          // Out of reach, or stopped by hand: nothing was learned, so nothing is written down
+          finishBlock(item, 'postponed', undefined, true)
+        } else if (!laneStop && tried < TRIES_PER_RUN) {
           // Once more, after everything else
           queue.push({ ...item, again: true })
           logBlock(item, 'retrying', message)
@@ -363,11 +477,12 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
           unsaved.add(dataset.id)
           finishBlock(item, 'failed', message)
         }
-        if (laneStop) {
+        if (isAway) {
+          parkBlock(lane, message, away)
+        } else if (laneStop) {
           parkBlock(lane, message)
         } else if (LIMITED.test(message)) {
-          const n = (strikes.get(lane) ?? 0) + 1
-          strikes.set(lane, n)
+          const n = gate.limited(lane)
           if (n >= LIMIT_STRIKES) parkBlock(lane, `${dataset.label}: the site is limiting requests. The rest waits for the next check.`)
           else pause = LIMIT_COOL_MS * n
         }
@@ -379,16 +494,29 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
     return stopping ? 0 : pause
   }
 
+  const waitsAtBlock = (lane: string) => queue.some(i => datasets.get(i.dataset)?.lane === lane)
+
   async function runLaneBlock(lane: string): Promise<void> {
     lanesOn.add(lane)
+    const { signal } = abort
+    const urgent = () => queue.some(i => i.byHand && datasets.get(i.dataset)?.lane === lane)
     let worked = false
     try {
-      for (let item = pickBlock(lane); item; item = pickBlock(lane)) {
+      while (waitsAtBlock(lane) && await gate.enter(lane, { urgent, signal })) {
+        const item = pickBlock(lane)
+        if (!item) {
+          gate.leave(lane)
+          break
+        }
         worked = true
-        const pause = await workBlock(item, lane)
+        let pause = 0
+        try {
+          pause = await workBlock(item, lane)
+        } finally {
+          gate.leave(lane, pause)
+        }
         // Finishing may have freed a thing or a need another lane was waiting on
         kickBlock()
-        await deps.sleep(pause)
       }
     } finally {
       lanesOn.delete(lane)
@@ -398,10 +526,8 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
   }
 
   function kickBlock(): void {
-    for (const item of queue) {
-      if (lanesOn.size >= MAX_LANES) return
-      const lane = datasets.get(item.dataset)?.lane
-      if (lane && !lanesOn.has(lane) && !parked.has(lane)) void runLaneBlock(lane)
+    for (const lane of new Set(queue.map(i => datasets.get(i.dataset)?.lane))) {
+      if (lane && !lanesOn.has(lane) && !closedBlock(lane)) void runLaneBlock(lane)
     }
     if (lanesOn.size === 0) void settleBlock()
   }
@@ -427,31 +553,48 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
     stopping = false
     tries.clear()
     unmet.clear()
-    strikes.clear()
     pending.clear()
     left.clear()
     activity?.end()
     activity = null
     touch()
     for (const l of drainedListeners) l(done)
+    if (wantsRefresh) {
+      wantsRefresh = false
+      void changedBlock()
+    }
   }
 
   async function requestBlock(ask: SyncAskBlock, reason: 'auto' | 'user'): Promise<Record<string, SyncItemStateBlock>> {
     await loadedBlock()
     if (!root || stopping) return {}
-    const items = planBlock([...datasets.values()].filter(d => d.available()), things, ledgers, ask, deps.now(), deps.dayStart)
+    // A record that cannot be read says nothing about what is due. Running that one dataset by hand starts it again.
+    if (reason === 'user' && ask.mode === 'force') {
+      for (const id of (ask.datasets ?? []).filter(d => unreadable.has(d))) {
+        try {
+          ledgers[id] = await store.startAgain(root, id)
+          unreadable.delete(id)
+        } catch (err) {
+          unreadable.set(id, errorTextBlock(err))
+        }
+      }
+      touch()
+    }
+    const items = planBlock([...datasets.values()].filter(d => d.available() && !unreadable.has(d.id)), things, ledgers, ask, deps.now(), deps.dayStart)
     if (items.length === 0) return {}
     if (!run) {
       run = { reason, startedAt: deps.now().toISOString(), total: 0, done: 0, failed: 0, everyone: false }
       abort = new AbortController()
       parked.clear()
+      away.clear()
       activity = deps.activity?.(deps.label) ?? null
     }
     if (reason === 'user') {
       // Asked for by hand: a lane that stopped earlier gets another go
       run.reason = 'user'
+      for (const lane of parked.keys()) gate.answered(lane)
       parked.clear()
-      strikes.clear()
+      away.clear()
     }
     if (items.some(i => !i.yours)) run.everyone = true
     for (const item of items) {
@@ -472,6 +615,24 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
     return result
   }
 
+  /**
+   * The things to keep up to date are not what they were (one was added): take them in and fetch
+   * what is due for the new ones. Only those: a tab says "changed" for every file it writes, a
+   * fetch's own included, and what was just put off (a source out of reach, a Stop) must stay so.
+   */
+  async function changedBlock(): Promise<void> {
+    if (run) {
+      wantsRefresh = true
+      return
+    }
+    await loadedBlock()
+    const before = root
+    const known = byId
+    await refreshBlock()
+    const added = things.filter(t => root !== before || !known.has(t.id)).map(t => t.id)
+    if (added.length > 0 && deps.online?.() !== false) void requestBlock({ scope: 'everyone', mode: 'due', ids: added }, 'auto')
+  }
+
   // -- What the panel reads --------------------------------------------------------
   let snapshot = EMPTY
   let stale = true
@@ -481,12 +642,12 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
   function rebuildBlock(): void {
     stale = false
     const now = deps.now()
-    const yours = things.filter(c => c.yours)
+    const yours = things.filter(isYoursBlock)
     const views = [...datasets.values()].sort((a, b) => a.order - b.order).map((d): SyncDatasetViewBlock => {
       const ledger = ledgers[d.id]
       const failures = Object.entries(ledger ?? {})
         .filter(([id, entry]) => entryFailingBlock(entry) && (d.job ? id === '' : Boolean(byId.get(id) && d.covers(byId.get(id)!))))
-        .map(([id, entry]) => ({ id, error: entry.error ?? 'failed', at: entry.failedAt!, yours: byId.get(id)?.yours ?? false }))
+        .map(([id, entry]) => ({ id, error: entry.error ?? 'failed', at: entry.failedAt!, yours: byId.has(id) && isYoursBlock(byId.get(id)!) }))
         .sort((a, b) => Number(b.yours) - Number(a.yours) || a.id.localeCompare(b.id))
       const on = [...working.values()].find(i => i.dataset === d.id)
       const cells = d.job ? [] : yours.filter(c => !c.uncounted && d.covers(c)).map((c) => {
@@ -523,7 +684,13 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
       left: { yours: leftYours.size, others: leftOthers.size },
       working: [...working.values()].map(i => ({ dataset: i.dataset, id: i.id })),
       recent,
-      notices: [...parked.values()],
+      notices: [
+        ...parked.values(),
+        ...[...unreadable].map(([id, why]) => `${datasets.get(id)?.label ?? id}: its record cannot be read, so it is not fetched on its own. ${why}. Fetch it yourself to start a new record; the old one is kept.`),
+      ],
+      away: [...away.values()],
+      problem,
+      names: Object.fromEntries(things.filter(c => c.label).map(c => [c.id, c.label!])),
     }
   }
 
@@ -568,10 +735,15 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
       drainedListeners.add(listener)
       return () => { drainedListeners.delete(listener) }
     },
-    /** The automatic check: everything that is due, at most every ten minutes. */
+    /** The things changed (one was added, one removed). Under a run, taken in when it ends. */
+    changed(): Promise<void> {
+      return changedBlock()
+    },
+    /** The automatic check: everything that is due, at most every ten minutes (`checkEveryMs`). */
     async syncDue(): Promise<void> {
+      if (deps.online?.() === false) return
       const now = deps.now().getTime()
-      if (now - lastAuto < AUTO_EVERY_MS) return
+      if (now - lastAuto < (deps.checkEveryMs ?? AUTO_EVERY_MS)) return
       lastAuto = now
       await refreshBlock()
       void requestBlock({ scope: 'everyone', mode: 'due' }, 'auto')
@@ -602,9 +774,11 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
     /** The things in the person's lists, as the page that shows them sees them; kept in the vault for every device. */
     async publishYours(ids: string[]): Promise<void> {
       await loadedBlock()
-      if (!root || ids.length === 0) return
+      if (!root || ids.length === 0 || !deps.readYours || !deps.writeYours) return
       const next = [...new Set(ids)].sort()
-      const before = [...(await deps.readYours(root))].sort()
+      const saved = await deps.readYours(root).catch(() => null)
+      if (!saved) return // unreadable just now: not a reason to write over it
+      const before = [...saved].sort()
       if (before.join(',') === next.join(',')) return
       await deps.writeYours(root, next)
       await refreshBlock()

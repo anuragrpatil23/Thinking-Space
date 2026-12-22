@@ -10,7 +10,7 @@ A tab imports from `@/components/kit`, `react`, `lucide-react` (icons) and its o
 
 **Before building anything, find it here.** If it is here, use it. If it is not, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
-The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the four starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, run the dev server: the five starter tabs each have an icon in the side rail ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in `frontend/src/components/kit/index.ts`.
 
 ## Find a piece by what you need
 
@@ -22,7 +22,8 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | put the page's answer in a few numbers beside it | `SummaryPanelBlock` in the page's `aside` |
 | divide a page into parts | `TabSectionBlock` |
 | put anything on a white panel | `WorkspacePanelBlock` |
-| say how fresh fetched data is, and fetch it again | `SyncLineBlock` in `sidebarFooter`, opening a `SyncPanelBlock` ([Data the tab fetches](#data-the-tab-fetches-by-itself)) |
+| fetch something from the web by itself, on a schedule, and keep it (prices, a feed, weather, an account; background sync, auto-refresh, polling) | `defineTabSyncOrch` ([Data the tab fetches](#data-the-tab-fetches-by-itself)) |
+| say how fresh fetched data is, and fetch it again | `TabSyncLineBlock` in `sidebarFooter` |
 | show when things happened, month by month | `MonthStripBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show things to compare across columns | `DataTableBlock` |
@@ -273,6 +274,8 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useTabLogBlock` | The log on screen: `{ status, rows, unreadable, error, append, update, remove, reload }` (a `UseTabLogBlock`). Rows are `TabLogRowBlock`s, oldest first. |
 | `loadTabLogRowsOrch` | A log's rows outside a hook, for reading one figure from each of many things' logs. |
 | `appendTabLogRowOrch` | Adds a row outside a hook (a row action that logs to one thing's file). Show your own notice. |
+| `appendTabLogRowsOrch` | Many rows in one write: what a fetch brought back. With a `key`, rows already there are replaced. |
+| `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
@@ -358,8 +361,47 @@ working (which view, a filter) stay in the tab. The Daily log starter has one.
 
 ## Data the tab fetches by itself
 
-F9's sync line and sheet, for any tab that fetches on its own (prices, a feed, an account). The tab
-keeps the fetching and its records; these only show where things stand.
+For a tab whose data comes from somewhere else. The tab says what it keeps up to date, which site it
+asks, how often, and how to save one answer. Everything else comes with it: what is due, one request
+at a time to a site (whichever tab asks), trying again, Stop, records in the vault so a second device
+does not fetch the same thing, the line and the sheet, and the switch in Settings.
+
+```ts
+// weatherSyncOrch.ts, a file of its own: the app loads it without the tab's pages
+const weatherSync = defineTabSyncOrch<City>({
+  tab: 'weather',
+  words: { things: ['city', 'cities'] },
+  things: () => loadTabThingsOrch(cities),
+  data: [{
+    id: 'forecast', label: 'Forecast', about: 'Seven days ahead', site: 'api.open-meteo.com', every: 'six-hours',
+    async update(city) {
+      const rows = forecastRows(await fetchTabWebJsonOrch(forecastUrl(city)))
+      await appendTabLogRowsOrch(daysOf(city.id), rows)
+      return `${rows.length} days`
+    },
+  }],
+})
+export default weatherSync
+```
+
+Then `sync: () => import('./…SyncOrch')` in `tab.tsx`, and
+`sidebarFooter={<TabSyncLineBlock sync={weatherSync} />}` on the workspace. `starter-weather` is this, working.
+
+**Show what is in the vault, never what `update` returned.** The tab then opens at once, works
+offline, and shows what another device fetched.
+
+| Piece | What it does |
+|---|---|
+| `defineTabSyncOrch` | Declares the sync (`TabSyncDefinitionBlock`) and gives a `TabSyncBlock`. `things` is read again before each check. `keep: 'this-device'` keeps the records off the vault, for what is only true on this computer. `words.lists` splits the person's own things from others only watched (`yours: false` on a thing). |
+| `TabSyncEachBlock` | One kind of `data`, fetched for each thing: `id` (names its record's file: do not change it later), `label`, `about`, `site`, `every` (`'daily'`, `'six-hours'`, `'weekly'`, `'monthly'`, `{ minutes: 30 }`, `'on-demand'`), `update(thing, ctx)`. When needed: `covers` (which things it is for), `needs` (kinds that must be in first), `paceMs`, `limitMs` (five minutes), `version` (raise it when what is saved changes shape), `anywhere: true` (the site lets web pages read it, so it works outside the desktop app). |
+| `TabSyncJobBlock` | The same with `job: true`: fetched once, for no thing (a feed, an account). `update(ctx)`. |
+| `TabSyncFetchBlock` | What `update` is told: `signal`, which ends on Stop or when it takes too long, and `byHand`, true when the person asked just now. |
+| `TabSyncAnswerBlock` | What `update` gives back: nothing, a few words for the sheet ("3 new days"), or `{ outcome: 'no-new' }`. A failure is thrown, in words the person can read. |
+| `SyncNotCoveredBlock`, `SyncNeedsYouBlock`, `SyncAwayBlock` | Throw these when it is not a failure: the source has nothing for this thing (asked again in a month); it needs the person, as a sign-in does (not tried again until they ask); the source is out of reach from here just now (nothing is recorded). |
+| `TabSyncLineBlock` | The sidebar's last line and its sheet, filled in from the sync. `extraTabs` adds tabs of your own to the sheet. While it is on screen the sync keeps going, and a thing added in the tab is fetched at once. |
+| `useTabSyncBlock` | The sync's state, live, where a page itself needs it (when a kind of data last came in). |
+
+The two pieces the line is made of, for something that is not a sync:
 
 | Piece | What it does |
 |---|---|

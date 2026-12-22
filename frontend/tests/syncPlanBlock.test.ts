@@ -24,8 +24,8 @@ const now = new Date('2026-11-10T22:30:00Z')
 const co = (id: string, yours: boolean, uncounted = false): SyncThingBlock => ({ id, yours, uncounted })
 const companies = [co('ZM', false), co('NVDA', true), co('AAPL', true), co('SPY', true, true)]
 const prices: SyncDatasetPlanBlock = { id: 'prices', cadence: 'daily', order: 10, covers: () => true }
-const quotes: SyncDatasetPlanBlock = { id: 'live-quote', cadence: 'on-demand', order: 5, covers: c => c.yours }
-const calls: SyncDatasetPlanBlock = { id: 'calls', cadence: 'daily', order: 60, covers: c => c.yours && !c.uncounted }
+const quotes: SyncDatasetPlanBlock = { id: 'live-quote', cadence: 'on-demand', order: 5, covers: c => c.yours === true }
+const calls: SyncDatasetPlanBlock = { id: 'calls', cadence: 'daily', order: 60, covers: c => c.yours === true && !c.uncounted }
 const job: SyncDatasetPlanBlock = { id: 'back-issues', cadence: 'daily', order: 95, job: true, covers: () => false }
 
 describe('when an item is due', () => {

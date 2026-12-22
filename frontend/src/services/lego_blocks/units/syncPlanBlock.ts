@@ -14,6 +14,8 @@ export type SyncCadenceBlock =
   | 'six-hours'
   | 'weekly'
   | 'monthly'
+  /** So many minutes after it last came in: something that must stay close to now */
+  | { minutes: number }
   /** Never on its own: only when asked */
   | 'on-demand'
 
@@ -32,6 +34,7 @@ export const localDayStartBlock: SyncDayStartBlock = now => new Date(now.getFull
 /** Whether data with this cadence, last synced at `lastAt` (ms), is due at `now`. */
 export function cadenceDueBlock(cadence: SyncCadenceBlock, lastAt: number, now: Date, dayStart: SyncDayStartBlock): boolean {
   if (cadence === 'on-demand') return false
+  if (typeof cadence === 'object') return now.getTime() - lastAt >= cadence.minutes * 60_000
   if (cadence === 'six-hours') return now.getTime() - lastAt > 6 * 60 * 60 * 1000
   if (cadence === 'weekly') return now.getTime() - lastAt > 7 * SYNC_DAY_MS_BLOCK
   if (cadence === 'monthly') return now.getTime() - lastAt > 30 * SYNC_DAY_MS_BLOCK
@@ -76,17 +79,52 @@ export interface SyncEntryBlock {
 /** One dataset's ledger: id -> entry. A job (no thing) is filed under ''. */
 export type SyncLedgerBlock = Record<string, SyncEntryBlock>
 
+/** When an entry last heard anything, good or bad (ms). */
+const entryTimeBlock = (entry: SyncEntryBlock): number =>
+  Math.max(...[entry.okAt, entry.failedAt].map(at => (at ? Date.parse(at) || 0 : 0)))
+
+/**
+ * Two records of one item (two devices, or memory and disk) as one: the later word stands, and
+ * the last sync that worked is never forgotten because the other device had only a failure to tell.
+ */
+export function mergeEntriesBlock(a: SyncEntryBlock, b: SyncEntryBlock): SyncEntryBlock {
+  const [later, earlier] = entryTimeBlock(b) > entryTimeBlock(a) ? [b, a] : [a, b]
+  if (!earlier.okAt || (later.okAt && later.okAt >= earlier.okAt)) return later
+  const { okAt: _o, outcome: _u, detail: _d, version: _v, ...failure } = later
+  return {
+    okAt: earlier.okAt,
+    ...(earlier.outcome ? { outcome: earlier.outcome } : {}),
+    ...(earlier.detail ? { detail: earlier.detail } : {}),
+    ...(earlier.version ? { version: earlier.version } : {}),
+    ...failure,
+  }
+}
+
+export function mergeLedgersBlock(a: SyncLedgerBlock, b: SyncLedgerBlock): SyncLedgerBlock {
+  const all = { ...a }
+  for (const [id, entry] of Object.entries(b)) all[id] = all[id] ? mergeEntriesBlock(all[id], entry) : entry
+  return all
+}
+
 /** One thing a tab keeps data about: a company, a city, a feed. */
 export interface SyncThingBlock<F extends object = object> {
   /** Its name in the ledger ("NVDA"); never '' (that is a job's) */
   id: string
-  /** In the person's own lists, not only watched */
-  yours: boolean
+  /** What people call it, when its id is not that */
+  label?: string
+  /**
+   * False for a thing that is only watched, beside the person's own (the rest of a market beside
+   * the companies they hold). Leave it out when there is one list: everything is theirs.
+   */
+  yours?: boolean
   /** Synced like the rest, but not counted or shown among them (a market line beside companies) */
   uncounted?: boolean
   /** What syncs have learned about it (SyncResultBlock.facts) */
   facts?: F
 }
+
+/** Whether a thing is one of the person's own. */
+export const isYoursBlock = (thing: SyncThingBlock): boolean => thing.yours !== false
 
 /** What the planner needs to know of a dataset. */
 export interface SyncDatasetPlanBlock<T extends SyncThingBlock = SyncThingBlock> {
@@ -101,6 +139,8 @@ export interface SyncDatasetPlanBlock<T extends SyncThingBlock = SyncThingBlock>
    * and Sync now always runs it, whatever its cadence, so what just changed shows.
    */
   mine?: boolean
+  /** A job that is simply one of the person's own kinds of data, taken in its order among them (a tab with one list) */
+  yours?: boolean
   /**
    * Raised when what the dataset writes changes (a new file, a new column): every
    * thing synced under an older version is due at the next check, whatever its
@@ -137,6 +177,7 @@ export interface SyncAskBlock {
 export const syncKeyBlock = (dataset: string, id: string) => `${dataset}|${id}`
 
 const RETRY_AFTER_MS = 30 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 const QUICK_RETRIES = 3
 const NOT_COVERED_RECHECK_MS = 30 * SYNC_DAY_MS_BLOCK
 
@@ -148,7 +189,8 @@ export function entryFailingBlock(entry: SyncEntryBlock | undefined): boolean {
 /**
  * Whether an item should run on its own now.
  * A failure is tried again after half an hour, three times; after that once per
- * day, so a source that is down is not asked all day. A thing the
+ * day, so a source that is down is not asked all day. Data that must stay close to
+ * now (`minutes`) is tried again at its own pace, and after three times once an hour. A thing the
  * source does not cover is asked again after a month.
  */
 export function entryDueBlock(entry: SyncEntryBlock | undefined, cadence: SyncCadenceBlock, now: Date, dayStart: SyncDayStartBlock, version = 0): boolean {
@@ -159,6 +201,10 @@ export function entryDueBlock(entry: SyncEntryBlock | undefined, cadence: SyncCa
   if (entryFailingBlock(entry)) {
     if (entry.waitsForYou) return false
     const failedAt = Date.parse(entry.failedAt!)
+    if (typeof cadence === 'object') {
+      const own = cadence.minutes * 60_000
+      return now.getTime() - failedAt >= ((entry.fails ?? 1) < QUICK_RETRIES ? Math.min(own, RETRY_AFTER_MS) : Math.max(own, HOUR_MS))
+    }
     if ((entry.fails ?? 1) < QUICK_RETRIES) return now.getTime() - failedAt >= RETRY_AFTER_MS
     return failedAt < dayStart(now).getTime()
   }
@@ -198,18 +244,18 @@ export function planBlock<T extends SyncThingBlock>(
     const ledger = ledgers[d.id] ?? {}
     if (d.job) {
       // A job is about no thing: it comes with everyone, or when named; one about your account comes with yours too
-      const asked = ask.scope === 'everyone' || ask.datasets || d.mine
+      const asked = ask.scope === 'everyone' || ask.datasets || d.mine || d.yours
       const due = (d.mine && ask.mode === 'now') || wanted(ledger[''], d.cadence, d.version)
       if (asked && !only && due) {
-        items.push({ key: syncKeyBlock(d.id, ''), dataset: d.id, id: '', yours: Boolean(d.mine), order: d.order })
+        items.push({ key: syncKeyBlock(d.id, ''), dataset: d.id, id: '', yours: Boolean(d.mine || d.yours), order: d.order })
       }
       continue
     }
     for (const c of things) {
-      if (ask.scope === 'yours' && !c.yours) continue
+      if (ask.scope === 'yours' && !isYoursBlock(c)) continue
       if (only && !only.has(c.id)) continue
       if (!d.covers(c) || !wanted(ledger[c.id], d.cadence, d.version)) continue
-      items.push({ key: syncKeyBlock(d.id, c.id), dataset: d.id, id: c.id, yours: c.yours, order: d.order })
+      items.push({ key: syncKeyBlock(d.id, c.id), dataset: d.id, id: c.id, yours: isYoursBlock(c), order: d.order })
     }
   }
   return items

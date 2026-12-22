@@ -13,7 +13,15 @@ Both came out of the owner's F9 tab when its code moved to a private repository 
 
 - `syncPlanBlock.ts` decides, `syncEngineOrch.ts` runs. A **thing** is what is fetched for (a company, an account), a **dataset** is one kind of data about it, a **ledger** remembers when each was last asked and what came back. The plan is pure: things, ledgers, what was asked for and the time go in; a list comes out.
 - **The caller says when a day begins** (`dayStart`). For markets it is the last settled close, for most things local midnight (`localDayStartBlock`). A daily dataset is due once per such day, not every 24 hours.
-- **Lanes** run beside each other, and datasets in one lane one after another: one lane per site, so a slow or refusing site holds up only its own.
-- What came back is not only success. "Not covered" is remembered, so it is not asked again soon. A failure is tried once more at the end of the run, then written down for later checks. "Needs you" (a sign-in) stops the lane and says why.
-- It never starts itself. The page or the app coming to the front asks (`useAppFrontTriggerBlock`), as [ENERGY.md](../../contracts/ENERGY.md) requires.
-- Storage is passed in, so an owner keeps its records where its data is. It is not in the kit yet: a personal tab would first need a general store for the ledger.
+- **Lanes** are sites. The turns at a site belong to the whole app (`syncSiteGateBlock`), not to one engine: two tabs that ask the same site go one after another, at most three sites are asked at once, a site resting between answers takes nobody's place, and what a person asked for goes first.
+- What came back is not only success or failure. "Not covered" is remembered, so it is not asked again soon. "Needs you" (a sign-in) stops the lane and says why. "Away" (a source out of reach from here), Stop and no network record nothing at all: they say nothing about the thing. A failure is tried once more at the end of the run, then written down for later checks. A fetch that never ends is ended (`limitMs`), or it would hold its site for good.
+- **Records** (`syncStoreBlock`): one JSON file per dataset. A file that is there and cannot be read is never taken for an empty one: that would fetch everything again and then write over the record. It is reported, and only a person asking for that dataset starts it again, with the old text kept beside it. Saving reads the file again and adds to it, entry by entry, the later word winning, since another device may have synced meanwhile.
+- **"Changed" fetches only what is new.** A tab's data hooks say "changed" for every file written, the sync's own writes included. If that asked for everything due, a source out of reach or a Stop would start again at once, for ever.
+- It never starts itself. The app coming to the front asks (`BackgroundSyncBlock`, through `useAppFrontTriggerBlock`), as [ENERGY.md](../../contracts/ENERGY.md) requires, or a page that opens.
+
+## Who uses it, and how
+
+- **A tab** declares a sync with `defineTabSyncOrch` (`tabSyncOrch.ts`, in the kit) and gets the records, the line, the sheet and the switch. How: [KIT.md](../../personal-tabs/KIT.md#data-the-tab-fetches-by-itself).
+- **Something larger** makes its own engine with `createSyncEngineOrch`, when its things or its day are its own, and draws it with `SyncEngineLineBlock`. The owner's F9 does.
+- `syncEngineViewBlock` turns an engine's state into sentences and rows, for both. A sentence that is wrong is fixed there, once.
+- **Syncing while a tab is closed** (`BackgroundSyncBlock`): each tab with `sync` in its `tab.tsx`, and each `*.backgroundSync.ts` file in the private folder, loaded only when the app comes to the front. The switch (`backgroundSyncBlock`) is kept per device. Off, a tab still syncs while it is open.

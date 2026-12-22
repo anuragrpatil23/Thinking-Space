@@ -44,7 +44,7 @@ import {
 import CompareViewBlock from './CompareViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STARTER TAB 4 of 4: the gallery. Sample data only; nothing is saved.
+// STARTER TAB 5 of 5: the gallery. Sample data only; nothing is saved.
 //
 // Five views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline

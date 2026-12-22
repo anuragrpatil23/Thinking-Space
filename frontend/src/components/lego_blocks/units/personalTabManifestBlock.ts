@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { BackgroundSyncBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
 import { checkTabDataFoldersBlock, type TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // What a personal tab says about itself, and how the app reads those
@@ -27,6 +28,12 @@ export interface PersonalTabManifestBlock {
    * SettingsRowBlock, keeping its choices with useTabSettingsBlock. Leave it out when the tab has none.
    */
   settings?: () => Promise<{ default: ComponentType }>
+  /**
+   * `() => import('./somethingSyncOrch')`: a file whose default export is the tab's defineTabSyncOrch.
+   * The desktop app then fetches what is due even while the tab is closed, and Settings has a
+   * switch for it. Leave it out when the tab fetches nothing.
+   */
+  sync?: () => Promise<{ default: BackgroundSyncBlock }>
   /**
    * Vault folders the tab keeps files in, besides its own `personal-tabs/<id>`.
    * The kit's file functions (listTabFilesOrch, moveTabFileOrch…) work only
@@ -68,6 +75,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (typeof manifest.icon !== 'function' && typeof manifest.icon !== 'object') return 'The tab needs an icon from lucide-react.'
   if (typeof manifest.load !== 'function') return "The tab needs load: () => import('./…TabOrch')."
   if (manifest.settings !== undefined && typeof manifest.settings !== 'function') return "settings, when given, is () => import('./…SettingsOrch')."
+  if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."
   const folders = checkTabDataFoldersBlock(manifest.dataFolders)
   if (folders) return folders
   return manifest as PersonalTabManifestBlock

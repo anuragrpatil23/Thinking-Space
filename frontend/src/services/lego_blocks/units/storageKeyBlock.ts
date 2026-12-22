@@ -19,6 +19,8 @@ export const STORAGE_KEYS = {
   appShellExcalidrawExpanded: 'ltm-app-shell-excalidraw-expanded',
   appShellTabs: 'ltm-app-shell-tabs',
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
+  /** Tabs switched off from syncing while closed, on this device (backgroundSyncBlock). */
+  backgroundSyncOff: 'ltm-background-sync-off',
   sampleTabsShown: 'ltm-sample-tabs-shown',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',

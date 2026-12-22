@@ -106,7 +106,7 @@ the file instead of writing another.
 | to notice that a file changed | `services/lego_blocks/units/contentHashBlock.ts` |
 | frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
 | to read or write one line of CSV | `services/lego_blocks/units/csvLineBlock.ts` |
-| a set of things to fetch on a schedule, with a record of what was asked and came back | `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
+| a set of things to fetch on a schedule, with a record of what was asked and came back | a tab: `defineTabSyncOrch` (`services/orchestrators/tabSyncOrch.ts`); the engine under it: `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
 | a folder for a child process of the main process | `electron/src/lego_blocks/childProcessCwdBlock.ts`. Pass it to every spawn ([SECURITY.md](contracts/SECURITY.md)) |
 
 A personal tab takes its helpers from the kit, not from these paths.
