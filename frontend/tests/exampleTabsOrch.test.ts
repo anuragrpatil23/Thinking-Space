@@ -1,8 +1,11 @@
-import { readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteExampleFilesOrch, EXAMPLE_LIST_NAME_ORCH, readExampleFilesOrch, removeExampleTabOrch, tryExampleTabOrch, writeExampleFilesOrch } from '@/services/orchestrators/exampleTabsOrch'
 import { shownExampleTabsBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
+import * as askedData from '@/personal_extension/example-tabs/example-asked-for/askedBlock'
+import * as interviewsData from '@/personal_extension/example-tabs/example-interviews/interviewsBlock'
+import * as papersData from '@/personal_extension/example-tabs/example-past-papers/papersBlock'
+import type { TabFieldsBlock } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import { loadTabLogOrch, loadTabRecordsOrch, type TabCollectionBlock, type TabLogBlock } from '@/services/orchestrators/tabDataOrch'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -71,14 +74,28 @@ describe('an example tab', () => {
 })
 
 // The files each example really ships with: every note and log must be one its own tab can read.
-const root = join(__dirname, '../src/personal_extension/example-tabs')
-describe.each(readdirSync(root).filter(name => statSync(join(root, name)).isDirectory()))('the files of %s', (name) => {
+// Loaded with this file, not inside a test, where loading the kit would count against its time.
+const TABS = import.meta.glob<{ default: { id: string; example?: ExampleTabBlock; dataFolders?: Array<{ path: string }> } }>('../src/personal_extension/example-tabs/*/tab.tsx', { eager: true })
+const FILES_OF = import.meta.glob('../src/personal_extension/example-tabs/*/exampleFilesBlock.ts', { eager: true })
+const KEPT: Record<string, object> = { 'example-interviews': interviewsData, 'example-asked-for': askedData, 'example-past-papers': papersData }
+
+describe.each(Object.values(TABS).map(tab => [tab.default.id, tab.default] as const))('the files of %s', (id, tab) => {
   it('go in, are read, and come out', async () => {
-    const tab = (await import(`../src/personal_extension/example-tabs/${name}/tab.tsx`)).default as { example?: ExampleTabBlock; dataFolders?: Array<{ path: string }> }
-    expect(tab.example).toBeDefined()
+    expect(Object.keys(FILES_OF)).toHaveLength(Object.keys(TABS).length)
     expect(tab.dataFolders?.some(folder => folder.path === tab.example!.folder)).toBe(true)
     const { written } = await writeExampleFilesOrch(tab.example!, '2026-12-22')
     expect(written).toBeGreaterThan(5)
+
+    const stores = Object.values(KEPT[id]).filter((entry): entry is TabCollectionBlock<TabFieldsBlock> | TabLogBlock<TabFieldsBlock> => typeof entry === 'object' && entry !== null && ('columns' in entry || 'folder' in entry))
+    expect(stores.length).toBeGreaterThan(2)
+    for (const store of stores) {
+      const { rows, unreadable } = 'columns' in store
+        ? await loadTabLogOrch(store)
+        : await loadTabRecordsOrch(store).then(({ records, unreadable: bad }) => ({ rows: records, unreadable: bad }))
+      expect(unreadable, store.name).toEqual([])
+      expect(rows.length, store.name).toBeGreaterThan(0)
+    }
+
     const { deleted, kept } = await deleteExampleFilesOrch(tab.example!)
     expect([deleted, kept]).toEqual([written, []])
     expect(paths()).toEqual(['notes/mine.md'])
