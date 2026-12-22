@@ -19,7 +19,6 @@ const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/integrations/SettingsExplorerSectionBlock.tsx': 'Settings, being rebuilt by the settings worker',
   'src/components/lego_blocks/integrations/AiActivityRangeSummaryProviderSettingsBlock.tsx': 'Settings, being rebuilt by the settings worker',
   'src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx': 'Settings, being rebuilt by the settings worker',
-  'src/components/lego_blocks/integrations/RssDayListBlock.tsx': 'the Feed, being reworked by the feed worker',
 }
 
 function sources(dir: string): string[] {

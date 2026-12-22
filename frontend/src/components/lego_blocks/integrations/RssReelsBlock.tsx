@@ -662,7 +662,7 @@ export default function RssReelsBlock({
                       // rather than hiding keeps the grid readable as a month.
                       !hasArticles && 'text-muted-foreground/30',
                       hasArticles && !isActive && 'hover:bg-muted',
-                      isActive && 'bg-primary text-primary-foreground',
+                      isActive && 'bg-control-on font-semibold text-white',
                     )}
                   >
                     <span className={cn('leading-tight', hasArticles && !isActive && 'font-semibold')}>
@@ -672,7 +672,7 @@ export default function RssReelsBlock({
                         the number that moves, so it carries the emphasis. */}
                     <span className={cn(
                       'text-nano leading-tight',
-                      isActive ? 'text-primary-foreground/80' : 'text-muted-foreground/70',
+                      isActive ? 'text-white/80' : 'text-muted-foreground/70',
                     )}>
                       {hasArticles ? `${cell.unread}/${cell.total}` : '\u00A0'}
                     </span>

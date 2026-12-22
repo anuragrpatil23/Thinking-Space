@@ -673,7 +673,7 @@ function TimelineCard({
             aria-label={selected ? 'Deselect article' : 'Select article'}
             className={cn(
               'ltm-touch-target grid h-8 w-8 place-items-center rounded-full border transition-colors',
-              selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-transparent',
+              selected ? 'border-control-on bg-control-on text-white' : 'border-border text-transparent',
             )}
           >
             <Check className="h-3.5 w-3.5" />

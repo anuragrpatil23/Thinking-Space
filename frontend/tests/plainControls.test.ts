@@ -42,8 +42,6 @@ const MOVING: Record<string, string> = {
   'src/components/lego_blocks/integrations/SettingsWebSectionBlock.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/components/orchestrators/AiSettingsOrch.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
   'src/personal_extension/thinkingspace-personal/siResearchSettings.tsx': 'Settings screens, being rebuilt by the settings worker (2026-12-22)',
-  'src/components/lego_blocks/integrations/RssDayListBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
-  'src/personal_extension/thinkingspace-personal/components/lego_blocks/integrations/FeedDropsViewBlock.tsx': 'the Feed, being reworked by the feed worker (2026-12-22)',
 }
 
 function tsxFiles(dir: string): string[] {
