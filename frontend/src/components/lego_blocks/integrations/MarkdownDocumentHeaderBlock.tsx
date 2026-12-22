@@ -1,5 +1,6 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { X, FileText, Pencil, BookOpenText, Maximize2, ListTree } from 'lucide-react'
+import { X, FileText, BookOpenText, ListTree } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
@@ -9,9 +10,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
@@ -34,6 +37,7 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta,
   handleSave,
   headerMenuEntries,
+  pacerScrollRef,
   headerPeek,
   headerRenameInputRef,
   hideTopBarInView,
@@ -88,6 +92,8 @@ export default function MarkdownDocumentHeaderBlock({
   frontmatterMeta: MarkdownFrontmatterMetaState
   handleSave: (trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>
   headerMenuEntries: ContextMenuEntryBlock[]
+  /** The note's scroller, for the reading pacer. */
+  pacerScrollRef?: MutableRefObject<HTMLDivElement | null>
   headerPeek: { peeking: boolean; zoneProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; regionProps: { onMouseEnter: () => void; onMouseLeave: () => void; }; }
   headerRenameInputRef: MutableRefObject<HTMLInputElement | null>
   hideTopBarInView: boolean
@@ -191,7 +197,7 @@ export default function MarkdownDocumentHeaderBlock({
           <div className="flex w-full min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-              <input
+              <InputBlock bare
                 ref={headerRenameInputRef}
                 type="text"
                 value={filenameDraft}
@@ -214,7 +220,7 @@ export default function MarkdownDocumentHeaderBlock({
                   }
                 }}
                 disabled={renaming || saving}
-                className="h-8 min-w-0 flex-1 appearance-none border-0 bg-transparent px-0 text-sm font-medium shadow-none outline-none ring-0 focus:border-0 focus:bg-transparent focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 disabled:opacity-60"
+                className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm font-medium"
                 aria-label="File name"
               />
             ) : isEditing && canRenameInHeader ? (
@@ -280,6 +286,10 @@ export default function MarkdownDocumentHeaderBlock({
             <TooltipContent side="bottom">Metadata</TooltipContent>
           </Tooltip>}
 
+          {!isEditing && pacerScrollRef && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
+            <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
+          )}
+
           {canOpenAsNotebook && !isIosPhone && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -307,7 +317,7 @@ export default function MarkdownDocumentHeaderBlock({
                       className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                       aria-label="Edit file"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <APP_ICONS.edit className="h-4 w-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[15rem] text-center leading-snug">
@@ -324,7 +334,7 @@ export default function MarkdownDocumentHeaderBlock({
                     className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                     aria-label="Edit file"
                   >
-                    <Pencil className="h-4 w-4" />
+                    <APP_ICONS.edit className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Edit file</TooltipContent>
@@ -371,7 +381,7 @@ export default function MarkdownDocumentHeaderBlock({
                     className={cn('rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
                     aria-label="Focus canvas"
                   >
-                    <Maximize2 className="h-4 w-4" />
+                    <APP_ICONS.expand className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Focus canvas</TooltipContent>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -9,14 +9,14 @@ import {
   SETTINGS_PANE_WIDTH_BLOCK,
   SettingsGroupBlock,
   SettingsRowBlock,
-  SettingsSectionHeaderBlock,
 } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
+import { TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, type NavItem } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { cn } from '@/lib/utils'
 import {
   applyNavRailPrefsBlock,
   getNavRailPrefsBlock,
   moveNavRailItemBlock,
-  NAV_RAIL_MANAGEABLE_ITEMS_BLOCK,
   NAV_RAIL_PREFS_EVENT,
   resetNavRailPrefsBlock,
   setNavRailHomePositionBlock,
@@ -27,7 +27,13 @@ import {
 // Per-profile sidebar customization: reorder or hide the main rail icons.
 // Hidden pages stay routable and in the ⌘K palette — this only shapes the rail.
 
-export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) {
+// Every page on the rail, the person's own tabs among them. Home, Settings and the profile are the
+// app's fixed anchors.
+const itemOf = (item: NavItem) => ({ id: item.to, label: item.label })
+const TOOLS_ITEMS = [TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM].map(itemOf)
+
+export function NavRailSettingsBlock() {
+  const manageable = { primary: usePrimaryNavItemsBlock().map(itemOf), tools: TOOLS_ITEMS }
   const labelsShown = useNavRailLabelsShownBlock()
   const [prefs, setPrefs] = useState<NavRailPrefsBlock>(() => getNavRailPrefsBlock())
 
@@ -37,13 +43,8 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
     return () => window.removeEventListener(NAV_RAIL_PREFS_EVENT, listener)
   }, [])
 
-  const labelFor = useCallback((id: string, fallback: string) => {
-    if (id === '/webull' && webullLabel?.trim()) return webullLabel.trim()
-    return fallback
-  }, [webullLabel])
-
   const renderGroup = (group: 'primary' | 'tools', heading: string) => {
-    const groupItems = NAV_RAIL_MANAGEABLE_ITEMS_BLOCK.filter((item) => item.group === group)
+    const groupItems = manageable[group]
     // Display order = prefs-ordered, but including hidden items so they can be
     // toggled back on from where they'd reappear.
     const orderedVisible = applyNavRailPrefsBlock(
@@ -51,7 +52,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
       { order: prefs.order, hidden: [], homePosition: prefs.homePosition },
     ).map((entry) => entry.to)
     return (
-      <SettingsGroupBlock heading={heading}>
+      <SettingsGroupBlock heading={heading} scope="device">
         {orderedVisible.map((id, index) => {
           const item = groupItems.find((entry) => entry.id === id)
           if (!item) return null
@@ -61,7 +62,7 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
               key={id}
               label={(
                 <span className={cn('block truncate', hidden && 'text-muted-foreground line-through')}>
-                  {labelFor(id, item.label)}
+                  {item.label}
                 </span>
               )}
               control={(
@@ -106,25 +107,16 @@ export function NavRailSettingsBlock({ webullLabel }: { webullLabel?: string }) 
 
   return (
     <>
-      <SettingsSectionHeaderBlock
-        title="Navigation"
-        description={(
-          <>
-            Reorder or hide sidebar icons for this profile. Hidden pages stay reachable from quick
-            search (⌘K) — this only shapes the rail. Shortcuts ⌘1…⌘{'n'} follow the visible order.
-          </>
-        )}
-      />
-
-      <SettingsGroupBlock heading="Look">
+      <SettingsGroupBlock heading="Look" scope="device">
         <SettingsRowBlock
+          as="label"
           label="Show names under the icons"
           description="Writes each page's name under its icon in the side rail."
           control={<Switch checked={labelsShown} onCheckedChange={setNavRailLabelsShownBlock} aria-label="Show names under the icons" />}
         />
       </SettingsGroupBlock>
 
-      <SettingsGroupBlock heading="Home glyph">
+      <SettingsGroupBlock heading="Home glyph" scope="device">
         <SettingsRowBlock
           label="Home position"
           control={(

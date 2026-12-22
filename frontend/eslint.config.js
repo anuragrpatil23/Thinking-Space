@@ -46,6 +46,7 @@ export default tseslint.config(
   {
     // Checked in, but not hand-written: generated bundles and vendored code.
     ignores: [
+      '.cache/**', // what the checks write, bundled engines included
       'electron/resources/**',
       'public/tikzjax/**',
       'ios/**',

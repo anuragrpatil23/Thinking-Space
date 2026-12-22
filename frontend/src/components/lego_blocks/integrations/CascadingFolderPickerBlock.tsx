@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import {
 // walking one vault would double the filesystem calls and let the two pickers
 // disagree about what exists.
 import { fetchFolderChildrenBlock } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function parseRecents(raw: string | null): string[][] {
   if (!raw) return []
@@ -331,7 +333,7 @@ export default function CascadingFolderPicker({
             <div key={index}>
               {level.loading ? (
                 <div className="flex h-10 w-full items-center justify-center rounded-lg border border-input">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <APP_ICONS.loading className="h-4 w-4 animate-spin text-muted-foreground" />
                 </div>
               ) : (
                 <Select
@@ -369,7 +371,7 @@ export default function CascadingFolderPicker({
       <div className="space-y-1.5 border-t border-border/40 pt-3">
         <label className="text-xs text-muted-foreground">Add new folder segment</label>
         <div className="flex gap-2">
-          <input
+          <InputBlock
             value={customDraft}
             onChange={(event) => setCustomDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -379,7 +381,7 @@ export default function CascadingFolderPicker({
               }
             }}
             placeholder="new-folder or nested/a/b"
-            className="h-9 flex-1 rounded-full border border-input bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            className="h-9 flex-1 rounded-full px-3 text-xs"
           />
           <button
             type="button"

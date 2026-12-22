@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   type TimeOfDaySegmentBlock,
@@ -32,6 +32,14 @@ import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 // belonged to nobody. Same-project blocks a few minutes apart are fused first.
 
 const DAY_MIN = 24 * 60
+/** More days than this scroll inside the chart instead of growing it. */
+const SCROLL_AFTER_DAYS = 31
+/** The scrolling list's height (max-h-[28rem]), the gap between rows (space-y-1.5), and
+ *  how many rows past each edge stay drawn. */
+const SCROLL_VIEW_PX = 448
+const ROW_GAP_PX = 6
+const ROW_OVERSCAN = 40
+
 /** Plan usage's axis-tick grey, so both charts' labels read as one set. */
 const AXIS_TEXT = 'rgba(148,163,184,0.7)'
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
@@ -115,6 +123,39 @@ export default function AiActivityTimeOfDayChartBlock({
   // Long ranges compress: a 90-day view is a texture, not 90 readable rows.
   const rowH = sortedDays.length <= 14 ? 14 : sortedDays.length <= 31 ? 9 : 5
   const showEveryLabel = sortedDays.length <= 31
+  // Past a month the rows scroll inside a fixed height instead of growing the
+  // card without end (a year was ~4,000px tall). It opens at the newest day.
+  const scrolls = sortedDays.length > SCROLL_AFTER_DAYS
+  const rowsRef = useRef<HTMLDivElement>(null)
+  const newestDay = sortedDays[sortedDays.length - 1]
+  useLayoutEffect(() => {
+    const rows = rowsRef.current
+    if (!scrolls || !rows) return
+    rows.scrollTop = rows.scrollHeight
+    setScrollTop(rows.scrollTop)
+  }, [scrolls, sortedDays.length, newestDay])
+  // A long range draws only the rows in view (and a screen either side): a year
+  // was ~3,000 rows' worth of spans, all redrawn on every hover move, and heavy
+  // to carry when Home's canvas pans or zooms.
+  const pitch = rowH + ROW_GAP_PX
+  const [scrollTop, setScrollTop] = useState(0)
+  const visibleRows = useMemo(() => {
+    const all = sortedDays.map((_, i) => i)
+    if (!scrolls) return all
+    const first = Math.max(0, Math.floor(scrollTop / pitch) - ROW_OVERSCAN)
+    const last = Math.min(sortedDays.length, Math.ceil((scrollTop + SCROLL_VIEW_PX) / pitch) + ROW_OVERSCAN)
+    return all.slice(first, last)
+  }, [sortedDays, scrolls, scrollTop, pitch])
+  // Packed once per data change, not on every hover move.
+  const drawnByDay = useMemo(() => {
+    const out = new Map<string, TimeOfDaySegmentBlock[]>()
+    for (const day of sortedDays) {
+      out.set(day, [...packTimeOfDayRowBlock(segmentsByDay.get(day) ?? []).items].sort(
+        (a, b) => b.endMin - b.startMin - (a.endMin - a.startMin),
+      ))
+    }
+    return out
+  }, [sortedDays, segmentsByDay])
   const crossesMonth =
     sortedDays.length > 0 && sortedDays[0].slice(0, 7) !== sortedDays[sortedDays.length - 1].slice(0, 7)
 
@@ -180,11 +221,17 @@ export default function AiActivityTimeOfDayChartBlock({
       className="relative select-none"
       onMouseLeave={() => setHover(null)}
     >
-      <div className="space-y-1.5">
-        {sortedDays.map((day, i) => {
-          const drawn = [...packTimeOfDayRowBlock(segmentsByDay.get(day) ?? []).items].sort(
-            (a, b) => b.endMin - b.startMin - (a.endMin - a.startMin),
-          )
+      <div
+        ref={rowsRef}
+        className={cn(scrolls ? 'relative max-h-[28rem] overflow-y-auto overscroll-contain' : 'space-y-1.5')}
+        // Home's canvas pans on the wheel; this list scrolls itself.
+        data-canvas-own-scroll={scrolls ? '' : undefined}
+        onScroll={scrolls ? e => { setHover(null); setScrollTop(e.currentTarget.scrollTop) } : undefined}
+      >
+        {scrolls && <div aria-hidden style={{ height: sortedDays.length * pitch - ROW_GAP_PX }} />}
+        {visibleRows.map(i => {
+          const day = sortedDays[i]
+          const drawn = drawnByDay.get(day) ?? []
           const selected = selectedDate === day
           const isMonday = new Date(`${day}T12:00:00`).getDay() === 1
           const dayMin = totals.byDay.get(day) ?? 0
@@ -200,8 +247,10 @@ export default function AiActivityTimeOfDayChartBlock({
               }}
               className={cn(
                 'group flex w-full items-center gap-3 rounded-sm text-left',
+                scrolls && 'absolute inset-x-0',
                 selected && 'bg-foreground/[0.04]',
               )}
+              style={scrolls ? { top: i * pitch } : undefined}
             >
               <span
                 className={cn(

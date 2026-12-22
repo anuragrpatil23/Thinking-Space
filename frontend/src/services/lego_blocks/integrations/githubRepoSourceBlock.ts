@@ -1,4 +1,5 @@
 import {
+  checkGithubTokenBlock,
   createGithubRepoSourceBlock,
   parseGithubLinkedReposBlock,
   type GithubLinkedFolderRowBlock,
@@ -93,6 +94,8 @@ function localGithubSourceBlock(): GithubLinkedSourceBlock {
     async saveToken(input) {
       const token = input.trim()
       if (token.length < 20 || token.length > 400 || !/^[\w-]+$/.test(token)) throw new Error('That does not look like a GitHub token.')
+      // Kept only after GitHub accepts it; a refused one leaves the saved token as it was.
+      await checkGithubTokenBlock((url, init) => fetch(url, init), token, readRepos()[0] ?? null)
       setStorageItem(STORAGE_KEYS.githubSourceToken, token)
     },
     async clearToken() {

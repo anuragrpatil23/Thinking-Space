@@ -69,6 +69,11 @@ export function drawingPackageOfUrlBlock(url: string): { name: string; version: 
 const idOf = (p: Place) => (p.kind === 'local' ? `page/${p.path}` : `${p.name}@${p.version}/${p.path}`)
 /** Keep text from closing the <script> it is put in. Fine in JavaScript strings, which is where it happens. */
 const safeScript = (s: string) => s.replace(/<\/script/gi, (m) => `<\\/${m.slice(2)}`)
+/** The sha256 of a component's script, as hex: what `check` and `update --page` compare. */
+export async function drawingComponentShaBlock(bytes: Uint8Array): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', bytes as BufferSource)
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
 const attr = (tag: string, name: string): string | null => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? (m[1] ?? m[2] ?? m[3]) : null }
 const hasAttr = (tag: string, name: string) => new RegExp(`\\s${name}(?=[\\s=>]|$)`, 'i').test(tag)
 
@@ -170,6 +175,7 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
   // ---- walk the page's scripts in order, leaving comments alone
   const here: Place = { kind: 'local', path: '' }
   let late = '', hasModules = false
+  const components: string[] = []
   let html = await replaceAsync(o.html, /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, async (m) => {
     if (m[0].startsWith('<!--')) return m[0]
     const open = m[0].slice(0, m[0].indexOf('>')), type = (attr(open, 'type') ?? '').toLowerCase(), src = attr(open, 'src')
@@ -193,7 +199,11 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
     if (!body && isUrl(src)) { const place = placeOfUrl(src); if (place) body = (await readPlace(place))!.bytes }
     if (!body) { outside.add(src); note(`${src} is not beside the page and is not an npm link, so it stays outside.`); return m[0] }
     count(file, body.length)
-    const inline = `<script>\n${safeScript(text(body))}\n</script>`
+    // a component of the drawing kit keeps its name, its users and its fingerprint, so it can be found and swapped in the finished page
+    const component = attr(open, 'data-drawing-component')
+    const label = component ? ` data-drawing-component="${component}" data-drawing-for="${attr(open, 'data-drawing-for') ?? 'page'}" data-sha256="${await drawingComponentShaBlock(body)}"` : ''
+    if (component) components.push(component)
+    const inline = `<script${label}>\n${safeScript(text(body))}\n</script>`
     if (hasAttr(open, 'defer')) { late += inline + '\n'; return '' }
     return inline
   })
@@ -232,6 +242,8 @@ export async function packDrawingBlock(o: DrawingPackSource): Promise<DrawingPac
     html = last < 0 ? dataTag + html : html.slice(0, last) + dataTag + html.slice(last)
   }
   if (!/<html[\s>]|<!doctype/i.test(o.html)) html = wrap(html)
+  if (components.length) html = html.replace(/^(\s*<!doctype[^>]*>)?/i, (d) => `${d}\n<!-- drawing kit components: ${components.join(', ')} -->`)
+  if (components.length) note(`Components inside: ${components.join(', ')}.`)
   if (usesData) count(DATA_FILE, usesData.length)
   const whole = new TextEncoder().encode(html).length, parts = [...sizes].map(([name, bytes]) => ({ name, bytes }))
   parts.push({ name: 'the page itself', bytes: Math.max(0, whole - parts.reduce((a, p) => a + p.bytes, 0)) })

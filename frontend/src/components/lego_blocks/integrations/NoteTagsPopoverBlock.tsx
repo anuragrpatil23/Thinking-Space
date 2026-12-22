@@ -6,6 +6,7 @@ import {
   tagColorClassBlock,
 } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Tagging is typing, so this is a small popover under its trigger rather than
 // the full-surface room the mood picker gets. Deliberately not
@@ -78,7 +79,7 @@ export default function NoteTagsPopoverBlock({
         ))}
       </div>
 
-      <input
+      <InputBlock
         ref={inputRef}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -100,7 +101,7 @@ export default function NoteTagsPopoverBlock({
         }}
         placeholder="Add a tag, Enter to commit…"
         aria-label="Add a tag"
-        className="mt-2.5 h-8 w-full rounded-lg border border-input bg-background px-2.5 text-xs outline-none transition-colors focus:border-foreground/30"
+        className="mt-2.5 h-8 w-full px-2.5 text-xs"
       />
 
       {matches.length > 0 && (

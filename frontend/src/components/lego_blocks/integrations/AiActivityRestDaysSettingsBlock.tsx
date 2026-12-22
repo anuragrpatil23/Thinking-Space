@@ -31,7 +31,7 @@ export default function AiActivityRestDaysSettingsBlock() {
 
   return (
     <SettingsGroupBlock
-      heading="Claude Code reset day"
+      heading="Claude Code reset day" scope="everywhere"
       footnote="All instances of that weekday in the current month get a soft marker on AI-Activity views so you can pace against the next reset. Past months stay unchanged."
     >
       <SettingsRowBlock

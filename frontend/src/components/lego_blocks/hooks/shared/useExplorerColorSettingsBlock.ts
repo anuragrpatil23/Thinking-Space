@@ -1,6 +1,7 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { type SettingsTabId } from '@/components/orchestrators/SettingsOrch'
+import { useSettingsAutoSaveBlock } from '@/components/lego_blocks/hooks/shared/useSettingsAutoSaveBlock'
 
 function createExplorerColorRuleId(): string {
   return `explorer-color-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -28,8 +29,14 @@ export function useExplorerColorSettingsBlock({
     () => explorerFolderColorRules,
   )
   const [explorerRulesDirty, setExplorerRulesDirty] = useState(false)
+  // What this page saved last, cleaned. When it comes back as the saved rules, the
+  // draft stays as typed: "reading/" saves as "reading", and resetting the draft then
+  // would eat the slash before the next folder's name.
+  const lastSavedRef = useRef<string | null>(null)
   useEffect(() => {
-    setExplorerFolderColorRulesDraft(explorerFolderColorRules)
+    const own = lastSavedRef.current !== null && JSON.stringify(explorerFolderColorRules) === lastSavedRef.current
+    lastSavedRef.current = null
+    if (!own) setExplorerFolderColorRulesDraft(explorerFolderColorRules)
     setExplorerRulesDirty(false)
   }, [explorerFolderColorRules])
   const onAddExplorerColorRule = () => {
@@ -85,9 +92,9 @@ export function useExplorerColorSettingsBlock({
     setMessage(null)
     setError(null)
     try {
+      lastSavedRef.current = JSON.stringify(sanitized)
       await onExplorerFolderColorRulesChange(sanitized)
       setExplorerRulesDirty(false)
-      setMessage('Explorer settings saved.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save explorer settings')
     } finally {
@@ -95,5 +102,15 @@ export function useExplorerColorSettingsBlock({
     }
   }
 
+  useSettingsAutoSaveBlock({
+    draft: explorerFolderColorRulesDraft,
+    dirty: explorerRulesDirty,
+    // A rule with no folder yet is still being filled in.
+    ready: explorerFolderColorRulesDraft.every(rule => normalizeExplorerFolderPathInput(rule.folderPath).length > 0),
+    save: onSaveExplorerColorRules,
+    restore: (rules) => { setExplorerFolderColorRulesDraft(rules); setExplorerRulesDirty(true) },
+    saved: explorerFolderColorRules,
+    what: 'Folder colours',
+  })
   return { explorerFolderColorRulesDraft, explorerRulesDirty, onAddExplorerColorRule, onUpdateExplorerColorRule, onRemoveExplorerColorRule, onResetExplorerColorRules, onSaveExplorerColorRules }
 }

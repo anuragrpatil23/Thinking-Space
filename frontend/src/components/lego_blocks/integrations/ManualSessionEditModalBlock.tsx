@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -10,6 +11,7 @@ import {
   deleteManualSession,
 } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface Props {
   /** Existing record to edit; omit/null to create a new one. */
@@ -72,7 +74,7 @@ function ProjectCombobox({
 
   return (
     <div className="relative">
-      <input
+      <InputBlock
         ref={inputRef}
         type="text"
         value={value}
@@ -80,7 +82,7 @@ function ProjectCombobox({
         onChange={e => { onChange(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
-        className="w-full rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+        className="w-full px-2 py-1.5 text-xs"
       />
       {open && (matches.length > 0 || (trimmed && !exactExists)) && (
         <div className="ltm-popover absolute z-10 mt-1 max-h-52 w-full overflow-auto rounded-md py-1">
@@ -196,7 +198,7 @@ export default function ManualSessionEditModalBlock({
         <>
           {isEdit && (
             <Button type="button" size="sm" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive-strong hover:bg-destructive-vivid/10 hover:text-destructive-strong">
-              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              <APP_ICONS.delete className="mr-1.5 h-3.5 w-3.5" />
               Delete
             </Button>
           )}
@@ -228,20 +230,20 @@ export default function ManualSessionEditModalBlock({
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Date</span>
-          <input
+          <InputBlock
             type="date"
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+            className="px-2 py-1.5 text-xs"
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
-          <input
+          <InputBlock
             type="time"
             value={startTime}
             onChange={e => setStartTime(e.target.value)}
-            className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus:border-border focus:outline-none"
+            className="px-2 py-1.5 text-xs"
           />
         </label>
       </div>
@@ -249,18 +251,18 @@ export default function ManualSessionEditModalBlock({
       <div className="flex items-end gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Hours</span>
-          <input
+          <InputBlock
             type="number" min={0} step={1} value={hours}
             onChange={e => setHours(e.target.value)}
-            className="w-20 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs tabular-nums text-foreground focus:border-border focus:outline-none"
+            className="w-20 px-2 py-1.5 text-xs tabular-nums"
           />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Minutes</span>
-          <input
+          <InputBlock
             type="number" min={0} max={59} step={5} value={minutes}
             onChange={e => setMinutes(e.target.value)}
-            className="w-20 rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs tabular-nums text-foreground focus:border-border focus:outline-none"
+            className="w-20 px-2 py-1.5 text-xs tabular-nums"
           />
         </label>
         <div className="ml-auto flex items-baseline gap-1.5 pb-1.5 text-caption">

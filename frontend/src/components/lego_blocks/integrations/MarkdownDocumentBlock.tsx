@@ -12,7 +12,7 @@ import {
 import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError,
@@ -156,7 +156,7 @@ const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_
 function DocumentKindLoadingBlock({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center justify-center bg-background', className)}>
-      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
     </div>
   )
 }
@@ -1796,7 +1796,7 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
         >
           <MarkdownDocumentHeaderBlock
-            headerHeight={headerHeight}
+            headerHeight={headerHeight} pacerScrollRef={contentScrollRef}
             besideSidebar={besideSidebar}
             breadcrumb={breadcrumb}
             canRenameInHeader={canRenameInHeader}

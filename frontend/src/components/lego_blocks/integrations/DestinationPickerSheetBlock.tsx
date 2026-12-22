@@ -1,10 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Check, FolderTree, Search, X } from 'lucide-react'
+import { Check, FolderTree, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import FolderTreePickerBlock from './FolderTreePickerBlock'
 import { useVaultFolderPathsBlock } from '../hooks/useVaultFolderPathsBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Picking a destination, as its own sheet on phone.
 //
@@ -263,8 +265,8 @@ export default function DestinationPickerSheetBlock({
           style={{ paddingBottom: `${Math.max(bottomInsetPx, 8)}px` } as CSSProperties}
         >
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-            <input
+            <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+            <InputBlock
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -277,7 +279,7 @@ export default function DestinationPickerSheetBlock({
               }}
               placeholder="Search folders"
               aria-label="Search folders"
-              className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-9 text-title outline-none transition-colors focus:border-foreground/30"
+              className="h-11 w-full pl-9 pr-9 text-title"
             />
             {query && (
               <button

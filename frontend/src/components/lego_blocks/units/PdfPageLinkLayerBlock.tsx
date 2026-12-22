@@ -75,7 +75,7 @@ export default function PdfPageLinkLayerBlock({
           tabIndex={-1}
           title={link.kind === 'external' ? link.url : undefined}
           className={cn(
-            'pointer-events-auto absolute cursor-pointer',
+            'pointer-events-auto absolute',
             /* A found reference looks like plain text, so it gets a faint
                dotted underline; a real link is already blue on the page. */
             link.kind === 'internal' && link.detected && 'border-b border-dotted border-info-vivid/50',

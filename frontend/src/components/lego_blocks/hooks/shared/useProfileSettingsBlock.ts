@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { type UserProfileBlock, type UserProfilePatchBlock } from '@/services/lego_blocks/units/userProfileBlock'
 
@@ -38,6 +39,7 @@ export function useProfileSettingsBlock({
       .split('\n')
       .map(line => line.trim())
       .filter(Boolean)
+    const before = { name: profile.name, symbol: profile.symbol, memories: profile.memories }
     setBusyProfileSave(true)
     setError(null)
     setMessage(null)
@@ -47,8 +49,8 @@ export function useProfileSettingsBlock({
         symbol: profileSymbolInput.trim(),
         memories,
       })
-      setMessage('Profile saved.')
       setProfileDirty(false)
+      showTabNoticeBlock({ text: 'Profile saved.', action: { label: 'Undo', run: () => { void saveProfile(before) } } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save profile')
     } finally {

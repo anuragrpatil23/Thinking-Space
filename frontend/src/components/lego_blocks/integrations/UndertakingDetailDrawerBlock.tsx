@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Check, Copy, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import InlineEditorBlock, { preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import {
@@ -36,6 +37,7 @@ import {
 } from '@/services/orchestrators/aiActivityUndertakingOrch'
 import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The page behind an index entry, as a right-hand drawer — the index stays
 // mounted behind it. Everything an undertaking carries that is Anurag's judgment
@@ -299,7 +301,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
             className={DRAWER_HEADER_BUTTON}
             title="Copy this undertaking as markdown"
           >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
         ) : undefined
@@ -308,7 +310,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
       <>
           {loading && (
             <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
               Loading…
             </div>
           )}
@@ -353,7 +355,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       disabled={savingHead}
                       className={cn(PRIMARY_BUTTON, 'w-fit')}
                     >
-                      {savingHead ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                      {savingHead ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                       Save outcome
                     </button>
                   )}
@@ -467,7 +469,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                   <div className="min-w-0">
                     <RailLabel>Section</RailLabel>
                     <SelectShell className="mt-2">
-                      <select
+                      <NativeSelectBlock
                         value={record.section}
                         onChange={e => changeSection(e.target.value)}
                         disabled={busy}
@@ -479,7 +481,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                         {sections.map(s => (
                           <option key={s.key} value={s.key}>{s.title}</option>
                         ))}
-                      </select>
+                      </NativeSelectBlock>
                     </SelectShell>
                   </div>
 
@@ -554,7 +556,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                     )}
                     {linkCandidates.length > 0 && (
                       <SelectShell className="mt-2">
-                        <select
+                        <NativeSelectBlock
                           value=""
                           onChange={e => { addParent(e.target.value); e.currentTarget.value = '' }}
                           disabled={busy}
@@ -564,7 +566,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                           {linkCandidates.map(c => (
                             <option key={c.key} value={c.key}>{c.title}</option>
                           ))}
-                        </select>
+                        </NativeSelectBlock>
                       </SelectShell>
                     )}
                   </div>
@@ -651,7 +653,7 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                       disabled={busy || !commentDraft.trim()}
                       className={PRIMARY_BUTTON}
                     >
-                      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                      {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                       Add comment
                     </button>
                   </div>
@@ -683,8 +685,8 @@ export default function UndertakingDetailDrawerBlock({ projectId, undertakingKey
                           aria-label="Delete comment"
                         >
                           {removingIndex === index
-                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            : <Trash2 className="h-3.5 w-3.5" />}
+                            ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
+                            : <APP_ICONS.delete className="h-3.5 w-3.5" />}
                         </button>
                       </li>
                     ))}

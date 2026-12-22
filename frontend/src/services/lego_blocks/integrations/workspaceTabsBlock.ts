@@ -1,3 +1,4 @@
+import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
 import { HOME_SECTION_PAGES_BLOCK } from '@/services/lego_blocks/units/homeSectionPagesBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import {
@@ -160,7 +161,7 @@ export function safeDecodeURIComponent(value: string): string {
   }
 }
 
-export function getTabLabel(route: string, labelByPath: Map<string, string>, webullLabel?: string): string {
+export function getTabLabel(route: string, labelByPath: Map<string, string>): string {
   const { pathname, search } = parseTabRoute(route)
   if (pathname === '/thinking-space') {
     const filePath = search.get('file')?.trim()
@@ -176,8 +177,6 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>, web
     if (tab) return `Organizer · ${toTitleCase(tab)}`
   }
 
-  if (pathname === '/webull' && webullLabel) return webullLabel
-
   return labelByPath.get(pathname) ?? 'Workspace'
 }
 
@@ -187,12 +186,13 @@ export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefine
 
 /**
  * The name of the place a route shows, for the iPhone's one tab pill, which names what is on
- * screen rather than the tab: the Feed even when the owner's build shows it inside F9's tab
+ * screen rather than the tab: the Feed even when a tab shows it inside its own page
  * (feedAddressBlock), and a note by its own name, without the desktop strip's "Space ·".
  */
-export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, webullLabel?: string): string {
+export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, feedAddress: string = feedAddressBlock()): string {
   const { pathname, search } = parseTabRoute(route)
-  if (pathname === '/webull' && search.get('subtab') === 'feed') return labelByPath.get('/feed') ?? 'Feed'
+  const feed = parseTabRoute(feedAddress)
+  if (pathname === feed.pathname && [...feed.search].every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
   const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
   if (homeSection) return homeSection.title
   const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
@@ -200,5 +200,5 @@ export function getPlaceLabelBlock(route: string, labelByPath: Map<string, strin
     const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'
     return name.replace(/(\.excalidraw)?\.md$/i, '') || name
   }
-  return getTabLabel(route, labelByPath, webullLabel)
+  return getTabLabel(route, labelByPath)
 }

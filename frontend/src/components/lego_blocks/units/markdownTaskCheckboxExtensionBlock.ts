@@ -77,7 +77,7 @@ export const markdownTaskCheckboxThemeBlock: Extension = EditorView.baseTheme({
     verticalAlign: 'middle',
     margin: '0 0.15em 0.15em 0',
     accentColor: 'hsl(var(--primary))',
-    cursor: 'pointer',
+    cursor: 'default',
   },
   '.ltm-cm-task-done-line': {
     opacity: '0.55',

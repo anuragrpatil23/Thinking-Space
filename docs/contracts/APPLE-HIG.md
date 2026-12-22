@@ -1,0 +1,58 @@
+# Apple HIG Contract (Enforced, 2026-12-22)
+
+Thinking Space behaves like an app made for the Mac, the iPhone and the iPad:
+it follows Apple's Human Interface Guidelines for behaviour, layout and
+controls. Anurag, 2026-12-22: "lets use the apple design guide and standards
+for thinking space".
+
+It keeps its own identity: the Home moon world, the four themes (Classic, Kraft,
+Ink, Moon, UI-STYLES.md), its icons and its words. It never copies one of Apple's
+apps screen for screen, and never uses Apple's marks, logos or SF Symbols
+artwork. The guidelines decide how a thing behaves and how big it is, not what
+the app looks like.
+
+Colours, type names, corners and shadows are in [UI-STYLES.md](UI-STYLES.md);
+this file says which of them the guidelines ask for, and which kit piece
+carries each rule. When the two disagree, raise it; do not pick one quietly.
+
+## Why
+
+Anurag, 2026-12-22: "it should feel like a very very polished mature app. not
+at all like a web app." What made it feel like a web page was always one of the
+same few things: a pointing hand over every button, a black ring after a click,
+the browser's own fields and checkboxes, text that a double-click selects, a
+field that zooms the iPhone's page. Each is a place where the browser's default
+was left in, where a Mac or iPhone app has a settled answer. The guidelines are
+that answer, written once.
+
+## The rules, and the piece that carries each
+
+| Rule | What it means here | Carried by | Guarded by |
+|---|---|---|---|
+| **Pointer** | The arrow over every control: a button, a row, a chip, a tab, a menu item, a switch. The pointing hand only over a link that goes somewhere. A text field shows the I-beam; nothing else does. | `themes/focus.css` (arrow on every control role) | `tests/pointerCursor.test.ts` (no `cursor-pointer`, no inline `pointer`) |
+| **Focus** | A focus ring only when moving with the keyboard (Tab, Shift-Tab, F6), never after a click or tap, never after arrow keys inside a menu or a note. The ring is the accent (`--ring`), 2px, outside the control, 3:1 against what is under it. A text field shows where typing goes after a click too: the accent border and a soft halo. | `keyboardNavBlock.ts`, `themes/focus.css`, `FOCUS_RING_CLASS_BLOCK`, `ControlsBlock` fields | `tests/keyboardNavBlock.test.ts`, `tests/themeContrast.test.ts` |
+| **Text field** | The Mac's field: a hairline, the card's colour (white by day), a slightly firmer edge on hover, the accent on focus, red edge and halo when wrong with the message under it. No spinner arrows, no autofill colour, no browser clear button. A key or password is set in a fixed-width face, with Show and Paste inside, and nothing offered by a password manager. | `InputBlock`, `TextAreaBlock`, `PasswordInputBlock`, the `FieldsBlock` fields, `themes/controls.css` | `tests/plainControls.test.ts` (no plain `<input>`, `<textarea>`, `<select>`) |
+| **Pop-up button and menu** | A pick of one from a list opens a menu: on the Mac the system's own (`NativeSelectBlock`) or the app's (`SelectFieldBlock`, `ContextMenuBlock`, `OverflowMenuButtonBlock`). A menu row highlights where the pointer or arrow is, and marks the chosen one with a tick, not a fill. | the pieces named | |
+| **Segmented control** | Two to five choices that are always visible, one picked: the picked one is raised, never filled with the text colour. | `WorkspaceSegmentedBlock` (`SELECTED_CLASS_BLOCK`) | |
+| **Switch and checkbox** | A switch for a setting that takes effect at once; a checkbox for a choice in a list or a form. On is the accent (`--control-on`), never black. | `Switch`, `SwitchFieldBlock`, `CheckboxBlock`, `InputBlock type="checkbox"` | |
+| **Selected and picked** | A selected row is a raised tile (UI-STYLES, "What is selected"). A filter that is on is a pale accent chip. A picked day is an accent disc. Never a solid block of the text colour: that is the main button's look only. | `selectedStyleBlock.ts`, `filterChipClassBlock` | |
+| **Buttons** | One filled button per view, for the main action; others are bordered or plain. Pressed is darker and slightly smaller (`active:`), never only a hover colour. A button says what it does ("Save", "Remove key"), not "OK". | `Button`, `IconButtonBlock`, `ActionBarBlock` | |
+| **Sizes** | Mac controls: 28px small, 32px regular, 36px in a form (`controlSize` `sm`, `md`, `lg`). Touch: every target at least 44pt (`ltm-touch-target`, `ltm-touch-row`), and text in a field at least 16px so iOS does not zoom the page. | `ControlsBlock` sizes, `ltm-touch-target` | `tests/plainControls.test.ts` (fields carry the 16px rule) |
+| **Type** | The Mac's body is 13pt (`text-body`), labels 11 to 12pt (`text-caption`, `text-label`), titles up from 15pt. On the iPhone the body is 17pt (`text-section`) and nothing a person reads is under 13pt. Sentence case everywhere, never capitals for a label. | UI-STYLES "Type" | `scripts/style-drift.mjs` |
+| **Menus, sheets, popovers** | A menu for a short list of actions; a popover for a small panel tied to the thing it came from (Mac); a sheet for a task that must finish or be cancelled (a form, a confirmation). On the iPhone a popover becomes a sheet from the bottom. | `ContextMenuBlock`, `NoteTagsPopoverBlock` and other popovers, `SidePanelBlock`, `DialogBlock` | |
+| **Destructive actions** | Deleting asks first, in a dialog that names the thing and says what will be lost, with the destructive button in red and Cancel as the default for Escape. What can be undone is done at once, with an Undo, instead of asking. | `ConfirmDialogBlock`, `useConfirmDialogBlock` | |
+| **Text selection** | The words of a control (a button, a tab, a menu row, a label) are not selected by a double-click or a long press, and an icon is not dragged as a picture. What is read (a note, prose, a field) is selectable. | `themes/focus.css` | |
+| **Motion** | Short and purposeful: a push for going deeper, a fade or a small scale for something appearing, nothing that bounces a page. Everything respects Reduce Motion. | `themes/motion.css` | |
+| **Accessibility** | Every control has a name a screen reader can say; focus can reach every control with Tab; colour is never the only signal (a picked item is also semibold or ticked); contrast as in UI-STYLES. | the kit pieces' `aria-*` props | `tests/themeContrast.test.ts` |
+| **Wording** | Short, plain, sentence case, saying what happens ("Remove this key"), in the person's words, not the program's. Errors say what went wrong and what to do. | | |
+
+## Where it is not followed, and why
+
+- **The web build** shows the browser's own right-click menu: it is a web page there. The Mac app has its own (`electron/src/setup.ts`).
+- **The Home moon world and the canvas boards** draw their own scene; the rules above apply to their controls, not to the scene.
+
+## Adding to it
+
+A new rule names the kit piece that carries it and, where a test can see it
+cheaply, the test that guards it. A rule no piece carries is a piece that is
+missing: build it in the kit (docs/personal-tabs/KIT.md), not in one screen.

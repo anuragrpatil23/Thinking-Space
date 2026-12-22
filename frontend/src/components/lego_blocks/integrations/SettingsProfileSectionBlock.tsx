@@ -2,8 +2,8 @@ import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react
 import { cn } from '@/lib/utils'
 import { InlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock, SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
-import { USER_PROFILE_FILE_PATH_BLOCK, deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
+import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { deriveUserProfileSymbolBlock } from '@/services/lego_blocks/units/userProfileBlock'
 import { SettingsTextInputBlock } from '@/components/lego_blocks/units/SettingsTextInputBlock'
 
 /** Settings ▸ the profile tab. Moved out of SettingsOrch.tsx unchanged (2026-12-18). */
@@ -36,20 +36,12 @@ export default function SettingsProfileSectionBlock({
   setProfileNameInput: Dispatch<SetStateAction<string>>
   setProfileSymbolInput: Dispatch<SetStateAction<string>>
 }) {
+  // Each field saves when you leave it; an empty name is refused and says so.
+  const saveOnLeave = () => { if (profileDirty) void onSaveProfile() }
   return (
     <>
     <>
-      <SettingsSectionHeaderBlock
-        title="Profile"
-        description={(
-          <>
-            Stored in your Thinking Space folder at{' '}
-            <span className="font-mono">{USER_PROFILE_FILE_PATH_BLOCK}</span>.
-          </>
-        )}
-      />
-
-      <SettingsGroupBlock heading="Identity">
+      <SettingsGroupBlock heading="Identity" scope="everywhere">
         <SettingsRowBlock
           as="label"
           label="Name"
@@ -60,6 +52,8 @@ export default function SettingsProfileSectionBlock({
                 setProfileNameInput(next)
                 setProfileDirty(true)
               }}
+              onBlur={saveOnLeave}
+              blurOnCommit
               ariaLabel="Name"
               className="w-[240px]"
             />
@@ -78,6 +72,8 @@ export default function SettingsProfileSectionBlock({
                   setProfileDirty(true)
                 }}
                 placeholder={deriveUserProfileSymbolBlock(profileNameInput)}
+                onBlur={saveOnLeave}
+                blurOnCommit
                 ariaLabel="Profile symbol"
                 className="w-[180px]"
               />
@@ -90,8 +86,8 @@ export default function SettingsProfileSectionBlock({
       </SettingsGroupBlock>
 
       <SettingsGroupBlock
-        heading="AI memories"
-        footnote={profileLoading ? 'Loading profile…' : 'Stored as plain text lines in your profile. AI can append to these later.'}
+        heading="AI memories" scope="everywhere"
+        footnote={profileLoading ? 'Loading profile…' : 'Saved when you click away, as plain lines in your profile. AI can add to these later.'}
       >
         <SettingsRowBlock stacked>
           <div
@@ -105,6 +101,7 @@ export default function SettingsProfileSectionBlock({
                 setProfileMemoriesInput(next)
                 setProfileDirty(true)
               }}
+              onBlur={saveOnLeave}
               multiline
               submitOn="mod-enter"
               placeholder="One memory per line."
@@ -115,13 +112,6 @@ export default function SettingsProfileSectionBlock({
       </SettingsGroupBlock>
 
       <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'flex flex-wrap gap-2')}>
-        <Button
-          type="button"
-          onClick={onSaveProfile}
-          disabled={busyProfileSave || (!profileDirty && !profileLoading)}
-        >
-          {busyProfileSave ? 'Saving...' : 'Save Profile'}
-        </Button>
         <Button
           type="button"
           variant="outline"

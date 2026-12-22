@@ -18,11 +18,17 @@ const jobs = [
   ['electron types', 'npx', ['tsc', '--noEmit'], { cwd: resolve(FRONTEND, 'electron') }],
   ['lint', 'npx', ['eslint', '.', '--quiet', '--pass-on-unpruned-suppressions', '--cache', '--cache-strategy', 'content', '--cache-location', '.cache/eslint/']],
   ['personal tabs', 'node', ['scripts/personal-tabs-check.mjs']],
+  ['engines', 'node', ['scripts/bundle-engines.mjs', '--out', '.cache/engines']],
   ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`]]),
 ]
 // The private folder keeps its own style baseline (most checkouts do not have it).
 if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/styleDriftBaseline.json'))) {
   jobs.push(['private style', 'node', ['scripts/style-drift.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/styleDriftBaseline.json`]])
+}
+
+// … and its own list of files over the size limit.
+if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
+  jobs.push(['private sizes', 'node', ['scripts/file-size.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/fileSizeBaseline.json`, '--check']])
 }
 
 const started = Date.now()

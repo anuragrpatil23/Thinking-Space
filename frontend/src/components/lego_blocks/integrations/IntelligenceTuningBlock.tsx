@@ -25,6 +25,7 @@ import {
   subscribeRunningJobsBlock,
   type RunningJob,
 } from '@/services/lego_blocks/units/intelligence/runningJobsBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Measured on this machine: Apple M5 Max, Qwen3.8-27B at 4bit via rapid-mlx.
 // Prefill dominates and gets *worse* per token as the prompt grows, which is
@@ -102,7 +103,7 @@ export default function IntelligenceTuningBlock() {
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <input
+            <InputBlock
               type="number"
               value={budget}
               min={AI_INPUT_BUDGET_MIN_TOKENS}
@@ -110,7 +111,7 @@ export default function IntelligenceTuningBlock() {
               step={1000}
               onChange={(e) => setBudget(Number(e.target.value))}
               aria-label="Input budget in tokens"
-              className={cn('w-32 rounded-md border border-border/70 bg-background px-2 py-1')}
+              className={cn('w-32 px-2 py-1')}
             />
             <span className="text-muted-foreground">tokens</span>
             <Button size="sm" onClick={() => onSaveBudget(budget)}>Save</Button>
@@ -130,7 +131,7 @@ export default function IntelligenceTuningBlock() {
           </div>
 
           <details className="mt-3">
-            <summary className="cursor-pointer text-muted-foreground">
+            <summary className="text-muted-foreground">
               Measured prefill cost on this machine
             </summary>
             <table className="mt-2 w-full text-caption text-muted-foreground">

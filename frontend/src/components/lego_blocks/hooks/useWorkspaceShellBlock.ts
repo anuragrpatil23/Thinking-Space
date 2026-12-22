@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
@@ -16,6 +18,12 @@ import {
 // It was written inside F9 first and copied into each new tab after it. It is
 // the same code here, with the tab's route, top-bar channel and storage key
 // passed in. Draw the frame with WorkspaceShellBlock.
+//
+// A link into a tab's page from elsewhere (Home's feed tile to F9's Feed) adds
+// `show=page` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK): on the iPhone the tab then
+// pushes to its page instead of showing its list, and Back returns to the list.
+
+export const WORKSPACE_SHOW_PAGE_PARAM_BLOCK = 'show'
 
 export interface WorkspaceShellStateBlock {
   /** iPhone, nothing picked yet: the sidebar is the whole screen. */
@@ -40,7 +48,7 @@ export function useWorkspaceShellBlock({
   collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
   hasSidebar = true,
-  active = true,
+  active: activeProp,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
   route: string
@@ -59,6 +67,9 @@ export function useWorkspaceShellBlock({
   /** False while a tab that stays mounted is behind another one: it leaves the top bar's button and the iPad's swipe alone. */
   active?: boolean
 }): WorkspaceShellStateBlock {
+  // A tab kept loaded behind another one (keepMounted) is told so by the shell.
+  const inFront = useRouteActivityBlock()
+  const active = activeProp ?? inFront
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const isIPhoneIosSurface = isIos && layout.mode === 'phone'
@@ -96,6 +107,19 @@ export function useWorkspaceShellBlock({
     })()
   }, [isIPhoneIosSurface, route])
 
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const showPage = searchParams.get(WORKSPACE_SHOW_PAGE_PARAM_BLOCK) === 'page' && location.pathname === route
+  useEffect(() => {
+    if (!showPage || !active) return
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete(WORKSPACE_SHOW_PAGE_PARAM_BLOCK)
+      return next
+    }, { replace: true })
+    if (hasSidebar && isIPhoneIosSurface && !phonePickedItem) select(() => {})
+  }, [showPage, active, hasSidebar, isIPhoneIosSurface, phonePickedItem, select, setSearchParams])
+
   const [collapsed, setCollapsed] = useState(() => readCollapsedBlock(collapsedStorage, collapsedStorageKey))
   useEffect(() => {
     writeCollapsedBlock(collapsedStorage, collapsedStorageKey, collapsed)
@@ -110,9 +134,9 @@ export function useWorkspaceShellBlock({
     chrome.dispatchState({ enabled: buttonEnabled, collapsed: buttonEnabled && collapsed, label })
   }, [active, buttonEnabled, chrome, collapsed, label])
   useEffect(() => {
-    if (!releaseChromeOnUnmount) return
+    if (!releaseChromeOnUnmount || !active) return
     return () => chrome.dispatchState({ enabled: false, collapsed: false, label })
-  }, [chrome, label, releaseChromeOnUnmount])
+  }, [active, chrome, label, releaseChromeOnUnmount])
 
   useEffect(() => {
     if (!active) return

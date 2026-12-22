@@ -98,15 +98,29 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
+| draw the icon for a place, a kind of thing or a common action (delete, copy, refresh, back, a note, a folder, Settings) | `APP_ICONS` ([Icons](#icons)) |
 
 ## Declaring a tab
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
+
+A tab stays mounted, hidden, after you leave it (with the last few places visited: [switching-places.md](../reference/blocks/switching-places.md)), so going back is instant and its state is as it was. While hidden it is not drawn and cannot navigate; a timer of its own pauses if it is `useVisibleIntervalBlock`. Start no other timer or loop; a window key listener checks `useRouteActivityListenerBlock`. The kit's sheets and dialogs hide with the tab, and its data hooks keep its data fresh while hidden.
+
+Rarer things `tab.tsx` may say, each for a need most tabs do not have:
+
+| Field | Use it when |
+|---|---|
+| `iconText` | one to three letters or an emoji say it better than any icon: drawn in the rail in place of `icon`, which may then be left out |
+| `order` below 0 | the tab is where the person starts their day: it sits near the top of the rail, right after New Note, instead of after the app's own pages |
+| `keepMounted: true` | the page is slow to open and is come back to all day: once opened it is never let go, outside the few places the app keeps anyway ([switching-places.md](../reference/blocks/switching-places.md)), at the cost of its memory for as long as the app is open. |
+| `formerAddresses` | the tab moved: `['/old-name']` keeps links, open app tabs and its place on the rail working |
+| `formerNameSettings` | the tab's name and icon were once kept in the app's preferences file (`ui.json`): what they were called there, so a name chosen then still counts |
+| `feedAddress` | the tab shows the Feed itself: links to the Feed then open there. With `show=page` in it, the iPhone opens the page and not the tab's list |
 
 ## The tab's frame and its pages
 
@@ -148,6 +162,12 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
 | `MarkdownTextBlock` | Showing a note's text as written: paragraphs, lists, quotes, tables, code, links. Set the type size on a wrapper. For text from an untrusted page, `linkFor` decides every link and raw HTML is skipped. | Editing. |
 | `markdownTableComponentsBlock` | You render markdown yourself (a page with its own headings or links) and its tables should look like the app's: spread it into react-markdown's `components`. `look` is `lines` (in running text) or `panel` (in a hairline frame); `size`; `className` for margins. `MarkdownTableBlock` is the box and table alone, for drawing one kind of table another way. | Rows you hold as data: `DataTableBlock`. |
+
+## Icons
+
+`APP_ICONS` is the app's icon store: one icon for each thing the app names, so a place, a kind of thing or a common action looks the same in the rail, ⌘K, Settings and every tab. `APP_ICONS.delete` is the bin, `APP_ICONS.back` the left chevron, `APP_ICONS.note` a note, `APP_ICONS.explorer` Thinking Space. Pass it wherever an icon goes: `<IconButtonBlock icon={APP_ICONS.refresh} label="Fetch again" />`. The list is in the store's own file (the kit's index names it), and a line on when to use each is in its notes file beside it; `AppIconMeaningBlock` is the name of one meaning, `AppIconBlock` what the store holds.
+
+**It is not a fence.** For a meaning the store does not have, import any icon from `lucide-react`, or draw your own (24 box, 2 wide, round ends, `currentColor`). Use the store's icon when you mean the store's thing: a delete is always `APP_ICONS.delete`, never another bin. When a meaning you add is likely to be shared (a second tab or screen will name the same thing), add it to the store in one line, and its note in the notes file; `tests/appIcons.test.ts` checks that no two meanings share an icon without a note saying why.
 
 ## Showing things
 
@@ -251,6 +271,11 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |
 | `TagsFieldBlock` | A few short labels. `suggestions` keeps spelling consistent. |
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
+| `InputBlock` | The bare control under every field, for a box that is not a whole labelled field: a toolbar's filter, a cell, a page number. Takes an `<input>`'s own props; `controlSize` `sm` (28px), `md` (32px), `lg` (36px, a form's); `bare` for one inside a frame of its own. `type="checkbox"`, `radio`, `range` (set `--range-fill` to show the filled part) and `color` are drawn by the app. `InputBlockProps`, `ControlSizeBlock`. Never write a plain `<input>`: `tests/plainControls.test.ts` fails on one. |
+| `TextAreaBlock` | The same for several lines, where a native `<textarea>` is needed (`TextAreaBlockProps`). Prefer `InlineEditorBlock`. |
+| `NativeSelectBlock` | A pick that opens the system's own menu, in a field's frame; `bare` for words only (`NativeSelectBlockProps`). |
+| `PasswordInputBlock` | A key or password: dots, an eye to see it in a fixed-width face, nothing offered by autofill or a password manager (`PasswordInputBlockProps`). `SecretFieldBlock` is built on it. |
+| `fieldClassBlock` | A field's look as a class, for a control the kit does not have; `FIELD_FRAME_CLASS_BLOCK` lights a frame while anything in it has focus. |
 | `FormBlock` | Fields saved together. Enter submits. |
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
@@ -279,6 +304,7 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
+| `usePersonalTabNameBlock` | What the tab is called now: `usePersonalTabNameBlock(tabId, 'Reading list')` gives the name the person set in Settings, or yours. `TabWorkspaceBlock` does this for its title already; use it where a page writes the tab's name itself. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
 | `useTabPlaceBlock` | Where the tab is: `const [place, setPlace] = useTabPlaceBlock(tabId, { kind: 'today' })`. Like `useState`, but kept in the tab's address, so the top bar's Back and Forward step through every view and thing opened, and it survives leaving the tab and coming back. One value per tab: put everything that says where the tab is in one object. An old address gives what it held then, so read it as possibly out of date (a thing since deleted). |
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
@@ -324,6 +350,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `fetchTabWebTextOrch` | Reads a public web address; returns a `TabWebAnswerBlock` `{ status, body, ok }`. |
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
 | `fetchTabWebBytesOrch` | The same, as bytes, for a file: a `TabWebBytesBlock` `{ status, ok, bytes, contentType }`. Check `ok` first: a failed download's bytes are the site's error page. Hand the bytes to a reader: `readTabZipOrch(tabId, { bytes })`. Nothing is written. The desktop app stops a download over 100 MB; in a browser, only sites that allow it answer. |
+| `printTabWebPageOrch` | Keeps a public web page as a PDF: `await printTabWebPageOrch(url, { userAgent? })` → its bytes. The page's scripts do not run and nothing loads from another site, so it suits documents and articles, not web apps. Desktop app only; throws elsewhere. |
+| `useTabEngineBlock` | The tab's own main-process code, for the rare thing no page can do: `useTabEngineBlock<Calls>(tabId)` → `{ available, engine, does, turnOn, turnOff }` (a `UseTabEngineBlock`). `engine` is null until the person says yes. Read [ENGINES.md](ENGINES.md) before writing one. |
 | `useTabSecretBlock` | One key for one site: `useTabSecretBlock(tabId, name, host)` → `{ saved, hint, host, available, save, clear }` (a `UseTabSecretBlock`). The page never reads the value. Desktop app only. |
 | `requestWithTabSecretOrch` | A request made by the app with that key. Write `{{secret}}` where the key goes, in a header or the query. Only https, only to the key's own site. |
 | `useTabMailLoginBlock` | The tab's mail login: `useTabMailLoginBlock(tabId)` → `{ saved, address, host, available, busy, login(address, password, host?), forget }` (a `UseTabMailLoginBlock`). `login` connects once to prove it and keeps it only then; `host` defaults to `imap.gmail.com` (use a Gmail app password). The page never reads the password back. Pair with `SecretFieldBlock`. Desktop app only. |
@@ -335,7 +363,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `TabSqlProblemBlock` | What `useTabSqlBlock` gives as `problem`: `message`, `line`, `column`. |
 | `githubThreadsOrch` | Conversations kept as issues in the person's own GitHub repository called `threads`, with the GitHub token saved in Settings: `available`, `known` (what was read last, at once), `look` (ask what is new, or everything), `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. `known` and `look` give the `GithubThreadIssueBlock`s with a `revision`; pass the one on screen to `look` and it gives `null` when nothing changed. Call `known` after a write: it already has it. No other repository can be reached. Desktop app only. |
 | `GithubThreadsErrorBlock` | What each of those throws. Its `problem` is `no-token`, `no-access`, `read-only`, `public` or `failed`, so the page can say what to fix. |
-| `useVisibleIntervalBlock` | Looks again every so often, only while the window is on screen: `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useVisibleIntervalBlock` | Looks again every so often, only while the window and the tab are on screen (a tab stays mounted, hidden, after you leave it): `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
+| `useRouteActivityListenerBlock` | Whether the tab is on screen, without drawing it again: `const shown = useRouteActivityListenerBlock(onShowOrHide)`, then `shown.current`. A key listener of the tab's own on `window` or `document` returns at once when `shown.current` is false, or it hears keys meant for the place in front. |
 | `useNamedSessionsBlock` | What the app knows of AI sessions by the name they were given (`claude -n`, /rename): `useNamedSessionsBlock(names)` → by name, a `NamedSessionInfoBlock` (`isLive`, `lastActiveAt`, `projectLabel`, `model`, `activeMs`, `latestSummary` with its day, `sittings`, `files`). A name this computer has no transcript of is absent. It reads stored summaries and never asks a model for one. |
 | `useOpenSessionsBlock` | The Claude Code sessions open on this Mac (a `UseOpenSessionsBlock`): `sessions` are `OpenSessionBlock`s (`state` is `busy`, `waiting` or `quiet`, `waitingFor`, `since`, `projectLabel`, `about`), `show(id)` goes to one's iTerm tab or opens a tab that resumes it, `searchClosed(words)` finds `ClosedSessionBlock`s. Nothing can be typed into a session from here. Desktop app only: `available` says so. |
 | `sittingAtBlock` | The sitting a named session was in at a moment: `sittingAtBlock(session, at)`. |
@@ -352,14 +381,14 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 
 For choices made once and then left alone: a key, which account, how often, a goal. Give
 `settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
-"Your tabs". The app draws its heading (the tab's `label` and `description`); the page draws the rest
+"Your tabs". The app draws its heading (the tab's `label` and `description`) and, for every tab, the rows that change its name and icon; the page draws the rest
 and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
-working (which view, a filter) stay in the tab. The Daily log starter has one.
+working (which view, a filter) stay in the tab. The Daily log starter has one. Settings' search finds the page by the tab's `label` and `description`.
 
 | Piece | What it does |
 |---|---|
-| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. |
-| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. |
+| `SettingsGroupBlock` | A titled group of rows on a white panel, as in the rest of Settings: `heading`, `description`, `footnote`, then `SettingsRowBlock`s. `scope` says where its choices are kept, beside the heading: `"everywhere"` ("All your devices": `useTabSettingsBlock` keeps them in the vault, so this is the usual one) or `"device"` ("This Mac", "This iPhone": a key or a login kept on the device). A group never mixes the two. |
+| `SettingsRowBlock` | One choice: `label` and `description` on the left, the `control` on the right (a field from [Typing and picking](#typing-and-picking), with no label of its own). `as="label"` when the control is a switch, so clicking the words flips it. On a phone a row with a `description` puts any other control under the words, full width. A choice saves the moment it is made: Settings has no Save buttons. |
 
 ## Data the tab fetches by itself
 

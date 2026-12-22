@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  Loader2,
   Reply,
-  SlidersHorizontal,
   ThumbsDown,
   ThumbsUp,
-  Trash2,
   X,
 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
@@ -57,6 +55,7 @@ import {
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function formatTimestamp(value: string | undefined): string {
   if (!value) return 'time unknown'
@@ -659,7 +658,7 @@ export default function NodeDetailPanelBlock({
               disabled={notesSaving}
               className={manualSaveFeedbackVisible && !notesSaving ? 'border-success-vivid/40 bg-success-vivid/10 text-success-strong hover:bg-success-vivid/15' : undefined}
             >
-              {notesSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : manualSaveFeedbackVisible ? 'Saved' : 'Save'}
+              {notesSaving ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : manualSaveFeedbackVisible ? 'Saved' : 'Save'}
             </Button>
             <Button size="sm" variant="outline" onClick={handleOpenFile}>
               Open File
@@ -672,7 +671,7 @@ export default function NodeDetailPanelBlock({
                 onClick={() => { void handleDelete() }}
                 disabled={busy}
               >
-                <Trash2 className="mr-1 h-3.5 w-3.5" />
+                <APP_ICONS.delete className="mr-1 h-3.5 w-3.5" />
                 Delete
               </Button>
             ) : null}
@@ -731,12 +730,11 @@ export default function NodeDetailPanelBlock({
             {node.type === 'epic' && onUpdateEpicCompletedAt ? (
               <div className="space-y-1">
                 <label className="text-caption font-medium uppercase tracking-wide text-muted-foreground">Completion Date</label>
-                <input
-                  type="date"
+                <InputBlock type="date"
                   value={epicCompletionDateDraft}
                   onChange={event => setEpicCompletionDateDraft(event.target.value)}
                   onBlur={() => { void commitEpicCompletionDate() }}
-                  className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="h-8 w-full px-2 text-xs"
                   disabled={busy}
                 />
                 <p className="text-micro text-muted-foreground">
@@ -803,7 +801,7 @@ export default function NodeDetailPanelBlock({
                       onClick={() => { void commitNoteBody() }}
                       disabled={busy || noteBodySaving || !noteBodyDirty}
                     >
-                      {noteBodySaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save Note'}
+                      {noteBodySaving ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : 'Save Note'}
                     </Button>
                   </div>
                 </>
@@ -950,7 +948,7 @@ export default function NodeDetailPanelBlock({
                 type="button"
                 className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <APP_ICONS.options className="h-4 w-4" />
               </button>
             </div>
 
@@ -1060,7 +1058,7 @@ export default function NodeDetailPanelBlock({
           </div>
 
           <details className="rounded-md border border-border/60 bg-muted/15 p-2.5">
-            <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Advanced metadata</summary>
+            <summary className="text-xs font-medium text-muted-foreground">Advanced metadata</summary>
             <div className="mt-2 space-y-2">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-muted-foreground">File Path</label>

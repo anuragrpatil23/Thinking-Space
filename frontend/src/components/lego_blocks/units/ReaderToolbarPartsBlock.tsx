@@ -1,4 +1,5 @@
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { Minimize2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import {
@@ -8,6 +9,8 @@ import {
 } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
 
 /* The controls the PDF and EPUB toolbars have in common. */
+
+export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 
 /** Paper tone, by name alone. A sheet in the tone read as an empty box on
  *  white, and a palette icon said nothing the word does not. */
@@ -37,7 +40,7 @@ export function ReaderPaperMenuBlock({
 }
 
 export function ReaderFocusButtonBlock({ focusMode, onToggle }: { focusMode: boolean; onToggle: () => void }) {
-  const Icon = focusMode ? Minimize2 : Maximize2
+  const Icon = focusMode ? Minimize2 : APP_ICONS.expand
   return (
     <Button
       type="button"

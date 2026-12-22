@@ -3,7 +3,7 @@
 // this and not the whole shell.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
@@ -215,24 +215,23 @@ export default memo(function CommandPaletteOrch({
               inputRef={inputRef}
               itemClassName={(item) => {
                 const active = isNavItemActiveBlock(pathname, item)
-                return active
-                  ? 'rounded-lg !bg-foreground !text-background'
-                  : 'rounded-lg hover:bg-muted'
+                // The page you are on is marked, not filled: a solid block of the text
+                // colour is the main button's look (UI-STYLES), and read as a black flash.
+                return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
               }}
               renderItem={(item) => {
-                const active = isNavItemActiveBlock(pathname, item)
                 return (
-                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-lg px-0 py-0 text-left text-sm transition-colors">
+                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-control px-0 py-0 text-left text-sm transition-colors">
                     <div className="min-w-0">
                       <div className="truncate">{item.label}</div>
                       {item.description && (
-                        <div className={`mt-0.5 truncate text-caption ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
+                        <div className="mt-0.5 truncate text-caption text-muted-foreground">
                           {item.description}
                         </div>
                       )}
                     </div>
-                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] ${active ? 'text-background/80' : 'text-muted-foreground'}`}>
-                      {item.group === 'Files' ? <FileText className="h-3 w-3" /> : null}
+                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] text-muted-foreground`}>
+                      {item.group === 'Files' ? <APP_ICONS.note className="h-3 w-3" /> : null}
                       <span>{item.group}</span>
                     </div>
                   </div>

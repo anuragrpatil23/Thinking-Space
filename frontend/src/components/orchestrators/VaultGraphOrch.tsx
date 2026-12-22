@@ -1,4 +1,5 @@
 // 1) Imports
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Activity, Flame, Info, X } from 'lucide-react'
@@ -167,8 +168,24 @@ export default function VaultGraphOrch() {
     fetchData(false)
   }, [fetchData])
 
-  // Rebuild on the top-chrome universal refresh instead of a dedicated button.
-  useEffect(() => addGlobalSyncRefreshListenerBlock(() => fetchData(true)), [fetchData])
+  // Rebuild on the top-chrome universal refresh instead of a dedicated button. Hidden (kept
+  // behind another place), it waits until the graph is shown again, and then does what a visit
+  // did before places were kept.
+  const refreshWhenShownRef = useRef(false)
+  // Kept mounted behind other places: a replay stops when you leave.
+  const routeActiveRef = useRouteActivityListenerBlock(active => {
+    if (!active) { setPlaying(false); return }
+    if (refreshWhenShownRef.current) {
+      // As a fresh visit would: the cached graph while it is fresh, else read again. The same
+      // graph back keeps the drawn one (no new layout); no spinner either way.
+      refreshWhenShownRef.current = false
+      void loadVaultGraph({ force: false }).then(result => setData(prev => (prev === result ? prev : result))).catch(() => { /* keep the graph shown */ })
+    }
+  })
+  useEffect(() => addGlobalSyncRefreshListenerBlock(() => {
+    if (routeActiveRef.current) fetchData(true)
+    else refreshWhenShownRef.current = true
+  }), [fetchData, routeActiveRef])
 
   // Auto-dismiss the "no notes touched" toast a few seconds after it appears.
   useEffect(() => {
@@ -176,6 +193,7 @@ export default function VaultGraphOrch() {
     const timer = setTimeout(() => setNotice(null), 3600)
     return () => clearTimeout(timer)
   }, [notice])
+
 
   useEffect(() => {
     if (!playing || !data) return

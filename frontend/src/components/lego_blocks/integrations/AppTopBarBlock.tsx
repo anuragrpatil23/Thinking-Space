@@ -1,12 +1,12 @@
 import { lazy, Suspense, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { MoreHorizontal, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AppTabsBlock, { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import { describeEngineStateBlock, ENGINE_DOT_CLASS } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import SyncRefreshButtonBlock from '@/components/lego_blocks/units/SyncRefreshButtonBlock'
 import NavigationHistoryButtonsBlock from '@/components/lego_blocks/units/ui/NavigationHistoryButtonsBlock'
 import SidebarChromeButtonBlock from '@/components/lego_blocks/units/SidebarChromeButtonBlock'
 import { type SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { SearchNavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { type Location } from 'react-router-dom'
@@ -247,7 +247,7 @@ export default function AppTopBarBlock({
             aria-label="Open quick search"
             title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}
           >
-            <SearchNavIcon className="h-3.5 w-3.5" />
+            <APP_ICONS.search className="h-3.5 w-3.5" />
           </button>
 
           <SyncRefreshButtonBlock
@@ -270,7 +270,7 @@ export default function AppTopBarBlock({
             aria-label="Menu"
             title="Menu"
           >
-            <MoreHorizontal className="h-3.5 w-3.5" />
+            <APP_ICONS.more className="h-3.5 w-3.5" />
             {debugUnreadCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
             )}

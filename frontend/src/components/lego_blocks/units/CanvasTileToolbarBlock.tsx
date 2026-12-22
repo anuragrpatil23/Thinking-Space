@@ -1,4 +1,5 @@
-import { Move, Copy, Trash2, Droplet, ArrowUpRight, RefreshCw, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
+import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOME_CANVAS_PATH } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { useEffect, useState } from 'react'
 import type {
@@ -11,6 +12,7 @@ import {
   POST_IT_PALETTE,
   type PostItColor,
 } from './postItPaletteBlock'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface Props {
   tile: CanvasTile
@@ -120,7 +122,7 @@ export default function CanvasTileToolbarBlock({
     background: 'transparent',
     border: 'none',
     color: theme.toolbarText,
-    cursor: 'pointer',
+    cursor: 'default',
     transition: 'background 120ms ease, color 120ms ease',
     fontFamily: 'inherit',
   }
@@ -247,7 +249,7 @@ export default function CanvasTileToolbarBlock({
                             tile.type === 'post-it' && tile.color === c
                               ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                               : `1px solid ${theme.toolbarBorder}`,
-                          cursor: 'pointer',
+                          cursor: 'default',
                           padding: 0,
                         }}
                       />
@@ -287,7 +289,7 @@ export default function CanvasTileToolbarBlock({
                         border: !textColor
                           ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                           : `1px solid ${theme.toolbarBorder}`,
-                        cursor: 'pointer',
+                        cursor: 'default',
                         padding: 0,
                         display: 'flex',
                         alignItems: 'center',
@@ -315,7 +317,7 @@ export default function CanvasTileToolbarBlock({
                             textColor === c
                               ? `2px solid ${theme.isDark ? 'rgba(255,255,255,0.9)' : 'rgba(20,20,24,0.85)'}`
                               : `1px solid ${theme.toolbarBorder}`,
-                          cursor: 'pointer',
+                          cursor: 'default',
                           padding: 0,
                           display: 'flex',
                           alignItems: 'center',
@@ -362,7 +364,7 @@ export default function CanvasTileToolbarBlock({
               </button>
             )
           })}
-          <input
+          <InputBlock bare
             type="number"
             min={6}
             max={96}
@@ -449,7 +451,7 @@ export default function CanvasTileToolbarBlock({
           onClick={() => onRefreshWidget(tile.id)}
           title="Refresh widget now"
         >
-          <RefreshCw size={ICON_SIZE} />
+          <APP_ICONS.refresh size={ICON_SIZE} />
         </button>
       )}
       {isWidget && onSetWidgetRefreshSec && (
@@ -508,7 +510,7 @@ export default function CanvasTileToolbarBlock({
                       border: 'none',
                       background: active ? theme.popoverHighlight : 'transparent',
                       color: active ? theme.popoverText : theme.popoverTextMuted,
-                      cursor: 'pointer',
+                      cursor: 'default',
                       borderRadius: 4,
                       fontSize: 12,
                       textAlign: 'left',
@@ -596,14 +598,14 @@ export default function CanvasTileToolbarBlock({
         onClick={() => onDuplicate(tile.id)}
         title="Duplicate"
       >
-        <Copy size={ICON_SIZE} />
+        <APP_ICONS.copy size={ICON_SIZE} />
       </button>
       <button
         style={{ ...buttonStyle, color: theme.isDark ? 'rgba(255, 120, 120, 0.85)' : 'rgba(200, 40, 40, 0.9)' }}
         onClick={() => onRemove(tile.id)}
         title="Delete"
       >
-        <Trash2 size={ICON_SIZE} />
+        <APP_ICONS.delete size={ICON_SIZE} />
       </button>
     </div>
   )

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import ColorPaletteGridBlock from '@/components/lego_blocks/units/ColorPaletteGridBlock'
 import { cn } from '@/lib/utils'
 import { normalizeHexColorBlock } from '@/services/lego_blocks/units/tagBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 export interface ColorPickerBlockProps {
   value?: string | null
@@ -28,6 +29,8 @@ export default function ColorPickerBlock({
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
 
+  // Deaf to keys while its place is hidden behind another (the shell keeps places mounted).
+  const shownRef = useRouteActivityListenerBlock(() => {})
   useEffect(() => {
     if (!open) return undefined
 
@@ -38,6 +41,7 @@ export default function ColorPickerBlock({
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!shownRef.current) return
       if (event.key === 'Escape') setOpen(false)
     }
 
@@ -47,7 +51,7 @@ export default function ColorPickerBlock({
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [open])
+  }, [open, shownRef])
 
   return (
     <div ref={rootRef} className={cn('relative inline-flex items-center', className)}>

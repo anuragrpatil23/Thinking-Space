@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUndertakingDagBlock } from '@/components/lego_blocks/hooks/units/useUndertakingDagBlock'
 
 // The lineage view: undertakings as a layered DAG of grew_out_of edges. Each
@@ -25,7 +25,7 @@ export default function UndertakingDagBlock({ projectId, onOpenUndertaking }: Pr
   if (loading) {
     return (
       <div className="flex items-center gap-2 px-2 py-8 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <APP_ICONS.loading className="h-4 w-4 animate-spin" />
         Loading lineage…
       </div>
     )
@@ -100,7 +100,7 @@ export default function UndertakingDagBlock({ projectId, onOpenUndertaking }: Pr
               <g
                 key={n.key}
                 transform={`translate(${p.x}, ${p.y})`}
-                className="cursor-pointer"
+               
                 onClick={() => onOpenUndertaking?.(n.key)}
               >
                 <rect

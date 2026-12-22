@@ -403,7 +403,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
             width: hit.width,
             height: hit.height,
             pointerEvents: 'auto',
-            cursor: 'pointer',
+            cursor: 'default',
           }}
         />
       ))}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { listMarkdownPaths } from '@/services/orchestrators/fileSystemOrch'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 interface NoteSearchItem {
   filePath: string
@@ -116,8 +117,8 @@ export default function CanvasSearchBarBlock({
           borderBottom: filteredItems.length > 0 ? `1px solid ${theme.popoverBorder}` : 'none',
         }}
       >
-        <Search size={14} style={{ color: theme.popoverTextMuted }} />
-        <input
+        <APP_ICONS.search size={14} style={{ color: theme.popoverTextMuted }} />
+        <InputBlock bare
           ref={inputRef}
           value={query}
           onChange={e => setQuery(e.target.value)}
@@ -150,7 +151,7 @@ export default function CanvasSearchBarBlock({
                 border: 'none',
                 background: i === highlightIndex ? theme.popoverHighlight : 'transparent',
                 color: theme.popoverText,
-                cursor: 'pointer',
+                cursor: 'default',
                 textAlign: 'left',
                 gap: 1,
               }}

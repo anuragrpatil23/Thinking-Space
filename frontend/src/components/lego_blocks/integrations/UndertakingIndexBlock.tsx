@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Loader2, SlidersHorizontal } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import UndertakingIndexRowBlock from '@/components/lego_blocks/units/UndertakingIndexRowBlock'
 import OrganizerTaskRowBlock from '@/components/lego_blocks/units/OrganizerTaskRowBlock'
@@ -207,7 +207,7 @@ export default function UndertakingIndexBlock({ projectId, onOpenUndertaking, on
   if (loading) {
     return (
       <div className="flex items-center gap-2 px-2 py-8 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <APP_ICONS.loading className="h-4 w-4 animate-spin" />
         Loading index…
       </div>
     )
@@ -247,12 +247,12 @@ export default function UndertakingIndexBlock({ projectId, onOpenUndertaking, on
                 'ltm-motion-fast',
                 ORGANIZER_STRIP_PILL,
                 managingSections
-                  ? 'border-transparent bg-foreground text-background hover:bg-foreground/90'
+                  ? 'border-transparent bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25'
                   : 'text-muted-foreground hover:text-foreground',
               )}
               title="Create, rename, reorder, or delete sections"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <APP_ICONS.options className="h-3.5 w-3.5" />
               Sections
             </button>
           ) : undefined

@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
@@ -27,7 +28,7 @@ import { workspaceTabSidebarChromeBlock } from '@/services/lego_blocks/units/wor
  */
 export function TabWorkspaceBlock({
   tab,
-  title,
+  title: ownTitle,
   sections = [],
   sidebarFooter,
   inspector,
@@ -35,7 +36,7 @@ export function TabWorkspaceBlock({
 }: {
   /** The tab's id (its folder's name). */
   tab: string
-  /** The tab's name: the iPhone list's large title, and what the top bar calls it. */
+  /** The tab's name: the iPhone list's large title, and what the top bar calls it. A name the person gave the tab in Settings is shown instead. */
   title: string
   sections?: WorkspaceNavSectionBlock[]
   /** Pinned under the sidebar: how fresh the data is, a refresh. */
@@ -44,6 +45,7 @@ export function TabWorkspaceBlock({
   inspector?: ReactNode
   children: ReactNode
 }) {
+  const title = usePersonalTabNameBlock(tab, ownTitle)
   const hasSidebar = sections.length > 0
   const shell = useWorkspaceShellBlock({
     route: personalTabRouteBlock(tab),

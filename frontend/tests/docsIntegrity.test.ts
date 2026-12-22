@@ -69,8 +69,8 @@ describe('docs integrity', () => {
         const path = match[1].replace(/[.,:;]+$/, '')
         // A pattern or a placeholder is not a path: `…/*Block.ts`, `<id>`, `{units,integrations}`, a line number.
         if (/[*<>{}…]|:\d/.test(path)) continue
-        // A person's own tabs exist only on their computer.
-        if (path.startsWith('frontend/src/personal_extension/my-tabs')) continue
+        // A person's own tabs, and the owner's private folder, exist only on their computers.
+        if (/^frontend\/src\/personal_extension\/(my-tabs|thinkingspace-personal)/.test(path)) continue
         // Caches the checks write: a fresh copy has none yet.
         if (path.startsWith('frontend/.cache')) continue
         if (!existsSync(join(ROOT, path))) missing.push(`${file} → ${path}`)
