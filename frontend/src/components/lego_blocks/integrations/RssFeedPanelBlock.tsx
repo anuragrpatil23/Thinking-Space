@@ -1,5 +1,5 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronDown,  ChevronRight,  Loader2,  Layers,  RefreshCw,  Rss,  Sparkles,  X } from 'lucide-react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ChevronDown,  ChevronRight,  ListFilter,  Loader2,  Layers,  RefreshCw,  Rss,  Sparkles,  X } from 'lucide-react'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -10,6 +10,9 @@ import RssReelsBlock from './RssReelsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import { RssDayListBlock, RssSourceFilterBlock, type RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssFeedPanelHeaderBlock from './RssFeedPanelHeaderBlock'
+import RssPhoneListBlock from './RssPhoneListBlock'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { RssFeedSectionBlock, RssFeedTreeBlock } from './RssFeedTreeBlock'
 import { RssReadingListBlock, RssReadingSourcesBlock } from './RssReadingListBlock'
 import RssReadingBarBlock from './RssReadingBarBlock'
@@ -73,9 +76,6 @@ interface RssFeedPanelBlockProps {
    *  ↑/↓, because in that mode those keys scroll the article body — only the
    *  owner of the reader knows when it closed, so this can't be derived here. */
   articleOpen?: boolean
-  /** The reels hold the whole iPhone screen, under the status bar: the host
-   *  hides its own title and bar while this is true. */
-  onFullScreenChange?: (fullScreen: boolean) => void
   className?: string
   /** Native: only the articles that arrived on this day (YYYY-MM-DD, local). */
   day?: string | null
@@ -93,6 +93,10 @@ interface RssFeedPanelBlockProps {
   onOpenDigest?: (entry: RssThemeDigestEntryBlock) => void
   /** The digest open beside the list, to mark its row */
   activeDigestKey?: string | null
+  /** The iPhone's list (RssPhoneListBlock): the page's large title, what the bar
+   *  shows once it folds, the line under it, and entries of its own for the
+   *  filter menu. Given, the panel draws the whole phone screen, title included. */
+  phoneTitle?: { title: ReactNode; compactTitle?: ReactNode; below?: ReactNode; menuEntries?: ContextMenuEntryBlock[] }
 }
 
 export default function RssFeedPanelBlock({
@@ -100,25 +104,28 @@ export default function RssFeedPanelBlock({
   onClose,
   onNavStateChange,
   articleOpen,
-  onFullScreenChange,
   className,
   appearance = 'default',
   day = null,
   focus = null,
   onOpenDigest,
   activeDigestKey = null,
+  phoneTitle,
 }: RssFeedPanelBlockProps) {
   const native = appearance !== 'default'
   const reading = appearance === 'reading'
   const { layout } = useUILayoutBlock()
   // This is intentionally device-local: iPhone gets the spacious timeline by
   // default without changing a desktop user's compact explorer preference.
+  // The iPhone keeps its own: its list is the dense one (List), the iPad's the timeline
+  const phone = native && !reading && layout.mode === 'phone' && phoneTitle !== undefined
+  const viewKey = phone ? 'ltm-rss-phone-view' : 'ltm-rss-view-mode'
   const [viewMode, setViewMode] = useState<RssViewModeBlock>(() => {
     try {
-      const saved = localStorage.getItem('ltm-rss-view-mode')
+      const saved = localStorage.getItem(viewKey)
       if (saved === 'compact' || saved === 'timeline' || saved === 'reels') return saved
     } catch { /* storage is optional */ }
-    return layout.surface === 'capacitor-ios' ? 'timeline' : 'compact'
+    return layout.surface === 'capacitor-ios' && !phone ? 'timeline' : 'compact'
   })
   // Reels is a full-viewport deck, so it only makes sense where the viewport is
   // the whole screen. On desktop the toggle skips it rather than offering a
@@ -215,8 +222,8 @@ export default function RssFeedPanelBlock({
 
   const setTimelineViewMode = useCallback((next: RssViewModeBlock) => {
     setViewMode(next)
-    try { localStorage.setItem('ltm-rss-view-mode', next) } catch { /* optional */ }
-  }, [])
+    try { localStorage.setItem(viewKey, next) } catch { /* optional */ }
+  }, [viewKey])
 
   // Cycles compact -> timeline -> reels -> compact, so one button reaches every
   // mode on a phone where there is no room for a segmented control.
@@ -526,10 +533,6 @@ export default function RssFeedPanelBlock({
     console.info(`[reels] full-screen ${reelsOnScreen ? 'on' : 'off'} · view=${viewMode} mode=${layout.mode} route=${routeActive} article=${Boolean(articleOpen)}`)
   }, [reelsOnScreen, viewMode, layout.mode, routeActive, articleOpen])
   useEffect(() => {
-    onFullScreenChange?.(reelsOnScreen)
-  }, [onFullScreenChange, reelsOnScreen])
-  useEffect(() => () => onFullScreenChange?.(false), [onFullScreenChange])
-  useEffect(() => {
     if (!reelsOnScreen) return
     const releaseInset = claimPageTopInsetBlock('flush')
     dispatchTopChromeAppearanceBlock({ dark: true })
@@ -668,9 +671,59 @@ export default function RssFeedPanelBlock({
     )
   }
 
+  // The iPhone: everything the bar's rows held, named, in one menu
+  const phoneFilterEntries: ContextMenuEntryBlock[] = !phone ? [] : [
+    { key: 'readable', label: 'Readable', checked: readableTab === 'readable', onClick: () => chooseReadableTab('readable') },
+    { key: 'other', label: 'Other', checked: readableTab === 'other', onClick: () => chooseReadableTab('other') },
+    { key: 's1', kind: 'separator' },
+    { key: 'unread', label: 'Unread only', checked: unreadChosen, onClick: toggleUnreadOnly },
+    ...(viewMode === 'compact' ? [{ key: 'theme', label: 'Group by theme', checked: groupBy === 'themes', onClick: toggleGroupBy }] : []),
+    { key: 's2', kind: 'separator' },
+    { key: 'list', label: 'List', checked: viewMode === 'compact', onClick: () => setTimelineViewMode('compact') },
+    { key: 'cards', label: 'Cards', checked: viewMode === 'timeline', onClick: () => setTimelineViewMode('timeline') },
+    ...(reelsAvailable ? [{ key: 'reels', label: 'Reels', checked: viewMode === 'reels', onClick: () => setTimelineViewMode('reels') }] : []),
+    { key: 's3', kind: 'separator' },
+    // The list refreshes by a pull; the cards and reels have no top to pull
+    ...(viewMode !== 'compact' ? [{ key: 'refresh', label: refreshing ? 'Refreshing…' : 'Refresh', disabled: refreshing, onClick: refresh }] : []),
+    { key: 'all-read', label: 'Mark all read', onClick: () => markAllRssItemsReadBlock(focusedFeedId ?? undefined) },
+    { key: 'remove', label: 'Remove read articles', destructive: true, onClick: startRemoval },
+    ...(phoneTitle?.menuEntries?.length ? [{ key: 's4', kind: 'separator' as const }, ...phoneTitle.menuEntries] : []),
+  ]
+  const phoneFilterOn = readableTab === 'other' || unreadChosen || groupBy === 'themes'
+  if (phone && phoneTitle && dayMode && viewMode === 'compact') {
+    return (
+      <div className={cn('h-full min-h-0', className)}>
+        <RssPhoneListBlock
+          days={dayInbox}
+          byTheme={byTheme}
+          title={phoneTitle.title}
+          compactTitle={phoneTitle.compactTitle}
+          below={phoneTitle.below}
+          chips={inboxFeeds.filter(feed => feed.items.length > 0).map(feed => ({ feedId: feed.feedId, title: feed.feedTitle.replace(/\s*\(.*\)$/, ''), unread: feed.items.filter(item => !item.read).length }))}
+          chosen={sourceFilter}
+          onChoose={chooseSourceFilter}
+          filterEntries={phoneFilterEntries}
+          filterOn={phoneFilterOn}
+          onOpen={handleItemClick}
+          presetTags={presetTags}
+          onRefresh={refresh}
+          refreshing={refreshing}
+          removal={deleteMode ? { picks: pendingDeleteIds, onToggle: (item) => togglePick(item.id), onConfirm: confirmRemoval, onCancel: removal.end } : null}
+          onOpenDigest={onOpenDigest}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className={cn('flex h-full flex-col', className)}>
-      {!reelsFullBleed && <RssFeedPanelHeaderBlock
+      {phone && phoneTitle && !reelsFullBleed && (
+        <div className="flex h-11 shrink-0 items-center gap-2 border-b-[0.5px] border-border/60 px-4">
+          <span className="min-w-0 flex-1 truncate text-section font-semibold">{phoneTitle.compactTitle ?? phoneTitle.title}</span>
+          <OverflowMenuButtonBlock entries={phoneFilterEntries} title="Filter and view" icon={ListFilter} on={phoneFilterOn} className="ltm-touch-target rounded-full !p-1.5 !text-link [&_svg]:h-5 [&_svg]:w-5" />
+        </div>
+      )}
+      {!reelsFullBleed && !phone && <RssFeedPanelHeaderBlock
         native={native}
         title={focusedFeedId ? (feeds.find(f => f.feedId === focusedFeedId)?.feedTitle ?? 'Feed') : 'RSS Feeds'}
         onClose={onClose}
