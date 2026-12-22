@@ -1,14 +1,17 @@
-import { describe, expect, it } from 'vitest'
-import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
+import { afterEach, describe, expect, it } from 'vitest'
+import { feedAddressBlock, registerFeedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
+
+afterEach(() => registerFeedAddressBlock(null))
 
 describe('where the Feed is', () => {
-  it("is the app's own page in everyone's build, never the owner's tab", () => {
-    expect(feedAddressBlock(null, false)).toBe('/feed')
-    expect(feedAddressBlock('feed::a&b', false)).toBe('/feed?rss=feed%3A%3Aa%26b')
+  it("is the app's own page when no tab shows it", () => {
+    expect(feedAddressBlock(null)).toBe('/feed')
+    expect(feedAddressBlock('feed::a&b')).toBe('/feed?rss=feed%3A%3Aa%26b')
   })
 
-  it("is inside F9 in the owner's build", () => {
-    expect(feedAddressBlock(null, true)).toBe('/webull?subtab=feed&show=page')
-    expect(feedAddressBlock('feed::a', true)).toBe('/webull?subtab=feed&show=page&rss=feed%3A%3Aa')
+  it('is inside the tab that says it shows it', () => {
+    registerFeedAddressBlock('/tab/sample?view=feed')
+    expect(feedAddressBlock()).toBe('/tab/sample?view=feed')
+    expect(feedAddressBlock('feed::a')).toBe('/tab/sample?view=feed&rss=feed%3A%3Aa')
   })
 })

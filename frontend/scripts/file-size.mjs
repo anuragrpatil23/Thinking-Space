@@ -10,9 +10,12 @@
 //   node scripts/file-size.mjs           the files over the limit, longest first
 //   node scripts/file-size.mjs --write   save today's counts as the baseline
 //                                        (npm run size:tighten)
+//
+// The private repository keeps its own baseline, as it does for style drift:
+//   … --root <folder> --baseline <file> [--check | --write]
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -31,14 +34,14 @@ export function countLines(text) {
   return text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 }
 
-/** `{ 'src/App.tsx': 3474 }`: every source file over the limit, paths from frontend/. */
-export function countLongFiles(base = FRONTEND, limit = LIMIT) {
+/** `{ 'src/App.tsx': 3474 }`: every source file over the limit, paths from `base` (frontend/ by default). */
+export function countLongFiles(base = FRONTEND, limit = LIMIT, roots = ROOTS) {
   const counts = {}
   const visit = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const full = join(dir, entry.name)
       const path = relative(base, full).split('\\').join('/')
-      if (SKIP.includes(path)) continue
+      if (SKIP.includes(path) || entry.name === 'node_modules' || entry.name === '.git') continue
       if (entry.isDirectory()) visit(full)
       else if (/\.(ts|tsx|css)$/.test(entry.name)) {
         const lines = countLines(readFileSync(full, 'utf-8'))
@@ -46,7 +49,7 @@ export function countLongFiles(base = FRONTEND, limit = LIMIT) {
       }
     }
   }
-  for (const root of ROOTS) if (existsSync(join(base, root))) visit(join(base, root))
+  for (const root of roots) if (existsSync(join(base, root))) visit(join(base, root))
   return counts
 }
 
@@ -66,17 +69,25 @@ export function compareFileSizes(current, baseline, limit = LIMIT) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const counts = countLongFiles()
+  const option = (name) => { const at = process.argv.indexOf(name); return at < 0 ? null : process.argv[at + 1] }
+  const root = option('--root')
+  const baseline = option('--baseline') ?? BASELINE
+  const counts = root ? countLongFiles(resolve(root), LIMIT, ['.']) : countLongFiles()
   if (process.argv.includes('--write')) {
     // Only ever tighter: a file that grew, or a new long one, has to be split.
-    const before = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf-8')) : null
+    const before = existsSync(baseline) ? JSON.parse(readFileSync(baseline, 'utf-8')) : null
     const { grew } = before ? compareFileSizes(counts, before) : { grew: [] }
     if (grew.length > 0) {
       console.error(`Not saved. These files must get shorter first:\n  ${grew.join('\n  ')}`)
       process.exit(1)
     }
-    writeFileSync(BASELINE, `${JSON.stringify(counts, null, 1)}\n`)
+    writeFileSync(baseline, `${JSON.stringify(counts, null, 1)}\n`)
     console.log(`Saved ${Object.keys(counts).length} files over ${LIMIT} lines.`)
+  } else if (process.argv.includes('--check')) {
+    const { grew, shrank } = compareFileSizes(counts, JSON.parse(readFileSync(baseline, 'utf-8')))
+    if (grew.length > 0) console.error(`Too long:\n  ${grew.join('\n  ')}\nMove a part with one job into its own file (docs/contracts/CODE-ARCHITECTURE.md, "File Size"). Do not raise the number.`)
+    if (shrank.length > 0) console.error(`Shorter than before. Good: save it with --write and commit ${baseline}.\n  ${shrank.join('\n  ')}`)
+    process.exitCode = grew.length + shrank.length > 0 ? 1 : 0
   } else {
     for (const [path, lines] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(`${String(lines).padStart(6)}  ${path}`)
     console.log(`${Object.keys(counts).length} files over ${LIMIT} lines`)

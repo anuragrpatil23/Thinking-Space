@@ -158,6 +158,7 @@ export { useTabDocumentPasswordsBlock, type UseTabDocumentPasswordsBlock } from 
 export { useTabThingsBlock, type UseTabThingsBlock } from '@/components/lego_blocks/hooks/useTabThingsBlock'
 export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_blocks/hooks/useTabJournalBlock'
 export { useTabLogBlock, type UseTabLogBlock } from '@/components/lego_blocks/hooks/useTabLogBlock'
+export { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
 export { useTabPlaceBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'

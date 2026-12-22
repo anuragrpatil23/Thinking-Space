@@ -38,6 +38,8 @@ describe('file size', () => {
       expect(countLongFiles(base)).toEqual({ 'src/long.ts': LIMIT + 1 })
       put('electron/src/index.ts', LIMIT + 5)
       expect(countLongFiles(base)).toEqual({ 'src/long.ts': LIMIT + 1, 'electron/src/index.ts': LIMIT + 5 })
+      // The private repository's own count: that folder as the root
+      expect(countLongFiles(join(base, 'src/personal_extension/thinkingspace-personal'), LIMIT, ['.'])).toEqual({ 'private.ts': LIMIT + 1 })
     } finally {
       rmSync(base, { recursive: true, force: true })
     }

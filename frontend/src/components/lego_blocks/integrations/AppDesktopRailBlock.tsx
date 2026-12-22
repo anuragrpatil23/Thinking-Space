@@ -39,7 +39,7 @@ export default function AppDesktopRailBlock({
   dropHomeRailAt: (position: "top" | "bottom") => (event: React.DragEvent) => void
   location: Location
   navRailPrefs: NavRailPrefsBlock
-  primaryNavItems: (NavItem | { label: string; icon: ({ className }: { className?: string; }) => JSX.Element; to: string; railIconClassName?: string; activePaths?: string[]; })[]
+  primaryNavItems: NavItem[]
   railDraggedIdRef: MutableRefObject<string | null>
   railEditMode: boolean
   railMenu: { x: number; y: number; } | null
@@ -91,7 +91,7 @@ export default function AppDesktopRailBlock({
                       onPointerUp={cancelRailLongPress}
                       onPointerLeave={cancelRailLongPress}
                       onClick={(event) => { if (railEditMode) event.preventDefault() }}
-                      onContextMenu={item.to === '/webull' ? (event) => { event.preventDefault(); setRailMenu({ x: event.clientX, y: event.clientY }) } : undefined}
+                      onContextMenu={item.refreshes ? (event) => { event.preventDefault(); setRailMenu({ x: event.clientX, y: event.clientY }) } : undefined}
                       onDragStart={() => { railDraggedIdRef.current = item.to }}
                       onDragEnd={clearRailDraggedId}
                       onDragOver={(event) => { if (railEditMode) event.preventDefault() }}

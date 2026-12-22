@@ -1,3 +1,5 @@
+import { noteRouteReplaceBlock } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
+import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
@@ -86,25 +88,31 @@ import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
+import { usePrimaryNavItemsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, PRIMARY_NAV_ITEMS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
-import { WebullNavIcon, WebullTextNavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
-
-  // A link into a personal tool left out of the static web build goes home.
-  // Webull renders on a persistent surface outside <Routes>, so a route-level
-  // redirect would not catch it.
-  useEffect(() => {
-    if (isRouteHiddenBlock(location.pathname)) navigate('/', { replace: true })
-  }, [location.pathname, navigate])
-  const { layout } = useUILayoutBlock()
   const currentRoute = `${location.pathname}${location.search}${location.hash}`
+
+  // A link to a page that has moved goes on to where it is now; one into a personal
+  // tool this build leaves out goes home. Here, not as a <Route>: pages kept
+  // mounted are drawn outside <Routes>.
+  useEffect(() => {
+    const now = currentAddressBlock(currentRoute)
+    if (now !== currentRoute) {
+      noteRouteReplaceBlock(now)
+      navigate(now, { replace: true })
+      return
+    }
+    if (isRouteHiddenBlock(location.pathname)) navigate('/', { replace: true })
+  }, [currentRoute, location.pathname, navigate])
+  const { layout } = useUILayoutBlock()
   // Applies this window's profile accent to the shell (CSS var + data attr).
   useWorkspaceProfileBlock()
 
@@ -120,7 +128,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, webullSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
+  const { thinkingSpaceGoogleWorkspaceChromeState, organizerSidebarChromeState, siResearchSidebarChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -152,13 +160,12 @@ function App() {
     if (stored === BROWSER_VAULT_ROOT_BLOCK && !hasBrowserVaultFSBlock()) return true
     return false
   })
-  const { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, webullTabLabel, webullTabIconText, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange, handleWebullTabPreferencesChange } = useVaultUiPreferencesBlock({ needsVaultSetup, setSchedulerSettings })
+  const { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange } = useVaultUiPreferencesBlock({ needsVaultSetup, setSchedulerSettings })
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
   const showOrganizerSidebarChromeControl = (location.pathname === '/thinking-organizer' || location.pathname === '/file-organizer')
     && organizerSidebarChromeState.enabled
   const showOrganizerHeaderToggle = showOrganizerSidebarChromeControl && organizerSidebarChromeState.showHeaderToggle
-  const showWebullSidebarChromeControl = location.pathname === '/webull' && webullSidebarChromeState.enabled
   const showSiResearchSidebarChromeControl = location.pathname === '/si-research' && siResearchSidebarChromeState.enabled
   const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
   const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled
@@ -170,7 +177,6 @@ function App() {
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
     || showOrganizerSidebarChromeControl
-    || showWebullSidebarChromeControl
     || showSiResearchSidebarChromeControl
     || showWorkspaceTabSidebarChromeControl
     || showToolsSidebarChromeControl
@@ -193,25 +199,8 @@ function App() {
     && layout.surface !== 'capacitor-android'
   const showThinkingSpaceHeaderToggle = showGoogleWorkspaceChromeControls
     && thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle
-  const resolvedWebullIcon = useMemo(() => {
-    if (!webullTabIconText) return WebullNavIcon
-    const text = webullTabIconText
-    return function ResolvedWebullTextIcon({ className = 'h-4 w-4' }: { className?: string }) {
-      return <WebullTextNavIcon text={text} className={className} />
-    }
-  }, [webullTabIconText])
-
-  const primaryNavItems = useMemo(
-    () => applyNavRailPrefsBlock(
-      PRIMARY_NAV_ITEMS.map(item =>
-        item.to === '/webull'
-          ? { ...item, label: webullTabLabel, icon: resolvedWebullIcon }
-          : item,
-      ),
-      navRailPrefs,
-    ),
-    [webullTabLabel, resolvedWebullIcon, navRailPrefs],
-  )
+  const allPrimaryNavItems = usePrimaryNavItemsBlock()
+  const primaryNavItems = useMemo(() => applyNavRailPrefsBlock(allPrimaryNavItems, navRailPrefs), [allPrimaryNavItems, navRailPrefs])
   const toolsNavItems = useMemo(
     () => applyNavRailPrefsBlock([TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM], navRailPrefs),
     [navRailPrefs],
@@ -280,7 +269,7 @@ function App() {
     isOrganizerRoute,
     isNewThoughtRoute,
     isThinkingSpaceRoute,
-    isWebullRoute,
+    activeKeptTab,
     usesPersistentRouteSurface,
     activeThinkingSpaceTabIds: renderedPersistentThinkingSpaceTabIds,
     activeOrganizerRoute,
@@ -296,7 +285,6 @@ function App() {
     location,
     currentRoute,
     routeLabelByPath,
-    webullTabLabel,
   })
   // Back / forward through the active tab's own history (⌘[ / ⌘], mouse side buttons, the ‹ › pair).
   const workspaceTabIds = useMemo(() => workspaceTabs.map(tab => tab.id), [workspaceTabs])
@@ -326,9 +314,9 @@ function App() {
         ? activeWorkspaceTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
             ? tab.label
-            : getTabLabel(tab.route, routeLabelByPath, webullTabLabel)),
+            : getTabLabel(tab.route, routeLabelByPath)),
     })),
-    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs, webullTabLabel],
+    [activeWorkspaceTabId, activeWorkspaceTabLabel, routeLabelByPath, workspaceTabs],
   )
 
   const shell = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
@@ -347,7 +335,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, webullSidebarChromeState, workspaceTabSidebarChromeState })
+  const { topChromeLeftContentRef, syncPanelAnchor, syncToolsRef, topChromeMenuRef, syncPanelRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight, updateSyncPanelAnchor } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, organizerSidebarChromeState, phoneMode, readingSidebarChromeState, setSyncPanelOpen, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showOrganizerSidebarChromeControl, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncPanelOpen, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -603,7 +591,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock()
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWebullSidebarChromeControl, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, webullSidebarChromeState, webullTabIconText, webullTabLabel, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, organizerSidebarChromeState, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showOrganizerHeaderToggle, showOrganizerSidebarChromeControl, showSettingsSidebarChromeControl, showSiResearchSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, siResearchSidebarChromeState, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
 
   // Keeps the vault-shared full-text index current (desktop only, one window).
@@ -772,11 +760,10 @@ function App() {
             handleExplorerSelectedColorChange={handleExplorerSelectedColorChange}
             handleRequestVaultSwitch={handleRequestVaultSwitch}
             handleSchedulerSettingsChange={handleSchedulerSettingsChange}
-            handleWebullTabPreferencesChange={handleWebullTabPreferencesChange}
             isNewThoughtRoute={isNewThoughtRoute}
             isOrganizerRoute={isOrganizerRoute}
             isThinkingSpaceRoute={isThinkingSpaceRoute}
-            isWebullRoute={isWebullRoute}
+            activeKeptTab={activeKeptTab}
                 mainContentRef={mainContentRef}
             mainStageStyle={mainStageStyle}
             mountedTabIdSet={mountedTabIdSet}
@@ -784,8 +771,6 @@ function App() {
             renderedPersistentThinkingSpaceTabIds={renderedPersistentThinkingSpaceTabIds}
             schedulerSettings={schedulerSettings}
                 usesPersistentRouteSurface={usesPersistentRouteSurface}
-            webullTabIconText={webullTabIconText}
-            webullTabLabel={webullTabLabel}
             workspaceTabs={workspaceTabs}
           />
           </div>

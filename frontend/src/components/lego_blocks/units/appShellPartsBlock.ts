@@ -1,8 +1,9 @@
 // The app shell's fixed data, moved out of App.tsx unchanged (2026-12-18): the rail's list of
 // tabs, and the small formatters the shell's panels use. Its icons: appShellNavIconsBlock.tsx.
+import { createElement } from 'react'
 import { Compass, FlaskConical, LibraryBig, Waypoints } from 'lucide-react'
-import { NewNoteNavIcon, OrganizerNavIcon, ToolsNavIcon, WebullNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
-import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { NewNoteNavIcon, OrganizerNavIcon, TextNavIcon, ToolsNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
+import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PrivateSiResearchBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -22,12 +23,14 @@ export interface NavItem {
   to: string
   label: string
   icon: NavIcon
-  /** Rail icon size override — defaults to the standard 17px; the f9/Webull
-   * mark reads smaller than the line glyphs so it keeps 18px. */
+  /** Rail icon size override — defaults to the standard 17px; a text
+   * mark reads smaller than the line glyphs so it gets 18px. */
   railIconClassName?: string
   /** The word under the icon when the rail shows names (Settings → Navigation); `label` when left out. */
   railLabel?: string
   activePaths?: string[]
+  /** Right-clicking its icon offers "Refresh everything": it fetches things. */
+  refreshes?: boolean
 }
 
 /** What the rail writes under an item's icon: short enough for its 64 px. */
@@ -86,10 +89,24 @@ export const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
   '/ai/schedules',
 ]
 
+/** Whether a personal tab sits near the top of the rail, right after New Note (`order` below 0). */
+export const isFrontTabBlock = (tab: PersonalTabManifestBlock): boolean => (tab.order ?? 100) < 0
+
+const personalNavItem = (tab: PersonalTabManifestBlock): NavItem => {
+  const text = tab.iconText
+  return {
+    to: personalTabRouteBlock(tab.id),
+    label: tab.label,
+    icon: text ? ({ className }) => createElement(TextNavIcon, { text, className }) : tab.icon as NavIcon,
+    ...(text ? { railIconClassName: 'h-[18px] w-[18px]' } : {}),
+    refreshes: Boolean(tab.sync),
+  }
+}
+
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: Compass },
   { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: NewNoteNavIcon },
-  { to: '/webull', label: 'Webull', icon: WebullNavIcon, railIconClassName: 'h-[18px] w-[18px]' },
+  ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
   {
     to: '/thinking-organizer',
     label: 'Thinking Organizer',
@@ -103,10 +120,20 @@ export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/reading', label: 'Reading', icon: LibraryBig, activePaths: ['/textbooks'] },
   ...(PrivateSiResearchBlock ? [{ to: '/si-research', label: 'si-research', icon: FlaskConical }] : []),
   // The person's own tabs, found on disk (personalTabsBlock.ts): one rail item each, never listed by hand.
-  ...PERSONAL_TABS_BLOCK.map(tab => ({ to: personalTabRouteBlock(tab.id), label: tab.label, icon: tab.icon })),
+  // One whose order is below 0 sits near the top, above.
+  ...PERSONAL_TABS_BLOCK.filter(tab => !isFrontTabBlock(tab)).map(personalNavItem),
 ].filter(item => !isRouteHiddenBlock(item.to))
 
-// The native iOS rail is a fixed list (RailView.swift); the owner's rows (Webull, Reading,
+/** The same items with each personal tab as `tabs` names it (the person may rename one in Settings). */
+export function withPersonalTabNamesBlock(items: NavItem[], tabs: PersonalTabManifestBlock[]): NavItem[] {
+  const named = new Map(tabs.map(tab => [personalTabRouteBlock(tab.id), tab]))
+  return items.map((item) => {
+    const tab = named.get(item.to)
+    return tab ? personalNavItem(tab) : item
+  })
+}
+
+// The native iOS rail is a fixed list (RailView.swift); the owner's rows (Reading,
 
 // si-research) show there only when this build has them, so it is told which ones exist.
 

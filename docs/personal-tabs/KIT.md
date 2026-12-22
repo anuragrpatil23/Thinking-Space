@@ -103,10 +103,21 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 | Piece | What it is |
 |---|---|
-| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings }`. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
+| `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
+
+Rarer things `tab.tsx` may say, each for a need most tabs do not have:
+
+| Field | Use it when |
+|---|---|
+| `iconText` | one to three letters or an emoji say it better than any icon: drawn in the rail in place of `icon`, which may then be left out |
+| `order` below 0 | the tab is where the person starts their day: it sits near the top of the rail, right after New Note, instead of after the app's own pages |
+| `keepMounted: true` | the page is slow to open and is come back to all day: it stays loaded behind the others, at the cost of its memory for as long as the app is open. |
+| `formerAddresses` | the tab moved: `['/old-name']` keeps links, open app tabs and its place on the rail working |
+| `formerNameSettings` | the tab's name and icon were once kept in the app's preferences file (`ui.json`): what they were called there, so a name chosen then still counts |
+| `feedAddress` | the tab shows the Feed itself: links to the Feed then open there. With `show=page` in it, the iPhone opens the page and not the tab's list |
 
 ## The tab's frame and its pages
 
@@ -279,6 +290,7 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `loadTabRecordsOrch`, `loadTabThingsOrch` | The records (`{ records, unreadable }`), or the things in use, outside a screen: a sync's `things`. |
 | `defineTabJournalOrch` | Declares dated entries that are only ever added to, kept as one note. Returns a `TabJournalBlock`. |
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
+| `usePersonalTabNameBlock` | What the tab is called now: `usePersonalTabNameBlock(tabId, 'Reading list')` gives the name the person set in Settings, or yours. `TabWorkspaceBlock` does this for its title already; use it where a page writes the tab's name itself. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
 | `useTabPlaceBlock` | Where the tab is: `const [place, setPlace] = useTabPlaceBlock(tabId, { kind: 'today' })`. Like `useState`, but kept in the tab's address, so the top bar's Back and Forward step through every view and thing opened, and it survives leaving the tab and coming back. One value per tab: put everything that says where the tab is in one object. An old address gives what it held then, so read it as possibly out of date (a thing since deleted). |
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
@@ -354,7 +366,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 
 For choices made once and then left alone: a key, which account, how often, a goal. Give
 `settings: () => import('./…SettingsOrch')` in `tab.tsx`, and the tab gets a page in Settings, under
-"Your tabs". The app draws its heading (the tab's `label` and `description`); the page draws the rest
+"Your tabs". The app draws its heading (the tab's `label` and `description`) and, for every tab, the rows that change its name and icon; the page draws the rest
 and keeps its choices with `useTabSettingsBlock`, the same ones the tab reads. Choices made while
 working (which view, a filter) stay in the tab. The Daily log starter has one.
 
