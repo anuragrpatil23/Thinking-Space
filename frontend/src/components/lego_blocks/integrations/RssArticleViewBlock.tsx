@@ -3,7 +3,7 @@ import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intellig
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Loader2, Star, Tag, X } from 'lucide-react'
 import { loadReaderViewOrch, readerViewAvailableOrch } from '@/services/orchestrators/rssReaderViewOrch'
 import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
+import { rssItemHasFeedTextBlock, rssTextParagraphsBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
 import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
 import RssSiteCheckLineBlock from './RssSiteCheckLineBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -675,7 +675,7 @@ function CachedArticleTextBlock({ item, native = false, titled = true, sourceLab
     scrollerRef.current = (deltaPx: number) => { textScrollRef.current?.scrollBy({ top: deltaPx, behavior: 'smooth' }) }
     return () => { scrollerRef.current = null }
   }, [scrollerRef])
-  const paragraphs = item.description.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+  const paragraphs = rssTextParagraphsBlock(item.description)
   const when = item.pubDate ? new Date(item.pubDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : null
   // Native: read like a publication — source and date in small caps above a
   // serif title, serif body, the original linked quietly at the end

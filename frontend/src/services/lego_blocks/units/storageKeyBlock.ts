@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
   /** Tabs switched off from syncing while closed, on this device (backgroundSyncBlock). */
   backgroundSyncOff: 'ltm-background-sync-off',
+  /** Sites whose page was a "verify you are human" check, and when (siteCheckMemoryBlock). */
+  siteChecks: 'ltm-site-checks',
   sampleTabsShown: 'ltm-sample-tabs-shown',
   explorerNumbersShown: 'ltm-explorer-numbers-shown',
   homePageChoice: 'ltm-home-page-choice',
