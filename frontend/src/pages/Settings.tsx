@@ -16,9 +16,6 @@ interface SettingsPageProps {
   schedulerSettings: SchedulerSettingsBlock
   onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
   onRequestVaultSwitch: () => void
-  webullTabLabel?: string
-  webullTabIconText?: string
-  onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
 }
 
 export default function Settings({
@@ -31,9 +28,6 @@ export default function Settings({
   schedulerSettings,
   onSchedulerSettingsChange,
   onRequestVaultSwitch,
-  webullTabLabel,
-  webullTabIconText,
-  onWebullTabPreferencesChange,
 }: SettingsPageProps) {
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
@@ -44,8 +38,6 @@ export default function Settings({
         ? 'ai'
         : requestedTab === 'rss'
           ? 'rss'
-        : requestedTab === 'webull'
-          ? 'webull'
         : requestedTab === 'si_research'
           ? 'si_research'
           : requestedTab === 'google-docs-sheets'
@@ -84,9 +76,6 @@ export default function Settings({
         onSchedulerSettingsChange={onSchedulerSettingsChange}
         onRequestVaultSwitch={onRequestVaultSwitch}
         initialTab={initialTab}
-        webullTabLabel={webullTabLabel}
-        webullTabIconText={webullTabIconText}
-        onWebullTabPreferencesChange={onWebullTabPreferencesChange}
       />
     </div>
   )

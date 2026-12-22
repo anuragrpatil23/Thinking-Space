@@ -13,7 +13,7 @@ let seen: { address: string; values: Record<'view' | 'company', string | null>; 
 function Probe() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [values, set] = useRouteStateBlock('/webull', DEFAULTS)
+  const [values, set] = useRouteStateBlock('/tab/sample', DEFAULTS)
   seen = { address: `${location.pathname}${location.search}`, values, set, navigate }
   return null
 }
@@ -25,15 +25,15 @@ describe('a page place kept in its address', () => {
   afterEach(cleanup)
 
   it('writes where the page is into a bare address', () => {
-    at('/webull')
-    expect(seen.address).toBe('/webull?view=feed&company=')
+    at('/tab/sample')
+    expect(seen.address).toBe('/tab/sample?view=feed&company=')
     expect(seen.values).toEqual({ view: 'feed', company: null })
   })
 
   it('reads an address, and adds a step for each choice that Back undoes', () => {
-    at('/webull?view=study&company=')
+    at('/tab/sample?view=study&company=')
     act(() => seen.set({ company: 'AAPL' }))
-    expect(seen.address).toBe('/webull?view=study&company=AAPL')
+    expect(seen.address).toBe('/tab/sample?view=study&company=AAPL')
     act(() => seen.set({ view: 'gaps', company: null }))
     expect(seen.values).toEqual({ view: 'gaps', company: null })
     act(() => { void seen.navigate(-1) })
@@ -43,11 +43,11 @@ describe('a page place kept in its address', () => {
   })
 
   it('comes back to where it was from a bare address, and stays put while another page is open', () => {
-    at('/webull?view=gaps&company=MSFT')
+    at('/tab/sample?view=gaps&company=MSFT')
     act(() => { void seen.navigate('/reading') })
     expect(seen.values).toEqual({ view: 'gaps', company: 'MSFT' })
-    act(() => { void seen.navigate('/webull') })
-    expect(seen.address).toBe('/webull?view=gaps&company=MSFT')
+    act(() => { void seen.navigate('/tab/sample') })
+    expect(seen.address).toBe('/tab/sample?view=gaps&company=MSFT')
   })
 })
 

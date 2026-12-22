@@ -1,10 +1,10 @@
-import { isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
+import { currentAddressBlock } from './movedAddressesBlock'
 import { getJsonStorageItem, getStorageItem, setJsonStorageItem, STORAGE_KEYS } from './storageKeyBlock'
 
 // Per-profile nav rail customization: which icons show and in what order.
 // Stored in localStorage — and because each workspace profile runs in its own
-// session partition, prefs are per-profile with no extra plumbing (hide the
-// Webull tab in a personal profile, keep it in the trading one).
+// session partition, prefs are per-profile with no extra plumbing (hide a
+// tab in one profile, keep it in another).
 //
 // Semantics: hiding removes an item from the rail ONLY — the page stays
 // routable and listed in the ⌘K command palette, so you can never strand
@@ -32,12 +32,9 @@ export const NAV_RAIL_PREFS_EVENT = 'thinkspc:nav-rail-prefs-changed'
 
 const EMPTY_PREFS_BLOCK: NavRailPrefsBlock = { order: [], hidden: [], homePosition: 'bottom' }
 
-/** Rail items hidden on a fresh install. Both are niche surfaces — a brokerage
- *  workspace and a tools drawer — that most new users never open, so they cost
- *  rail space and read as clutter on first launch. Settings -> Navigation turns
- *  them back on, and (per the hiding semantics above) the pages stay routable
- *  and in the command palette meanwhile. */
-export const NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK: string[] = ['/webull', '/tools']
+/** Rail items hidden on a fresh install: what most new users never open. Settings -> Navigation turns them
+ *  back on, and (per the hiding semantics above) the pages stay routable and in the command palette meanwhile. */
+export const NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK: string[] = ['/tools']
 
 /** Rail items retired for everyone, existing profiles included. Tools was
  *  emptied (2026-12-10: its last pages left, and a person's own tabs now each
@@ -124,24 +121,12 @@ export function seedNavRailDefaultsBlock(): void {
   })
 }
 
-/** Rail items the user may reorder/hide. Labels mirror the nav constants in
- *  App.tsx (the Webull label is user-customizable; pass the live label where
- *  a UI needs it). Home, Settings, and the profile avatar are not manageable
- *  on purpose — they're the app's fixed anchors. */
-export const NAV_RAIL_MANAGEABLE_ITEMS_BLOCK: Array<{ id: string; label: string; group: 'primary' | 'tools' }> = ([
-  { id: '/thinking-space', label: 'Thinking Space', group: 'primary' },
-  { id: '/new-thought', label: 'New Note', group: 'primary' },
-  { id: '/webull', label: 'Webull', group: 'primary' },
-  { id: '/thinking-organizer', label: 'Thinking Organizer', group: 'primary' },
-  { id: '/tools', label: 'Tools', group: 'tools' },
-  { id: '/vault-graph', label: 'Thinking Space Graph', group: 'tools' },
-] satisfies Array<{ id: string; label: string; group: 'primary' | 'tools' }>).filter(item => !isRouteHiddenBlock(item.id))
-
 function sanitizePrefsBlock(value: unknown): NavRailPrefsBlock {
   if (!value || typeof value !== 'object') return EMPTY_PREFS_BLOCK
   const record = value as Partial<NavRailPrefsBlock>
+  // A tab that has moved keeps the place and the choice saved under its old address.
   const clean = (list: unknown): string[] =>
-    Array.isArray(list) ? [...new Set(list.filter((entry): entry is string => typeof entry === 'string'))] : []
+    Array.isArray(list) ? [...new Set(list.filter((entry): entry is string => typeof entry === 'string').map(currentAddressBlock))] : []
   const homePosition: NavRailHomePosition = record.homePosition === 'top' ? 'top' : 'bottom'
   const seedVersion = typeof record.seedVersion === 'number' ? record.seedVersion : undefined
   return { order: clean(record.order), hidden: clean(record.hidden), homePosition, seedVersion }
@@ -159,8 +144,8 @@ export function setNavRailPrefsBlock(prefs: NavRailPrefsBlock): void {
   }
 }
 
-/** Reset means the shipped default, which is the fresh-install shape — Webull
- *  and Tools hidden — not "everything visible". */
+/** Reset means the shipped default, which is the fresh-install shape —
+ *  Tools hidden — not "everything visible". */
 export function resetNavRailPrefsBlock(): void {
   setNavRailPrefsBlock({ ...EMPTY_PREFS_BLOCK, hidden: [...NAV_RAIL_FRESH_INSTALL_HIDDEN_BLOCK] })
 }

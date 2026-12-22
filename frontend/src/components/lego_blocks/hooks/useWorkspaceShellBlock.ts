@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
@@ -40,7 +41,7 @@ export function useWorkspaceShellBlock({
   collapsedStorage = 'device',
   releaseChromeOnUnmount = true,
   hasSidebar = true,
-  active = true,
+  active: activeProp,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
   route: string
@@ -59,6 +60,9 @@ export function useWorkspaceShellBlock({
   /** False while a tab that stays mounted is behind another one: it leaves the top bar's button and the iPad's swipe alone. */
   active?: boolean
 }): WorkspaceShellStateBlock {
+  // A tab kept loaded behind another one (keepMounted) is told so by the shell.
+  const inFront = useRouteActivityBlock()
+  const active = activeProp ?? inFront
   const { layout } = useUILayoutBlock()
   const isIos = layout.surface === 'capacitor-ios'
   const isIPhoneIosSurface = isIos && layout.mode === 'phone'
@@ -104,9 +108,9 @@ export function useWorkspaceShellBlock({
     chrome.dispatchState({ enabled: buttonEnabled, collapsed: buttonEnabled && collapsed, label })
   }, [active, buttonEnabled, chrome, collapsed, label])
   useEffect(() => {
-    if (!releaseChromeOnUnmount) return
+    if (!releaseChromeOnUnmount || !active) return
     return () => chrome.dispatchState({ enabled: false, collapsed: false, label })
-  }, [chrome, label, releaseChromeOnUnmount])
+  }, [active, chrome, label, releaseChromeOnUnmount])
 
   useEffect(() => {
     if (!active) return

@@ -1,7 +1,7 @@
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
-import { PrivateF9SettingsBlock, PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { PrivateSiResearchSettingsBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 import { PersonalTabSettingsBlock } from '@/components/lego_blocks/integrations/PersonalTabSettingsBlock'
@@ -77,7 +77,7 @@ import { useSchedulerSettingsBlock } from '@/components/lego_blocks/hooks/shared
 
 // 'activity' is no longer a tab — it folded into 'ai_activity' — but it stays
 // here as the busyAction key for saving the file-activity paths.
-export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'webull' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
+export type SettingsTabId = 'si_research' | 'workspace_profiles' | 'navigation' | 'theme' | 'explorer' | 'moon_scene' | 'activity' | 'ai_activity' | 'scheduler' | 'ai' | 'web_bookmarks' | 'google_docs_sheets' | 'rss' | 'cache' | 'vault' | 'about' | 'developer' | 'projects'
 export type SettingsTabWithProfileId = SettingsTabId | 'profile' | `tab:${string}`
 
 interface SettingsOrchProps {
@@ -91,9 +91,6 @@ interface SettingsOrchProps {
   onSchedulerSettingsChange: (nextSettings: SchedulerSettingsBlock) => Promise<void> | void
   onRequestVaultSwitch: () => void
   initialTab?: SettingsTabWithProfileId
-  webullTabLabel?: string
-  webullTabIconText?: string
-  onWebullTabPreferencesChange?: (label: string, iconText: string) => Promise<void> | void
 }
 
 
@@ -144,7 +141,6 @@ const TAB_GROUPS: Array<{ heading: string; items: Array<{ id: SettingsTabWithPro
   {
     heading: 'Integrations',
     items: [
-      ...(PrivateF9SettingsBlock ? [{ id: 'webull' as const, label: 'Webull' }] : []),
       ...(PrivateSiResearchSettingsBlock ? [{ id: 'si_research' as const, label: 'si-research' }] : []),
     ],
   },
@@ -188,9 +184,6 @@ export default function SettingsOrch({
   onSchedulerSettingsChange,
   onRequestVaultSwitch,
   initialTab = 'theme',
-  webullTabLabel: webullTabLabelProp = 'Webull',
-  webullTabIconText: webullTabIconTextProp = '',
-  onWebullTabPreferencesChange,
 }: SettingsOrchProps) {
   const selectionColor = useSelectionColorBlock(explorerSelectedColor)
   const { profile, loading: profileLoading, saveProfile, reloadProfile } = useUserProfileBlock()
@@ -464,20 +457,6 @@ export default function SettingsOrch({
         />
       )}
 
-      {activeTab === 'webull' && PrivateF9SettingsBlock && (
-        <Suspense fallback={null}>
-          <PrivateF9SettingsBlock
-            tabLabel={webullTabLabelProp}
-            tabIconText={webullTabIconTextProp}
-            onTabPreferencesChange={onWebullTabPreferencesChange}
-            busyAction={busyAction}
-            setBusyAction={setBusyAction}
-            setError={setError}
-            setMessage={setMessage}
-          />
-        </Suspense>
-      )}
-
       {activeTab.startsWith('tab:') && <PersonalTabSettingsBlock tabId={activeTab.slice(4)} />}
 
       {activeTab === 'si_research' && PrivateSiResearchSettingsBlock && (
@@ -510,7 +489,7 @@ export default function SettingsOrch({
 
       {activeTab === 'workspace_profiles' && <WorkspaceProfilesSettingsBlock />}
 
-      {activeTab === 'navigation' && <NavRailSettingsBlock webullLabel={webullTabLabelProp} />}
+      {activeTab === 'navigation' && <NavRailSettingsBlock />}
 
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
 

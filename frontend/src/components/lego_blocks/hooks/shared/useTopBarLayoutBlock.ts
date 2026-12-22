@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { organizerSidebarChromeBlock, type OrganizerSidebarChromeStateBlock } from '@/services/lego_blocks/units/organizerSidebarChromeBlock'
-import { webullSidebarChromeBlock, type WebullSidebarChromeStateBlock } from '@/services/lego_blocks/units/webullSidebarChromeBlock'
 import { siResearchSidebarChromeBlock, type SiResearchSidebarChromeStateBlock } from '@/services/lego_blocks/units/siResearchSidebarChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
 import { toolsSidebarChromeBlock, type ToolsSidebarChromeStateBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
@@ -32,14 +31,12 @@ export function useTopBarLayoutBlock({
   showSettingsSidebarChromeControl,
   showSiResearchSidebarChromeControl,
   showToolsSidebarChromeControl,
-  showWebullSidebarChromeControl,
   showWorkspaceTabSidebarChromeControl,
   siResearchSidebarChromeState,
   syncPanelOpen,
   thinkingSpaceGoogleWorkspaceChromeState,
   toolsSidebarChromeState,
   useNativeTopChrome,
-  webullSidebarChromeState,
   workspaceTabSidebarChromeState,
 }: {
   iPhoneMode: boolean
@@ -59,14 +56,12 @@ export function useTopBarLayoutBlock({
   showSettingsSidebarChromeControl: boolean
   showSiResearchSidebarChromeControl: boolean
   showToolsSidebarChromeControl: boolean
-  showWebullSidebarChromeControl: boolean
   showWorkspaceTabSidebarChromeControl: boolean
   siResearchSidebarChromeState: SiResearchSidebarChromeStateBlock
   syncPanelOpen: boolean
   thinkingSpaceGoogleWorkspaceChromeState: ThinkingSpaceGoogleWorkspaceChromeStateBlock
   toolsSidebarChromeState: ToolsSidebarChromeStateBlock
   useNativeTopChrome: boolean
-  webullSidebarChromeState: WebullSidebarChromeStateBlock
   workspaceTabSidebarChromeState: WorkspaceTabSidebarChromeStateBlock
 }) {
   const [syncToolsWidth, setSyncToolsWidth] = useState(96)
@@ -114,13 +109,6 @@ export function useTopBarLayoutBlock({
       showHeaderToggle: organizerSidebarChromeState.showHeaderToggle,
       toggleLabels: { show: 'Show organizer sidebar', hide: 'Hide organizer sidebar' },
       headerToggleLabels: { show: 'Show document headers', hide: 'Hide document headers' },
-    },
-    {
-      id: 'webull',
-      show: showWebullSidebarChromeControl,
-      block: webullSidebarChromeBlock,
-      collapsed: webullSidebarChromeState.collapsed,
-      toggleLabels: { show: 'Show sidebar', hide: 'Hide sidebar' },
     },
     {
       id: 'si-research',

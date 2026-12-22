@@ -159,7 +159,7 @@ export function safeDecodeURIComponent(value: string): string {
   }
 }
 
-export function getTabLabel(route: string, labelByPath: Map<string, string>, webullLabel?: string): string {
+export function getTabLabel(route: string, labelByPath: Map<string, string>): string {
   const { pathname, search } = parseTabRoute(route)
   if (pathname === '/thinking-space') {
     const filePath = search.get('file')?.trim()
@@ -174,8 +174,6 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>, web
     const tab = search.get('tab')?.trim()
     if (tab) return `Organizer · ${toTitleCase(tab)}`
   }
-
-  if (pathname === '/webull' && webullLabel) return webullLabel
 
   return labelByPath.get(pathname) ?? 'Workspace'
 }

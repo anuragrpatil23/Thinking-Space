@@ -57,8 +57,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let canRebuild = call.getBool("canRebuild")
         let canGitCommit = call.getBool("canGitCommit")
         let canGitPush = call.getBool("canGitPush")
-        let webullTabLabel = call.getString("webullTabLabel")
-        let webullTabIconText = call.getString("webullTabIconText")
+        let personalTabsPayload = call.getString("personalTabsPayload")
         let optionalNavItemIds = call.getString("optionalNavItemIds")
 
         DispatchQueue.main.async {
@@ -144,15 +143,8 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             if let canGitPush {
                 state.canGitPush = canGitPush
             }
-            if let webullTabLabel,
-               !webullTabLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                state.webullTabLabel = webullTabLabel
-            }
-            // Unlike the label, empty is meaningful here: it clears the text
-            // glyph so the icon falls back to the Webull-horns mark.
-            if let webullTabIconText {
-                state.webullTabIconText = webullTabIconText
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let personalTabsPayload, state.personalTabsPayload != personalTabsPayload {
+                state.personalTabsPayload = personalTabsPayload
             }
 
             // Comma-joined route ids; empty is meaningful (this build has none).

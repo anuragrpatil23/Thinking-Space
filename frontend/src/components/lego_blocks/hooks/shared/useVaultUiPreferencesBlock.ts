@@ -4,7 +4,7 @@ import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { type SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { sanitizeSchedulerSettingsBlock, writeSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
-import { setExplorerFolderColorPreferencesOrch, setWebullTabPreferencesOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { setExplorerFolderColorPreferencesOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
@@ -12,7 +12,7 @@ import { buildExplorerFolderColorCssBlock } from '@/components/lego_blocks/units
 /**
  * The vault's UI preferences as the shell keeps them, moved out of App.tsx unchanged (2026-12-18):
  * the explorer's icon style, folder colours (with each project's colour) and selected colour,
- * and the Webull tab's label and icon; read when the vault opens, written when Settings changes them.
+ * read when the vault opens, written when Settings changes them.
  */
 export function useVaultUiPreferencesBlock({
   needsVaultSetup,
@@ -24,8 +24,6 @@ export function useVaultUiPreferencesBlock({
   const [explorerIconStyle, setExplorerIconStyle] = useState<ExplorerIconStyleBlock>('outline')
   const [explorerFolderColorRules, setExplorerFolderColorRules] = useState<ExplorerFolderColorPreferenceBlock[]>([])
   const [explorerSelectedColor, setExplorerSelectedColor] = useState<string>(DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK)
-  const [webullTabLabel, setWebullTabLabel] = useState('Webull')
-  const [webullTabIconText, setWebullTabIconText] = useState('')
   // A project's own folder wears the project's colour, and that wins over the
   // folder rules from Settings (it comes later in the sheet, same specificity).
   const { projects } = useProjectsBlock()
@@ -71,17 +69,6 @@ export function useVaultUiPreferencesBlock({
     }
   }, [])
 
-  const handleWebullTabPreferencesChange = useCallback(async (label: string, iconText: string) => {
-    const normalized = label.trim() || 'Webull'
-    setWebullTabLabel(normalized)
-    setWebullTabIconText(iconText.trim())
-    try {
-      await setWebullTabPreferencesOrch(normalized, iconText.trim())
-    } catch (error) {
-      console.warn('[App] Failed to persist Webull tab preferences:', error)
-      throw error
-    }
-  }, [])
   useEffect(() => {
     if (needsVaultSetup) return
     let cancelled = false
@@ -91,8 +78,6 @@ export function useVaultUiPreferencesBlock({
         setExplorerIconStyle(preferences.explorerIconStyle)
         setExplorerFolderColorRules(preferences.explorerFolderColorRules)
         setExplorerSelectedColor(preferences.explorerSelectedColor)
-        setWebullTabLabel(preferences.webullTabLabel || 'Webull')
-        setWebullTabIconText(preferences.webullTabIconText || '')
         // Sync scheduler tasks from vault (overrides localStorage)
         if (preferences.schedulerTasks.length > 0) {
           const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
@@ -116,5 +101,5 @@ export function useVaultUiPreferencesBlock({
     }
   }, [needsVaultSetup, setSchedulerSettings])
 
-  return { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, webullTabLabel, webullTabIconText, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange, handleWebullTabPreferencesChange }
+  return { explorerIconStyle, explorerFolderColorRules, explorerSelectedColor, explorerFolderColorCss, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleExplorerFolderColorRulesChange }
 }

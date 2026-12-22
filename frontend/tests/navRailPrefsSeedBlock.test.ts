@@ -68,13 +68,13 @@ describe('nav rail default seeding', () => {
   // Tools was emptied on 2026-12-10, so its rail icon is hidden once for everyone,
   // including a profile the previous rule had already decided to leave alone.
   it('retires Tools once on a profile the earlier rule had settled, Webull left showing', () => {
-    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/webull'], hidden: ['/vault-graph'], homePosition: 'top', seedVersion: 2 }))
+    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/reading'], hidden: ['/vault-graph'], homePosition: 'top', seedVersion: 2 }))
     seedNavRailDefaultsBlock()
-    expect(getNavRailPrefsBlock()).toMatchObject({ order: ['/webull'], hidden: ['/vault-graph', '/tools'], homePosition: 'top', seedVersion: 3 })
+    expect(getNavRailPrefsBlock()).toMatchObject({ order: ['/reading'], hidden: ['/vault-graph', '/tools'], homePosition: 'top', seedVersion: 3 })
   })
 
   it('leaves Tools showing once the person has turned it back on', () => {
-    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/webull'], hidden: [], homePosition: 'bottom', seedVersion: 2 }))
+    localStorage.setItem(STORAGE_KEYS.navRailPrefs, JSON.stringify({ order: ['/reading'], hidden: [], homePosition: 'bottom', seedVersion: 2 }))
     seedNavRailDefaultsBlock()
     setNavRailItemHiddenBlock('/tools', false)
     seedNavRailDefaultsBlock()
@@ -84,7 +84,7 @@ describe('nav rail default seeding', () => {
 
   it('seeds at most once — a later launch leaves the record alone', () => {
     seedNavRailDefaultsBlock()
-    setNavRailItemHiddenBlock('/webull', false)
+    setNavRailItemHiddenBlock('/reading', false)
     setNavRailItemHiddenBlock('/tools', false)
     seedNavRailDefaultsBlock()
     expect(getNavRailPrefsBlock().hidden).toEqual([])
@@ -98,7 +98,7 @@ describe('nav rail default seeding', () => {
 
   it('is idempotent across launches once a fresh profile starts being used', () => {
     seedNavRailDefaultsBlock()
-    setNavRailItemHiddenBlock('/webull', false)
+    setNavRailItemHiddenBlock('/reading', false)
     localStorage.setItem(STORAGE_KEYS.appTheme, 'dark')
     seedNavRailDefaultsBlock()
     expect(getNavRailPrefsBlock().hidden).toEqual(['/tools'])

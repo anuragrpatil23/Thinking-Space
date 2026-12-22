@@ -40,22 +40,12 @@ export const STORAGE_KEYS = {
   markdownDocumentTopBarHidden: 'ltm-markdown-document-top-bar-hidden',
   userProfileCache: 'ltm-user-profile-cache',
   gitSyncActionsByVault: 'ltm-git-sync-actions-by-vault',
-  webullExecutionSettings: 'ltm-webull-execution-settings',
-  webullProjectPresetTags: 'ltm-webull-project-preset-tags',
   markdownSideSheetWidth: 'ltm-markdown-side-sheet-width',
   /** Prefix: each slide-over keeps its own width under `${prefix}${sheetId}`. */
   sheetWidthPrefix: 'ltm-sheet-width:',
-  /** The last library full-text pass (time and counts), this device only. */
-  libraryFillLast: 'ltm-library-fill-last',
   /** Which model reads feed articles (provider + model), this device only. */
   feedAiReader: 'ltm-feed-ai-reader',
   feedAiReadLast: 'ltm-feed-ai-read-last',
-  valueLineChecks: 'ltm-value-line-checks',
-  valueLineIssueLists: 'ltm-value-line-issue-lists',
-  earningsCallChecks: 'ltm-earnings-call-checks',
-  pricesChecks: 'ltm-prices-checks',
-  /** F9 sync: the companies it covers (set by the F9 page) and each source's last run, this device only. */
-  webullOverallRememberByProjectRoot: 'ltm-webull-overall-remember-by-project-root',
   aiManualCredentials: 'ltm-ai-manual-credentials',
   aiOauthCredentials: 'ltm-ai-oauth-credentials',
   googleDriveAuth: 'ltm-google-drive-auth',
@@ -94,7 +84,12 @@ export const STORAGE_KEYS = {
   markdownSectionStackScope: 'ltm-markdown-section-stack-scope',
 } as const
 
-export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
+declare const extensionKeyBlock: unique symbol
+/** A key of code outside the app (the owner's private folder), which names its own instead of listing it above. */
+export type ExtensionStorageKeyBlock = string & { readonly [extensionKeyBlock]: true }
+export const extensionStorageKeyBlock = (key: `ltm-${string}`) => key as unknown as ExtensionStorageKeyBlock
+
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS] | ExtensionStorageKeyBlock
 
 // Secrets the static web build never keeps. Its localStorage is readable by any
 // script on the page's origin (shared by every Pages site on the account), so
