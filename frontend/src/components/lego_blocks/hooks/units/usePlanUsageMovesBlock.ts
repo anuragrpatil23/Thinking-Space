@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadPlanUsageMovesOrch } from '@/services/orchestrators/aiLimitShareOrch'
-import type { PlanUsageMoveBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
+import { samePlanUsageMovesBlock, type PlanUsageMoveBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 
 /**
  * Every movement of the weekly plan limits on record, for the plan-usage graph.
@@ -18,7 +18,9 @@ export function usePlanUsageMovesBlock(refreshKey: unknown): readonly PlanUsageM
     let alive = true
     void loadPlanUsageMovesOrch()
       .then(next => {
-        if (alive) setMoves(next)
+        // The same history read again keeps the list it had: a new array with the same moves
+        // made Plan usage replay its bars on every range change, drawing them all again.
+        if (alive) setMoves(prev => (samePlanUsageMovesBlock(prev, next) ? prev : next))
       })
       .catch(() => {
         // Keep the last good list; a failed read must not blank the graph.

@@ -83,3 +83,51 @@ describe('timeOfDayTotalsBlock', () => {
     expect(totals.byKey.get('building')).toBe(60)
   })
 })
+
+// The day lookup is a speed change only: the same segments, in the same order, as checking every
+// session against every day (the version before 2026-12-22, kept here as the reference).
+function everyDaySegments(days: readonly string[], sessions: ReturnType<typeof s>[], filterProject?: string | null) {
+  const out = new Map<string, unknown[]>()
+  for (const day of days) out.set(day, [])
+  const bounds = days.map(day => { const [y, m, d] = day.split('-').map(Number); return { day, start: new Date(y, m - 1, d).getTime() } })
+  for (const x of sessions) {
+    if (x.project.startsWith('[') && x.project.endsWith(']')) continue
+    if (filterProject && x.project !== filterProject) continue
+    const start = Date.parse(x.startedIso)
+    const end = Math.max(start, Date.parse(x.endedIso ?? x.startedIso))
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue
+    for (const { day, start: dayStart } of bounds) {
+      const dayEnd = dayStart + 24 * 60 * 60_000
+      const overlaps = start === end ? start >= dayStart && start < dayEnd : start < dayEnd && end > dayStart
+      if (!overlaps) continue
+      out.get(day)!.push({ startMin: Math.max(0, (start - dayStart) / 60_000), endMin: Math.min(24 * 60, (end - dayStart) / 60_000), project: x.project, topic: x.topic, startIso: x.startedIso, endIso: x.endedIso ?? x.startedIso })
+    }
+  }
+  for (const segments of out.values()) (segments as Array<{ startMin: number }>).sort((a, b) => a.startMin - b.startMin)
+  return out
+}
+
+describe('timeOfDaySegmentsBlock looks only at the days a session touches', () => {
+  it('gives what checking every day gave, across clock changes, unsorted and repeated days', () => {
+    let seed = 5
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    const iso = (ms: number) => new Date(ms).toISOString()
+    const days: string[] = []
+    for (let i = 0; i < 400; i++) {
+      const d = new Date(2026, 0, 1 + i)
+      days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
+    }
+    const shuffled = [...days].sort(() => rnd() - 0.5)
+    shuffled.push(days[40], days[200])
+    const from = new Date(2025, 11, 25).getTime()
+    const sessions = Array.from({ length: 3000 }, (_, i) => {
+      const start = from + rnd() * 420 * 86_400_000
+      const length = i % 9 === 0 ? 0 : i % 13 === 0 ? rnd() * 3 * 86_400_000 : rnd() * 3 * 3_600_000
+      return s(iso(start), iso(start + length), ['F9', 'Moon', '[auto-commit]'][i % 3], `t${i}`)
+    })
+    for (const list of [days, shuffled]) {
+      expect(timeOfDaySegmentsBlock(list, sessions)).toEqual(everyDaySegments(list, sessions))
+      expect(timeOfDaySegmentsBlock(list, sessions, 'Moon')).toEqual(everyDaySegments(list, sessions, 'Moon'))
+    }
+  })
+})

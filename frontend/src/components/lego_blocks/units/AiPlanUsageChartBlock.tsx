@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import {
   Bar,
   CartesianGrid,
@@ -68,9 +68,17 @@ function weekSpansBlock(days: PlanUsageDayBlock[], weeks: readonly PlanUsageWeek
 const UNATTRIBUTED_KEY = '__unattributed'
 const UNATTRIBUTED_COLOR = 'rgba(148,163,184,0.45)'
 
+// The axis asks for every tick's label on every frame of the bars' animation; a label is made once.
+const TICK_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
+const tickLabels = new Map<string, string>()
+
 function formatTickDate(iso: string): string {
-  const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  let label = tickLabels.get(iso)
+  if (label === undefined) {
+    label = TICK_DATE.format(new Date(iso + 'T00:00:00'))
+    tickLabels.set(iso, label)
+  }
+  return label
 }
 
 function formatTooltipDate(iso: string): string {
@@ -88,7 +96,7 @@ function formatTooltipDate(iso: string): string {
 /** Data-key suffix for a project's agent part. A NUL can't occur in a name. */
 const AGENT_SUFFIX = '\u0000agent'
 
-export default function AiPlanUsageChartBlock({
+function AiPlanUsageChartBlock({
   days,
   filterProject = null,
   weeks = [],
@@ -327,3 +335,7 @@ export default function AiPlanUsageChartBlock({
     </div>
   )
 }
+
+// Drawn again only when its own days, weeks or project change: a redraw of the panel around it
+// (opening a day, a hover card) otherwise sent every bar back through Recharts' animation.
+export default memo(AiPlanUsageChartBlock)

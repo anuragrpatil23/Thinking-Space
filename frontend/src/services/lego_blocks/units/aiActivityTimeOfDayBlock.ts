@@ -49,7 +49,11 @@ export function timeOfDaySegmentsBlock(
 ): Map<string, TimeOfDaySegmentBlock[]> {
   const out = new Map<string, TimeOfDaySegmentBlock[]>()
   for (const day of days) out.set(day, [])
-  const bounds = days.map(day => ({ day, start: localMidnight(day) }))
+  // Days by their start, so each session looks only at the days it can touch, not at every day
+  // of the range (a year of sessions against every day was 25 million checks). The test per day
+  // is the one it always was; the order is the days' own where two start together.
+  const bounds = days.map((day, at) => ({ day, start: localMidnight(day), at })).sort((a, b) => a.start - b.start || a.at - b.at)
+  const DAY_MS = DAY_MIN * 60_000
 
   for (const s of sessions) {
     if (isNoiseProject(s.project)) continue
@@ -57,8 +61,19 @@ export function timeOfDaySegmentsBlock(
     const start = Date.parse(s.startedIso)
     const end = Math.max(start, Date.parse(s.endedIso ?? s.startedIso))
     if (!Number.isFinite(start) || !Number.isFinite(end)) continue
-    for (const { day, start: dayStart } of bounds) {
-      const dayEnd = dayStart + DAY_MIN * 60_000
+    // The first day that ends after the session starts: no earlier day can hold any of it.
+    let lo = 0
+    let hi = bounds.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (bounds[mid].start + DAY_MS > start) hi = mid
+      else lo = mid + 1
+    }
+    const touched: typeof bounds = []
+    for (let i = lo; i < bounds.length && bounds[i].start <= end; i++) touched.push(bounds[i])
+    if (touched.length > 1) touched.sort((a, b) => a.at - b.at)
+    for (const { day, start: dayStart } of touched) {
+      const dayEnd = dayStart + DAY_MS
       const overlaps = start === end ? start >= dayStart && start < dayEnd : start < dayEnd && end > dayStart
       if (!overlaps) continue
       out.get(day)!.push({

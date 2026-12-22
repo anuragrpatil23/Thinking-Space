@@ -31,6 +31,18 @@ export interface PlanUsageMoveBlock {
   weekEndsAt?: number | null
 }
 
+/** Whether two lists hold the same moves in the same order. */
+export function samePlanUsageMovesBlock(a: readonly PlanUsageMoveBlock[], b: readonly PlanUsageMoveBlock[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]
+    const y = b[i]
+    if (x.t !== y.t || x.provider !== y.provider || x.baseSid !== y.baseSid || x.pct !== y.pct || (x.weekEndsAt ?? null) !== (y.weekEndsAt ?? null)) return false
+  }
+  return true
+}
+
 export interface PlanUsageDayBlock {
   /** Local calendar day, YYYY-MM-DD. */
   date: string

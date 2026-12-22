@@ -568,7 +568,7 @@ export default function AiActivityPanelBlock({
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-ltm-ai-activity-panel="" data-ltm-ai-activity-loading={activity.loading ? '' : undefined}>
       {/* Header — title, range pills, totals. Content below flows naturally
           and the surrounding container (canvas tile / page section) grows to
           fit; no internal scroll. */}

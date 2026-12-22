@@ -7,6 +7,7 @@
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
 //   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
 //
@@ -28,6 +29,7 @@ import { makeFixtureVault } from './fixtureVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
+import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
@@ -52,6 +54,10 @@ function parseArgs(argv) {
     else if (a === '--extra') opts.addFiles = resolve(argv[++i]) // the switch bench's older name for --add-files
     else if (a === '--profile') opts.profile = argv[++i]
     else if (a === '--why') opts.why = argv[++i]
+    else if (a === '--first-only') opts.firstOnly = true
+    else if (a === '--roots') opts.roots = true
+    else if (a === '--throttle') opts.throttle = Number(argv[++i])
+    else if (a === '--stills') opts.stills = resolve(argv[++i])
     else if (a === '--home-canvas') opts.homeCanvas = true
     else if (a === '--scroll') opts.scroll = Number(argv[++i])
     else opts.pages.push(a.replace(/^\//, ''))
@@ -274,6 +280,7 @@ try {
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
   else await shoot(parseArgs(argv))
 } catch (error) {

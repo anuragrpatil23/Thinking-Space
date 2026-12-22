@@ -982,7 +982,7 @@ export default function AiActivityHeatmapBlock({
   }, [setMode, stripMode, selectedDate, currentSetDates, cellPositions])
 
   return (
-    <div ref={hostRef} className="space-y-2">
+    <div ref={hostRef} className="space-y-2" data-ltm-ai-activity-heatmap="">
       {workMixMode && (
         <svg aria-hidden width={0} height={0} className="absolute">
           <defs>
@@ -1158,7 +1158,7 @@ export default function AiActivityHeatmapBlock({
                       return (
                         <button
                           key={cell.date}
-                          type="button"
+                          type="button" data-date={cell.date}
                           onMouseDown={e => handleCellDown(cell.date, e)}
                           onMouseUp={() => handleCellUp(cell.date)}
                           onMouseEnter={() => setHoverDate(cell.date)}
