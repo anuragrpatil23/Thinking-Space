@@ -161,6 +161,8 @@ export function useReadingPacerBlock({ surface: given, scrollRef, filePath, titl
     measure()
     show(0)
     play()
+    // The phone's bars leave as the pacer takes the screen, and the lines move with them.
+    window.setTimeout(() => { if (phaseRef.current === 'pacing') { const id = linesRef.current[indexRef.current] ? pacerLineIdBlock(linesRef.current[indexRef.current].key) : null; const lines = measure(); show(Math.max(0, id ? lines.findIndex(l => pacerLineIdBlock(l.key) === id) : 0)) } }, 400)
   }, [measure, play, show])
 
   const stop = useCallback(() => {
@@ -356,13 +358,17 @@ export function useReadingPacerBlock({ surface: given, scrollRef, filePath, titl
         if (doc && !docs.has(doc)) { docs.add(doc); bind(doc) }
       }
     }
+    // Away from the app, the pacer stops: it never reads on with nobody there.
+    const onHidden = () => { if (document.visibilityState === 'hidden' && playingRef.current) pause('Paused while the app was in the background. Press Space or ▶ to go on.') }
     bind(document)
     bindFrames()
     window.addEventListener('resize', onScroll)
+    document.addEventListener('visibilitychange', onHidden)
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(settle)
       window.removeEventListener('resize', onScroll)
+      document.removeEventListener('visibilitychange', onHidden)
       for (const doc of docs) unbind(doc)
     }
   }, [finishBaselineAt, measure, moveLine, on, pause, play, setWpm, show, stop])
@@ -371,6 +377,8 @@ export function useReadingPacerBlock({ surface: given, scrollRef, filePath, titl
 
   return {
     phase, playing, wpm, line, notice, leftMs, result,
+    /** How long the line showing is held, for the band's fill. */
+    lineMs: line ? pacerLineMsBlock(line.words, wpm) : 0,
     baselineWpm: readPrefs().baselineWpm,
     start, stop, play, pause: () => pause(null), setWpm,
     startBaseline, endBaseline, saveBaseline, leaveBaseline,

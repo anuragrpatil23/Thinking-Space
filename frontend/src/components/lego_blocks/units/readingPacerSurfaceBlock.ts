@@ -37,6 +37,17 @@ const SKIP = 'script, style, noscript, [data-pacer-skip]'
 
 const frames = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
 
+/** A smooth scroll, settled: at its end, or after a short wait where the
+ *  browser has no scrollend (or reduced motion made it instant). */
+const settledScroll = (scroller: HTMLElement, top: number) => new Promise<void>((resolve) => {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  let done = false
+  const finish = () => { if (done) return; done = true; scroller.removeEventListener('scrollend', finish); resolve() }
+  scroller.addEventListener('scrollend', finish, { once: true })
+  window.setTimeout(finish, reduce ? 0 : 600)
+  scroller.scrollTo({ top, behavior: reduce ? ('instant' as ScrollBehavior) : 'smooth' })
+})
+
 /** Every line of text in view, in reading order, in window coordinates. */
 export function measurePacerLinesBlock(surface: ReadingPacerSurfaceBlock): PacerLineBlock[] {
   const view = surface.view()
@@ -104,7 +115,8 @@ export function scrollPacerSurfaceBlock(getScroller: () => HTMLElement | null): 
       const scroller = getScroller()
       if (!scroller) return false
       const before = scroller.scrollTop
-      scroller.scrollTo({ top: before + Math.max(1, pastBottom - visible(scroller).top - 4), behavior: 'instant' as ScrollBehavior })
+      // Smooth, so the eye keeps its place: the last line read glides to the top.
+      await settledScroll(scroller, before + Math.max(1, pastBottom - visible(scroller).top - 4))
       await frames()
       return scroller.scrollTop !== before
     },
