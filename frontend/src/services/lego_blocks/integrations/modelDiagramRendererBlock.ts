@@ -75,7 +75,8 @@ export function createModelDiagramRendererBlock(
   stage.appendChild(renderer.domElement)
   const scene3 = new THREE.Scene()
   const TILT = new THREE.Vector3(-0.15, 0.17, 1).normalize()
-  const camera = new THREE.PerspectiveCamera(28, 1.8, 0.5, 1200)
+  const FAR = 1200
+  const camera = new THREE.PerspectiveCamera(28, 1.8, 0.5, FAR)
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true; controls.enablePan = true; controls.screenSpacePanning = true; controls.enableZoom = false
   controls.minPolarAngle = 0.75; controls.maxPolarAngle = 1.75; controls.minAzimuthAngle = -0.95; controls.maxAzimuthAngle = 0.7
@@ -334,6 +335,9 @@ export function createModelDiagramRendererBlock(
       }
     }
     for (const x of state.sprites) x.s.scale.setScalar(1.4 * x.k * (x.stop === focus ? pop : 1))
+    // from far off (a tall method, or a wide one on a narrow stage) the far end moves out, or nothing would be drawn; nearer, it stays where it was
+    const reach = Math.max(FAR, camera.position.distanceTo(controls.target) * 1.25)
+    if (camera.far !== reach) { camera.far = reach; camera.updateProjectionMatrix(); labelsDirty = true }
     camera.updateMatrixWorld()
     if (labelsDirty || !camWas.equals(camera.matrixWorld)) { placeLabels(); camWas.copy(camera.matrixWorld); labelsDirty = false }
     renderer.render(scene3, camera)

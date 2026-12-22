@@ -1,8 +1,8 @@
-# Method diagrams: one training step, drawn
+# Method diagrams: a training step, or several in a row, drawn
 
 Part of the [key blocks reference](README.md). **Open when:** adding or changing a part kind, the method file format, its checker, or where a method's parts stand.
 
-A method diagram draws what happens around a model's pass when the model is trained. It uses the model engine's renderer, mount and look ([model-diagram-engine.md](model-diagram-engine.md)) with its own format, parts and layout. A training run's picture is a method diagram too ([training-picture.md](training-picture.md)). Two methods in full, and why they are drawn as they are: [method-diagram-examples.md](method-diagram-examples.md).
+A method diagram draws what happens around a model's pass when the model is trained. It uses the model engine's renderer, mount and look ([model-diagram-engine.md](model-diagram-engine.md)) with its own format, parts and layout. A training run's picture is a method diagram too ([training-picture.md](training-picture.md)). Three methods in full, and why they are drawn as they are: [method-diagram-examples.md](method-diagram-examples.md).
 
 Files, all pure, in `frontend/src/services/lego_blocks/units/`:
 
@@ -27,11 +27,11 @@ Files, all pure, in `frontend/src/services/lego_blocks/units/`:
 | `model` | one box that opens its model page |
 | `chances` | the likeliest next words at each place |
 | `pick` | the chance of one word at each place: the word in the text, or the one named in `word` |
-| `mark` | a number per word, by `rule`: `surprise` (-ln p), `log`, `log_ratio` (ln p - ln q), `product`, `scale` (word number x attempt number), `given` |
+| `mark` | a number per word, by `rule`: `surprise` (-ln p), `log`, `log_ratio` (ln p - ln q), `product`, `scale` (word number x attempt number), `minus` (attempt number - word number), `ratio` (p / q, two picks), `limited` (below), `given` |
 | `verdict` | a number per attempt: the sum of `terms`, each a number times named inputs |
 | `standing` | each verdict less the group's average, over its spread |
 | `share` | an attempt's number divided by its marked words |
-| `combine` | a mean or sum, `over` words or attempts |
+| `combine` | a mean or sum, `over` each attempt's `words`, the `attempts`, or `all_words` of every attempt together (one number) |
 | `update` | a corner of one weight: before, slope, after |
 | `world`, `held_back`, `curve`, `surface`, `landscape`, `slopes`, `slope`, `weights`, `arrows` | drawn from a training run only |
 
@@ -42,6 +42,7 @@ A part asks a `MethodSourceBlock` for its numbers: `values` (a values file), `ru
 ## Checked, not trusted
 
 - Marks (except `given`), verdicts, standings, shares, combines and `plain` updates are worked out again, to the six digits saved. Plain updates are held to 32-bit rounding. A pick has to match the chances at its place where the word is among them. A file that does not add up is refused, by name.
+- **Steps in a row.** When an update depends on an earlier one, through any of the parts it reads, its `before` has to equal the `after` of the latest such update, on the same weight and corner. Updates that do not depend on each other, such as those of two models, are not compared.
 - Only the drawn corner of a weight can be checked. The rest is the run's word.
 - **A values file names its run**: `run_id`, the raw output's `sha256`, `ran` (where, date), and the model in each role.
 - A closed model (`closed: true`) needs a `note` saying where its text came from. Nothing inside it is drawn.
@@ -61,8 +62,14 @@ All optional; a file without them lays out in listed order, wrapping when a row 
 ## Decisions in the drawing
 
 - **A word has the same place in every part.** The kinds laid out on words share one field, which depends only on how long the attempts are. Attempts are an axis, stacked downward, and nothing is added after a last word.
-- **A peak is never averaged away.** At most 264 cells are drawn. Beyond that a cell stands for several words and shows the number furthest from zero. Words are written only when a cell is one word.
+- **A peak is never averaged away.** At most 264 cells are drawn. Beyond that a cell stands for several words and shows the number furthest from where the bars start. Words are written only when a cell is one word.
 - **Sums can be done by hand.** A written-out sum uses the fewest digits that make the numbers on the page come to the result on the page, up to a limit; a long sum shows its first terms, the rest as one number, and the total. A `given` mark has none, because the app does not work it out.
+- **A ratio** has bars that start at 1, and is written with three decimals. All the ratios in a method share one scale, so rounding never fills a cell.
+- **A limited mark** (`rule: limited`, `limit: e`) reads a ratio mark and a word number A: the smaller of r x A and c x A, where c is r kept between 1 - e and 1 + e. Its card counts the words whose ratio is past the limit, and those the limit holds (the limited product is strictly smaller). A word can be past the limit and not held.
+- **A card on a given mark or a ratio** gives its range and how many words lie on each side, not how its size is shared out. A `minus` mark gets both.
+- **Small numbers.** Below 0.1 a number gets two significant digits (0.029, 0.027), so two close results do not look the same.
+- **Tall drawings** in listed order get wider rows once the rows add up to more than 440. The camera's far end moves out only for a view too far off for its usual 1,200; before that, the whole view of a tall method was blank and the check script reported nothing. So look at the whole view's picture.
+- **The first word chosen** is the one a limit changes most, else the one with the largest mark.
 - **Tiny chances** use `scale: log`. A full bar is 1, and no bar is the lowest saved chance of the same named word, rounded down to a power of ten. The drawing says both ends.
 - In listed order, a line to a part more than one row down runs beside the parts, never through the rows between.
 - `cut_off` is always available as a verdict input, so "a cut-off attempt scores 0" is data and not code.

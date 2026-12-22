@@ -1,0 +1,37 @@
+# Made-up numbers, small enough to check by hand. A test of the parts, never a page.
+# A given guess per word, the score less the guess, a limited ratio, an average over all words together, and two steps in a row.
+format: method
+name: Two steps with a limited ratio
+summary: Test fixture.
+parts:
+  - {id: text, kind: text, by: student}
+  - {id: verdict, kind: verdict, by: checker, in: [text], terms: [{times: 1, of: [right]}]}
+  - {id: student, kind: model, role: student, model: Test, in: [text]}
+  - {id: written, kind: pick, in: [student, text]}
+  - {id: guess, kind: mark, rule: given, in: [student]}
+  - {id: advantage, kind: mark, rule: minus, in: [verdict, guess]}
+  - {id: now_1, kind: pick, in: [student, text]}
+  - {id: ratio_1, kind: mark, rule: ratio, in: [now_1, written]}
+  - {id: limited_1, kind: mark, rule: limited, limit: 0.2, in: [ratio_1, advantage]}
+  - {id: one_1, kind: combine, over: all_words, how: mean, in: [limited_1]}
+  - {id: update_1, kind: update, step: plain, direction: up, in: [one_1]}
+  - {id: student_2, kind: model, role: student, model: Test, in: [text, update_1]}
+  - {id: now_2, kind: pick, in: [student_2, text]}
+  - {id: ratio_2, kind: mark, rule: ratio, in: [now_2, written], beside: ratio_1}
+  - {id: limited_2, kind: mark, rule: limited, limit: 0.2, in: [ratio_2, advantage]}
+  - {id: one_2, kind: combine, over: all_words, how: mean, in: [limited_2], beside: one_1}
+  - {id: update_2, kind: update, step: plain, direction: up, in: [one_2]}
+steps:
+  - {id: text, text: a}
+  - {id: verdict, text: a}
+  - {id: written, text: a, with: [student]}
+  - {id: guess, text: a}
+  - {id: advantage, text: a}
+  - {id: ratio_1, text: a, with: [now_1]}
+  - {id: limited_1, text: a}
+  - {id: one_1, text: a}
+  - {id: update_1, text: a}
+  - {id: ratio_2, text: a, with: [student_2, now_2]}
+  - {id: limited_2, text: a}
+  - {id: one_2, text: a}
+  - {id: update_2, text: a}

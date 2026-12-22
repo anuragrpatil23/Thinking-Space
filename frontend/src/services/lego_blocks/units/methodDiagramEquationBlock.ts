@@ -5,9 +5,9 @@
 //
 // The sums are meant to be done by hand, so each uses the fewest digits that
 // make the numbers on the page come to the result on the page.
-import type { MethodPartBlock, MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import { methodLimitedBlock, type MethodPartBlock, type MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
 import {
-  methodChanceInSumBlock, methodExactBlock, methodNumberBlock, methodStepDigitsBlock, methodWordBlock, type MethodPartContextBlock,
+  methodChanceInSumBlock, methodExactBlock, methodLimitsBlock, methodMarkBlock, methodNumberBlock, methodStepDigitsBlock, methodWordBlock, type MethodPartContextBlock,
 } from './methodDiagramPartsBlock'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
@@ -17,10 +17,10 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const oneIn = (p: number) => (p > 0 && p < 0.01 ? `, about 1 in ${fmt(Number((1 / p).toPrecision(2)))}` : '')
 
 /** Numbers written with the fewest digits that, put into the sum by hand, give the result as it is written. */
-export function methodWorkedBlock(numbers: number[], sum: (xs: number[]) => number, result: number): string[] {
-  const want = methodNumberBlock(result)
+export function methodWorkedBlock(numbers: number[], sum: (xs: number[]) => number, result: number, write: (x: number) => string = methodNumberBlock): string[] {
+  const want = write(result)
   for (let digits = 3; digits <= 7; digits++) {
-    if (methodNumberBlock(sum(numbers.map((x) => Number(x.toPrecision(digits))))) === want) return numbers.map((x) => methodExactBlock(x, digits))
+    if (write(sum(numbers.map((x) => Number(x.toPrecision(digits))))) === want) return numbers.map((x) => methodExactBlock(x, digits))
   }
   return numbers.map((x) => methodExactBlock(x, 7))
 }
@@ -56,6 +56,12 @@ export function methodEquationBlock(part: MethodPartBlock, c: Pick<MethodPartCon
     const m = (v.words as number[][])[k]?.[j]
     if (j < 0 || m === undefined || part.rule === 'given') return []
     const head = `${lower(part.name ?? 'the mark')}, for “${methodWordBlock(a.words[c.at.word])}”:`
+    if (part.rule === 'minus') {
+      const s = attemptsOf(part.in[0])?.[k], g = wordOf(part.in[1])
+      if (s === undefined || g === undefined) return []
+      const [a1, g1] = methodWorkedBlock([s, g], ([p, q]) => p - q, m)
+      return [`${head}  m = s − v`, `s is ${name(part.in[0])}${many ? `, for attempt ${k + 1}` : ''}`, `v is ${name(part.in[1])}`, `m = ${a1} − ${inBrackets(g1)} = ${methodNumberBlock(m)}`]
+    }
     const x = wordOf(part.in[0])!, y = part.rule === 'scale' ? attemptsOf(part.in[1])?.[k] : part.in[1] ? wordOf(part.in[1]) : undefined
     const result = methodNumberBlock(m)
     if (part.rule === 'surprise' || part.rule === 'log') {
@@ -70,18 +76,35 @@ export function methodEquationBlock(part: MethodPartBlock, c: Pick<MethodPartCon
       return [`${head}  m = ln(p) − ln(q)`, `p is ${name(part.in[0])}`, `q is ${name(part.in[1])}`,
         'above 0 when p is larger, below 0 when q is larger', `m = ln(${p}) − ln(${q})`, `= ${lp} − ${inBrackets(lq)} = ${result}`]
     }
+    if (part.rule === 'ratio') {
+      const write = (n: number) => methodMarkBlock(part, n)
+      const [p, q] = methodWorkedBlock([x, y], ([s, t]) => s / t, m, write)
+      return [`${head}  r = p ÷ q`, `p is ${name(part.in[0])}`, `q is ${name(part.in[1])}`,
+        '1 when the two are the same, above 1 when p is larger, below 1 when q is larger', `r = ${p} ÷ ${q} = ${write(m)}`]
+    }
+    if (part.rule === 'limited') {
+      const limit = part.limit!, [low, high] = methodLimitsBlock(limit)
+      const whole = methodLimitedBlock(x, y, limit)
+      const [r, b] = methodWorkedBlock([x, y], ([s, t]) => methodLimitedBlock(s, t, limit).mark, m)
+      const kept = whole.outside ? (x < 1 ? low : high) : r
+      return [`${head}  m = the smaller of r × a and c × a`, `r is ${name(part.in[0])}, and a is ${name(part.in[1])}`,
+        `c is r, but never below ${low} or above ${high}`, `here r = ${r}, so c = ${kept}, and a = ${b}`,
+        `r × a = ${r} × ${inBrackets(b)} = ${methodNumberBlock(x * y)}`, `c × a = ${kept} × ${inBrackets(b)} = ${methodNumberBlock(whole.kept * y)}`,
+        `${!whole.outside ? 'r is inside the limit, so the two are the same' : whole.held ? 'the second is smaller, so the limit counts' : 'the first is smaller, so the limit does not count'}: m = ${methodNumberBlock(m)}`]
+    }
     const [s, t] = methodWorkedBlock([x, y], ([n, f]) => n * f, m)
     return [`${head}  m = a × b`, `a is ${name(part.in[0])}`, `b is ${name(part.in[1])}${part.rule === 'scale' && many ? `, for attempt ${k + 1}` : ''}`, `m = ${s} × ${inBrackets(t)} = ${result}`]
   }
 
   if (part.kind === 'combine') {
     const words = part.over === 'words'
-    const xs = words ? (values.parts[part.in[0]]?.words as number[][] | undefined)?.[k] : attemptsOf(part.in[0])
+    const inRows = values.parts[part.in[0]]?.words as number[][] | undefined
+    const xs = words ? inRows?.[k] : part.over === 'all_words' ? inRows?.flat() : attemptsOf(part.in[0])
     const result = v.value ?? v.attempts?.[k]
     if (!xs || result === undefined) return []
     const n = xs.length, mean = part.how === 'mean', shown = Math.min(8, n)
     const sum = methodLongSumBlock(xs, shown, mean ? n : 1, result)
-    const what = words ? 'words' : 'attempts'
+    const what = words ? 'words' : part.over === 'all_words' ? 'words, in every attempt together' : 'attempts'
     const lines = [`${lower(part.name ?? 'the result')}${words && many ? `, for attempt ${k + 1}` : ''}:  L = ${mean ? '(' : ''}m1 + … + m${n}${mean ? `) ÷ ${fmt(n)}` : ''}`,
       `each m is ${name(part.in[0])}, one for each of the ${fmt(n)} ${what}`, mean ? 'add them all up, then divide by how many there are' : 'add them all up']
     for (let i = 0; i < shown; i += 4) lines.push(`${i ? '+' : '='} ${sum.terms.slice(i, i + 4).map(inBrackets).join(' + ')}`)
