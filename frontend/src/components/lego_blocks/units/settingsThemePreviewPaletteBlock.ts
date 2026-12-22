@@ -1,22 +1,32 @@
 // style-drift: palette
-// The small pictures of each theme in Settings ▸ Appearance, and the selection colours
-// offered there. A picture shows a theme that is not the one on screen, so it cannot be
-// drawn with the named colours: those are the current theme's.
+// Settings ▸ Appearance: how the small picture of each theme is painted, and the selection
+// colours offered there.
 
 import type { UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
-export interface ThemePreviewPaletteBlock {
-  rail: string
+export interface ThemePictureBlock {
+  frame: string
   sidebar: string
   page: string
-  ink: string
+  text: string
 }
 
-export const THEME_PREVIEW_PALETTE_BLOCK: Record<UIThemeId, ThemePreviewPaletteBlock> = {
-  classic: { rail: '#e9e9ec', sidebar: '#f4f4f5', page: '#ffffff', ink: '#9a9aa1' },
-  kraft: { rail: '#d8c9b1', sidebar: '#e6dac6', page: '#fbf7ef', ink: '#8b7355' },
-  ink: { rail: '#15171d', sidebar: '#1f222a', page: '#f6f6f8', ink: '#8d90a0' },
-  moon: { rail: '#1a2140', sidebar: '#232b52', page: '#f3f3f8', ink: '#8790c0' },
+/** A picture is painted with the theme's own names: it wears `data-ltm-theme`, so inside it they
+ *  have that theme's values (themes/named/), also while another theme is on. Picture and app
+ *  cannot differ. The frame lies on a grey that stands for the blur a Mac shows through it. */
+export const THEME_PICTURE_BLOCK: ThemePictureBlock = {
+  frame: 'linear-gradient(hsl(var(--frame) / var(--frame-wash)) 0 0), #e5e5e8',
+  sidebar: 'hsl(var(--sidebar))',
+  page: 'hsl(var(--sheet))',
+  text: 'hsl(var(--muted-foreground) / 0.65)',
+}
+
+/** Ink and Moon show a dark rail beside a light page, which the app does not draw yet: Anurag
+ *  picks which of the two gives way (asked 2026-12-22). Then this list goes. Never add to it:
+ *  tests/themeNames.test.ts holds it to these two. */
+export const THEME_PICTURE_UNDECIDED_BLOCK: Partial<Record<UIThemeId, ThemePictureBlock>> = {
+  ink: { frame: '#15171d', sidebar: '#1f222a', page: '#f6f6f8', text: '#8d90a0' },
+  moon: { frame: '#1a2140', sidebar: '#232b52', page: '#f3f3f8', text: '#8790c0' },
 }
 
 /** The colours offered as dots, after "your device's own". Any other is one tap away. */

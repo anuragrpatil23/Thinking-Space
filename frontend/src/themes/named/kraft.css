@@ -9,11 +9,12 @@
   /* Surfaces, from the back to the front */
   --frame: 36.9 33.3% 77.1%;
   --frame-wash: 0.92;
+  --sidebar: 37.5 39% 83.9%;
   --background: 40 60% 96%;
   --sheet: 42 70% 98%;
   --ground: 40 60% 96%;
   --card: 42 70% 98%;
-  --band: 240 11% 98%;
+  --band: 41 45% 95%;
   --panel: 37.5 39% 83.9%;
   --panel-sunken: 38.3 34.6% 79.6%;
   --see-through: 0;
@@ -30,10 +31,14 @@
   --shadow-picked-row: 0 0 0 0.5px rgba(74, 58, 28, 0.14), 0 1px 3px rgba(74, 58, 28, 0.2), 0 2px 6px rgba(74, 58, 28, 0.1);
   /* Lines */
   --border: 38 24% 80%;
-  --edge: rgba(120, 102, 70, 0.22);
-  --divider-strong: rgba(120, 102, 70, 0.28);
-  --divider-soft: rgba(120, 102, 70, 0.16);
-  --divider-group: rgba(120, 102, 70, 0.4);
+  --divider: rgba(120, 102, 70, 0.5);
+  --explorer-guide: rgba(120, 102, 70, 0.3);
+  --explorer-guide-active: rgba(120, 170, 255, 0.75);
+  /* Small marks */
+  --scrollbar: rgba(120, 102, 70, 0.26);
+  --scrollbar-moving: rgba(120, 102, 70, 0.42);
+  --explorer-icon: hsl(36 14% 34%);
+  --explorer-icon-quiet: hsl(38 20% 62%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;
@@ -60,17 +65,18 @@
   /* Surfaces, from the back to the front */
   --frame: 40 20% 8.8%;
   --frame-wash: 0.92;
+  --sidebar: 38.2 19.3% 11.2%;
   --background: 40 18% 10%;
   --sheet: 37 14% 13%;
   --ground: 40 18% 10%;
   --card: 37 14% 13%;
-  --band: 240 3% 13%;
+  --band: 37 12% 16%;
   --panel: 38.2 19.3% 11.2%;
   --panel-sunken: 38.6 20% 13.7%;
   --see-through: 0;
   --raised: 37 14% 29%;
   --popover: 37 12% 20%;
-  --glass: 240 3% 17%;
+  --glass: 37 12% 17%;
   /* Sunken, hovered, selected */
   --muted: 37 12% 17%;
   --accent: 37 12% 21%;
@@ -81,10 +87,14 @@
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
   --border: 37 11% 26%;
-  --edge: rgba(224, 204, 164, 0.14);
-  --divider-strong: rgba(224, 204, 164, 0.18);
-  --divider-soft: rgba(224, 204, 164, 0.1);
-  --divider-group: rgba(224, 204, 164, 0.26);
+  --divider: rgba(224, 204, 164, 0.34);
+  --explorer-guide: rgba(224, 204, 164, 0.2);
+  --explorer-guide-active: rgba(120, 170, 255, 0.7);
+  /* Small marks */
+  --scrollbar: rgba(224, 204, 164, 0.26);
+  --scrollbar-moving: rgba(224, 204, 164, 0.42);
+  --explorer-icon: hsl(38 12% 62%);
+  --explorer-icon-quiet: hsl(38 10% 46%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;

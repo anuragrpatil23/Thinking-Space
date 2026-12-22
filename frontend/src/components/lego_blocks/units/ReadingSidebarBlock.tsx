@@ -24,7 +24,7 @@ export default function ReadingSidebarBlock({ items, activeId, onSelect, collaps
 }) {
   return (
     <>
-      <div className={cn('hidden h-full w-[220px] shrink-0 overflow-y-auto border-r border-border/60 bg-background/40 px-2.5 py-4', !collapsed && 'md:block')}>
+      <div className={cn('hidden h-full w-[220px] shrink-0 overflow-y-auto border-r border-border/60 ltm-sidebar-ground bg-background/40 px-2.5 py-4', !collapsed && 'md:block')}>
         <WorkspaceSidebarBlock
           title="Reading"
           ariaLabel="Reading"

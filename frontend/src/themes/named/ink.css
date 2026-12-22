@@ -9,6 +9,7 @@
   /* Surfaces, from the back to the front */
   --frame: 0 0% 9%;
   --frame-wash: 0.22;
+  --sidebar: 222 26.3% 14.9%;
   --background: 0 0% 9%;
   --sheet: 240 10% 4%;
   --ground: 240 10% 4%;
@@ -30,10 +31,14 @@
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
   --border: 0 0% 20%;
-  --edge: rgba(255, 255, 255, 0.08);
-  --divider-strong: rgba(255, 255, 255, 0.1);
-  --divider-soft: rgba(255, 255, 255, 0.06);
-  --divider-group: rgba(255, 255, 255, 0.16);
+  --divider: rgba(255, 255, 255, 0.2);
+  --explorer-guide: rgba(255, 255, 255, 0.16);
+  --explorer-guide-active: rgba(120, 170, 255, 0.7);
+  /* Small marks */
+  --scrollbar: rgba(255, 255, 255, 0.2);
+  --scrollbar-moving: rgba(255, 255, 255, 0.34);
+  --explorer-icon: hsl(220 18% 66%);
+  --explorer-icon-quiet: hsl(220 14% 48%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 240 6% 10%;
   --ink-foreground: 240 5% 96%;

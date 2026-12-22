@@ -10,6 +10,7 @@
   /* Surfaces, from the back to the front */
   --frame: 220 40% 94%;
   --frame-wash: 0.88;
+  --sidebar: 220 40% 94%;
   --background: 220 40% 94%;
   --sheet: 0 0% 100%;
   --ground: 220 40% 94%;
@@ -31,10 +32,14 @@
   --shadow-picked-row: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
   /* Lines */
   --border: 221 33% 87%;
-  --edge: hsl(var(--border) / 0.54);
-  --divider-strong: hsl(var(--border) / 0.48);
-  --divider-soft: hsl(var(--border) / 0.32);
-  --divider-group: hsl(var(--border) / 0.72);
+  --divider: hsl(var(--border));
+  --explorer-guide: hsl(var(--border));
+  --explorer-guide-active: hsl(205 76% 48% / 0.7);
+  /* Small marks */
+  --scrollbar: hsl(224 26% 50% / 0.26);
+  --scrollbar-moving: hsl(224 26% 50% / 0.42);
+  --explorer-icon: hsl(224 20% 40%);
+  --explorer-icon-quiet: hsl(224 20% 70%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 228 42% 18%;
   --ink-foreground: 225 38% 96%;
@@ -61,6 +66,7 @@
   /* Surfaces, from the back to the front */
   --frame: 228 49% 10%;
   --frame-wash: 0.88;
+  --sidebar: 228 49% 10%;
   --background: 228 49% 10%;
   --sheet: 226 43% 17%;
   --ground: 228 49% 10%;
@@ -82,10 +88,14 @@
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
   --border: 226 36% 29%;
-  --edge: hsl(var(--border) / 0.54);
-  --divider-strong: hsl(var(--border) / 0.48);
-  --divider-soft: hsl(var(--border) / 0.32);
-  --divider-group: hsl(var(--border) / 0.72);
+  --divider: hsl(var(--border));
+  --explorer-guide: hsl(var(--border));
+  --explorer-guide-active: hsl(200 100% 68% / 0.6);
+  /* Small marks */
+  --scrollbar: hsl(224 40% 76% / 0.26);
+  --scrollbar-moving: hsl(224 40% 76% / 0.42);
+  --explorer-icon: hsl(224 27% 66%);
+  --explorer-icon-quiet: hsl(224 20% 48%);
   /* Dark in both modes: tooltips, consoles */
   --ink: 227 39% 28%;
   --ink-foreground: 225 38% 96%;

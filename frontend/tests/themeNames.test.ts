@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { THEME_PICTURE_BLOCK, THEME_PICTURE_UNDECIDED_BLOCK } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // A theme is one file, src/themes/named/<id>.css, that gives every name a value, light and dark
@@ -51,6 +52,30 @@ describe('the themes', () => {
       }
     }
     expect(found).toEqual([])
+  })
+
+  it('are what their pictures in Settings are painted with', () => {
+    for (const paint of Object.values(THEME_PICTURE_BLOCK)) {
+      const used = [...paint.matchAll(/var\(--([\w-]+)\)/g)].map(match => `--${match[1]}`)
+      expect(used.length).toBeGreaterThan(0)
+      expect(used.filter(name => !every.includes(name))).toEqual([])
+    }
+    const settings = readFileSync(resolve(src, 'components/lego_blocks/integrations/SettingsAppearanceSectionBlock.tsx'), 'utf8')
+    expect(settings).toContain('data-ltm-theme={themeId}')
+    // Waiting for a choice; the list may only get shorter.
+    expect(['ink', 'moon']).toEqual(expect.arrayContaining(Object.keys(THEME_PICTURE_UNDECIDED_BLOCK)))
+  })
+
+  it('leave no fixed grey in the shell: scrollbars, guides, icons', () => {
+    const greys: string[] = []
+    for (const rule of read('index.css').matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+      if (!/\.ltm-(app-shell|shell|explorer|thinking-space|sidebar|tab)/.test(rule[1])) continue
+      for (const line of rule[2].split(';')) {
+        if (/shadow|gradient|mask|highlight/.test(line)) continue // light and shade, not a surface
+        for (const [, r, g, b] of line.matchAll(/rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/g)) if (Math.max(+r, +g, +b) - Math.min(+r, +g, +b) < 12) greys.push(`${rule[1].trim()}: ${line.trim()}`)
+      }
+    }
+    expect(greys).toEqual([])
   })
 
   it('never name the Mac app, nor another theme', () => {

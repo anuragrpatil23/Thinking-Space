@@ -400,6 +400,13 @@
     --panel-fill: hsl(var(--panel) / calc(1 - var(--panel-through) * var(--see-through)));
     --panel-sunken-fill: hsl(var(--panel-sunken) / calc(1 - var(--panel-sunken-through) * var(--see-through)));
     --page-fill: hsl(var(--background) / calc(1 - var(--page-through) * var(--see-through)));
+    --sidebar-fill: hsl(var(--sidebar) / calc(1 - var(--page-through) * var(--see-through)));
+    /* The shell's lines, four shares of the theme's one (`--divider`): round a panel, under a
+       panel's head, beside the rail, between the rail's groups. */
+    --edge: color-mix(in srgb, var(--divider) 54%, transparent);
+    --divider-strong: color-mix(in srgb, var(--divider) 48%, transparent);
+    --divider-soft: color-mix(in srgb, var(--divider) 32%, transparent);
+    --divider-group: color-mix(in srgb, var(--divider) 72%, transparent);
     --ltm-shell-surface-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.5);
     --ltm-shell-surface-blur: 0px;
     --ltm-shell-section-highlight: rgb(255 255 255 / 0.12);
@@ -543,20 +550,20 @@
   }
 
   .ltm-app-shell *:hover {
-    scrollbar-color: rgb(224 224 224 / 0.72) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
 
   .ltm-app-shell.ltm-scrollbar-scrolling * {
-    scrollbar-color: rgb(212 212 212 / 0.78) transparent;
+    scrollbar-color: var(--scrollbar-moving) transparent;
   }
 
   .ltm-app-shell *:hover::-webkit-scrollbar-thumb,
   .ltm-app-shell *:focus-within::-webkit-scrollbar-thumb {
-    background-color: rgb(224 224 224 / 0.72);
+    background-color: var(--scrollbar);
   }
 
   .ltm-app-shell.ltm-scrollbar-scrolling *::-webkit-scrollbar-thumb {
-    background-color: rgb(212 212 212 / 0.78);
+    background-color: var(--scrollbar-moving);
   }
 
   /* Opt-in quiet scrollbar (the explorer tree): thin, faint while the
@@ -632,6 +639,7 @@
   }
 
   .ltm-app-shell[data-ltm-surface='browser'][data-ltm-mode='desktop'] {
+    background-color: hsl(var(--frame));
     --ltm-shell-main-panel-radius: calc(var(--radius) + 0.38rem);
   }
 
@@ -796,7 +804,7 @@
   }
 
   html[data-ltm-profile-accent='true'] .ltm-app-shell[data-ltm-surface='electron'] {
-    background-color: color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--background) / 0.22));
+    background-color: color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--frame) / var(--frame-wash)));
   }
 
   /* iOS-style rail edit mode: press-and-hold entered, icons jiggle while
@@ -885,7 +893,7 @@
       border-bottom-right-radius: 0;
       border: 0;
       border-right: 1px solid var(--divider-soft);
-      background: var(--page-fill);
+      background: var(--sidebar-fill);
       box-shadow: none;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -910,6 +918,17 @@
     .ltm-shell-content-stage::before {
       content: none;
     }
+
+    /* A page's own sidebar is the rail's colour. It lies on the page, so a see-through theme
+       (whose sidebar is the page's colour) lays only as much over it as it always did. On a
+       phone the list is the page, and has the page's colour. */
+    .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {
+      background: hsl(var(--sidebar) / calc(1 - var(--see-through)));
+    }
+
+    .ltm-app-shell .ltm-sidebar-ground {
+      background: hsl(var(--sidebar) / calc(1 - 0.6 * var(--see-through)));
+    }
   }
 
   .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {
@@ -918,7 +937,6 @@
     border: 0;
     border-left: 0;
     box-shadow: none;
-    background: transparent;
   }
 
   .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface .ltm-shell-segment-header,
@@ -934,13 +952,9 @@
     border-bottom: 0;
   }
 
-  .ltm-app-shell[data-ltm-explorer-icon-style='filled'] {
-    --ltm-explorer-icon-default: rgb(97 96 96);
-  }
-
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-folder-row .ltm-explorer-folder-icon,
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row .ltm-explorer-file-icon {
-    color: var(--ltm-explorer-icon-default);
+    color: var(--explorer-icon);
   }
 
   .dark .ltm-explorer-row {
@@ -970,21 +984,13 @@
   }
 
   .ltm-app-shell[data-ltm-explorer-icon-style='filled'] .ltm-explorer-file-row[data-path$='.txt' i]:not([data-selected='true']) .ltm-explorer-file-icon {
-    color: rgb(203 201 201);
+    color: var(--explorer-icon-quiet);
   }
 
   /* Compact explorer view: denser rows + VS Code-style vertical indent guides.
      One line per indent level, rendered per-row so lines only appear where
      there's real nesting. Hidden until the explorer is hovered; the guide on
      the selected item's trail stays brighter. */
-  .ltm-explorer-compact {
-    --ltm-explorer-guide: rgba(128, 128, 128, 0.28);
-    --ltm-explorer-guide-active: rgba(120, 170, 255, 0.75);
-  }
-  .dark .ltm-explorer-compact {
-    --ltm-explorer-guide: rgba(180, 180, 180, 0.22);
-    --ltm-explorer-guide-active: rgba(120, 170, 255, 0.7);
-  }
   .ltm-explorer-compact .ltm-explorer-row {
     position: relative;
     padding-top: 0.14rem;
@@ -1001,7 +1007,7 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background-color: var(--ltm-explorer-guide);
+    background-color: var(--explorer-guide);
     opacity: 0;
     transition: opacity 120ms ease;
     pointer-events: none;
@@ -1111,7 +1117,7 @@
     border-top-right-radius: 0;
   }
   .ltm-explorer-guide-line[data-active='true'] {
-    background-color: var(--ltm-explorer-guide-active);
+    background-color: var(--explorer-guide-active);
     width: 1.5px;
   }
 

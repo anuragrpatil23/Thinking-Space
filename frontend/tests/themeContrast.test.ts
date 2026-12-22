@@ -129,7 +129,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('text is at least 4.5:1 on every surface it sits on', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
+      const rail = theme === 'classic' ? [] : ['--sidebar', '--panel', '--panel-sunken']
       for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
@@ -253,7 +253,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   it('a number in the explorer reads on its pale disc', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--panel', '--panel-sunken'])]) {
+      for (const surface of ['--background', ...(theme === 'classic' ? [] : ['--sidebar', '--panel', '--panel-sunken'])]) {
         const disc = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
         const ratio = contrast(over(rgb(vars, '--foreground'), 0.8, disc), disc)
         if (ratio < 4.5) low.push(`number on ${surface}: ${ratio.toFixed(2)}`)

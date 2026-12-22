@@ -8,7 +8,8 @@ import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/component
 import {
   SELECTION_COLOR_CHOICES_BLOCK,
   SYSTEM_SELECTION_COLOR_SWATCH_BLOCK,
-  THEME_PREVIEW_PALETTE_BLOCK,
+  THEME_PICTURE_BLOCK,
+  THEME_PICTURE_UNDECIDED_BLOCK,
 } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
@@ -17,16 +18,16 @@ import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK } from '@/services/orchestrators/
 
 /** A small picture of a theme: its rail, its sidebar with three rows, and a page. */
 function ThemePictureBlock({ themeId }: { themeId: UIThemeId }) {
-  const palette = THEME_PREVIEW_PALETTE_BLOCK[themeId]
+  const palette = THEME_PICTURE_UNDECIDED_BLOCK[themeId] ?? THEME_PICTURE_BLOCK
   return (
-    <span className="flex h-[72px] w-full gap-1 overflow-hidden rounded-control p-1.5" style={{ background: palette.rail }} aria-hidden>
+    <span className="flex h-[72px] w-full gap-1 overflow-hidden rounded-control p-1.5" style={{ background: palette.frame }} data-ltm-theme={themeId} aria-hidden>
       <span className="flex w-1/4 flex-col gap-1 rounded-[4px] p-1.5" style={{ background: palette.sidebar }}>
-        {[0, 1, 2].map(row => <span key={row} className="h-[3px] rounded-full opacity-60" style={{ background: palette.ink }} />)}
+        {[0, 1, 2].map(row => <span key={row} className="h-[3px] rounded-full opacity-60" style={{ background: palette.text }} />)}
       </span>
       <span className="flex flex-1 flex-col gap-1.5 rounded-[5px] p-2" style={{ background: palette.page }}>
-        <span className="h-1 w-2/3 rounded-full opacity-50" style={{ background: palette.ink }} />
-        <span className="h-1 rounded-full opacity-30" style={{ background: palette.ink }} />
-        <span className="h-1 w-5/6 rounded-full opacity-30" style={{ background: palette.ink }} />
+        <span className="h-1 w-2/3 rounded-full opacity-50" style={{ background: palette.text }} />
+        <span className="h-1 rounded-full opacity-30" style={{ background: palette.text }} />
+        <span className="h-1 w-5/6 rounded-full opacity-30" style={{ background: palette.text }} />
       </span>
     </span>
   )
