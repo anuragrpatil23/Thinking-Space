@@ -29,7 +29,7 @@ beforeAll(() => {
   git('config', 'user.email', 'test@example.com')
   git('config', 'user.name', 'test')
   process.env.THINKSPC_DRAWING_KIT = shelf
-  for (const d of ['lora', 'sparse', 'old']) drawing(d)
+  for (const d of ['lora', 'sparse', 'old', 'keep-local', 'keep-changed', 'keep-gone']) drawing(d)
 })
 afterAll(() => { delete process.env.THINKSPC_DRAWING_KIT; fs.rmSync(root, { recursive: true, force: true }) })
 
@@ -117,6 +117,76 @@ describe('the drawing kit, from one drawing to another', () => {
     fs.writeFileSync(file, old.replace(one, one + '// edited in the page'))
     expect((await tools.components({ page: file })).report).toMatch(/changed in this page/)
     await expect(tools.update({ name: 'token-strip', page: file })).rejects.toThrow(/changed inside/)
-    await expect(tools.update({ name: 'token-strip', page: file, force: true })).resolves.toMatchObject({ report: expect.stringMatching(/1 -> 2/) })
+    // a change made inside a finished page exists nowhere else: never written over, even with --force
+    await expect(tools.update({ name: 'token-strip', page: file, force: true })).rejects.toThrow(/Nothing was written/)
+    expect(fs.readFileSync(file, 'utf8')).toContain('// edited in the page')
+  })
+})
+
+// docs/contracts/DURABILITY.md: clean-up never deletes the only copy. A copy is removed only when the shelf holds the same files.
+describe('a copy that exists nowhere else is never deleted', () => {
+  const at = (...p: string[]) => path.join(root, '.html-parts', ...p)
+  const list = (d: string, v: object) => fs.writeFileSync(at(d, 'components.json'), JSON.stringify(v))
+
+  it('a "local" component dropped from components.json by hand, then another add', async () => {
+    await tools.add({ name: 'my-piece', drawing: 'keep-local', new: true })
+    fs.writeFileSync(at('keep-local/components/my-piece/local/index.js'), '// only here')
+    list('keep-local', {})
+    const r = await tools.add({ name: 'token-strip', drawing: 'keep-local' })
+    expect(fs.readFileSync(at('keep-local/components/my-piece/local/index.js'), 'utf8')).toBe('// only here')
+    expect(r.report).toMatch(/Kept, though the page no longer uses it, because it is the only copy:\n  my-piece local \(not shared yet\)/)
+    expect(read('keep-local', 'keep-local.html')).not.toContain('my-piece')
+  })
+
+  it('add --new never writes over a copy that is there but not listed', async () => {
+    await expect(tools.add({ name: 'my-piece', drawing: 'keep-local', new: true })).rejects.toThrow(/Nothing was written/)
+    expect(fs.readFileSync(at('keep-local/components/my-piece/local/index.js'), 'utf8')).toBe('// only here')
+  })
+
+  it('a copy changed in the drawing and dropped by hand, then an add of something that uses another version of it', async () => {
+    await tools.add({ name: 'token-strip', drawing: 'keep-changed', version: '1' })
+    fs.appendFileSync(at('keep-changed/components/token-strip/1/index.js'), '// changed here')
+    list('keep-changed', {})
+    const r = await tools.add({ name: 'gpt-block', drawing: 'keep-changed' }) // brings token-strip 2
+    expect(fs.readFileSync(at('keep-changed/components/token-strip/1/index.js'), 'utf8')).toContain('// changed here')
+    expect(r.report).toMatch(/token-strip 1 \(changed from 1 on the shelf\)/)
+  })
+
+  it('update --force moves the page on and keeps the changed copy', async () => {
+    // 'old' holds a changed token-strip 1 (an earlier test)
+    const r = await tools.update({ name: 'token-strip', drawing: 'old', force: true })
+    expect(r.report).toMatch(/token-strip 1 -> 2/)
+    expect(r.report).toMatch(/token-strip 1 \(changed from 1 on the shelf\)/)
+    expect(fs.readFileSync(at('old/components/token-strip/1/index.js'), 'utf8')).toContain('// mine')
+  })
+
+  it('a copy whose version is no longer on the shelf is kept', async () => {
+    await tools.add({ name: 'token-strip', drawing: 'keep-gone', version: '1' })
+    // someone took version 1 off the shelf
+    const away = path.join(root, 'token-strip-1-away')
+    fs.renameSync(path.join(shelf, 'token-strip/1'), away)
+    try {
+      list('keep-gone', {})
+      const r = await tools.add({ name: 'gpt-block', drawing: 'keep-gone' })
+      expect(fs.existsSync(at('keep-gone/components/token-strip/1/index.js'))).toBe(true)
+      expect(r.report).toMatch(/token-strip 1 \(not on the shelf\)/)
+    } finally { fs.renameSync(away, path.join(shelf, 'token-strip/1')) }
+  })
+
+  it('an unused copy the shelf also holds is removed, and only that', async () => {
+    // keep-gone's token-strip 1 is unchanged and back on the shelf: the next settle removes it
+    const r = await tools.update({ name: 'gpt-block', drawing: 'keep-gone' })
+    expect(r.report).toMatch(/already has gpt-block 1/)
+    await tools.add({ name: 'weight', drawing: 'keep-gone', new: true })
+    expect(fs.existsSync(at('keep-gone/components/token-strip/1'))).toBe(false)
+  })
+
+  it('share writes nothing when the drawing already has a folder for the next version', async () => {
+    await tools.add({ name: 'side-piece', drawing: 'keep-changed', new: true })
+    fs.mkdirSync(at('keep-changed/components/side-piece/1'), { recursive: true })
+    fs.writeFileSync(at('keep-changed/components/side-piece/1/index.js'), '// an old kept copy')
+    await expect(tools.share({ name: 'side-piece', drawing: 'keep-changed' })).rejects.toThrow(/Nothing was written/)
+    expect(fs.existsSync(path.join(shelf, 'side-piece'))).toBe(false)
+    expect(fs.readFileSync(at('keep-changed/components/side-piece/1/index.js'), 'utf8')).toBe('// an old kept copy')
   })
 })

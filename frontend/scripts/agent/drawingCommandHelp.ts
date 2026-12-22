@@ -64,7 +64,7 @@ export const DRAWING_COMMAND_FIELDS: Record<string, Array<{ flag: string; requir
     { flag: 'name', required: true, note: 'the component' },
     { flag: 'drawing', required: false, note: "the drawing whose copy moves to the newest version" },
     { flag: 'page', required: false, note: 'or a finished page: swaps only that block' },
-    { flag: 'force', required: false, note: 'drop a change made to the copy' },
+    { flag: 'force', required: false, note: 'move on over a changed copy; the changed copy stays where it is, unused. Never for --page: a change made in a finished page is never written over' },
   ],
   'drawing.share': [
     { flag: 'name', required: true, note: 'the component' },
