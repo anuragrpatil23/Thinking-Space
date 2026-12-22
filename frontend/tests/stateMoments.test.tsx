@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { TableCellBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+import { TabPageBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const Mark = () => <i data-testid="mark" />
@@ -23,9 +24,24 @@ describe('the small scenes of a page with nothing to show', () => {
     }
   })
 
+  it('draws no panel of its own inside one that is there', () => {
+    const { container } = render(<LoadingStateBlock bare rows={2} />)
+    expect(container.firstElementChild?.className).not.toMatch(/bg-card|shadow/)
+  })
+
   it('never moves', () => {
     const { container } = render(<><EmptyStateBlock done title="All done" /><LoadingStateBlock /></>)
     expect(container.innerHTML).not.toMatch(/animate-|animation/)
+  })
+})
+
+describe('a page that opens on one thing', () => {
+  it('sets the summary beside it and everything else under both', () => {
+    const { getByText } = render(<TabPageBlock title="Study" lead={<p>chart</p>} aside={<p>figures</p>}><p>table</p></TabPageBlock>)
+    const top = getByText('figures').closest('aside')?.parentElement
+    expect(top?.contains(getByText('Study'))).toBe(true)
+    expect(top?.contains(getByText('chart'))).toBe(true)
+    expect(top?.contains(getByText('table'))).toBe(false)
   })
 })
 
