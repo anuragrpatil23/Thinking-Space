@@ -174,7 +174,7 @@ export default function MarkdownDocumentHeaderBlock({
           <div className="flex w-full min-w-0 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
-              <InputBlock
+              <InputBlock bare
                 ref={headerRenameInputRef}
                 type="text"
                 value={filenameDraft}
