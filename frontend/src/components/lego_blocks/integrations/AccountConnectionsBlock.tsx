@@ -43,7 +43,6 @@ async function testGithubBlock(): Promise<KeyTestResultBlock> {
 export default function AccountConnectionsBlock() {
   const [open, setOpen] = useState<AccountIdBlock | null>(null)
   const [github, setGithub] = useState<GithubReposStateOrch | null>(null)
-  const [githubRefused, setGithubRefused] = useState(false)
   const [googleError, setGoogleError] = useState<string | null>(null)
   const [googleMessage, setGoogleMessage] = useState<string | null>(null)
   const google = useGoogleDocsSettingsBlock({ setError: setGoogleError, setMessage: setGoogleMessage })
@@ -61,18 +60,20 @@ export default function AccountConnectionsBlock() {
 
   const githubSaved = github?.token.saved ?? false
   const githubProblem = github?.repos.find(repo => repo.problem)?.problem ?? null
-  const githubStatus: Status = !githubSaved ? 'not-set' : githubRefused ? 'refused' : githubProblem ? 'not-answering' : 'connected'
+  const githubStatus: Status = !githubSaved ? 'not-set' : githubProblem ? 'not-answering' : 'connected'
   const repoCount = github?.repos.length ?? 0
   const googleStatus: Status = google.googleDriveConnected ? 'connected' : 'not-set'
 
-  // GitHub never gives the old token back, so a refused one cannot be swapped out
-  // for it: the new token stays saved and the sheet says so.
+  // Main (or this device's reader) asks GitHub first and keeps the new token only if
+  // it is accepted; a refusal throws, the sheet shows why, and the saved token stays.
   const saveGithub = async (token: string): Promise<KeyTestResultBlock> => {
-    await saveGithubTokenOrch(token)
-    const result = await testGithubBlock().catch((err: unknown) => ({ ok: false, message: err instanceof Error ? err.message : 'GitHub did not answer.' }))
-    setGithubRefused(!result.ok)
+    try {
+      await saveGithubTokenOrch(token)
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : 'GitHub did not accept this token.' }
+    }
     await loadGithub()
-    return result.ok ? result : { ok: false, message: `${result.message} The token is saved; paste another to replace it.` }
+    return { ok: true }
   }
 
   return (
@@ -111,7 +112,7 @@ export default function AccountConnectionsBlock() {
           shapeCheck={(key) => /^(github_pat_|ghp_)/.test(key) ? { ok: true, text: 'Looks like a GitHub token.' } : { ok: false, text: 'GitHub tokens start with github_pat_ or ghp_.' }}
           saveAndTest={saveGithub}
           test={repoCount ? testGithubBlock : undefined}
-          remove={githubSaved ? async () => { await clearGithubTokenOrch(); setGithubRefused(false); await loadGithub() } : undefined}
+          remove={githubSaved ? async () => { await clearGithubTokenOrch(); await loadGithub() } : undefined}
           removeWarning="Removing it also deletes what was downloaded with it. Code folders that are not on this device stop opening until you add a token again."
           savedNotice="GitHub token saved."
           keptWhere={device}
