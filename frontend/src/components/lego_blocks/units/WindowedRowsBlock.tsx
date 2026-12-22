@@ -1,4 +1,5 @@
 import { cloneElement, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { scrollParentBlock } from './scrollParentBlock'
 
 /**
  * A long run of sibling rows, drawn only near what can be seen.
@@ -25,13 +26,6 @@ const keyOf = (row: ReactNode) => (isValidElement(row) ? String(row.key) : '')
 const pathOf = (row: ReactNode) => {
   const path = isValidElement(row) ? (row.props as Record<string, unknown>)['data-path'] : null
   return typeof path === 'string' ? path : null
-}
-
-function scrollRootOf(el: HTMLElement): HTMLElement | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node
-  }
-  return null
 }
 
 export function WindowedRowsBlock({ rows, keepPaths }: Props) {
@@ -86,7 +80,7 @@ export function WindowedRowsBlock({ rows, keepPaths }: Props) {
     if (measuredRows > 0) rowPxRef.current = measuredPx / measuredRows
     if (heightsRef.current.size > 4000) heightsRef.current.clear()
 
-    const root = scrollRootOf(box)
+    const root = scrollParentBlock(box)
     const viewTop = root ? root.getBoundingClientRect().top : 0
     const viewHeight = root ? root.clientHeight : window.innerHeight
     const from = viewTop - boxTop - OVERSCAN_PX
@@ -112,7 +106,7 @@ export function WindowedRowsBlock({ rows, keepPaths }: Props) {
   useEffect(() => {
     const box = boxRef.current
     if (!windowed || !box) return
-    const root = scrollRootOf(box)
+    const root = scrollParentBlock(box)
     let frame = 0
     const onScroll = () => {
       if (frame) return
