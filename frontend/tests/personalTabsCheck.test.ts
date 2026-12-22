@@ -111,6 +111,9 @@ const tint = '#ff0000'
     const test = "import { readFileSync } from 'node:fs'\nimport { join } from 'node:path'\nimport { it } from 'vitest'\nimport { plants } from '../plantsBlock'\n"
     const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'tests/plants.test.ts': test }
     expect(check('plants', files).problems).toEqual([])
+    const sqlTest = "import { runTabSqlForTestBlock } from '@/components/kit/testing'\n"
+    expect(check('plants', { ...files, 'tests/sql.test.ts': sqlTest }).problems).toEqual([])
+    expect(check('plants', { ...files, 'plantsBlock.ts': sqlTest }).problems.map(problem => problem.file)).toEqual(['plantsBlock.ts'])
     const leaky = { ...files, 'plantsBlock.ts': "import { readFileSync } from 'node:fs'\n", 'tests/other.test.ts': "import { spawn } from 'node:child_process'\n" }
     expect(check('plants', leaky).problems.map(problem => problem.file).sort()).toEqual(['plantsBlock.ts', 'tests/other.test.ts'])
   })

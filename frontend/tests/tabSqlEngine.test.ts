@@ -1,45 +1,18 @@
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
+import { runTabSqlForTestBlock } from '@/components/kit/testing'
 import { arrowTextTableBlock } from '@/services/lego_blocks/integrations/arrowTextTableBlock'
+import { openDuckDbNodeBlock } from '@/services/lego_blocks/integrations/duckdbNodeBlock'
 import { createTabSqlEngineBlock, type TabSqlConnectionBlock } from '@/services/lego_blocks/integrations/tabSqlEngineBlock'
 import { checkReadOnlyTabSqlBlock, TabSqlProblemBlock, type TabSqlTableBlock } from '@/services/lego_blocks/units/tabSqlRulesBlock'
 
 // The real engine, DuckDB, in Node (its blocking build), over made-up tables: nothing of anyone's.
 const require = createRequire(import.meta.url)
-const dist = dirname(require.resolve('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs'))
-const duck = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs') as {
-  createDuckDB: (bundles: object, logger: object, runtime: object) => Promise<{ instantiate(): Promise<void>; open(config: object): void; connect(): NodeConnection }>
-  VoidLogger: new () => object
-  NODE_RUNTIME: object
-}
-// DuckDB's own copy of Arrow (its CommonJS build): a Table from another copy is
-// not recognised, so the app's staging block is given that copy here.
-vi.mock('apache-arrow', async () => (await import('node:module')).createRequire(import.meta.url)('apache-arrow'))
-type Table = import('apache-arrow').Table
-interface NodeConnection {
-  query(sql: string): { toArray(): Array<{ toJSON(): Record<string, unknown> }> }
-  prepare(sql: string): { query(): { toArray(): Array<{ toJSON(): Record<string, unknown> }> }; close(): void }
-  insertArrowTable(table: Table, options: { name: string; create?: boolean }): void
-}
-const rows = (table: { toArray(): Array<{ toJSON(): Record<string, unknown> }> }) => table.toArray().map(row => row.toJSON())
 let opened = 0
 let terminated = 0
 const openNode = async (): Promise<TabSqlConnectionBlock> => {
   opened += 1
-  const db = await duck.createDuckDB({
-    mvp: { mainModule: join(dist, 'duckdb-mvp.wasm'), mainWorker: join(dist, 'duckdb-node-mvp.worker.cjs') },
-    eh: { mainModule: join(dist, 'duckdb-eh.wasm'), mainWorker: join(dist, 'duckdb-node-eh.worker.cjs') },
-  }, new duck.VoidLogger(), duck.NODE_RUNTIME)
-  await db.instantiate()
-  db.open({})
-  const c = db.connect()
-  return {
-    exec: async sql => rows(c.query(sql)),
-    queryPrepared: async (sql) => { const statement = c.prepare(sql); try { return rows(statement.query()) } finally { statement.close() } },
-    loadStage: async (name, columns, rowCount) => { c.insertArrowTable(arrowTextTableBlock(columns, rowCount), { name, create: true }) },
-    terminate: async () => { terminated += 1 },
-  }
+  return { ...await openDuckDbNodeBlock(), terminate: async () => { terminated += 1 } }
 }
 
 const NOTES: TabSqlTableBlock = {
@@ -143,6 +116,18 @@ describe('a tab\'s SQL, on DuckDB', () => {
     const result = await engine.run([NOTES], [], 'SELECT * FROM range(50) t', { maxRows: 10 })
     expect(result.rows).toHaveLength(10)
     expect(result.truncated).toBe(true)
+  })
+})
+
+describe('a tab\'s SQL in its own tests', () => {
+  it('gives the rows the app gives, uses saved queries, and refuses what the app refuses', async () => {
+    const sql = 'SELECT broker, SUM(debit) AS debit FROM notes GROUP BY broker ORDER BY broker'
+    const got = await runTabSqlForTestBlock([NOTES], [], sql)
+    const app = await engine.run([NOTES], [], sql)
+    expect({ columns: got.columns, rows: got.rows }).toEqual({ columns: app.columns, rows: app.rows })
+    expect((await runTabSqlForTestBlock([NOTES], [{ name: 'b1', sql: "SELECT * FROM notes WHERE broker = 'B1'" }], 'SELECT COUNT(*) AS n FROM b1')).rows).toEqual([{ n: 2 }])
+    await expect(runTabSqlForTestBlock([NOTES], [], 'DELETE FROM notes')).rejects.toBeInstanceOf(TabSqlProblemBlock)
+    await expect(runTabSqlForTestBlock([NOTES], [], 'SELECT nope FROM notes')).rejects.toThrow(/nope/)
   })
 })
 
