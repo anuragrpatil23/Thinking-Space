@@ -28,8 +28,10 @@ Give each worker its own dev server port (5181, 5182 and so on), so none stops a
 
 ```
 S="kai-workspace/scripts/sessions.sh"      # from the vault root
-SPAWNED_BY=<main session's name> $S new w-thinkingspace-<job> <worktree> <briefs folder>/<job>.md
+SPAWNED_BY=<main session's name> $S new w-thinkingspace-<job> <worktree> <briefs folder>/<job>.md --model <id>
 ```
+
+The model is the one the person names (for example `claude-opus-5-6`); ask when they have not said. Without `--model` the script uses `WORKER_MODEL`, else its own default.
 
 Then send each one an empty message with `notify_when_idle: true`. Parallel workers share the person's daily usage, so start them in parallel only when the person asks for it; otherwise one at a time.
 
