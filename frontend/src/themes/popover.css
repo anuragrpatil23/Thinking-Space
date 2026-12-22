@@ -54,3 +54,25 @@ html[data-ltm-ios-phone='true'] .context-menu-item {
   line-height: 1.375rem;
   border-radius: 8px;
 }
+
+/* The iPad, and any other screen that is touched: the same 44pt rows and type. */
+@media (pointer: coarse) {
+  .context-menu-surface {
+    min-width: 250px;
+    padding: 6px;
+  }
+
+  .context-menu-item {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+    font-size: theme('fontSize.section');
+    line-height: 1.375rem;
+    border-radius: 8px;
+  }
+
+  .context-menu-note {
+    padding-inline: 0.875rem;
+    padding-bottom: 0.5rem;
+    font-size: theme('fontSize.body');
+  }
+}

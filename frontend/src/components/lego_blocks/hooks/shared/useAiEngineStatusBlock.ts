@@ -1,5 +1,5 @@
 // Engine state plus queue depth, for the surfaces that summarise AI work
-// without listing it: the AI section of the ⋯ menu and the dot on its button.
+// without listing it: the ⋯ menu, its Sync status window and the dot on its button.
 //
 // Event-driven only. The engine monitor polls while there is work; this hook
 // just listens, so an idle app runs no timer for it (docs/contracts/ENERGY.md).

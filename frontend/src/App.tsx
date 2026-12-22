@@ -801,6 +801,7 @@ function App() {
       {syncPanelOpen && (
         <Suspense fallback={null}>
           <AppSyncPanelBlock
+            aiEngineNeedsAttention={aiEngineNeedsAttention}
             aiEngineStatus={aiEngineStatus}
             debugUnreadCount={debugUnreadCount}
             gitActionRunning={gitActionRunning}
@@ -811,6 +812,7 @@ function App() {
             lastSyncAttemptAt={lastSyncAttemptAt}
             lastSyncSummary={lastSyncSummary}
             lastSyncedAt={lastSyncedAt}
+            menuButtonRef={syncToggleButtonRef}
             needsVaultSetup={needsVaultSetup}
             onNewTab={handleCreateWorkspaceTab}
             onSearch={openCommandPalette}
@@ -821,8 +823,6 @@ function App() {
             setAiRunsOpen={setAiRunsOpen}
             setSyncPanelOpen={setSyncPanelOpen}
             syncActionRunning={syncActionRunning}
-            menuButtonRef={syncToggleButtonRef}
-            syncPanelOpen={syncPanelOpen}
           />
         </Suspense>
       )}
