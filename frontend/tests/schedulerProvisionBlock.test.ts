@@ -91,6 +91,31 @@ describe('installing schedules', () => {
     expect(callsFor('bootout', LABEL)).toBe(0)
   })
 
+  it('two at once run one after the other, and a schedule deleted meanwhile is not installed', async () => {
+    save(calendar)
+    const first = provision()
+    const second = provision()
+    rmSync(join(fake.home, 'data/state/schedules/job.json'))
+    const results = await Promise.all([first, second])
+    expect(results.map((each) => each.scheduleResults.length)).toEqual([0, 0])
+    expect(existsSync(plist(LABEL))).toBe(false)
+  })
+
+  it('a schedule deleted during a provisioning stays deleted', async () => {
+    const { provisionSettledBlock } = await import('../electron/src/lego_blocks/schedulerProvisionBlock')
+    const { removePlistBlock } = await import('../electron/src/lego_blocks/launchctlBlock')
+    save(calendar)
+    const running = provision()
+    await vi.waitFor(() => expect(existsSync(plist(LABEL))).toBe(true)) // in the middle of it
+    await provisionSettledBlock() // as schedules:delete does (startOrder.test.ts)
+    await removePlistBlock(LABEL)
+    rmSync(join(fake.home, 'data/state/schedules/job.json'))
+    await running
+    await provision()
+    expect(existsSync(plist(LABEL))).toBe(false)
+    expect(fake.loaded.has(LABEL)).toBe(false)
+  })
+
   it('loads a schedule again that launchd lost, and stops nothing for it', async () => {
     save(calendar)
     await provision()

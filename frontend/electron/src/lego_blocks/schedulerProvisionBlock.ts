@@ -37,6 +37,7 @@ import {
 } from './schedulerBuiltinNeedBlock';
 import {
   listSchedulesBlock,
+  readScheduleBlock,
   type ScheduleSpecBlock,
 } from './scheduleStorageBlock';
 
@@ -249,7 +250,19 @@ async function provisionBuiltinAgent(
   }
 }
 
-export async function provisionSchedulerBlock(): Promise<ProvisionResultBlock> {
+let lastProvision: Promise<unknown> = Promise.resolve();
+
+/** One at a time: the one of the start runs with the window already open, so a schedule can be saved during it. */
+export function provisionSchedulerBlock(): Promise<ProvisionResultBlock> {
+  const run = lastProvision.then(provisionOnceBlock);
+  lastProvision = run.catch(() => undefined);
+  return run;
+}
+
+/** Resolves when no provisioning runs: a schedule removed in the middle of one would be installed again by it. */
+export async function provisionSettledBlock(): Promise<void> { await lastProvision; }
+
+async function provisionOnceBlock(): Promise<ProvisionResultBlock> {
   const runner = copyRunnerAndSiblingsIfChanged();
   const ctx = buildContextBlock();
 
@@ -270,7 +283,10 @@ export async function provisionSchedulerBlock(): Promise<ProvisionResultBlock> {
 
   const specs = allSpecs.filter((s) => s.managedBy === 'thinking-space');
   const scheduleResults: ProvisionResultBlock['scheduleResults'] = [];
-  for (const spec of specs) {
+  for (const listed of specs) {
+    // As it is now: it may have been changed or deleted since the list was read.
+    const spec = readScheduleBlock(listed.key);
+    if (!spec) continue;
     // A new runner needs no reload: launchd starts the file afresh for every
     // run, at the same path. A reload would end the runs going on now, at every
     // update of the app.

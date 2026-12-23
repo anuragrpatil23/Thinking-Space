@@ -137,7 +137,7 @@ import {
   getLaunchctlStatusBlock,
   listExternalAgentsBlock,
 } from './lego_blocks/launchctlBlock';
-import { provisionSchedulerBlock } from './lego_blocks/schedulerProvisionBlock';
+import { provisionSchedulerBlock, provisionSettledBlock } from './lego_blocks/schedulerProvisionBlock';
 import { getLatestConvForScheduleKeyBlock } from './lego_blocks/telegramConversationStateBlock';
 import { getStopLabelBlock } from './lego_blocks/launchdPlistBlock';
 import { provisionCliBlock } from './lego_blocks/cliProvisionBlock';
@@ -396,6 +396,16 @@ if (hasSingleInstanceLock) {
           // Fall back to locked mode — don't block startup
         }
       }
+      // Heartbeat file so external tools can detect when the app is alive
+      // (touches ~/.thinking-space-alive every minute).
+      startHeartbeatBlock();
+      // Initialize our app, build windows, and load content.
+      await myCapacitorApp.init();
+      configureDockMenuBlock(() => { void myCapacitorApp.createWindow(); });
+      externalFileOpenReady = true;
+      for (const filePath of pendingExternalFiles.splice(0)) openExternalFile(filePath);
+      // After the window, not before it: installing asks launchd and pmset about every schedule, one program
+      // after another, and nothing in the page waits for it (tests/startOrder.test.ts).
       // Provision the standalone scheduler: copy runner.mjs to a stable
       // location, write/refresh plists for every schedule + the heartbeat
       // watcher. launchd invokes runner.mjs directly via Electron-as-Node, so
@@ -434,20 +444,13 @@ if (hasSingleInstanceLock) {
       // Top up pmset wake queue so the Mac wakes from sleep for calendar
       // schedules. launchd will not wake the system on its own.
       try {
-        const armed = await armAllPmsetWakesBlock(listSchedulesBlock());
+        await provisionSettledBlock();
+        const armed = await armAllPmsetWakesBlock(listSchedulesBlock);
         const total = armed.reduce((n, r) => n + r.scheduled, 0);
         console.log(`[pmset] armed ${total} wake event(s) across ${armed.length} schedule(s)`);
       } catch (err) {
         console.warn('[pmset] startup arm failed', err);
       }
-      // Heartbeat file so external tools can detect when the app is alive
-      // (touches ~/.thinking-space-alive every minute).
-      startHeartbeatBlock();
-      // Initialize our app, build windows, and load content.
-      await myCapacitorApp.init();
-      configureDockMenuBlock(() => { void myCapacitorApp.createWindow(); });
-      externalFileOpenReady = true;
-      for (const filePath of pendingExternalFiles.splice(0)) openExternalFile(filePath);
       // Check for updates if we are in a packaged app (skip in dev or if no valid publish config).
       // Local/self-built apps (checkpoint-ship.sh, fork builds) carry a `local-build` marker in
       // Resources — never auto-update those, or the official release would silently overwrite
@@ -766,6 +769,7 @@ ipcMain.handle('schedules:save', async (_event, spec: ScheduleSpecBlock) => {
 ipcMain.handle('schedules:delete', async (_event, key: string) => {
   const spec = readScheduleBlock(key);
   if (spec && spec.managedBy === 'thinking-space') {
+    await provisionSettledBlock();
     await removePlistBlock(spec.label);
     if (spec.schedule.kind === 'window') {
       await removePlistBlock(getStopLabelBlock(spec));
