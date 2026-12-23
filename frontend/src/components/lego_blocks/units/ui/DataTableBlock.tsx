@@ -145,7 +145,7 @@ export function DataTableBlock<T>({
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   /** A quiet line under a row, across the whole table: what it replaced, why it failed. */
-  rowNote?: (row: T) => ReactNode
+  rowNote?: (row: T, isOpen: boolean) => ReactNode
   /**
    * A row's own part under it, as wide as is seen of the table: details, a
    * field for notes, a chart. Not a row: Find, a copy and the chart leave it
