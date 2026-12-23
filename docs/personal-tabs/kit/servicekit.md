@@ -40,13 +40,19 @@ offline, and shows what another device fetched.
 | Piece | What it does |
 |---|---|
 | `defineTabSyncOrch` | Declares the sync (`TabSyncDefinitionBlock`) and gives a `TabSyncBlock`. `things` is read again before each check. `keep: 'this-device'` keeps the records off the vault, for what is only true on this computer. `words.lists` splits the person's own things from others only watched (`yours: false` on a thing). |
-| `TabSyncEachBlock` | One kind of `data`, fetched for each thing: `id` (names its record's file: do not change it later), `label`, `about`, `site`, `every` (`'daily'`, `'six-hours'`, `'weekly'`, `'monthly'`, `{ minutes: 30 }`, `'on-demand'`), `update(thing, ctx)`. When needed: `covers` (which things it is for), `needs` (kinds that must be in first), `paceMs`, `limitMs` (five minutes), `version` (raise it when what is saved changes shape), `anywhere: true` (the site lets web pages read it, so it works outside the desktop app). |
+| `TabSyncEachBlock` | One kind of `data`, fetched for each thing: `id` (names its record's file: do not change it later), `label`, `about`, `site`, `every` (`'daily'`, `'six-hours'`, `'weekly'`, `'monthly'`, `{ minutes: 30 }`, `'on-demand'`), `update(thing, ctx)`. When needed: `covers` (which things it is for), `needs` (kinds that must be in first; more under this table), `paceMs`, `limitMs` (five minutes), `version` (raise it when what is saved changes shape), `anywhere: true` (the site lets web pages read it, so it works outside the desktop app). |
 | `TabSyncJobBlock` | The same with `job: true`: fetched once, for no thing (a feed, an account). `update(ctx)`. |
 | `TabSyncFetchBlock` | What `update` is told: `signal`, which ends on Stop or when it takes too long, and `byHand`, true when the person asked just now. |
 | `TabSyncAnswerBlock` | What `update` gives back: nothing, a few words for the sheet ("3 new days"), or `{ outcome: 'no-new' }`. A failure is thrown, in words the person can read. |
 | `SyncNotCoveredError`, `SyncNeedsYouError`, `SyncAwayError` | Throw these when it is not a failure (`readTabSiteOrch` does it for you): the source has nothing for this thing (asked again in a month); it needs the person, as a sign-in does (not tried again until they ask); the source is out of reach from here just now (nothing is recorded). Older names, the same classes: `SyncNotCoveredBlock`, `SyncNeedsYouBlock`, `SyncAwayBlock`. |
 | `TabSyncLineBlock` | The sidebar's last line and its sheet, filled in from the sync. `extraTabs` adds tabs of your own to the sheet. While it is on screen the sync keeps going, and a thing added in the tab is fetched at once. |
 | `useTabSyncBlock` | The sync's state, live, where a page itself needs it (when a kind of data last came in). |
+
+**`needs` is for what is of no use without the other** (options without today's prices). It waits for
+the other, and when the other fails or is put off in this run, it is put off too, without a word. For
+what only works on what is already in the vault (sorting the comments that came in, a sum), leave
+`needs` out, or it stands still whenever the site is down. Give it its own `site` ("this computer") and
+let it follow what came in: `sync.onSaved((_id, data) => { if (data === 'comments') void sync.sync({ scope: 'everyone', mode: 'force', datasets: ['sorting'] }) })`.
 
 The two pieces the line is made of, for something that is not a sync:
 
@@ -68,16 +74,18 @@ The two pieces the line is made of, for something that is not a sync:
 
 **`readTabSiteOrch`.** `site` is what the person calls it, and stands in every sentence. `key` is the
 name of the tab's key (`useTabSecretBlock`): used when it is saved, and without one the site is asked
-as anybody. It goes as `Authorization: Bearer`, unless a header or the address says `{{secret}}`.
+as anybody, which is right for a site that shows public things to all (GitHub). For a site that answers
+nobody without the key, say `needsKey: true`: until there is one it is not asked, and the person is. It goes as `Authorization: Bearer`, unless a header or the address says `{{secret}}`.
 `as: 'text'` gives the answer as it came. In a sync, let what it throws pass:
 
 | The site says | It throws | So the sync |
 |---|---|---|
-| 401, or an address that needs a key and none is saved | `SyncNeedsYouError`: "GitHub refused the key…" or "GitHub wants a key…" | asks the person, and stops |
+| 401; or no key is saved and the request has `needsKey`, or `{{secret}}` in its address | `SyncNeedsYouError`: "GitHub refused the key…" or "GitHub wants a key…" | asks the person, and stops |
 | 429, or a 403 whose words speak of a limit | `SyncAwayError` | waits for the next check |
+| 502, 503, 504, 408, or nothing at all (too slow, cut off, cannot be found) | `SyncAwayError`: "GitHub did not answer just now." | waits for the next check; no failure is written down |
 | another 403, or a 404, where a `key` is named | `SyncNeedsYouError`: it may be private | asks the person, and stops |
 | 404 with no `key` named | `SyncNotCoveredError` | asks again in a month |
-| anything else | an `Error` with the number in it | tries again |
+| anything else (a 500, an answer that is not data) | an `Error` with the number in it | tries once more at the end of the run, then says it failed: again after half an hour, three times, then once a day |
 
 The key goes only to the host it was saved for. A redirect is handed back, not followed, so the key is
 never carried to another site, and it is taken out of an error's text (`frontend/tests/tabSecretRequest.test.ts`).

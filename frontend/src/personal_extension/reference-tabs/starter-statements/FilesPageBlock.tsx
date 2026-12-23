@@ -51,6 +51,7 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
       <FileDropBlock
         tab={TAB}
         folder={FILES}
+        quiet
         accept=".xlsx,.xls,.csv,.zip,.pdf"
         hint="Statements as a spreadsheet, a zip or a PDF"
         onSaved={saved => void readSavedOrch(saved).then(outcomes => { if (outcomes.length) showTabNoticeBlock(saidOf(outcomes)) }).catch(error => showTabErrorNoticeBlock('Could not read the files', error))}

@@ -233,6 +233,18 @@ describe('overlays over one another', () => {
     expect(document.activeElement).toBe(screen.getByText('ask'))
   })
 
+  it('a dialog that is a form starts in its first field, one that asks for none in itself', () => {
+    const { rerender } = render(<DialogBlock title="Password" onClose={() => {}} onSubmit={() => {}}><input type="file" /><input aria-label="secret" /><input aria-label="second" /></DialogBlock>)
+    expect(document.activeElement).toBe(screen.getByLabelText('secret'))
+    // Drawn again as the person types: the focus is theirs.
+    screen.getByLabelText('second').focus()
+    rerender(<DialogBlock title="Password" onClose={() => {}} onSubmit={() => {}}><input type="file" /><input aria-label="secret" /><input aria-label="second" /></DialogBlock>)
+    expect(document.activeElement).toBe(screen.getByLabelText('second'))
+    cleanup()
+    render(<DialogBlock title="Mine" onClose={() => {}} onSubmit={() => {}}><input aria-label="one" /><input aria-label="two" autoFocus /></DialogBlock>)
+    expect(document.activeElement).toBe(screen.getByLabelText('two'))
+  })
+
   it('arrows, Home, End and letters move in a menu opened with a click', () => {
     const row = (label: string, disabled = false) => ({ key: label, label, disabled, onClick: () => {} })
     render(<ContextMenuBlock position={{ x: 10, y: 10 }} onClose={() => {}} entries={[row('Apple'), row('Fig', true), row('Pear'), row('Plum')]} />)

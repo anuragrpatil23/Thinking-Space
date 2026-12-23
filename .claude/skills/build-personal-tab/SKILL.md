@@ -113,7 +113,15 @@ npm run look -- tab/<id> tab/<id>@Songs --out /tmp/look                      # e
 npm run look -- tab/<id> --add-files /tmp/things.json --out /tmp/look        # with things in it; add --dark or --phone
 ```
 
-It runs on a made-up vault, never the person's. `things.json` holds files by path, in the shapes of `DATA.md`: `{ "personal-tabs/<id>/songs/dreams.md": "---\ntitle: Dreams\nstate: ready\n---\n" }`. Its clock always says 18 December 2026, so date things around that day. More: `docs/workflows/verify-a-change.md`.
+It runs on a made-up vault, never the person's. `things.json` holds files by path, in the shapes of `DATA.md`: `{ "personal-tabs/<id>/songs/dreams.md": "---\ntitle: Dreams\nstate: ready\n---\n" }`. Its clock always says 18 December 2026, so date things around that day. To use a dev server that runs already: `--url http://localhost:5173`.
+
+A step after `@` clicks what reads exactly that; `type:words` types, `see:words` waits for them, `drop:/path` gives the page a file or a folder of files. A tab that reads the PDFs, spreadsheets or zips given to it, or keeps a key, does that only in the desktop app. See it there, hidden:
+
+```bash
+npm run look:app -- "tab/<id>@Add files@drop:/tmp/bills@see:4 bills" tab/<id> --out /tmp/look     # the second page finds what the first brought in
+```
+
+That is all most tabs need. More (every step, `--audit`, pictures compared): `docs/workflows/see-it-on-screen.md`.
 
 Then start the app for the person (`./build.sh dev`, http://localhost:5173 → the tab's icon in the side rail). The first time, the page asks for a folder: they choose the one their notes are in, in Chrome or Edge. Without Chrome on the computer, ask them for a screenshot instead of taking one.
 

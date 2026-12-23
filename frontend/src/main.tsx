@@ -50,7 +50,7 @@ const useHashRouter = isLocalApp || import.meta.env.VITE_HASH_ROUTER === 'true'
 const Router = useHashRouter ? HashRouter : BrowserRouter
 // A Simulator build made to be looked at (VITE_LTM_LOOK_START=1, which no ship sets) opens the
 // page named in localStorage, so a script can photograph any screen without tapping to it
-// (docs/workflows/verify-a-change.md, "The iPhone Simulator").
+// (docs/workflows/look-in-the-iphone-simulator.md).
 if (import.meta.env.VITE_LTM_LOOK_START === '1' && useHashRouter) {
   const start = localStorage.getItem('ltm-look-start-route')
   if (start?.startsWith('/')) window.history.replaceState(null, '', `#${start}`)

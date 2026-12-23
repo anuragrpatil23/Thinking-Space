@@ -278,6 +278,17 @@ describe('what must never be mistaken for something else', () => {
     expect(engine.read().away).toEqual([])
   })
 
+  it('asks for the rest first at the next check, so one address that never answers does not hold them up for good', async () => {
+    const { engine, vault, run } = rig()
+    const { d, calls } = dataset('pages', 'site', {}, t => (t === 'AAPL' ? new SyncAwayError('It did not answer') : { outcome: 'fetched' }))
+    engine.registerDataset(d)
+    await run()
+    expect(calls).toEqual(['AAPL'])
+    await run()
+    expect(calls).toEqual(['AAPL', 'MSFT', 'NVDA', 'AAPL'])
+    expect(Object.keys(vault.pages).sort()).toEqual(['MSFT', 'NVDA'])
+  })
+
   it('does not write down a fetch you stopped as one that failed', async () => {
     const { engine, vault } = rig(['AAPL'])
     const { d } = dataset('slow', 'a')

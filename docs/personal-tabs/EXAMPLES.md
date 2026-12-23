@@ -42,4 +42,4 @@ example: {
 dataFolders: [{ path: 'Example-tabs/Asked for', indexed: false }],
 ```
 
-Then its two pictures, `picture.webp` and `picture-dark.webp` (1060 × 639, the tab itself without the app's rail and top bar). To see it while building, `npm run look -- tab/example-… --samples` ([verify-a-change.md](../workflows/verify-a-change.md)).
+Then its two pictures, `picture.webp` and `picture-dark.webp` (1060 × 639, the tab itself without the app's rail and top bar). To see it while building, `npm run look -- tab/example-… --samples` ([see-it-on-screen.md](../workflows/see-it-on-screen.md)).

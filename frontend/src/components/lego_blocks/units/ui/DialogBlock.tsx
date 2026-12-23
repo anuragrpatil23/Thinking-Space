@@ -1,4 +1,4 @@
-import { useRef, type FormEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -29,13 +29,22 @@ export function DialogBlock({
   /** While true, Esc and a click outside do nothing: work is running that
    *  must finish first (a commit, a save). Disable the footer's Cancel too. */
   busy?: boolean
-  /** Makes the dialog a form: Enter in a field submits it. Give the footer's
+  /** Makes the dialog a form: it starts in its first field, and Enter in a field submits it. Give the footer's
    *  main button `type="submit"`. */
   onSubmit?: () => void
 }) {
   const Surface = onSubmit ? 'form' : 'div'
   const surfaceRef = useRef<HTMLElement | null>(null)
   useOpensFromBlock(surfaceRef)
+  // A form starts in its first field, so that typing goes on without a click. After the overlay's own
+  // effect, which gave the surface the focus if it may have it; a field with `autoFocus` keeps its own.
+  // Not under a finger: the keyboard would come up over what the dialog says.
+  const isForm = Boolean(onSubmit)
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current
+    if (!isForm || !surface || document.activeElement !== surface || window.matchMedia?.('(pointer: coarse)').matches) return
+    surface.querySelector<HTMLElement>('input:not([type="hidden"], [type="file"], :disabled), textarea:not(:disabled), [contenteditable="true"]')?.focus({ preventScroll: true })
+  }, [isForm])
   return (
     // Centred in what the keyboard and the status bar leave of the screen (App.tsx sets both; 0 without them).
     <OverlaySurfaceBlock layer={130} onClose={() => { if (!busy) onClose() }} focusIn="always" data-prevent-sheet-escape="true">

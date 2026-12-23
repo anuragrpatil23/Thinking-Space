@@ -47,6 +47,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, the vault graph, or linked code folders |
+| [where-the-kit-came-from.md](where-the-kit-came-from.md) | wanting to know which file a kit piece is in, and which workspace it began in |
 
 Other deep references sit beside this folder: the `thinkspc` CLI and the ship ritual ([docs index](../../README.md)).
 

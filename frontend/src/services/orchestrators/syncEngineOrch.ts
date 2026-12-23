@@ -348,6 +348,8 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
   const tries = new Map<string, number>()
   /** Items that failed or were put off in this run: what needs them is put off too */
   const unmet = new Set<string>()
+  /** What a source was asked when it turned out to be away: last in its lane next time, or one bad address would keep the rest from ever being asked */
+  const heldUp = new Set<string>()
   const parked = new Map<string, string>()
   const away = new Map<string, string>()
   let run: (SyncRunBlock & { everyone: boolean }) | null = null
@@ -451,6 +453,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         }
         ledgers[dataset.id] = { ...ledgers[dataset.id], [item.id]: recordResultBlock(result, deps.now().toISOString(), dataset.version) }
         unsaved.add(dataset.id)
+        heldUp.delete(item.key)
         gate.answered(lane)
         if (result.outcome !== 'current') pause = dataset.paceMs ?? 0
         working.delete(lane)
@@ -481,6 +484,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
           finishBlock(item, 'failed', message)
         }
         if (isAway) {
+          heldUp.add(item.key)
           parkBlock(lane, message, away)
         } else if (laneStop) {
           parkBlock(lane, message)
@@ -606,7 +610,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
       if (pending.has(item.key)) continue
       pending.add(item.key)
       left.set(item.dataset, (left.get(item.dataset) ?? 0) + 1)
-      queue.push({ ...item, byHand: reason === 'user', again: false })
+      queue.push({ ...item, byHand: reason === 'user', again: heldUp.has(item.key) })
       run.total += 1
     }
     sortQueueBlock()

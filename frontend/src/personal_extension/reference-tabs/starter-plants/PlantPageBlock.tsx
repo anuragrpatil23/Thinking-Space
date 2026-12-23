@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ArchiveRestore, Droplets, FileText } from 'lucide-react'
 import {
-  BannerBlock, Button, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
-  TabSectionBlock, TextAreaFieldBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
+  BannerBlock, ComposerBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
+  TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabDayFromNowBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
@@ -42,6 +42,8 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
   const care = useTabJournalBlock(useMemo(() => careOf(plant.id), [plant.id]))
   const openFile = useOpenVaultFileBlock()
   const [entry, setEntry] = useState('')
+  const [entryDay, setEntryDay] = useState<string | null>(toTabDayBlock())
+  const [saving, setSaving] = useState(false)
 
   const today = toTabDayBlock()
   const days = watering.rows.map(row => row.day).filter((day): day is string => day !== null).sort()
@@ -54,7 +56,12 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
     if (await watering.append({ day: today })) onWatered()
   }
   const addEntry = async () => {
-    if (await care.append(entry)) setEntry('')
+    setSaving(true)
+    if (await care.append(entry, entryDay ?? today)) {
+      setEntry('')
+      setEntryDay(today)
+    }
+    setSaving(false)
   }
 
   return (
@@ -98,10 +105,17 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
       />
 
       <TabSectionBlock title="Care journal">
-        <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
-          <TextAreaFieldBlock value={entry} onChange={setEntry} rows={2} placeholder="What did you do, or decide? Repotted it, moved it, noticed brown tips…" hint="Entries are dated and only ever added to. A change of mind is a new entry." />
-          <div><Button type="button" disabled={!entry.trim()} onClick={() => void addEntry()}>Add entry</Button></div>
-        </WorkspacePanelBlock>
+        {/* Entries are only ever added to: a change of mind is a new entry. The day is there for one written late. */}
+        <ComposerBlock
+          value={entry}
+          onChange={setEntry}
+          onSend={() => void addEntry()}
+          sendLabel="Add entry"
+          busy={saving}
+          rows={2}
+          placeholder="What did you do, or decide? Repotted it, moved it, noticed brown tips…"
+          leading={<DateFieldBlock ariaLabel="Day of this entry" value={entryDay} onChange={setEntryDay} max={today} />}
+        />
         {care.entries.length === 0 ? (
           <StateLineBlock inline kind="empty">Nothing written yet.</StateLineBlock>
         ) : (

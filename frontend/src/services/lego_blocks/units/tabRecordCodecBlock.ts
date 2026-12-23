@@ -74,9 +74,28 @@ export interface TabRecordMetaBlock {
 export type TabRecordBlock<F extends TabFieldsBlock> = TabValuesBlock<F> & TabRecordMetaBlock
 
 /** Names a tab's own fields cannot use: the record's own, and the app's hierarchy keys. */
-export const TAB_RESERVED_FIELD_NAMES_BLOCK: readonly string[] = [
+export const TAB_RESERVED_FIELD_NAMES_BLOCK = [
   'id', 'title', 'body', 'path', 'created', 'updated', 'tab_record', 'set_aside', 'extra', 'parent', 'type', 'level',
-]
+] as const
+
+/**
+ * Says a bad field name while the tab is written, where the mistake is: `fields: F & TabFieldNamesBlock<F>`.
+ * `copyOf` would otherwise pass every check and stop the tab from opening (`fieldNameProblemBlock` is the
+ * whole rule, when it runs). The sentence is the type, so that the compiler's message holds it.
+ */
+export type TabFieldNamesBlock<F> = {
+  [K in keyof F]: string extends K ? unknown
+    : K extends (typeof TAB_RESERVED_FIELD_NAMES_BLOCK)[number] ? 'Every item already has this name: pick another.'
+      : K extends Lowercase<K & string> ? (K extends `${string}${'-' | ' ' | '.'}${string}` ? 'A field name is lowercase letters, digits and underscores: copy_of.' : unknown)
+        : 'A field name is lowercase letters, digits and underscores: copy_of.'
+}
+
+/** Why a field cannot have this name, or null. */
+export function fieldNameProblemBlock(name: string): string | null {
+  if ((TAB_RESERVED_FIELD_NAMES_BLOCK as readonly string[]).includes(name)) return `"${name}" is a name every item already has; pick another field name.`
+  if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) return `Field "${name}" must be lowercase letters, digits and underscores (for example "copy_of").`
+  return null
+}
 
 const OWN_FRONTMATTER_KEYS = ['title', 'tab_record', 'id', 'created', 'updated', 'set_aside']
 
@@ -85,6 +104,14 @@ const TAB_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/
 /** A tab id, a collection name or a table name: lowercase words joined by dashes. */
 export function isTabNameBlock(value: string): boolean {
   return TAB_ID_PATTERN.test(value)
+}
+
+/**
+ * Whether a folder's name can be a thing's id. Of any length: what `createTabRecordIdBlock` makes is longer
+ * than a tab's name may be, and an id that was once written must always be read (a limit here hid saved things).
+ */
+export function isTabRecordIdBlock(value: string): boolean {
+  return /^[a-z0-9][a-z0-9-]*$/.test(value)
 }
 
 function isoDay(value: Date): string {

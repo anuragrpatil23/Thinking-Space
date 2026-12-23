@@ -46,6 +46,8 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | The job | Open |
 |---|---|
 | check a change before saying it is done | [verify-a-change.md](verify-a-change.md) |
+| look at a page: pictures, clicking through it, files dropped on it | [see-it-on-screen.md](see-it-on-screen.md) |
+| what only an iPhone shows | [look-in-the-iphone-simulator.md](look-in-the-iphone-simulator.md) |
 | put a verified change in the installed app | [ship-a-checkpoint.md](ship-a-checkpoint.md) |
 | build and install the macOS app by hand | [build-macos-local.md](build-macos-local.md) |
 | build the iPhone / iPad app | [build-ios.md](build-ios.md) |

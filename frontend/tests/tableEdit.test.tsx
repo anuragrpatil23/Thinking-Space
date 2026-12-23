@@ -212,13 +212,13 @@ describe('pasting and taking back', () => {
 
 describe('on a phone', () => {
   const cards = () => [...document.querySelectorAll('tr[data-table-card]')]
-  it('each row is a card: the name, a figure beside it, the rest under it; pressing it opens the row', () => {
+  it('each row is a card: the name, a figure beside it with its heading, the rest under it; pressing it opens the row', () => {
     layoutOf.isPhone = true
     const open = vi.fn()
     render(<Garden onRowClick={open} />)
-    expect(cards()[0].textContent).toBe('Tomato4.5 kgNorth bedSown 2026-03-02Tall')
+    expect(cards()[0].textContent).toBe('Tomato4.5 kgHarvestNorth bedSown 2026-03-02Tall')
     // A card has no box for what is not there.
-    expect(cards()[1].textContent).toBe('Basil1.5 kgSouth bedSown 2026-03-20')
+    expect(cards()[1].textContent).toBe('Basil1.5 kgHarvestSouth bedSown 2026-03-20')
     fireEvent.click(cards()[0])
     expect(open).toHaveBeenCalledWith(PLANTS[0])
     expect(document.querySelector('thead')).toBeNull()

@@ -25,14 +25,17 @@ function summary(saved: TabSavedFileBlock[]): string {
  * A place to drop files (or pick them), which saves them unchanged into one of
  * the tab's folders: an inbox for statements, receipts, exports. It never
  * writes over a file (saveTabFilesOrch) and says what it did, in a notice and
- * to `onSaved`. `folder` must be inside the tab's folders (its `dataFolders`).
+ * to `onSaved`; `quiet` for a tab that reads the files and says what came of them
+ * itself: one notice, not two. `folder` must be inside the tab's folders (its `dataFolders`).
  */
-export function FileDropBlock({ tab, folder, onSaved, label, hint, accept, className }: {
+export function FileDropBlock({ tab, folder, onSaved, quiet = false, label, hint, accept, className }: {
   tab: string
   /** Vault-relative, inside the tab's folders: "Money/inbox". */
   folder: string
   /** Told what happened to each file, once they are saved. */
   onSaved?: (saved: TabSavedFileBlock[]) => void
+  /** No notice that the files were saved, because `onSaved` gives one. A file that could not be saved is still said. */
+  quiet?: boolean
   label?: string
   /** A quiet line under the label: which files belong here. */
   hint?: string
@@ -58,7 +61,7 @@ export function FileDropBlock({ tab, folder, onSaved, label, hint, accept, class
         ...tooLarge.map((file): TabSavedFileBlock => ({ name: file.name, path: null, outcome: 'failed', reason: 'over 200 MB' })),
       ]
       const failed = saved.some(file => file.outcome === 'failed')
-      showTabNoticeBlock({ text: summary(saved), tone: failed ? 'bad' : 'good' })
+      if (failed || !quiet) showTabNoticeBlock({ text: summary(saved), tone: failed ? 'bad' : 'good' })
       onSaved?.(saved)
     } catch (error) {
       showTabErrorNoticeBlock('Could not save the files', error)

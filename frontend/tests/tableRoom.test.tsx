@@ -116,6 +116,18 @@ describe('a table without headings', () => {
   })
 })
 
+describe('a card\'s corner on a phone', () => {
+  it('says what a figure is, unless the tab chose the column for it', () => {
+    layoutOf.isPhone = true
+    render(table())
+    const card = () => document.querySelectorAll('[data-table-card]')[3].textContent
+    expect(card()).toContain('3Harvest')
+    cleanup()
+    render(table({ columns: COLUMNS.map(column => (column.key === 'kg' ? { ...column, phoneCorner: true } : column)) }))
+    expect(card()).not.toContain('Harvest')
+  })
+})
+
 describe('rows that open nothing', () => {
   const some = { rowOpens: (bed: Bed) => bed.kg > 0 }
   it.each([['whole rows', { cells: false }, false], ['cells', {}, false], ['cards', {}, true]])('do not open, among others that do: %s', (_, extra, isPhone) => {

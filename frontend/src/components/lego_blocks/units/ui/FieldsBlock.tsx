@@ -227,6 +227,7 @@ export function DateFieldBlock({
   min,
   max,
   disabled,
+  ariaLabel,
   ...chrome
 }: FieldChromeProps & {
   value: string | null
@@ -234,6 +235,8 @@ export function DateFieldBlock({
   min?: string
   max?: string
   disabled?: boolean
+  /** Its name for a screen reader where no `label` is drawn (a day in a ComposerBlock's bottom row). */
+  ariaLabel?: string
 }) {
   const id = useId()
   return (
@@ -241,6 +244,7 @@ export function DateFieldBlock({
       <InputBlock
         id={id}
         type="date"
+        aria-label={ariaLabel}
         value={value ?? ''}
         min={min}
         max={max}

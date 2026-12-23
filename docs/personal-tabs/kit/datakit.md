@@ -12,7 +12,7 @@ Which one to pick, and the full rules: [DATA.md](../DATA.md). In short: **a list
 
 | Piece | What it does |
 |---|---|
-| `tabField` | The field kinds: `tabField.text()`, `.number()`, `.boolean()`, `.date()`, `.list()`, `.choice([...] as const)`. |
+| `tabField` | The field kinds: `tabField.text()`, `.number()`, `.boolean()`, `.date()`, `.list()`, `.choice([...] as const)`. A field's name is lowercase letters, digits and underscores (`copy_of`). |
 | `defineTabCollectionOrch` | Declares a set of things kept as one note each. Call once, at the top of a `…Block.ts` file. Returns a `TabCollectionBlock`. |
 | `useTabRecordsBlock` | The collection on screen: `{ status, records, unreadable, error, add, update, remove, reload }` (a `UseTabRecordsBlock`; `unreadable` are `TabUnreadableFileBlock`s, for `DataStateBlock`). Each record is a `TabRecordBlock` with your fields plus `id`, `title`, `body`, `path`, `created`, `updated`, `setAside`, and `extra` (every field in the note the tab did not declare). `update` takes a `TabRecordPatchBlock`; one that cannot be saved stays on screen, with Try again in a notice, and goes along with the next change to that item. It is kept only while the tab is open: for longer writing use `useTabDraftBlock`. |
 | `defineTabThingsOrch` | Declares things that each own a folder (`<id>/<id>.md` plus whatever else gathers around the thing). Same arguments as a collection. |
@@ -53,7 +53,7 @@ For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): dro
 | Piece | What it does |
 |---|---|
 | `TabDataFolderBlock` | One entry of `dataFolders` in `tab.tsx`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; these file functions work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
-| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. For an inbox the tab then reads. |
+| `FileDropBlock` | `<FileDropBlock tab=… folder="Money/inbox" hint=… accept=… onSaved=… />`: a place to drop files or choose them, saved with `saveTabFilesOrch`; a notice says what happened. `quiet` when your `onSaved` reads the files and says itself what came of them: one notice, not two. For an inbox the tab then reads. |
 | `saveTabFilesOrch` | `saveTabFilesOrch(tabId, folder, [{ name, bytes }])` → a `TabSavedFileBlock` for each (`name, path, outcome, reason`): saves files byte for byte, never over another. The same file already there is `already-there`; a different one with its name makes this one `name (2).pdf` (`renamed`). |
 | `listTabFilesOrch` | `listTabFilesOrch(tabId, folder)` → every file directly in the folder, any extension, by name: `TabFileBlock`s (`path, name, size, modified`). An absent folder gives `[]`. |
 | `hashTabFileOrch` | `hashTabFileOrch(tabId, path)` → the file's SHA-256 as lowercase hex (the same as `sha256sum`). For "have I already imported this?". |

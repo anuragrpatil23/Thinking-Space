@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const site = vi.hoisted(() => ({ saved: false, status: 200, body: '[]', asked: [] as Array<{ with: 'key' | 'nothing'; headers?: Record<string, string> }> }))
+const site = vi.hoisted(() => ({ saved: false, status: 200, body: '[]', breaks: '', asked: [] as Array<{ with: 'key' | 'nothing'; headers?: Record<string, string> }> }))
 vi.mock('@/services/orchestrators/tabServicesOrch', () => {
-  const answer = () => ({ status: site.status, body: site.body, ok: site.status >= 200 && site.status < 300 })
+  const answer = () => { if (site.breaks) throw new Error(site.breaks); return { status: site.status, body: site.body, ok: site.status >= 200 && site.status < 300 } }
   return {
     readTabSecretStatusOrch: async () => ({ saved: site.saved, hint: '', host: '' }),
     fetchTabWebTextOrch: async () => { site.asked.push({ with: 'nothing' }); return answer() },
@@ -19,7 +19,7 @@ const keyed = { ...open, key: 'example-key' }
 const answers = (status: number, body = '') => { site.status = status; site.body = body }
 const said = (ask: Promise<unknown>) => ask.then(() => { throw new Error('it answered') }, (error: Error) => error)
 
-beforeEach(() => { site.saved = false; site.asked = []; answers(200, '[{"id":1}]') })
+beforeEach(() => { site.saved = false; site.asked = []; site.breaks = ''; answers(200, '[{"id":1}]') })
 
 describe('reading a site', () => {
   it('gives the data, with the key when one is saved and without it when not', async () => {
@@ -62,9 +62,39 @@ describe('reading a site', () => {
     site.saved = true
     expect(await said(readTabSiteOrch(keyed))).toMatchObject({ message: 'Example does not show this with your key.' })
   })
-  it('says in words that the site is down or did not send data', async () => {
-    answers(503)
-    expect((await said(readTabSiteOrch(open))).message).toBe('Example is not working just now (503).')
+  it('waits when the site is down for now or does not answer at all: nobody has to do anything', async () => {
+    for (const status of [502, 503, 504]) {
+      answers(status)
+      const down = await said(readTabSiteOrch(open))
+      expect(down).toBeInstanceOf(SyncAwayError)
+      expect(down.message).toBe(`Example is not working just now (${status}).`)
+    }
+    site.saved = true
+    for (const words of ['The request took too long.', 'connect ETIMEDOUT 203.0.113.7:443', 'getaddrinfo ENOTFOUND api.example.com', 'socket hang up', 'Failed to fetch']) {
+      site.breaks = `Error invoking remote method 'x': Error: ${words}`
+      const silent = await said(readTabSiteOrch(keyed))
+      expect(silent, words).toBeInstanceOf(SyncAwayError)
+      expect(silent.message).toBe('Example did not answer just now.')
+    }
+  })
+  it('keeps a mistake in the request a failure, with its own words', async () => {
+    site.breaks = 'This secret is only for api.other.com.'
+    const wrong = await said(readTabSiteOrch(keyed))
+    expect(wrong).not.toBeInstanceOf(SyncAwayError)
+    expect(wrong.message).toBe('This secret is only for api.other.com.')
+  })
+  it('does not ask a site that needs the key before there is one', async () => {
+    expect(await said(readTabSiteOrch({ ...keyed, needsKey: true }))).toMatchObject({ message: 'Example wants a key. Add it in Settings, Accounts.' })
+    expect(site.asked).toEqual([])
+    site.saved = true
+    await readTabSiteOrch({ ...keyed, needsKey: true })
+    expect(site.asked).toHaveLength(1)
+  })
+  it('says in words that the site broke on this or did not send data', async () => {
+    answers(500)
+    const broke = await said(readTabSiteOrch(open))
+    expect(broke.message).toBe('Example could not answer this (500).')
+    expect(broke).not.toBeInstanceOf(SyncAwayError)
     answers(200, '<html>')
     expect((await said(readTabSiteOrch(open))).message).toBe('Example did not answer with data.')
   })

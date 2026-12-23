@@ -2,7 +2,7 @@
 // finger, for a Simulator nobody can tap. `ltm-look-steps` in localStorage is a JSON list, run in
 // order once the app has drawn; what the shell's main looked like after each is written to
 // `ltm-look-result`, read back from the app's web storage after it is stopped
-// (docs/workflows/verify-a-change.md, "The iPhone Simulator").
+// (docs/workflows/look-in-the-iphone-simulator.md).
 //   [{ "wait": 4000 }, { "scroll": 890 }, { "wait": 800 }, { "go": "/tab/f9?subtab=feed" }, { "wait": 2000 }]
 // `scroll` scrolls the shell's main, the one scroller every place shares; `go` changes the
 // address as a tile or link does (the hash router follows it); `click` presses the button with

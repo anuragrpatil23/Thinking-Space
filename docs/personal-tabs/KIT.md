@@ -14,7 +14,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | Kit | For | Page |
 |---|---|---|
 | **UIKit** | what is on screen: the tab, pages, panels, buttons, fields, dialogs, icons, loading and errors | [uikit-pages.md](kit/uikit-pages.md) |
-| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md) |
+| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); only when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md) |
 | | boards: cards in columns, or a canvas | [uikit-boards.md](kit/uikit-boards.md) |
 | **DataKit** | what the tab keeps: records, logs, settings, files, SQL, finding notes | [datakit.md](kit/datakit.md) |
 | **DocumentKit** | notes, handwriting, PDFs, spreadsheets, zips | [documentkit.md](kit/documentkit.md) |
@@ -124,7 +124,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | keep things that each gather their own files | `defineTabThingsOrch` + `useTabThingsBlock` |
 | keep a running log of entries | `defineTabLogOrch` + `useTabLogBlock` |
 | keep one row a day | `defineTabLogOrch` with `key: 'day'` |
-| keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock` |
+| keep dated entries that are only added to | `defineTabJournalOrch` + `useTabJournalBlock`; on the page UIKit's `ComposerBlock` to write one, `TimelineBlock` to read them (as in `starter-plants`) |
 | keep the tab's own choices | `useTabSettingsBlock` |
 | save what is typed or drawn as it happens, with no Save button | `useTabDraftBlock` |
 | remember how the person likes to look at something, on this device (table or board, what is folded) | `useTabChoiceBlock` |

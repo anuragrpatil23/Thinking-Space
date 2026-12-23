@@ -134,6 +134,8 @@ Notes about the book, as ordinary markdown.
 
 Field kinds (`tabField`): `text()`, `number()` (a number or `null`), `boolean()`, `date()` (a `YYYY-MM-DD` day or `null`), `list()` (strings), `choice([...] as const)` (one of a fixed set; the first is the default). Each takes an optional fallback, used when the file has no usable value. An empty value is left out of the file.
 
+A field or column name is lowercase letters, digits and underscores, beginning with a letter: `copy_of`, never `copyOf`. It is also the name in the person's file. `npm run typecheck:src` refuses another, and the tab would not open with it.
+
 Stored values are plain words that read well in the file (`to-read`). What the person sees (`To read`) is a label map in the same file.
 
 To link one record to another, store the other's `id` in a `text()` field (or several in a `list()`), named for the relation: `experiment: exp-3-a1b2`, `grew_out_of: idea-9-x7q2`. Look the other record up by id when showing it. The other may have been removed since, and its id stays behind in the list: count and show only the ones you find.
@@ -267,5 +269,7 @@ You do not write any of this; it is listed so you do not write it again.
 ## Bringing existing data in
 
 When the person has the data somewhere else (a spreadsheet, an export, an artifact), write the files directly in the shapes above, into their vault, rather than building an import screen. For records, one `.md` per item with at least `title:` in its frontmatter; the tab fills in `id`, `created` and `updated` the first time it saves each one. For a thing, a folder holding a note of the same name. For a log, a CSV whose first column is `id` with a unique value per row. Show the person what you are about to write, and where, before writing it.
+
+When you cannot reach their vault (you work on another computer, or were told to leave it alone), the tab takes the file in itself, once: a `FileDropBlock` in the empty state of the page the things belong to, whose `onSaved` reads the file (`readTabVaultTextOrch`, `readTabSheetOrch`) and adds what is not there yet. In the hand-over, say which file to drop, and where. Never write their data into the tab's code.
 
 The code that does all this: `frontend/src/services/orchestrators/tabDataOrch.ts`; its tests are the specification: `frontend/tests/tabDataOrch.test.ts`.

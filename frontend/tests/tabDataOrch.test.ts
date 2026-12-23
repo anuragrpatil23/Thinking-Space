@@ -139,6 +139,7 @@ describe('tab records', () => {
 
   it('refuses names that would collide or escape the folder', () => {
     expect(() => defineTabCollectionOrch({ tab: '../x', name: 'a', fields: {} })).toThrow()
+    // @ts-expect-error the types refuse it too
     expect(() => defineTabCollectionOrch({ tab: 'x', name: 'a', fields: { title: tabField.text() } })).toThrow('already has')
   })
 })
@@ -207,6 +208,22 @@ describe('a folder the tab names', () => {
   })
 })
 
+describe('a field name the files cannot hold', () => {
+  it('is refused by the types, and when the tab opens', () => {
+    const base = { tab: 'travel', name: 'trips' }
+    // Each line below fails the type check if the types ever stop saying it.
+    // @ts-expect-error a capital
+    expect(() => defineTabCollectionOrch({ ...base, fields: { copyOf: tabField.text() } })).toThrow('copy_of')
+    // @ts-expect-error a dash
+    expect(() => defineTabThingsOrch({ ...base, fields: { 'copy-of': tabField.text() } })).toThrow('underscores')
+    // @ts-expect-error a name every item has
+    expect(() => defineTabLogOrch({ ...base, columns: { title: tabField.text() } })).toThrow('already has')
+    // @ts-expect-error the same inside one thing
+    expect(() => tabThingLogOrch(defineTabThingsOrch({ ...base, fields: {} }), 'oslo-1', { name: 'days', columns: { rainMm: tabField.number() } })).toThrow('underscores')
+    expect(defineTabLogOrch({ ...base, columns: { copy_of: tabField.text(), line2: tabField.number() } }).name).toBe('trips')
+  })
+})
+
 describe('fields the tab did not declare', () => {
   it('are handed to the page as well as kept on save', async () => {
     vault.files.set('personal-tabs/reading-list/books/by-agent.md', '---\ntitle: By agent\nrating: 5\nrecommended_by: Sam\npages: 100\n---\n')
@@ -252,6 +269,29 @@ describe('things: a folder per item', () => {
     await setTabThingAsideOrch(plants, fern.id, false)
     expect(vault.files.get(fern.path)).not.toContain('set_aside')
     expect((await loadTabRecordsOrch(plants)).records[0].setAside).toBe(false)
+  })
+
+  it('shows a thing whatever the length of its name, and its files with it', async () => {
+    const titles = [34, 35, 36, 40, 41, 200].map(length => 'a'.repeat(length))
+    titles.push('The one we sang at the very end of the summer concert by the lake')
+    for (const title of titles) await addTabRecordOrch(plants, { title })
+    const { records } = await loadTabRecordsOrch(plants)
+    expect(records.map(plant => plant.title).sort()).toEqual([...titles].sort())
+    for (const { id } of records) {
+      const log = tabThingLogOrch(plants, id, { name: 'watering', columns: { day: tabField.date() } })
+      await appendTabLogRowOrch(log, { day: '2026-12-01' })
+      expect((await loadTabLogOrch(log)).rows).toHaveLength(1)
+    }
+  })
+
+  it('shows what was saved under a long folder name before', async () => {
+    const id = 'the-one-we-sang-at-the-very-end-of-the-s-k3f9'
+    expect(id.length).toBeGreaterThan(40)
+    vault.files.set(`personal-tabs/garden/plants/${id}/${id}.md`, '---\ntitle: The long one\n---\n')
+    // Not things: what was removed, what is hidden, a climb.
+    vault.files.set('personal-tabs/garden/plants/_removed/_removed.md', '---\ntitle: Gone\n---\n')
+    expect((await loadTabRecordsOrch(plants)).records.map(plant => plant.title)).toEqual(['The long one'])
+    for (const bad of ['../up', '_removed', '', 'a/b']) expect(() => tabThingJournalOrch(plants, bad, 'care'), bad).toThrow()
   })
 
   it('ignores a folder that has no note of its own', async () => {

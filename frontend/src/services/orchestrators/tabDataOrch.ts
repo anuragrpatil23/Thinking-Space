@@ -7,8 +7,10 @@ import {
   createTabRecordIdBlock,
   decodeTabRecordBlock,
   encodeTabRecordBlock,
+  fieldNameProblemBlock,
   isTabNameBlock,
-  TAB_RESERVED_FIELD_NAMES_BLOCK,
+  isTabRecordIdBlock,
+  type TabFieldNamesBlock,
   type TabFieldsBlock,
   type TabRecordBlock,
   type TabValuesBlock,
@@ -62,8 +64,8 @@ function assertTabName(kind: string, value: string): void {
 
 function assertFieldNames(fields: TabFieldsBlock): void {
   for (const name of Object.keys(fields)) {
-    if (TAB_RESERVED_FIELD_NAMES_BLOCK.includes(name)) throw new Error(`"${name}" is a name every item already has; pick another field name.`)
-    if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) throw new Error(`Field "${name}" must be lowercase letters, digits and underscores.`)
+    const problem = fieldNameProblemBlock(name)
+    if (problem) throw new Error(problem)
   }
 }
 
@@ -116,7 +118,7 @@ export interface TabRecordsLoadBlock<F extends TabFieldsBlock> {
 export function defineTabCollectionOrch<F extends TabFieldsBlock>(def: {
   tab: string
   name: string
-  fields: F
+  fields: F & TabFieldNamesBlock<F>
   /** Keep the notes in this vault folder instead of `personal-tabs/<tab>/<name>`. */
   folder?: string
 }): TabCollectionBlock<F> {
@@ -155,7 +157,7 @@ export async function loadTabRecordsOrch<F extends TabFieldsBlock>(collection: T
   if (collection.layout === 'folder') {
     // Each thing is a folder holding its own note. A folder without that note is not a thing (yet): skipped, not an error.
     const { folders } = await fs.list(collection.folder)
-    await Promise.all(folders.filter(name => isTabNameBlock(name)).map(async (id) => {
+    await Promise.all(folders.filter(isTabRecordIdBlock).map(async (id) => {
       const path = recordPath(collection, id)
       if (!(await fs.exists(path).catch(() => false))) return
       try {
@@ -337,7 +339,7 @@ export interface TabLogLoadBlock<F extends TabFieldsBlock> {
 export function defineTabLogOrch<F extends TabFieldsBlock>(def: {
   tab: string
   name: string
-  columns: F
+  columns: F & TabFieldNamesBlock<F>
   /**
    * The column that names a row, such as `day`. With it, adding a row for a
    * day that already has one replaces it, so there is never more than one row
@@ -518,7 +520,7 @@ export async function removeTabLogRowOrch<F extends TabFieldsBlock>(log: TabLogB
 // it: it is set aside.
 
 /** Describe a kind of thing once; pass the result to the records functions and to the three `tabThing…` functions below. */
-export function defineTabThingsOrch<F extends TabFieldsBlock>(def: { tab: string; name: string; fields: F; folder?: string }): TabCollectionBlock<F> {
+export function defineTabThingsOrch<F extends TabFieldsBlock>(def: { tab: string; name: string; fields: F & TabFieldNamesBlock<F>; folder?: string }): TabCollectionBlock<F> {
   return { ...defineTabCollectionOrch(def), layout: 'folder' }
 }
 
@@ -530,7 +532,7 @@ export async function loadTabThingsOrch<F extends TabFieldsBlock>(things: TabCol
 /** A thing's own folder. */
 export function tabThingFolderOrch(things: TabCollectionBlock<TabFieldsBlock>, thingId: string): string {
   if (things.layout !== 'folder') throw new Error('Only things (defineTabThingsOrch) have a folder each.')
-  assertTabName('Thing id', thingId)
+  if (!isTabRecordIdBlock(thingId)) throw new Error(`"${thingId}" is not the id of a thing: pass the item's \`id\`.`)
   return `${things.folder}/${thingId}`
 }
 
@@ -555,13 +557,13 @@ export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: Tab
 }
 
 /** A set of notes that belongs to one thing: `<thing>/<name>/<id>.md`. */
-export function tabThingCollectionOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<TabFieldsBlock>, thingId: string, def: { name: string; fields: F }): TabCollectionBlock<F> {
-  return defineTabCollectionOrch({ tab: things.tab, name: def.name, fields: def.fields, folder: `${tabThingFolderOrch(things, thingId)}/${def.name}` })
+export function tabThingCollectionOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<TabFieldsBlock>, thingId: string, def: { name: string; fields: F & TabFieldNamesBlock<F> }): TabCollectionBlock<F> {
+  return defineTabCollectionOrch<F>({ tab: things.tab, name: def.name, fields: def.fields, folder: `${tabThingFolderOrch(things, thingId)}/${def.name}` })
 }
 
 /** A log that belongs to one thing: `<thing>/<name>.csv`. */
-export function tabThingLogOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<TabFieldsBlock>, thingId: string, def: { name: string; columns: F; key?: keyof F & string }): TabLogBlock<F> {
-  return defineTabLogOrch({ tab: things.tab, name: def.name, columns: def.columns, key: def.key, path: `${tabThingFolderOrch(things, thingId)}/${def.name}.csv` })
+export function tabThingLogOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<TabFieldsBlock>, thingId: string, def: { name: string; columns: F & TabFieldNamesBlock<F>; key?: keyof F & string }): TabLogBlock<F> {
+  return defineTabLogOrch<F>({ tab: things.tab, name: def.name, columns: def.columns, key: def.key, path: `${tabThingFolderOrch(things, thingId)}/${def.name}.csv` })
 }
 
 /** A journal that belongs to one thing: `<thing>/<name>.md`. */

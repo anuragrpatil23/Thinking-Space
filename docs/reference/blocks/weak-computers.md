@@ -2,7 +2,7 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching what runs at the start, decoration that moves, what a page works out at every key press, or when something feels slow on a small machine.
 
-Measured 2026-12-23 with `npm run look:app -- weigh` ([verify-a-change.md](../../workflows/verify-a-change.md)): the real app on 5,000 made-up notes, the page's processor slowed four times. A fast Mac hides all of this.
+Measured 2026-12-23 with `npm run look:app -- weigh` ([verify-a-change.md](../../workflows/see-it-on-screen.md)): the real app on 5,000 made-up notes, the page's processor slowed four times. A fast Mac hides all of this.
 
 - **There is no "performance mode".** A mend is for everyone. Where only the smoothness of decoration is at stake, the app decides by itself in one place, `units/pictureRateBlock.ts`, from the cores, the memory and whether pictures come late.
 - **Endless decoration is stepped, and rests** (`hooks/shared/useSteppedMotionBlock.ts`; Home's moon scene). An endless CSS animation asks for a picture at every screen refresh, `steps()` or not. The hook pauses the animations and moves them on by a timer, 30 times a second (10 on a weak machine), and stops when nobody has touched the app for a minute (10 seconds). While anything at all moves, the graphics process also keeps some 200 MB of buffers that it gives back when all is still. Tried and dropped: making the scene take fewer layers (24 fewer) changed that memory by nothing.

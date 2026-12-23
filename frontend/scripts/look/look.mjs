@@ -19,8 +19,8 @@
 // --keys goes through each page with Tab and lists what a person without a mouse cannot see, name or reach (keyAudit.mjs).
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
-// or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
-// settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
+// or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels, and
+// drop:, type:, see: and hold: from steps.mjs); settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
 // and stops it after. The vault is written into the headless browser's own private folder (OPFS)
 // and handed to the app exactly as a folder picked by hand is, so the app runs its normal web path.
 // Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
@@ -41,6 +41,7 @@ import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
 import { standInKeyboard, touchAudit } from './touchAudit.mjs'
 import { keyAudit } from './keyAudit.mjs'
+import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './steps.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -64,7 +65,7 @@ function parseArgs(argv) {
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
     else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
-    else if (a === '--url') opts.url = argv[++i].replace(/\/$/, '')
+    else if (a === '--url') opts.url = appAddress(argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
     else if (a === '--minutes') opts.minutes = Number(argv[++i])
@@ -135,6 +136,7 @@ async function seedVault(page, files) {
 
 /** A headless page on the made-up vault, set up so two runs of unchanged code look the same. */
 async function openSession(opts) {
+  if (opts.url) await assertAppAt(opts.url)
   const own = opts.url ? null : await startDevServer(opts.references)
   const base = opts.url ?? own.url
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -197,7 +199,7 @@ async function openSession(opts) {
     await page.goto(`${base}/`)
     // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a
     // private tab's folder, which the public fixture must not name.
-    const extra = opts.addFiles ? Object.entries(JSON.parse(readFileSync(opts.addFiles, 'utf8'))).map(([path, text]) => (typeof text === 'string' ? { path, text } : { path, ...text })) : []
+    const extra = opts.addFiles ? addedFiles(opts.addFiles) : []
     const files = [...(opts.empty ? [] : makeFixtureVault(opts.vault)), ...extra]
     const started = Date.now()
     await seedVault(page, files)
@@ -238,28 +240,18 @@ async function shoot(opts) {
   const { page, base, close, reportErrors } = await openSession(opts)
   try {
     for (const route of opts.pages) {
-      // `route@Label@Label…` opens the route, then clicks each element reading exactly Label in turn.
-      const [path, ...clicks] = route.split('@')
+      // `route@Label@Label…` opens the route, then takes each step in turn (steps.mjs).
+      const { path, steps, name } = routeSteps(route)
       await page.goto(`${base}/${path}`)
       await page.waitForTimeout(opts.wait * 1000)
-      const name = (route || 'home').replace(/[^a-z0-9-]+/gi, '_')
       try {
-        for (const click of clicks) {
-          // `hold:Label` (or `hold:300,500`, a place) presses and holds, as a finger does for a menu.
-          if (click.startsWith('hold:')) {
-            await holdHere(page, click.slice(5))
-            await page.waitForTimeout(opts.wait * 1000)
-            continue
-          }
-          // A button is found by its name (an icon's aria-label), anything else by its text.
-          const button = page.getByRole('button', { name: click, exact: true })
-          const field = page.getByLabel(click, { exact: true }).or(page.getByPlaceholder(click, { exact: true }))
-          await ((await button.count()) ? button : (await field.count()) ? field : page.getByText(click, { exact: true })).first().click({ timeout: 8000 })
+        for (const step of steps) {
+          await takeStep(page, step, { hold: holdHere })
           await page.waitForTimeout(opts.wait * 1000)
         }
       } catch (error) {
         // Open folders are remembered from page to page, so clicking one twice closes it.
-        console.log(`  ${name}: skipped, a click failed (${String(error.message).split('\n')[0]})`)
+        console.log(`  ${name}: skipped, a step failed (${String(error.message).split('\n')[0]})`)
         process.exitCode = 1
         continue
       }

@@ -45,7 +45,9 @@ export function useTabDocumentPasswordsBlock(tab: string): UseTabDocumentPasswor
       await reload()
       return true
     } catch (error) {
-      showTabErrorNoticeBlock('Not saved', error)
+      // The app's main process names the file by its whole path; the person knows it by its name.
+      const said = error instanceof Error ? error.message : String(error)
+      showTabErrorNoticeBlock('Not saved', verifyWith ? new Error(said.split(verifyWith.path).join(verifyWith.path.split('/').pop() ?? '')) : error)
       return false
     }
   }, [tab, reload])

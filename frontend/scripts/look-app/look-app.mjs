@@ -7,6 +7,7 @@
 //   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
+//   npm run look:app -- tab/<id>@Label   pictures of these pages instead (pages.mjs); --dark, --add-files FILE.json
 //   npm run look:app -- weigh            the app as a weak computer has it: start, typing, memory, idle (weigh.mjs)
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
@@ -17,6 +18,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildApp, makeRoom } from './copy.mjs'
+import { pictureOf, shootPages } from './pages.mjs'
+import { addedFiles } from '../look/steps.mjs'
 import { weigh } from './weigh.mjs'
 
 const LIMIT_MS = 150_000
@@ -34,7 +37,13 @@ if (args[0] === 'weigh') {
   await weigh(asked)
   process.exit(0)
 }
-const only = args
+const dark = args.includes('--dark')
+if (dark) args.splice(args.indexOf('--dark'), 1)
+const added = option('--add-files')
+const wait = option('--wait')
+// A page has an address or steps; a check is one word.
+const pages = args.filter((each) => /[/@]/.test(each))
+const only = args.filter((each) => !pages.includes(each))
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const fail = (message) => { throw new Error(message) }
 async function until(what, look, ms = 8000) {
@@ -92,14 +101,7 @@ const words = (page, text) => page.waitForFunction((look) => document.body.inner
 const guests = (app) => app.evaluate(async ({ webContents }) => Promise.all(webContents.getAllWebContents().filter((each) => each.getType() === 'webview')
   .map(async (each) => ({ url: each.getURL(), text: await each.executeJavaScript('document.body.innerText').catch(() => '') }))))
 async function picture(name) {
-  const png = await live.app.evaluate(async ({ BrowserWindow }) => {
-    const { webContents } = BrowserWindow.getAllWindows()[0]
-    // The first picture of an unseen window can be an old frame; asking for it draws a new one.
-    await webContents.capturePage()
-    await new Promise((done) => setTimeout(done, 600))
-    return (await webContents.capturePage()).resize({ width: 1400 }).toPNG().toString('base64')
-  })
-  writeFileSync(join(out, `${name}.png`), Buffer.from(png, 'base64'))
+  writeFileSync(join(out, `${name}.png`), await pictureOf(live.app, live.page))
 }
 async function typeIn(page, path, text) {
   await go(page, fileRoute(path))
@@ -290,8 +292,9 @@ try {
   mkdirSync(out, { recursive: true })
   buildApp({ keepPages })
   alarm = setTimeout(() => { console.log(`\nSTOPPED: longer than ${LIMIT_MS / 1000} s`); end(); process.exit(1) }, LIMIT_MS)
-  room = makeRoom({ files })
-  for (const name of only.length ? only : Object.keys(checks)) {
+  room = makeRoom({ files: added ? [...files, ...addedFiles(resolve(added))] : files })
+  if (pages.length) failed += await shootPages(await open(), pages, { out, dark, ...(wait ? { wait: Number(wait) } : {}) })
+  for (const name of only.length || pages.length ? only : Object.keys(checks)) {
     const started = Date.now()
     try {
       if (!live) await open().catch((error) => { opened = false; throw error })
