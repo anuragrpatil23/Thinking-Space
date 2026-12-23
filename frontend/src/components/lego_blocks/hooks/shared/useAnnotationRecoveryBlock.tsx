@@ -1,7 +1,7 @@
 // The strokes of a drawing that never reached its file, offered back when the drawing is opened.
 // See docs/contracts/DURABILITY.md.
 
-import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useState, type JSX, type RefObject } from 'react'
 
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { readAllDraftsBlock, resolveDraftBlock } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
@@ -17,7 +17,7 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
   apiRef: RefObject<ExcalidrawCanvasApiBlock | null>
   onRestored: () => void
   onFailed: (message: string) => void
-}): ReactNode {
+}): JSX.Element | null {
   // Annotations from a session that ended badly. Looked for once per document,
   // and only offered — never applied on its own. Silently mutating someone's
   // drawing on open would be its own kind of loss.

@@ -28,8 +28,10 @@ import {
   excalidrawTextCharsBlock,
   type ExcalidrawSaveTriggerBlock,
 } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
+import { isUnsupportedFilePathBlock } from '@/services/lego_blocks/units/supportedTextFileBlock'
 import { useAnnotationRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useAnnotationRecoveryBlock'
 import { useDocumentTextSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentTextSaveBlock'
+import { useOpenNoteDraftsBlock } from '@/components/lego_blocks/hooks/shared/useOpenNoteDraftsBlock'
 import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawDraftJournalBlock'
 import {
   excalidrawSceneMarkBlock,
@@ -158,7 +160,6 @@ function DocumentKindLoadingBlock({ className }: { className?: string }) {
   )
 }
 
-
 export type MarkdownViewerMode = 'view' | 'edit'
 
 export interface MarkdownDocumentBlockProps {
@@ -187,26 +188,6 @@ export interface MarkdownDocumentBlockProps {
   className?: string
   topBarHidden?: boolean
 }
-
-const SUPPORTED_TEXT_EXTENSIONS_BLOCK = new Set([
-  'md', 'markdown', 'txt', 'text', 'json', 'jsonl', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'env',
-  'sh', 'bash', 'zsh', 'fish', 'ps1', 'bat', 'cmd',
-  'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'java', 'kt', 'kts', 'go', 'rs',
-  'c', 'cc', 'cpp', 'cxx', 'h', 'hpp', 'cs', 'swift', 'rb', 'php', 'scala', 'lua', 'r',
-  'sql', 'graphql', 'gql', 'html', 'htm', 'css', 'scss', 'sass', 'less', 'xml', 'svg', 'tex',
-  'log', 'out', 'err', 'rst', 'slurm', 'lsf', 'ipynb', 'csv', 'tsv', 'lean',
-])
-
-function isUnsupportedFilePathBlock(path: string): boolean {
-  const filename = path.split('/').pop()?.toLowerCase() ?? ''
-  if (!filename) return false
-  if (!filename.includes('.')) return false
-  if (filename.startsWith('.')) return false
-  const extension = filename.slice(filename.lastIndexOf('.') + 1).trim()
-  if (!extension) return false
-  return !SUPPORTED_TEXT_EXTENSIONS_BLOCK.has(extension)
-}
-
 
 function MarkdownTextDocumentRuntimeBlock({
   path,
@@ -338,7 +319,7 @@ function MarkdownTextDocumentRuntimeBlock({
     return api.getSceneElementsBlock() as unknown as ExcalidrawElementLikeBlock[]
   }, []))
 
-  const { saveOnce, saveAll, setTextAside } = useDocumentTextSaveBlock({
+  const { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentTextSaveBlock({
     path, editing: mode === 'edit' && !isExcalidrawDoc, draft, content, baseMtime, baseHash,
   }, {
     start: () => { setSaveError(null); setConflict(null) },
@@ -1240,6 +1221,24 @@ function MarkdownTextDocumentRuntimeBlock({
     ignoreInitialExcalidrawChangeRef.current = true
   }
 
+  const unsavedWords = useOpenNoteDraftsBlock({
+    path, phone: isIosPhone, content, ownDraftId, saveAll,
+    offers: countsAsReading && findCapable && !isLinkedDocument,
+    text: isEditing ? draft : (content ?? ''),
+    busy: loading || saving || autoSaving,
+    canSave: conflict === null, saveFailed: saveError !== null,
+    onStopped: setNavigationError,
+    onRestored: (id, text, file) => {
+      if (!isEditing) startEditing()
+      setNavigationError(null)
+      setContent(file.content)
+      setBaseMtime(file.mtime)
+      setBaseHash(file.hash)
+      setDraft(text)
+      adoptDraft(id, text)
+    },
+  })
+
   const leaveEditing = () => {
     if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
       window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
@@ -1536,7 +1535,6 @@ function MarkdownTextDocumentRuntimeBlock({
     saving,
   ])
 
-
   const handleOpenInSystem = useCallback(() => {
     if (!canOpenInSystem) return
     setNavigationError(null)
@@ -1690,6 +1688,8 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
 
           {linkPreview.card}
+
+          {!loading && !error && content !== null && unsavedWords}
 
           {!loading && !error && navigationError && (
             <div className={cn(isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4')}>
@@ -1856,9 +1856,6 @@ function MarkdownTextDocumentRuntimeBlock({
     </div>
   )
 }
-
-
-
 
 function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   if (isUrlShortcutPathBlock(props.path)) {

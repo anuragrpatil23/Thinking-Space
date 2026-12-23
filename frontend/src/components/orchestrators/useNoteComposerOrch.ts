@@ -219,7 +219,7 @@ export interface NoteComposerOrch {
 
   /** Text from an earlier session that never reached a file. Empty in the
    *  normal case; non-empty means something crashed. */
-  recoverableDrafts: NoteDraftEntryBlock[]
+  recoverableDrafts: NoteDraftEntryBlock[]; draftsChangedSince: ReadonlySet<string>
   /** Load a recovered draft into the composer, at its original destination. */
   recoverDraft: (entry: NoteDraftEntryBlock) => void
   /** Throw a recovered draft away. Only ever a person's explicit choice. */
@@ -326,7 +326,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
    *  project it says "everything here is mine", which would licence deleting a
    *  day note that existed before you arrived. This one does not move. */
   const sessionOriginContentRef = useRef('')
-  const recovery = useNoteDraftRecoveryBlock(journal.draftId, tasksJournal.draftId)
+  const recovery = useNoteDraftRecoveryBlock({ own: [journal.draftId, tasksJournal.draftId] })
 
   const saveRef = useRef<() => Promise<void>>(async () => {})
   const makeThisTodoRef = useRef(makeThisTodo)
@@ -1540,7 +1540,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
     movingNote,
 
-    recoverableDrafts: recovery.recoverableDrafts,
+    recoverableDrafts: recovery.recoverableDrafts, draftsChangedSince: recovery.changedSince,
     recoverDraft,
     discardDraft: recovery.discardDraft,
   }
