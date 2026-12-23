@@ -111,7 +111,8 @@ export default function FreeformCanvasOrch({
   fill?: boolean
   /** No sheet of its own: the board sits on the page's background (until it is made full screen). */
   bare?: boolean
-  /** The page stands in a side panel: the board opens fitted to its width and follows it until it is
+  /** The page stands in a side panel: the board opens fitted to its width (up to
+   *  the furthest `data-board-reads`, when wider things than the text stand on the board) and follows it until it is
    *  moved by hand; the map shows only beside the board, never over it; no full screen (the panel has
    *  "Open full page"). */
   inPanel?: boolean
@@ -209,6 +210,13 @@ export default function FreeformCanvasOrch({
       : startViewBlock()
     return { scale: 1, x: s0.x - world.ox, y: s0.y - world.oy }
   }, [fill, inPanel])
+  const widthToFit = useCallback((content: HTMLElement): number => {
+    if (!inPanel) return content.offsetWidth
+    const box = content.getBoundingClientRect()
+    const drawn = box.width / content.offsetWidth || 1
+    const ends = [...content.querySelectorAll('[data-board-reads]')].map((el) => (el.getBoundingClientRect().right - box.left) / drawn)
+    return ends.length > 0 ? Math.min(content.offsetWidth, Math.ceil(Math.max(...ends))) : content.offsetWidth
+  }, [inPanel])
   const placed = useRef(false)
   const worldRef = useRef<WorldBlock | null>(null)
   const [mapBoxes, setMapBoxes] = useState<MapBoxBlock[]>([])
@@ -233,7 +241,7 @@ export default function FreeformCanvasOrch({
     const measure = () => {
       const world = worldOfBlock(content)
       viewSizeRef.current = { w: viewport.clientWidth, h: viewport.clientHeight }
-      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: content.offsetWidth })
+      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: widthToFit(content) })
       if (content.offsetWidth !== lastContent.w || content.offsetHeight !== lastContent.h) {
         const first = lastContent.w < 0
         lastContent = { w: content.offsetWidth, h: content.offsetHeight }
@@ -246,9 +254,9 @@ export default function FreeformCanvasOrch({
       }
       if (!placed.current && content.offsetWidth > 0) {
         placed.current = true
-        setView(startFor(world, viewport.clientWidth, content.offsetWidth), true)
+        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
       } else if (inPanel && placed.current && !movedByHand.current) {
-        setView(startFor(world, viewport.clientWidth, content.offsetWidth), true)
+        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
       } else if (placed.current) {
         // The board grew or shrank (positions loaded in), so its place in the
         // square moved; move the view with it so the board stays put on screen.
@@ -267,7 +275,7 @@ export default function FreeformCanvasOrch({
       observer.disconnect()
       if (mapTimer !== null) clearTimeout(mapTimer)
     }
-  }, [startFor, setView, inPanel])
+  }, [startFor, setView, inPanel, widthToFit])
 
   // Keep the board from being lost off screen: some of it always stays in view.
   // Read from what the last measure kept, not from the page: asking the page
