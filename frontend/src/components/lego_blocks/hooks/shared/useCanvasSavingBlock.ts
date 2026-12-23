@@ -25,8 +25,8 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
   latest.current = tiles
   const written = useRef(onWritten)
   written.current = onWritten
-  const starting = useRef(tiles)
-  const starters = useRef(new Set(tiles.map(tile => tile.id)))
+  const [starting] = useState(tiles)
+  const [starters] = useState(() => new Set(tiles.map(tile => tile.id)))
   const loadedRef = useRef(loaded)
   loadedRef.current = loaded
   const waiting = useRef(false)
@@ -43,7 +43,7 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
         if (cancelled) return
         if (saved && saved.length > 0) {
           // A post-it made before the board arrived stays on it.
-          setAllTiles([...saved, ...latest.current.filter(tile => !starters.current.has(tile.id))])
+          setAllTiles([...saved, ...latest.current.filter(tile => !starters.has(tile.id))])
         }
         setLoaded(true)
       }, (error: unknown) => {
@@ -57,7 +57,7 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
       cancelled = true
       clearTimeout(attempt)
     }
-  }, [storage, setAllTiles])
+  }, [storage, setAllTiles, starters])
 
   /** Done when the board as it is now is in its file, also when that write was already on its way. */
   const flush = useCallback((): Promise<void> => {
@@ -105,13 +105,13 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
       offQuit?.()
       leave()
       // Left before the board arrived: what was made is put onto it, once it can be read.
-      const made = loadedRef.current ? [] : latest.current.filter(tile => !starters.current.has(tile.id))
+      const made = loadedRef.current ? [] : latest.current.filter(tile => !starters.has(tile.id))
       if (made.length > 0) {
-        void storage.read().then(saved => storage.write([...(saved ?? starting.current), ...made]))
+        void storage.read().then(saved => storage.write([...(saved ?? starting), ...made]))
           .catch((error: unknown) => tellFailureBlock('What you put on your board just now could not be saved.', error, 'Home'))
       }
     }
-  }, [flush, storage])
+  }, [flush, storage, starters, starting])
 
   return { loaded }
 }
