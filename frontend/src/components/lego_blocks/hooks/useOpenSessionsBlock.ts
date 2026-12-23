@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
 import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
-import type { ClaudeSessionShownBlock, ClaudeSessionStartedBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 
 const LOOK_AGAIN_MS = 10_000
 // Fetched when asked for: the AI-activity layer is not part of the app's start.
@@ -21,6 +21,8 @@ export interface UseOpenSessionsBlock {
   /** Why the last look failed, in plain words. */
   error: string | null
   reload: () => Promise<void>
+  /** Of each idle one, by its id: what closing it now would leave behind, and the memory it holds. It runs git in their folders, so ask once a minute at most. */
+  leftovers: () => Promise<Record<string, ClaudeSessionLeftoversBlock>>
   /** Sessions that are not open, by words in their name, first prompt or project. */
   searchClosed: (query: string) => Promise<ClosedSessionBlock[]>
   /** Bring one on screen in iTerm: its tab, or a new one that resumes it. Throws a plain sentence. */
@@ -60,6 +62,7 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
 
   const searchClosed = useCallback(async (query: string) =>
     (await orch()).searchClosedSessionsOrch(query, new Set(sessions?.map(session => session.id))), [sessions])
+  const leftovers = useCallback(async () => (await orch()).loadSessionLeftoversOrch(), [])
   const show = useCallback(async (id: string) => {
     const shown = await (await orch()).showSessionOrch(id)
     void reload()
@@ -72,5 +75,5 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     return started
   }, [reload])
 
-  return { available, sessions, error, reload, searchClosed, show, start }
+  return { available, sessions, error, reload, leftovers, searchClosed, show, start }
 }

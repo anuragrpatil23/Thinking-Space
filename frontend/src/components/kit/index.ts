@@ -216,6 +216,7 @@ export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSe
 export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
 export type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
+export type { ClaudeSessionLeftoversBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 export { coordinateWordsBlock, coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export { usePlanWeekBlock, type PlanWeekBlock } from '@/components/lego_blocks/hooks/usePlanWeekBlock'
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
