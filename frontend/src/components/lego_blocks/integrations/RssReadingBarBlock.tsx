@@ -9,9 +9,10 @@ import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-reac
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 export interface RssReadingRemovalBlock {
   /** Articles picked to be removed */
@@ -95,20 +96,12 @@ export default function RssReadingBarBlock({
         />
         <IconButtonBlock className={icon} icon={Check} label="Mark all read" onClick={onMarkAllRead} />
         <IconButtonBlock className={icon} icon={APP_ICONS.delete} label="Remove read articles" onClick={onStartRemoval} />
-        <IconButtonBlock className={cn(icon, '-mr-1.5', refreshing && '[&_svg]:animate-spin')} icon={APP_ICONS.refresh} label="Refresh feeds" disabled={refreshing} onClick={onRefresh} />
+        <Button square aria-label="Refresh feeds" title="Refresh feeds" className={cn(icon, '-mr-1.5')} disabled={refreshing} onClick={onRefresh}><SpinnerBlock icon={APP_ICONS.refresh} turning={refreshing} className="h-4 w-4" /></Button>
       </div>
       <div className="flex h-7 items-center gap-1.5">
-        <button type="button" aria-pressed={unreadOnly} onClick={onToggleUnreadOnly} title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'} className={filterChipClassBlock(unreadOnly)}>Unread</button>
+        <ChipBlock on={unreadOnly} onClick={onToggleUnreadOnly} title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}>Unread</ChipBlock>
         {byTheme !== null && (
-          <button
-            type="button"
-            aria-pressed={byTheme}
-            onClick={onToggleByTheme}
-            title={byTheme ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}
-            className={filterChipClassBlock(byTheme)}
-          >
-            By theme
-          </button>
+          <ChipBlock on={byTheme} onClick={onToggleByTheme} title={byTheme ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}>By theme</ChipBlock>
         )}
         {sourcePicker}
       </div>

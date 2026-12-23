@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   buildRssDeckEntriesBlock,
   buildRssTimelineDayGroupsBlock,
@@ -17,10 +16,11 @@ import {
   type RssDeckFilterBlock,
   type RssFeedResultBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import RssReelCardBlock from './RssReelCardBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 /** How many cards either side of the active one stay mounted. Every card is a
  *  full viewport with a full-bleed image, so an unwindowed list is the exact
@@ -489,10 +489,7 @@ export default function RssReelsBlock({
       )
     }
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-        <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading your feeds…</p>
-      </div>
+      <div className="flex min-h-0 flex-1 flex-col"><LoadingStateBlock shape="pane" label="Reading your feeds" /></div>
     )
   }
 
@@ -584,34 +581,11 @@ export default function RssReelsBlock({
                 a feed added later is included instead of silently missing. */}
             {sources.length > 1 && (
               <div className="mb-3 flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                <button
-                  type="button"
-                  onClick={() => toggleSource(null)}
-                  aria-pressed={selectedSources.size === 0}
-                  className={cn(
-                    'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-label font-medium',
-                    selectedSources.size === 0
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground hover:bg-muted',
-                  )}
-                >
-                  All sources
-                </button>
+                <ChipBlock size="sm" on={selectedSources.size === 0} onClick={() => toggleSource(null)}>All sources</ChipBlock>
                 {sources.map(source => (
-                  <button
-                    key={source.id}
-                    type="button"
-                    onClick={() => toggleSource(source.id)}
-                    aria-pressed={selectedSources.has(source.id)}
-                    className={cn(
-                      'shrink-0 max-w-[9rem] truncate rounded-full border px-2.5 py-1 text-label font-medium',
-                      selectedSources.has(source.id)
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border text-muted-foreground hover:bg-muted',
-                    )}
-                  >
+                  <ChipBlock key={source.id} size="sm" on={selectedSources.has(source.id)} onClick={() => toggleSource(source.id)} className="max-w-[10rem]">
                     {source.title}
-                  </button>
+                  </ChipBlock>
                 ))}
               </div>
             )}
@@ -645,7 +619,7 @@ export default function RssReelsBlock({
                     onClick={() => jumpToDayKey(cell.key)}
                     aria-label={`${cell.day}: ${cell.unread} unread of ${cell.total}`}
                     className={cn(
-                      'flex flex-col items-center rounded-lg py-1 text-body tabular-nums transition-colors',
+                      'flex flex-col items-center rounded-control py-1 text-body tabular-nums transition-colors',
                       // A day with nothing in it is not a destination. Dimming
                       // rather than hiding keeps the grid readable as a month.
                       !hasArticles && 'text-muted-foreground/30',
