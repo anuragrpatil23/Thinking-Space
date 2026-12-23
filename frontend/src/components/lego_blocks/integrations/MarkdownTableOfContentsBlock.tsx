@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ListTree } from 'lucide-react'
+import { ListTree, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   parseMarkdownTableOfContentsBlock,
@@ -62,7 +62,8 @@ export default function MarkdownTableOfContentsBlock({
         icon={ListTree}
         label={items.length > 0 ? 'Table of contents' : 'No headings yet'}
         aria-expanded={open}
-        className={cn(open && 'bg-muted text-foreground', items.length === 0 && 'opacity-55')}
+        on={open}
+        className={cn(items.length === 0 && 'opacity-55')}
         onClick={() => setOpen(prev => !prev)}
       />
 
@@ -71,20 +72,14 @@ export default function MarkdownTableOfContentsBlock({
           <div className="shrink-0 border-b border-border/50 px-3 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground">Table of Contents</div>
+                <div className="text-sm font-semibold text-foreground">Table of contents</div>
                 <div className="truncate text-caption text-muted-foreground">
                   {items.length > 0
                     ? `${headingCountLabel}${activeItem ? ` • current: ${activeItem.title}` : ''}`
                     : 'Add markdown headings to build an outline.'}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-1 text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                Close
-              </button>
+              <IconButtonBlock icon={X} label="Close" size="sm" onClick={() => setOpen(false)} />
             </div>
           </div>
 

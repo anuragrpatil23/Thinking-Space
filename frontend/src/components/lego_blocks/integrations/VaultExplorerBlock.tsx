@@ -187,9 +187,6 @@ interface VaultExplorerBlockProps {
    *  note under a folder. */
   onShowInGraph?: (path: string, kind: 'file' | 'folder') => void
   belowToolbarSlot?: ReactNode
-  /** Extra action(s) rendered inline in the top toolbar row, alongside the
-   *  New Folder/File/Drawing buttons (e.g. the RSS Feeds toggle). */
-  toolbarActionsSlot?: ReactNode
   /** Draw the calm header (moon sliver, greeting, session line, ＋ and ⋯)
    *  in place of the title and icon toolbar. */
   calmHeader?: boolean
@@ -317,7 +314,6 @@ function VaultExplorerBlockInner({
   onShowInGraph,
   className,
   belowToolbarSlot = null,
-  toolbarActionsSlot = null,
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
@@ -1803,7 +1799,6 @@ function VaultExplorerBlockInner({
                     <APP_ICONS.search />
                   </Button>
                 )}
-                {toolbarActionsSlot}
                 <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
                 <OverflowMenuButtonBlock title="Explorer options" entries={optionEntries} />
               </div>
@@ -1929,7 +1924,6 @@ function VaultExplorerBlockInner({
                   disabled={!onCreateDrawing}
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
-                {toolbarActionsSlot}
                 <div className="ml-auto flex items-center gap-1">
                   <Select value={viewMode} onValueChange={(value) => setViewMode(value as ExplorerViewModeBlock)}>
                     <SelectTrigger
@@ -2024,7 +2018,7 @@ function VaultExplorerBlockInner({
                   {index > 0 && <ChevronRight className="h-3 w-3 shrink-0 opacity-40" />}
                   <button
                     type="button"
-                    className="shrink-0 truncate rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+                    className="ltm-touch-reach shrink-0 truncate rounded-sm underline-offset-2 hover:text-foreground hover:underline"
                     onClick={() => {
                       setSelectedFolderPath(segmentPath)
                       setExpandedPaths(prev => {

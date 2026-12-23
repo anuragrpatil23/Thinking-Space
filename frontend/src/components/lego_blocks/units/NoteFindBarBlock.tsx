@@ -29,6 +29,9 @@ export interface NoteFindBarBlockProps {
   className?: string
 }
 
+/** The pill keeps its height for a finger too: the button still takes a touch 44pt tall. */
+const FINGER = '[@media(pointer:coarse)]:min-h-8 [@media(pointer:coarse)]:min-w-8'
+
 export default function NoteFindBarBlock({
   value,
   onChange,
@@ -92,9 +95,9 @@ export default function NoteFindBarBlock({
       </span>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border/70" />
       <span className="flex items-center">
-        <IconButtonBlock size="sm" icon={ChevronUp} label="Previous match" title="Previous (Shift+Enter, ⇧⌘G)" disabled={!count || count < 2} onClick={() => onStep(-1)} />
-        <IconButtonBlock size="sm" icon={ChevronDown} label="Next match" title="Next (Enter, ⌘G)" disabled={!count || count < 2} onClick={() => onStep(1)} />
-        <IconButtonBlock size="sm" icon={X} label="Close find" title="Close (Esc)" onClick={onClose} />
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronUp} label="Previous match" title="Previous (Shift+Enter, ⇧⌘G)" disabled={!count || count < 2} onClick={() => onStep(-1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronDown} label="Next match" title="Next (Enter, ⌘G)" disabled={!count || count < 2} onClick={() => onStep(1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={X} label="Close find" title="Close (Esc)" onClick={onClose} />
       </span>
     </div>
   )

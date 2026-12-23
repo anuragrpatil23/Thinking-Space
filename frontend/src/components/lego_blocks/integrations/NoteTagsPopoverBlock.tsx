@@ -4,7 +4,9 @@ import {
   splitTagInputBlock,
 } from '@/services/lego_blocks/units/tagBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // Tagging is typing, so this is a small popover under its trigger rather than
 // the full-surface room the mood picker gets. Deliberately not
@@ -54,10 +56,10 @@ export default function NoteTagsPopoverBlock({
     <div className="w-[min(22rem,calc(100vw-2rem))] p-3">
       <div className="flex min-h-6 flex-wrap items-center gap-1.5">
         {tags.length === 0 && (
-          <span className="py-0.5 text-xs text-muted-foreground/70">No tags yet.</span>
+          <StateLineBlock kind="empty" inline>No tags yet.</StateLineBlock>
         )}
         {tags.map((tag) => (
-          <ChipBlock key={tag} size="sm" className="ltm-tag-pop" onRemove={() => removeTag(tag)} removeLabel={`Remove tag ${tag}`}>{tag}</ChipBlock>
+          <TagLabelBlock key={tag} tag={tag} onRemove={() => removeTag(tag)} className="ltm-tag-pop" />
         ))}
       </div>
 

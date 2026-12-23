@@ -6,6 +6,7 @@ import type { ExcalidrawPenDefaultsBlock } from '@/services/lego_blocks/units/ex
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 const STROKE_WIDTH_OPTIONS = [
   ...Array.from({ length: 10 }, (_, index) => Number(((index + 1) / 10).toFixed(1))),
@@ -121,18 +122,11 @@ export default function ExcalidrawPenPaletteBlock({
             </button>
 
             {/* Settings gear button */}
-            <button
-              type="button"
+            <IconButtonBlock
+              icon={APP_ICONS.options} label="Pen settings" size="sm" side="left" on={showDefaultsMenu}
+              className="[@media(pointer:coarse)]:min-h-7 [@media(pointer:coarse)]:min-w-7"
               onClick={() => { setShowDefaultsMenu(v => !v); setShowWidthPicker(false) }}
-              className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-full transition-colors',
-                showDefaultsMenu ? 'bg-primary/15 text-primary' : 'hover:bg-muted/80',
-              )}
-              title="Pen settings"
-              aria-label="Pen settings"
-            >
-              <APP_ICONS.options className="h-3.5 w-3.5" />
-            </button>
+            />
 
             {/* Width picker — opens to the left of the card */}
             {showWidthPicker && (
@@ -167,7 +161,7 @@ export default function ExcalidrawPenPaletteBlock({
             {/* Settings panel — opens to the left of the card, anchored at bottom */}
             {showDefaultsMenu && (
               <div className="absolute bottom-0 right-full mr-2 w-48 rounded-lg border border-border/70 bg-background/95 p-2 text-xs shadow-sm backdrop-blur">
-                <div className="mb-1.5 font-medium text-foreground">Pen Settings</div>
+                <div className="mb-1.5 font-medium text-foreground">Pen settings</div>
 
                 <div className="mb-2">
                   <label className="mb-1 block text-muted-foreground">Color</label>
@@ -179,7 +173,7 @@ export default function ExcalidrawPenPaletteBlock({
 
                 <div className="mb-2">
                   <label className="mb-1 block text-muted-foreground">Pointer width</label>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {STROKE_WIDTH_OPTIONS.map((width) => (
                       <button
                         key={width}
