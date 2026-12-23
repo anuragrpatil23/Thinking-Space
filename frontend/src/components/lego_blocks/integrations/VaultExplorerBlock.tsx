@@ -2,6 +2,7 @@ import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEven
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -451,11 +452,9 @@ function VaultExplorerBlockInner({
     void loadPath('', true)
   }, [loadPath, storageKey])
 
-  useEffect(() => {
-    if (!selectedPath) return
-    setSelectedFilePath(selectedPath)
-    setSelectedFolderPath(getParentPath(selectedPath))
-  }, [selectedPath])
+  const treeScrollRef = useRef<HTMLDivElement | null>(null)
+  const showAsPicked = (path: string) => { setSelectedFilePath(path); setSelectedFolderPath(getParentPath(path)) }
+  useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: showAsPicked, nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
 
   useEffect(() => {
     for (const path of expandedPaths) {
@@ -582,7 +581,6 @@ function VaultExplorerBlockInner({
      explorer sliding with the fingers) was here before, and plain scrolling
      felt smoother without it. Telling one scroll from the next is
      topNudgeCounterBlock's job. */
-  const treeScrollRef = useRef<HTMLDivElement | null>(null)
   const [helloNonce, setHelloNonce] = useState(0)
   /* iOS-style large title: big at rest at the top, small once the tree
      scrolls. Once small it stays small for the session — coming back up
