@@ -1,3 +1,4 @@
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { useMemo, type Dispatch, type SetStateAction } from 'react'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import {
@@ -47,7 +48,7 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSys
       label: 'Open in New Tab',
       onClick: () => { openFileInNewTabOrch(path) },
     },
-    ...(isIosPhone ? [] : [{ // a phone has one window
+    ...(isIosPhone || isCapacitorNative() ? [] : [{ // the phone and iPad app has one window
       key: 'open-window',
       label: 'Open in New Window',
       onClick: () => { openFileInNewWindowOrch(path) },
