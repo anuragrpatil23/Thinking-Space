@@ -99,6 +99,23 @@ describe('a line under a row', () => {
   })
 })
 
+describe('a table without headings', () => {
+  it('keeps its card and lines, with nothing to press where the headings would be', () => {
+    render(table({ headings: false, cells: false }))
+    expect(document.querySelector('thead')!.className).toBe('sr-only')
+    expect(document.querySelectorAll('thead button')).toHaveLength(0)
+    expect(lineOf('bed 1').className).toContain('border-t')
+  })
+
+  it('can be cards on a phone though its rows are pressed whole', () => {
+    layoutOf.isPhone = true
+    const open = vi.fn()
+    render(table({ cells: false, phone: 'cards', onRowClick: open }))
+    fireEvent.click(document.querySelector('[data-table-card]')!)
+    expect(open).toHaveBeenCalledWith(BEDS[0])
+  })
+})
+
 describe('rows that open nothing', () => {
   const some = { rowOpens: (bed: Bed) => bed.kg > 0 }
   it.each([['whole rows', { cells: false }, false], ['cells', {}, false], ['cards', {}, true]])('do not open, among others that do: %s', (_, extra, isPhone) => {

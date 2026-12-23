@@ -101,14 +101,15 @@ export function DataTableBlock<T>({
   onGroupFold,
   groupSorts,
   compact = false,
-  sortable = !compact,
+  headings = !compact,
+  sortable = headings,
   cells = !compact,
   opensFrom,
-  layoutId = compact ? false : undefined,
+  layoutId = headings ? undefined : false,
   tools,
   chart = true,
   onEdit,
-  phone = 'cards',
+  phone = cells ? 'cards' : 'table',
   initialSort,
   limit,
   empty,
@@ -193,6 +194,8 @@ export function DataTableBlock<T>({
   /** `false` when the order means something and no column may change it. */
   /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
   compact?: boolean
+  /** `false`: only a screen reader hears them, for a few rows that say themselves what they are. */
+  headings?: boolean
   sortable?: boolean
   initialSort?: TableSortBlock
   /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
@@ -285,14 +288,14 @@ export function DataTableBlock<T>({
 
   // A phone shows cards, or the whole rows of a table: no selection, no layout of one's own.
   const hasCells = cells && !isPhone
-  const isCards = isPhone && phone === 'cards' && cells && !scrollsInParent && !columns.some(column => column.span)
+  const isCards = isPhone && phone === 'cards' && !scrollsInParent && !columns.some(column => column.span)
   const filterable = asksFilter ?? sortable
   const { layout, change } = useTableLayoutBlock(isPhone ? false : layoutId, columns.map(column => column.key))
   const sort = layout.sort === undefined ? initialSort ?? null : layout.sort
   const setSort = useCallback((next: TableSortBlock | null) => change({ sort: next }), [change])
   const fixedColumns = Math.max(1, pinColumns)
   // A cell that runs across the next ones only makes sense in the order the page gave.
-  const canArrange = !isPhone && !compact && !columns.some(column => column.span)
+  const canArrange = !isPhone && headings && !columns.some(column => column.span)
   const arranged = useMemo(() => (canArrange ? laidOutColumnsBlock(columns, layout, fixedColumns) : columns), [columns, layout, fixedColumns, canArrange])
   const fills = maxHeight === 'fill'
   const room = useTableRoomBlock({ frame: frameRef, needs: columns.flatMap(column => column.needs ?? []), fills, enabled: !isCards && rows.length > 0 })
@@ -377,14 +380,14 @@ export function DataTableBlock<T>({
   })
 
   // A table with a height of its own has its headings sticky in it. An empty one has none.
-  const headStays = !compact && !maxHeight && !isCards && !isChart
+  const headStays = headings && !maxHeight && !isCards && !isChart
   useStayingHeadBlock({ frame: frameRef, enabled: headStays && rows.length > 0 })
 
   // Widths the person set: every column has one then, and the table is as wide as they are.
   const widthOf = (column: DataTableColumnBlock<T>) => layout.widths?.[column.key] ?? (/^\d+px$/.test(column.width ?? '') ? parseInt(column.width!, 10) : null)
   const hasOwnWidths = canArrange && layout.widths !== undefined
   const pixelWidths = shown.map(column => widthOf(column) ?? (hasOwnWidths ? TABLE_COLUMN_WIDTH_BLOCK : null))
-  const isFixed = !isCards && (compact || hasOwnWidths || Boolean(tableWidth))
+  const isFixed = !isCards && (!headings || hasOwnWidths || Boolean(tableWidth))
   const columnWindow = useWindowedColumnsBlock({
     box: scrollRef,
     cells: headCells,
@@ -394,7 +397,7 @@ export function DataTableBlock<T>({
   })
 
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
-  const isSqueezed = isPhone && !compact && !tableWidth && !naturalWidth
+  const isSqueezed = isPhone && headings && !tableWidth && !naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
   const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : dense ? 'py-1.5' : 'py-3')
   const opensAt = hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
@@ -636,7 +639,7 @@ export function DataTableBlock<T>({
       isTinted={isTinted}
       isSticky={Boolean(maxHeight)}
       isSqueezed={isSqueezed}
-      isHidden={compact}
+      isHidden={!headings}
       hasActions={Boolean(rowActions)}
     />
   )
@@ -644,7 +647,7 @@ export function DataTableBlock<T>({
   const table = {
     'data-shared-table': '',
     'aria-colcount': columnWindow ? shown.length : undefined,
-    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
+    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards || isFixed ? 'w-full table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,
   }
   const cols = isFixed && (
