@@ -116,8 +116,10 @@ export function deriveLimitLedgersBlock(
  * measures of cost, and one curve built from both would step between them.
  *
  * The samples carry no meter value, so they make a session a spender and
- * never a reading. A session's windows are chained into one rising curve, each
- * starting where the last ended.
+ * never a reading. A session's windows become one curve, added up in order of
+ * time: a sitting's spend holds its subagents', which can go on after the next
+ * sitting began. (Put end to end, that curve fell, and the ledger reads a fall
+ * as a new count from zero: the spend was counted twice.)
  */
 function claudeTranscriptSpendSamplesBlock(
   windows: ParsedSession[],
@@ -134,23 +136,13 @@ function claudeTranscriptSpendSamplesBlock(
   }
   const out: LimitSampleBlock[] = []
   for (const [sid, list] of bySid) {
-    list.sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso))
-    let offset = 0
-    for (const w of list) {
-      const series = w.spendSeries ?? []
-      for (const [t, cum] of series) {
-        out.push({
-          t,
-          sid,
-          session: null,
-          sessionResetsAt: null,
-          weekly: null,
-          weeklyResetsAt: null,
-          spend: offset + cum,
-          model: w.model ?? null,
-        })
-      }
-      if (series.length > 0) offset += series[series.length - 1][1]
+    const steps = list
+      .flatMap((w) => (w.spendSeries ?? []).map(([t, cum], i, series) => ({ t, usd: cum - (series[i - 1]?.[1] ?? 0), model: w.model ?? null })))
+      .sort((a, b) => a.t - b.t)
+    let spend = 0
+    for (const { t, usd, model } of steps) {
+      spend += usd
+      out.push({ t, sid, session: null, sessionResetsAt: null, weekly: null, weeklyResetsAt: null, spend, model })
     }
   }
   return out
