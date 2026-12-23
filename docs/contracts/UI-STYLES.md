@@ -216,7 +216,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 
 ## States and edges
 
-- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look, and it still opens the system's menu. Never set a background image or `appearance` on one.
+- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look. Its list is the app's own menu (`SelectMenuBlock`: a 24px row, a tick on the chosen one, a line to find in from 12 choices), never the system's see-through one, except on the iPhone and iPad, which keep the system's wheel. There is one `<select>` in the code, in `ControlsBlock.tsx`: `tests/plainControls.test.ts` fails on a second. Never set a background image or `appearance` on one.
 - A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
 - Controls that share a row share a height, and words and marks in a row share a middle or a baseline. An icon
   before small words beside a heading: the words are `self-baseline`, or the icon's foot becomes the line.
