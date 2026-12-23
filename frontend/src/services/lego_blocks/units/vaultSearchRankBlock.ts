@@ -1,6 +1,6 @@
 // Vault search ranking — the one scorer behind every vault search surface.
 //
-// Every query token must land somewhere (AND), and where it lands sets its
+// Every query token must land somewhere (AND; words such as "the" may be missing), and where it lands sets its
 // worth: a file's own name beats its title, which beats its tags, its folder
 // path, and finally its indexed content. Within a field, an exact or prefix
 // hit beats a word-start hit beats a plain substring. Two deliberate limits,
@@ -11,10 +11,13 @@
 //     as 2+-letter prefixes of consecutive words. Letter-scatter of any looser kind
 //     matched "mission" to m-i-s-s-i-ng-c-o-n-cept (2026-10-16).
 //
-// Pure and synchronous: docs are pre-lowercased once by the caller, so a
+// Pure and synchronous: docs are lowercased and stripped of accents once by the
+// caller (foldSearchTextBlock), so a
 // keystroke over ~25k docs is a few string scans each.
 
+import { tokenizeFullTextBlock } from './fullTextTokenizeBlock'
 import { recencyRankBoostBlock } from './fuzzySearchBlock'
+import { foldSearchTextBlock } from './vaultSearchWordsBlock'
 
 export type VaultSearchReason = 'name' | 'title' | 'tags' | 'folder' | 'content'
 
@@ -22,15 +25,15 @@ export interface VaultSearchDoc {
   /** Vault-relative path, original case. */
   path: string
   kind: 'file' | 'folder'
-  /** Lowercased file stem (no extension) or folder name. */
+  /** All of these through foldSearchTextBlock. The file stem (no extension) or folder name. */
   name: string
-  /** Lowercased note title; '' when none or same as name. */
+  /** The note title; '' when none or same as name. */
   title: string
-  /** Lowercased tags, space-joined. */
+  /** The tags, space-joined. */
   tags: string
-  /** Lowercased parent folder path. */
+  /** The parent folder path. */
   folder: string
-  /** Lowercased indexed text (title, tags, excerpt, metadata). */
+  /** The indexed text (title, tags, excerpt, metadata). */
   content: string
   mtime: number
   /** Machine-written by the app (AI Activity data): still findable, ranked
@@ -92,7 +95,8 @@ function tokenFieldScore(token: string, field: string, mode: FieldMode): number 
     }
     return mode === 'content' ? 0 : 50
   }
-  if (mode !== 'name' || token.length < 3) return 0
+  // Some word has to begin with its first two letters; most names are out here, before they are taken apart.
+  if (mode !== 'name' || token.length < 3 || !field.includes(token.slice(0, 2))) return 0
   const words = field.split(BOUNDARY).filter(Boolean)
   for (let start = 0; start < words.length - 1; start++) {
     if (spellsByWordPrefixes(token, 0, words, start)) return 20
@@ -105,17 +109,35 @@ export type VaultSearchContentHits = ReadonlyMap<string, ReadonlySet<string>>
 
 /** How a query splits into tokens — shared so callers can look tokens up. */
 export function vaultSearchTokensBlock(query: string): string[] {
-  return query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return typedWordsBlock(query).map(foldSearchTextBlock)
 }
+
+/** The words as typed, accents kept: the full-text index has them so. */
+export function typedWordsBlock(query: string): string[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const bare = words.map(word => word.replace(/^[#"'“”‘’(]+|["'“”‘’),;:!?.]+$/g, '')).filter(Boolean)
+  return bare.length > 0 ? bare : words
+}
+
+/** The words a note has to have: all but those the index leaves out ("the", "of"), unless there are only such. */
+export function neededSearchWordsBlock(tokens: readonly string[]): Set<string> {
+  const needed = tokens.filter(token => token.length > 1 && (tokenizeFullTextBlock(token).length > 0 || /\d/.test(token)))
+  return new Set(needed.length > 0 ? needed : tokens)
+}
+
+const asWords = (text: string) => text.replace(/[-_/.]+/g, ' ')
 
 function scoreDoc(
   doc: VaultSearchDoc,
   tokens: string[],
   phrase: string,
+  needed: ReadonlySet<string>,
+  mayMiss: number,
   contentHits: VaultSearchContentHits | undefined,
 ): { score: number; reason: VaultSearchReason } | null {
   const byField: Record<VaultSearchReason, number> = { name: 0, title: 0, tags: 0, folder: 0, content: 0 }
   let score = 0
+  let missing = 0
   for (const token of tokens) {
     let best = 0
     let bestField: VaultSearchReason = 'content'
@@ -125,6 +147,12 @@ function scoreDoc(
     }
     consider('name', doc.name, 'name')
     consider('title', doc.title, 'text')
+    // "the" is worth something in a name and nothing anywhere else.
+    if (!needed.has(token)) {
+      score += best
+      byField[bestField] += best
+      continue
+    }
     consider('tags', doc.tags, 'text')
     consider('folder', doc.folder, 'text')
     // Content only matters when nothing better matched this token. The full
@@ -136,14 +164,19 @@ function scoreDoc(
       }
       consider('content', doc.content, 'content')
     }
-    if (best === 0) return null
+    if (best === 0) {
+      if (++missing > mayMiss) return null
+      continue
+    }
     score += best
     byField[bestField] += best
   }
   // The whole phrase reading straight through the name or title.
-  if (tokens.length > 1) {
-    if (doc.name.includes(phrase)) score += 40
-    else if (doc.title.includes(phrase)) score += 30
+  if (tokens.length > 1 && byField.name + byField.title > 0) {
+    const name = asWords(doc.name)
+    const title = asWords(doc.title)
+    if (name.includes(phrase)) score += name === phrase ? 60 : 40
+    else if (title.includes(phrase)) score += title === phrase ? 50 : 30
   }
   // Short names and shallow paths are more likely the thing being looked for.
   score -= Math.min(10, doc.name.length * 0.05)
@@ -162,10 +195,11 @@ function scoreDoc(
 export function rankVaultSearchBlock(
   docs: readonly VaultSearchDoc[],
   query: string,
-  options: { limit?: number; scope?: string; kind?: 'file' | 'folder'; contentHits?: VaultSearchContentHits } = {},
+  options: { limit?: number; scope?: string; kind?: 'file' | 'folder'; contentHits?: VaultSearchContentHits; mayMiss?: number } = {},
 ): VaultSearchRanking {
   const tokens = vaultSearchTokensBlock(query)
-  const phrase = tokens.join(' ')
+  const phrase = asWords(tokens.join(' '))
+  const needed = neededSearchWordsBlock(tokens)
   if (tokens.length === 0) return { hits: [], total: 0 }
   const scope = options.scope ? `${options.scope.replace(/\/+$/, '')}/` : ''
 
@@ -173,12 +207,18 @@ export function rankVaultSearchBlock(
   for (const doc of docs) {
     if (scope && !doc.path.startsWith(scope)) continue
     if (options.kind && doc.kind !== options.kind) continue
-    const scored = scoreDoc(doc, tokens, phrase, options.contentHits)
+    const scored = scoreDoc(doc, tokens, phrase, needed, options.mayMiss ?? 0, options.contentHits)
     if (scored) hits.push({ path: doc.path, kind: doc.kind, ...scored })
   }
-  hits.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path))
+  hits.sort((a, b) => b.score - a.score || (a.path < b.path ? -1 : 1))
   const limit = options.limit ?? hits.length
   return { hits: hits.slice(0, limit), total: hits.length }
+}
+
+/** Whether a word is anywhere at all, in a name or in a text. */
+export function isSearchWordKnownBlock(docs: readonly VaultSearchDoc[], token: string): boolean {
+  const needed = new Set([token])
+  return docs.some(doc => scoreDoc(doc, [token], token, needed, 0, undefined) !== null)
 }
 
 /** A folder's listing in the filtered tree — names, sorted folders-then-files. */

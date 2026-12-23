@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { useVisibleIntervalBlock } from './useVisibleIntervalBlock'
 
 const RECHECK_INTERVAL_MS = 60_000
 
 /**
- * Today's local calendar day (`YYYY-MM-DD`), kept current while mounted.
+ * Today (`YYYY-MM-DD`), kept current while mounted. A day runs from waking up to
+ * waking up (`wakingDayBlock`), so after midnight it is still the day before.
  *
  * The app stays open for days, so a `new Date()` read into state or a memo at
  * mount is yesterday by morning. Anything that remembers "today" takes it from
@@ -15,7 +16,8 @@ const RECHECK_INTERVAL_MS = 60_000
  * stands still while the Mac sleeps, and would fire hours late.
  */
 export function useTodayIsoBlock(): string {
-  const [today, setToday] = useState(() => isoDayLocalBlock(new Date()))
-  useVisibleIntervalBlock(() => setToday(isoDayLocalBlock(new Date())), RECHECK_INTERVAL_MS)
-  return today
+  const [, setToday] = useState(() => wakingDayBlock(new Date()))
+  useVisibleIntervalBlock(() => setToday(wakingDayBlock(new Date())), RECHECK_INTERVAL_MS)
+  // Not the state: the sessions a render was given may have said since when it is today.
+  return wakingDayBlock(new Date())
 }

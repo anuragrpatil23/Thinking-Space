@@ -3,6 +3,7 @@
 // A tab names a small file in `find` of its tab.tsx. ⌘K fetches and runs it at the first letter typed,
 // never at startup, and without opening the tab. Not for searching inside the tab: that is the tab's own.
 
+import { foldSearchTextBlock } from './vaultSearchWordsBlock'
 import { rankVaultSearchBlock, type VaultSearchDoc } from './vaultSearchRankBlock'
 
 /** One thing a tab holds that the person would look for by its words. */
@@ -52,11 +53,11 @@ export function indexTabFindBlock(tabId: string, { items, recordFolders = [] }: 
     docs: items.map(({ title, description, text, at }, index) => ({
       path: String(index),
       kind: 'file',
-      name: title.toLowerCase(),
+      name: foldSearchTextBlock(title),
       title: '',
       tags: '',
       folder: '',
-      content: `${description ?? ''}\n${text ?? ''}`.toLowerCase(),
+      content: foldSearchTextBlock(`${description ?? ''}\n${text ?? ''}`),
       mtime: (at && Date.parse(at) / 1000) || 0,
     })),
   }

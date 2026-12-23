@@ -490,6 +490,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   // Claude Code sessions open on this Mac, and one of them on screen in iTerm: an id only, main looks up the rest (claudeSessionTabsBlock.ts)
   claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
+  claudeSessionsLeftovers: () => ipcRenderer.invoke('claudeSessions:leftovers'),
   claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
   // Start one for a project: main makes what it starts with and asks the person first (claudeSessionStartBlock.ts)
   claudeSessionsStart: (input: unknown) => ipcRenderer.invoke('claudeSessions:start', input),

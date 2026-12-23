@@ -148,6 +148,9 @@ export interface ParsedSession {
    *  when nothing priced was spent; absent only on rows parsed before the
    *  field existed, which is how the cache knows to re-parse them. */
   spendSeries?: import('./sessionSpendSeriesBlock').ClaudeSpendPointBlock[]
+  /** When the person wrote in this window: `[from, to]` seconds, broken at an hour's
+   *  silence. Their waking up is read from it (`wakingDayBlock`). Absent when they did not. */
+  said?: Array<[number, number]>
   /** Whose time this window is. Absent means the person's (`me`) — every row
    *  from before agents were told apart reads that way. `agent` is work another
    *  session or a launcher asked for (see `sessionAuthorshipBlock`). */
@@ -227,6 +230,7 @@ const FULL_UUID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // (Settings ▸ AI Activity), and sessions without any cwd signal fall back to
 // `<unknown>` + temporal inheritance.
 
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { autoInferProjectFromPathBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 
 // Claude Code writes a "Primary working directory:" line at the top of every
@@ -649,12 +653,12 @@ export function groupChainableBlock<T extends ChainableBlock>(items: T[]): T[][]
       a.chainSortKey.localeCompare(b.chainSortKey),
   )
 
-  // Group by project and actor, then chain within each group's time-ordered
-  // list. The actor half of the key is empty for the person's rows, so every
-  // row from before agents were told apart groups exactly as it did.
+  // Group by project, actor and day, then chain within each group's time-ordered
+  // list. The day is from waking up to waking up (`wakingDayBlock`): work picked up
+  // again after a night is the new day's, so no chain holds two days.
   const byProject = new Map<string, T[]>()
   for (const s of sorted) {
-    const groupKey = s.actor === 'agent' ? `${s.project}\u0000agent` : s.project
+    const groupKey = `${s.project}\u0000${s.actor ?? ''}\u0000${wakingDayBlock(s.startedIso)}`
     const arr = byProject.get(groupKey) ?? []
     arr.push(s)
     byProject.set(groupKey, arr)

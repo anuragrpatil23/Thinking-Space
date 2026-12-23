@@ -4,6 +4,7 @@
 
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { estimateSessionCostUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 /**
@@ -95,11 +96,12 @@ function fmtMonthDay(d: Date): string {
   return `${MONTH_SHORT_BLOCK[d.getMonth()]} ${d.getDate()}`
 }
 
+/** The period a day is in. */
 function periodOf(
-  startedIso: string,
+  dayIso: string,
   granularity: AggregateGranularity,
 ): { key: string; label: string; startIso: string; endIso: string } {
-  const d = new Date(startedIso)
+  const d = new Date(dayIso + 'T00:00:00')
   if (granularity === 'week') {
     const start = mondayOfBlock(d)
     const end = new Date(start)
@@ -150,10 +152,10 @@ function periodOf(
   }
 }
 
-/** Stable bucket key for the period a chain's start falls in — lets callers
- *  group chains the same way `aggregateChainsByPeriodBlock` buckets rows. */
-export function periodKeyOfBlock(startedIso: string, granularity: AggregateGranularity): string {
-  return periodOf(startedIso, granularity).key
+/** Stable bucket key for the period a day is in — lets callers group chains (by
+ *  their `wakingDayBlock`) the way `aggregateChainsByPeriodBlock` buckets rows. */
+export function periodKeyOfBlock(dayIso: string, granularity: AggregateGranularity): string {
+  return periodOf(dayIso, granularity).key
 }
 
 export interface ProjectDigest {
@@ -253,7 +255,7 @@ export function aggregateProjectMetricsByPeriodBlock(
   const chainsByGroup = new Map<string, ActivityChain[]>() // `${periodKey}\u0000${project}`
   const projects = new Set<string>()
   for (const c of chains) {
-    const p = periodOf(c.startedIso, granularity)
+    const p = periodOf(wakingDayBlock(c.startedIso), granularity)
     if (!periodByKey.has(p.key)) periodByKey.set(p.key, p)
     projects.add(c.project)
     const groupKey = `${p.key}\u0000${c.project}`
@@ -317,7 +319,7 @@ export function aggregateChainsByPeriodBlock(
 ): AggregatePeriodRow[] {
   const map = new Map<string, AggregatePeriodRow>()
   for (const c of chains) {
-    const p = periodOf(c.startedIso, granularity)
+    const p = periodOf(wakingDayBlock(c.startedIso), granularity)
     let row = map.get(p.key)
     if (!row) {
       row = {
@@ -372,7 +374,7 @@ export function aggregateChainsByPeriodBlock(
   // the chains themselves (cheap — same map keys).
   const chainsByKey = new Map<string, ActivityChain[]>()
   for (const c of chains) {
-    const key = periodOf(c.startedIso, granularity).key
+    const key = periodOf(wakingDayBlock(c.startedIso), granularity).key
     const arr = chainsByKey.get(key)
     if (arr) arr.push(c)
     else chainsByKey.set(key, [c])

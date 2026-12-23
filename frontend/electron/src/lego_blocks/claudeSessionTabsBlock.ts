@@ -1,6 +1,7 @@
 // ⚠ SECURITY-CRITICAL: the one place the app drives the person's terminal.
 //
-// Three things and no other: say which Claude Code sessions are open on this Mac,
+// Three things and no other: say which Claude Code sessions are open on this Mac
+// (and what the idle ones would leave behind, claudeSessionLeftoversBlock.ts),
 // bring one on screen in iTerm, and open a new one that the person has just said
 // yes to. See docs/contracts/SECURITY.md.
 //
@@ -17,6 +18,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
+import { claudeSessionFilesLeftBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
 
 export interface OpenClaudeSessionBlock {
   id: string;
@@ -54,6 +56,8 @@ export interface ClaudeSessionTabsDepsBlock {
   isAlive: (pid: number) => boolean;
   /** Run a program without a shell; rejects with what it wrote to stderr. */
   run: (program: string, args: string[], stdin?: string) => Promise<string>;
+  /** Runs git in a folder, changing nothing there. */
+  git?: RunGitBlock;
   now?: () => number;
 }
 
@@ -71,8 +75,10 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const MAX_RECORD = 64 * 1024;
 const READ_HEAD = 1024 * 1024;
 const READ_TAIL = 1024 * 1024;
+const READ_STARTER = 256 * 1024;
 /** A session just opened takes a moment to say it is open; a second click must not start it twice. */
 const OPENING_MS = 30_000;
+const LOOKED_AT_ONCE = 3;
 
 const isLine = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
@@ -80,6 +86,8 @@ const isLine = (value: unknown, limit: number): value is string =>
 interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt'> {
   pid: number;
   jobId: string | null;
+  /** Idle, with a command it started still running. */
+  isRunning: boolean;
   /** This terminal was turned over to background sessions: it shows one of those, not its own. */
   isHost: boolean;
 }
@@ -106,6 +114,7 @@ function readRecord(text: string, pid: number): OpenRecord | null {
     isBackground: kind === 'bg',
     pid,
     jobId: typeof jobId === 'string' && JOB.test(jobId) ? jobId : null,
+    isRunning: status === 'shell',
     isHost: kind === 'interactive' && typeof parkedJobId === 'string',
   };
 }
@@ -268,6 +277,29 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return resets === null ? null : new Date(resets).toISOString();
   }
 
+  /** The session that started this one: the first words it was given say so (sessionAuthorshipBlock.ts). */
+  const starters = new Map<string, string | null>();
+  async function startedBy(id: string): Promise<string | null> {
+    const known = starters.get(id);
+    if (known !== undefined) return known;
+    const file = await transcriptOf(id);
+    if (!file) return null;
+    const handle = await fs.open(file, 'r');
+    try {
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(READ_STARTER), 0, READ_STARTER, 0);
+      const found = /"\[spawned-by:\s*([^\]\\"]{1,100}?)\s+via\s/.exec(buffer.toString('utf8', 0, bytesRead))?.[1] ?? null;
+      starters.set(id, found);
+      return found;
+    } finally {
+      await handle.close();
+    }
+  }
+
+  async function leftoversOf(record: OpenRecord, listed: string, git: RunGitBlock): Promise<ClaudeSessionLeftoversBlock> {
+    const files = await claudeSessionFilesLeftBlock(record.folder, await startedBy(record.id).catch(() => null), git);
+    return { ...files, isRunning: record.isRunning, memoryMb: memoryOfTreeBlock(listed, record.pid) };
+  }
+
   async function openRecords(): Promise<OpenRecord[]> {
     // By name: a `.key` file sits beside each record, and those are never read.
     const files = (await fs.readdir(deps.sessionsDir).catch(() => [])).filter(file => /^\d{1,10}\.json$/.test(file));
@@ -428,6 +460,19 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
         const [repository, resets] = await Promise.all([worktreeOf(folder), limitResetsAt(record)]);
         return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, isBackground };
       }))),
+
+    /** Of each idle one, by its id: what it would leave behind if it were closed, and the memory it holds. A few at a time, for the disk's sake. */
+    leftovers: () => answer(async (): Promise<Record<string, ClaudeSessionLeftoversBlock>> => {
+      const { git } = deps;
+      if (!git) throw new Problem('What the sessions left cannot be seen here.');
+      const waiting = (await openRecords()).filter(record => record.state === 'quiet' && !record.isHost);
+      const listed = waiting.length > 0 ? await deps.run('/bin/ps', ['-axo', 'pid=,ppid=,rss=']).catch(() => '') : '';
+      const found: Record<string, ClaudeSessionLeftoversBlock> = {};
+      await Promise.all(Array.from({ length: LOOKED_AT_ONCE }, async () => {
+        for (let record = waiting.shift(); record; record = waiting.shift()) found[record.id] = await leftoversOf(record, listed, git);
+      }));
+      return found;
+    }),
 
     /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
     show: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {

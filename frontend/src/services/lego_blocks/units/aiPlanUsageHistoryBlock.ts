@@ -16,7 +16,7 @@ import {
   type AiLimitsProviderBlock,
   type AiLimitsProviderIdBlock,
 } from '@/services/lego_blocks/units/aiLimitsModelBlock'
-import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 /** One movement of a provider's weekly meter. */
 export interface PlanUsageMoveBlock {
@@ -81,7 +81,7 @@ export function buildPlanUsageDaysBlock(
 
   for (const move of moves) {
     if (move.provider !== provider || !(move.pct > 0)) continue
-    const row = rows.get(isoDayLocalBlock(move.t * 1000))
+    const row = rows.get(wakingDayBlock(move.t * 1000))
     if (!row) continue
     const project = move.baseSid ? projectByBaseSid.get(move.baseSid) : undefined
     if (project) {

@@ -24,6 +24,18 @@ export interface OpenClaudeSessionBlock {
   isBackground: boolean
 }
 
+/** What an idle session would leave behind if it were closed; from claudeSessionLeftoversBlock.ts, change both together. */
+export interface ClaudeSessionLeftoversBlock {
+  /** Files not committed; null when that could not be found out. */
+  unsavedFiles: number | null
+  /** Commits neither on the main branch nor on that of the session that started it; null when that could not be found out. */
+  unmergedCommits: number | null
+  /** A command it started still runs. */
+  isRunning: boolean
+  /** Of it and all it started. */
+  memoryMb: number | null
+}
+
 /** What showing a session did: its tab was brought forward, or a new one was opened for it. */
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab'
 /** What starting one did; it is gone to when one of that name is open already. */
@@ -44,6 +56,7 @@ export interface ClaudeShownFileBlock {
 /** What the desktop app offers a page about them; absent on the web and on iPhone. */
 export interface ClaudeSessionsApiBlock {
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
+  claudeSessionsLeftovers?(): Promise<ClaudeSessionTabsAnswerBlock<Record<string, ClaudeSessionLeftoversBlock>>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>

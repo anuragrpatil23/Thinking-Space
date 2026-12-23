@@ -35,7 +35,7 @@ import {
   generationSourceForProviderBlock,
   generationTierRankBlock,
 } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
-import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 // Public surface for per-session digests — the base of the AI-activity strata.
 //
@@ -436,7 +436,7 @@ function sessionDurationMs(session: ParsedSession): number {
 }
 
 function sessionDay(iso: string): string | null {
-  return Number.isNaN(Date.parse(iso)) ? null : isoDayLocalBlock(iso)
+  return Number.isNaN(Date.parse(iso)) ? null : wakingDayBlock(iso)
 }
 
 function buildFallbackDigest(

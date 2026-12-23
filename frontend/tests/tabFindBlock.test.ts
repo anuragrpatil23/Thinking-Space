@@ -18,6 +18,7 @@ describe('what tabs offer to the search', () => {
     expect(placesOf('fern')).toEqual([{ id: 'fern' }, { id: 'lily' }])
     expect(placesOf('kitchen market')).toEqual([{ id: 'fern' }])
     expect(placesOf('cactus')).toEqual([])
+    expect(placesOf('férn, the')).toEqual([{ id: 'fern' }, { id: 'lily' }])
   })
 
   it('puts the note first when both match as well, and the thing first when it matches better', () => {
