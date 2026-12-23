@@ -7,6 +7,8 @@
 :root,
 .dark .ltm-tile,
 [data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover) {
+  --night-tint: initial; --night-lift: initial; --night-over: initial; --night-press: initial;
+  --on-darkest: initial; --on-lightest: initial; --on-more: initial;
   --tone-blue: 215 51% 47%; --tone-blue-strong: 224 64% 33%; --tone-blue-vivid: 217 91% 60%; --tone-blue-solid: 215 51% 47%;
   --tone-indigo: 245 45% 50%; --tone-indigo-strong: 242 47% 34%; --tone-indigo-vivid: 239 84% 67%; --tone-indigo-solid: 243 75% 59%;
   --tone-violet: 263 70% 50%; --tone-violet-strong: 264 67% 35%; --tone-violet-vivid: 258 90% 66%; --tone-violet-solid: 262 83% 58%;
@@ -30,6 +32,9 @@
 /* At night: 300-400 for text, 200-300 for the strong step. So too in a dark window beside a light page (window.css). */
 .dark,
 [data-ltm-window='dark'] .ltm-window-part {
+  /* What a tint, a chip at rest and what is on have at night only (the classes at the end). */
+  --night-tint: 26%; --night-lift: 35%; --night-over: 6%; --night-press: 12%;
+  --on-darkest: 0.5; --on-lightest: 0.68; --on-more: 14%;
   --tone-blue: 213 94% 68%; --tone-blue-strong: 213 97% 87%;
   --tone-indigo: 230 94% 82%; --tone-indigo-strong: 228 96% 89%;
   --tone-violet: 252 95% 85%; --tone-violet-strong: 250 95% 92%;
@@ -45,3 +50,32 @@
   --warning-strong: 48 97% 77%;
   --destructive-strong: 0 94% 82%;
 }
+
+/* The fill of a label (ChipBadgeBlock). By day the vivid step, thin. At night that turned amber
+   brown and green nearly black, so there is more of it and it is lifted towards the strong step. */
+.ltm-tint {
+  background-color: color-mix(in srgb, color-mix(in oklab, hsl(var(--tint-strong)) var(--night-lift, 0%), hsl(var(--tint))) var(--night-tint, var(--day-tint, 20%)), transparent);
+}
+.ltm-tint-neutral { --day-tint: 10%; }
+.ltm-tint-info, .ltm-tint-good, .ltm-tint-warning, .ltm-tint-bad { --day-tint: 15%; }
+.ltm-tint-neutral { --tint: var(--muted-foreground); --tint-strong: var(--muted-foreground); }
+.ltm-tint-info { --tint: var(--info-vivid); --tint-strong: var(--info-strong); }
+.ltm-tint-good { --tint: var(--success-vivid); --tint-strong: var(--success-strong); }
+.ltm-tint-warning { --tint: var(--warning-vivid); --tint-strong: var(--warning-strong); }
+.ltm-tint-bad { --tint: var(--destructive-vivid); --tint-strong: var(--destructive-strong); }
+.ltm-tint-blue { --tint: var(--tone-blue-vivid); --tint-strong: var(--tone-blue-strong); }
+.ltm-tint-indigo { --tint: var(--tone-indigo-vivid); --tint-strong: var(--tone-indigo-strong); }
+.ltm-tint-violet { --tint: var(--tone-violet-vivid); --tint-strong: var(--tone-violet-strong); }
+.ltm-tint-fuchsia { --tint: var(--tone-fuchsia-vivid); --tint-strong: var(--tone-fuchsia-strong); }
+.ltm-tint-rose { --tint: var(--tone-rose-vivid); --tint-strong: var(--tone-rose-strong); }
+.ltm-tint-orange { --tint: var(--tone-orange-vivid); --tint-strong: var(--tone-orange-strong); }
+.ltm-tint-lime { --tint: var(--tone-lime-vivid); --tint-strong: var(--tone-lime-strong); }
+.ltm-tint-teal { --tint: var(--tone-teal-vivid); --tint-strong: var(--tone-teal-strong); }
+.ltm-tint-cyan { --tint: var(--tone-cyan-vivid); --tint-strong: var(--tone-cyan-strong); }
+.ltm-tint-brown { --tint: var(--tone-brown-vivid); --tint-strong: var(--tone-brown-strong); }
+.ltm-tint-slate { --tint: var(--tone-slate-vivid); --tint-strong: var(--tone-slate-strong); }
+
+/* A chip at rest: its fill. The edge is the bordered button's (`shadow-press-edge`). */
+.ltm-rest { background-color: hsl(var(--muted)); }
+button.ltm-rest:not(:disabled):hover { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-over, 4%), hsl(var(--muted))); }
+button.ltm-rest:not(:disabled):active { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-press, 7%), hsl(var(--muted))); }

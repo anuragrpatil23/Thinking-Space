@@ -1,5 +1,5 @@
-// The one label that only says something: a state, a kind, a tag, a count. Fully round and never
-// pressed; what is pressed is ChipBlock, with a button's corner (docs/contracts/UI-STYLES.md, "Labels and chips").
+// The one label that only says something: a state, a kind, a tag, a count. A small square corner and never
+// pressed: round ends are for what is pressed (ChipBlock, buttons) (docs/contracts/UI-STYLES.md, "Labels and chips").
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
@@ -13,19 +13,19 @@ export type { ChipColorBlock }
 export type LabelToneBlock = 'neutral' | 'info' | 'good' | 'warning' | 'bad' | ToneBlock
 
 const STATE_TONE: Record<'neutral' | 'info' | 'good' | 'warning' | 'bad', { fill: string; dot: string }> = {
-  neutral: { fill: 'bg-muted-foreground/10 text-foreground/80', dot: 'bg-muted-foreground' },
-  info: { fill: 'bg-info-vivid/15 text-info-strong', dot: 'bg-info-vivid' },
-  good: { fill: 'bg-success-vivid/15 text-success-strong', dot: 'bg-success-vivid' },
-  warning: { fill: 'bg-warning-vivid/15 text-warning-strong', dot: 'bg-warning-vivid' },
-  bad: { fill: 'bg-destructive-vivid/15 text-destructive-strong', dot: 'bg-destructive-vivid' },
+  neutral: { fill: 'ltm-tint ltm-tint-neutral text-foreground/80', dot: 'bg-muted-foreground' },
+  info: { fill: 'ltm-tint ltm-tint-info text-info-strong', dot: 'bg-info-vivid' },
+  good: { fill: 'ltm-tint ltm-tint-good text-success-strong', dot: 'bg-success-vivid' },
+  warning: { fill: 'ltm-tint ltm-tint-warning text-warning-strong', dot: 'bg-warning-vivid' },
+  bad: { fill: 'ltm-tint ltm-tint-bad text-destructive-strong', dot: 'bg-destructive-vivid' },
 }
 
 const isStateTone = (tone: LabelToneBlock): tone is keyof typeof STATE_TONE => tone in STATE_TONE
 
 function toneLook(tone: LabelToneBlock): { fill: string; dot: string } {
   if (isStateTone(tone)) return STATE_TONE[tone]
-  const { wash, strong, dot } = TONE_CLASS_BLOCK[tone]
-  return { fill: `${wash} ${strong}`, dot }
+  const { label, dot } = TONE_CLASS_BLOCK[tone]
+  return { fill: label, dot }
 }
 
 const SIZE = {
@@ -64,7 +64,7 @@ export default function ChipBadgeBlock({ tone, size = 'md', icon: Icon, dot = fa
   const look = toneLook(tone)
   return (
     <span
-      className={cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-full font-medium tabular-nums', SIZE[size], look.fill, className)}
+      className={cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded font-medium tabular-nums', SIZE[size], look.fill, className)}
       style={style}
       title={title}
     >

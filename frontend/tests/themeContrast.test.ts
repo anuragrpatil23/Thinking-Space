@@ -130,6 +130,20 @@ function fromOklch([L, c, h]: [number, number, number]): Rgb {
   ].map(v => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))) as Rgb
 }
 
+/** What a class has at night only (themes/tones.css): `initial` by day, so its fallback counts. */
+function nightly(vars: Vars, name: string, byDay: number): number {
+  const value = vars.get(name)
+  if (!value || value === 'initial') return byDay
+  return value.endsWith('%') ? parseFloat(value) / 100 : Number(value)
+}
+
+/** `color-mix(in oklab, a share, b)`. */
+function mixOklab(a: Rgb, share: number, b: Rgb): Rgb {
+  const lab = (colour: Rgb) => { const [l, c, h] = toOklch(colour); return [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)] }
+  const [l, x, y] = lab(a).map((value, i) => value * share + lab(b)[i] * (1 - share))
+  return fromOklch([l, Math.hypot(x, y), Math.atan2(y, x) * 180 / Math.PI])
+}
+
 // Ink is dark whatever the colour mode (DARK_THEMES in uiThemeOrch).
 const CASES = UI_THEME_OPTIONS_BLOCK.flatMap(({ id }) => (id === 'ink' ? [true] : [false, true]).map(dark => ({ theme: id, dark })))
 
@@ -173,18 +187,23 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
 
   it('a label and a chip read in every tone and state (ChipBadgeBlock, ChipBlock)', () => {
     const low: string[] = []
+    const tints = new Set<string>()
     for (const vars of grounds) {
       const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (r < 4.5) low.push(`${name}: ${r.toFixed(2)}`) }
       for (const surface of ['--background', '--card', '--sheet']) {
         const ground = rgb(vars, surface)
-        const neutral = over(rgb(vars, '--muted-foreground'), 0.1, ground)
-        check(`neutral on ${surface}`, over(rgb(vars, '--foreground'), 0.8, neutral), neutral)
-        for (const tone of ['info', 'success', 'warning', 'destructive']) check(`${tone} on ${surface}`, rgb(vars, `--${tone}-strong`), over(rgb(vars, `--${tone}-vivid`), 0.15, ground))
-        for (const tone of ['blue', 'teal', 'violet', 'orange', 'rose', 'indigo', 'lime', 'fuchsia', 'cyan', 'brown', 'slate']) check(`${tone} on ${surface}`, rgb(vars, `--tone-${tone}-strong`), over(rgb(vars, `--tone-${tone}-vivid`), 0.2, ground))
-        for (const fill of [rgb(vars, '--muted'), over(rgb(vars, '--border'), 0.7, ground), rgb(vars, '--border')]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), fill)
+        for (const [, tone, vivid, strong] of css.matchAll(/\.ltm-tint-([\w-]+) \{ --tint: var\((--[\w-]+)\); --tint-strong: var\((--[\w-]+)\); \}/g)) {
+          tints.add(tone)
+          const byDay = tone === 'neutral' ? 0.1 : ['info', 'good', 'warning', 'bad'].includes(tone) ? 0.15 : 0.2
+          const from = mixOklab(rgb(vars, strong), nightly(vars, '--night-lift', 0), rgb(vars, vivid))
+          const fill = over(from, nightly(vars, '--night-tint', byDay), ground)
+          check(`${tone} on ${surface}`, tone === 'neutral' ? over(rgb(vars, '--foreground'), 0.8, fill) : rgb(vars, strong), fill)
+        }
+        for (const wash of [0, nightly(vars, '--night-over', 0.04), nightly(vars, '--night-press', 0.07)]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), over(rgb(vars, '--foreground'), wash, rgb(vars, '--muted')))
         check(`chip disabled on ${surface}`, rgb(vars, '--muted-foreground'), over(rgb(vars, '--muted'), 0.5, ground))
       }
     }
+    expect(tints.size).toBe(16)
     expect(low).toEqual([])
   })
 
@@ -192,9 +211,9 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, hsl\(var\(--foreground\)\)\)/.exec(css)![1]) / 100
     const [up, times, down] = /clamp\(var\(--bar-darkest\) \+ ([\d.]+), l, ([\d.]+) \* var\(--bar-lightest\) - ([\d.]+)\)/.exec(css)!.slice(1).map(Number)
-    const fills = [...css.matchAll(/background-color: color-mix\(in srgb, var\(--on\) (\d+)%, transparent\)/g)].map(found => Number(found[1]) / 100)
+    const fills = [...css.matchAll(/background-color: color-mix\(in srgb, var\(--on\) calc\((\d+)% \+ var\(--more, 0%\)\), transparent\)/g)].map(found => Number(found[1]) / 100)
     expect(fills).toHaveLength(3)
-    const fillLightest = Number(/--on: oklch\([^;]*clamp\(var\(--bar-darkest\), l, ([\d.]+)\)/.exec(css)![1])
+    const fillLightest = Number(/--on: oklch\([^;]*clamp\(var\(--on-darkest, var\(--bar-darkest\)\), l, var\(--on-lightest, ([\d.]+)\)\)/.exec(css)![1])
     const windowPart = windowVars(page, theme, dark)
     const places: Array<[Vars, string[]]> = [
       ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--popover']]),
@@ -208,14 +227,15 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
         const [l, c, h] = toOklch(picked)
         const hold = (low: number, high: number) => Math.max(low, Math.min(high, l))
-        const held = fromOklch([hold(Number(vars.get('--bar-darkest')), fillLightest), c, h])
+        const held = fromOklch([hold(nightly(vars, '--on-darkest', Number(vars.get('--bar-darkest'))), nightly(vars, '--on-lightest', fillLightest)), c, h])
         const words = fromOklch([hold(darkest, lightest), c, h])
         // Where the browser cannot hold the lightness, the accent is mixed into the text's colour.
         const plain = over(picked, share, rgb(vars, '--foreground'))
-        for (const fill of fills) {
+        for (const byDay of fills) {
+          const fill = byDay + nightly(vars, '--on-more', 0)
           const ratio = contrast(words, over(held, fill, rgb(vars, surface)))
           if (!(ratio >= 4.5)) low.push(`${name}, ${fill}, on ${surface}: ${ratio.toFixed(2)}`)
-          const simple = contrast(plain, over(picked, fill, rgb(vars, surface)))
+          const simple = contrast(plain, over(picked, byDay, rgb(vars, surface)))
           if (!(name in OWN_PICKS) && !(simple >= 4.5)) low.push(`${name}, ${fill}, on ${surface}, plain: ${simple.toFixed(2)}`)
         }
       }
