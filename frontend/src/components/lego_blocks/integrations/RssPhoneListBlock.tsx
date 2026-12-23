@@ -17,6 +17,8 @@ import type { RssDayInboxBlock, RssStoryBlock } from '@/services/lego_blocks/uni
 import { rssDayLabelBlock, rssStoryOthersLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { hasTagBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // The Feed on the iPhone, as Mail and News lay out a list (approved mock,
 // _briefs/feed-phone-mockup.html, 2026-12-22): one large title that folds into
@@ -145,7 +147,7 @@ export default function RssPhoneListBlock(props: Props) {
       {(pull > 0 || refreshing) && (
         <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--ltm-safe-top,0px)+0.25rem)] z-30 flex justify-center" aria-hidden>
           {refreshing
-            ? <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
+            ? <SpinnerBlock className="h-5 w-5 text-muted-foreground" />
             : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
@@ -170,7 +172,9 @@ export default function RssPhoneListBlock(props: Props) {
             />
           ))}
         </div>
-        {sections.length === 0 && <p className="px-4 py-10 text-center text-section text-muted-foreground">{loading ? 'Loading the stories…' : 'Nothing here.'}</p>}
+        {sections.length === 0 && (loading
+          ? <LoadingStateBlock bare rows={8} label="Fetching the stories" />
+          : <p role="status" className="px-4 py-10 text-center text-section text-muted-foreground">No stories here.</p>)}
         {sections.map(section => (
           <section key={section.day}>
             <div className="flex items-baseline justify-between px-4 pb-1.5 pt-3.5 text-body font-semibold text-muted-foreground">

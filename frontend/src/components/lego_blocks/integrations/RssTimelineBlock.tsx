@@ -14,10 +14,12 @@ import {
   type RssFeedResultBlock,
   type RssTimelineDayGroupBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, StateLineBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 const VIEW_RATIO = 0.6
 const VIEW_DWELL_MS = 900
@@ -400,15 +402,7 @@ export default function RssTimelineBlock({
         <div className="sticky top-0 z-20 border-b border-border/60 bg-background/95 backdrop-blur-xl">
           <div className="flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-2.5 touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {dayGroups.map(group => (
-              <button
-                key={group.key}
-                type="button"
-                onClick={() => jumpToDay(group)}
-                className="shrink-0 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-body font-medium hover:bg-muted"
-              >
-                {group.label}
-                <span className="ml-1.5 text-muted-foreground">{group.count}</span>
-              </button>
+              <ChipBlock key={group.key} count={group.count} onClick={() => jumpToDay(group)}>{group.label}</ChipBlock>
             ))}
           </div>
         </div>
@@ -434,7 +428,7 @@ export default function RssTimelineBlock({
           </div>
         )}
 
-        {showSkeleton && Array.from({ length: 5 }, (_, index) => <TimelineCardSkeleton key={index} />)}
+        {showSkeleton && <LoadingStateBlock bare rows={8} label="Fetching the stories" />}
 
         {!showSkeleton && filteredEntries.length === 0 && (
           <div className="py-20">
@@ -487,10 +481,7 @@ export default function RssTimelineBlock({
 
         {/* Feeds still arriving under an already-usable list. */}
         {stillLoading && filteredEntries.length > 0 && (
-          <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-            Loading more sources…
-          </div>
+          <StateLineBlock kind="waiting" className="justify-center py-6">Fetching the other sources…</StateLineBlock>
         )}
       </div>
     </div>
@@ -510,14 +501,12 @@ function PullIndicator({ distance, refreshing }: { distance: number; refreshing:
       aria-hidden={!refreshing}
       aria-live="polite"
     >
-      <APP_ICONS.loading
-        className={cn(
-          'h-4 w-4 text-muted-foreground',
-          refreshing ? 'animate-spin' : 'transition-transform',
-          armed && !refreshing && 'text-primary',
-        )}
-        style={refreshing ? undefined : { transform: `rotate(${distance * 4}deg)`, opacity: Math.min(distance / 24, 1) }}
-      />
+      {refreshing ? <SpinnerBlock className="h-4 w-4 text-muted-foreground" /> : (
+        <APP_ICONS.loading
+          className={cn('h-4 w-4 text-muted-foreground transition-transform', armed && 'text-primary')}
+          style={{ transform: `rotate(${distance * 4}deg)`, opacity: Math.min(distance / 24, 1) }}
+        />
+      )}
     </div>
   )
 }
@@ -537,19 +526,6 @@ function SourceTab({ active, label, onClick }: { active: boolean; label: string;
       {label}
       {active && <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-primary" />}
     </button>
-  )
-}
-
-function TimelineCardSkeleton() {
-  return (
-    <div className="flex gap-3 border-b border-border/60 px-4 py-3.5" aria-hidden>
-      <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-muted" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="h-3 w-28 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-full animate-pulse rounded bg-muted" />
-        <div className="h-4 w-3/5 animate-pulse rounded bg-muted" />
-      </div>
-    </div>
   )
 }
 
@@ -667,7 +643,9 @@ function TimelineCard({
           <button
             type="button"
             onClick={onSelect}
-            aria-label={selected ? 'Deselect article' : 'Select article'}
+            role="checkbox"
+            aria-checked={selected}
+            aria-label="Select article"
             className={cn(
               'ltm-touch-target grid h-8 w-8 place-items-center rounded-full border transition-colors',
               selected ? 'border-control-on bg-control-on text-white' : 'border-border text-transparent',

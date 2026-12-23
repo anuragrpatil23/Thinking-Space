@@ -6,6 +6,7 @@ import { rssDayLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { removeFeedNotesOrch } from '@/services/orchestrators/feedNotesOrch'
 import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '@/components/lego_blocks/units/FeedNoteLineBlock'
 import type { FeedNoteArticleBlock } from '@/services/lego_blocks/units/feedNoteBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 /**
  * What reading left behind, by day: one row per article with its tags, and
@@ -63,8 +64,8 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                       <span className="mt-1 flex flex-wrap items-center gap-1 text-caption text-muted-foreground">
                         {article.questions.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="question" />{article.questions.length}</span>}
                         {article.comments.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="comment" />{article.comments.length}</span>}
-                        {article.tags.map(tag => (
-                          <span key={tag.id} className="rounded bg-muted px-1 py-px text-muted-foreground">{tag.tag}</span>
+                        {article.tags.map(tag => tag.tag && (
+                          <TagLabelBlock key={tag.id} tag={tag.tag} />
                         ))}
                         <span className="min-w-0 truncate">{article.companies.length ? `${article.companies.slice(0, 3).map(c => c.ticker ?? c.name).join(' · ')} · ` : ''}{article.source.split(':')[0]}</span>
                       </span>

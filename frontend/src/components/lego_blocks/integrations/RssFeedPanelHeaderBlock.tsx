@@ -9,6 +9,7 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 export default function RssFeedPanelHeaderBlock({
   native = false,
@@ -70,7 +71,6 @@ export default function RssFeedPanelHeaderBlock({
     <div className={cn(
       'flex shrink-0 items-center gap-1 border-b px-2 py-1.5 transition-colors duration-200',
       deleteMode ? 'border-destructive-vivid/30 bg-destructive-vivid/5' : native ? 'border-border/60' : 'border-border/50',
-      native && '[&_button]:text-muted-foreground/70 [&_button:hover]:text-foreground',
       // On a phone the native bar holds more than one row's width: it wraps
       // rather than pushing refresh, remove and mark-all-read off the edge.
       native && 'flex-wrap gap-y-1',
@@ -84,8 +84,7 @@ export default function RssFeedPanelHeaderBlock({
       {!deleteMode && onChooseReadableTab && (
         <WorkspaceSegmentedBlock
           ariaLabel="Readable or other"
-          // This bar greys every button in it; the chosen one keeps its full-strength word.
-          className="ml-1 [&_button[aria-pressed=true]]:!text-foreground"
+          className="ml-1"
           options={[
             { value: 'readable', label: 'Readable', title: 'Articles the app can show in full' },
             { value: 'other', label: 'Other', title: 'Teasers behind a paywall, and links that do not load' },
@@ -99,15 +98,9 @@ export default function RssFeedPanelHeaderBlock({
       )}
       {native && <span className="flex-1" />}
       {!deleteMode && onToggleUnreadOnly && (
-        <button
-          type="button"
-          onClick={onToggleUnreadOnly}
-          aria-pressed={Boolean(unreadOnly)}
-          title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}
-          className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', unreadOnly && '!bg-border/80 !text-foreground dark:!text-white')}
-        >
+        <ChipBlock size="sm" on={Boolean(unreadOnly)} onClick={onToggleUnreadOnly} title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}>
           Unread
-        </button>
+        </ChipBlock>
       )}
       {!deleteMode && sourceFilter}
       {!deleteMode && onToggleExpandAll && (

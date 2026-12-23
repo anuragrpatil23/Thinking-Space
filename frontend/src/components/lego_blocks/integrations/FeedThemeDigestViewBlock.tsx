@@ -2,10 +2,10 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useMemo } from 'react'
 import { Layers, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
 import { rssOutletNameBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { rssItemReadableBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 /** One distilled point, its outlets split off the "[A, B]" it ends with. */
 function pointPartsBlock(line: string): { text: string; outlets: string | null } {
@@ -96,7 +96,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })}</span>}
-                        {headline && <span className={cn('rounded px-1 py-px text-micro font-medium', 'bg-muted text-muted-foreground')}>Headline only</span>}
+                        {headline && <ChipBadgeBlock tone="neutral" size="sm">Headline only</ChipBadgeBlock>}
                       </span>
                     </button>
                   </li>
