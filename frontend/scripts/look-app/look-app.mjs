@@ -7,6 +7,7 @@
 //   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
+//   npm run look:app -- weigh            the app as a weak computer has it: start, typing, memory, idle (weigh.mjs)
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
 // walls are tried before every start; one that is open means the app is not started.
@@ -16,12 +17,23 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildApp, makeRoom } from './copy.mjs'
+import { weigh } from './weigh.mjs'
 
 const LIMIT_MS = 150_000
 const args = process.argv.slice(2)
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] }
 const keepPages = option('--pages') === 'kept'
 const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app'))
+if (args[0] === 'weigh') {
+  const number = (name) => { const text = option(name); return text === null ? undefined : Number(text) }
+  const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), outFile: option('--out-file') ?? undefined }
+  const at = args.indexOf('--profile')
+  if (at > 0) { args.splice(at, 1); asked.profile = true }
+  asked.parts = args.slice(1)
+  buildApp({ keepPages })
+  await weigh(asked)
+  process.exit(0)
+}
 const only = args
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const fail = (message) => { throw new Error(message) }

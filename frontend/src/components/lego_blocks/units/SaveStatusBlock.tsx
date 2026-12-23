@@ -134,19 +134,21 @@ export function SaveStatusBlock({
   if (status === 'idle' && !reserveWhenIdle) return null
   const location = saveLocationBlock(getStoredVaultRoot(), { isMac: IS_MAC })
   const label = saveStatusLabelBlock(status, location)
+  const shown: SaveStatusKindBlock = status === 'pending' ? 'saving' : status
   const iconClass = 'h-3.5 w-3.5 shrink-0'
+  // Every state is drawn (below), so the turning one turns only while it is the one shown: an
+  // unseen animation still makes the whole window draw at every screen refresh.
   const iconFor = (kind: SaveStatusKindBlock) => kind === 'failed'
     ? <APP_ICONS.warning className={iconClass} />
     : kind === 'saved'
       ? (location.synced ? <CloudCheckIcon /> : <HardDriveCheckIcon />)
-      : <APP_ICONS.refresh className={cn(iconClass, 'animate-spin [animation-duration:2s]')} />
+      : <APP_ICONS.refresh className={cn(iconClass, kind === shown && 'animate-spin [animation-duration:2s]')} />
   const title = status === 'saved' && savedAt
     ? `${label} at ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
     : status === 'failed'
       ? `${failureReason ? `${failureReason}\n\n` : ''}Your text is kept safe on this device and will be written as soon as saving works again.`
       : label
   const clickable = Boolean(onSaveNow) && status !== 'idle'
-  const shown: SaveStatusKindBlock = status === 'pending' ? 'saving' : status
 
   // Every state (icon + words) stacked in one grid cell, so the cell is as wide
   // as the widest and only the live one is visible. Right-aligned: the spare

@@ -18,7 +18,7 @@ import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/sh
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
-import { FOLDER_CLUSTER_STRENGTH, PROJECT_CLUSTER_STRENGTH, makeCentroidForce, regionGroupOf, regionKeyOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
+import { nodeRadiusBlock, regionGroupOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
 import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, colourChannelsBlock, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
@@ -57,10 +57,6 @@ const MAX_HOVER_LABELS = 24
 
 /** Node radius in graph-world units — grows with degree, capped so hubs don't
  *  blot out the map. */
-function nodeRadius(node: VaultGraphNode): number {
-  return Math.min(10, 1.8 + Math.sqrt(node.degree) * 0.75)
-}
-
 // Upper bound on the camera zoom when framing a node subset. force-graph's
 // zoomToFit maxes out the zoom for a zero-size bounding box (a lone node or a
 // tight pair), so it would fill the whole canvas with one dot — this caps it.
@@ -121,7 +117,7 @@ const MIN_SCREEN_NODE_PX_LINKED = 1.3
 
 function drawnNodeRadius(node: VaultGraphNode, scale: number): number {
   const floorPx = node.degree > 0 ? MIN_SCREEN_NODE_PX_LINKED : MIN_SCREEN_NODE_PX_ORPHAN
-  return Math.max(nodeRadius(node), floorPx / scale)
+  return Math.max(nodeRadiusBlock(node), floorPx / scale)
 }
 
 function truncateTitle(title: string): string {
@@ -387,10 +383,11 @@ export default function VaultGraphCanvasBlock({
     let dimRaf = 0
     let wheelHandler: ((e: WheelEvent) => void) | null = null
 
-    // force-graph + d3-force-3d (its own force lib) load together in the graph
-    // route chunk — never the startup bundle.
-    void Promise.all([import('force-graph'), import('d3-force-3d')]).then(
-      ([{ default: ForceGraph }, { forceCollide }]) => {
+    let stopLayout: (() => void) | null = null
+
+    // In the graph route chunk, never the startup bundle.
+    void Promise.all([import('force-graph'), import('@/services/lego_blocks/integrations/vaultGraphLayoutBlock')]).then(
+      ([{ default: ForceGraph }, { layoutVaultGraphBlock }]) => {
       if (disposed || !containerRef.current) return
       const view = viewRef.current
 
@@ -510,7 +507,7 @@ export default function VaultGraphCanvasBlock({
         const text = truncateTitle(node.title)
         const width = ctx.measureText(text).width
         const x = node.x ?? 0
-        const y = (node.y ?? 0) + nodeRadius(node) + 2 / scale
+        const y = (node.y ?? 0) + nodeRadiusBlock(node) + 2 / scale
         const pad = 3 / scale
         const rect: LabelRect = {
           x0: x - width / 2 - pad,
@@ -853,41 +850,15 @@ export default function VaultGraphCanvasBlock({
           if (!view.hover) animateDim(0)
           else pokeRedraw()
         })
-        .warmupTicks(80)
-        .cooldownTicks(220)
-        .onEngineStop(() => {
-          // Freeze the settled layout — from here on, scrubbing and filtering
-          // are visibility-only and positions never shift under the user.
-          const { nodes } = graph.graphData()
-          for (const node of nodes as VaultGraphNode[]) {
-            node.fx = node.x
-            node.fy = node.y
-            placedRef.current.set(node.id, { x: node.x ?? 0, y: node.y ?? 0 })
-          }
-          const pendingZoom = zoomToRef.current
-          if (pendingZoom && pendingZoom.ids.size > 0) {
-            fitGraphToIdsBlock(graph, container, pendingZoom.ids, 600)
-          } else {
-            graph.zoomToFit(600, 48)
-          }
-        })
+        // force-graph only draws: the layout is made beside the page (vaultGraphLayoutBlock).
+        .warmupTicks(0)
+        .cooldownTicks(0)
 
-      graph.d3Force('charge')?.strength(-38)
-      // Collision force: dense link-bound clusters would otherwise collapse into
-      // overlapping blobs. Giving each node a hard radius pushes cluster members
-      // apart into a readable disc. The already-spread outer ring sits well
-      // beyond this radius, so it (and the zoom-to-fit framing) is unaffected —
-      // only the knots expand.
-      graph.d3Force(
-        'collide',
-        forceCollide((node: VaultGraphNode) => nodeRadius(node) + 5).strength(0.9),
-      )
-      // Folder gravity (see makeCentroidForce): the folder pull shapes tight
-      // neighborhoods, the project pull drifts sibling folders near each other.
-      // Keyed on the region grouping (project top-level folder), so a blob's
-      // shape matches its label instead of splintering one level too deep.
-      graph.d3Force('folderCluster', makeCentroidForce(n => regionKeyOf(n), FOLDER_CLUSTER_STRENGTH))
-      graph.d3Force('projectCluster', makeCentroidForce(n => n.project, PROJECT_CLUSTER_STRENGTH))
+      const frame = (ms: number) => {
+        const pendingZoom = zoomToRef.current
+        if (pendingZoom && pendingZoom.ids.size > 0) fitGraphToIdsBlock(graph, container, pendingZoom.ids, ms)
+        else graph.zoomToFit(ms, 48)
+      }
 
       // ── Interaction model: match the rest of the app's canvases ──
       // The library default (single click-drag pans, wheel zooms) is replaced
@@ -919,29 +890,35 @@ export default function VaultGraphCanvasBlock({
       }
       container.addEventListener('wheel', wheelHandler, { passive: false })
 
-      // Cached data may arrive pre-frozen (fx set) from a previous visit, and a rebuild while kept
-      // mounted starts from where the old graph's notes were: skip the settle and fit at once. The
-      // warm-up must be turned off before graphData(), which runs it synchronously: 80 ticks over
-      // every note blocked the page 2-5 s on each visit, frozen nodes or not.
+      // Notes already placed (cached data of an earlier visit, or a rebuild while kept mounted) stay
+      // where they were; only when some have no place yet is there anything to lay out.
       let placed = 0
       for (const node of data.nodes) {
         const was = node.fx === undefined ? placedRef.current.get(node.id) : undefined
         if (was) { node.x = node.fx = was.x; node.y = node.fy = was.y }
         if (node.fx !== undefined) placed++
       }
-      const prefrozen = data.nodes.length > 0 && placed === data.nodes.length
-      if (prefrozen || placed >= data.nodes.length * 0.9) graph.warmupTicks(0)
-      graph.graphData({ nodes: data.nodes, links: data.links })
-      if (prefrozen) {
-        graph.cooldownTicks(0)
-        setTimeout(() => {
-          const pendingZoom = zoomToRef.current
-          if (pendingZoom && pendingZoom.ids.size > 0) {
-            fitGraphToIdsBlock(graph, container, pendingZoom.ids, 0)
-          } else {
-            graph.zoomToFit(0, 48)
-          }
-        }, 0)
+      if (placed === data.nodes.length) {
+        graph.graphData({ nodes: data.nodes, links: data.links })
+        setTimeout(() => { if (!disposed) frame(0) }, 0)
+      } else {
+        let shown = false
+        stopLayout = layoutVaultGraphBlock(data.nodes, data.links, (places, settled) => {
+          data.nodes.forEach((node, i) => {
+            node.x = places[i * 2]
+            node.y = places[i * 2 + 1]
+            // Settled: from here on, scrubbing and filtering never shift a note under the person.
+            if (settled) {
+              node.fx = node.x
+              node.fy = node.y
+              placedRef.current.set(node.id, { x: node.x, y: node.y })
+            }
+          })
+          if (!shown) graph.graphData({ nodes: data.nodes, links: data.links })
+          else pokeRedraw()
+          if (!shown || settled) frame(shown ? 600 : 0)
+          shown = true
+        })
       }
 
       graphRef.current = graph
@@ -958,6 +935,7 @@ export default function VaultGraphCanvasBlock({
 
     return () => {
       disposed = true
+      stopLayout?.()
       cancelAnimationFrame(dimRaf)
       resizeObserver.disconnect()
       if (wheelHandler) container.removeEventListener('wheel', wheelHandler)

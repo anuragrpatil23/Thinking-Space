@@ -8,7 +8,7 @@
 // The snapshot is intentionally schema-versioned so we can evolve the
 // payload without breaking older clients reading from the same vault.
 
-import { getVaultFS, getPlatformName, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, getPlatformName, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   clearDashboardActivityCache,
   getDashboardActivity,
@@ -83,9 +83,10 @@ function isoOffsetDaysFromToday(days: number): string {
 /**
  * Compute and write the cross-device Home snapshot. Hard-gated to Electron —
  * iPhone/iPad/web are auxiliary readers and must not write the snapshot.
- * Returns true when a snapshot was written.
+ * Returns true when a snapshot was written. `walked`: every note, from a sync that has just listed
+ * them; without it, this walks the vault.
  */
-export async function regenerateHomeSnapshot(): Promise<boolean> {
+export async function regenerateHomeSnapshot(walked?: VaultEntry[]): Promise<boolean> {
   const platform = getPlatformName()
   if (platform !== 'electron') return false
 
@@ -97,7 +98,7 @@ export async function regenerateHomeSnapshot(): Promise<boolean> {
   // snapshot reflects whatever just landed during sync.
   clearDashboardActivityCache()
   // One walk for both: each lists every note there is.
-  const notes = await fs.walkVault(['.md'])
+  const notes = walked ?? await fs.walkVault(['.md'])
 
   const [dashboard365, todayDetail] = await Promise.all([
     getDashboardActivity(fs, start365, today, notes),

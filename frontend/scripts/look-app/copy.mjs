@@ -10,7 +10,7 @@ import { makeFixtureVault } from '../look/fixtureVault.mjs'
 
 export const FRONTEND = realpathSync(resolve(new URL('../..', import.meta.url).pathname))
 const ELECTRON = join(FRONTEND, 'electron')
-const CACHE = join(FRONTEND, '.cache', 'look-app')
+export const CACHE = join(FRONTEND, '.cache', 'look-app')
 const run = (file, args, options = {}) => execFileSync(file, args, { stdio: 'pipe', ...options })
 const clone = (from, to) => run('/bin/cp', ['-cR', from, to])
 
@@ -51,8 +51,9 @@ export function buildApp({ keepPages }) {
 /** The name of the app in front. */
 const front = () => { try { return /"([^"]+)"/.exec(run('/usr/bin/lsappinfo', ['info', run('/usr/bin/lsappinfo', ['front']).toString().trim()]).toString())?.[1] ?? '' } catch { return '' } }
 
-/** A room with a made-up vault, ready to be opened, closed and opened again. */
-export function makeRoom({ files = [] } = {}) {
+/** A room with a made-up vault (`size`: fixtureVault.mjs), ready to be opened, closed and opened again.
+ *  `from`: a folder `keep` filled, to start where that room ended instead of with a bare vault. */
+export function makeRoom({ files = [], size = 'small', env: more = {}, from = null } = {}) {
   const { bundle, binary } = electronCopy()
   const room = mkdtempSync('/private/tmp/ts-look-app-')
   chmodSync(room, 0o700)
@@ -67,9 +68,16 @@ export function makeRoom({ files = [] } = {}) {
   clone(join(CACHE, 'build'), join(appDir, 'build'))
   clone(join(CACHE, 'pages'), join(appDir, 'app'))
   clone(join(ELECTRON, 'assets'), join(appDir, 'assets'))
+  // Where main looks for the scheduler and the command line tool it installs (into the room's home).
+  clone(join(ELECTRON, 'resources'), join(appDir, 'resources'))
   const modules = realpathSync(join(ELECTRON, 'node_modules'))
   symlinkSync(modules, join(appDir, 'node_modules'))
-  for (const file of [...makeFixtureVault('small'), ...files]) {
+  if (from) {
+    // What an earlier room left: files keep their times, so the app finds its index in step.
+    run('/bin/cp', ['-cRp', `${join(from, 'home')}/.`, home])
+    run('/bin/cp', ['-cRp', `${join(from, 'vault')}/.`, vault])
+  }
+  for (const file of [...(from ? [] : makeFixtureVault(size)), ...files]) {
     mkdirSync(dirname(join(vault, file.path)), { recursive: true })
     writeFileSync(join(vault, file.path), file.base64 ? Buffer.from(file.base64, 'base64') : file.text ?? '')
   }
@@ -81,7 +89,7 @@ export function makeRoom({ files = [] } = {}) {
   // Chromium cannot put its own sandbox inside this one, so --no-sandbox: the walls hold instead.
   writeFileSync(starter, `#!/bin/sh\nexec /usr/bin/sandbox-exec -f '${profile}' '${binary}' "$@"\n`, { mode: 0o700 })
   // Nothing of the person's own environment: no keys, no paths, no tokens.
-  const env = { HOME: home, CFFIXED_USER_HOME: home, TMPDIR: join(room, 'tmp'), PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', USER: 'look', LOGNAME: 'look', LOOK_APP_ROOM: room, ELECTRON_IS_DEV: '0', ELECTRON_DISABLE_SECURITY_WARNINGS: '1' }
+  const env = { HOME: home, CFFIXED_USER_HOME: home, TMPDIR: join(room, 'tmp'), PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', USER: 'look', LOGNAME: 'look', LOOK_APP_ROOM: room, ELECTRON_IS_DEV: '0', ELECTRON_DISABLE_SECURITY_WARNINGS: '1', ...more }
   console.log(`walls tried and shut: ${proveWalls({ profile, binary, room, env }).join(', ')}`)
 
   const started = new Set()
@@ -105,6 +113,16 @@ export function makeRoom({ files = [] } = {}) {
       app.process().stderr?.on('data', (chunk) => log.push(String(chunk)))
       return { app, log }
     },
+    /** Put the home and the vault aside for later rooms. Only while the app is closed. */
+    keep(folder) {
+      const half = `${folder}.${process.pid}`
+      mkdirSync(half, { recursive: true })
+      run('/bin/cp', ['-cRp', home, vault, half])
+      rmSync(folder, { recursive: true, force: true })
+      renameSync(half, folder)
+    },
+    /** The copy's own processes and nothing else's. */
+    pids: own,
     front: () => ({ before: frontApp, during: [...frontSeen] }),
     left: own,
     end() { clearInterval(watch); killAll(); rmSync(room, { recursive: true, force: true }) },

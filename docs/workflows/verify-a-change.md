@@ -74,6 +74,7 @@ npm run look:app                        # build, then every check (about two min
 npm run look:app -- --pages kept        # main or preload changed, the pages did not (under a minute)
 npm run look:app -- note quit           # only these checks
 npm run look:app -- --out /tmp/shots    # where the pictures go
+npm run look:app -- weigh places        # the app as a weak computer has it: start, page, places or use
 ```
 
 It starts the real main process and preload with the built pages, on a made-up vault, and shows

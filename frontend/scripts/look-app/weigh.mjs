@@ -1,0 +1,268 @@
+// The app as a weak computer has it: `npm run look:app -- weigh`. The real app, hidden, on 5,000
+// made-up notes (fixtureVault.mjs, "lived"), with the page's processor slowed and the disk and the
+// programs main starts as slow as an old machine's. It says how long the start takes, how typing and
+// scrolling feel, what memory every process holds and what the app does when nobody touches it.
+//
+//   npm run look:app -- weigh [start | page | places | use]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--out-file FILE] [--pages kept]
+//
+//   start  the first start ever and an everyday one   page  a slow processor: load, scroll, type
+//   places what each place costs when nobody touches it: memory, and processor time in three seconds, what is moving
+//   use    memory and processor time after use, in front and hidden (--profile says what is running)
+//
+// The first run prepares a room (a minute and a half: the search index is written a minute after a
+// start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
+/* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) } catch (error) { return String(error.stdout ?? '') } }
+const fileRoute = (path) => `/thinking-space?file=${encodeURIComponent(path)}`
+const middle = (list, share) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))] ?? 0
+
+/** Runs in the page before the app's own code: when things first came, and what blocked it. */
+function watchPage() {
+  if (window.top !== window) return
+  const seen = window.__weigh = { at: {}, tasks: [], keys: [] }
+  const look = () => {
+    const now = performance.now()
+    const has = { rail: 'a[href*="/settings"]', words: '.ltm-app-main h1, .ltm-app-main p, .ltm-app-main [data-canvas-tile]', editor: '.cm-content' }
+    for (const [name, selector] of Object.entries(has)) if (!(name in seen.at) && document.querySelector(selector)) seen.at[name] = Math.round(now)
+    if (Object.keys(seen.at).length < 3) requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+  new PerformanceObserver((list) => { for (const each of list.getEntries()) seen.tasks.push([each.startTime, each.duration]) }).observe({ type: 'longtask', buffered: true })
+  new PerformanceObserver((list) => { for (const each of list.getEntries()) if (each.name === 'keydown') seen.keys.push(each.duration) }).observe({ type: 'event', durationThreshold: 16, buffered: true })
+}
+
+/** Memory (as Activity Monitor counts it, in MB) and processor seconds of each process of the copy. */
+async function processes(app, room) {
+  const kinds = new Map((await app.evaluate(({ app: main }) => main.getAppMetrics().map((each) => [each.pid, each.name ?? each.type]))))
+  const out = {}
+  for (const pid of room.pids()) {
+    const kind = kinds.get(pid)
+    if (!kind) continue
+    const found = /phys_footprint: ([\d.]+) (KB|MB|GB)/.exec(run('/usr/bin/footprint', ['-p', String(pid)]))
+      ?? /Footprint: ([\d.]+) (KB|MB|GB)/i.exec(run('/usr/bin/footprint', ['-p', String(pid)]))
+    const time = run('/bin/ps', ['-o', 'time=', '-p', String(pid)]).trim().split(':').map(Number)
+    const row = out[kind] ??= { mb: 0, cpu: 0 }
+    row.mb += found ? Number(found[1]) * { KB: 1 / 1024, MB: 1, GB: 1024 }[found[2]] : 0
+    row.cpu += time.reduce((sum, part) => sum * 60 + part, 0)
+  }
+  for (const row of Object.values(out)) row.mb = Math.round(row.mb)
+  return out
+}
+const total = (held) => Object.values(held).reduce((sum, each) => sum + each.mb, 0)
+const counted = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.__lookApp.counts)))
+const lessThan = (before, after) => Object.fromEntries(Object.entries(after).map(([name, n]) => [name, n - (before[name] ?? 0)]).filter(([, n]) => n))
+
+async function idle(app, room, seconds) {
+  const [before, asked] = [await processes(app, room), (await counted(app)).ipc]
+  await sleep(seconds * 1000)
+  const [after, askedAfter] = [await processes(app, room), (await counted(app)).ipc]
+  const cpu = Object.fromEntries(Object.entries(after).map(([kind, row]) => [kind, Number((row.cpu - (before[kind]?.cpu ?? 0)).toFixed(2))]))
+  return { seconds, cpu, asked: lessThan(asked, askedAfter) }
+}
+
+/** What the page's own scripts are busy with, by function. */
+async function profiled(cdp, ms) {
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.start')
+  await sleep(ms)
+  const { profile } = await cdp.send('Profiler.stop')
+  const own = new Map()
+  const nodes = new Map(profile.nodes.map((node) => [node.id, node]))
+  profile.samples.forEach((id, i) => { const { functionName, url, lineNumber, columnNumber } = nodes.get(id).callFrame; const key = `${functionName || '(no name)'} ${url.split('/').pop()}:${lineNumber}:${columnNumber}`; own.set(key, (own.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0) / 1000) })
+  return [...own].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([key, time]) => `${time.toFixed(0)} ms ${key}`)
+}
+
+/** As a page in a hidden window: told so, and given no frames. (The copy's window is never shown, so hiding it says nothing.) */
+function hidePage() {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+  window.requestAnimationFrame = () => 0
+  for (const each of document.getAnimations()) each.pause()
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+/** A room where the app has been before: the notes are in the cache and the search index is written. */
+async function prepare(folder) {
+  const room = makeRoom({ size: 'lived' })
+  try {
+    const { app } = await room.open()
+    await app.firstWindow()
+    const index = join(room.vault, '.thinking-space', 'search-index', 'manifest.json')
+    for (let i = 0; i < 240 && !existsSync(index); i++) await sleep(1000)
+    if (!existsSync(index)) throw new Error('the search index was not written in four minutes')
+    await sleep(3000)
+    await app.close().catch(() => undefined)
+    await sleep(500)
+    room.killAll()
+    room.keep(folder)
+  } finally { room.end() }
+}
+
+/** The animations that run now, named, with where they stand; one behind the screen says so. */
+function moving() {
+  const out = {}
+  for (const each of document.getAnimations()) {
+    if (each.playState !== 'running') continue
+    const el = each.effect?.target
+    const hidden = el?.closest('[aria-hidden="true"][inert], [inert]') ? ' (hidden place)' : ''
+    const name = `${each.animationName ?? each.transitionProperty ?? 'script'} on ${el?.tagName?.toLowerCase()}.${String(el?.getAttribute('class') ?? '').slice(0, 50)}${hidden}`
+    out[name] = (out[name] ?? 0) + 1
+  }
+  return out
+}
+
+const PARTS = ['start', 'page', 'places', 'use']
+
+export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds = 15, profile = false, places = null, outFile = null }) {
+  const wanted = (part) => !parts.length || parts.includes(part)
+  const unknown = parts.filter((part) => !PARTS.includes(part))
+  if (unknown.length) throw new Error(`No such part: ${unknown.join(', ')}. There are: ${PARTS.join(', ')}`)
+  const slowness = { LOOK_APP_DISK_MS: String(disk), LOOK_APP_PROGRAM_MS: String(program) }
+  const lived = join(CACHE, `lived-${createHash('sha1').update(readFileSync(join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs'))).digest('hex').slice(0, 10)}`)
+  if (!existsSync(lived)) await prepare(lived)
+  const room = makeRoom({ from: lived, env: slowness })
+  // Three daily schedules, as a person may have: main asks launchd and pmset about them at the start.
+  const schedules = join(room.home, 'Library', 'Application Support', 'thinking-space', 'state', 'schedules')
+  mkdirSync(schedules, { recursive: true })
+  for (const n of [1, 2, 3]) writeFileSync(join(schedules, `look-${n}.json`), JSON.stringify({ key: `look-${n}`, label: `look.job-${n}`, title: `Job ${n}`, enabled: true, managedBy: 'thinking-space', schedule: { kind: 'calendar', entries: [{ hour: 6 + n, minute: 0 }] }, execution: { kind: 'shell', command: '/bin/echo', args: [] } }))
+  const report = { throttle, disk, program }
+  const say = (name, value) => { report[name] = value; console.log(`${name}: ${JSON.stringify(value)}`) }
+  try {
+    const open = async () => {
+      const { app } = await room.open()
+      const page = await app.firstWindow()
+      page.setDefaultTimeout(60_000)
+      await page.locator('a[href*="/settings"]').first().waitFor()
+      return { app, page }
+    }
+    /** Quiet: no request of main and no long task for two seconds. */
+    const quiet = async (app, page, most = 180) => {
+      const started = Date.now()
+      let last = ''
+      let since = Date.now()
+      while (Date.now() - started < most * 1000) {
+        const now = JSON.stringify([(await counted(app)).ipc, await page.evaluate(() => window.__weigh?.tasks.length ?? 0)])
+        if (now !== last) { last = now; since = Date.now() }
+        if (Date.now() - since > 2000) break
+        await sleep(200)
+      }
+      return since - started
+    }
+
+    // 2. An everyday start, unslowed: what main does before the window.
+    const { app, page } = await open()
+    await page.context().addInitScript(watchPage)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Performance.enable')
+    if (wanted('start')) {
+    say('start, main (ms since the process began)', await counted(app).then(({ at, programs, programsBeforeWindow }) => ({ ...at, programs, programsBeforeWindow })))
+    say('start, first words drawn (ms after the page began)', await page.evaluate(() => Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1)))
+    say('start, quiet after ms', await quiet(app, page))
+    say('start, asked of main', (await counted(app)).ipc)
+    say('start, files main read', (await counted(app)).disk)
+    say('memory after the start', await processes(app, room))
+    say('memory after the start, total MB', total(report['memory after the start']))
+    say('idle after the start (processor seconds)', await idle(app, room, idleSeconds))
+    if (profile) say('busy after the start', await profiled(cdp, 3000))
+    } else await quiet(app, page)
+
+    // 3. The page on a slow processor: loaded again as at a start, on Home and on a note.
+    if (wanted('page')) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
+    const metric = async (name) => (await cdp.send('Performance.getMetrics')).metrics.find((each) => each.name === name).value
+    for (const [name, route] of [['home', '/'], ['a note', fileRoute('Every shape.md')], ['the long note', fileRoute('Long note.md')]]) {
+      await page.evaluate((to) => { location.hash = to }, route)
+      const before = (await counted(app)).ipc
+      await page.reload()
+      await page.locator('a[href*="/settings"]').first().waitFor()
+      if (route !== '/') await page.getByRole('button', { name: 'Edit file' }).first().waitFor()
+      const ready = await page.evaluate(() => Math.round(performance.now()))
+      const settled = await quiet(app, page)
+      say(`slow page, ${name}`, {
+        firstWords: await page.evaluate(() => Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1)),
+        ready, quietAfter: ready + settled,
+        ...await page.evaluate(() => { const tasks = window.__weigh.tasks.map(([, ms]) => ms); return { rail: window.__weigh.at.rail, longest: Math.round(Math.max(0, ...tasks)), blocked: Math.round(tasks.reduce((a, b) => a + b, 0)) } }),
+        script: Number((await metric('ScriptDuration')).toFixed(1)), asked: Object.values(lessThan(before, (await counted(app)).ipc)).reduce((a, b) => a + b, 0),
+      })
+    }
+
+    // 4. Typing and scrolling in the long note.
+    const frames = (job) => page.evaluate(async (source) => {
+      const gaps = []
+      let last = performance.now()
+      let on = true
+      const tick = (now) => { gaps.push(now - last); last = now; if (on) requestAnimationFrame(tick) }
+      requestAnimationFrame(tick)
+      await new Function(`return (${source})()`)()
+      on = false
+      return gaps.slice(1)
+    }, String(job))
+    const scroll = async () => {
+      const boxes = [...document.querySelectorAll('.ltm-app-main *')].filter((el) => el.scrollHeight > el.clientHeight + 2000 && /(auto|scroll)/.test(window.getComputedStyle(el).overflowY) && el.clientWidth > 400)
+      const box = boxes.sort((a, b) => b.scrollHeight - a.scrollHeight)[0]
+      if (!box) throw new Error('nothing to scroll')
+      for (let i = 0; i < 150; i++) { box.scrollTop += 60; await new Promise((done) => requestAnimationFrame(done)) }
+    }
+    const feel = (gaps) => ({ frames: gaps.length, median: Math.round(middle(gaps, 0.5)), p95: Math.round(middle(gaps, 0.95)), worst: Math.round(Math.max(...gaps)), late: gaps.filter((gap) => gap > 34).length })
+    say('slow page, scrolling the long note (ms between frames)', feel(await frames(scroll)))
+    await page.getByRole('button', { name: 'Edit file' }).first().click()
+    await page.locator('.cm-content').first().waitFor()
+    await quiet(app, page)
+    say('slow page, scrolling it while editing', feel(await frames(scroll)))
+    await page.locator('.cm-content').first().click()
+    await page.evaluate(() => { window.__weigh.keys = [] })
+    await page.keyboard.type('the tide comes in and the rover waits by the crater for a signal ', { delay: 90 })
+    await sleep(500)
+    const keys = await page.evaluate(() => window.__weigh.keys)
+    say('slow page, typing (ms from key to picture; 65 keys)', { slowKeys: keys.length, median: middle(keys, 0.5), p95: middle(keys, 0.95), worst: Math.max(0, ...keys) })
+    await page.keyboard.press('Meta+s')
+    await quiet(app, page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    }
+    const go = async (hash, wait = 900) => { await page.evaluate((to) => { location.hash = to }, hash); await sleep(wait) }
+    if (wanted('places')) {
+      for (const place of places ?? ['/', '/thinking-space', fileRoute('Every shape.md'), '/new-thought', '/reading', '/feed', '/vault-graph', '/settings', '/ai/schedules', '/']) {
+        await go(place, 1500)
+        await quiet(app, page, 12)
+        const { cpu, asked } = await idle(app, room, 3)
+        const held = await processes(app, room)
+        say(`place ${place}`, { page: held.Tab?.mb, gpu: held.GPU?.mb, cpu, asked, moving: await page.evaluate(moving) })
+        if (profile && cpu.Tab > 0.25) say(`busy on ${place}`, await profiled(cdp, 2000))
+      }
+    }
+    if (!wanted('use')) return
+
+    // 5. An hour's worth of use, squeezed: every place, several notes, over and over.
+    for (let i = 0; i < rounds; i++) {
+      for (let n = 0; n < 6; n++) { const at = i * 6 + n; await go(fileRoute(`Areas/${1 + (at % 10)} ${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]}/${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]} note ${1 + (at % 4)}.md`), 500) }
+      await go(fileRoute('Files/A page.pdf'))
+      await go(fileRoute('Long note.md'))
+      for (const place of ['/', '/thinking-organizer', '/reading', '/feed', '/vault-graph', '/settings', '/new-thought', '/']) await go(place)
+    }
+    await quiet(app, page)
+    say(`memory after ${rounds} rounds of use`, await processes(app, room))
+    say('memory after use, total MB', total(report[`memory after ${rounds} rounds of use`]))
+    say('the page after use', Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(({ name }) => ['JSHeapUsedSize', 'Nodes', 'JSEventListeners'].includes(name)).map(({ name, value }) => [name, name === 'JSHeapUsedSize' ? Math.round(value / 1e6) : value])))
+
+    // 6. Nobody touches it: a minute in front, a minute hidden.
+    await sleep(3000)
+    say('idle in front (processor seconds)', await idle(app, room, idleSeconds))
+    if (profile) say('busy in front', await profiled(cdp, 3000))
+    await page.evaluate(hidePage)
+    await sleep(3000)
+    say('idle hidden (processor seconds)', await idle(app, room, idleSeconds))
+    if (profile) say('busy hidden', await profiled(cdp, 3000))
+    say('memory when hidden', await processes(app, room))
+    say('memory when hidden, total MB', total(report['memory when hidden']))
+  } finally {
+    if (outFile) writeFileSync(outFile, JSON.stringify(report, null, 2))
+    room.end()
+  }
+}
