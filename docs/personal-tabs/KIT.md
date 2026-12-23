@@ -28,7 +28,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show things to compare across columns | `DataTableBlock` |
 | show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
-| show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell in a `TableTreeCellBlock` |
+| show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` ("A table with rows under rows", below) |
 | fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
 | show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
 | tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
@@ -227,7 +227,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | Piece | Use it when | Not for |
 |---|---|---|
 | `DataTableBlock` | More than three things to compare across rows. It is worked with like a sheet: sort and filter from the headings, move, widen and hide columns, find, select a block of cells, copy it into Excel or Numbers. All of that comes by itself. The first cell opens the row; `opensFrom` names another column when the first is a day, a number or a mark. Props `rows`, `columns` (`DataTableColumnBlock[]`), `rowKey`, `onRowClick`, `rowActions`, `groups` with `groupOf`, `initialSort`, `onEdit` (cells that can be changed), `empty`, `footer`, `dense`. On the iPhone each row is a card: mark columns `hideOnPhone` until the few that matter remain. Numbers get `align: 'right'`. Everything else it can do is in [What the table can do](#what-the-table-can-do). | Things with one name and one detail. A fixed grid of figures: `NumberGridBlock`. |
-| `TableTreeCellBlock` | The first cell of a table whose rows sit under one another: set in by depth, joined by a line, with the fold arrow. Give it the `place` (a `DataTableRowPlaceBlock`) that a column's `cell` receives. | A table with no rows under rows. |
+| `TableNameCellBlock` | The cell that names a row: `name`, a quiet line `over` or `under` it, a `mark` (logo, icon, dot; every row one or none), `strong` for a parent. With the `place` (`DataTableRowPlaceBlock`) a column's `cell` is given, it is also set in under its parent and has the fold arrow. | A figure with a line under it: `TableCellBlock`. |
 | `NumberGridBlock` | Figures read by two headings: years across and measures down, prices against dates. `columns` (`NumberGridColumnBlock[]`: `label`, `over` for headings above it that neighbours share (words, or a `NumberGridOverBlock`), `active` for the one looked at, `onPick`), `rows` (`NumberGridRowBlock[]`: `label`, `cells`, `strong`, `kind` `heading` or `under`). A cell is a value or a `NumberGridCellBlock` (`value`, `title`, `tip`, `className`, `style`, `onClick`); `null` shows a dash. `look="tiles"` tints each cell by its amount; `pinLabels`, `maxHeight` with `centerRow`, `minWidth`, `size="sm"`, `fit="content"`, `headings="quiet"`. No panel of its own. | Rows to sort, open or act on: `DataTableBlock`. |
 | `TableCellBlock` | A table cell with a second, quieter line: a day and how long ago, a name and its author. `tone` colours the first line. | — |
 | `MonthStripBlock` | When things happened: a column per month, each thing a small mark, empty months left as quiet slots. Takes `title`, `note`, `items` (`MonthStripItemBlock[]`: `key, day, title, mark, onOpen`). Hides itself when nothing has a day. | Exact values: that is a table or a chart. |
@@ -274,7 +274,7 @@ What does not fit its column is refused, said in the bar at the foot, and the ol
 
 **Keep it fast.** 100,000 rows are fine: only rows on screen are drawn, and scrolling, selecting or widening draws no row again. Keep `columns`, `rowKey` and the other functions the same between drawings (a constant, `useMemo`, `useCallback`); functions made anew each time draw the rows on screen again each time the page does. `frontend/scripts/table-speed/run.mjs` measures it.
 
-What is left out on purpose: a table with a `span` column keeps its column order; pinned columns stay first; a group's own line is not copied or added up; sort, filter and Find go by the top rows, and what lies under them comes along.
+What is left out on purpose: a table with a `span` column keeps its column order; pinned columns stay first; a group's own line is not copied or added up.
 
 The rest is off until asked for.
 
@@ -282,10 +282,11 @@ The rest is off until asked for.
 |---|---|
 | fold groups, with their totals on their line | `foldGroups`, `groupStartsOpen`; on a `DataTableGroupBlock`, `totals` (by column key), `totalTips`, `count`, `note` |
 | keep the groups only for the sorts they mean something in | `groupSorts={['written']}`: any other sort gives one flat list |
-| put rows under rows | `childrenOf` (only top rows sort); `rowFolds` for ones that fold on a click |
+| put rows under rows | `childrenOf`, `rowFolds` ("A table with rows under rows", below) |
+| unfold a part of a row's own: notes, a chart, a form | `rowPanel={(row, isOpen) => isOpen && …}` with `rowFolds`. As wide as is seen of the table; not a row, so Find, a copy and the chart leave it out |
 | keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
-| keep the header in view | `maxHeight` (the table scrolls), or `headerSticksToPage` (the page scrolls; set `tableWidth` and widths) |
-| show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, and past 12 columns of a set px `width` only the columns on screen too. Give it `maxHeight` or `headerSticksToPage` so the header stays in view; numbers with `align: 'right'` line up in tabular figures. |
+| keep the headings in view | nothing: they stay while the page scrolls. `maxHeight` for a table that scrolls by itself |
+| show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, and past 12 columns of a set px `width` only the columns on screen too. Numbers with `align: 'right'` line up in tabular figures. |
 | set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
@@ -296,12 +297,40 @@ The rest is off until asked for.
 | let the person change cells | `onEdit` on the table, `edit` on the columns (above) |
 | keep columns on the iPhone | `phone="table"` |
 | have two tables with the same columns in one tab | `layoutId="…"` on each, or they share widths and sort; `layoutId={false}` remembers nothing |
+| say what the rows are in the count beside Columns ("36 plants") | `rowWord="plants"` |
+| know that a group was folded, to remember it | `onGroupFold` |
 | show or leave out Find and Columns | `tools`, `tools={false}` (the page has a search of its own) |
 | show only the first few | `limit`, with a "Show 12 more" line |
 | set it inside a panel or sheet of your own | `bare` |
 | put runs of rows under day strips | `groupStyle="band"` |
 | open your own menu on right-click | `onRowContextMenu` |
 | use it on a board or a zoom surface | `captureWheel`, `scrollsInParent` |
+
+### A table with rows under rows
+
+A bed and its plants, a company and its positions, an experiment and its parts. The same `DataTableBlock`, and all it does works here too.
+
+```tsx
+<DataTableBlock
+  rows={beds}
+  rowKey={row => row.id}
+  childrenOf={(row, isOpen) => (isOpen ? row.plants ?? [] : [])}
+  rowFolds={row => Boolean(row.plants)}
+  isTotalRow={row => Boolean(row.plants)}
+  columns={[
+    { key: 'name', header: 'Bed', cell: (row, place) => <TableNameCellBlock place={place} name={row.name} under={row.kind} strong={Boolean(row.plants)} /> },
+    { key: 'kg', header: 'Harvest', align: 'right' },
+  ]}
+/>
+```
+
+- `childrenOf(row, isOpen)` gives what is under a row; return some even when it is shut for rows that always show. `rowStartsOpen` says how it starts.
+- A click on a row that folds folds it. Where such a row also opens something, `foldsBy={() => 'arrow'}`: its arrow folds it, a click opens it.
+- A sort orders the top rows, and what is under each within it. Give `sortable={false}` where the order means something (stages, steps).
+- A copy sets a row in by four spaces for each step down. On the iPhone a card is set in under its parent's.
+- `rowActions` returns `[]` for rows that have none.
+
+**Rows under rows are all looked at.** Find, the filters and the chart take every row at any depth, folded or not. What matches is shown unfolded; the rows that only lead to it stay in sight, quiet, and are not counted; a row that matches keeps what is under it. Folded groups open while something is searched for, and are as before after it. Where a row's figures are the total of what is under it, say so with `isTotalRow={row => …}`: they are drawn and copied, but left out of the sum in the bar and of the chart, which says how many it left out. Nothing is then added up twice.
 
 ### What the chart can do
 

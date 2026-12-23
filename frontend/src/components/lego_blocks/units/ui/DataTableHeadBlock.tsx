@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
  */
 export function DataTableHeadBlock<T>({
   columns, nameOf, cells, sort, sortable, filteredKeys, menuKey, hasMenu, onSort, onMenu, movesFrom, onMove, onWiden,
-  pins, padX, isTinted, isSolid, isSticky, isSqueezed, hasActions,
+  pins, padX, isTinted, isSticky, isSqueezed, hasActions,
 }: {
   columns: Array<DataTableColumnBlock<T>>
   nameOf: (column: DataTableColumnBlock<T>) => string
@@ -35,8 +35,6 @@ export function DataTableHeadBlock<T>({
   pins: number
   padX: string
   isTinted: boolean
-  /** On a ground of its own, because rows pass under it. */
-  isSolid: boolean
   isSticky: boolean
   isSqueezed: boolean
   hasActions: boolean
@@ -82,9 +80,11 @@ export function DataTableHeadBlock<T>({
     const edge = event.currentTarget
     const from = event.clientX
     const width = cell.offsetWidth
+    // On a zoomed surface the pointer goes further than the table's own pixels.
+    const scale = cell.getBoundingClientRect().width / width || 1
     const widening = onWiden(index)
     edge.dataset.pulled = ''
-    const onPointerMove = (move: PointerEvent) => widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, Math.round(width + move.clientX - from)))
+    const onPointerMove = (move: PointerEvent) => widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, Math.round(width + (move.clientX - from) / scale)))
     const onUp = () => {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onUp)
@@ -138,9 +138,9 @@ export function DataTableHeadBlock<T>({
                 isTinted ? 'ltm-table-head font-semibold' : 'font-medium text-muted-foreground',
                 isRight ? 'text-right' : 'text-left',
                 column.headerClassName,
-                !isTinted && isSolid && 'bg-card',
+                !isTinted && 'bg-card',
                 isSticky ? 'sticky top-0 z-[3]' : 'relative',
-                index < pins && ['sticky z-[4]', !isTinted && 'bg-card', index === pins - 1 && 'ltm-table-pin-edge'],
+                index < pins && ['sticky z-[4]', index === pins - 1 && 'ltm-table-pin-edge'],
                 moving?.key === column.key && 'opacity-50',
               )}
             >
@@ -169,7 +169,7 @@ export function DataTableHeadBlock<T>({
             </th>
           )
         })}
-        {hasActions && <th scope="col" className={cn('w-10', isTinted ? 'ltm-table-head' : isSolid && 'bg-card', isSticky && 'sticky top-0 z-[3]')} aria-label="Actions" />}
+        {hasActions && <th scope="col" className={cn('w-10', isTinted ? 'ltm-table-head' : 'bg-card', isSticky && 'sticky top-0 z-[3]')} aria-label="Actions" />}
       </tr>
     </thead>
   )

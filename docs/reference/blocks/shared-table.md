@@ -12,6 +12,12 @@ The aim is that 100,000 rows feel like 100. Three things carry that:
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
 
+## Rows under rows
+
+`tableTreeBlock.ts` goes through the whole tree once (`childrenOf(row, true)`), and `useTableViewBlock.ts` filters and searches that list; the kinds of the columns are read from it too, since a column may be filled only in the rows below. From the matches follows what is in sight, by key and not by object: a page may make the children anew each time it is asked. A flat table takes none of this.
+
+While something is searched for, folding is remembered under that search (`foldId`): what leads to a match starts open, and what the person had folded before is untouched.
+
 ## Values
 
 `tableValuesBlock.ts` decides what a column holds by looking at its first filled rows. The trap is `sortValue`: often it is a rank (a status, 0 to 3), so it is taken for the figure only at the right, where figures stand. A copy may fall back on the words of the drawn cell; a sum, a filter and Find never do, so that no cell is drawn off screen for them.
@@ -51,3 +57,7 @@ Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `la
 ## Measuring
 
 `node frontend/scripts/table-speed/run.mjs <dev server> 1000 20000 100000`. Tests count drawn cells and never time (`frontend/tests/tableCells.test.tsx`).
+
+## Headings that stay
+
+A table lies in a box that slides sideways, and a sticky heading sticks to that box, not to the page. So `useStayingHeadBlock.ts` measures the frame and the browser moves the `thead` itself, by a scroll-driven animation (`ltm-table-stays`, `themes/table.css`): it runs with the scroll, so the headings never lag, and there is one real table for a screen reader. A browser without such animations gets the same from a scroll listener. The card is `overflow-clip`, never `overflow-hidden`: what hides is a scroller too, and the headings would stay in it. The same holds for anything a tab puts around a table. (Before, `headerSticksToPage` drew a second table for the headings, which needed every width given.)

@@ -15,7 +15,9 @@ const inText = (value: TableStoredValueBlock) => {
   return /[\t\n\r"]/.test(words) ? `"${words.replace(/"/g, '""')}"` : words
 }
 const inHtml = (value: TableStoredValueBlock) => (value === null ? '' : String(value)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>'))
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>')
+  // Spaces in front say how deep a row lies; as HTML only these stay.
+  .replace(/^ +/, spaces => '&nbsp;'.repeat(spaces.length)))
 
 export function copiedTableBlock(rows: readonly TableStoredValueBlock[][]): CopiedTableBlock {
   return {

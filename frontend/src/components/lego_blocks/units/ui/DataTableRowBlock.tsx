@@ -29,6 +29,7 @@ export interface DataTableRowSpecBlock<T> {
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   rowNote?: (row: T) => ReactNode
+  rowPanel?: (row: T, isOpen: boolean) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowAlign: 'middle' | 'top'
   rowActions?: (row: T) => ContextMenuEntryBlock[]
@@ -36,6 +37,7 @@ export interface DataTableRowSpecBlock<T> {
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
+  foldsBy?: (row: T) => 'row' | 'arrow'
   /** Cells are selected: only the cell in this column opens the row. -1: the whole row does. */
   opensAt: number
   pad: string
@@ -55,19 +57,23 @@ interface DataTableRowProps<T> {
   /** Its number among the rows. */
   position: number
   isPicked: boolean
+  /** No match itself, only what a match sits under: quiet. */
+  isLeading: boolean
   /** The columns drawn, past the pinned ones: all, unless the table has many. */
   from: number
   to: number
 }
 
-function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, from, to }: DataTableRowProps<T>) {
+function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading, from, to }: DataTableRowProps<T>) {
   const { columns, pad, pins, opensAt, rowActions, onRowClick, onRowContextMenu } = spec
-  const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped }
+  const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
+  const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
-  const onOpen = folds ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
   const note = spec.rowNote?.(row)
+  const panel = spec.rowPanel?.(row, open)
   const isWindowed = from > pins || to < columns.length
   let covered = 0
   const cells = columns.map((column, index) => {
@@ -138,6 +144,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           (onOpen || !isWhole) && (pins > 0 ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
           tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && 'bg-selected-quiet',
+          isLeading && 'text-muted-foreground',
           spec.rowClassName?.(row),
         )}
       >
@@ -152,6 +159,13 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         <tr data-continues="true" className={cn(tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
           <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-3.5 pb-2.5 pt-0">
             <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
+          </td>
+        </tr>
+      )}
+      {panel && (
+        <tr data-continues="true">
+          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="select-text border-t border-border/60 p-0">
+            <div className="sticky left-0 w-full max-w-[var(--table-seen,100%)]">{panel}</div>
           </td>
         </tr>
       )}

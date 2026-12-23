@@ -65,7 +65,7 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
       </td>
       {!isCard && totalAt > 0 && columns.slice(totalAt).map((column) => {
         const cell = (
-          <td key={column.key} className={cn('whitespace-nowrap py-1.5 text-caption text-muted-foreground', padX, column.align === 'right' && 'text-right tabular-nums', isBand && 'border-t border-border/70 bg-muted/70')}>
+          <td key={column.key} className={cn('whitespace-nowrap py-1.5', isBand ? 'text-caption text-muted-foreground' : 'text-label font-medium text-foreground', padX, column.align === 'right' && 'text-right tabular-nums', isBand && 'border-t border-border/70 bg-muted/70')}>
             {group.totals![column.key]}
           </td>
         )

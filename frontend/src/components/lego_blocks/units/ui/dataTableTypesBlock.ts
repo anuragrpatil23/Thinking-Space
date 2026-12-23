@@ -16,6 +16,8 @@ export interface DataTableRowPlaceBlock {
   position: number
   /** Whether the rows are in their groups; false when a sort has made them one list. */
   grouped: boolean
+  /** Folds and unfolds it: given where the arrow does that and the rest of the row opens (`foldsBy`). */
+  onFold?: () => void
 }
 
 export interface DataTableColumnBlock<T> {
