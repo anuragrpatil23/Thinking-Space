@@ -18,6 +18,7 @@ export interface ThreadsCapabilityInputs {
   'threads.channel': Where
   'threads.work': As & Where & { brief?: string; insteadOf?: string }
   'threads.stop': As & Where & { insteadOf?: string }
+  'threads.past': As & Where & { text: string; session: string; from: string; until: string }
   'threads.join': As
   'threads.share': Where
   'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; line?: string }
@@ -37,6 +38,7 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.channel', description: 'Make a channel in a project. Only when the person asks for one.', readOnly: false },
   { name: 'threads.work', description: 'Say this session starts on a topic; it moves from its project\'s ideas to its general. Refused while another session is on it.', readOnly: false },
   { name: 'threads.stop', description: 'Say this session stopped on a topic without a result; what was an idea goes back to ideas.', readOnly: false },
+  { name: 'threads.past', description: 'Write down a session that did what a topic is about before the topic was there.', readOnly: false },
   { name: 'threads.join', description: 'Be woken under this name when someone in Threads waits for this session; posting does the same.', readOnly: false },
   { name: 'threads.share', description: 'The part of the week a project\'s coordinator may use for its ideas, and how much of it is used.', readOnly: true },
   { name: 'threads.result', description: 'Post what came of a topic, for the person to look at.', readOnly: false },
@@ -53,6 +55,7 @@ export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = 
   'threads.channel': ['where'],
   'threads.work': ['where'],
   'threads.stop': ['where'],
+  'threads.past': ['where', 'text'],
   'threads.join': [],
   'threads.share': ['where'],
   'threads.result': ['where', 'text'],

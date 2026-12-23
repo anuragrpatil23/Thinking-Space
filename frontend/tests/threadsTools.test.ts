@@ -5,7 +5,7 @@ import * as path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createThreadsToolsBlock } from '@/services/lego_blocks/integrations/threadsToolsBlock'
 import { threadsBotTokenBlock, threadsListenersBlock } from '@/services/lego_blocks/integrations/threadsBotBlock'
-import { readThreadPostBlock, writeThreadPostBlock } from '@/services/lego_blocks/units/threadPostBlock'
+import { readThreadPostBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, writeThreadPostBlock } from '@/services/lego_blocks/units/threadPostBlock'
 import { registerThreadsToolsBlock, runThreadsCapabilityBlock, threadsArgsBlock } from '@/services/lego_blocks/units/threadsCapabilityBlock'
 import type { ThreadsSettingsBlock } from '@/services/lego_blocks/units/threadsSettingsBlock'
 import { buildCLIInvokePayload, resolveCommandShortcut } from '../scripts/agent/capabilityRunner'
@@ -62,6 +62,35 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
 }
 
 afterEach(() => registerThreadsToolsBlock(null))
+
+describe('a session that did it before there was a topic', () => {
+  const GIVEN = { as: 'w-one', where: '8', text: 'Drew the first canvas', session: ID, from: '2026-07-18T01:00:00Z', until: '2026-07-18T02:00:00Z' }
+
+  it('is in the record once, also of a settled topic, and was never on it', async () => {
+    const { tools, at } = setUp({ sessionId: undefined })
+    await tools['threads.past'](GIVEN)
+    await tools['threads.past'](GIVEN)
+    expect(at(8).comments).toHaveLength(1)
+    const post = { ...readThreadPostBlock(at(8).comments[0]), at: '2026-12-22T10:00:00Z' }
+    expect(post).toMatchObject({ text: 'Drew the first canvas', work: { step: 'past', id: ID, from: '2026-07-18T01:00:00.000Z', until: '2026-07-18T02:00:00.000Z' } })
+    expect(threadWorkSpellsBlock([post])).toEqual([])
+    expect(threadWorkersSinceBlock([post], '2026-12-01T00:00:00Z')).toEqual([])
+  })
+
+  it('can be one part of a session that was gone on with later', async () => {
+    const { tools, at } = setUp()
+    await tools['threads.past']({ ...GIVEN, session: `${ID}::1771537540654` })
+    expect(readThreadPostBlock(at(8).comments[0]).work).toMatchObject({ id: `${ID}::1771537540654` })
+    await expect(tools['threads.past']({ ...GIVEN, session: `${ID}::a b` })).rejects.toThrow('its record')
+  })
+
+  it('is refused without a real id or with times that cannot be', async () => {
+    const { tools, writes } = setUp()
+    await expect(tools['threads.past']({ ...GIVEN, session: 'w-two' })).rejects.toThrow('its record')
+    for (const until of ['2026-07-17T00:00:00Z', '2027-01-01T00:00:00Z', 'soon']) await expect(tools['threads.past']({ ...GIVEN, until })).rejects.toThrow('--from and --until')
+    expect(writes).toEqual([])
+  })
+})
 
 describe('a result and its line in So Far', () => {
   it('puts the topic there with the time each session was on it, before it posts', async () => {

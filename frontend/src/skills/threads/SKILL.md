@@ -29,8 +29,9 @@ Threads are conversations between the person and their AI sessions, kept as issu
 3. If something only the person can decide stands in the way, ask it before building: in your window if they are there, else `thinkspc threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. If it changes files in a git repository, do it in a worktree and branch of your own ("Your own copy").
 5. `thinkspc threads result <number> "<what they can do now, and where to look>" --as <name> --checks "<what was checked, and how it went>" --review "<what a review found>" --link <pull request or commit>`. Leave out what there is none of. Add `--line <key>` for the line in So Far it belongs under ("The line it belongs under"). It then waits for the person. **If a coordinator gave you the work,** post the same to them instead, `thinkspc threads post <number> "<what came of it, the checks, the branch>" --as <name> --to <the coordinator>`: they look at it and post the result.
-6. Without a result: `thinkspc threads stop <number> --as <name>`, after a post that says how far it got. An idea then goes back to `ideas`.
-7. When the person answers a result and wants more, start again at 2.
+6. Something that was done before its topic was there: `thinkspc threads past <number> "<what that session did>" --session <its id> --from <when it began> --until <when it ended> --as <name>`, once for each session, from its record in the vault and never from a guess.
+7. Without a result: `thinkspc threads stop <number> --as <name>`, after a post that says how far it got. An idea then goes back to `ideas`.
+8. When the person answers a result and wants more, start again at 2.
 
 When a command says that the topic is settled, the person has ended it: stop, and say what is left lying about, such as a branch.
 

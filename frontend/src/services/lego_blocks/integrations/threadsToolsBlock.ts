@@ -12,7 +12,7 @@
 // are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -463,6 +463,19 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (ideas) await put(here, ideas)
       listeners.register(as)
       return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
+    },
+
+    'threads.past': async ({ as, where, text, session, from, until }) => {
+      mayWrite(as)
+      if (!isThreadSittingIdBlock(session)) throw new Error('--session takes the session\'s own id, as in its record.')
+      const [began, ended] = [from, until].map(at => Date.parse(at ?? ''))
+      if (!(began <= ended && ended <= nowMs())) throw new Error('--from and --until take when it began and ended, the first before the second and both in the past.')
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic was worked on.')
+      const work = { step: 'past', id: session, from: new Date(began).toISOString(), until: new Date(ended).toISOString() } as const
+      const said = await saidIn(here)
+      if (!said.some(post => post.work?.step === 'past' && post.work.id === work.id && post.work.from === work.from)) await say(here, { session: as, text, work }, { said })
+      return says(`${label(here)}: its record has that session.`)
     },
 
     'threads.join': async ({ as }) => {

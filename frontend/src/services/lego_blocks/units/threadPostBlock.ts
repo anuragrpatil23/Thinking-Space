@@ -23,6 +23,9 @@ export type ThreadWorkMarkBlock =
   | ThreadWorkStartBlock
   | { step: 'stop'; id: string }
   | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null }
+  | ThreadPastWorkBlock
+/** A session that did this before there was a topic for it, written down afterwards: it was never on the topic, so it is no spell. */
+export interface ThreadPastWorkBlock { step: 'past'; id: string; from: string; until: string }
 
 export interface ThreadPostBlock {
   /** The session that wrote it; null for the person's own. */
@@ -46,6 +49,9 @@ const words = (value: unknown): string | null => (typeof value === 'string' && v
 
 export const isThreadNameBlock = (name: string): boolean => NAME.test(name)
 export const isThreadSessionIdBlock = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
+/** A session's id, or that of one part of a session that was gone on with later: its record's own id. */
+export const isThreadSittingIdBlock = (id: unknown): id is string => typeof id === 'string' && isThreadSessionIdBlock(id.split('::')[0]) && /^[0-9a-f-]+(?:::[\w-]{1,40})?$/.test(id)
+const isTime = (at: unknown): at is string => typeof at === 'string' && /^\d{4}-\d\d-\d\dT/.test(at) && !Number.isNaN(Date.parse(at))
 /** The address of a pull request or a commit on GitHub: the only links a result carries. */
 export const isThreadResultLinkBlock = (link: string): boolean => PULL_REQUEST_OR_COMMIT.test(link)
 
@@ -56,8 +62,9 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
   let data: Record<string, unknown>
   try { data = JSON.parse(found[1]) as Record<string, unknown> } catch { return { work: null, text } }
   const { step, id } = data
-  if (!isThreadSessionIdBlock(id)) return { work: null, text }
   const rest = text.slice(found[0].length)
+  if (step === 'past' && isThreadSittingIdBlock(id) && isTime(data.from) && isTime(data.until)) return { work: { step, id, from: data.from, until: data.until }, text: rest }
+  if (!isThreadSessionIdBlock(id)) return { work: null, text }
   if (step === 'start') {
     return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
   }
@@ -82,7 +89,7 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
   }
 }
 
-/** Word that a session began or stopped: true, but nothing to read. A result is. */
+/** Word that a session began or stopped, or did this long ago: true, but nothing to read. A result is. */
 export const isQuietThreadPostBlock = (post: Pick<ThreadPostBlock, 'work'>): boolean => post.work !== null && post.work.step !== 'result'
 
 /** One session's time on a topic. */
@@ -102,7 +109,7 @@ export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkS
   const spells: ThreadWorkSpellBlock[] = []
   const end = (at: string, is: (spell: ThreadWorkSpellBlock) => boolean): void => { for (const spell of spells) if (spell.until === null && is(spell)) spell.until = at }
   for (const { session, work, at } of posts) {
-    if (!work || !session) continue
+    if (!work || !session || work.step === 'past') continue
     if (work.step === 'start') {
       // The same name with another id is that session opened anew; the one it was will never say that it stopped.
       end(at, spell => spell.id !== work.id && (spell.session === session || spell.id === work.after))
@@ -118,7 +125,7 @@ export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkS
 /** The sessions whose usage counts for a share given at `since`: on the topic then or later, or with a mark in it since. One that was done before is on other things now. */
 export const threadWorkersSinceBlock = (posts: readonly MarkedPost[], since: string): string[] => [...new Set([
   ...threadWorkSpellsBlock(posts).filter(({ until }) => until === null || until >= since).map(({ id }) => id),
-  ...posts.flatMap(({ work, at }) => (work && at >= since ? [work.id] : [])),
+  ...posts.flatMap(({ work, at }) => (work && work.step !== 'past' && at >= since ? [work.id] : [])),
 ])]
 
 /**
