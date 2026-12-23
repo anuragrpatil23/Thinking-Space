@@ -181,7 +181,7 @@ The reading list starter shows it.
 | `useConfirmDialogBlock` | The same question as one awaited line inside a handler: `const { confirm, confirmDialog } = useConfirmDialogBlock()`, then `if (!await confirm({ title, description, confirmLabel, destructive })) return`. Draw `{confirmDialog}` once in the component. Its argument is a `ConfirmQuestionBlock`. | The browser's own `window.confirm`: never use that. |
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
-| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
+| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). Takes `size`, `on`, `busy`, `done` and `destructive` as `Button` does. | A main action: give that a word. |
 | `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). `label` puts words (or a title) in place of the dots, `align="left"` hangs the menu from the left edge, and `on` fills the trigger while something the menu sets is on (a filter). | Page or row actions: those have `actions` / `rowActions`. |
 | `ContextMenuBlock` | Your own right-click menu, on something that is not a table row. In `onContextMenu`, call `preventDefault()` and keep `{ x: clientX, y: clientY }`; while you have it, draw the menu with that as `position`, the `entries` (`ContextMenuEntryBlock[]`) and `onClose`. | A row of `DataTableBlock`: `onRowContextMenu`. The only way to do something: a right-click is hidden, so offer it on the page too. |
 | `PopoverBlock` | A small panel or list of your own, tied to the button that opens it. `anchor` is the button's ref; draw it only while open; `onClose` closes it. Props are `PopoverBlockProps`: `side`, `align`, `gap`, `width`, `maxHeight`, `label` (its name), `role`. Its corners, padding and type go in `className`. For a header or footer that stays put, pass `scroll={false}` and give the middle part `min-h-0 flex-1 overflow-y-auto`. | A list of actions: `OverflowMenuButtonBlock`. A form: `SidePanelBlock`. |
@@ -351,7 +351,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
 | `FieldBlock` | The label-and-hint wrapper, for a control the kit does not have. |
-| `Button` | A button with words. `variant`: `default` (filled, the main action), `outline`, `ghost`. Use `size="sm"`. |
+| `Button` | A button with words. `variant`: `default` (filled, the one main action), `outline` (every other one, Cancel too), `link` (words that only lead somewhere). `destructive` for what takes something away. `size`: `sm` 28px, `md` 32px (leave it out), `lg` 36px. `busy` while it works, `done="Copied"` for a moment after, `on` for a toggle. |
 
 ## Keeping data
 

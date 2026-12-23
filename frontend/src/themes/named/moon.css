@@ -50,6 +50,7 @@
   --ink-foreground: 225 38% 96%;
   /* The main action, focus, what is on */
   --primary: 211 79% 43%;
+  --main-soft: 0%; --main-toward: black; --main-sink: 20%;
   --primary-foreground: 0 0% 100%;
   --ring: 211 79% 43%;
   --control-on: 211 79% 43%;

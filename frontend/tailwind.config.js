@@ -104,6 +104,17 @@ export default {
           over: 'color-mix(in srgb, hsl(var(--foreground)) 6%, hsl(var(--control)))',
           press: 'color-mix(in srgb, hsl(var(--foreground)) 12%, hsl(var(--control)))',
         },
+        /* The main button and the one that deletes (themes/buttons.css): the theme's own colour, a little softer. */
+        main: {
+          DEFAULT: 'color-mix(in srgb, hsl(var(--primary-foreground)) var(--main-soft), hsl(var(--primary)))',
+          over: 'color-mix(in srgb, var(--main-toward) calc(var(--main-soft) + 8%), hsl(var(--primary)))',
+          press: 'color-mix(in srgb, black var(--main-sink), hsl(var(--primary)))',
+        },
+        remove: {
+          DEFAULT: colour('remove'),
+          over: 'color-mix(in srgb, black 9%, hsl(var(--remove)))',
+          press: 'color-mix(in srgb, black 20%, hsl(var(--remove)))',
+        },
         tile: colour('tile'),
         glass: colour('glass'),
         ink: { DEFAULT: colour('ink'), foreground: colour('ink-foreground') },
@@ -131,6 +142,10 @@ export default {
       },
       boxShadow: {
         hairline: "var(--shadow-hairline)",
+        "press-filled": "var(--shadow-press-filled)",
+        "press-edge": "var(--shadow-press-edge)",
+        "press-down": "var(--shadow-press-down)",
+        "press-edge-down": "var(--shadow-press-edge-down)",
         "card-over": "var(--shadow-card-over)",
         "card-picked": "var(--shadow-card-picked)",
         edge: "var(--shadow-edge)",
@@ -155,6 +170,8 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
         /* By what a thing is (docs/contracts/UI-STYLES.md): what lies inside has the smaller corner. */
+        /* Round means it can be pressed: a button, a chip. */
+        press: "9999px",
         control: "calc(var(--radius) - 2px)",
         panel: "calc(var(--radius) + 2px)",
         dialog: "calc(var(--radius) + 6px)",

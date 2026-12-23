@@ -194,6 +194,26 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a button reads at rest, under the pointer, pressed and disabled (button.tsx, buttons.css)', () => {
+    const low: string[] = []
+    const share = (vars: Vars, name: string) => parseFloat(vars.get(name)!) / 100
+    const black: Rgb = [0, 0, 0]
+    const white: Rgb = [1, 1, 1]
+    for (const vars of grounds) {
+      const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (!(r >= 4.5)) low.push(`${name}: ${r.toFixed(2)}`) }
+      const [main, words, remove, control, text] = ['--primary', '--primary-foreground', '--remove', '--control', '--foreground'].map(name => rgb(vars, name))
+      const toward = vars.get('--main-toward') === 'black' ? black : words
+      check('main', words, over(words, share(vars, '--main-soft'), main))
+      check('main, over', words, over(toward, share(vars, '--main-soft') + 0.08, main))
+      check('main, pressed', words, over(black, share(vars, '--main-sink'), main))
+      for (const sink of [0, 0.09, 0.2]) check(`delete, ${sink}`, white, over(black, sink, remove))
+      for (const wash of [0, 0.06]) check(`remove, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
+      for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
+      check('disabled', rgb(vars, '--muted-foreground'), rgb(vars, '--muted'))
+    }
+    expect(low).toEqual([])
+  })
+
   it('what is on reads in any accent, at rest, under the pointer and pressed (ltm-on)', () => {
     const low: string[] = []
     const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, hsl\(var\(--foreground\)\)\)/.exec(css)![1]) / 100
