@@ -12,7 +12,7 @@ export interface TableFilterSaidBlock { key: string; name: string; words: string
  * The line above the shared table's card: Find and Columns for a table long enough to
  * need them, and, on any table, what it is filtered by.
  */
-export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, isChart, isPhone = false, onSide }: {
+export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, seen, word = 'rows', isChart, isPhone = false, onSide }: {
   find: string
   onFind?: (words: string) => void
   onColumns?: (anchor: Element) => void
@@ -21,6 +21,10 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
   onClearAll: () => void
   shown: number
   total: number
+  /** With nothing narrowed: the rows, and those unfolded under them. */
+  seen: number
+  /** What they are: "plants". */
+  word?: string
   isChart: boolean
   /** Find takes the whole line. */
   isPhone?: boolean
@@ -37,7 +41,7 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
         </ChipBlock>
       ))}
       <span className="flex-1" />
-      {isNarrowed && <span className="tabular-nums text-muted-foreground">{shown.toLocaleString()} of {total.toLocaleString()} rows</span>}
+      <span className="tabular-nums text-muted-foreground">{isNarrowed ? `${shown.toLocaleString()} of ${total.toLocaleString()}` : seen.toLocaleString()} {word}</span>
       {isNarrowed && <Button variant="link" size="sm" onClick={onClearAll}>Clear all</Button>}
       {onColumns && <Button variant="outline" size="sm" onClick={event => onColumns(event.currentTarget)}>Columns</Button>}
       {onSide && <WorkspaceSegmentedBlock ariaLabel="Show as" value={isChart ? 'chart' : 'table'} onChange={onSide} options={[{ value: 'table', label: 'Table' }, { value: 'chart', label: 'Chart' }]} />}

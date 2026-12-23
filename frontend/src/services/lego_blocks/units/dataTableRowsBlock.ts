@@ -96,8 +96,7 @@ export interface TableTreeRowBlock<T> {
 export const TABLE_DEEPEST_BLOCK = 8
 
 /**
- * The rows with what sits under each one after it, as deep as it goes. Only
- * the top rows are ever sorted: what is under a row keeps its own order.
+ * The rows with what sits under each one after it, as deep as it goes.
  */
 export function tableTreeRowsBlock<T>(rows: T[], {
   rowKey,

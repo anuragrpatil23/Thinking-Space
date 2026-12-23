@@ -11,6 +11,8 @@ export type TableLineBlock<T, G extends { id: string }> =
 export interface TableLinesBlock<T, G extends { id: string }> {
   count: number
   rowCount: number
+  /** How many of the rows now unfolded lie under another. */
+  underCount: number
   at: (line: number) => TableLineBlock<T, G> | undefined
   /** How many lines it takes to show this many rows. */
   countFor: (rows: number) => number
@@ -35,6 +37,7 @@ export function tableLinesBlock<T, G extends { id: string }>({ rows, rowKey, chi
     return {
       count: rows.length,
       rowCount: rows.length,
+      underCount: 0,
       at: line => (line >= 0 && line < rows.length ? { kind: 'row', item: { row: rows[line], key: rowKey(rows[line]), depth: 0, folds: false, open: true }, position: line + 1 } : undefined),
       countFor: wanted => Math.min(wanted, rows.length),
     }
@@ -69,6 +72,7 @@ export function tableLinesBlock<T, G extends { id: string }>({ rows, rowKey, chi
   return {
     count: all.length,
     rowCount: position,
+    underCount: all.filter(line => line.kind === 'row' && line.item.depth > 0).length,
     at: line => all[line],
     countFor: (wanted) => {
       let left = wanted

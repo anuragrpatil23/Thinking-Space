@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { orderTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import { orderTableRowsBlock, sortTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { filterTableRowsBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
 import { tableColumnReadBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -143,9 +143,16 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   }, [shown, columns, sort])
 
   const clear = useCallback(() => { setFilters({}); setRanges({}); setWords(''); setPicked(null) }, [])
+  /** What is under one row, in the order the table is sorted by. */
+  const inOrder = useCallback((some: T[]): T[] => {
+    const column = sort ? columns.find(entry => entry.key === sort.key) : null
+    if (!sort || !column || column.sortValue === false) return some
+    return sortTableRowsBlock(some, column.sortValue || (row => (row as Record<string, unknown>)[column.key]), sort.direction)
+  }, [columns, sort])
+
   // How the table starts is not a search: its folded groups stay as the page wants them.
   const [first] = useState(filters)
   const search = words.trim() !== '' || picked || Object.keys(ranges).length > 0 || filters !== first
     ? JSON.stringify([words.trim(), picked?.label, ranges, filters]) : null
-  return { rows, all, matched, counted, sight, search, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
+  return { rows, all, matched, counted, sight, search, inOrder, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
 }

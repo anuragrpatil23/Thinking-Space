@@ -57,3 +57,7 @@ Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `la
 ## Measuring
 
 `node frontend/scripts/table-speed/run.mjs <dev server> 1000 20000 100000`. Tests count drawn cells and never time (`frontend/tests/tableCells.test.tsx`).
+
+## Headings that stay
+
+A table lies in a box that slides sideways, and a sticky heading sticks to that box, not to the page. So `useStayingHeadBlock.ts` measures the frame and the browser moves the `thead` itself, by a scroll-driven animation (`ltm-table-stays`, `themes/table.css`): it runs with the scroll, so the headings never lag, and there is one real table for a screen reader. A browser without such animations gets the same from a scroll listener. The card is `overflow-clip`, never `overflow-hidden`: what hides is a scroller too, and the headings would stay in it. The same holds for anything a tab puts around a table. (Before, `headerSticksToPage` drew a second table for the headings, which needed every width given.)
