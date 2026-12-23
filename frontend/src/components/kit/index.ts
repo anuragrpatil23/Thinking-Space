@@ -41,10 +41,13 @@ export { default as RecordPanelBlock, RecordPanelLeadBlock, RecordPanelSectionBl
 export { PagePanelBlock } from '@/components/lego_blocks/units/ui/PagePanelBlock'
 export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
 export { default as WorkspacePaneFillBlock } from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
+export { PathBlock, type PathStepBlock } from '@/components/lego_blocks/units/ui/PathBlock'
 
 // ── Buttons and typing ──
 export { Button } from '@/components/lego_blocks/units/ui/button'
 export { IconButtonBlock, ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+export { TextLinkBlock } from '@/components/lego_blocks/units/ui/TextLinkBlock'
+export { TileBlock } from '@/components/lego_blocks/units/ui/TileBlock'
 export {
   FormBlock,
   FormActionsBlock,
@@ -95,6 +98,7 @@ export { default as ChipBadgeBlock, type ChipColorBlock, type LabelToneBlock } f
 export { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 export { ProjectColorAreaBlock, ProjectColorNameBlock, ProjectColorMarkBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
+export { cn } from '@/lib/utils'
 export * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 export type { AppIconBlock } from '@/components/lego_blocks/units/ui/appIconsBlock'
 export type { AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appIconNotesBlock'
@@ -113,6 +117,7 @@ export {
 } from '@/components/lego_blocks/units/ui/StateBlock'
 export { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 export { showTabNoticeBlock, showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
+export { openTabUndoBlock, type TabUndoBlock } from '@/services/lego_blocks/units/tabUndoBlock'
 export { useTabTaskBlock, type TabTaskOptionsBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 export { copyTabTextOrch } from '@/services/orchestrators/tabServicesOrch'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
@@ -192,6 +197,7 @@ export { BoardSheetBlock, useBoardDotsBlock } from '@/components/lego_blocks/uni
 export { centreOnBoardBlock } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 export { LinkedBoardBlock, type LinkedBoardBoxBlock, type BoardFillBlock } from '@/components/lego_blocks/units/ui/LinkedBoardBlock'
 export { layoutLinkedBoardBlock, type LinkedBoardNodeBlock, type LinkedBoardLayoutBlock } from '@/services/lego_blocks/units/linkedBoardLayoutBlock'
+export { BOARD_FILL_BLOCK, BOARD_HAND_FONT_STYLE_BLOCK, BOARD_HAND_ORANGE_BLOCK, BOARD_SERIF_STYLE_BLOCK, boardPastelBlock } from '@/components/lego_blocks/units/ui/boardPaletteBlock'
 export { InspectorPanelBlock, InspectorSectionBlock, InspectorLinksBlock, type InspectorLinkBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
 
 // ═════ DataKit (docs/personal-tabs/kit/datakit.md) ═════
