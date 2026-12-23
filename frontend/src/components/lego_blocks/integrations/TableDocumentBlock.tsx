@@ -763,7 +763,7 @@ function TableDocumentBlock({
                   selectOnFocus
                   markdown={false}
                   disabled={renaming || saving}
-                  className="flex h-8 min-w-0 flex-1 items-center overflow-hidden text-sm font-medium"
+                  className="min-w-0 flex-1 overflow-hidden font-medium"
                   ariaLabel="File name"
                 />
               ) : isEditing && canRenameInHeader ? (
