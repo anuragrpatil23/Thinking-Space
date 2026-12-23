@@ -75,7 +75,7 @@
     --destructive-foreground: 0 0% 9%;
     --success-foreground: 0 0% 9%;
     --warning-foreground: 0 0% 9%;
-    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
     --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);

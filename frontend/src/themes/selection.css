@@ -110,6 +110,11 @@
   --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
   --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 6%, transparent);
 }
+/* At night the wash is stronger: a pale one is only another grey. */
 .dark {
   --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 80%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 16%, transparent);
+}
+.dark .ltm-tile {
+  --control: 0 0% 100%;
 }

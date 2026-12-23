@@ -117,6 +117,12 @@ function toOklch(colour: Rgb): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, bb), Math.atan2(bb, a) * 180 / Math.PI]
 }
 
+/** How far apart two colours look (OKLab). */
+function apart(a: Rgb, b: Rgb): number {
+  const [x, y] = [a, b].map(toOklch).map(([l, c, h]) => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)])
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
+}
+
 /** Cut to sRGB, as Chromium does with what the screen cannot show. */
 function fromOklch([L, c, h]: [number, number, number]): Rgb {
   const [a, b] = [c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
@@ -244,6 +250,29 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  // By day edges and shadows tell a card from the page; at night only the fill can (it was 1.08 in
+  // Classic, and Ink's cards were darker than its page, 2026-12-23).
+  it('at night each surface is a visible step above the one it lies on', () => {
+    if (!dark) return
+    const low: string[] = []
+    for (const vars of grounds) {
+      const steps: Array<[string, string, number]> = [
+        ['--card', '--background', 1.15], ['--card', '--ground', 1.15], ['--card', '--sheet', 1.15],
+        ['--control', '--card', 1.15], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
+      ]
+      for (const [over, under, least] of steps) {
+        // Signed: a card darker than its page is not a step up.
+        const ratio = (luminance(rgb(vars, over)) + 0.05) / (luminance(rgb(vars, under)) + 0.05)
+        if (ratio < least) low.push(`${over} on ${under}: ${ratio.toFixed(2)}`)
+      }
+      for (const surface of ['--control', '--popover']) {
+        const ratio = contrast(rgb(vars, '--muted-foreground'), rgb(vars, surface))
+        if (ratio < 4.5) low.push(`quiet words on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('a menu stands out from the page in the dark, and its text reads', () => {
     if (!dark) return
     const low: string[] = []
@@ -314,6 +343,8 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         const card = rgb(vars, '--card')
         const washed = over(line, alphas[1], card)
         check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)
+        // At night the wash is seen, not guessed (6% was, at 0.04).
+        if (dark) check(`wash of a picked card, ${hue}`, apart(washed, card), 0.06)
         // Told from the cards beside it by its edge, on the page and against its own fill.
         const edge = over(line, alphas[0], card)
         check(`picked edge ${hue}`, contrast(edge, washed), 1.5)

@@ -25,6 +25,7 @@
   --popover: 0 0% 100%;
   --glass: 240 26.3% 96.3%;
   /* Sunken, hovered, selected */
+  --control: 0 0% 100%;
   --muted: 220 47% 96%;
   --accent: 220 42% 91%;
   --selected-quiet: 218 50% 93%;
@@ -71,6 +72,7 @@
   --card: 229 37% 28%;
   --panel-sunken: 229 37% 28%;
   --raised: 228 32% 38%;
+  --control: 229 36% 30%;
   --muted: 229 36% 30%;
   --accent: 229 35% 32%;
   --selected-quiet: 229 35% 32%;
@@ -96,7 +98,7 @@
 [data-ltm-theme='moon'] .dark {
   /* Text */
   --foreground: 225 38% 94%;
-  --muted-foreground: 224 27% 70%;
+  --muted-foreground: 224 27% 74%;
   /* Surfaces, from the back to the front */
   --frame: 228 49% 10%;
   --frame-wash: 0.88;
@@ -104,26 +106,27 @@
   --sidebar-foreground: 225 38% 94%;
   --sidebar-muted-foreground: 224 27% 70%;
   --background: 228 49% 10%;
-  --sheet: 226 43% 17%;
+  --sheet: 228 49% 10%;
   --ground: 228 49% 10%;
-  --card: 226 43% 17%;
-  --band: 226 42% 20%;
+  --card: 226 40% 16.8%;
+  --band: 226 40% 19.4%;
   --panel: 227 46% 13%;
   --panel-sunken: 227 46% 12%;
   --see-through: 0;
-  --raised: 226 36% 32%;
-  --popover: 226 38% 24%;
-  --glass: 226 42% 21%;
+  --raised: 226 40% 35.8%;
+  --popover: 226 40% 27.3%;
+  --glass: 226 40% 27.3%;
   /* Sunken, hovered, selected */
-  --muted: 226 42% 21%;
-  --accent: 226 41% 24%;
-  --selected-quiet: 222 42% 26%;
+  --control: 226 40% 22.8%;
+  --muted: 226 40% 22.8%;
+  --accent: 226 40% 22.8%;
+  --selected-quiet: 226 40% 26.4%;
   --tile: 240 5% 96%;
   --tile-foreground: 226 37% 14%;
   --tile-muted-foreground: 224 20% 40%;
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
-  --border: 226 36% 29%;
+  --border: 226 40% 29.3%;
   --divider: hsl(var(--border));
   --explorer-guide: hsl(var(--border));
   --explorer-guide-active: hsl(200 100% 68% / 0.6);
@@ -135,7 +138,7 @@
   --explorer-number: rgb(150 150 154);
   --explorer-number-digit: hsl(var(--background));
   /* Dark in both modes: tooltips, consoles */
-  --ink: 227 39% 28%;
+  --ink: 226 40% 27.3%;
   --ink-foreground: 225 38% 96%;
   /* The main action, focus, what is on */
   --primary: 200 100% 68%;

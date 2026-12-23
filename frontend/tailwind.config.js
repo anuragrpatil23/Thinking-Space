@@ -98,6 +98,12 @@ export default {
         ground: colour('ground'),
         band: colour('band'),
         raised: colour('raised'),
+        /* A button, a field, a resting chip: over is the pointer on it, press the finger. */
+        control: {
+          DEFAULT: colour('control'),
+          over: 'color-mix(in srgb, hsl(var(--foreground)) 6%, hsl(var(--control)))',
+          press: 'color-mix(in srgb, hsl(var(--foreground)) 12%, hsl(var(--control)))',
+        },
         tile: colour('tile'),
         glass: colour('glass'),
         ink: { DEFAULT: colour('ink'), foreground: colour('ink-foreground') },

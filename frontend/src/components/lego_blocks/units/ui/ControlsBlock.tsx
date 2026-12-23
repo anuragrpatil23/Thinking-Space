@@ -24,7 +24,7 @@ const SIZE_CLASS: Record<ControlSizeBlock, string> = {
 
 /** What a field's frame looks like at rest, hovered, invalid and disabled. */
 const FIELD_LOOK =
-  'min-w-0 rounded-control border border-input bg-card text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
+  'min-w-0 rounded-control border border-input bg-control text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
 
 /** Focus on the field itself. */
 export const FIELD_FOCUS_CLASS_BLOCK = 'outline-none focus:border-ring/70 focus:ring-[3px] focus:ring-ring/20 focus:hover:border-ring/70'

@@ -56,6 +56,12 @@ toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
 (dark in both modes: tooltips, consoles). On `ink`, `foreground` and
 `muted-foreground` are wrong: they follow the theme and the surface does not.
 
+**At night a surface is told by its step, not by a shadow:** page (`background`, `ground`, `sheet`), then `card`,
+then `control` and `muted`, then `popover`, then `raised`. `tests/themeContrast.test.ts` holds the least step between
+them in every theme (1.15 for a card on its page; it was 1.08 in Classic until 2026-12-23, and a card melted into the
+page). So a card is `bg-card`, never `bg-sheet`; a button, a field or a resting chip is `bg-control`, with
+`bg-control-over` and `bg-control-press`. Never lift a surface with a `dark:` colour of your own.
+
 **The themes.** Classic (the default), Kraft, Ink and Moon
 (`uiThemeBlock.ts`; a person picks one in Settings). A theme is one file,
 `frontend/src/themes/named/<id>.css`, that gives **every** name a value, light and

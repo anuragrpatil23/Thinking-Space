@@ -17,7 +17,7 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       // A pop-up button: a field's frame that is pressed, not typed in. Its ring is
       // the keyboard's only; while its menu is open it is lit like a focused field.
-      "flex h-9 w-full items-center justify-between gap-2 rounded-control border border-input bg-card px-3 text-body text-foreground outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 active:bg-muted/60 focus-visible:border-ring/70 focus-visible:ring-[3px] focus-visible:ring-ring/25 data-[state=open]:border-ring/70 data-[state=open]:ring-[3px] data-[state=open]:ring-ring/20 data-[placeholder]:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:min-h-11",
+      "flex h-9 w-full items-center justify-between gap-2 rounded-control border border-input bg-control px-3 text-body text-foreground outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 active:bg-muted/60 focus-visible:border-ring/70 focus-visible:ring-[3px] focus-visible:ring-ring/25 data-[state=open]:border-ring/70 data-[state=open]:ring-[3px] data-[state=open]:ring-ring/20 data-[placeholder]:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:min-h-11",
       className
     )}
     {...props}

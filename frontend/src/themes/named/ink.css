@@ -5,34 +5,35 @@
 [data-ltm-theme='ink'] .dark {
   /* Text */
   --foreground: 0 0% 95%;
-  --muted-foreground: 0 0% 65%;
+  --muted-foreground: 220 18% 79%;
   /* Surfaces, from the back to the front */
   --frame: 0 0% 9%;
   --frame-wash: 0.22;
   --sidebar: 222 26.3% 14.9%;
   --sidebar-foreground: 0 0% 96%;
   --sidebar-muted-foreground: 220 18% 70%;
-  --background: 0 0% 9%;
-  --sheet: 240 10% 4%;
-  --ground: 240 10% 4%;
-  --card: 0 0% 12%;
-  --band: 240 3% 13%;
+  --background: 222 26.3% 14.9%;
+  --sheet: 222 26.3% 14.9%;
+  --ground: 222 26.3% 14.9%;
+  --card: 222 24% 22.3%;
+  --band: 222 24% 24.2%;
   --panel: 222 26.3% 14.9%;
   --panel-sunken: 221.7 24.7% 18.2%;
   --see-through: 0;
-  --raised: 221 25% 35%;
-  --popover: 221 25% 26%;
-  --glass: 240 3% 17%;
+  --raised: 222 24% 35.3%;
+  --popover: 222 24% 29.8%;
+  --glass: 222 24% 29.8%;
   /* Sunken, hovered, selected */
-  --muted: 0 0% 15%;
-  --accent: 0 0% 15%;
-  --selected-quiet: 240 4% 23%;
+  --control: 222 24% 26.5%;
+  --muted: 222 24% 26.5%;
+  --accent: 222 24% 26.5%;
+  --selected-quiet: 222 24% 29%;
   --tile: 240 5% 96%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 0 0% 40%;
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
-  --border: 0 0% 20%;
+  --border: 222 24% 32.1%;
   --divider: rgba(255, 255, 255, 0.2);
   --explorer-guide: rgba(255, 255, 255, 0.16);
   --explorer-guide-active: rgba(120, 170, 255, 0.7);
@@ -44,7 +45,7 @@
   --explorer-number: rgb(150 150 154);
   --explorer-number-digit: hsl(222 28% 18%);
   /* Dark in both modes: tooltips, consoles */
-  --ink: 240 6% 10%;
+  --ink: 222 24% 29.8%;
   --ink-foreground: 240 5% 96%;
   /* The main action, focus, what is on */
   --primary: 0 0% 95%;
@@ -61,7 +62,7 @@
   --destructive: 0 91% 71%;
 }
 
-/* Inside the shell Ink's page and text are slate too; outside it (a dialog) they are the greys above. */
+/* Inside the shell Ink's page and text are slate too, its page a step lighter than what it stands in. */
 [data-ltm-theme='ink'] .ltm-app-shell {
   background-color: hsl(var(--frame));
   --background: 222 26.3% 14.9%;
@@ -71,11 +72,11 @@
 [data-ltm-theme='ink'] .ltm-shell-command-surface,
 [data-ltm-theme='ink'] .ltm-shell-fab-surface,
 [data-ltm-theme='ink'] .ltm-shell-body-stage {
-  --foreground: 0 0% 96%;
-  --muted-foreground: 220 18% 70%;
-  --accent: 222 24% 24%;
+  --foreground: 0 0% 97%;
+  --muted-foreground: 220 18% 79%;
+  --accent: 222 24% 27.3%;
   --accent-foreground: 0 0% 100%;
   --background: 222 28% 18%;
-  --border: 222 16% 30%;
+  --border: 222 20% 33%;
   color: hsl(var(--foreground));
 }

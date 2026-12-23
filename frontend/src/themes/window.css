@@ -38,6 +38,7 @@
   --page-background: var(--background);
   --page-card: var(--card);
   --page-raised: var(--raised);
+  --page-control: var(--control);
   --page-muted: var(--muted);
   --page-accent: var(--accent);
   --page-border: var(--border);
@@ -70,6 +71,7 @@
   --background: var(--page-background);
   --card: var(--page-card);
   --raised: var(--page-raised);
+  --control: var(--page-control);
   --muted: var(--page-muted);
   --secondary: var(--page-muted);
   --accent: var(--page-accent);

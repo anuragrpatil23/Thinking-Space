@@ -24,14 +24,15 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `sidebar-foreground`, `sidebar-muted-foreground` | the text on the sidebar and the frame | through `ltm-window-part` |
 | `background` | **the page** | a page's ground |
 | `ground` | what white sheets lie on | a desk under pages |
-| `sheet` | a white page (near black at night in Classic) | a document, a page that is one sheet |
-| `card` | **a panel** on the page | a card, a list, a field |
+| `sheet` | a white page (the page's own colour at night, so that a card rises from it too) | a document, a page that is one sheet |
+| `card` | **a panel** on the page | a card, a list |
+| `control` | **what is pressed or typed in**, on a page or a card; by day the card's white with an edge, at night a step above the card | a button with an edge, a field, a resting chip. `bg-control-over` and `bg-control-press` are worked out from it |
 | `band` | an opaque strip | what must cover things scrolling under it |
 | `panel`, `panel-sunken` | the shell's own parts lying over the page | the command palette and phone drawer; top-bar buttons and heads |
 | `raised` | **one step up** | the picked part of a switch |
 | `popover` | what floats | menus, through `ltm-popover` |
 | `glass` | a floating toolbar | as `bg-glass/85` with a blur |
-| `muted` | **sunken**: a quiet fill | a code block, a badge, the track of a switch |
+| `muted` | **a quiet fill**: sunken by day, at night a step above the card | a code block, a badge, the track of a switch |
 | `accent` | **hovered** | the row under the pointer |
 | `tile`, `tile-foreground`, `tile-muted-foreground`, `shadow-picked-row` | **selected**, in the rail, a sidebar, the tabs | through `selectedStyleBlock.ts` |
 | `selected-quiet` | **selected**, on a white panel | a list, a tree in a dialog |

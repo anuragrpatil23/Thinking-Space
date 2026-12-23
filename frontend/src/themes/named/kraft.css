@@ -24,6 +24,7 @@
   --popover: 42 70% 98%;
   --glass: 40 60% 96%;
   /* Sunken, hovered, selected */
+  --control: 42 70% 98%;
   --muted: 41 40% 92%;
   --accent: 40 38% 90%;
   --selected-quiet: 42 34% 90%;
@@ -65,7 +66,7 @@
 [data-ltm-theme='kraft'] .dark {
   /* Text */
   --foreground: 0 0% 95%;
-  --muted-foreground: 38 12% 66%;
+  --muted-foreground: 38 12% 71%;
   /* Surfaces, from the back to the front */
   --frame: 40 20% 8.8%;
   --frame-wash: 0.92;
@@ -73,26 +74,27 @@
   --sidebar-foreground: 0 0% 95%;
   --sidebar-muted-foreground: 38 12% 66%;
   --background: 40 18% 10%;
-  --sheet: 37 14% 13%;
+  --sheet: 40 18% 10%;
   --ground: 40 18% 10%;
-  --card: 37 14% 13%;
-  --band: 37 12% 16%;
+  --card: 37 13% 15.4%;
+  --band: 37 13% 17.3%;
   --panel: 38.2 19.3% 11.2%;
   --panel-sunken: 38.6 20% 13.7%;
   --see-through: 0;
-  --raised: 37 14% 29%;
-  --popover: 37 12% 20%;
-  --glass: 37 12% 17%;
+  --raised: 37 13% 30%;
+  --popover: 37 13% 23.3%;
+  --glass: 37 13% 23.3%;
   /* Sunken, hovered, selected */
-  --muted: 37 12% 17%;
-  --accent: 37 12% 21%;
-  --selected-quiet: 37 10% 22%;
+  --control: 37 13% 19.8%;
+  --muted: 37 13% 19.8%;
+  --accent: 37 13% 19.8%;
+  --selected-quiet: 37 13% 22.6%;
   --tile: 45 70% 97%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 0 0% 40%;
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
-  --border: 37 11% 26%;
+  --border: 37 13% 24.9%;
   --divider: rgba(224, 204, 164, 0.34);
   --explorer-guide: rgba(224, 204, 164, 0.2);
   --explorer-guide-active: rgba(120, 170, 255, 0.7);
@@ -104,12 +106,12 @@
   --explorer-number: rgb(150 150 154);
   --explorer-number-digit: hsl(var(--background));
   /* Dark in both modes: tooltips, consoles */
-  --ink: 240 6% 10%;
+  --ink: 37 13% 23.3%;
   --ink-foreground: 240 5% 96%;
   /* The main action, focus, what is on */
   --primary: 0 0% 95%;
   --primary-foreground: 0 0% 9%;
-  --ring: 212 100% 64%;
+  --ring: 212 100% 68%;
   --control-on: 211 100% 50%;
   /* Status */
   --info: 198 93% 60%;
