@@ -122,7 +122,7 @@ function TocEntry({
           onKeyDown={(event) => onEntryKeyDown(entry, event)}
         >
           <Icon className={cn('h-3.5 w-3.5 shrink-0', iconColor)} />
-          <span className="truncate text-caption font-semibold r text-muted-foreground">
+          <span className="truncate text-caption font-semibold text-muted-foreground">
             {entry.name}
           </span>
         </button>
@@ -398,7 +398,7 @@ function GridView({
             >
               <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
               <Folder className="h-3 w-3 shrink-0 text-tone-blue-vivid" />
-              <span className="truncate text-caption font-semibold r text-muted-foreground">
+              <span className="truncate text-caption font-semibold text-muted-foreground">
                 {entry.name}
               </span>
               <span className="text-micro text-muted-foreground/60">{childCount}</span>
@@ -665,7 +665,7 @@ function NotebookTocBlock({
     <nav className="flex h-full min-h-0 flex-col">
       {showHeader ? (
         <div className="flex shrink-0 items-center gap-1 border-b border-border/50 px-2 py-1.5">
-          <h3 className="flex-1 text-xs font-semibold r text-muted-foreground">
+          <h3 className="flex-1 text-xs font-semibold text-muted-foreground">
             Pages
             <span className="ml-1.5 font-normal normal-case tracking-normal opacity-60">{totalPages}</span>
           </h3>
