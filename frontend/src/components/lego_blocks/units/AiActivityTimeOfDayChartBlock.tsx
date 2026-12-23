@@ -21,7 +21,7 @@ import {
 } from '@/services/lego_blocks/units/projectKindBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { cn } from '@/lib/utils'
-import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { MONTH_SHORT_BLOCK, humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 // The Trend section's default view: one row per day, sessions placed on the
@@ -60,11 +60,10 @@ function fmtHourTick(h: number): string {
 }
 
 /** Row-end totals, rounded so the column reads at a glance: half hours from an
- *  hour up (`8.5h`), five minutes below (`45m`). Exact value is on hover. */
+ *  hour up (`8h 30m`), five minutes below (`45m`). Exact value is on hover. */
 function fmtApproxMin(min: number): string {
   if (min < 60) return `${Math.max(5, Math.round(min / 5) * 5)}m`
-  const half = Math.round(min / 30) / 2
-  return `${Number.isInteger(half) ? half : half.toFixed(1)}h`
+  return humanDurationBlock(Math.round(min / 30) * 30 * 60_000)
 }
 
 function fmtWeekday(day: string): string {

@@ -8,6 +8,7 @@ import { isReadingSource, isManualSource, type ActivityChain } from '@/services/
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { chainCostUsdBlock, chainDurationBlock, chainModelBlock, chainsMarkdownBlock, hasTokenUsageBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import {
@@ -34,7 +35,6 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
-import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
@@ -70,6 +70,8 @@ interface AiActivityDayTableBlockProps {
   stacked?: boolean
   /** Chains to display, in display order. */
   chains: ActivityChain[]
+  /** Still being read, so none yet is not "none". */
+  loading?: boolean
   /** Optional summary line above the table (e.g. "14 sessions · 176 msgs"). */
   summary?: string
   /** When set, rows whose project matches get a tinted background — mirrors the
@@ -118,145 +120,8 @@ function fmtSpan(startIso: string, endIso: string): string {
   return `${a}–${b}`
 }
 
-/**
- * Format a chain's duration as `Nh Mm`, `Nh`, `Mm`, or `<1m`. Single-instant
- * chains render as em-dash since "0m" reads as missing data.
- *
- * **Active duration, not wall clock.** The column used to render
- * `endedIso - startedIso`, which counts every gap between the sittings in a
- * chain: eleven short visits to one book across an afternoon reported 101
- * minutes for 22 minutes of attention. It was also redundant — the TIME column
- * beside it already shows that span, so this cell repeated it instead of
- * saying anything new.
- *
- * The correct number was already computed and carried on the chain. For an AI
- * sitting it is the sum of inter-message gaps clamped to five minutes
- * (`activeDurationOfWindow`); for a reading sitting it is the sum of gaps
- * between presence signals clamped to the same five minutes
- * (`creditReadingAttentionBlock`). Same algorithm, same constant, arrived at
- * independently — so this is not a reading special case, and AI rows were
- * overstated by exactly the same mechanism.
- *
- * Falls back to wall clock when active duration is unknown (0), which is what
- * `sessionActiveDurationMsBlock` does for sources that carry no timing.
- */
-function fmtDuration(startIso: string, endIso: string, activeMs = 0): string {
-  const start = Date.parse(startIso)
-  const end = Date.parse(endIso)
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return '—'
-  return fmtDurationMsBlock(activeMs > 0 ? activeMs : end - start)
-}
-
 function fmtDividerDate(iso: string): string {
   return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-function hasTokenUsage(
-  tokens: ActivityChain['sessions'][number]['tokens'],
-): tokens is NonNullable<ActivityChain['sessions'][number]['tokens']> {
-  if (!tokens) return false
-  return tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation > 0
-}
-
-/**
- * Chain cost at list rates, or null when no session in the chain could be
- * priced. A chain that mixes priced and unpriced sessions returns the priced
- * subtotal — the row is still worth a number — but it is a floor, not a total.
- */
-function estimateChainCostUsd(chain: ActivityChain): number | null {
-  let usd = 0
-  let priced = 0
-  for (const session of chain.sessions) {
-    if (!hasTokenUsage(session.tokens)) continue
-    const cost = estimateSessionCostUsd(session)
-    if (cost === null) continue
-    usd += cost.usd
-    priced += 1
-  }
-  return priced > 0 ? usd : null
-}
-
-function modelSummaryLabel(chain: ActivityChain): string | null {
-  const models = Array.from(
-    new Set(
-      chain.sessions
-        .map(session => session.model)
-        .filter((model): model is string => Boolean(model)),
-    ),
-  )
-  if (models.length === 0) return null
-  if (models.length === 1) return models[0]
-  return `${models.length} models`
-}
-
-/** Escape a value for a single Markdown table cell: collapse newlines and
- *  escape pipes so the topic text can't break the column layout when pasted
- *  into another AI or a test fixture. */
-function mdCell(value: string): string {
-  return value.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim()
-}
-
-/** Serialize the entire drill-down table to a Markdown document so it can be
- *  handed to another AI for analysis or dropped into a test. Includes the
- *  token/cost/model detail that's otherwise hidden until a row is expanded, so
- *  the copied text is the full picture, not just what's on screen. */
-function buildDrillDownMarkdown(
-  title: string,
-  summary: string | undefined,
-  chains: ActivityChain[],
-): string {
-  const lines: string[] = []
-  lines.push(`# ${title}`)
-  if (summary) lines.push('', summary)
-  lines.push('')
-  lines.push(
-    '| Start | End | Duration | Project | Source | Model | Msgs | Sessions | Fresh tokens | Cached tokens | Est. cost | Topic |',
-  )
-  lines.push(
-    '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
-  )
-  let totalFresh = 0
-  let totalCached = 0
-  let totalCost = 0
-  let totalMsgs = 0
-  for (const c of chains) {
-    const tokens = sumTokens(c.sessions.map(s => s.tokens))
-    const hasTokens =
-      tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation > 0
-    const fresh = tokens.input + tokens.output
-    const cached = tokens.cacheRead + tokens.cacheCreation
-    // null = unpriced model, which `formatUsd` renders as "unpriced". It
-    // contributes nothing to the running total rather than counting as $0.
-    const cost = hasTokens ? estimateChainCostUsd(c) : null
-    totalFresh += fresh
-    totalCached += cached
-    totalCost += cost ?? 0
-    totalMsgs += c.msgCount
-    lines.push(
-      `| ${mdCell(clockTimeBlock(c.startedIso))} | ${mdCell(clockTimeBlock(c.endedIso))} | ${mdCell(
-        fmtDuration(c.startedIso, c.endedIso, c.activeDurationMs ?? 0),
-      )} | ${mdCell(c.project)} | ${mdCell(c.source)} | ${mdCell(
-        modelSummaryLabel(c) ?? '—',
-      )} | ${c.msgCount} | ${c.sessions.length} | ${
-        hasTokens ? formatTokens(fresh) : '—'
-      } | ${hasTokens ? formatTokens(cached) : '—'} | ${
-        hasTokens ? formatUsd(cost) : '—'
-      } | ${mdCell(c.topic)} |`,
-    )
-  }
-  lines.push('')
-  lines.push(
-    `**Totals:** ${formatTabCountBlock(chains.length, 'chain')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
-      totalFresh,
-    )} fresh + ${formatTokens(totalCached)} cached tokens · ~${formatUsd(
-      totalCost,
-    )} at list`,
-  )
-  lines.push('')
-  lines.push(
-    `<sub>Cost is a ${COST_BASIS_LABEL}: what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.</sub>`,
-  )
-  return lines.join('\n')
 }
 
 /** A chain's session name and (agents only) parent, from its first session
@@ -275,6 +140,7 @@ export default function AiActivityDayTableBlock({
   heading,
   stacked = false,
   chains,
+  loading = false,
   summary,
   highlightProject = null,
   anchorDateIso = null,
@@ -357,7 +223,7 @@ export default function AiActivityDayTableBlock({
       let chainHasTokens = false
       for (const s of c.sessions) {
         const t = s.tokens
-        if (!hasTokenUsage(t)) continue
+        if (!hasTokenUsageBlock(t)) continue
         chainHasTokens = true
         const cost = estimateSessionCostUsd(s)
         if (cost === null) unpricedSessions += 1
@@ -387,7 +253,7 @@ export default function AiActivityDayTableBlock({
    *  hidden token/cost columns the full table carries. */
   const copyRowsAsMarkdown = async (rows: ActivityChain[]) => {
     try {
-      const md = buildDrillDownMarkdown(title, summary, rows)
+      const md = chainsMarkdownBlock(title, summary, rows)
       await navigator.clipboard.writeText(md)
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
@@ -458,7 +324,7 @@ export default function AiActivityDayTableBlock({
       </div>
       {sorted.length === 0 ? (
         <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-xs text-muted-foreground">
-          <div className="px-3 py-4">No sessions on this day.</div>
+          <div className="px-3 py-4">{loading ? 'Loading sessions…' : 'No sessions on this day.'}</div>
           {logSessionButton && <div className="border-t border-border/30">{logSessionButton}</div>}
         </div>
       ) : (
@@ -487,7 +353,7 @@ export default function AiActivityDayTableBlock({
               <col style={{ width: '170px' }} />
               <col style={{ width: '90px' }} />
               <col style={{ width: '130px' }} />
-              <col style={{ width: '54px' }} />
+              <col style={{ width: '88px' }} />
               <col />
             </colgroup>
             )}
@@ -515,8 +381,8 @@ export default function AiActivityDayTableBlock({
                   const chainTokens = sumTokens(c.sessions.map(s => s.tokens))
                   const hasTokens =
                     chainTokens.input + chainTokens.output + chainTokens.cacheRead + chainTokens.cacheCreation > 0
-                  const costUsd = hasTokens ? estimateChainCostUsd(c) : 0
-                  const modelLabel = modelSummaryLabel(c)
+                  const costUsd = hasTokens ? chainCostUsdBlock(c) : 0
+                  const modelLabel = chainModelBlock(c)
                   // Null when no session in the chain was measured — a sitting
                   // from before the capture existed shows nothing, not 0%.
                   const limitShare = sumLimitSharesBlock(
@@ -604,7 +470,7 @@ export default function AiActivityDayTableBlock({
                           : 'px-3 py-1.5 text-foreground/70',
                       )}
                     >
-                      {fmtDuration(c.startedIso, c.endedIso, c.activeDurationMs ?? 0)}
+                      {chainDurationBlock(c.startedIso, c.endedIso, c.activeDurationMs ?? 0)}
                     </td>
                     <td
                       className={

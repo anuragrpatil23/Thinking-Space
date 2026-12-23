@@ -699,7 +699,7 @@ export default function RssFeedPanelBlock({
           onOpen={handleItemClick}
           presetTags={presetTags}
           onRefresh={refresh}
-          refreshing={refreshing}
+          refreshing={refreshing} loading={loadingFeedIds.size > 0}
           removal={deleteMode ? { picks: pendingDeleteIds, onToggle: (item) => togglePick(item.id), onConfirm: confirmRemoval, onCancel: removal.end } : null}
           onOpenDigest={onOpenDigest}
         />
