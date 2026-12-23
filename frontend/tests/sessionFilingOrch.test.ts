@@ -193,6 +193,18 @@ describe('filing by itself', () => {
     expect(line('a')!.head).toBe('HBM is the thesis.')
   })
 
+  it('files an agreed backfill at the very sitting, and only where the session never spoke for itself', async () => {
+    for (const key of ['a', 'b']) seedRecord('F9', makeRecord({ key, uuid: key }))
+    sitting(S, 10); sitting(`${S}::two`, 12); sitting(`${S}::three`, 14)
+    const old = (sessionId: string, day: number) => claim('a', '2026-12-20T09:00:00Z', { sessionId, proposedBy: 'backfill', since: `2026-12-${day}T11:00:00Z`, until: `2026-12-${day}T11:00:00Z` })
+    await old(S, 10); await old(`${S}::two`, 12)
+    await fileClaimsOrch('F9')
+    expect([on(S), on(`${S}::two`), on(`${S}::three`)]).toEqual([['a'], ['a'], []])
+    await claim('b', '2026-12-12T11:00:00Z')
+    await fileClaimsOrch('F9')
+    expect([on(S), on(`${S}::two`), on(`${S}::three`)]).toEqual([['b'], ['b'], []])
+  })
+
   it('never touches what the person decided, files no guess, and leaves an unknown line alone', async () => {
     seedRecord('F9', makeRecord({ key: 'a' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
     sitting(S, 10)
@@ -206,6 +218,10 @@ describe('filing by itself', () => {
     expect(on(S)).toEqual([])
     expect(await listFiledLatelyOrch('F9')).toEqual([])
     await undo()
+    expect(on(S)).toEqual(['a'])
+    // A record made anew without it gets the person's choice back.
+    sitting(S, 10)
+    await fileClaimsOrch('F9')
     expect(on(S)).toEqual(['a'])
     // Filed by hand, with nothing in the log.
     sitting('hand', 11, { undertaking: ['b'] })

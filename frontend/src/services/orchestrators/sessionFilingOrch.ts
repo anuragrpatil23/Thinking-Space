@@ -37,12 +37,13 @@ export function fileClaimsOrch(projectId: string): Promise<Array<{ sessionId: st
 async function fileNow(projectId: string): Promise<Array<{ sessionId: string; keys: string[] }>> {
   const { proposals } = await readProposalsBlock(projectId)
   const claims = proposals.filter(claim => SELF_FILERS_BLOCK.has(claim.proposedBy) && claim.target.kind !== 'new')
-  if (claims.length === 0) return []
+  const verdicts = (await readAllVerdictsBlock()).verdicts.filter(verdict => verdict.projectId === projectId)
+  if (claims.length === 0 && verdicts.length === 0) return []
   const files = await listUndertakingFilesBlock(projectId)
   const plan = planFilingBlock({
     sittings: await listProjectSessionDigestsBlock(projectId),
     claims,
-    verdicts: (await readAllVerdictsBlock()).verdicts.filter(verdict => verdict.projectId === projectId),
+    verdicts,
     resolve: lineResolverBlock(files),
   })
   if (plan.length === 0) return []

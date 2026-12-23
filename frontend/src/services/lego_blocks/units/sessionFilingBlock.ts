@@ -12,8 +12,11 @@ import { sessionRootBlock } from '@/services/lego_blocks/units/assignmentSweepBl
 import type { AssignmentProposalBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
 
-/** Who may file without being asked: a session about itself, and a result posted in Threads about the sessions that worked on it. A guess from outside is only a suggestion. */
-export const SELF_FILERS_BLOCK: ReadonlySet<string> = new Set(['in-session', 'threads'])
+/** A list of old sessions and their lines that the person read and agreed to, for the time before sessions filed themselves. */
+export const BACKFILL_BLOCK = 'backfill'
+
+/** Who may file without being asked: a session about itself, a result posted in Threads about the sessions that worked on it, and an agreed backfill. A guess from outside is only a suggestion. */
+export const SELF_FILERS_BLOCK: ReadonlySet<string> = new Set(['in-session', 'threads', BACKFILL_BLOCK])
 
 export interface SittingBlock {
   sessionId: string
@@ -46,13 +49,16 @@ function answersOf(claims: AssignmentProposalBlock[]): AssignmentProposalBlock[]
  * answers under one id. An answer is about the sitting it was given in, where
  * the last one given counts; a sitting without one goes with the next answer,
  * which looks back. A claim with a span is about the sittings inside that span.
+ * A backfill only fills: where a session spoke for itself, that counts alone.
  */
 function claimsFor(sitting: SittingBlock, next: SittingBlock | undefined, claims: AssignmentProposalBlock[]): AssignmentProposalBlock[] {
   const [from, to] = [timeOf(sitting.startedIso), timeOf(sitting.endedIso)]
   const spans = claims.filter(({ since, until }) => since !== undefined && timeOf(since) <= to && (until === undefined || timeOf(until) >= from))
   const answers = answersOf(claims.filter(({ since }) => since === undefined)).filter(([first]) => timeOf(first.proposedAt) >= from)
   const within = answers.filter(([first]) => !next || timeOf(first.proposedAt) < timeOf(next.startedIso))
-  return [...within[within.length - 1] ?? answers[0] ?? [], ...spans]
+  const all = [...within[within.length - 1] ?? answers[0] ?? [], ...spans]
+  const own = all.filter(({ proposedBy }) => proposedBy !== BACKFILL_BLOCK)
+  return own.length > 0 ? own : all
 }
 
 /**
@@ -60,7 +66,8 @@ function claimsFor(sitting: SittingBlock, next: SittingBlock | undefined, claims
  *
  * `resolve` gives the line a key leads to now (a merged one leads to another),
  * or null for none. Whatever the person decided about a sitting stands, a
- * removal too: nothing here touches it again.
+ * removal too: nothing here touches it again. Only a record that lost what the
+ * person put on it (40 did, when sessions got new ids) gets it back.
  */
 export function planFilingBlock({ sittings, claims, verdicts, resolve }: {
   sittings: SittingBlock[]
@@ -73,12 +80,15 @@ export function planFilingBlock({ sittings, claims, verdicts, resolve }: {
     if (!SELF_FILERS_BLOCK.has(claim.proposedBy) || claim.target.kind === 'new') continue
     said.set(claim.sessionId, [...said.get(claim.sessionId) ?? [], claim])
   }
-  if (said.size === 0) return []
 
-  const byPerson = new Set<string>()
+  /** The last thing the person decided about a sitting: when, and the line, if one. */
+  const byPerson = new Map<string, { at: string; key: string | null }>()
   const byItself = new Map<string, Set<string>>()
-  for (const { sessionId, decidedBy, correctedTo } of verdicts) {
-    if (decidedBy === 'queue') byPerson.add(sessionId)
+  for (const { sessionId, decidedBy, correctedTo, at } of verdicts) {
+    if (decidedBy === 'queue') {
+      const last = byPerson.get(sessionId)
+      if (!last || at >= last.at) byPerson.set(sessionId, { at, key: correctedTo?.kind === 'existing' ? resolve(correctedTo.key) : null })
+    }
     else if (correctedTo?.kind === 'existing') byItself.set(sessionId, (byItself.get(sessionId) ?? new Set()).add(resolve(correctedTo.key) ?? correctedTo.key))
   }
 
@@ -93,8 +103,12 @@ export function planFilingBlock({ sittings, claims, verdicts, resolve }: {
     const about = said.get(root) ?? []
     own.sort((a, b) => timeOf(a.startedIso) - timeOf(b.startedIso))
     own.forEach((sitting, index) => {
-      if (byPerson.has(sitting.sessionId)) return
       const now = sitting.undertaking.filter(key => key.trim())
+      const decided = byPerson.get(sitting.sessionId)
+      if (decided) {
+        if (now.length === 0 && decided.key) plan.push({ sessionId: sitting.sessionId, undertaking: [decided.key], added: [] })
+        return
+      }
       // Filed before anything was logged, or by hand: not this one's to change.
       if (now.some(key => !byItself.get(sitting.sessionId)?.has(resolve(key) ?? key))) return
       const exact = sitting.sessionId === root ? [] : said.get(sitting.sessionId) ?? []

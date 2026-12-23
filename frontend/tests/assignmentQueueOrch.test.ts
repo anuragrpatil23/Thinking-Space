@@ -100,7 +100,6 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 
 const {
   createUndertakingOrch,
-  detachSessionOrch,
   disposeSessionsOrch,
   ensureBucketUndertakingOrch,
   getAssignmentCalibrationOrch,
@@ -657,21 +656,6 @@ describe('ensureBucketUndertakingOrch', () => {
     const again = await ensureBucketUndertakingOrch('F9')
     expect(again.key).toBe(created.key)
     expect(listRecords('F9').filter(r => r.bucket)).toHaveLength(1)
-  })
-})
-
-describe('detachSessionOrch', () => {
-  it('puts a chain back in the queue rather than losing it', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1', undertaking: ['f9-und-micron'] }))
-    await detachSessionOrch('F9', 'c-1', 'f9-und-micron')
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual([])
-    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(1)
-  })
-
-  it('is a no-op when the chain was never stamped with that key', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    expect(await detachSessionOrch('F9', 'c-1', 'f9-und-micron')).toBeNull()
   })
 })
 

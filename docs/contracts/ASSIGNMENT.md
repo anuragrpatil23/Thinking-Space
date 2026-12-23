@@ -13,7 +13,8 @@ Why it changed: the queue waited for a person who did not come. Of 297 verdicts 
 How it holds together (`sessionFilingBlock.ts`, `sessionFilingOrch.ts`, `assignmentRecordOrch.ts`):
 
 - **The claim is written first, and filed whenever the record is there.** A sitting's record is mostly written after the session has answered, often on another device. So filing is worked out again from the claim log on every look, and writes nothing when nothing changed.
-- **Only a session about itself, or a result in Threads, files by itself** (`SELF_FILERS_BLOCK`). A sweep's guess from a transcript stays a suggestion.
+- **Only a session about itself, or a result in Threads, files by itself** (`SELF_FILERS_BLOCK`). A sweep's guess from a transcript stays a suggestion. The one other author is `backfill`: old sessions and their lines, as a list the person read and agreed to. It only fills; what a session said of itself counts alone.
+- **The log is where a person's choice is kept; the record only shows it.** (Learned 2026-12-23.) Forty sessions had lost the line the person gave them when sessions got new ids in August. Filing puts such a choice back when the record has none.
 - **An answer is about the sitting it was given in.** A session can go on for weeks under one id; a sitting without an answer goes with the next one. A topic's claim has the span each session was on it.
 - **What the person decided about a sitting stands**, a removal too: once there is a `queue` verdict on it, nothing files it again. A sitting that carries a line no log explains was filed by hand and is left alone.
 - **Having to fix something is the exception** (the owner, 2026-12-23: "the need for fixes should be very minimal"). So what a person would have to clean up is refused at the door: a title close to a line that is there is not added unless `--why` names that line and says what sets the new one apart, and the same title given twice is one line.

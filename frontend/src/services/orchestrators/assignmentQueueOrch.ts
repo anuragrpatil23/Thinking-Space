@@ -675,25 +675,6 @@ function targetsMatchBlock(a: ProposalTargetBlock, b: ProposalTargetBlock): bool
   return a.kind === 'bucket' && b.kind === 'bucket'
 }
 
-/** Remove a session from an undertaking — the other half of the two-primitive
- *  correction surface, and the undo for every auto-applied stamp. Leaves the
- *  session undisposed, which puts it back in the queue rather than losing it. */
-export async function detachSessionOrch(
-  projectId: string,
-  sessionId: string,
-  undertakingKey: string,
-): Promise<{ sessionId: string } | null> {
-  const digests = await listProjectSessionDigestsBlock(projectId)
-  const digest = digests.find(entry => entry.sessionId === sessionId)
-  if (!digest || !digest.undertaking.includes(undertakingKey)) return null
-  const patched = await patchSessionUndertakingBlock(
-    projectId,
-    sessionId,
-    digest.undertaking.filter(key => key !== undertakingKey),
-  )
-  return patched ? { sessionId: patched.sessionId } : null
-}
-
 /** How each confidence band has done so far, from human verdicts only. The
  *  input to any decision about letting a band auto-apply — and the reason the
  *  log had to exist before the first disposition rather than after the first
