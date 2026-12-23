@@ -8,7 +8,8 @@ interface Listing { folders: string[]; loaded: boolean; error: string | null }
  * lives: the folders down to it open, and its row comes into view.
  *
  * What was picked in the explorer itself is on screen already and moves nothing,
- * so a folder closed around the open note stays closed. The way down is walked
+ * so a folder closed around the open note stays closed, also when it is closed
+ * while the way down is still loading. The way down is walked
  * one listing at a time, and a folder that is not there is never opened: the
  * explorer would ask for it again and again.
  */
@@ -24,11 +25,14 @@ export function useRevealOpenedFileBlock({ openedPath, selectedFilePath, onOpene
   treeRef: RefObject<HTMLElement | null>
 }) {
   const [revealing, setRevealing] = useState<string | null>(null)
+  // Folders on the way that were seen open: one of them closed again was closed by the person.
+  const seenOpen = useRef(new Set<string>())
   const latest = useRef({ selectedFilePath, onOpened })
   latest.current = { selectedFilePath, onOpened }
 
   useEffect(() => {
     if (!openedPath) return
+    seenOpen.current.clear()
     setRevealing(openedPath === latest.current.selectedFilePath ? null : openedPath)
     latest.current.onOpened(openedPath)
   }, [openedPath])
@@ -52,6 +56,11 @@ export function useRevealOpenedFileBlock({ openedPath, selectedFilePath, onOpene
       onTheWay.push(parent ? `${parent}/${name}` : name)
     }
     const closed = onTheWay.filter(path => !expandedPaths.includes(path))
+    if (closed.some(path => seenOpen.current.has(path))) {
+      setRevealing(null)
+      return
+    }
+    for (const path of onTheWay) if (expandedPaths.includes(path)) seenOpen.current.add(path)
     if (closed.length > 0) {
       setExpandedPaths(paths => [...new Set([...paths, ...closed])])
       return
