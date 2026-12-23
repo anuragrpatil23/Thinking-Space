@@ -50,7 +50,7 @@ describe('waiting, and how it ends', () => {
   it('shows nothing at once, so a quick load does not flash', () => {
     for (const state of [<LoadingStateBlock />, <LoadingStateBlock shape="text" />, <LoadingStateBlock shape="pane" />, <StateLineBlock kind="waiting">Reading…</StateLineBlock>]) {
       const { container, unmount } = render(state)
-      expect(container.querySelector('.ltm-waiting-soon')).toBeTruthy()
+      expect(container.querySelector('.ltm-waiting-soon, .ltm-waiting-gap')).toBeTruthy()
       unmount()
     }
   })

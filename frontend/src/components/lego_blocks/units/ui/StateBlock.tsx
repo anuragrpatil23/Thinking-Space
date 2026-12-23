@@ -64,6 +64,9 @@ export function EmptyStateBlock({
   )
 }
 
+/** Mixed from the words' colour, so it is seen on a white card and on the grey page alike. */
+const SHAPE = 'rounded-full bg-foreground/[0.07]'
+
 /** As wide as the lines of a paragraph, always the same: a random width would jump at every redraw. */
 const TEXT_WIDTHS = ['92%', '98%', '86%', '95%', '61%', '0%', '94%', '89%', '97%', '72%']
 
@@ -87,6 +90,8 @@ export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 
       {label && <p className="mt-2 text-body text-muted-foreground">{label}</p>}
     </>
   )
+  // Room for Clawd and his words.
+  const long = rows >= (shape === 'text' ? 5 : 4)
   if (shape === 'pane') {
     return (
       <div role="status" aria-label={label ?? 'Loading'} className="ltm-waiting-soon flex h-full min-h-[160px] flex-1 flex-col items-center justify-center px-6 text-center">
@@ -96,18 +101,18 @@ export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 
   }
   return (
     <div role="status" aria-label={label ?? 'Loading'} className={cn('relative overflow-hidden', shape === 'rows' && !bare && WORKSPACE_PANEL_CLASS_BLOCK)}>
-      <div className={cn('ltm-waiting-soon', shape === 'rows' ? 'divide-y divide-border/60' : 'space-y-3')}>
+      <div className={cn(long ? 'ltm-waiting-gap' : 'ltm-waiting-soon', shape === 'rows' ? 'divide-y divide-border/60' : 'space-y-3')}>
         {Array.from({ length: rows }, (_, index) => shape === 'text' ? (
-          <div key={index} className="h-3.5 rounded-full bg-muted" style={{ width: TEXT_WIDTHS[index % TEXT_WIDTHS.length] }} />
+          <div key={index} className={cn('h-3.5', SHAPE)} style={{ width: TEXT_WIDTHS[index % TEXT_WIDTHS.length] }} />
         ) : (
           <div key={index} className="flex items-center gap-3 px-3.5 py-3">
-            <div className="h-3 rounded-full bg-muted" style={{ width: `${38 - (index % 3) * 9}%` }} />
-            <div className="ml-auto h-3 w-12 rounded-full bg-muted" />
+            <div className={cn('h-3', SHAPE)} style={{ width: `${38 - (index % 3) * 9}%` }} />
+            <div className={cn('ml-auto h-3 w-12', SHAPE)} />
           </div>
         ))}
       </div>
-      {rows >= 4
-        ? <div className="ltm-waiting absolute inset-0 flex items-center justify-center"><div className={cn('flex flex-col items-center px-14 py-2', shape === 'rows' ? 'bg-card' : 'bg-background')}>{clawd}</div></div>
+      {long
+        ? <div className="ltm-waiting absolute inset-0 flex flex-col items-center justify-center">{clawd}</div>
         : label && <span className="sr-only">{label}</span>}
     </div>
   )
@@ -335,7 +340,7 @@ export function ProgressBarBlock({
         aria-valuemax={100}
         aria-valuenow={known ? Math.round(clamped * 100) : undefined}
         aria-valuetext={typeof detail === 'string' ? detail : undefined}
-        className={cn('overflow-hidden bg-muted', thin ? 'h-0.5' : 'h-1.5 rounded-full')}
+        className={cn('overflow-hidden bg-foreground/10', thin ? 'h-0.5' : 'h-1.5 rounded-full')}
       >
         {/* Slid in, not widened: that needs no layout. */}
         <div className={cn('h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none', !thin && 'rounded-full', fill)} style={{ transform: `translateX(${clamped * 100 - 100}%)` }} />
