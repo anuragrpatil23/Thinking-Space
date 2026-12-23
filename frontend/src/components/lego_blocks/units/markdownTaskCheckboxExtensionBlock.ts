@@ -1,3 +1,4 @@
+import { syntaxTree } from '@codemirror/language'
 import { RangeSetBuilder, type Extension } from '@codemirror/state'
 import {
   Decoration,
@@ -7,6 +8,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view'
+import { isInMarkdownCodeBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 
 // Live-preview phase 3: rendered elements that are also controls.
 // - `- [ ]` / `- [x]` task markers render as real checkboxes; clicking one
@@ -107,7 +109,7 @@ export function createMarkdownTaskCheckboxExtensionBlock(
       }
 
       update(update: ViewUpdate) {
-        if (update.docChanged || update.viewportChanged || update.selectionSet) {
+        if (update.docChanged || update.viewportChanged || update.selectionSet || syntaxTree(update.startState) !== syntaxTree(update.state)) {
           this.decorations = this.build(update.view)
         }
       }
@@ -129,9 +131,10 @@ export function createMarkdownTaskCheckboxExtensionBlock(
             const line = view.state.doc.lineAt(position)
             position = line.to + 1
             if (cursorLines.has(line.number)) continue
+            const start = line.from + line.text.search(/\S|$/)
 
             const taskMatch = TASK_MARKER_RE_BLOCK.exec(line.text)
-            if (taskMatch) {
+            if (taskMatch && !isInMarkdownCodeBlock(view.state, start, 1)) {
               const checked = taskMatch[2].toLowerCase() === 'x'
               const bracketStart = line.from + taskMatch[0].lastIndexOf(`[${taskMatch[2]}]`)
               const bracketEnd = bracketStart + 3
@@ -148,7 +151,7 @@ export function createMarkdownTaskCheckboxExtensionBlock(
               continue
             }
 
-            if (line.text.length > 0 && HORIZONTAL_RULE_RE_BLOCK.test(line.text)) {
+            if (line.text.length > 0 && HORIZONTAL_RULE_RE_BLOCK.test(line.text) && !isInMarkdownCodeBlock(view.state, start, 1)) {
               builder.add(
                 line.from,
                 line.to,

@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language'
-import { RangeSetBuilder, type Extension } from '@codemirror/state'
+import type { SyntaxNode } from '@lezer/common'
+import type { EditorState, Extension } from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -76,6 +77,14 @@ export const markdownSyntaxHidingThemeBlock: Extension = EditorView.baseTheme({
  *  - `'dim'`  — markers stay visible at reduced opacity (iA Writer). */
 export type SyntaxMarkerModeBlock = 'hide' | 'dim'
 
+/** Markdown's grammar calls any `[words]` a link, also `array[0]` and `[x]`. Without an address
+ *  nor `[[ ]]` around it, it is read as it stands, brackets and all. */
+function isShownAsLinkBlock(state: EditorState, link: SyntaxNode): boolean {
+  if (link.name !== 'Link') return true
+  return link.getChild('URL') !== null || link.getChild('LinkLabel') !== null
+    || (state.sliceDoc(Math.max(0, link.from - 1), link.from) === '[' && state.sliceDoc(link.to, link.to + 1) === ']')
+}
+
 interface SyntaxHidingOptionsBlock {
   isEnabled: () => boolean
   /** Read per decoration pass so a profile switch applies without a remount.
@@ -95,7 +104,8 @@ export function createMarkdownSyntaxHidingExtensionBlock(
       }
 
       update(update: ViewUpdate) {
-        if (update.docChanged || update.viewportChanged || update.selectionSet) {
+        // A long note is parsed in steps: the marks of a part come when its parse does
+        if (update.docChanged || update.viewportChanged || update.selectionSet || syntaxTree(update.startState) !== syntaxTree(update.state)) {
           this.decorations = this.build(update.view)
         }
       }
@@ -160,6 +170,7 @@ export function createMarkdownSyntaxHidingExtensionBlock(
                   return
                 case 'Link': {
                   // Style the visible text; URL + brackets hide via marks below.
+                  if (!isShownAsLinkBlock(view.state, node.node)) return
                   marks.push({ from: node.from, to: node.to, deco: linkTextMarkBlock })
                   return
                 }
@@ -186,12 +197,16 @@ export function createMarkdownSyntaxHidingExtensionBlock(
                   return
                 }
                 case 'LinkMark': {
-                  if (skipMarker(node.from)) return
+                  const parent = node.node.parent
+                  if (skipMarker(node.from) || !parent || parent.name === 'LinkReference' || !isShownAsLinkBlock(view.state, parent)) return
                   marks.push({ from: node.from, to: node.to, deco: markerDecoBlock })
                   return
                 }
+                case 'LinkTitle':
                 case 'URL': {
-                  if (skipMarker(node.from)) return
+                  // An address is hidden behind a link's words; in `<https://…>` and `[1]: https://…` it is the words
+                  const parent = node.node.parent?.name
+                  if (skipMarker(node.from) || (parent !== 'Link' && parent !== 'Image')) return
                   if (dimMarkers) {
                     // iA shows the whole `[text](url)`; dim the URL in place
                     // rather than padding out to swallow the parens.
@@ -203,7 +218,7 @@ export function createMarkdownSyntaxHidingExtensionBlock(
                   // an immediately-surrounding ( ) pair when present.
                   let hideFrom = node.from
                   let hideTo = node.to
-                  if (view.state.doc.sliceString(node.from - 1, node.from) === '(') hideFrom -= 1
+                  if (/[( ]/.test(view.state.doc.sliceString(node.from - 1, node.from))) hideFrom -= 1
                   if (view.state.doc.sliceString(node.to, node.to + 1) === ')') hideTo += 1
                   marks.push({ from: hideFrom, to: hideTo, deco: hiddenMarkDecorationBlock })
                   return
@@ -215,22 +230,11 @@ export function createMarkdownSyntaxHidingExtensionBlock(
           })
         }
 
-        // Line and range decorations feed one builder, which requires sorted
-        // input — merge and sort (line decos are zero-length, so from-ties
-        // order them ahead of marks at the same position).
         const combined: Array<{ from: number; to: number; deco: Decoration }> = [
           ...lineDecos.map((entry) => ({ from: entry.at, to: entry.at, deco: Decoration.line({ class: entry.cls }) })),
           ...marks,
-        ].sort((a, b) => a.from - b.from || a.to - b.to)
-        const finalBuilder = new RangeSetBuilder<Decoration>()
-        for (const entry of combined) {
-          try {
-            finalBuilder.add(entry.from, entry.to, entry.deco)
-          } catch {
-            // Overlapping ranges from odd nesting — skip rather than throw.
-          }
-        }
-        return finalBuilder.finish()
+        ]
+        return Decoration.set(combined.map(entry => entry.deco.range(entry.from, entry.to)), true)
       }
     },
     { decorations: (instance) => instance.decorations },

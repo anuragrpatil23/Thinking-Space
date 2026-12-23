@@ -1,3 +1,4 @@
+import { isInMarkdownCodeBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { RangeSetBuilder } from '@codemirror/state'
 import {
   Decoration,
@@ -304,7 +305,7 @@ export function createMarkdownInlineImageExtensionBlock(
               matches.sort((a, b) => a.start - b.start)
               let lastEnd = -1
               for (const match of matches) {
-                if (match.start < lastEnd) continue
+                if (match.start < lastEnd || isInMarkdownCodeBlock(view.state, line.from + match.start, 1)) continue
                 lastEnd = match.end
                 const cacheKey = `${notePath}::${match.target}`
                 builder.add(

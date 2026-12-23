@@ -1,6 +1,8 @@
 import type { Extension } from '@codemirror/state'
 import type { Language } from '@codemirror/language'
-import { markdown } from '@codemirror/lang-markdown'
+import { insertNewlineContinueMarkupCommand, markdown } from '@codemirror/lang-markdown'
+import { Prec } from '@codemirror/state'
+import { keymap } from '@codemirror/view'
 import {
   javascript,
   javascriptLanguage,
@@ -73,10 +75,14 @@ export interface EditorLanguageBlock {
   extension: Extension
 }
 
+/** Enter on an empty item leaves the list. The package's own Enter does so from the third item on,
+ *  and on the second one puts a blank line in the list instead. */
+const CONTINUE_LIST_BLOCK = Prec.high(keymap.of([{ key: 'Enter', run: insertNewlineContinueMarkupCommand({ nonTightLists: false }) }]))
+
 function grammarForBlock(id: string, ext: string): Extension {
   switch (id) {
     case 'markdown':
-      return markdown({ codeLanguages: resolveFencedCodeLanguageBlock })
+      return [CONTINUE_LIST_BLOCK, markdown({ codeLanguages: resolveFencedCodeLanguageBlock })]
     case 'javascript':
       return javascript({ jsx: ext === 'jsx' })
     case 'typescript':

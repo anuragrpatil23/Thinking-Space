@@ -9,8 +9,13 @@ export interface EditorLinkHitBlock {
 }
 
 const WIKILINK_RE_BLOCK = /(?<!!)\[\[([^\]\n]+?)\]\]/g
-const MARKDOWN_LINK_RE_BLOCK = /\[([^\]\n]*)\]\(([^)\n]+?)\)/g
-const BARE_URL_RE_BLOCK = /https?:\/\/[^\s)\]]+/g
+const MARKDOWN_LINK_RE_BLOCK = /\[([^\]\n]*)\]\(((?:[^()\n]|\([^()\n]*\))+)\)/g
+const BARE_URL_RE_BLOCK = /https?:\/\/(?:[^\s()\]]|\([^\s()]*\))+/g
+
+/** A `%` that is just a percent sign stays one. */
+function decodedBlock(url: string): string {
+  try { return decodeURIComponent(url) } catch { return url }
+}
 
 export function findEditorLinkAtColumnBlock(lineText: string, column: number): EditorLinkHitBlock | null {
   WIKILINK_RE_BLOCK.lastIndex = 0
@@ -24,11 +29,12 @@ export function findEditorLinkAtColumnBlock(lineText: string, column: number): E
   MARKDOWN_LINK_RE_BLOCK.lastIndex = 0
   for (let m = MARKDOWN_LINK_RE_BLOCK.exec(lineText); m; m = MARKDOWN_LINK_RE_BLOCK.exec(lineText)) {
     if (column >= m.index && column <= m.index + m[0].length) {
-      const url = (m[2] ?? '').trim()
+      // `<a b.md>` and a title after the address are Markdown's, not the address
+      const url = (m[2] ?? '').trim().replace(/\s+("[^"]*"|'[^']*')$/, '').replace(/^<(.*)>$/, '$1')
       if (/^https?:\/\//i.test(url)) return { kind: 'external', target: url }
       if (url.startsWith('#') || url.startsWith('data:')) return null
       // Vault-relative markdown link — treat like a wikilink target.
-      return { kind: 'wikilink', target: decodeURIComponent(url) }
+      return { kind: 'wikilink', target: decodedBlock(url) }
     }
   }
 

@@ -102,7 +102,8 @@ export function prefixSelectionLinesBlock(
   end: number,
   formatter: (line: string, index: number) => string,
 ): EditorTextPatchBlock {
-  const lineStart = source.lastIndexOf('\n', Math.max(0, start - 1)) + 1
+  // At 0 there is no line before; asking lastIndexOf for one there finds an empty first line's own end
+  const lineStart = start === 0 ? 0 : source.lastIndexOf('\n', start - 1) + 1
   const lineEndRaw = source.indexOf('\n', end)
   const lineEnd = lineEndRaw === -1 ? source.length : lineEndRaw
   const lines = source.slice(lineStart, lineEnd).split('\n')
