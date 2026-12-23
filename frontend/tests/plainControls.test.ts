@@ -76,6 +76,12 @@ describe('plain fields', () => {
     expect(plain, 'Use InputBlock, TextAreaBlock, NativeSelectBlock or PasswordInputBlock from the kit (units/ui/ControlsBlock.tsx), or a FieldsBlock field').toEqual([])
   })
 
+  it('has one <select>, the one whose list the app draws', () => {
+    // A second opens the system's see-through menu (NativeSelectBlock keeps it from opening)
+    const selects = tsxFiles('src').flatMap(plainControls).filter(found => found.includes('<select'))
+    expect(selects.map(found => found.split(':')[0]), 'Use NativeSelectBlock').toEqual([`${SHARED}ControlsBlock.tsx`])
+  })
+
   it('names no file in the moving list that has none left, or that is gone', () => {
     const stale = Object.keys(MOVING)
       .filter(rel => !rel.startsWith(PRIVATE) || existsSync(join(ROOT, PRIVATE)))

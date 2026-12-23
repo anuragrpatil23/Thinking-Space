@@ -39,6 +39,14 @@ export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorB
 
 const isSeparatorBlock = (entry?: ContextMenuEntryBlock) => Boolean(entry && 'kind' in entry && entry.kind === 'separator')
 
+/** A menu's row, for the other list that opens like one (SelectMenuBlock). */
+export const MENU_ROW_CLASS_BLOCK = 'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-xs leading-4 select-none outline-none'
+
+/** The tick before the chosen one, in a column every row keeps. */
+export function MenuTickBlock({ on }: { on?: boolean }) {
+  return <span aria-hidden className="mr-1.5 w-3 shrink-0 text-center">{on ? '✓' : ''}</span>
+}
+
 interface ContextMenuBlockProps {
   entries: ContextMenuEntryBlock[]
   /** Where the right-click was, or the button it drops from (its ref). */
@@ -127,7 +135,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
             key={item.key}
             type="button"
             className={cn(
-              'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-xs leading-4 select-none outline-none',
+              MENU_ROW_CLASS_BLOCK,
               off && 'cursor-not-allowed opacity-40',
               !off && !item.destructive && 'text-foreground',
               !off && item.destructive && 'text-destructive',
@@ -140,9 +148,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
             role="menuitem"
             data-checked={item.checked || undefined}
           >
-            {hasChecks && (
-              <span className="mr-1.5 w-3 shrink-0 text-center">{item.checked ? '✓' : ''}</span>
-            )}
+            {hasChecks && <MenuTickBlock on={item.checked} />}
             {hasLeads && <span className="mr-2.5 w-5 shrink-0 text-right tabular-nums text-foreground/75">{item.lead}</span>}
             <span className={cn('min-w-0 truncate', item.checked && item.detail && 'font-medium')}>{item.label}</span>
             {item.detail && <span className="ml-auto shrink-0 pl-6 tabular-nums text-foreground/75">{item.detail}</span>}
