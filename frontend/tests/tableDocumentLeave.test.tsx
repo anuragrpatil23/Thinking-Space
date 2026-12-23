@@ -59,9 +59,8 @@ it('is saved by the close button', async () => {
   const onClose = vi.fn()
   await open(onClose)
   act(() => { fireEvent.click(screen.getByTitle('Close')) })
-  await settle()
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(vault.files.get(PATH)).toContain('typed')
-  expect(onClose).toHaveBeenCalled()
 })
 
 it('stays open when it cannot be saved', async () => {
@@ -69,22 +68,20 @@ it('stays open when it cannot be saved', async () => {
   await open(onClose)
   vault.fs.write = async () => { throw new Error('disk full') }
   act(() => { fireEvent.click(screen.getByTitle('Close')) })
+  await waitFor(() => screen.getByText('disk full'))
   await settle()
   expect(onClose).not.toHaveBeenCalled()
-  screen.getByText('disk full')
 })
 
 it('is saved when another page takes its place', async () => {
   const view = await open()
   view.unmount()
-  await settle()
-  expect(vault.files.get(PATH)).toContain('typed')
+  await waitFor(() => expect(vault.files.get(PATH)).toContain('typed'))
 })
 
 it('is taken along by a rename', async () => {
   await open()
   act(() => { fireEvent.click(screen.getByTitle('Rename file')) })
   act(() => { fireEvent.click(screen.getByText('name it b.csv')) })
-  await settle()
-  expect(vault.files.get('tables/b.csv')).toContain('typed')
+  await waitFor(() => expect(vault.files.get('tables/b.csv')).toContain('typed'))
 })

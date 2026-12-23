@@ -27,6 +27,12 @@ and test count, and the end of any part that failed. About 22 s on an 18-core Ma
 the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
 time either way. What it buys is every failure in one run.
 
+**A test must pass on a busy Mac.** Other checks often run beside yours, and then everything takes ten times as long.
+- Wait for the thing itself with `untilBlock` (`frontend/tests/helpers/untilBlock.ts`), never a set number of milliseconds. A short wait is right only to show that nothing happens.
+- Before a test removes its folder, wait for every write it started.
+- Import heavy modules at the top of the file: inside a test, loading them counts as the test's time.
+- Use no more data than the rule under test needs.
+
 `npx vitest run tests/<name>.test.ts` runs one test file. The "after that" times come from
 `frontend/.cache/` (git-ignored, one per working copy); it is safe to delete.
 
