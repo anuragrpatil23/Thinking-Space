@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/kit'
 
-vi.mock('@/services/orchestrators/namedSessionsOrch', () => ({ sessionSummaryOrch: async (id: string) => (id === 'stored' ? { title: 'A pump for the north bed', summary: 'Chose the small one.', startedIso: '', activeMs: 5_040_000, claudeId: 'c-1' } : null) }))
-// It is loaded when first needed; the tests wait for what is drawn, not for that.
-beforeAll(() => import('@/services/orchestrators/namedSessionsOrch'))
+// Read already, still being read (undefined), or not there (null). Given at once: nothing here waits for a clock.
+vi.mock('@/components/lego_blocks/hooks/useSessionSummaryBlock', () => ({
+  useSessionSummaryBlock: (id: string) => (id === 'stored' ? { title: 'A pump for the north bed', summary: 'Chose the small one.', startedIso: '', activeMs: 5_040_000, claudeId: 'c-1' } : id === 'reading' ? undefined : null),
+}))
 afterEach(cleanup)
 
 const session = (id: string, day: string, more: Partial<TimelineSessionBlock> = {}): TimelineSessionBlock => ({ id, day, from: `${day}T10:00:00Z`, until: `${day}T11:00:00Z`, facts: { title: id, summary: '', activeMs: 60_000, claudeId: null, canRead: true }, ...more })
@@ -19,11 +20,12 @@ it('says each month once and keeps the rest of a long list folded', () => {
   expect(screen.getAllByText(/2026$/)).toHaveLength(2)
 })
 
-it('reads what is stored where the page knows nothing, and offers what can be done with it', async () => {
+it('shows what is stored where the page knows nothing, and offers what can be done with it', () => {
   const onResume = vi.fn(), onMove = vi.fn()
-  render(<SessionTimelineBlock sessions={[session('stored', '2026-07-20', { facts: null }), session('unknown', '2026-07-18', { facts: null, fallbackTitle: 'Drew it' })]} onResume={onResume} actionsFor={({ id }) => [{ key: 'move', label: 'Move to…', onClick: () => onMove(id) }]} />)
-  expect(await screen.findByText('Drew it')).toBeTruthy()
-  fireEvent.click(await screen.findByRole('button', { name: /A pump for the north bed.*1h 24m/ }))
+  render(<SessionTimelineBlock sessions={[session('stored', '2026-07-20', { facts: null }), session('unknown', '2026-07-18', { facts: null, fallbackTitle: 'Drew it' }), session('reading', '2026-07-17', { facts: null, fallbackTitle: 'Not said yet' })]} onResume={onResume} actionsFor={({ id }) => [{ key: 'move', label: 'Move to…', onClick: () => onMove(id) }]} />)
+  expect(screen.getByText('Drew it')).toBeTruthy()
+  expect(screen.queryByText('Not said yet')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /A pump for the north bed.*1h 24m/ }))
   expect(screen.getByText('Chose the small one.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Open transcript' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Resume session' }))
