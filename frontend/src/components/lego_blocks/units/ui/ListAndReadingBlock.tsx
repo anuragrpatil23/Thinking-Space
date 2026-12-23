@@ -1,7 +1,8 @@
 // A page in two parts, as a mail app has it: a list at the left, and at the
 // right the whole of what is picked in it, so that going through the list never
 // leaves the page. Where there is no room for both, it is the list, then what
-// was picked, with a way back.
+// was picked, with a way back. The line between them is the person's to drag,
+// and every list of this kind has the width they gave it.
 //
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
@@ -11,11 +12,17 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
+import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
 
 /** Narrower than this, the list and what is read take turns. */
 const BOTH_NEED_PX = 720
+const LIST_PX = 336
+const LIST_MIN_PX = 240
+/** What stays for the reading, however wide the list is dragged. */
+const READING_MIN_PX = 400
 
 /** Whether the row being picked was reached with an arrow key, perhaps on the way to another. */
 const PassingContext = createContext<{ current: boolean }>({ current: false })
@@ -77,6 +84,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
 function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: string; action?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
   const pane = useRef<HTMLElement | null>(null)
   const isPassing = useRef(false)
+  const { width, handle } = useResizableSheetBlock('reading-list', LIST_PX, { minWidth: LIST_MIN_PX, edge: 'right' })
 
   // The arrow keys start from what is picked, unless the keyboard is in use somewhere else.
   useEffect(() => {
@@ -102,14 +110,14 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     }
   }
 
-  return (
+  const listed = (
     <section
       ref={pane}
       aria-label={title}
       onKeyDown={step}
       className={cn(
-        'flex shrink-0 flex-col overflow-y-auto overscroll-contain px-3 py-5',
-        isNarrow ? 'w-full' : 'w-[336px] border-r border-border/60',
+        'flex w-full flex-col overflow-y-auto overscroll-contain px-3 py-5',
+        !isNarrow && 'h-full border-r border-border/60',
         // The phone's dock floats over the end of the list.
         isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
       )}
@@ -120,6 +128,13 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
       </div>
       <PassingContext.Provider value={isPassing}>{children}</PassingContext.Provider>
     </section>
+  )
+  if (isNarrow) return listed
+  return (
+    <div data-resizable-pane className="relative shrink-0" style={{ width, maxWidth: `calc(100% - ${READING_MIN_PX}px)` }}>
+      {listed}
+      <SheetResizeHandleBlock inPane edge="right" {...handle} />
+    </div>
   )
 }
 

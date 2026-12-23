@@ -1730,8 +1730,11 @@ export async function runCapabilityRunnerCommand(
     registerSettingsToolsBlock(createSettingsTools(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
+  // So Far is kept in files of its own and none of its commands asks the notes index, which took minutes
+  // to load after many files had moved (2026-12-23)
+  if (payload.request.capability.startsWith('ai_activity.')) return invokeCapabilityOrch(payload.request, { fs })
   const isWrite = capabilityRequiresVaultSync(payload.request.capability)
-  // Hydrate the organizer DB for every capability — reads included. Search,
+  // Hydrate the organizer DB for every other capability — reads included. Search,
   // list, and get capabilities query IndexedDB, so skipping sync on reads
   // silently returns empty results. Two-phase sync keeps this fast:
   //   1. If a disk snapshot exists for this vault, hydrate the in-memory
