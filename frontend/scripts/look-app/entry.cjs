@@ -17,7 +17,7 @@ const asked = []
 const note = (what, detail) => { asked.push(`${what}: ${String(detail ?? '').slice(0, 200)}`) }
 global.__lookApp = { asked, windows: () => electron.BrowserWindow.getAllWindows().length }
 
-const { app, shell, safeStorage, dialog, BrowserWindow } = electron
+const { app, shell, safeStorage, dialog, BrowserWindow, ipcMain } = electron
 const home = path.join(room, 'home')
 app.setPath('home', home)
 app.setPath('appData', path.join(home, 'Library', 'Application Support'))
@@ -31,7 +31,7 @@ app.requestSingleInstanceLock = () => true
 app.setActivationPolicy?.('prohibited')
 app.focus = () => note('app.focus')
 if (app.dock) for (const name of ['show', 'bounce', 'setIcon', 'setMenu', 'setBadge']) app.dock[name] = () => undefined
-for (const name of ['show', 'showInactive', 'focus', 'moveTop', 'maximize', 'restore', 'setFullScreen', 'setAlwaysOnTop']) BrowserWindow.prototype[name] = () => undefined
+for (const name of ['showInactive', 'focus', 'moveTop', 'maximize', 'restore', 'setFullScreen', 'setAlwaysOnTop']) BrowserWindow.prototype[name] = () => undefined
 electron.BrowserWindow.prototype.isVisible = () => true
 
 // Nothing handed to the system.
@@ -53,14 +53,46 @@ safeStorage.isEncryptionAvailable = () => true
 safeStorage.encryptString = (text) => Buffer.from(`look:${text}`)
 safeStorage.decryptString = (bytes) => bytes.toString().replace(/^look:/, '')
 
+// What `weigh` counts (weigh.mjs): when the start's steps came, every request the pages made of main,
+// and every program main asked for. LOOK_APP_PROGRAM_MS and LOOK_APP_DISK_MS make this Mac as slow
+// as an old one: how long a program takes to answer, and one file at a time from the disk.
+const counts = global.__lookApp.counts = { startedAt: process.getCreationTime(), at: {}, ipc: {}, programs: 0, programsBeforeWindow: [], disk: {} }
+const mark = (name) => { counts.at[name] ??= Date.now() - counts.startedAt }
+app.once('ready', () => mark('ready'))
+app.once('browser-window-created', (_event, win) => {
+  mark('window')
+  counts.programsBeforeWindow = asked.filter((line) => line.startsWith('start a program')).map((line) => line.slice(17, 90))
+  win.webContents.once('dom-ready', () => mark('domReady'))
+})
+BrowserWindow.prototype.show = () => mark('shown')
+const handle = ipcMain.handle.bind(ipcMain)
+ipcMain.handle = (channel, listener) => handle(channel, (...args) => { const name = channel === 'vault:walk' ? `${channel} ${args[2]} ${args[3] ?? ''}`.trim().slice(0, 60) : channel; counts.ipc[name] = (counts.ipc[name] ?? 0) + 1; return listener(...args) })
+const programMs = Number(process.env.LOOK_APP_PROGRAM_MS ?? 0)
+const diskMs = Number(process.env.LOOK_APP_DISK_MS ?? 0)
+if (diskMs) {
+  const disk = require('node:fs/promises')
+  const vault = path.join(room, 'vault')
+  let last = Promise.resolve()
+  for (const name of ['readFile', 'readdir', 'stat', 'lstat', 'open']) {
+    const real = disk[name]
+    disk[name] = (file, ...rest) => {
+      if (!String(file).startsWith(vault)) return real(file, ...rest)
+      counts.disk[name] = (counts.disk[name] ?? 0) + 1
+      last = last.then(() => new Promise((done) => setTimeout(done, diskMs)))
+      return last.then(() => real(file, ...rest))
+    }
+  }
+}
+
 const refuse = (file, args) => {
+  counts.programs += 1
   note('start a program', [file, ...(Array.isArray(args) ? args : [])].join(' '))
   return Object.assign(new Error(`spawn ${file} ENOENT`), { code: 'ENOENT', errno: -2, path: file })
 }
 const child = (error, done) => {
   const made = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { write() {}, end() {}, on() {} }, pid: undefined, killed: false, kill() { return false }, unref() {} })
   made.on('error', () => undefined)
-  setImmediate(() => { made.emit('error', error); made.emit('close', -2, null); done?.(error, '', '') })
+  setTimeout(() => { made.emit('error', error); made.emit('close', -2, null); done?.(error, '', '') }, programMs)
   return made
 }
 const last = (args) => (typeof args[args.length - 1] === 'function' ? args[args.length - 1] : undefined)
