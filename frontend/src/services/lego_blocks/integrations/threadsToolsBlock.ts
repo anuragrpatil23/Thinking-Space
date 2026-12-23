@@ -465,6 +465,19 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
     },
 
+    'threads.past': async ({ as, where, text, session, from, until }) => {
+      mayWrite(as)
+      if (!isThreadSessionIdBlock(session)) throw new Error('--session takes the session\'s own id, as in its record.')
+      const [began, ended] = [from, until].map(at => Date.parse(at ?? ''))
+      if (!(began <= ended && ended <= nowMs())) throw new Error('--from and --until take when it began and ended, the first before the second and both in the past.')
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic was worked on.')
+      const work = { step: 'past', id: session, from: new Date(began).toISOString(), until: new Date(ended).toISOString() } as const
+      const said = await saidIn(here)
+      if (!said.some(post => post.work?.step === 'past' && post.work.id === work.id && post.work.from === work.from)) await say(here, { session: as, text, work }, { said })
+      return says(`${label(here)}: its record has that session.`)
+    },
+
     'threads.join': async ({ as }) => {
       mayWrite(as)
       if (!isThreadSessionIdBlock(deps.sessionId)) throw new Error('This is for a Claude Code session: its id is not known here.')
