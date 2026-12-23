@@ -114,6 +114,13 @@ const tint = '#ff0000'
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': bare }).problems.map(problem => problem.what)).toContain('a kit-exception with no reason')
   })
 
+  it('says that a piece has a newer name, and lets the old one pass', () => {
+    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/components/kit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
+    const result = checkTabBlock('plants', files)
+    expect(result.problems).toEqual([])
+    expect(result.notes).toEqual([{ kind: 'renamed', file: 'readBlock.ts', line: 1, text: 'SyncAwayBlock is now SyncAwayError' }])
+  })
+
   it('lists pieces marked as candidates for the kit', () => {
     const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'RatingStarsBlock.tsx': "// kit-candidate: a five-star rating input\nexport function RatingStarsBlock() { return null }\n" }
     const result = check('plants', files)

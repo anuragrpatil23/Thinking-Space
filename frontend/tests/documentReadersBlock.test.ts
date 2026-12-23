@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { decodeDocumentProblemBlock, DocumentProblemBlock, encodeDocumentProblemBlock } from '@/services/lego_blocks/units/documentProblemBlock'
+import { decodeDocumentProblemBlock, DocumentError, encodeDocumentProblemBlock } from '@/services/lego_blocks/units/documentProblemBlock'
 import { decryptOfficeFileBlock, isEncryptedOfficeFileBlock, OfficePasswordBlock } from '@/services/lego_blocks/units/officeDecryptBlock'
 import { readPdfTextPositionsBlock, type PdfJsLikeBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
 import { readSheetRowsBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
@@ -20,7 +20,7 @@ const problemOf = async (work: Promise<unknown> | (() => unknown)) => {
   try {
     await (typeof work === 'function' ? work() : work)
   } catch (error) {
-    return (error as DocumentProblemBlock).problem
+    return (error as DocumentError).problem
   }
   return 'none'
 }
@@ -123,7 +123,7 @@ describe('zips', () => {
 
 describe('problems across processes', () => {
   it('survives being sent as text, even with Electron\'s words in front', () => {
-    const sent = encodeDocumentProblemBlock(new DocumentProblemBlock('needs-password', 'None of the saved passwords opens this PDF.'))
+    const sent = encodeDocumentProblemBlock(new DocumentError('needs-password', 'None of the saved passwords opens this PDF.'))
     const back = decodeDocumentProblemBlock(new Error(`Error invoking remote method 'tabDocuments:read': Error: ${sent}`))
     expect(back.problem).toBe('needs-password')
     expect(back.message).toBe('None of the saved passwords opens this PDF.')

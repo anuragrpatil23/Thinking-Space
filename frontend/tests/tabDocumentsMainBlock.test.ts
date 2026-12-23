@@ -39,7 +39,7 @@ import {
 import { documentKindForPathBlock } from '../electron/src/lego_blocks/tabServicesIpcBlock'
 import { readTabPdfTextOrch, readTabDocumentPasswordsOrch } from '@/services/orchestrators/tabDocumentsOrch'
 import { registerTabDataFoldersBlock, resetTabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
-import { DocumentProblemBlock } from '@/services/lego_blocks/units/documentProblemBlock'
+import { DocumentError } from '@/services/lego_blocks/units/documentProblemBlock'
 
 // The rules under test (docs/contracts/SECURITY.md): document passwords are
 // kept encrypted, scoped by tab, and handed out by label only; the reader
@@ -103,9 +103,9 @@ describe('the page side', () => {
   })
 
   it('says documents are read by the desktop app only, and has no passwords elsewhere', async () => {
-    const problem = await readTabPdfTextOrch('my-money', { path: 'Money/a.pdf' }).catch((error: DocumentProblemBlock) => error)
-    expect(problem).toBeInstanceOf(DocumentProblemBlock)
-    expect((problem as DocumentProblemBlock).problem).toBe('not-desktop')
+    const problem = await readTabPdfTextOrch('my-money', { path: 'Money/a.pdf' }).catch((error: DocumentError) => error)
+    expect(problem).toBeInstanceOf(DocumentError)
+    expect((problem as DocumentError).problem).toBe('not-desktop')
     expect(await readTabDocumentPasswordsOrch('my-money')).toEqual({ available: false, labels: [] })
   })
 })

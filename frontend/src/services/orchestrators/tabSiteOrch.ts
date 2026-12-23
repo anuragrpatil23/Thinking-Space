@@ -1,4 +1,4 @@
-import { SyncAwayBlock, SyncNeedsYouBlock, SyncNotCoveredBlock } from '@/services/orchestrators/syncEngineOrch'
+import { SyncAwayError, SyncNeedsYouError, SyncNotCoveredError } from '@/services/orchestrators/syncEngineOrch'
 import { fetchTabWebTextOrch, readTabSecretStatusOrch, requestWithTabSecretOrch, type TabWebAnswerBlock } from '@/services/orchestrators/tabServicesOrch'
 
 export interface TabSiteRequestBlock {
@@ -19,12 +19,12 @@ const LIMIT_WORDS = /rate.?limit|too many requests|quota|slow down|abuse|try aga
 
 /** Why the site did not answer, as the sync understands it: ask the person, wait, nothing there, or a failure. */
 function refusal({ status, body }: TabWebAnswerBlock, site: string, hasKey: boolean, takesKey: boolean): Error {
-  if (status === 429 || (status === 403 && LIMIT_WORDS.test(body.slice(0, 4000)))) return new SyncAwayBlock(`${site} asked to be left alone for a while.`)
-  if (status === 401 && hasKey) return new SyncNeedsYouBlock(`${site} refused the key. Put in a new one in Settings, Accounts.`)
-  if (status === 401 && takesKey) return new SyncNeedsYouBlock(`${site} wants a key. Add it in Settings, Accounts.`)
-  if (status === 403 && takesKey) return new SyncNeedsYouBlock(hasKey ? `${site} does not let your key see this.` : `${site} did not allow this. It may want a key: add one in Settings, Accounts.`)
-  if (status === 404 && takesKey) return new SyncNeedsYouBlock(hasKey ? `${site} does not show this with your key.` : `${site} does not show this. If it is private, add a key in Settings, Accounts.`)
-  if (status === 404) return new SyncNotCoveredBlock(`${site} has nothing at this address.`)
+  if (status === 429 || (status === 403 && LIMIT_WORDS.test(body.slice(0, 4000)))) return new SyncAwayError(`${site} asked to be left alone for a while.`)
+  if (status === 401 && hasKey) return new SyncNeedsYouError(`${site} refused the key. Put in a new one in Settings, Accounts.`)
+  if (status === 401 && takesKey) return new SyncNeedsYouError(`${site} wants a key. Add it in Settings, Accounts.`)
+  if (status === 403 && takesKey) return new SyncNeedsYouError(hasKey ? `${site} does not let your key see this.` : `${site} did not allow this. It may want a key: add one in Settings, Accounts.`)
+  if (status === 404 && takesKey) return new SyncNeedsYouError(hasKey ? `${site} does not show this with your key.` : `${site} does not show this. If it is private, add a key in Settings, Accounts.`)
+  if (status === 404) return new SyncNotCoveredError(`${site} has nothing at this address.`)
   if (status === 401 || status === 403) return new Error(`${site} did not allow this (${status}).`)
   // Redirects are followed for nobody's key: the desktop app hands them back as they came.
   if (status >= 300 && status < 400) return new Error(`${site} has moved this to another address (${status}).`)
@@ -48,7 +48,7 @@ export async function readTabSiteOrch(request: TabSiteRequestBlock & { as: 'text
 export async function readTabSiteOrch({ tab, site, url, key, headers = {}, as = 'json' }: TabSiteRequestBlock): Promise<unknown> {
   const hasKey = key !== undefined && (await readTabSecretStatusOrch(tab, key)).saved
   // Without a key there is nothing to put in its place: the site is not sent the bare words.
-  if (url.includes('{{secret}}') && !hasKey) throw new SyncNeedsYouBlock(`${site} wants a key. Add it in Settings, Accounts.`)
+  if (url.includes('{{secret}}') && !hasKey) throw new SyncNeedsYouError(`${site} wants a key. Add it in Settings, Accounts.`)
   const placesKey = url.includes('{{secret}}') || Object.values(headers).some(value => value.includes('{{secret}}'))
   const answer = key !== undefined && hasKey
     ? await requestWithTabSecretOrch(tab, key, { url, headers: placesKey ? headers : { Authorization: 'Bearer {{secret}}', ...headers } })

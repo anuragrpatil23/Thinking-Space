@@ -11,7 +11,7 @@ vi.mock('@/services/orchestrators/tabServicesOrch', () => {
 })
 
 import { readTabSiteOrch } from '@/services/orchestrators/tabSiteOrch'
-import { SyncAwayBlock, SyncNeedsYouBlock, SyncNotCoveredBlock } from '@/services/orchestrators/syncEngineOrch'
+import { SyncAwayError, SyncNeedsYouError, SyncNotCoveredError } from '@/services/orchestrators/syncEngineOrch'
 
 const URL_ = 'https://api.example.com/things'
 const open = { tab: 'made-up', site: 'Example', url: URL_ }
@@ -39,25 +39,25 @@ describe('reading a site', () => {
     expect(await said(readTabSiteOrch(keyed))).toMatchObject({ message: 'Example wants a key. Add it in Settings, Accounts.' })
     site.saved = true
     const refused = await said(readTabSiteOrch(keyed))
-    expect(refused).toBeInstanceOf(SyncNeedsYouBlock)
+    expect(refused).toBeInstanceOf(SyncNeedsYouError)
     expect(refused.message).toBe('Example refused the key. Put in a new one in Settings, Accounts.')
   })
   it('waits when the site asks to be left alone, however it says so', async () => {
     answers(429)
-    expect(await said(readTabSiteOrch(open))).toBeInstanceOf(SyncAwayBlock)
+    expect(await said(readTabSiteOrch(open))).toBeInstanceOf(SyncAwayError)
     answers(403, '{"message":"API rate limit exceeded for this address."}')
-    expect(await said(readTabSiteOrch(keyed))).toBeInstanceOf(SyncAwayBlock)
+    expect(await said(readTabSiteOrch(keyed))).toBeInstanceOf(SyncAwayError)
   })
   it('tells a refusal from a limit', async () => {
     answers(403, 'Forbidden')
-    expect(await said(readTabSiteOrch(keyed))).toBeInstanceOf(SyncNeedsYouBlock)
+    expect(await said(readTabSiteOrch(keyed))).toBeInstanceOf(SyncNeedsYouError)
     const plain = await said(readTabSiteOrch(open))
-    expect(plain).not.toBeInstanceOf(SyncNeedsYouBlock)
+    expect(plain).not.toBeInstanceOf(SyncNeedsYouError)
     expect(plain.message).toBe('Example did not allow this (403).')
   })
   it('reads "not found" by whether a key could show it', async () => {
     answers(404)
-    expect(await said(readTabSiteOrch(open))).toBeInstanceOf(SyncNotCoveredBlock)
+    expect(await said(readTabSiteOrch(open))).toBeInstanceOf(SyncNotCoveredError)
     expect(await said(readTabSiteOrch(keyed))).toMatchObject({ message: 'Example does not show this. If it is private, add a key in Settings, Accounts.' })
     site.saved = true
     expect(await said(readTabSiteOrch(keyed))).toMatchObject({ message: 'Example does not show this with your key.' })
@@ -70,7 +70,7 @@ describe('reading a site', () => {
   })
   it('sends nothing when the address needs a key that is not there, and stops at a redirect', async () => {
     const inUrl = { ...keyed, url: `${URL_}?key={{secret}}` }
-    expect(await said(readTabSiteOrch(inUrl))).toBeInstanceOf(SyncNeedsYouBlock)
+    expect(await said(readTabSiteOrch(inUrl))).toBeInstanceOf(SyncNeedsYouError)
     expect(site.asked).toEqual([])
     site.saved = true
     answers(302)

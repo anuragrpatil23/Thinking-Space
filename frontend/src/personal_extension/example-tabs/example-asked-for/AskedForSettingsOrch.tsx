@@ -1,9 +1,10 @@
-import { SettingsGroupBlock, SettingsRowBlock, TextFieldBlock, useTabSettingsBlock } from '@/components/kit'
+import { SettingsGroupBlock, SettingsRowBlock, TabMailLabelFieldBlock, TextFieldBlock, useTabMailLoginBlock, useTabSettingsBlock } from '@/components/kit'
 import { CONNECT, TAB } from './askedBlock'
-import { repoOf } from './arrivingBlock'
+import { isGmail, labelIn, repoOf, wordsForLabel } from './arrivingBlock'
 
 export default function AskedForSettingsOrch() {
   const [settings, setSettings] = useTabSettingsBlock(TAB, CONNECT)
+  const mail = useTabMailLoginBlock(TAB)
   return (
     <SettingsGroupBlock heading="What comes in by itself" description="Nothing is read until you fill one in. What arrives waits under To file." footnote="A private repository needs a key, and mail needs a sign-in: both are in Accounts.">
       <SettingsRowBlock
@@ -14,7 +15,12 @@ export default function AskedForSettingsOrch() {
       <SettingsRowBlock
         label="Which mail"
         description="Gmail search words, such as a label you put on requests. On another mail service, a word to look for in the inbox."
-        control={<TextFieldBlock value={settings.mail} onChange={mail => setSettings({ mail })} placeholder="label:asked" />}
+        control={(
+          <div className="flex flex-col gap-2">
+            {mail.saved && isGmail(mail.host) && <TabMailLabelFieldBlock tab={TAB} value={labelIn(settings.mail)} onChange={label => setSettings({ mail: wordsForLabel(label) })} />}
+            <TextFieldBlock value={settings.mail} onChange={words => setSettings({ mail: words })} placeholder="label:asked" />
+          </div>
+        )}
       />
     </SettingsGroupBlock>
   )

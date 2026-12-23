@@ -1,4 +1,4 @@
-import { SyncNotCoveredBlock, appendTabLogRowsOrch, defineTabSyncOrch, fetchTabWebJsonOrch, formatTabDayBlock, loadTabThingsOrch } from '@/components/kit'
+import { SyncNotCoveredError, appendTabLogRowsOrch, defineTabSyncOrch, fetchTabWebJsonOrch, formatTabDayBlock, loadTabThingsOrch } from '@/components/kit'
 import { cities, daysOf, forecastRows, forecastUrl, type City, type ForecastAnswer } from './weatherBlock'
 
 // What this tab fetches by itself. This is all a tab says: what it keeps up to date, which site
@@ -23,7 +23,7 @@ const weatherSync = defineTabSyncOrch<City>({
       anywhere: true,
       async update(city) {
         // Not a failure, so it is not tried again and again: there is nothing to ask for.
-        if (city.latitude === null || city.longitude === null) throw new SyncNotCoveredBlock('No place on the map')
+        if (city.latitude === null || city.longitude === null) throw new SyncNotCoveredError('No place on the map')
         const rows = forecastRows(await fetchTabWebJsonOrch<ForecastAnswer>(forecastUrl(city)))
         await appendTabLogRowsOrch(daysOf(city.id), rows)
         // Shown beside the city in the sync sheet; say nothing and it reads "Saved".

@@ -14,7 +14,8 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 | things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a page per thing with a month strip of its log and its journal; a row action that writes to one thing's file; set aside instead of remove; add in a dialog |
 | to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
 | data that comes from the web by itself: weather, prices, a feed, an account | `starter-weather/` | things (a folder per thing) with a one-row-a-day log, written by a sync | the sync line at the foot of the sidebar; a table of every thing's latest; a page per thing with a chart; adding by looking a name up on a site |
-| a piece not in those four: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
+| to bring in files they already have: statements, receipts, exports, a mail's attachments | `starter-statements/` | two logs: the lines, and what came of each file | a drop that takes a spreadsheet, a zip or a PDF; nothing kept twice; a file that cannot be read says why and stops no other; a password asked for at the file; a mail label picked in Settings and marked only by a press; a workbook made from the lines |
+| a piece not in those five: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
 
 A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other.
 
@@ -79,6 +80,18 @@ Then, in `my-tabs/recipes/`:
 | `WeatherTabOrch.tsx` | the sync line; a page that shows the vault and is read again when something came in |
 | `AddCityDialogBlock.tsx` | looking something up on a site from a dialog |
 | `tests/forecast.test.ts` | testing the reading of an answer without asking the site |
+
+`starter-statements/` (files are read in the desktop app only; `node scripts/made-up-statements.mjs FOLDER` makes some to drop)
+
+| File | Read it for |
+|---|---|
+| `readStatementBlock.ts` | the file to change for a real statement: cells and printed words into lines, an error that says where when one cannot be read, and the name that tells one line from another |
+| `bringInOrch.ts` | the way in, which holds for any file: each read by itself, what is new worked out from what is kept, a zip's files read without unpacking them to disk, mail's attachments treated like a drop |
+| `FilesPageBlock.tsx` | what came of each file; the mail marked from a button and nowhere else |
+| `PasswordDialogBlock.tsx` | a password tried on the file before it is kept |
+| `LinesPageBlock.tsx` | the lines as a table, and a workbook made from them |
+| `StatementsAccountsOrch.tsx` | a mail sign-in and saved passwords in Settings, Accounts |
+| `tests/readStatement.test.ts` | testing the reading without a file |
 
 `starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
 

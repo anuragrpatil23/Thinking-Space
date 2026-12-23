@@ -16,7 +16,7 @@
 //     ledger and tried again by later checks (entryDueBlock). A site that is
 //     limiting requests is given room, and after three such answers its lane
 //     waits for the next check; a sign-in problem stops its lane at once;
-//   - what is not a failure: a source out of reach (SyncAwayBlock), Stop, and no
+//   - what is not a failure: a source out of reach (SyncAwayError), Stop, and no
 //     network leave the ledger as it was. A fetch that never ends is ended;
 //   - its records: one that cannot be read is never taken for an empty one, and
 //     saving adds to what another device wrote (syncStoreBlock);
@@ -79,19 +79,22 @@ export class SyncLaneStopBlock extends Error {}
  * (a fund has no analyst estimates, a foreign listing no SEC filings). Not a
  * failure: the item is recorded as not covered and asked again in a month.
  */
-export class SyncNotCoveredBlock extends Error {}
+export class SyncNotCoveredError extends Error {}
 
 /**
  * Thrown when the failure needs you (a sign-in that expired). The lane stops, and
  * the item is not tried again on its own: only once you ask, after signing in.
  */
-export class SyncNeedsYouBlock extends Error {}
+export class SyncNeedsYouError extends Error {}
 
 /**
  * Thrown when the source cannot be reached from here just now (a home server while away, a
  * cluster without its VPN). Nobody's failure: nothing is recorded, the lane waits for the next check.
  */
-export class SyncAwayBlock extends Error {}
+export class SyncAwayError extends Error {}
+
+/** The names they had until 2026-12-23: the same classes. */
+export { SyncNotCoveredError as SyncNotCoveredBlock, SyncNeedsYouError as SyncNeedsYouBlock, SyncAwayError as SyncAwayBlock }
 
 /** Everything sync covers; `yours` is the ids known to be in the person's lists. */
 export type SyncRosterBlock<T extends SyncThingBlock> = (root: string, yours: Set<string>) => Promise<T[]>
@@ -153,7 +156,7 @@ export interface SyncSnapshotBlock {
   recent: SyncEventBlock[]
   /** Lanes that stopped early in the last run, and records that cannot be read, and why */
   notices: string[]
-  /** Sources that could not be reached in the last run (SyncAwayBlock), in their own words */
+  /** Sources that could not be reached in the last run (SyncAwayError), in their own words */
   away: string[]
   /** Why nothing can be synced at all (the list of things cannot be read), or null */
   problem: string | null
@@ -438,7 +441,7 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         const result: SyncResultBlock<F> = await endedBlock(signal => dataset.sync(thing, { root: root!, signal, byHand: item.byHand }), abort.signal, dataset.limitMs ?? ITEM_LIMIT_MS)
           .catch((err: unknown) => {
             // Nothing there for this thing: not a failure
-            if (err instanceof SyncNotCoveredBlock) return { outcome: 'not-covered' as const, detail: errorTextBlock(err) }
+            if (err instanceof SyncNotCoveredError) return { outcome: 'not-covered' as const, detail: errorTextBlock(err) }
             throw err
           })
         if (result.facts && thing) {
@@ -456,8 +459,8 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         if (result.outcome === 'fetched') for (const l of savedListeners) l(item.id, dataset.id)
       } catch (err) {
         const message = errorTextBlock(err)
-        const isAway = err instanceof SyncAwayBlock
-        const needsYou = err instanceof SyncNeedsYouBlock
+        const isAway = err instanceof SyncAwayError
+        const needsYou = err instanceof SyncNeedsYouError
         const laneStop = needsYou || err instanceof SyncLaneStopBlock
         const tried = (tries.get(item.key) ?? 0) + 1
         tries.set(item.key, tried)

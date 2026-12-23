@@ -48,6 +48,16 @@ const HAND_BUILT = [
   [/\bbg-card\b|\bbg-white\b|shadow-\[|\bborder-border\b/, 'a hand-built panel (its own background, border or shadow)', 'WorkspacePanelBlock, or the piece that already comes as a panel (SummaryPanelBlock, DataTableBlock, ListGroupBlock, ChartBlock)'],
 ]
 
+// A piece's older name, and the one to write now. The old one keeps working for good: this only
+// says so, it never fails.
+const RENAMED = {
+  DocumentProblemBlock: 'DocumentError',
+  SyncNotCoveredBlock: 'SyncNotCoveredError',
+  SyncNeedsYouBlock: 'SyncNeedsYouError',
+  SyncAwayBlock: 'SyncAwayError',
+}
+const OLD_NAME = new RegExp(`\\b(?:${Object.keys(RENAMED).join('|')})\\b`, 'g')
+
 // Things a tab must reach through the kit, and why.
 const OFF_LIMITS = [
   [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault; they already open from a device cache), useTabCachedBlock to keep something slow to work out, or useSessionStateBlock for what only this visit needs'],
@@ -94,7 +104,7 @@ function codeOnly(text) {
 
 /**
  * Check one tab. `files` maps each path relative to the tab's folder to its
- * text. Returns problems (must be fixed) and notes (exceptions and candidates).
+ * text. Returns problems (must be fixed) and notes (exceptions, candidates, older names).
  */
 export function checkTabBlock(folderName, files, { starter = false } = {}) {
   const problems = []
@@ -159,6 +169,10 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
       const candidate = markerText(raw, 'kit-candidate')
       if (candidate) notes.push({ kind: 'candidate', file, line: index + 1, text: candidate })
     })
+    // Each older name once a file, where it first stands.
+    for (const old of new Set(lines.join('\n').match(OLD_NAME) ?? [])) {
+      notes.push({ kind: 'renamed', file, line: lines.findIndex(line => new RegExp(`\\b${old}\\b`).test(line)) + 1, text: `${old} is now ${RENAMED[old]}` })
+    }
     lines.forEach((line, index) => {
       if (excused(index)) return
       const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])
@@ -225,6 +239,11 @@ function run() {
   if (exceptions.length > 0) {
     console.log('\nKit exceptions (rules switched off on purpose):')
     for (const note of exceptions) console.log(`  ${note.tab}/${note.file}:${note.line}  ${note.text}`)
+  }
+  const renamed = allNotes.filter(note => note.kind === 'renamed')
+  if (renamed.length > 0) {
+    console.log('\nOlder names (they keep working; write the new one when you are there anyway):')
+    for (const note of renamed) console.log(`  ${note.tab}/${note.file}:${note.line}  ${note.text}`)
   }
   console.log(`\n${tabCount} tab${tabCount === 1 ? '' : 's'} checked, ${problemCount} problem${problemCount === 1 ? '' : 's'}.`)
   if (problemCount > 0) {

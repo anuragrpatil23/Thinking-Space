@@ -1,4 +1,4 @@
-import { DocumentProblemBlock, type DocumentOpenedWithBlock, type DocumentPasswordBlock } from './documentProblemBlock'
+import { DocumentError, type DocumentOpenedWithBlock, type DocumentPasswordBlock } from './documentProblemBlock'
 
 // Every piece of text in a PDF with where it sits, so a reader can rebuild a
 // table's rows and columns. Items are exactly what pdf.js gives, in page
@@ -54,7 +54,7 @@ function isPdf(bytes: Uint8Array): boolean {
 
 /** Read every page's text with positions, trying no password first, then each of `passwords`. */
 export async function readPdfTextPositionsBlock(pdfjs: PdfJsLikeBlock, bytes: Uint8Array, passwords: DocumentPasswordBlock[] = [], extra: Record<string, unknown> = {}): Promise<PdfTextPagesBlock> {
-  if (!isPdf(bytes)) throw new DocumentProblemBlock('not-pdf', 'This is not a PDF.')
+  if (!isPdf(bytes)) throw new DocumentError('not-pdf', 'This is not a PDF.')
   // pdf.js takes the buffer over; give it a copy so the caller's bytes stay usable.
   const task = pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false, ...extra })
   let tried = -1
@@ -77,11 +77,11 @@ export async function readPdfTextPositionsBlock(pdfjs: PdfJsLikeBlock, bytes: Ui
     doc = await task.promise
   } catch (error) {
     if (ranOut || /password/i.test(error instanceof Error ? `${error.name} ${error.message}` : String(error))) {
-      throw new DocumentProblemBlock('needs-password', passwords.length ? 'None of the saved passwords opens this PDF.' : 'This PDF is protected by a password.')
+      throw new DocumentError('needs-password', passwords.length ? 'None of the saved passwords opens this PDF.' : 'This PDF is protected by a password.')
     }
     const name = error instanceof Error ? error.name : ''
-    if (name === 'InvalidPDFException') throw new DocumentProblemBlock('unreadable', 'This PDF is damaged and cannot be read.')
-    throw new DocumentProblemBlock('unreadable', `This PDF could not be read: ${error instanceof Error ? error.message : String(error)}`)
+    if (name === 'InvalidPDFException') throw new DocumentError('unreadable', 'This PDF is damaged and cannot be read.')
+    throw new DocumentError('unreadable', `This PDF could not be read: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   try {

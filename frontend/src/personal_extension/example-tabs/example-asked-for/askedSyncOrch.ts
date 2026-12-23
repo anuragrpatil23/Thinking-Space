@@ -1,25 +1,15 @@
 import {
-  SyncAwayBlock, SyncNeedsYouBlock, appendTabLogRowsOrch, defineTabSyncOrch, fetchTabMailOrch, fetchTabWebTextOrch, loadTabLogRowsOrch, loadTabRecordsOrch,
-  loadTabSettingsOrch, readTabMailStatusOrch, readTabSecretStatusOrch, requestWithTabSecretOrch, toTabDayBlock, updateTabLogRowOrch, updateTabRecordOrch,
+  SyncNeedsYouError, appendTabLogRowsOrch, defineTabSyncOrch, fetchTabMailOrch, loadTabLogRowsOrch, loadTabRecordsOrch,
+  loadTabSettingsOrch, readTabMailStatusOrch, readTabSiteOrch, toTabDayBlock, updateTabLogRowOrch, updateTabRecordOrch,
 } from '@/components/kit'
 import { CONNECT, GITHUB_KEY, GITHUB_SITE, TAB, people, requests, voices } from './askedBlock'
-import { issuesToVoices, ownWords, repoOf, senderOf, shippedBy, type GithubIssue, type GithubRelease, type NewVoice } from './arrivingBlock'
+import { isGmail, issuesToVoices, ownWords, repoOf, senderOf, shippedBy, type GithubIssue, type GithubRelease, type NewVoice } from './arrivingBlock'
 
 // What comes in by itself: issues and releases from GitHub, and mail under a label the person
 // picks. All of it lands in "To file"; the person says what each one asks for. Mail is only read.
 
-async function github<T>(path: string): Promise<T> {
-  const url = `https://${GITHUB_SITE}${path}`
-  const { saved } = await readTabSecretStatusOrch(TAB, GITHUB_KEY)
-  const answer = saved
-    ? await requestWithTabSecretOrch(TAB, GITHUB_KEY, { url, headers: { Authorization: 'Bearer {{secret}}', Accept: 'application/vnd.github+json' } })
-    : await fetchTabWebTextOrch(url)
-  if (answer.status === 401) throw new SyncNeedsYouBlock('GitHub refused the key. Put in a new one in Settings, Accounts.')
-  if (answer.status === 404) throw new SyncNeedsYouBlock(saved ? 'That key cannot see this repository.' : 'GitHub does not show this repository. If it is private, add a key in Settings, Accounts.')
-  if (answer.status === 403 || answer.status === 429) throw new SyncAwayBlock('GitHub asked to be left alone for a while.')
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`)
-  return JSON.parse(answer.body) as T
-}
+const github = <T>(path: string) =>
+  readTabSiteOrch<T>({ tab: TAB, site: 'GitHub', key: GITHUB_KEY, url: `https://${GITHUB_SITE}${path}`, headers: { Accept: 'application/vnd.github+json' } })
 
 const loadPeople = async () => (await loadTabRecordsOrch(people)).records
 
@@ -64,7 +54,7 @@ const askedSync = defineTabSyncOrch({
       covers: place => place.id === 'mail',
       async update(place) {
         const login = await readTabMailStatusOrch(TAB)
-        if (!login.saved) throw new SyncNeedsYouBlock('Sign in to your mail in Settings, Accounts.')
+        if (!login.saved) throw new SyncNeedsYouError('Sign in to your mail in Settings, Accounts.')
         const held = await loadTabLogRowsOrch(voices)
         const everyone = await loadPeople()
         const { messages } = await fetchTabMailOrch(TAB, { search: place.at, withText: true, limit: 100, skipIds: held.filter(voice => voice.source === 'mail').map(voice => voice.ref) })
@@ -79,7 +69,7 @@ const askedSync = defineTabSyncOrch({
 
         // Whoever got a reply since it was copied has been told. Gmail finds what was sent; other servers cannot.
         let told = 0
-        if (/(^|\.)g(oogle)?mail\.com$/.test(login.host)) {
+        if (isGmail(login.host)) {
           for (const voice of held.filter(entry => entry.copied && !entry.told)) {
             const address = everyone.find(person => person.id === voice.person)?.address || (voice.source === 'mail' ? senderOf(voice.from).address : '')
             if (!address.includes('@') || /[\s"]/.test(address)) continue
