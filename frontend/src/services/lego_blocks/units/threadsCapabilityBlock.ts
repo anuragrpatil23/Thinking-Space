@@ -99,4 +99,4 @@ export async function runThreadsCapabilityBlock(name: ThreadsCapabilityName, inp
 }
 
 /** Words without a flag, put under theirs. `-` for the text means it comes on stdin. */
-export const threadsArgsBlock = (name: ThreadsCapabilityName, args: string[]): string[] => flagWordsBlock(name, THREADS_POSITIONS_BLOCK[name], args, 'text')
+export const threadsArgsBlock = (name: ThreadsCapabilityName, args: string[]): string[] => flagWordsBlock(name, THREADS_POSITIONS_BLOCK[name], args, 'text', name === 'threads.read' ? ['--all'] : [])

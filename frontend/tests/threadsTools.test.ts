@@ -420,6 +420,7 @@ describe('the words typed after thinkspc threads', () => {
     expect(resolveCommandShortcut('threads', ['--as', 'w-a', 'post', '12', 'two words', '--to', 'w-b'])).toEqual({ command: 'threads.post', args: ['--where=12', '--text=two words', '--to=w-b', '--as=w-a'], warnings: [] })
     const over = resolveCommandShortcut('threads', ['work', '12', '--as', 'w-a', '--instead-of', 'w-gone'])
     expect(buildCLIInvokePayload('threads.work', over.args).payload.request.input).toEqual({ where: '12', as: 'w-a', insteadOf: 'w-gone' })
+    expect(threadsArgsBlock('threads.read', ['--all', '12'])).toEqual(['--all=true', '--where=12'])
     expect(threadsArgsBlock('threads.post', ['12', '-'])).toEqual(['--where=12', '--text-stdin'])
     expect(() => threadsArgsBlock('threads.post', ['12', 'two', 'words'])).toThrow('Put quotes around each')
   })
