@@ -9,7 +9,7 @@ type Listed = CapabilityOutputMap['ai_activity.undertakings.list']
 const isWords = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
 /** Whether a command, as it was typed, answers in words unless JSON is asked for. */
-export const answersInWords = (command: string | undefined): boolean => command === 'ai_activity.undertakings.list' || /^threads(?:\.|$)/.test(command ?? '')
+export const answersInWords = (typed: readonly string[]): boolean => /^(?:threads[. ]|threads$|ai_activity\.undertakings\.list |skill[. ](?:get|file) )/.test(`${typed.slice(0, 2).join(' ')} `)
 
 /** So Far's sections in their order, and under each its lines: key and title. */
 function linesOf({ undertakings, sections }: Listed): string {
@@ -23,10 +23,11 @@ function linesOf({ undertakings, sections }: Listed): string {
   return said.join('\n') || 'No lines.'
 }
 
-/** A command's own words, a skill's instructions, or So Far's lines; null when the answer is none of these. */
+/** A command's own words, a skill's instructions or one of its files, or So Far's lines; null when the answer is none of these. */
 export function plainAnswer(data: Record<string, unknown>): string | null {
   if (isWords(data.report)) return data.report
   if (isWords(data.instructions)) return data.instructions
+  if (isWords(data.content) && isWords(data.path)) return data.content
   if (Array.isArray(data.undertakings) && Array.isArray(data.sections)) return linesOf(data as unknown as Listed)
   return null
 }

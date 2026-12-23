@@ -240,11 +240,13 @@ describe('capabilityRunner CLI argument parsing', () => {
   })
 
   it('answers in words where the answer is read, whoever reads it, unless JSON is asked for', () => {
-    for (const command of ['threads', 'threads.read', 'ai_activity.undertakings.list']) {
-      expect(resolveOutputFormat([command], { isTTY: false }).format, command).toBe('text')
-      expect(resolveOutputFormat(['--json', command], { isTTY: false }).format, command).toBe('json')
-      expect(resolveOutputFormat([command], { isTTY: false, envFormat: 'json' }).format, command).toBe('json')
+    for (const command of ['threads read 12', 'threads.read 12', 'ai_activity.undertakings.list --projectId Garden', 'skill get --name threads', 'skill.file --name threads']) {
+      const typed = command.split(' ')
+      expect(resolveOutputFormat(typed, { isTTY: false }).format, command).toBe('text')
+      expect(resolveOutputFormat(['--json', ...typed], { isTTY: false }).format, command).toBe('json')
+      expect(resolveOutputFormat(typed, { isTTY: false, envFormat: 'json' }).format, command).toBe('json')
     }
+    for (const command of ['skill validate', 'organizer.nodes.search --query threads']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
   })
 
   it('prints So Far as its sections in their order, each line by key and title, and a report as it is', () => {
@@ -254,6 +256,7 @@ describe('capabilityRunner CLI argument parsing', () => {
       .toBe('Beds (--section s-beds)\n  u-soil: Soil tests\nWater (--section s-water)\n  u-hose: A hose\nIn no section\n  u-odd: Odd')
     expect(plainAnswer({ undertakings: [], sections })).toBe('No lines.')
     expect(plainAnswer({ report: 'Posted in 7.' })).toBe('Posted in 7.')
+    expect(plainAnswer({ path: 'ideas.md', content: '# Ideas' })).toBe('# Ideas')
     expect(plainAnswer({ nodes: [] })).toBeNull()
   })
 

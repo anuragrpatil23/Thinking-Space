@@ -964,7 +964,7 @@ export function renderRunnerHelp(): string {
     '',
     'Notes:',
     '  - Output defaults to text in terminals and json in non-interactive mode.',
-    '    threads and ai_activity.undertakings.list answer in words in both.',
+    '    threads, skill get, skill file and ai_activity.undertakings.list answer in words in both.',
     '  - Global output flags (--json, --text) must appear before the command.',
     '  - Output verbosity flags (--brief, --full) must appear before the command.',
     '  - --extra-* is for custom metadata only (extraFields).',
@@ -1317,7 +1317,7 @@ export function resolveOutputFormat(
   const envFormat = normalizeOutputFormat(options?.envFormat ?? process.env.LTM_OUTPUT_FORMAT)
   const envVerbosity = normalizeOutputVerbosity(process.env.LTM_OUTPUT_BRIEF)
   const isTTY = options?.isTTY ?? Boolean(process.stdout.isTTY)
-  const format = explicit ?? envFormat ?? (isTTY || answersInWords(passthrough[0]) ? 'text' : 'json')
+  const format = explicit ?? envFormat ?? (isTTY || answersInWords(passthrough) ? 'text' : 'json')
   const verbosity = explicitVerbosity ?? envVerbosity ?? 'full'
   return { format, verbosity, args: passthrough }
 }
