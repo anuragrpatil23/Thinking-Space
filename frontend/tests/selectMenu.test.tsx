@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { SelectFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The drop-down's own list: what a person does with it is what a system one would do, and the
@@ -85,6 +86,15 @@ it('in a dialog, Escape closes the list and not the dialog, and Enter does not s
   key('ArrowDown'); key('End'); key('Enter')
   expect(picked).toHaveBeenCalledWith('Chard')
   expect(send).not.toHaveBeenCalled()
+})
+
+it('a form\'s field is the same drop-down, and says when nothing is chosen instead of showing the first', () => {
+  render(<SelectFieldBlock label="Plant" value={null} onChange={picked} placeholder="Pick a plant" options={['Basil', { value: 'c', label: 'Carrot' }]} />)
+  expect(field().selectedOptions[0].text).toBe('Pick a plant')
+  fireEvent.mouseDown(field())
+  expect([...list()!.querySelectorAll('button')].map(button => button.textContent)).toEqual(['Basil', 'Carrot'])
+  fireEvent.click(row('Carrot'))
+  expect(picked.mock.calls).toEqual([['c']])
 })
 
 it('under a finger the system\'s own picker opens', () => {

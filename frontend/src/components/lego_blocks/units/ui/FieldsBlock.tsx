@@ -3,9 +3,8 @@ import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHand
 import { Check } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/lego_blocks/units/ui/select'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { FIELD_FRAME_CLASS_BLOCK, InputBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import type { UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 import { cn } from '@/lib/utils'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
@@ -278,18 +277,23 @@ export function SelectFieldBlock<V extends string>({
 }) {
   const id = useId()
   const normalized = options.map(option => (typeof option === 'string' ? { value: option, label: option } : option))
+  const chosen = normalized.some(option => option.value === value)
   return (
     <FieldBlock {...chrome} htmlFor={id}>
-      {/* '' is "nothing chosen yet"; undefined would hand the field its own memory, and it warns when a choice comes. */}
-      <Select value={value ?? ''} onValueChange={next => onChange(next as V)} disabled={disabled}>
-        <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-destructive-vivid/60')}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        {/* Above a side panel (z-121) and a dialog (z-131), where a field usually lives. */}
-        <SelectContent className="z-[150]">
-          {normalized.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <NativeSelectBlock
+        id={id}
+        controlSize="lg"
+        value={value ?? ''}
+        onChange={event => onChange(event.target.value as V)}
+        disabled={disabled}
+        aria-label={chrome.label ? undefined : placeholder}
+        aria-invalid={Boolean(chrome.error)}
+        className={cn('w-full', !chosen && 'text-muted-foreground')}
+      >
+        {/* Nothing chosen yet, or one that is not offered: without this the first would look chosen. */}
+        {!chosen && <option value={value ?? ''} disabled hidden>{placeholder}</option>}
+        {normalized.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </NativeSelectBlock>
     </FieldBlock>
   )
 }
