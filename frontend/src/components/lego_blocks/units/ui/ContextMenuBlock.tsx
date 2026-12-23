@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { Minus, Plus } from 'lucide-react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +37,20 @@ export interface ContextMenuNoteBlock {
   bad?: boolean
 }
 
-export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorBlock | ContextMenuNoteBlock
+/** A value made less or more, such as a size. The menu stays open; a press on the value itself is `onReset`. */
+export interface ContextMenuStepperBlock {
+  key: string
+  kind: 'stepper'
+  label: string
+  value: string
+  /** Left out where it goes no further. */
+  onLess?: () => void
+  onMore?: () => void
+  /** Left out while the value is the usual one. */
+  onReset?: () => void
+}
+
+export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorBlock | ContextMenuNoteBlock | ContextMenuStepperBlock
 
 /** So long after a menu opened a scroll is still the tap that opened it. */
 const TAP_MOVES_MS = 250
@@ -133,6 +148,24 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
         }
         if ('kind' in entry && entry.kind === 'note') {
           return <p key={entry.key} title={entry.text} className={cn('context-menu-note truncate px-2.5 pb-1 pt-0.5 text-caption tabular-nums', entry.bad ? 'text-destructive' : 'text-muted-foreground')}>{entry.text}</p>
+        }
+        if ('kind' in entry && entry.kind === 'stepper') {
+          const { key, label, value, onLess, onMore, onReset } = entry
+          const step = (name: string, icon: typeof Minus, onClick?: () => void) => {
+            const Icon = icon
+            return <Button square size="sm" role="menuitem" aria-label={name} disabled={!onClick} onClick={onClick}><Icon /></Button>
+          }
+          return (
+            <div key={key} role="group" aria-label={label} className="flex items-center py-0.5 pl-2.5 pr-1 text-xs leading-4">
+              {hasChecks && <MenuTickBlock />}
+              <span className="mr-auto pr-6">{label}</span>
+              {step(`${label}: less`, Minus, onLess)}
+              <span className="min-w-[44px] text-center tabular-nums text-muted-foreground">
+                {onReset ? <Button variant="link" size="sm" role="menuitem" aria-label={`${label}: ${value}, back to the usual`} onClick={onReset}>{value}</Button> : value}
+              </span>
+              {step(`${label}: more`, Plus, onMore)}
+            </div>
+          )
         }
         const item = entry as ContextMenuItemBlock
         const off = item.disabled || item.busy

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { TableSortDirectionBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import type { TableColumnEditBlock } from '@/services/lego_blocks/units/tableEditBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
@@ -99,3 +99,22 @@ export interface DataTableGroupBlock {
 
 /** A row that needs to be seen: live, good, needs a look, or set back. The whole row is tinted, its pinned cells too. */
 export type DataTableRowToneBlock = 'info' | 'good' | 'warn' | 'quiet'
+
+/** Which rows a table shows, chosen over its left corner. The page gives the rows of the one chosen. */
+export interface DataTableViewsBlock {
+  /** What is chosen, for a screen reader: "Open or closed". */
+  label: string
+  value: string
+  options: Array<{ value: string; label: string; count?: number }>
+  onChange(value: string): void
+}
+
+/** The one thing most often done with a table, beside its views. */
+export interface DataTableActionBlock {
+  label: string
+  /** Stands for the words where there is no room for them. */
+  icon?: ComponentType<{ className?: string }>
+  onClick: () => void
+  /** The pointer is on its way: a form can be loaded. */
+  onPointerEnter?: () => void
+}
