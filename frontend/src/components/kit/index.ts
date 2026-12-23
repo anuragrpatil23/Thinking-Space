@@ -301,7 +301,7 @@ export {
   type TabDocumentOpenedWithBlock,
 } from '@/services/orchestrators/tabDocumentsOrch'
 export { TabPdfViewBlock } from '@/components/lego_blocks/integrations/TabPdfViewBlock'
-export { DocumentProblemBlock, type DocumentProblemKindBlock } from '@/services/lego_blocks/units/documentProblemBlock'
+export { DocumentError, DocumentProblemBlock, type DocumentProblemKindBlock } from '@/services/lego_blocks/units/documentProblemBlock'
 export { useTabDocumentPasswordsBlock, type UseTabDocumentPasswordsBlock } from '@/components/lego_blocks/hooks/useTabDocumentPasswordsBlock'
 export type { PdfTextPagesBlock, PdfTextItemBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
 export type { SheetRowsBlock, SheetCellBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
@@ -323,7 +323,7 @@ export {
   type TabSyncFetchBlock,
   type TabSyncAnswerBlock,
 } from '@/services/orchestrators/tabSyncOrch'
-export { SyncNotCoveredBlock, SyncNeedsYouBlock, SyncAwayBlock } from '@/services/orchestrators/syncEngineOrch'
+export { SyncNotCoveredError, SyncNeedsYouError, SyncAwayError, SyncNotCoveredBlock, SyncNeedsYouBlock, SyncAwayBlock } from '@/services/orchestrators/syncEngineOrch'
 export { default as TabSyncLineBlock } from '@/components/lego_blocks/integrations/TabSyncLineBlock'
 export { useTabSyncBlock } from '@/components/lego_blocks/hooks/useTabSyncBlock'
 // The line and the sheet alone, for something that is not a sync
@@ -332,6 +332,7 @@ export { SyncPanelBlock, type SyncMarkBlock, type SyncRecentGroupBlock, type Syn
 
 // ── The web, once ──
 export { fetchTabWebTextOrch, fetchTabWebJsonOrch, fetchTabWebBytesOrch, printTabWebPageOrch, type TabWebAnswerBlock, type TabWebBytesBlock } from '@/services/orchestrators/tabServicesOrch'
+export { readTabSiteOrch, type TabSiteRequestBlock } from '@/services/orchestrators/tabSiteOrch'
 
 // ── Keys and sign-ins ──
 export { ConnectionRowBlock } from '@/components/lego_blocks/units/ConnectionRowBlock'
@@ -342,6 +343,8 @@ export { readTabMailStatusOrch } from '@/services/orchestrators/tabMailOrch'
 
 // ── Mail ──
 export { useTabMailLoginBlock, type UseTabMailLoginBlock } from '@/components/lego_blocks/hooks/useTabMailLoginBlock'
+export { TabMailAccountRowBlock } from '@/components/lego_blocks/integrations/TabMailAccountRowBlock'
+export { TabMailLabelFieldBlock } from '@/components/lego_blocks/integrations/TabMailLabelFieldBlock'
 export { fetchTabMailOrch, listTabMailLabelsOrch, markTabMailOrch, type TabMailQueryBlock, type TabMailMessageBlock, type TabMailFetchBlock } from '@/services/orchestrators/tabMailOrch'
 
 // ── The tab's own engine ──

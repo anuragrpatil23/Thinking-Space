@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import exampleFiles from '../exampleFilesBlock'
 import type { Person, Request, Voice } from '../askedBlock'
-import { issuesToVoices, ownWords, repoOf, senderOf, shippedBy, type GithubIssue, type GithubRelease } from '../arrivingBlock'
+import { issuesToVoices, labelIn, ownWords, repoOf, senderOf, shippedBy, type GithubIssue, type GithubRelease, wordsForLabel } from '../arrivingBlock'
 import { askersOf, asksFor, monthsOf, nearest, replyFor, shippedOf, toFile, underneathOf } from '../tellingBlock'
 
 const TODAY = '2026-12-22'
@@ -85,5 +85,13 @@ describe('what comes in', () => {
     expect(repoOf('https://github.com/one/two.git')).toBe('one/two')
     expect(repoOf('one/two')).toBe('one/two')
     expect(repoOf('two')).toBeNull()
+  })
+})
+
+describe('which mail', () => {
+  it('reads a label back out of the words kept for it, and leaves other words alone', () => {
+    expect(labelIn(wordsForLabel('Asked for/2026'))).toBe('Asked for/2026')
+    expect(labelIn('label:asked')).toBe('asked')
+    expect(labelIn('label:asked from:mara')).toBe('')
   })
 })

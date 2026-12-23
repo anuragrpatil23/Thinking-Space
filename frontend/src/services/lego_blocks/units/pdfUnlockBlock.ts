@@ -1,4 +1,4 @@
-import { DocumentProblemBlock, type DocumentOpenedWithBlock, type DocumentPasswordBlock } from './documentProblemBlock'
+import { DocumentError, type DocumentOpenedWithBlock, type DocumentPasswordBlock } from './documentProblemBlock'
 
 // A password-protected PDF made into one that opens without a password, so the app's own reader
 // can show it. Runs only inside the sandboxed document reader window (documentReaderMain.ts),
@@ -56,5 +56,5 @@ export async function unlockPdfBlock(
     const unlocked = await decryptOnce(createQpdf, bytes, password.value)
     if (unlocked) return { bytes: unlocked, openedWith: { label: password.label } }
   }
-  throw new DocumentProblemBlock('needs-password', passwords.length ? 'None of the saved passwords opens this PDF.' : 'This PDF is protected by a password, and none is saved.')
+  throw new DocumentError('needs-password', passwords.length ? 'None of the saved passwords opens this PDF.' : 'This PDF is protected by a password, and none is saved.')
 }

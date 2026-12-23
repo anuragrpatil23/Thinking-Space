@@ -67,3 +67,9 @@ export function repoOf(written: string): string | null {
   const match = /^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(written.trim())
   return match ? match[1] : null
 }
+
+export const isGmail = (host: string) => /(^|\.)g(oogle)?mail\.com$/.test(host)
+
+/** What the person asks of their mail is kept as Gmail's search words. A label alone is `label:"Name"`. */
+export const wordsForLabel = (label: string) => `label:"${label}"`
+export const labelIn = (words: string) => { const match = /^\s*label:(?:"([^"]+)"|(\S+))\s*$/.exec(words); return match?.[1] ?? match?.[2] ?? '' }

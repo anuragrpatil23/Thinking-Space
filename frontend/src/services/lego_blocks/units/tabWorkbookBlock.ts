@@ -16,10 +16,11 @@ export interface TabWorkbookColumnBlock {
   dateFormat?: string
   /**
    * An Excel number format, such as '#,##0.00' or '0%'. Excel groups thousands as the opening
-   * computer's region says; for lakhs and crores whatever the region, use
-   * TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK.
+   * computer's region says; for lakhs and crores whatever the region, say `grouping`.
    */
   numberFormat?: string
+  /** 'indian' shows a number as 12,34,567.89 on every computer. */
+  grouping?: 'indian'
   /** Width in characters; the widest value up to 60 when left out. */
   width?: number
 }
@@ -32,7 +33,7 @@ export interface TabWorkbookSheetBlock {
   freeze?: { rows?: number; columns?: number }
 }
 
-/** 12,34,567.89 in Excel whatever the computer's region (Excel's own grouping is by thousands). */
+/** What `grouping: 'indian'` writes (Excel's own grouping is by thousands). */
 export const TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00'
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -68,7 +69,7 @@ export async function buildTabWorkbookBlock(sheets: TabWorkbookSheetBlock[]): Pr
       return {
         header: column.header,
         width: column.width ?? Math.min(60, Math.max(8, widest + 2)),
-        style: column.kind === 'date' ? { numFmt: column.dateFormat ?? 'dd/mm/yyyy' } : column.kind === 'number' ? { numFmt: column.numberFormat ?? '#,##0.00' } : {},
+        style: column.kind === 'date' ? { numFmt: column.dateFormat ?? 'dd/mm/yyyy' } : column.kind === 'number' ? { numFmt: column.numberFormat ?? (column.grouping === 'indian' ? TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK : '#,##0.00') } : {},
       }
     })
     worksheet.getRow(1).font = { bold: true }

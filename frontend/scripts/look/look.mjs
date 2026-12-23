@@ -203,7 +203,7 @@ async function openSession(opts) {
     await seedVault(page, files)
     // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
     // --references: those, and the reference tabs, which no build lists at all.
-    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-kit-gallery'])))
+    if (opts.samples) await page.evaluate(() => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify(['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery'])))
     // The app follows the hour of the day, not the system, unless told.
     if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
     if (opts.theme) await page.evaluate((theme) => localStorage.setItem('ltm-app-theme', theme), opts.theme)

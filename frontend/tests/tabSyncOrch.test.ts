@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineTabSyncOrch, type TabSyncDefinitionBlock } from '@/services/orchestrators/tabSyncOrch'
-import { SyncAwayBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
+import { SyncAwayError, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
 import { createSyncStoreBlock, type SyncShelfBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 import { createSyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
 import { eachBackgroundSyncBlock, isBackgroundSyncOnBlock, setBackgroundSyncOnBlock, type BackgroundSyncBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
@@ -60,7 +60,7 @@ describe('a sync declared by a tab', () => {
 
   it('fetches what was added and nothing else, and does not start what was put off again', async () => {
     let asked = 0
-    const { sync, cities } = rig({ data: [{ id: 'forecast', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { asked += 1; throw new SyncAwayBlock('Home is out of reach') } }] })
+    const { sync, cities } = rig({ data: [{ id: 'forecast', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { asked += 1; throw new SyncAwayError('Home is out of reach') } }] })
     await sync.syncDue()
     await untilBlock(() => expect(asked).toBe(1))
     await sync.changed()
@@ -114,7 +114,7 @@ describe('what the line and the sheet say', () => {
   })
 
   it('names what is out of reach without calling it a failure', async () => {
-    const { sync } = rig({ data: [{ id: 'f', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { throw new SyncAwayBlock('The cluster needs the VPN') } }] })
+    const { sync } = rig({ data: [{ id: 'f', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { throw new SyncAwayError('The cluster needs the VPN') } }] })
     await sync.syncNow()
     await untilBlock(() => expect(syncHeadlineBlock(sync.read(), sync.words)).toMatchObject({ text: 'The cluster needs the VPN', tone: 'due' }))
   })

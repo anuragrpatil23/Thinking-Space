@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { createSyncEngineOrch, SyncAwayBlock, SyncLaneStopBlock, SyncNeedsYouBlock, SyncNotCoveredBlock, type SyncDatasetBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
+import { createSyncEngineOrch, SyncAwayError, SyncLaneStopBlock, SyncNeedsYouError, SyncNotCoveredError, type SyncDatasetBlock, type SyncEngineDepsBlock } from '@/services/orchestrators/syncEngineOrch'
 import { createSyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
 import { SyncRecordUnreadableBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 import type { SyncLedgerBlock, SyncResultBlock, SyncThingBlock } from '@/services/lego_blocks/units/syncPlanBlock'
@@ -204,9 +204,9 @@ describe('the sync engine', () => {
     trace = []
     const { engine, vault, run } = rig(['AAPL', 'TQQQ'])
     engine.registerDataset(dataset('prices', 'yahoo', {}, t => ({ outcome: 'fetched', facts: { type: t === 'TQQQ' ? 'fund' : 'stock' } })).d)
-    const estimates = dataset('estimates', 'other', { order: 20, needs: ['prices'], covers: c => c.facts?.type !== 'fund' }, () => new SyncNotCoveredBlock('No analyst revenue estimates'))
+    const estimates = dataset('estimates', 'other', { order: 20, needs: ['prices'], covers: c => c.facts?.type !== 'fund' }, () => new SyncNotCoveredError('No analyst revenue estimates'))
     engine.registerDataset(estimates.d)
-    const account = dataset('account', 'bank', { order: 1, job: true, covers: () => false }, () => new SyncNeedsYouBlock('Sign in again'))
+    const account = dataset('account', 'bank', { order: 1, job: true, covers: () => false }, () => new SyncNeedsYouError('Sign in again'))
     engine.registerDataset(account.d)
     await engine.syncNow('everyone')
     await run()
@@ -265,7 +265,7 @@ describe('what must never be mistaken for something else', () => {
   it('records nothing for a source out of reach, leaves the rest of it alone, and tries at the next check', async () => {
     const { engine, vault, run } = rig()
     let near = false
-    const { d, calls } = dataset('cluster', 'home', {}, () => (near ? { outcome: 'fetched' } : new SyncAwayBlock('The cluster needs the VPN')))
+    const { d, calls } = dataset('cluster', 'home', {}, () => (near ? { outcome: 'fetched' } : new SyncAwayError('The cluster needs the VPN')))
     engine.registerDataset(d)
     await run()
     expect(calls).toHaveLength(1)

@@ -145,6 +145,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | let the person mark passages in a text (a transcript, a letter, an answer) | `MarkableTextBlock` |
 | let the person write by hand, with the Pencil | `InkSheetBlock`, kept with `joinInkFencedBlock` |
 | guess which topic, person or project a new text belongs to | `nearestTextBlock` |
+| bring in files the person already has (statements, receipts, exports) | copy `starter-statements` ([STARTERS.md](STARTERS.md)) |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
 | give the person an Excel workbook (several sheets, dates and numbers formatted, header frozen) | `saveTabWorkbookOrch` |
@@ -157,9 +158,9 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | say how fresh fetched data is, and fetch it again | `TabSyncLineBlock` in `sidebarFooter` |
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
-| call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
+| read a site that may want a key or say no (an account, a private repository, a limit) | `readTabSiteOrch` + `useTabSecretBlock` + `SecretFieldBlock`; `requestWithTabSecretOrch` to send something to it |
 | ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
-| fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
+| fetch mail and its attachments, mark it read or label it | `TabMailAccountRowBlock` + `TabMailLabelFieldBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 
 ### AIKit: asking an AI, and the AI sessions on this Mac: [open its page](kit/aikit.md)
 

@@ -105,7 +105,9 @@ export async function listTabVaultFilesOrch(folder: string, { deep = false, exte
       return { path: inside(name), name, size: stat.size, modified: new Date(stat.mtime * 1000).toISOString() }
     })
     const below = deep ? listed.folders.filter(name => !name.startsWith('.')).map(name => walk(inside(name))) : []
-    return [...await Promise.all(here), ...(await Promise.all(below)).flat()]
+    // Waited for together: a folder below that fails while the files here are still read is caught too.
+    const [files, deeper] = await Promise.all([Promise.all(here), Promise.all(below)])
+    return [...files, ...deeper.flat()]
   }
 
   const files = await walk(folder.trim() === '' ? '' : insideVault(folder, 'Folder'))

@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx'
 import { decryptOfficeFileBlock, isEncryptedOfficeFileBlock, OfficePasswordBlock } from './officeDecryptBlock'
-import { DocumentProblemBlock, type DocumentPasswordBlock, type DocumentOpenedWithBlock } from './documentProblemBlock'
+import { DocumentError, type DocumentPasswordBlock, type DocumentOpenedWithBlock } from './documentProblemBlock'
 
 // Reads a spreadsheet (.xlsx, .xls, .csv) into rows of cells as stored, not as
 // shown: a number is a number, a date is "YYYY-MM-DD" (with the time after a
@@ -74,18 +74,18 @@ export function readSheetRowsBlock(bytes: Uint8Array, passwords: DocumentPasswor
         plain = decryptOfficeFileBlock(bytes, password.value)
       } catch (error) {
         if (error instanceof OfficePasswordBlock) continue
-        throw new DocumentProblemBlock('unreadable', error instanceof Error ? error.message : String(error))
+        throw new DocumentError('unreadable', error instanceof Error ? error.message : String(error))
       }
       return { sheets: workbookRows(parse(plain)), openedWith: { label: password.label } }
     }
-    throw new DocumentProblemBlock('needs-password', passwords.length ? 'None of the saved passwords opens this spreadsheet.' : 'This spreadsheet is protected by a password.')
+    throw new DocumentError('needs-password', passwords.length ? 'None of the saved passwords opens this spreadsheet.' : 'This spreadsheet is protected by a password.')
   }
 
   if (isOle(bytes) || isZip(bytes)) {
     try {
       return { sheets: workbookRows(parse(bytes)), openedWith: 'none' }
     } catch (error) {
-      if (!looksLikePasswordError(error)) throw new DocumentProblemBlock('unreadable', `This spreadsheet could not be read: ${error instanceof Error ? error.message : String(error)}`)
+      if (!looksLikePasswordError(error)) throw new DocumentError('unreadable', `This spreadsheet could not be read: ${error instanceof Error ? error.message : String(error)}`)
     }
     // An old .xls kept closed with a password (XOR obfuscation or RC4).
     for (const password of passwords) {
@@ -95,12 +95,12 @@ export function readSheetRowsBlock(bytes: Uint8Array, passwords: DocumentPasswor
         // the next one
       }
     }
-    throw new DocumentProblemBlock('needs-password', passwords.length ? 'None of the saved passwords opens this spreadsheet.' : 'This spreadsheet is protected by a password.')
+    throw new DocumentError('needs-password', passwords.length ? 'None of the saved passwords opens this spreadsheet.' : 'This spreadsheet is protected by a password.')
   }
 
   // Anything else is read as CSV text, every cell kept as written.
   const text = new TextDecoder().decode(bytes)
-  if (text.includes('\u0000')) throw new DocumentProblemBlock('not-sheet', 'This is not a spreadsheet or a CSV file.')
+  if (text.includes('\u0000')) throw new DocumentError('not-sheet', 'This is not a spreadsheet or a CSV file.')
   const workbook = XLSX.read(text, { type: 'string', raw: true, dense: false })
   return { sheets: workbookRows(workbook), openedWith: 'none' }
 }

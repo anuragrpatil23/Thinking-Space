@@ -1,5 +1,5 @@
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { decodeDocumentProblemBlock, DocumentProblemBlock, type DocumentOpenedWithBlock } from '@/services/lego_blocks/units/documentProblemBlock'
+import { decodeDocumentProblemBlock, DocumentError, type DocumentOpenedWithBlock } from '@/services/lego_blocks/units/documentProblemBlock'
 import type { PdfTextPagesBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
 import type { SheetRowsBlock } from '@/services/lego_blocks/units/sheetRowsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -39,13 +39,13 @@ export function canReadTabDocumentsOrch(): boolean {
 
 function needBridge(): TabDocumentsBridge {
   const api = bridge()
-  if (!api) throw new DocumentProblemBlock('not-desktop', 'Documents are read by the desktop app only.')
+  if (!api) throw new DocumentError('not-desktop', 'Documents are read by the desktop app only.')
   return api
 }
 
 function vaultPath(tab: string, path: string): { vaultRoot: string; path: string } {
   const clean = insideTabDataFoldersBlock(tab, path)
-  if (!clean) throw new DocumentProblemBlock('outside-tab', `"${path}" is not in one of this tab's folders (${tabDataFoldersBlock(tab).join(', ')}).`)
+  if (!clean) throw new DocumentError('outside-tab', `"${path}" is not in one of this tab's folders (${tabDataFoldersBlock(tab).join(', ')}).`)
   return { vaultRoot: getStoredVaultRoot() ?? '', path: clean }
 }
 
@@ -62,7 +62,7 @@ async function read(tab: string, kind: 'pdf' | 'sheet' | 'zip', source: TabDocum
 /**
  * Every piece of text in a PDF with its position (PDF units, y from the top,
  * as pdfplumber measures), page by page, exactly as pdf.js gives it. Throws a
- * DocumentProblemBlock whose `problem` says why it could not: 'needs-password',
+ * DocumentError whose `problem` says why it could not: 'needs-password',
  * 'unreadable', 'not-pdf', 'not-desktop', 'outside-tab'.
  */
 export async function readTabPdfTextOrch(tab: string, source: TabDocumentSourceBlock, options: TabDocumentOptionsBlock = {}): Promise<PdfTextPagesBlock> {

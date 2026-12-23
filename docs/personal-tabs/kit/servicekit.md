@@ -44,7 +44,7 @@ offline, and shows what another device fetched.
 | `TabSyncJobBlock` | The same with `job: true`: fetched once, for no thing (a feed, an account). `update(ctx)`. |
 | `TabSyncFetchBlock` | What `update` is told: `signal`, which ends on Stop or when it takes too long, and `byHand`, true when the person asked just now. |
 | `TabSyncAnswerBlock` | What `update` gives back: nothing, a few words for the sheet ("3 new days"), or `{ outcome: 'no-new' }`. A failure is thrown, in words the person can read. |
-| `SyncNotCoveredBlock`, `SyncNeedsYouBlock`, `SyncAwayBlock` | Throw these when it is not a failure: the source has nothing for this thing (asked again in a month); it needs the person, as a sign-in does (not tried again until they ask); the source is out of reach from here just now (nothing is recorded). |
+| `SyncNotCoveredError`, `SyncNeedsYouError`, `SyncAwayError` | Throw these when it is not a failure (`readTabSiteOrch` does it for you): the source has nothing for this thing (asked again in a month); it needs the person, as a sign-in does (not tried again until they ask); the source is out of reach from here just now (nothing is recorded). Older names, the same classes: `SyncNotCoveredBlock`, `SyncNeedsYouBlock`, `SyncAwayBlock`. |
 | `TabSyncLineBlock` | The sidebar's last line and its sheet, filled in from the sync. `extraTabs` adds tabs of your own to the sheet. While it is on screen the sync keeps going, and a thing added in the tab is fetched at once. |
 | `useTabSyncBlock` | The sync's state, live, where a page itself needs it (when a kind of data last came in). |
 
@@ -60,10 +60,27 @@ The two pieces the line is made of, for something that is not a sync:
 
 | Piece | What it does |
 |---|---|
+| `readTabSiteOrch` | A site's answer, with every refusal already in words: `await readTabSiteOrch<Issue[]>({ tab, site: 'GitHub', key: 'github', url })` (a `TabSiteRequestBlock`). The first choice for a site a tab asks more than once. More under this table. |
 | `fetchTabWebTextOrch` | Reads a public web address; returns a `TabWebAnswerBlock` `{ status, body, ok }`. |
 | `fetchTabWebJsonOrch` | The same, parsed as JSON; throws on a failed status. |
 | `fetchTabWebBytesOrch` | The same, as bytes, for a file: a `TabWebBytesBlock` `{ status, ok, bytes, contentType }`. Check `ok` first: a failed download's bytes are the site's error page. Hand the bytes to a reader: `readTabZipOrch(tabId, { bytes })`. Nothing is written. The desktop app stops a download over 100 MB; in a browser, only sites that allow it answer. *Not yet proven: no tab here uses it.* |
 | `printTabWebPageOrch` | Keeps a public web page as a PDF: `await printTabWebPageOrch(url, { userAgent? })` → its bytes. The page's scripts do not run and nothing loads from another site, so it suits documents and articles, not web apps. Desktop app only; throws elsewhere. *Not yet proven: no tab here uses it.* |
+
+**`readTabSiteOrch`.** `site` is what the person calls it, and stands in every sentence. `key` is the
+name of the tab's key (`useTabSecretBlock`): used when it is saved, and without one the site is asked
+as anybody. It goes as `Authorization: Bearer`, unless a header or the address says `{{secret}}`.
+`as: 'text'` gives the answer as it came. In a sync, let what it throws pass:
+
+| The site says | It throws | So the sync |
+|---|---|---|
+| 401, or an address that needs a key and none is saved | `SyncNeedsYouError`: "GitHub refused the key…" or "GitHub wants a key…" | asks the person, and stops |
+| 429, or a 403 whose words speak of a limit | `SyncAwayError` | waits for the next check |
+| another 403, or a 404, where a `key` is named | `SyncNeedsYouError`: it may be private | asks the person, and stops |
+| 404 with no `key` named | `SyncNotCoveredError` | asks again in a month |
+| anything else | an `Error` with the number in it | tries again |
+
+The key goes only to the host it was saved for. A redirect is handed back, not followed, so the key is
+never carried to another site, and it is taken out of an error's text (`frontend/tests/tabSecretRequest.test.ts`).
 
 ## Keys and sign-ins
 
@@ -79,16 +96,18 @@ cannot keep the key, return nothing. The tab's settings page can say the sign-in
 | `SecretFieldBlock` | A key or token, with `useTabSecretBlock`. |
 | `useTabSecretBlock` | One key for one site: `useTabSecretBlock(tabId, name, host)` → `{ saved, hint, host, available, save, clear }` (a `UseTabSecretBlock`). The page never reads the value. Desktop app only. |
 | `requestWithTabSecretOrch` | A request made by the app with that key. Write `{{secret}}` where the key goes, in a header or the query. Only https, only to the key's own site. |
-| `readTabSecretStatusOrch`, `readTabMailStatusOrch` | Whether the key (`{ saved, hint, host }`) or the mail login (`{ saved, address, host }`) is there, outside a screen: for a sync that must say "sign in first" (`SyncNeedsYouBlock`). |
+| `readTabSecretStatusOrch`, `readTabMailStatusOrch` | Whether the key (`{ saved, hint, host }`) or the mail login (`{ saved, address, host }`) is there, outside a screen: for a sync that must say "sign in first" (`SyncNeedsYouError`). |
 
 ## Mail
 
 | Piece | What it does |
 |---|---|
-| `useTabMailLoginBlock` | The tab's mail login: `useTabMailLoginBlock(tabId)` → `{ saved, address, host, available, busy, login(address, password, host?), forget }` (a `UseTabMailLoginBlock`). `login` connects once to prove it and keeps it only then; `host` defaults to `imap.gmail.com` (use a Gmail app password). The page never reads the password back. Pair with `SecretFieldBlock`. Desktop app only. |
+| `TabMailAccountRowBlock` | The tab's mail in Settings, Accounts, whole: `<TabMailAccountRowBlock tab={TAB} name="Mail, for Statements" about="It reads the label you pick" />`, the row and the sheet to sign in and out. Nothing on a device without mail. |
+| `TabMailLabelFieldBlock` | One of the person's own labels, picked from a list: `<TabMailLabelFieldBlock tab={TAB} label="Bring in mail from" value={label} onChange={setLabel} />`. It says when nobody is signed in, and keeps showing what was picked if that label is gone. Search it with `label:"…"` in `fetchTabMailOrch`'s `search`. |
+| `useTabMailLoginBlock` | The tab's mail login: `useTabMailLoginBlock(tabId)` → `{ saved, address, host, available, busy, login(address, password, host?), forget }` (a `UseTabMailLoginBlock`). `login` connects once to prove it and keeps it only then; `host` defaults to `imap.gmail.com` (use a Gmail app password). The page never reads the password back. `TabMailAccountRowBlock` is it with its screen. Desktop app only. |
 | `fetchTabMailOrch` | `await fetchTabMailOrch(tabId, { search, since, unreadOnly, extensions, withText, limit, skipIds })` (a `TabMailQueryBlock`) → a `TabMailFetchBlock`: `{ messages, more, tooLarge }`, each a `TabMailMessageBlock` `{ id, date, from, subject, labels, read, attachments: [{ name, type, bytes }], text?, htmlText? }`. `withText` gives both the plain part (`text`) and the HTML part as text (`htmlText`): some senders print a figure only in the HTML. `skipIds` leaves out messages the tab already holds, before downloading. Read-only: fetching never marks mail read. `search` is Gmail's search syntax on Gmail. Oldest first, at most 200 MB a fetch: when `more`, fetch again. Nothing is written: save attachments with `saveTabFilesOrch`. |
-| `listTabMailLabelsOrch` | `await listTabMailLabelsOrch(tabId)` → the labels the person made (folders elsewhere), sorted, without INBOX and system ones. Ask at each fetch to search every label under a parent, so a new label needs no change. *Not yet proven: no tab here uses it.* |
-| `markTabMailOrch` | `await markTabMailOrch(tabId, ids, { read?, label?, unlabel? })` → `{ marked, missing }`. Marks messages a fetch gave read or unread, and adds a label of the person's own (Gmail; made if missing). `unlabel` swaps: with `label`, it takes that other label off once the new one is on; alone it is refused. Never deletes, moves or sends; system labels are refused. *Not yet proven: no tab here uses it.* |
+| `listTabMailLabelsOrch` | `await listTabMailLabelsOrch(tabId)` → the labels the person made (folders elsewhere), sorted, without INBOX and system ones. Ask at each fetch to search every label under a parent, so a new label needs no change. |
+| `markTabMailOrch` | `await markTabMailOrch(tabId, ids, { read?, label?, unlabel? })` → `{ marked, missing }`. Marks messages a fetch gave read or unread, and adds a label of the person's own (Gmail; made if missing). `unlabel` swaps: with `label`, it takes that other label off once the new one is on; alone it is refused. Never deletes, moves or sends; system labels are refused. Call it from a button the person presses, not from what fetches. |
 
 ## The tab's own engine
 
