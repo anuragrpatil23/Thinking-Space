@@ -230,6 +230,7 @@ export function resolveProjectByAliasBlock(
 let _cache: ProjectRegistryEntry[] = []
 let _aliasCache: ProjectAliasMapBlock = new Map()
 let _colorCache: Record<string, string> = {}
+let _keyCache: readonly string[] = []
 let _nameCache: Record<string, string> = {}
 let _missionCache: Record<string, string> = {}
 
@@ -257,6 +258,16 @@ export function setCachedProjectColorsBlock(colors: Record<string, string>): voi
 
 export function readCachedProjectColorsBlock(): Record<string, string> {
   return _colorCache
+}
+
+/** Every defined project's key, in the order they were added (a new one goes last in
+ *  `projects.json`). The colours are dealt out in this order: aiActivityColorsBlock. */
+export function setCachedProjectKeysBlock(keys: readonly string[]): void {
+  _keyCache = keys
+}
+
+export function readCachedProjectKeysBlock(): readonly string[] {
+  return _keyCache
 }
 
 /** Canonical key → display name. Grouping, colors, and every on-disk address

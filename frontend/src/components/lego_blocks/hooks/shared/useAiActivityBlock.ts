@@ -21,7 +21,6 @@ import {
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
 import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
-import { registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { calendarRangeBlock } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -652,13 +651,7 @@ export function useAiActivityBlock(
       ensureProject(project).totalMs = mergedDurationMsBlock(projectChains)
     }
     // Rank by time spent — that's the number the chips now surface.
-    const sorted = [...accum.values()].sort((a, b) => b.totalMs - a.totalMs)
-    // Register the visible set (busiest first) so every project gets a distinct
-    // color and, on a hash collision, the busier project keeps its preferred
-    // color. Done during the hook's render, before children paint, so charts
-    // read the final colors on first paint instead of flashing.
-    registerProjectColors(sorted.map(p => p.name))
-    return sorted
+    return [...accum.values()].sort((a, b) => b.totalMs - a.totalMs)
   }, [sessions, chains, startIso, endIso])
 
   const refresh = useCallback(() => setRefreshKey(k => k + 1), [])
