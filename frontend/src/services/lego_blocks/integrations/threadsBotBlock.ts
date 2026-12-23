@@ -18,6 +18,9 @@ export type ThreadsFetchBlock = (url: string, init: RequestInit) => Promise<Resp
 const readJson = (file: string): Record<string, unknown> | null => {
   try { return JSON.parse(fs.readFileSync(file, 'utf-8')) as Record<string, unknown> } catch { return null }
 }
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [])
+/** The most earlier sessions, or names, one note keeps. */
+const MOST_BEFORE = 20
 function saveJson(file: string, value: unknown): void {
   const temp = `${file}.${process.pid}.part`
   fs.writeFileSync(temp, JSON.stringify(value), { encoding: 'utf-8', mode: 0o600 })
@@ -86,13 +89,25 @@ export function threadsListenersBlock(folder: string, sessionId: string | undefi
     register(name: string): void {
       if (!sessionId || !/^[\w-]+$/.test(sessionId)) return
       const mine = path.join(home, `${sessionId}.json`)
-      if (readJson(mine)?.name === name) return
+      const own = readJson(mine)
+      if (own?.name === name) return
       fs.mkdirSync(home, { recursive: true, mode: 0o700 })
-      for (const other of all()) if (other !== mine && readJson(other)?.name === name) fs.rmSync(other, { force: true })
-      saveJson(mine, { name, since: new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z'), seen: [] })
+      // What a share of the week was used for stays known when its coordinator is opened anew or gets another name.
+      const before = texts(own?.before)
+      for (const other of all()) {
+        const note = other === mine ? null : readJson(other)
+        if (note?.name !== name) continue
+        before.push(...texts(note.before), path.basename(other, '.json'))
+        fs.rmSync(other, { force: true })
+      }
+      const names = [...texts(own?.names), ...texts([own?.name])]
+      saveJson(mine, { name, since: new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z'), seen: [], before: before.slice(-MOST_BEFORE), names: names.slice(-MOST_BEFORE) })
     },
-    /** The sessions that answer to a name, by id. */
-    idsOf: (name: string): string[] => all().filter(file => readJson(file)?.name === name).map(file => path.basename(file, '.json')),
+    /** The sessions that answer to a name or did before, by id. */
+    idsOf: (name: string): string[] => all().flatMap((file) => {
+      const note = readJson(file)
+      return note?.name === name || texts(note?.names).includes(name) ? [path.basename(file, '.json'), ...texts(note?.before)] : []
+    }),
     /** Whether a session of that name is open and will be woken. */
     isListening(name: string): boolean {
       return all().filter(file => readJson(file)?.name === name).some((file) => {

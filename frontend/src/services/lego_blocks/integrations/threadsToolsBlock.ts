@@ -6,10 +6,15 @@
 // Two rules live here because a session cannot be trusted to keep them itself:
 // what the person said never goes on GitHub is refused, and so is a seventh
 // session post in a row, so that sessions do not talk on without the person.
+//
+// A command can fail half way, and is then given again by a session that does
+// not know which half was done. So each step looks first: words that are there
+// are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock,
-  readThreadPostBlock, threadWaitingLabelBlock, weekShareInBlock, writeThreadPostBlock, type ThreadWorkMarkBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock,
+  readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
+  type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
 import type { ThreadsToolResult, ThreadsToolsBlock } from '../units/threadsCapabilityBlock'
 import type { ThreadsSettingsBlock } from '../units/threadsSettingsBlock'
@@ -21,6 +26,11 @@ const STARTERS = ['general', 'ideas']
 /** GitHub can take a few seconds to list an issue it has just made. */
 const WAITS_MS = [2000, 3000]
 const PAGES = 40
+const PAGE_SIZE = 100
+/** The same words by the same session within this are one post, given twice. */
+const SAME_POST_MS = 10 * 60_000
+/** A share given this lately need not have a reading of the usage yet. */
+const FIRST_READING_MS = 15 * 60_000
 
 export interface ThreadsToolsDepsBlock {
   settings: ThreadsSettingsBlock
@@ -40,9 +50,9 @@ export interface ThreadsToolsDepsBlock {
   wait?: (ms: number) => Promise<void>
 }
 
-interface Issue { id: number; number: number; title: string; body: string; open: boolean; posts: number; labels: string[]; parent: number | null }
+interface Issue { id: number; number: number; title: string; body: string; open: boolean; closedAt: string | null; posts: number; labels: string[]; parent: number | null }
 type Known = Map<number, Issue>
-interface Said { body: string; at: string }
+type Said = ThreadPostBlock & { body: string; at: string }
 
 const slug = (text: string): string => text.trim().toLowerCase().replace(/[\s_]+/g, '-')
 const isProject = (issue: Issue): boolean => issue.labels.includes(THREAD_PROJECT_LABEL_BLOCK)
@@ -75,15 +85,15 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const answer = await github('POST', 'graphql', {
         query: `query($after: String) { repository(owner: "${repo.owner}", name: "${repo.name}", followRenames: false) { isPrivate issues(first: 100, after: $after) {
           pageInfo { hasNextPage endCursor }
-          nodes { number title body state databaseId parent { number } comments { totalCount } labels(first: 10) { nodes { name } } } } } }`,
+          nodes { number title body state closedAt databaseId parent { number } comments { totalCount } labels(first: 10) { nodes { name } } } } } }`,
         variables: { after },
-      }) as { data?: { repository?: null | { isPrivate: boolean; issues: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: Array<{ number: number; title: string; body: string; state: string; databaseId: number; parent: { number: number } | null; comments: { totalCount: number }; labels: { nodes: Array<{ name: string }> } }> } } } }
+      }) as { data?: { repository?: null | { isPrivate: boolean; issues: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: Array<{ number: number; title: string; body: string; state: string; closedAt?: string | null; databaseId: number; parent: { number: number } | null; comments: { totalCount: number }; labels: { nodes: Array<{ name: string }> } }> } } } }
       const found = answer.data?.repository
       if (!found) throw new Error(`The sessions' bot cannot see ${settings.repo}.`)
       if (found.isPrivate !== true) throw new Error(`${settings.repo} is public, so nothing is read or posted there. Make it private first.`)
       for (const node of found.issues.nodes) {
         known.set(node.number, {
-          id: node.databaseId, number: node.number, title: node.title, body: node.body, open: node.state === 'OPEN', posts: node.comments.totalCount,
+          id: node.databaseId, number: node.number, title: node.title, body: node.body, open: node.state === 'OPEN', closedAt: node.closedAt ?? null, posts: node.comments.totalCount,
           labels: node.labels.nodes.map(entry => entry.name), parent: node.parent?.number ?? null,
         })
       }
@@ -93,35 +103,15 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     throw new Error('There are more threads than this can read.')
   }
 
-  async function saidIn(number: number): Promise<Said[]> {
+  /** What was said in a thread, oldest first; `from` leaves out the pages before. */
+  async function saidIn({ number }: Pick<Issue, 'number'>, from = 1): Promise<Said[]> {
     const said: Said[] = []
-    for (let page = 1; page <= PAGES; page += 1) {
-      const some = await github('GET', `${issuesAt}/${number}/comments?per_page=100&page=${page}`) as Array<{ body: string; created_at: string }>
-      said.push(...some.map(comment => ({ body: comment.body, at: comment.created_at })))
-      if (some.length < 100) break
+    for (let page = from; page < from + PAGES; page += 1) {
+      const some = await github('GET', `${issuesAt}/${number}/comments?per_page=${PAGE_SIZE}&page=${page}`) as Array<{ body: string; created_at: string }>
+      said.push(...some.map(comment => ({ ...readThreadPostBlock(comment.body), body: comment.body, at: comment.created_at })))
+      if (some.length < PAGE_SIZE) break
     }
     return said
-  }
-
-  /** From when to when each session was on a topic, by the marks they left in it. */
-  function spellsIn(said: Said[]): Array<{ id: string; since: string; until: string }> {
-    const now = new Date((deps.now ?? Date.now)()).toISOString()
-    const spells: Array<{ id: string; since: string; until: string }> = []
-    const isOn = new Map<string, { id: string; since: string; until: string }>()
-    for (const { body, at } of said) {
-      const { work, session } = readThreadPostBlock(body)
-      if (!work || !session) continue
-      if (work.step === 'start') {
-        if (isOn.has(work.id)) continue
-        const spell = { id: work.id, since: at, until: now }
-        spells.push(spell)
-        isOn.set(work.id, spell)
-      } else {
-        // A result ends everybody's time on it.
-        for (const id of work.step === 'stop' ? [work.id] : [...isOn.keys()]) { const spell = isOn.get(id); if (spell) spell.until = at; isOn.delete(id) }
-      }
-    }
-    return spells
   }
 
   /** A post as it is read here: who, to whom, and the words, without the marks. */
@@ -148,9 +138,21 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   async function make(title: string, kind: string, body: string, parent: number | null): Promise<Issue> {
-    const made = await github('POST', issuesAt, { title, labels: [kind], body }) as { id: number; number: number }
-    if (parent !== null) await github('POST', `${issuesAt}/${parent}/sub_issues`, { sub_issue_id: made.id })
-    return { id: made.id, number: made.number, title, body, open: true, posts: 0, labels: [kind], parent }
+    const made = await openIssue({ title, labels: [kind], body }, parent)
+    return { id: made.id, number: made.number, title, body, open: true, closedAt: null, posts: 0, labels: [kind], parent }
+  }
+
+  async function openIssue(opening: { title: string; body: string; labels: string[] }, parent: number | null): Promise<{ id: number; number: number; html_url: string }> {
+    const made = await github('POST', issuesAt, opening) as { id: number; number: number; html_url: string }
+    if (parent === null) return made
+    try {
+      await github('POST', `${issuesAt}/${parent}/sub_issues`, { sub_issue_id: made.id })
+    } catch (error) {
+      // Outside its place nobody would ever see it, and trying again would make a second one.
+      await github('PATCH', `${issuesAt}/${made.number}`, { state: 'closed' }).catch(() => null)
+      throw error
+    }
+    return made
   }
 
   /** The issue `where` names. A missing channel whose name is in `making` is made, with its project. */
@@ -170,7 +172,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     const { names, isKnown } = await namesOf(project)
     refuseWhatIsKeptOff([...names, project])
     // `ideas`, or any other channel that is in no project.
-    const loose = namedIssue(known, isChannel, [project], null)
+    const loose = namedIssue(known, issue => isChannel(issue) && issue.open, [project], null)
     if (loose && (wanted === '' || wanted === 'general')) return loose
     const channel = wanted || 'general'
     let home = namedIssue(known, isProject, names, null)
@@ -208,7 +210,26 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     if (to && !isThreadNameBlock(to)) throw new Error('--to takes one name.')
   }
 
-  const comment = (number: number, body: string): Promise<unknown> => github('POST', `${issuesAt}/${number}/comments`, { body })
+  const nowMs = (): number => (deps.now ?? Date.now)()
+  const isSaid = (said: Said[], as: string, body: string): boolean => {
+    const last = said.filter(post => post.session === as).slice(-1)[0]
+    return last !== undefined && last.body.trim() === body.trim() && Math.abs(nowMs() - Date.parse(last.at)) < SAME_POST_MS
+  }
+  /** Where a thread's newest posts begin. */
+  const lastPage = (issue: Issue): number => Math.max(1, Math.ceil(issue.posts / PAGE_SIZE))
+
+  /** A session's post, once. `before` is asked only when it is not there yet. */
+  async function say(here: Issue, post: Parameters<typeof writeThreadPostBlock>[0], { said, before }: { said?: Said[]; before?: () => Promise<void> } = {}): Promise<void> {
+    const body = writeThreadPostBlock(post)
+    if (isSaid(said ?? await saidIn(here, lastPage(here)), post.session, body)) return
+    await before?.()
+    try {
+      await github('POST', `${issuesAt}/${here.number}/comments`, { body })
+    } catch (error) {
+      // GitHub can have taken it and only its answer been lost.
+      if (!isSaid(await saidIn(here, lastPage(here)).catch(() => []), post.session, body)) throw error
+    }
+  }
   const put = (topic: Issue, into: Issue): Promise<unknown> => github('POST', `${issuesAt}/${into.number}/sub_issues`, { sub_issue_id: topic.id, replace_parent: true })
 
   async function setWaiting(issue: Pick<Issue, 'number' | 'labels'>, on: boolean): Promise<void> {
@@ -235,19 +256,46 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     return mark
   }
 
+  /** Take the label off when the person has answered since they were asked. */
+  async function clearAnswered(here: Issue, said: Said[]): Promise<void> {
+    const posts = [readThreadPostBlock(here.body), ...said].reverse()
+    const answered = posts.findIndex(post => post.session === null)
+    const asked = posts.findIndex(post => post.session !== null && isPerson(post.to))
+    if (answered < 0 || (asked >= 0 && asked < answered)) return
+    await setWaiting(here, false)
+    here.labels = here.labels.filter(entry => entry !== waiting)
+  }
+
   /** Before a session's post in a topic: whether the person has answered, and how many sessions have spoken since. */
-  async function checkTurn(here: Issue): Promise<void> {
-    const said = [here.body, ...(await saidIn(here.number)).map(post => post.body)].map(readThreadPostBlock).reverse()
-    const since = said.findIndex(post => post.session === null)
-    const row = (since < 0 ? said : said.slice(0, since)).filter(post => !isQuietThreadPostBlock(post)).length
+  async function checkTurn(here: Issue, said: Said[]): Promise<void> {
+    const posts = [readThreadPostBlock(here.body), ...said].reverse()
+    const since = posts.findIndex(post => post.session === null)
+    const row = (since < 0 ? posts : posts.slice(0, since)).filter(post => !isQuietThreadPostBlock(post)).length
     if (row >= LIMIT) {
       await setWaiting(here, true)
       throw new Error(`Not posted: ${row} session posts in a row here. It now waits for ${person}; stop, and tell them so.`)
     }
-    const asked = said.findIndex(post => post.session !== null && isPerson(post.to))
-    if (since >= 0 && (asked < 0 || since < asked)) {
-      await setWaiting(here, false)
-      here.labels = here.labels.filter(entry => entry !== waiting)
+    await clearAnswered(here, said)
+  }
+
+  // ── who is on a topic ──
+
+  const isOnNow = (spell: ThreadWorkSpellBlock): boolean => spell.until === null
+  const since = (at: string): string => `${at.slice(0, 16).replace('T', ' ')} UTC`
+  const seenOpen = (name: string): string => (listeners.isListening(name) ? 'is open' : 'is not known to be open on this computer')
+
+  /** The project's channel of this name that a topic of it can go to. */
+  async function channelBeside(known: Known, here: Issue, from: string, to: string): Promise<Issue | null> {
+    const up = here.parent === null ? undefined : known.get(here.parent)
+    const home = up?.parent == null ? undefined : known.get(up.parent)
+    if (!up || !home || !isChannel(up) || slug(up.title) !== from) return null
+    return find(known, `${home.title}/${to}`, STARTERS)
+  }
+
+  /** What a mark cannot hold whole is said, not cut. */
+  function mustFit(fields: Record<string, string | undefined>): void {
+    for (const [flag, value] of Object.entries(fields)) {
+      if (value && value.length > THREAD_MARK_WORDS_BLOCK) throw new Error(`--${flag} takes ${THREAD_MARK_WORDS_BLOCK} characters at most, and this has ${value.length}. Say it shorter there, and the rest in the words of the post.`)
     }
   }
 
@@ -283,12 +331,14 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       }
       lines.push(`${label(here, known)}${here.open ? '' : ' [settled]'}`)
       if (isTopic(here)) lines.push(shown(here.body))
-      const said = await saidIn(here.number)
+      const said = await saidIn(here)
       const some = isTopic(here) ? said : said.slice(-15)
       if (some.length < said.length) lines.push(`(the last 15 of ${said.length} posts)`)
       for (const post of some) lines.push('', `--- ${post.at.slice(0, 16).replace('T', ' ')} UTC`, shown(post.body))
       const topics = inside(known, here.number)
       if (topics.length) lines.push('', 'Topics inside:', ...topics.map(topic => `  ${label(topic)}${topic.open ? '' : ' [settled]'}`))
+      const on = here.open ? threadWorkSpellsBlock(said).filter(isOnNow) : []
+      if (on.length) lines.push('', ...on.map(spell => `On it now: ${spell.session}, since ${since(spell.from)}; it ${seenOpen(spell.session)}.`))
       return says(...lines)
     },
 
@@ -298,8 +348,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (to && !isTopic(here)) throw new Error('To name someone, open a topic; a channel post is for whoever reads it.')
       if (isProject(here)) throw new Error('Post in one of the project\'s channels, not in the project itself.')
       mustBeOpen(here)
-      if (isTopic(here)) await checkTurn(here)
-      await comment(here.number, writeThreadPostBlock({ session: as, to: addressed(to), text }))
+      const said = isTopic(here) ? await saidIn(here) : undefined
+      await say(here, { session: as, to: addressed(to), text }, { said, before: async () => { if (said) await checkTurn(here, said) } })
       if (isPerson(to)) await setWaiting(here, true)
       listeners.register(as)
       return says(`Posted in ${label(here)}.`, told(to, here.number))
@@ -310,15 +360,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const { here } = await look(where, STARTERS)
       if (isProject(here)) throw new Error('Open a topic in one of the project\'s channels, not in the project itself.')
       mustBeOpen(here)
-      const made = await github('POST', issuesAt, { title, body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }) as { id: number; number: number; html_url: string }
-      try {
-        await github('POST', `${issuesAt}/${here.number}/sub_issues`, { sub_issue_id: made.id })
-      } catch (error) {
-        // Outside any channel nobody would ever see it, and trying again would make a second one.
-        await github('PATCH', `${issuesAt}/${made.number}`, { state: 'closed' }).catch(() => null)
-        throw error
-      }
-      if (isPerson(to)) await setWaiting({ number: made.number, labels: [] }, true)
+      // The label goes with it: put on afterwards it could fail, and the topic be opened a second time.
+      const made = await openIssue({ title: title.replace(/\s+/g, ' '), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }, here.number)
       listeners.register(as)
       return says(`Topic ${made.number} opened in ${label(here)}: ${made.html_url}`, told(to, made.number))
     },
@@ -346,10 +389,12 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       mustBeOpen(here)
       const left = inside(known, here.number).filter(topic => topic.open)
       if (left.length) throw new Error(`Still open inside it: ${left.map(topic => label(topic)).join('; ')}.`)
-      await comment(here.number, writeThreadPostBlock({ session: as, text: `Settled: ${text}` }))
+      await say(here, { session: as, text: `Settled: ${text}` })
+      const above = here.parent === null ? undefined : known.get(here.parent)
+      if (above) await say(above, { session: as, text: `#${here.number} ${here.title}, settled: ${text}` })
       await setWaiting(here, false)
+      // Closed last: once it is, this cannot be done again.
       await github('PATCH', `${issuesAt}/${here.number}`, { state: 'closed' })
-      if (here.parent !== null) await comment(here.parent, writeThreadPostBlock({ session: as, text: `#${here.number} ${here.title}, settled: ${text}` }))
       listeners.register(as)
       return says(`Settled ${label(here)}; the answer is posted one level up.`)
     },
@@ -362,32 +407,55 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(`${label(here, known)} is there.`)
     },
 
-    'threads.work': async ({ as, where, brief }) => {
+    'threads.work': async ({ as, where, brief, insteadOf }) => {
       mayWrite(as)
-      const mark = workMark({ step: 'start', id: deps.sessionId ?? '', brief: brief ?? null })
+      mustFit({ brief })
+      const { id } = workMark({ step: 'start', id: deps.sessionId ?? '', brief: null })
       const { known, here } = await look(where)
       mustBeTopic(here, 'Only a topic is worked on; open one for this first.')
       mustBeOpen(here)
-      await comment(here.number, writeThreadPostBlock({ session: as, text: 'Started on this.', work: mark }))
-      const up = here.parent === null ? undefined : known.get(here.parent)
-      const home = up?.parent == null ? undefined : known.get(up.parent)
-      if (up && home && isChannel(up) && slug(up.title) === 'ideas') {
-        const general = await find(known, `${home.title}/general`, STARTERS)
-        if (general) await put(here, general)
+      const said = await saidIn(here)
+      const on = threadWorkSpellsBlock(said).filter(isOnNow)
+      const isMine = (spell: ThreadWorkSpellBlock): boolean => spell.id === id || spell.session === as
+      const others = on.filter(spell => !isMine(spell))
+      const other = others.find(spell => spell.session !== insteadOf)
+      if (other && others.length > 1) throw new Error(`Not started: ${others.map(spell => spell.session).join(' and ')} are on ${label(here)}. Leave it to them; for each that is gone: thinkspc threads stop ${here.number} --as ${as} --instead-of <its name>.`)
+      if (other) throw new Error(`Not started: ${other.session} has been on ${label(here)} since ${since(other.from)}, and ${seenOpen(other.session)}. Leave it to them; if they handed it to you or are gone, take it over with --instead-of ${other.session}.`)
+      const general = await channelBeside(known, here, 'ideas', 'general')
+      const before = others.find(spell => spell.session === insteadOf)
+      if (before || !on.some(spell => spell.id === id)) {
+        await say(here, { session: as, text: 'Started on this.', work: { step: 'start', id, brief: brief ?? null, ...(before ? { after: before.id } : {}), ...(general ? { wasIdea: true as const } : {}) } }, { said })
+        // Two can look at the same moment and both see nobody. Whoever GitHub has first keeps it.
+        const first = threadWorkSpellsBlock(await saidIn(here)).filter(isOnNow)[0]
+        if (first && !isMine(first)) {
+          await say(here, { session: as, text: 'Stopped.', work: { step: 'stop', id } })
+          throw new Error(`Not started: ${first.session} started on ${label(here)} a moment before you. Leave it to them.`)
+        }
       }
+      await clearAnswered(here, said)
+      if (general) await put(here, general)
       listeners.register(as)
       return says(`${label(here)}: its record says you are on it.`)
     },
 
-    'threads.stop': async ({ as, where }) => {
+    'threads.stop': async ({ as, where, insteadOf }) => {
       mayWrite(as)
-      const mark = workMark({ step: 'stop', id: deps.sessionId ?? '' })
-      const { here } = await look(where)
+      const { id } = workMark({ step: 'stop', id: deps.sessionId ?? '' })
+      const { known, here } = await look(where)
       mustBeTopic(here, 'Only a topic is worked on.')
-      mustBeOpen(here)
-      await comment(here.number, writeThreadPostBlock({ session: as, text: 'Stopped.', work: mark }))
+      if (!here.open) return says(`${label(here)} is settled, so nobody is on it any more.`)
+      const said = await saidIn(here)
+      const on = threadWorkSpellsBlock(said).filter(isOnNow)
+      // By its name too: a session that was opened anew has another id than the one that started.
+      const mine = insteadOf ? on.find(spell => spell.session === insteadOf) : on.find(spell => spell.id === id) ?? on.find(spell => spell.session === as)
+      if (mine) await say(here, { session: as, text: insteadOf ? `${insteadOf} is no longer on this.` : 'Stopped.', work: { step: 'stop', id: mine.id } }, { said })
+      // An idea nobody finished is an idea again, or it would never be taken up.
+      const sinceResult = said.slice(said.map(post => post.work?.step).lastIndexOf('result') + 1)
+      const isIdea = on.every(spell => spell === mine) && sinceResult.some(({ work }) => work?.step === 'start' && work.wasIdea)
+      const ideas = isIdea ? await channelBeside(known, here, 'general', 'ideas') : null
+      if (ideas) await put(here, ideas)
       listeners.register(as)
-      return says(`${label(here)}: its record says you stopped.`)
+      return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
     },
 
     'threads.join': async ({ as }) => {
@@ -402,37 +470,43 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const project = isProject(here) ? here : known.get(here.parent ?? 0)
       const general = project && isProject(project) ? namedIssue(known, isChannel, ['general'], project.number) : undefined
       if (!project || !general) throw new Error('Name a project: thinkspc threads share <project>.')
-      const given = weekShareInBlock((await saidIn(general.number)).map(({ body, at }) => ({ ...readThreadPostBlock(body), at })))
-      if (!given) return says(`No share of the week is given for ${project.title}. Do not work through its ideas; ${person} gives one in the Build tab, or by saying so.`)
-      const now = (deps.now ?? Date.now)()
+      const given = weekShareInBlock(await saidIn(general))
+      if (!given) return says(`No share of the week is given for ${project.title}. Do not work through its ideas; ${person} gives one in the Build tab, or by posting in its general: @<coordinator> Work through #ideas with 10% of this week.`)
+      const now = nowMs()
       // Everyone who worked on the project's topics since, and whoever coordinates it.
       const ids = new Set(listeners.idsOf(given.to))
       for (const issue of known.values()) {
         let up: Issue | undefined = issue
         for (let depth = 0; up && up !== project && depth < 10; depth += 1) up = up.parent === null ? undefined : known.get(up.parent)
         if (up !== project || !isTopic(issue) || issue.posts === 0) continue
-        for (const { body, at } of await saidIn(issue.number)) {
-          const { work } = readThreadPostBlock(body)
-          if (work && (work.step === 'start' || at >= given.at)) ids.add(work.id)
-        }
+        // Settled before it was given: nobody was on it since.
+        if (issue.closedAt && issue.closedAt < given.at) continue
+        for (const id of threadWorkersSinceBlock(await saidIn(issue), given.at)) ids.add(id)
       }
       const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: [...ids], now })
       if (used.isOver) return says(`The ${given.share}% for ${project.title} was for a week that has ended. Start nothing new; ask ${person} for a share of this one.`)
       const said = `${used.percent.toFixed(1)}% of the week used, of the ${given.share}% ${person} gave ${project.title} on ${given.at.slice(0, 16).replace('T', ' ')} UTC.`
-      return says(said, !used.isMeasured ? 'Nothing was measured yet, so take that as not known.' : used.percent >= given.share ? 'It is used up: finish what is under way, start nothing new, and say so.' : 'There is room for the next idea.')
+      if (!used.isMeasured) {
+        return says(said, now - Date.parse(given.at) < FIRST_READING_MS
+          ? 'It was given just now, so nothing is measured yet. There is room for the first idea.'
+          : `But this computer has measured nothing since, so that is not known. Start nothing new, and tell ${person}.`)
+      }
+      return says(said, used.percent >= given.share ? 'It is used up: finish what is under way, start nothing new, and say so.' : 'There is room for the next idea.')
     },
 
     'threads.result': async ({ as, where, text, checks, review, link, line }) => {
       mayWrite(as)
       const mark = workMark({ step: 'result', id: deps.sessionId ?? '', checks: checks ?? null, review: review ?? null, link: link ?? null })
       if (link && !isThreadResultLinkBlock(link)) throw new Error('--link takes the address of a pull request or a commit on GitHub.')
+      mustFit({ checks, review })
       const { here } = await look(where)
       mustBeTopic(here, 'Only a topic has a result.')
-      mustBeOpen(here)
+      if (!here.open) throw new Error(`Not posted: ${label(here)} was settled meanwhile, so no result is waited for. Stop, and tell whoever gave you the work what is left lying about, such as a branch.`)
+      const said = await saidIn(here)
       if (line && !deps.file) throw new Error('--line needs the vault, which is not known here.')
       // Filed first: a line that is not there is said before anything is posted.
-      const filed = line && deps.file ? await deps.file({ line, topic: { number: here.number, title: here.title }, sessions: spellsIn(await saidIn(here.number)) }) : null
-      await comment(here.number, writeThreadPostBlock({ session: as, to: settings.person, text, work: mark }))
+      const filed = line && deps.file ? await deps.file({ line, topic: { number: here.number, title: here.title }, sessions: threadWorkSpellsBlock(said).map(({ id, from, until }) => ({ id, since: from, until: until ?? new Date(nowMs()).toISOString() })) }) : null
+      await say(here, { session: as, to: settings.person, text, work: mark }, { said })
       await setWaiting(here, true)
       listeners.register(as)
       return says(

@@ -270,7 +270,7 @@ export {
   type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
-export { isQuietThreadPostBlock, readThreadPostBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock } from '@/services/lego_blocks/units/threadPostBlock'
+export { isQuietThreadPostBlock, readThreadPostBlock, threadWorkersSinceBlock, threadWorkSpellsBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock } from '@/services/lego_blocks/units/threadPostBlock'
 // The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
 export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
