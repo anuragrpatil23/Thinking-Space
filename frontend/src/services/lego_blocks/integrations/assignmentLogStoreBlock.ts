@@ -1,5 +1,6 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseProposalLogBlock,
   serializeProposalBlock,
@@ -45,6 +46,10 @@ import {
 
 const PROPOSALS_ROOT = 'ai-activity/proposals'
 const VERDICTS_ROOT = 'ai-activity/assignment-log'
+
+// Filing asks for every verdict once per project, so each log is read again only when it changed.
+const proposalLogs = readOnceBlock(parseProposalLogBlock)
+const verdictLogs = readOnceBlock(parseVerdictLogBlock)
 
 /**
  * A log's text, empty when there is none yet. One that is there and cannot be read
@@ -92,6 +97,8 @@ async function appendLinesBlock(
     const existing = await readIfPresentBlock(path)
     const prefix = existing && !existing.endsWith('\n') ? `${existing}\n` : existing
     await fs.write(path, `${prefix}${lines.join('\n')}\n`)
+    proposalLogs.forget(fs, path)
+    verdictLogs.forget(fs, path)
 
     // Verify against a fresh read, not against what we just composed: the point
     // is to catch the case where someone else's write landed on top of ours.
@@ -110,7 +117,7 @@ export function proposalLogPathBlock(projectId: string): string {
 /** Read one project's proposals, including the count of lines that could not be
  *  read. The caller must carry `skipped` onward — see `ProposalLogReadBlock`. */
 export async function readProposalsBlock(projectId: string): Promise<ProposalLogReadBlock> {
-  return parseProposalLogBlock(await readIfPresentBlock(proposalLogPathBlock(projectId)))
+  return await proposalLogs.file(getVaultFS(), proposalLogPathBlock(projectId)) ?? parseProposalLogBlock('')
 }
 
 /** Append proposals for one project. Callers pass a batch because a pass
@@ -136,19 +143,14 @@ export function verdictLogPathBlock(month: string): string {
  *  it is a few thousand short lines even after a year, and sampling recent
  *  months only would hide exactly the drift it exists to detect. */
 export async function readAllVerdictsBlock(): Promise<VerdictLogReadBlock> {
-  const fs = getVaultFS()
-  let names: string[] = []
-  try {
-    names = (await fs.list(VERDICTS_ROOT)).files.filter(name => name.endsWith('.jsonl')).sort()
-  } catch (error) {
-    if (await fs.exists(VERDICTS_ROOT)) throw error
-    return { verdicts: [], skipped: 0, samples: [] }
-  }
   const verdicts: AssignmentVerdictBlock[] = []
   const samples: string[] = []
   let skipped = 0
-  for (const name of names) {
-    const read = parseVerdictLogBlock(await readIfPresentBlock(`${VERDICTS_ROOT}/${name}`))
+  // They come by name, which is by month.
+  const { values, unread } = await verdictLogs.folder(getVaultFS(), VERDICTS_ROOT, '.jsonl')
+  // Taken for empty, filing would forget what the person decided.
+  if (unread.length > 0) throw unread[0].error
+  for (const read of values) {
     verdicts.push(...read.verdicts)
     skipped += read.skipped
     for (const sample of read.samples) if (samples.length < 3) samples.push(sample)
