@@ -156,7 +156,7 @@ was a note's last second of typing. Each has its own journal now
 (`useNoteDraftJournalBlock('tasks')`), and a `tasks` draft is restored into To Do
 mode, after any tasks already there. Rule: **one journal holds one document.**
 
-**FIXED 2026-12-23 — ways the rest of the app lost what was made.** Each has a test that failed first.
+**FIXED 2026-12-23 — ways the rest of the app lost what was made.** Each has a test.
 
 | Where | What was lost | Rule |
 |---|---|---|
